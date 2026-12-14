@@ -1,0 +1,21 @@
+{
+  "id": "2026/11/26/RENDER-DEMAND-PREVIEW",
+  "title": "Render Demand Preview Lowest Quality",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T15:11:35.951720+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Re-render fifth video (energy_balance) at preview 480p15.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "summary": "Preview 480p15 energy_balance content rendered (~42.6 min).",
+  "files": [
+    "videos/preview/de/speaker/rendered/Full_EnergyBalance_speaker_de_480p15.mp4",
+    "🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/🎨️visuals/🧍️staffage/🔣️.json",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🧪️practice/🐍️.py",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/RENDER-DEMAND-PREVIEW/📓️render.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/RENDER-DEMAND-PREVIEW/📓️render-failures.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/RENDER-DEMAND-PREVIEW/SUMMARY.md"
+  ],
+  "reopened": "2026-11-26T15:30:16.287798+00:00",
+  "closed": "2026-11-26T16:03:35.906338+00:00"
+}

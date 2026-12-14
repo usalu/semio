@@ -1,0 +1,9 @@
+{
+  "placement": {
+    "required": "th = _thermo_pair(-1.2, -0.85, height=2.4, gap=1.5)",
+    "forbid": "th = _thermo_pair(-1.2, -1.15, height=2.4, gap=1.5)",
+    "oldBottom": -1.15,
+    "newBottom": -0.85,
+    "lift": 0.3
+  }
+}

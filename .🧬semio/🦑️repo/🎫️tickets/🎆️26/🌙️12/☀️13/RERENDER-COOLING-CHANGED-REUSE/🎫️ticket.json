@@ -1,0 +1,20 @@
+{
+  "id": "2026/12/13/RERENDER-COOLING-CHANGED-REUSE",
+  "title": "Re-render Cooling Changed Reuse",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-12-13T19:35:44.593455+00:00",
+  "goal": "ANIMATE",
+  "prompt": "also the cooling video need to re render the scene that has change",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "closed": "2026-12-13T20:05:28.606174+00:00",
+  "summary": "Re-rendered changed cooling chapters and republished Full_Cooling DE speaker 1080p30.",
+  "files": [
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/RERENDER-COOLING-CHANGED-REUSE/CHANGED.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/RERENDER-COOLING-CHANGED-REUSE/GOALS.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/RERENDER-COOLING-CHANGED-REUSE/SUMMARY.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/RERENDER-COOLING-CHANGED-REUSE/WHERE.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/RERENDER-COOLING-CHANGED-REUSE/render-cooling.sh",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/RERENDER-COOLING-CHANGED-REUSE/🎫️ticket.json"
+  ]
+}

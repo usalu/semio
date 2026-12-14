@@ -1,0 +1,159 @@
+{
+  "air_guides_hidden": [
+    {
+      "chapter": "🌬️convection",
+      "call": "flow_guides(flow[::2], PASTEL_BLUE, opacity=0.22, visible=False)"
+    },
+    {
+      "chapter": "🧲️fundamentals",
+      "call": "rise_guide = flow_guides([rise], HOT, opacity=0.25, visible=False)"
+    },
+    {
+      "chapter": "🧲️fundamentals",
+      "call": "wind_guides = flow_guides(lanes, PASTEL_CYAN, opacity=0.28, width=1.8, visible=False)"
+    }
+  ],
+  "heat_flow_symbol": {
+    "chapters": [
+      "🌬️convection",
+      "🧲️fundamentals",
+      "🧱️conduction",
+      "🧮️calculation",
+      "🗺️roadmap",
+      "👥️internal-gains",
+      "☀️solar-gains"
+    ],
+    "forbidden": [
+      "\\Phi"
+    ],
+    "required": {
+      "🧲️fundamentals": "\\dot{Q}_{\\mathrm{k}}",
+      "🗺️roadmap": "\\dot{Q},\\;\\Delta\\theta"
+    }
+  },
+  "equilibrium_label_handoff": {
+    "transition_id": "heating.conduction.equilibrium.readouts-to-label",
+    "recipe": "appear",
+    "source_is_null": true,
+    "fade_out_marker": "FadeOut(VGroup(left_read, right_read))",
+    "appear_marker": "stage.transition(\"heating.conduction.equilibrium.readouts-to-label\", target=eq_label)"
+  },
+  "micro_lattice_motion": {
+    "hold_for_wait": "scene.wait(remaining, frozen_frame=False)",
+    "heat_attr": "clock.get_value()",
+    "updater_dt": "def step(_mob=None, _dt=0.0):",
+    "forbidden": [
+      "is_hot",
+      "dot.heat = 0.0"
+    ],
+    "xs": [
+      -1.0,
+      0.0,
+      1.0,
+      2.0,
+      3.0
+    ],
+    "ys": [
+      0.5,
+      -0.5
+    ],
+    "cuts": [
+      1,
+      3
+    ],
+    "heat": 1.0,
+    "fps": 30,
+    "seconds": 2.0,
+    "maxStepPerFrame": 0.12
+  },
+  "r_formula_clearance": {
+    "marker": "rect.get_top()[1] + 0.72",
+    "min_offset": 0.72
+  },
+  "staffage": {
+    "tolerance": 0.02,
+    "internalMetre": {
+      "required": [
+        "OFFICE_METRE = room_metre(OFFICE_H)",
+        "metre = room_metre(house[\"storey_height\"])"
+      ],
+      "forbidden": [
+        "room[\"h\"] / 2.6"
+      ]
+    },
+    "solarShade": {
+      "floorY": -1.4,
+      "ceilingY": 2.1,
+      "glassOut": -3.65,
+      "facadeThickness": 0.36,
+      "wallBottom": -0.85,
+      "wallTop": 1.55,
+      "roomEndX": 0.6,
+      "shelfCast": "ventilation-furnishing-bookshelf",
+      "shelfInsetU": 0.03,
+      "rayDirection": [
+        0.75,
+        -0.661
+      ],
+      "topRayAboveWallTop": -1.0,
+      "raffstore": "raffstore_glyph(glass_out - 0.22, wall_top + 0.04, wall_bottom - 0.02, metre=metre)"
+    },
+    "solarSeason": {
+      "x_w": 1.0,
+      "y_f": -1.9,
+      "s": 1.05,
+      "wallM": 0.36,
+      "slabM": 0.3
+    },
+    "calcGains": {
+      "w": 3.1,
+      "h": 1.75,
+      "wallM": 0.36,
+      "slabM": 0.3,
+      "minLeftX": -6.8,
+      "roomX": 0.5,
+      "fx": 2.6,
+      "solY": 1.335,
+      "intY": -1.165
+    },
+    "calcLosses": {
+      "houseCall": "_home(np.array([-3.7, -0.4, 0.0]), 1.05)",
+      "occupants": "furnish_house(house)",
+      "houseCenter": [
+        -3.7,
+        -0.4
+      ],
+      "houseScale": 1.05
+    },
+    "fundamentals": {
+      "casts": {
+        "shelf": "ventilation-furnishing-bookshelf"
+      },
+      "zoneTagClearance": 0.15
+    },
+    "internalOffice": {
+      "pieces": [
+        {
+          "piece": "shelf",
+          "cast": "ventilation-furnishing-bookshelf",
+          "standsOnFloor": true
+        },
+        {
+          "piece": "worker",
+          "cast": "heating-internal-gains-office-worker",
+          "standsOnFloor": true
+        },
+        {
+          "piece": "server",
+          "cast": "heating-internal-gains-tower-server",
+          "standsOnFloor": true
+        },
+        {
+          "piece": "lamp",
+          "cast": "shared-lamp-off-winter",
+          "standsOnFloor": false
+        }
+      ]
+    }
+  }
+}

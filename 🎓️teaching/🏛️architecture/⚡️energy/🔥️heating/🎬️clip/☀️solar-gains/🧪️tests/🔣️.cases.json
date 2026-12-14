@@ -1,0 +1,142 @@
+{
+  "lossGuides": {
+    "visible": false,
+    "required": "visible=False"
+  },
+  "irradianceWall": {
+    "fillOpacity": 0.4
+  },
+  "shadeFacade": {
+    "slabLeftIsGlassOut": true,
+    "inward": 1,
+    "required": [
+      "slab_left, room_end_x = glass_out",
+      "inward=1",
+      "floor_y, ceiling_y = -1.40, 2.10",
+      "height=wall_bottom - floor_y",
+      "floor_y - t / 2",
+      "ceiling_y + t / 2"
+    ],
+    "forbidden": [
+      "sill.get_bottom()",
+      "wall_bottom - 0.275",
+      "ceiling_y - t / 2"
+    ],
+    "facadeThickness": 0.36,
+    "slabThickness": 0.3,
+    "maxFacadeToSlabRatio": 1.6,
+    "floorY": -1.4,
+    "ceilingY": 2.1,
+    "wallBottom": -0.85,
+    "wallTop": 1.55,
+    "glassOut": -3.65
+  },
+  "shadeWindow": {
+    "sceneClass": "Beat5_Verschattung",
+    "forbidden": [
+      "facade_t = 0.5",
+      "t = 0.16",
+      "ceiling_y - t / 2"
+    ],
+    "fullWidthWalls": [
+      0.5,
+      0.18
+    ]
+  },
+  "shadeRaffstore": {
+    "required": [
+      "raffstore_glyph(glass_out - 0.22, wall_top + 0.04, wall_bottom - 0.02, metre=metre)",
+      "Venetian blind"
+    ],
+    "forbidden": [
+      "shared-blind-lowered-mirrored",
+      "staffage(BLIND_CAST",
+      "_blind_slats"
+    ]
+  },
+  "hauptOverlap": {
+    "sceneClass": "Beat8_Hauptgleichung",
+    "required": [
+      "_wipe(self, tokens, labs, unit_head)",
+      "FadeOut(intro)",
+      "fit_band(store_stack",
+      "mass_block = VGroup(VGroup(row2, box2), legend).arrange(RIGHT",
+      "Gespeicherte Wärme $Q = m \\cdot c \\cdot \\Delta\\theta$"
+    ],
+    "forbidden": [
+      "stage.transition(\"heating.solar-gains.main.tokens-into-formula\"",
+      "chain.animate.shift(UP * ((subtitle.get_bottom()[1] - 0.45) - box.get_top()[1]))",
+      "row2.next_to(store_note, DOWN, buff=0.5).set_x(-3.0)",
+      "Die gespeicherte Wärme $Q$ ist Masse",
+      "stray = [m for m in (tokens, *tokens)",
+      "mass_row = VGroup(VGroup(row2, box2), legend).arrange(RIGHT"
+    ],
+    "wipeLeafOpacity": 0.0,
+    "wipeSymbols": [
+      "I_{s}",
+      "A",
+      "g_{\\perp}"
+    ]
+  },
+  "physics": {
+    "lossW": {
+      "roof": 356.0,
+      "wall": 1055.2,
+      "window": 660.0,
+      "floor": 240.0
+    },
+    "lossTotalW": 2311.2,
+    "phiTRounded": 2300,
+    "glass": {
+      "index": 1.5,
+      "incidenceSin": 0.3,
+      "refractedSin": 0.2,
+      "shares": [
+        0.2,
+        0.2,
+        0.1,
+        0.5
+      ],
+      "gPerp": 0.6
+    },
+    "frame": {
+      "windowW": 1.2,
+      "windowH": 1.6,
+      "ff": 0.7,
+      "glassAreaM2": 1.344
+    },
+    "canopy": {
+      "elevationDeg": 20.0,
+      "windowH": 1.6,
+      "fsWinter": 0.8,
+      "awningDepthM": 0.8791
+    },
+    "waterfall": {
+      "opening": 768.0,
+      "factors": [
+        0.6,
+        0.7,
+        0.9,
+        0.8,
+        1.0
+      ],
+      "levels": [
+        768.0,
+        460.8,
+        322.56,
+        290.304,
+        232.2432,
+        232.2432
+      ]
+    },
+    "sunTicks": 12,
+    "beats": [
+      "Beat1_VerlustZuGewinn",
+      "Beat2_BestrahlungUndFlaeche",
+      "Beat3_GWert",
+      "Beat4_SaisonaleWinkel",
+      "Beat5_Verschattung",
+      "Beat8_Hauptgleichung"
+    ]
+  }
+}

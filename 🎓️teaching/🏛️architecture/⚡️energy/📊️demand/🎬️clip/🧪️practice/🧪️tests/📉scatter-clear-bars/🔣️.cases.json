@@ -1,0 +1,8 @@
+{
+  "scatter": {
+    "freezeSegs": "_freeze(scenery, calc_segs, meas_frozen)",
+    "removeSegs": "self.remove(calc_segs, meas_frozen, *calc_segs.submobjects, *meas_frozen.submobjects)",
+    "sceneryStreams": "cloud, legend[3], tap_stream)",
+    "morphCalc": "morph_stage.transition(\"demand.practice.calculation.calculated-segments-to-axis\""
+  }
+}

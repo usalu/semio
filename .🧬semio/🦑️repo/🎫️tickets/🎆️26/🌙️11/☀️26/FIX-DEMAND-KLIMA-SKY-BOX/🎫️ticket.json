@@ -1,0 +1,19 @@
+{
+  "id": "2026/11/26/FIX-DEMAND-KLIMA-SKY-BOX",
+  "title": "Demand Klimadaten Remove Sky Annotation Box",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T16:24:29.834845+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Delete the white box with two yellow lines on the north side in Klimadaten.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "closed": "2026-11-26T16:24:30.114066+00:00",
+  "summary": "Klimadaten: replace cloud_glyph plate with weather_cloud; diffuse → north sash.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/⚖️regulations/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/⚖️regulations/🧪️tests/☁️klima-sky/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/⚖️regulations/🧪️tests/☁️klima-sky/🔣️.cases.json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-KLIMA-SKY-BOX/📓️klima-sky.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-KLIMA-SKY-BOX/SUMMARY.md"
+  ]
+}

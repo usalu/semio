@@ -1,0 +1,19 @@
+{
+  "id": "2026/11/26/FIX-DEMAND-SEASON-GAP-SMOOTH",
+  "title": "Demand Season Gap Morph Smooth",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T13:36:10.576697+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Winter/summer balance: big difference then small — change is sudden/fast; use smoother animation.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "closed": "2026-11-26T14:12:27.495422+00:00",
+  "summary": "Beat4: live gap through slowed 4.2s season morph; no FadeOut of always_redraw gap.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🔁️recap/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🔁️recap/🧪️tests/🌡️season-gap/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🔁️recap/🧪️tests/🌡️season-gap/🔣️.cases.json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-SEASON-GAP-SMOOTH/📓️season-gap.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-SEASON-GAP-SMOOTH/SUMMARY.md"
+  ]
+}

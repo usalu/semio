@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "houseScales": [1.1, 1.2],
+  "elevations": [20.0, 38.0, 52.0],
+  "perWindow": [2, 3],
+  "reach": 4.0,
+  "blind": {"fractions": [0.0, 0.25, 0.5, 0.75, 1.0]},
+  "ground": {"tolerance": 1e-9, "depth": 0.2},
+  "air": {"tolerance": 1e-9}
+}

@@ -1,0 +1,32 @@
+{
+  "office": {
+    "clearWidthM": 5.0,
+    "clearHeightM": 3.3,
+    "lampHeightM": 0.8,
+    "lampHeightTolerance": 0.06,
+    "pieceMargin": 0.03
+  },
+  "gains": {
+    "peopleW": 80,
+    "laptopW": 60,
+    "serverW": 90,
+    "lightW": 60,
+    "totalW": 290,
+    "floorAreaM2": 20,
+    "densityWPerM2": 14.5,
+    "seatedTotalW": 120
+  },
+  "cables": {
+    "deskTopM": 0.72,
+    "legClearance": 0.02,
+    "maxPoints": 400
+  },
+  "house": {
+    "floorTolerance": 0.04,
+    "wallMargin": 0.0
+  },
+  "window": {
+    "minWallFraction": 0.98
+  },
+  "castPrefixes": ["heating-", "shared-", "ventilation-"]
+}

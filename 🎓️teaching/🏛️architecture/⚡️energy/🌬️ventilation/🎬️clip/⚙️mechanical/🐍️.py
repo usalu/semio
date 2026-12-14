@@ -56,7 +56,9 @@ SAFE_BOTTOM = _manim_module.SAFE_BOTTOM
 SAFE_BOTTOM_FORMULA = _manim_module.SAFE_BOTTOM_FORMULA
 fit_band = _manim_module.fit_band
 smooth_path = _manim_module.smooth_path
-flow_guides = _manim_module.flow_guides
+def flow_guides(*args, visible: bool = False, **kwargs):
+    """🧭 Particle-path guides — kept, temporarily hidden; particles stay visible."""
+    return _manim_module.flow_guides(*args, visible=visible, **kwargs)
 flow_animation = _manim_module.flow_animation
 meter = _manim_module.meter
 bind_meter = _manim_module.bind_meter
@@ -77,9 +79,13 @@ unit_text = _manim_module.unit_text
 load_vo_timing = _manim_module.load_vo_timing
 room_section = _manim_module.room_section
 window_glyph = _manim_module.window_glyph
+ROOM_FLOOR_M, ROOM_CEILING_M = _manim_module.ROOM_FLOOR_M, _manim_module.ROOM_CEILING_M
+emphasize_casement = _manim_module.emphasize_casement
 open_window = _manim_module.open_window
 window_opening = _manim_module.window_opening
 room_metre = _manim_module.room_metre
+furnish = _manim_module.furnish
+outline_metre, outline_floor_y = _manim_module.outline_metre, _manim_module.outline_floor_y
 staffage_motion = _manim_module.staffage_motion
 staffage_height = _manim_module.staffage_height
 fitted_staffage = _manim_module.fitted_staffage
@@ -112,8 +118,15 @@ THETA_I_SUMMER, THETA_E_SUMMER = 26.0, 32.0
 #region Shared visual motifs
 
 def _room(center, width, height, color=P_WHITE, t: float = 0.16, *,
-          window_side="none", window_y=None, window_h=1.15):
+          window_side="none", window_y=None, window_h=1.15, real: bool = False):
     """🏠 Closed room material around declared openings, with slabs centred on the outline."""
+    if real:
+        metre = outline_metre(height)
+        wall, floor_t, ceil_t = _manim_module.ROOM_WALL_M * metre, ROOM_FLOOR_M * metre, ROOM_CEILING_M * metre
+        clear_h = _manim_module.ROOM_CLEAR_M[1] * metre
+        interior = np.array([center[0], center[1] - height / 2 + floor_t + clear_h / 2, 0.0])
+        return _manim_module.room_shell(interior, width - 2 * wall, clear_h, wall=wall, slab=floor_t, ceiling=ceil_t,
+                                        window_side=window_side, window_y=window_y, window_h=window_h)
     inner_h = height - t
     floor_y = float(center[1]) - inner_h / 2
     mid = float(center[1]) if window_y is None else window_y
@@ -121,7 +134,9 @@ def _room(center, width, height, color=P_WHITE, t: float = 0.16, *,
     section = room_section(center, w=width - t, h=inner_h, wall=t, slab=t,
                            window=opening, window_side=window_side)
     body = VGroup(section["ceiling"], *[m for m in section["shell"] if m is not section["floor"] and m is not section["ceiling"]])
-    return section_material(VGroup(body, section["floor"]))
+    room = section_material(VGroup(body, section["floor"]))
+    body.add(section["construction"])
+    return room
 
 
 def _fan(pos, radius=0.24):
@@ -170,11 +185,25 @@ def _port(pos, color=P_WHITE):
     ).move_to(pos)
 
 
-def _stand(room_c, room_h, x, cast: str = "shared-person-pathlines", t: float = 0.16):
-    """🧍 A 1.75 m breathing occupant (thermal staffage clip) in a 2.5 m clear room, anchored to the slab top."""
-    unit = room_metre(room_h - t)
-    floor_y = float(room_c[1]) - room_h / 2 + t / 2
+def _stand(room_c, room_h, x, cast: str = "shared-person-pathlines", t: float = 0.16, *, real: bool = False):
+    """🧍 A 1.75 m breathing occupant (thermal staffage clip) in a 2.5 m clear room, anchored to the slab top; ``real`` rooms (``_room(real=True)``) hand over their outline metre and slab top."""
+    unit = outline_metre(room_h) if real else room_metre(room_h - t)
+    floor_y = outline_floor_y(float(room_c[1]), room_h) if real else float(room_c[1]) - room_h / 2 + t / 2
     return staffage_motion(cast, unit=unit, anchor=np.array([x, floor_y, 0.0]))
+
+
+def _furnish_room(room_c, room_h, *, left: float = -0.95, table: float = 0.55):
+    """🛋️ A pendant lamp under the ceiling and a low table on the floor of an ``_room(real=True)`` room, at its outline metre — both stay clear of the diagonal air path from the low supply to the high extract; ``left`` is the lamp's x and ``table`` the table's left edge, relative to the room centre."""
+    metre, floor_y = outline_metre(room_h), outline_floor_y(float(room_c[1]), room_h)
+    lamp_h = staffage_height("shared-lamp-neutral")
+    lamp = furnish("shared-lamp-neutral", metre, floor_y + (_manim_module.ROOM_CLEAR_M[1] - lamp_h) * metre, left=room_c[0] + left)
+    return VGroup(lamp, furnish("ventilation-furnishing-table", metre, floor_y, left=room_c[0] + table))
+
+
+def _room_lamp(room, room_h: float, x: float):
+    """🕯️ Pendant lamp hanging from the ceiling of a ``room_section`` ``room_h`` high at ``x``, at the room's metre — clear of the air paths below it."""
+    metre = room_h / _manim_module.ROOM_CLEAR_M[1]
+    return furnish("shared-lamp-neutral", metre, room["y_f"] + (_manim_module.ROOM_CLEAR_M[1] - staffage_height("shared-lamp-neutral")) * metre, left=x - 0.13 * metre)
 
 
 def _math_chip(src: str, color: str):
@@ -269,10 +298,11 @@ class Beat1_Grundtypen(Scene):
         self.play(FadeIn(caption), run_time=0.3)
 
         c0, c1, c2 = self.CENTERS
-        shells = [_room(c, self.ROOM_W, self.ROOM_H) for c in self.CENTERS]
+        shells = [_room(c, self.ROOM_W, self.ROOM_H, real=True) for c in self.CENTERS]
         rooms = VGroup(*[s[0] for s in shells])
         floors = VGroup(*[s[1] for s in shells])
-        people = VGroup(*[_stand(c, self.ROOM_H, c[0]) for c in self.CENTERS])
+        people = VGroup(*[_stand(c, self.ROOM_H, c[0], real=True) for c in self.CENTERS])
+        furniture = VGroup(*[_furnish_room(c, self.ROOM_H) for c in self.CENTERS])
         y_lo, y_hi = c0[1] - 0.52, c0[1] + 0.58
         half = self.ROOM_W / 2
 
@@ -356,7 +386,7 @@ class Beat1_Grundtypen(Scene):
             font_size=BODY_FONT_SIZE, color=P_GREEN,
         ).move_to(np.array([0.0, -2.18, 0.0]))
 
-        scaffold = VGroup(rooms, floors, people, headers, exh_fan, exh_out, ald, sup_fan, sup_in, leak,
+        scaffold = VGroup(rooms, floors, people, furniture, headers, exh_fan, exh_out, ald, sup_fan, sup_in, leak,
                           bal_sup, bal_exh, bal_in, bal_out, signs, sign_tags, port_tags, verdict, *zone_out, *zone_in)
         fit_band(scaffold)
 
@@ -371,6 +401,7 @@ class Beat1_Grundtypen(Scene):
             LaggedStart(*[Create(r) for r in rooms], lag_ratio=0.22),
             LaggedStart(*[Create(f) for f in floors], lag_ratio=0.22),
             LaggedStart(*[FadeIn(p) for p in people], lag_ratio=0.22),
+            LaggedStart(*[FadeIn(f) for f in furniture], lag_ratio=0.22),
             LaggedStart(*[FadeIn(h, shift=DOWN * 0.1) for h in headers], lag_ratio=0.22),
             run_time=2.0,
         )
@@ -682,12 +713,7 @@ class Beat2_Waermerueckgewinnung(Scene):
         ], color=P_CYAN)
         self.play(stage.transition("ventilation.mechanical.heat-recovery.sensible-to-latent-formula", source=sp[0], target=lp2[0]), stage.transition("ventilation.mechanical.heat-recovery.sensible-to-latent-box", source=sp[1], target=lp2[1]), FadeIn(keep),
                   Indicate(l_full, color=P_CYAN, scale_factor=1.06), *exchanger(1.6), run_time=1.6)
-        lat_note = window_chip(math_label(
-            tr(rf"\dot{{Q}}_{{\mathrm{{V,lat}}}}:\;\text{{winter}}\;{label_number(Q_V_LAT_WINTER)}\,\mathrm{{W}}\quad\text{{summer}}\;{label_number(Q_V_LAT_SUMMER)}\,\mathrm{{W}}",
-               rf"\dot{{Q}}_{{\mathrm{{V,lat}}}}:\;\text{{Winter}}\;{label_number(Q_V_LAT_WINTER)}\,\mathrm{{W}}\quad\text{{Sommer}}\;{label_number(Q_V_LAT_SUMMER)}\,\mathrm{{W}}"),
-            size=LABEL_FONT_SIZE, color=P_CYAN), color=P_CYAN).move_to(np.array([-3.0, -1.27, 0.0]))
-        self.play(FadeIn(lat_note), *exchanger(0.8), run_time=0.8)
-        hold_for(self, N, "latent", used=0.8, during=exchanger)
+        hold_for(self, N, "latent", used=1.6, during=exchanger)
 
         caption = swap_caption(self, caption, subtitle_text(N, "latent_use"))
         hold_for(self, N, "latent_use", during=exchanger)
@@ -758,7 +784,7 @@ class Beat3_Anlagenvergleich(Scene):
             label.next_to(track, RIGHT, buff=0.15)
             return {"track": track, "upper": upper, "lower": lower, "group": VGroup(track, label)}
 
-        def panel(px, color, fill, main, sub, eta_src, bar):
+        def panel(px, color, fill, main, sub, eta_src, bar, lamp_dx):
             card = RoundedRectangle(width=col_w, height=col_h, corner_radius=0, color=color, fill_color=fill,
                                     fill_opacity=0.85).move_to([px, -0.25, 0])
             hdr = VGroup(Text(main, font_size=LABEL_FONT_SIZE, color=color),
@@ -772,30 +798,32 @@ class Beat3_Anlagenvergleich(Scene):
                                 window=(0.3, 0.75))
             for part in room["shell"]:
                 part.set_stroke(P_WHITE).set_fill(P_WHITE, opacity=1)
-            room["glass"].set_stroke(P_CYAN).set_fill(P_CYAN, opacity=0.15)
+            for win in room["windows"]:
+                emphasize_casement(win, color=P_CYAN)
             height = 0.7 * room_h
             person = staffage_motion("shared-person-pathlines", unit=height / staffage_height("shared-person-pathlines"),
                                      anchor=np.array([px + 0.95, room["y_f"], 0.0]))
+            room["lamp"] = _room_lamp(room, room_h, px + 0.35 + lamp_dx)
             return card, hdr, box, room, person
 
         p1 = -4.4
         bar1 = loss_bar(1.0, 1.0, P_RED)
         card1, hdr1, box1_stat, room1, person1 = panel(
-            p1, P_RED, semio_color("dark-8-9"), tr("Window ventilation", "Fensterlüftung"), tr("natural, no heat recovery", "freie Lüftung ohne WRG"), r"\eta_{\mathrm{WRG}} = 0", bar1)
+            p1, P_RED, semio_color("dark-8-9"), tr("Window ventilation", "Fensterlüftung"), tr("natural, no heat recovery", "freie Lüftung ohne WRG"), r"\eta_{\mathrm{WRG}} = 0", bar1, -0.25)
         x_l, y_f, y_c, lo, hi = room1["x_l"], room1["y_f"], room1["y_c"], room1["win_lo"], room1["win_hi"]
-        win1 = window_glyph(room1["glass_x"], lo, hi, depth=0.4, wall=0.13, color=P_CYAN)
+        win1 = room1["windows"][0]
         in1 = [path((x_l - 1.05, lo - 0.05), (x_l - 0.4, lo + 0.08), (x_l + 0.3, lo + 0.06), (x_l + 0.8, y_f + 0.15),
                     (p1 + 0.5, y_f + 0.2))]
         out1 = [path((p1 + 0.55, y_c - 0.35), (p1 + 0.3, y_c - 0.15), (x_l + 0.45, hi - 0.06), (x_l - 0.35, hi - 0.04),
                      (x_l - 1.0, hi + 0.35))]
         lbl_in1 = legend([tr("Cold air", "Kaltluft"), "(0 °C)"], P_BLUE, 0.75, [p1 - 1.4, -1.55, 0])
         lbl_out1 = legend([tr("Warm air", "Warmluft"), "(20 °C)"], P_ORANGE, 0.75, [p1 - 1.3, 0.45, 0])
-        col1 = VGroup(card1, hdr1, room1["shell"], win1["group"], person1, lbl_in1, lbl_out1, box1_stat)
+        col1 = VGroup(card1, hdr1, room1["shell"], room1["construction"], win1["group"], person1, room1["lamp"], lbl_in1, lbl_out1, box1_stat)
 
         p2 = 0.0
         bar2 = loss_bar(0.1, 0.2, P_GREEN)
         card2, hdr2, box2_stat, room2, person2 = panel(
-            p2, P_BLUE, semio_color("dark-8-9"), tr("Central HRV", "Zentrale WRG"), tr("central ventilation unit", "zentrales Lüftungsgerät"), tr(r"\eta_{\mathrm{WRG}} \approx 0.8 \ldots 0.9", r"\eta_{\mathrm{WRG}} \approx 0{,}8 \ldots 0{,}9"), bar2)
+            p2, P_BLUE, semio_color("dark-8-9"), tr("Central HRV", "Zentrale WRG"), tr("central ventilation unit", "zentrales Lüftungsgerät"), tr(r"\eta_{\mathrm{WRG}} \approx 0.8 \ldots 0.9", r"\eta_{\mathrm{WRG}} \approx 0{,}8 \ldots 0{,}9"), bar2, -0.9)
         y_c2 = room2["y_c"]
         mvhr_box = _mvhr(np.array([p2 + 0.15, 0.6, 0.0]))
         lbl_mvhr = Text(tr("Central HRV", "WRG Zentral"), font_size=LABEL_FONT_SIZE, color=P_YELLOW).scale(0.65)
@@ -809,13 +837,13 @@ class Beat3_Anlagenvergleich(Scene):
         mix2 = [path((p2 - 0.62, -1.32), (p2 - 0.05, -1.22), (p2 + 0.65, -0.85), (p2 + 1.3, -0.34))]
         ext2 = [path((p2 + 1.3, -0.34), (p2 + 0.9, -0.27), (x_e, -0.1), (x_e, 0.33))]
         lbl_supply = legend([tr("preheated", "vorgewärmte"), tr("supply air (16 °C)", "Zuluft (16 °C)")], P_GREEN, 0.62, [p2 - 1.53, -0.75, 0])
-        col2 = VGroup(card2, hdr2, room2["shell"], room2["glass"], person2, ducts2, mvhr_box, lbl_mvhr, lbl_supply,
+        col2 = VGroup(card2, hdr2, room2["shell"], room2["construction"], room2["glass"], person2, room2["lamp"], ducts2, mvhr_box, lbl_mvhr, lbl_supply,
                       box2_stat)
 
         p3 = 4.4
         bar3 = loss_bar(0.1, 0.3, P_GREEN)
         card3, hdr3, box3_stat, room3, person3 = panel(
-            p3, P_GREEN, semio_color("dark-8-9"), tr("Decentral HRV", "Dezentrale WRG"), tr("Reversing fan with ceramic core", "Pendellüfter mit Keramik"), tr(r"\eta_{\mathrm{WRG}} \approx 0.7 \ldots 0.9", r"\eta_{\mathrm{WRG}} \approx 0{,}7 \ldots 0{,}9"), bar3)
+            p3, P_GREEN, semio_color("dark-8-9"), tr("Decentral HRV", "Dezentrale WRG"), tr("Reversing fan with ceramic core", "Pendellüfter mit Keramik"), tr(r"\eta_{\mathrm{WRG}} \approx 0.7 \ldots 0.9", r"\eta_{\mathrm{WRG}} \approx 0{,}7 \ldots 0{,}9"), bar3, -0.15)
         x_l3, gx3 = room3["x_l"], room3["glass_x"]
         y_u = 0.5 * (room3["win_hi"] + room3["y_c"])
         unit3 = _pendulum_unit(np.array([gx3, y_u, 0.0]))
@@ -823,7 +851,7 @@ class Beat3_Anlagenvergleich(Scene):
         zu3 = [path((p3 - 1.9, -0.02), (p3 - 1.4, y_u - 0.12), (gx3, y_u), (x_l3 + 0.45, y_u - 0.1), (p3 + 0.6, -1.0))]
         lbl_cyc1 = legend([tr("70 s exhaust", "70 s Abluft"), tr("(storing)", "(Speichern)")], P_ORANGE, 0.65, [p3 - 1.35, 0.45, 0])
         lbl_cyc2 = legend([tr("70 s supply", "70 s Zuluft"), f"({unit_text('16', '°C')})"], P_GREEN, 0.65, [p3 - 1.52, -1.05, 0])
-        col3 = VGroup(card3, hdr3, room3["shell"], room3["glass"], person3, unit3, lbl_cyc1, lbl_cyc2, box3_stat)
+        col3 = VGroup(card3, hdr3, room3["shell"], room3["construction"], room3["glass"], person3, room3["lamp"], unit3, lbl_cyc1, lbl_cyc2, box3_stat)
 
         paths = VGroup(*in1, *out1, *fresh2, *fort2, *sup2, *mix2, *ext2, *ab3, *zu3)
         fills = VGroup(*[b[k] for b in (bar1, bar2, bar3) for k in ("upper", "lower")])
@@ -951,17 +979,30 @@ class Beat4_Kanalquerschnitt(Scene):
         def vel():
             return Q_VR / area()
 
+        air_opacity = 0.28
+
         def tube():
             rr = r.get_value()
-            return VGroup(
-                Rectangle(width=disc_x - rr - tube_x0, height=2 * rr, stroke_width=0, fill_color=P_BLUE, fill_opacity=0.12)
-                .move_to(np.array([(disc_x - rr + tube_x0) / 2, cy, 0.0])),
-                *[Line(np.array([tube_x0, cy + s * rr, 0.0]), np.array([disc_x, cy + s * rr, 0.0]), color=P_TEAL,
-                       stroke_width=4) for s in (-1, 1)],
-            )
+            # One closed air path: full barrel through the disc centre + right semicircle face.
+            air = VMobject(stroke_width=0, fill_color=P_BLUE, fill_opacity=air_opacity)
+            arc = Arc(radius=rr, start_angle=PI / 2, angle=-PI, arc_center=disc_c)
+            air.set_points_as_corners([
+                np.array([tube_x0, cy + rr, 0.0]),
+                np.array([disc_x, cy + rr, 0.0]),
+            ])
+            air.append_points(arc.points.copy())
+            air.add_line_to(np.array([tube_x0, cy - rr, 0.0]))
+            air.close_path()
+            air.set_fill(P_BLUE, opacity=air_opacity).set_stroke(width=0)
+            walls = [
+                Line(np.array([tube_x0, cy + s * rr, 0.0]), np.array([disc_x, cy + s * rr, 0.0]),
+                     color=P_TEAL, stroke_width=4)
+                for s in (-1, 1)
+            ]
+            return VGroup(air, *walls)
 
         def disc():
-            return Circle(radius=r.get_value(), color=P_TEAL, stroke_width=4, fill_color=P_BLUE, fill_opacity=0.3).move_to(disc_c)
+            return Circle(radius=r.get_value(), color=P_TEAL, stroke_width=4, fill_opacity=0.0).move_to(disc_c)
 
         duct_wall = always_redraw(tube)
         duct_disc = always_redraw(disc)
@@ -969,11 +1010,13 @@ class Beat4_Kanalquerschnitt(Scene):
 
         def lanes(rr):
             return [smooth_path([np.array([tube_x0 + 0.15, cy + k * rr, 0.0]), np.array([(tube_x0 + disc_x) / 2, cy + k * rr, 0.0]),
-                                 np.array([disc_x - 1.1, cy + k * rr, 0.0])]) for k in (-0.62, -0.2, 0.2, 0.62)]
+                                 np.array([disc_x - 0.08, cy + k * rr, 0.0])]) for k in (-0.55, 0.0, 0.55)]
 
         def duct_air(rt, speed=None):
             pace = (0.18 + 0.12 * min(vel() / V_M, 4.0)) if speed is None else speed
-            return [flow_animation([(lanes(r.get_value()), P_CYAN)], waves=3, radius=0.06, cycles=pace * rt)]
+            # Same hue as the air fill, stroke-like streaks — avoid a second translucent colour stacking on the fill.
+            return [flow_animation([(lanes(r.get_value()), P_TEAL)], waves=2, radius=0.045, cycles=pace * rt,
+                                     streak=True, peak_opacity=0.0, stroke_width=1.6)]
 
         rx = 1.25
 

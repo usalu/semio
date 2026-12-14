@@ -1,0 +1,19 @@
+{
+  "id": "2026/11/26/FIX-DEMAND-SYSTEM-RADIATOR-PERSON",
+  "title": "Demand System Losses Radiator And Person",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T14:25:41.368369+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Beat2 Speicherung: radiator under window; flip upstairs person to face radiation.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "closed": "2026-11-26T14:26:11.009305+00:00",
+  "summary": "System-losses: radiator under left window; person faces radiation.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/♨️system-losses/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/♨️system-losses/🧪️tests/♨️radiator-person/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/♨️system-losses/🧪️tests/♨️radiator-person/🔣️.cases.json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-SYSTEM-RADIATOR-PERSON/📓️radiator-person.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-SYSTEM-RADIATOR-PERSON/SUMMARY.md"
+  ]
+}

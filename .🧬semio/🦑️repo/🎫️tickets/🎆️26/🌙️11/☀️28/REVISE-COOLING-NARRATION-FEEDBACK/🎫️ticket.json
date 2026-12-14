@@ -1,0 +1,31 @@
+{
+  "id": "2026/11/28/REVISE-COOLING-NARRATION-FEEDBACK",
+  "title": "Revise Cooling Narration From Feedback",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-28T07:24:52.241468+0000",
+  "goal": "ANIMATE",
+  "prompt": "Kühlung narration/copy feedback: stacking→adding heat, summer days, 18°C free cooling + shading/mass, residential vs non-residential, plug loads wording, blinds context, architecture forward mention. Additional: incomplete 'at 6 K'; plate heat exchanger latent when dew point; Tools→Measures; supply/exhaust WRG display; sorption wheel side note; cooling as final architectural measure.",
+  "note": "Created manually: repo MCP unavailable.",
+  "summary": "Round 2: Δθ=6 K named; plate heat exchanger dew-point latent; Tools→Measures; WRG expanded on screen; sorption as side note; active cooling as final planned measure. Cooling_03/06 re-rendered; Full_Cooling preview rebuilt.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/⚖️heating-comparison/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/⚖️heating-comparison/🧪️tests/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/⚖️heating-comparison/🧪️tests/🔣️.cases.json",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/👥️internal-gains/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/👥️internal-gains/🧪️tests/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/👥️internal-gains/🧪️tests/🔣️.cases.json",
+    "videos/preview/de/speaker/4/v/Cooling_01_HeatingVsCooling.mp4",
+    "videos/preview/de/speaker/4/v/Cooling_02_InternalGains.mp4",
+    "videos/preview/de/speaker/rendered/Full_Cooling_speaker_de_480p15.mp4",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/💧️transmission-humidity/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/💧️transmission-humidity/🧪️tests/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/💧️transmission-humidity/🧪️tests/🔣️.cases.json",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/🌤️summer-strategy/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/🌤️summer-strategy/🧪️tests/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/🌤️summer-strategy/🧪️tests/🔣️.cases.json",
+    "videos/preview/de/speaker/4/v/Cooling_03_TransmissionHumidity.mp4",
+    "videos/preview/de/speaker/4/v/Cooling_06_Sommerstrategie.mp4"
+  ],
+  "reopened": "2026-11-28T07:42:13.418244+0000"
+}

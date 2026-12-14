@@ -60,14 +60,25 @@ staffage_height = _manim_module.staffage_height
 staffage_parts = _manim_module.staffage_parts
 staffage_strokes = _manim_module.staffage_strokes
 lamella_faces = _manim_module.lamella_faces
+raffstore_glyph = _manim_module.raffstore_glyph
+furnish = _manim_module.furnish
+furnish_house = _manim_module.furnish_house
+footprint = _manim_module.footprint
+room_metre = _manim_module.room_metre
 dim_arrow = _manim_module.dim_arrow
 math_text = _manim_module.math_text
+unit_text = _manim_module.unit_text
+NARROW_SPACE = _manim_module.NARROW_SPACE
 math_row = _manim_module.math_row
 math_readout = _manim_module.math_readout
 math_panel = _manim_module.math_panel
+fit_band = _manim_module.fit_band
+SAFE_BOTTOM = _manim_module.SAFE_BOTTOM
 math_label = _manim_module.math_label
 label_number = _manim_module.label_number
 house_section = _manim_module.house_section
+window_glyph = _manim_module.window_glyph
+emphasize_casement = _manim_module.emphasize_casement
 room_section = _manim_module.room_section
 sun_glyph = _manim_module.sun_glyph
 moon_glyph = _manim_module.moon_glyph
@@ -148,9 +159,36 @@ RHO_BETON, C_BETON, DT_SLAB = 2400.0, 1000.0, 2.0
 SUN_SCALE = 0.42
 
 
+SUN_TICKS = 12
+
+
 def _sun(pos):
-    """🌞 Physical Fundamentals sun at the size every solar beat uses."""
-    return sun_glyph(np.array(pos, dtype=float), PASTEL_YELLOW).scale(SUN_SCALE)
+    """🌞 Physical Fundamentals sun at the size every solar beat uses, with a soft corona and a ring of ray ticks — ``halo``, ``ticks`` and ``disc`` stay addressable."""
+    pos = np.array(pos, dtype=float)
+    disc = sun_glyph(pos, PASTEL_YELLOW).scale(SUN_SCALE)
+    radius = disc.width / 2
+    halo = VGroup(*[Circle(radius=radius * k, stroke_width=0, fill_color=PASTEL_YELLOW, fill_opacity=o).move_to(pos)
+                    for k, o in ((1.45, 0.16), (1.95, 0.08), (2.6, 0.04))])
+    ticks = VGroup(*[Line(pos + radius * 1.25 * np.array([np.cos(a), np.sin(a), 0.0]),
+                          pos + radius * (1.55 if i % 2 else 1.8) * np.array([np.cos(a), np.sin(a), 0.0]),
+                          color=PASTEL_YELLOW, stroke_width=2.4, stroke_opacity=0.8).set_cap_style(CapStyleType.ROUND)
+                     for i, a in enumerate(np.linspace(0, TAU, SUN_TICKS, endpoint=False))])
+    sun = VGroup(halo, ticks, disc)
+    sun.halo, sun.ticks, sun.disc = halo, ticks, disc
+    return sun
+
+
+def _ground(x0: float, x1: float, y: float, *, depth: float = 0.3):
+    """🟫 Ground line with a soil band and one soil layer line — the plane every outdoor sun and loss path stands on."""
+    band = Rectangle(width=x1 - x0, height=depth, stroke_width=0, fill_color=COLOR_SLAB, fill_opacity=0.16).move_to([(x0 + x1) / 2, y - depth / 2, 0])
+    top = Line([x0, y, 0], [x1, y, 0], color=P_PRIMARY, stroke_width=2.2)
+    layer = Line([x0, y - depth * 0.55, 0], [x1, y - depth * 0.55, 0], color=COLOR_SLAB, stroke_width=1.1, stroke_opacity=0.45)
+    return VGroup(band, top, layer)
+
+
+def _tag(text: str, color, at, side: float, *, size: float = LABEL_FONT_SIZE):
+    """🏷️ One-line label beside ``at`` — to its right for ``side`` > 0, to its left otherwise."""
+    return Text(text, font_size=size, color=color).next_to(np.array([at[0], at[1], 0.0]), RIGHT if side > 0 else LEFT, buff=0.1)
 
 
 def _soft_ray(start, end, *, width: float = 2.2, opacity: float = 0.85, fade: bool = True):
@@ -186,6 +224,26 @@ def _freeze(*mobs):
         mob.clear_updaters()
 
 
+def _wipe(scene, *mobs):
+    """🧹 Zero fill/stroke opacity on every drawable leaf, then drop from the scene.
+
+    ``FadeOut`` on nested ``math_text`` / ``Text`` leaves Cairo glyphs painted — parent
+    VGroup opacity does not cascade to Text leaves. Explicit leaf wipe is required.
+    https://docs.manim.community/en/stable/reference/manim.mobject.mobject.Mobject.html#manim.mobject.mobject.Mobject.family_members_with_points
+    """
+    alive = [m for m in mobs if m is not None]
+    if not alive:
+        return
+    for mob in alive:
+        mob.clear_updaters()
+        for leaf in mob.family_members_with_points():
+            leaf.set_fill(opacity=0)
+            leaf.set_stroke(opacity=0)
+            leaf.set_opacity(0)
+        mob.set_opacity(0)
+    scene.remove(*alive)
+
+
 def _fly_into(scene, stage, prefix, panel, sources, *, run_time: float = 1.2):
     """🧲 Fly copies of on-stage readouts into their formula slots, then reveal the rest of the panel.
 
@@ -217,32 +275,35 @@ def _room_geo(x_w: float, y_f: float, s: float) -> dict:
     """📏 Screen geometry of the example room — facade plane ``x_w``, floor ``y_f``, ``s`` units per metre."""
     return {
         "x_w": x_w, "x_b": x_w - ROOM_DEPTH * s, "y_f": y_f, "y_s": y_f + SILL_H * s,
-        "y_t": y_f + (SILL_H + WIN_H) * s, "y_c": y_f + ROOM_H * s, "s": s, "wall": 0.12, "slab": 0.16,
+        "y_t": y_f + (SILL_H + WIN_H) * s, "y_c": y_f + ROOM_H * s, "s": s, "wall": 0.36 * s, "slab": 0.30 * s,
     }
 
 
-def _block(x0, x1, y0, y1, *, color=PASTEL_WHITE, opacity=0.14):
-    """🧱 Filled axis-aligned building element in the Physical Fundamentals slab style."""
-    return Polygon([x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0],
-                   color=PASTEL_WHITE, stroke_width=2, fill_color=color, fill_opacity=opacity)
+def _block(x0, x1, y0, y1):
+    """🧱 Axis-aligned building element in the shared opaque section material."""
+    return section_material(Polygon([x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0]))
 
 
 def _section_room(geo: dict, *, roof_tip=None) -> dict:
     """🏠 Room section: floor and ceiling slab (optionally running out as a roof overhang), back wall, glazed facade."""
     w, sl = geo["wall"], geo["slab"]
     tip = geo["x_w"] if roof_tip is None else roof_tip
-    shell = VGroup(
-        _block(geo["x_b"] - w, geo["x_w"], geo["y_f"] - sl, geo["y_f"]),
-        _block(geo["x_b"] - w, tip, geo["y_c"], geo["y_c"] + sl),
-        _block(geo["x_b"] - w, geo["x_b"], geo["y_f"], geo["y_c"]),
-        _block(geo["x_w"] - w, geo["x_w"], geo["y_f"], geo["y_s"]),
-        _block(geo["x_w"] - w, geo["x_w"], geo["y_t"], geo["y_c"]),
+    parts = (
+        (geo["x_b"] - w, geo["x_w"], geo["y_f"] - sl, geo["y_f"], _manim_module.FLOOR_LAYERS, "top"),
+        (geo["x_b"] - w, tip, geo["y_c"], geo["y_c"] + sl, _manim_module.ROOF_LAYERS, "bottom"),
+        (geo["x_b"] - w, geo["x_b"], geo["y_f"], geo["y_c"], _manim_module.WALL_LAYERS, "right"),
+        (geo["x_w"] - w, geo["x_w"], geo["y_f"], geo["y_s"], _manim_module.WALL_LAYERS, "left"),
+        (geo["x_w"] - w, geo["x_w"], geo["y_t"], geo["y_c"], _manim_module.WALL_LAYERS, "left"),
     )
-    glass = Rectangle(width=w * 0.8, height=geo["y_t"] - geo["y_s"], color=COLOR_WIN, stroke_width=2.5,
-                      fill_color=COLOR_WIN, fill_opacity=0.15).move_to([geo["x_w"] - w / 2, (geo["y_s"] + geo["y_t"]) / 2, 0])
+    shell = section_assembly(*[_block(*part[:4]) for part in parts])
+    layers = VGroup(*[_manim_module.construction_layers(part[:4], part[4], part[5]) for part in parts]).set_z_index(2)
+    win = emphasize_casement(window_glyph(
+        geo["x_w"] - w / 2, geo["y_s"], geo["y_t"], depth=0.85 * (geo["y_t"] - geo["y_s"]),
+        color=COLOR_WIN, wall=w, inward=-1))
+    glass = win["group"]
     ground = Line([geo["x_w"], geo["y_f"], 0], [6.6, geo["y_f"], 0], color=P_PRIMARY, stroke_width=2.2)
     return {
-        "shell": shell, "glass": glass, "ground": ground, "group": VGroup(ground, shell, glass),
+        "shell": shell, "layers": layers, "glass": glass, "window": win, "ground": ground, "group": VGroup(ground, shell, layers, glass),
         "roof_box": (geo["x_b"] - w, tip, geo["y_c"], geo["y_c"] + sl),
     }
 
@@ -359,6 +420,30 @@ def _patch_spots(points, geo: dict) -> list:
 
 
 #region Beat1 — Verlust zu Gewinn
+def _loss_watts() -> dict:
+    """🧊 Transmission loss in W of roof, wall with door, windows and floor — U · A · Δθ of each row of the running example's envelope table."""
+    rows = {name: area * u * delta for name, area, u, delta in _example.ENVELOPE}
+    return {"roof": rows["Dach"], "wall": rows["Außenwand"] + rows["Haustür"], "window": rows["Fenster"], "floor": rows["Boden"]}
+
+
+LOSS_W = _loss_watts()
+
+
+def _watts_text(watts: float) -> str:
+    """🔌 Power rounded to 10 W with narrow-space thousands and a unit, for plain ``Text`` labels."""
+    return unit_text(f"{int(round(watts, -1)):,}".replace(",", NARROW_SPACE), "W")
+
+
+def _loss_radius(watts: float) -> float:
+    """⚪ Particle radius of a loss stream — grows with the square root of its power, so the area of the dots follows U · A · Δθ."""
+    return 0.045 + 0.06 * float(np.sqrt(watts / max(LOSS_W.values())))
+
+
+def _reflect(direction, normal):
+    """🪞 Direction ``direction`` mirrored off a surface with unit ``normal``."""
+    return direction - 2 * float(np.dot(direction, normal)) * normal
+
+
 class Beat1_VerlustZuGewinn(Scene):
     """🔄 Envelope heat loss next to free solar gain."""
 
@@ -383,11 +468,14 @@ class Beat1_VerlustZuGewinn(Scene):
 
         caption = caption_bar(subtitle_text(self.NARRATION, "loss"))
 
-        house = house_section(np.array([-0.2, -0.62, 0.0]), scale=1.15)
+        s = 1.25
+        house = house_section(np.array([0.2, -0.30, 0.0]), scale=s)
         x_l, x_r = house["bottom_left"][0], house["bottom_right"][0]
+        y_f, y_mid = house["bottom_left"][1], house["level_1"].get_center()[1]
         y_lo, y_hi = house["windows"][0]["center"][1], house["windows"][1]["center"][1]
-        eave_l = house["top_left"] + LEFT * 0.26 * 1.15
+        eave_l = house["eave_left"]
         peak = house["roof_peak"]
+        ground = _ground(-6.8, 6.8, float(house["floor"].get_bottom()[1]))
 
         def roof_y(x):
             return eave_l[1] + (peak[1] - eave_l[1]) * (1 - abs(x - peak[0]) / (peak[0] - eave_l[0]))
@@ -402,64 +490,91 @@ class Beat1_VerlustZuGewinn(Scene):
             return smooth_path([[x - side * 0.25, y - 0.45, 0], [x, y, 0], [x + side * 0.3, y + 0.42, 0],
                                 [x + side * 0.65, y + 0.72, 0]])
 
-        loss_paths = [leak(x_l + 0.85, y, x_l, -1) for y in (y_lo - 0.18, y_hi + 0.12)]
-        loss_paths += [leak(x_r - 0.85, y, x_r, 1) for y in (y_lo - 0.18, y_hi + 0.12)]
-        loss_paths += [roof_leak(peak[0] + dx) for dx in (-1.05, 1.05)]
-        loss_guides = flow_guides(loss_paths, PASTEL_CYAN, opacity=0.3)
+        floor_x = peak[0] + 0.9
+        parts = {
+            "window": [leak(x_l + 0.85, y, x_l, -1) for y in (y_lo - 0.18, y_hi + 0.12)],
+            "wall": [leak(x_r - 0.1, y, x_r, 1) for y in (y_lo - 0.18, y_hi + 0.12)],
+            "roof": [roof_leak(peak[0] + dx) for dx in (-1.05, 1.05)],
+            "floor": [smooth_path([[floor_x, y_f + 0.3, 0], [floor_x, y_f - 0.1, 0], [floor_x, y_f - 0.5, 0]])],
+        }
+        loss_paths = [p for group in parts.values() for p in group]
+        loss_guides = flow_guides(loss_paths, PASTEL_CYAN, opacity=0.3, visible=False)
+        names = {"window": tr("Windows", "Fenster"), "wall": tr("Wall", "Wand"), "roof": tr("Roof", "Dach"), "floor": tr("Floor", "Boden")}
+        tag_at = {"window": ((x_l - 1.25, (y_lo + y_hi) / 2 + 0.2), -1), "wall": ((x_r + 1.15, (y_lo + y_hi) / 2 + 0.2), 1),
+                  "roof": ((peak[0] + 1.75, roof_y(peak[0] + 1.05) + 0.75), 1), "floor": ((floor_x + 0.15, y_f - 0.45), 1)}
+        tags = VGroup(*[_tag(f"{names[k]} {_watts_text(LOSS_W[k])}", PASTEL_CYAN, *tag_at[k]) for k in parts])
         loss_label = VGroup(
             Text(tr("Heat loss", "Wärmeverlust"), font_size=BODY_FONT_SIZE, color=PASTEL_CYAN),
-            math_text(r"Q_{\mathrm{T}}", font_size=BODY_FONT_SIZE, color=PASTEL_CYAN),
-        ).arrange(DOWN, buff=0.14).move_to([4.75, -0.35, 0])
+            math_text(rf"Q_{{\mathrm{{T}}}} \approx {label_number(_example.PHI_T_W)}\,\mathrm{{W}}", font_size=BODY_FONT_SIZE, color=PASTEL_CYAN),
+        ).arrange(DOWN, buff=0.14).move_to([5.0, 1.15, 0])
+        temps = VGroup(
+            math_label(rf"\theta_{{\mathrm{{e}}}} = {label_number(_example.THETA_E_WINTER_C)}\,\mathrm{{°C}}", np.array([-5.0, -1.2, 0.0]), size=BODY_FONT_SIZE, color=PASTEL_CYAN),
+            math_label(rf"\theta_{{\mathrm{{i}}}} = {label_number(_example.THETA_I_WINTER_C)}\,\mathrm{{°C}}", np.array([peak[0] - 0.35, y_mid + 0.28, 0.0]), size=LABEL_FONT_SIZE, color=PASTEL_ORANGE),
+        )
 
         def leaking(rt):
-            return [flow_animation([(loss_paths, PASTEL_ORANGE, PASTEL_CYAN)], waves=4, radius=0.06,
-                                   cycles=max(1.0, rt / 1.3))]
+            return [flow_animation([(group, PASTEL_ORANGE, PASTEL_CYAN)], waves=5, radius=_loss_radius(LOSS_W[key]),
+                                   cycles=max(1.0, rt / 1.3)) for key, group in parts.items()]
 
-        self.play(FadeIn(caption), Create(house["group"]), run_time=1.4)
-        self.play(FadeIn(loss_guides), FadeIn(loss_label), *leaking(1.2), run_time=1.2)
-        hold_for(self, self.NARRATION, "loss", used=1.4 + 1.2, during=leaking)
+        occupants = furnish_house(house)
+        self.play(FadeIn(caption), Create(house["group"]), FadeIn(ground), FadeIn(occupants["group"]), run_time=1.4)
+        self.play(FadeIn(temps, shift=UP * 0.1), LaggedStart(*[FadeIn(t, shift=RIGHT * 0.1 * np.sign(tag_at[k][1])) for t, k in zip(tags, parts)], lag_ratio=0.25),
+                  FadeIn(loss_label), *leaking(1.4), run_time=1.4)
+        hold_for(self, self.NARRATION, "loss", used=1.4 + 1.4, during=leaking)
 
-        sun_c = np.array([-5.45, 1.45, 0.0])
+        sun_c = np.array([-5.45, 1.55, 0.0])
         sun = _sun(sun_c)
 
         def glowing(rt):
-            return [UpdateFromAlphaFunc(sun, lambda m, a: m.set_fill(opacity=0.96 + 0.04 * np.cos(TAU * a)), rate_func=linear)]
+            return [UpdateFromAlphaFunc(sun, lambda m, a: m.ticks.set_stroke(opacity=0.55 + 0.3 * np.cos(TAU * a)), rate_func=linear)]
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "flip"))
-        self.play(FadeOut(loss_guides), FadeOut(loss_label), FadeIn(sun, scale=0.7), run_time=1.2)
+        self.play(FadeOut(loss_label), FadeOut(tags), FadeOut(temps), FadeIn(sun, scale=0.7), run_time=1.2)
         hold_for(self, self.NARRATION, "flip", during=glowing)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "gain"))
-        d = np.array([1.0, -0.42, 0.0]) / np.linalg.norm([1.0, -0.42])
-        roof_hits = [np.array([x, roof_y(x), 0.0]) for x in (peak[0] - 1.55, peak[0] - 0.8)]
-        wall_hit = np.array([x_l, house["level_1"].get_center()[1], 0.0])
-        floors = (house["bottom_left"][1], house["level_1"].get_center()[1])
-        glass_hits = [np.array([x_l, w["center"][1] + dy, 0.0]) for w in house["windows"] for dy in (0.1, -0.1)]
+        slope = (peak - eave_l) / np.linalg.norm(peak - eave_l)
+        n_roof = np.array([-slope[1], slope[0], 0.0])
+        n_wall = np.array([-1.0, 0.0, 0.0])
+        roof_hits = [np.array([x, roof_y(x), 0.0]) for x in (peak[0] - 1.8, peak[0] - 1.0)]
+        wall_hit = np.array([x_l, y_mid, 0.0])
+        glass_hits = [np.array([x_l, w["center"][1] + dy, 0.0]) for w in house["windows"] for dy in (0.12, -0.12)]
+        opaque = [(h, n_roof) for h in roof_hits] + [(wall_hit, n_wall)]
+        d, starts = _parallel_starts(sun_c, [*roof_hits, wall_hit, *glass_hits], gap=0.75)
+        floors = (y_f, y_mid)
         lands = [h + d * (fy - h[1]) / d[1] for h, fy in zip(glass_hits, np.repeat(floors, 2))]
-        reach = 2.1
-        outer = VGroup(*[_soft_ray(h - d * reach, h) for h in (*roof_hits, wall_hit, *glass_hits)])
+        outer = VGroup(*[_soft_ray(a, h) for a, h in zip(starts, [*roof_hits, wall_hit, *glass_hits])])
         inner = VGroup(*[_soft_ray(h, p, width=2.0, opacity=0.5, fade=False) for h, p in zip(glass_hits, lands)])
-        patches = VGroup(*[Line(lands[k], lands[k + 1], color=COLOR_G, stroke_width=6, stroke_opacity=0.8)
-                           for k in (0, 2)])
-        gain_paths = [[h - d * reach, h] for h in (*roof_hits, wall_hit)]
-        gain_paths += [[h - d * reach, h, p] for h, p in zip(glass_hits, lands)]
+        bounced = VGroup(*[radiation_ray(h, h + _reflect(d, n) * 0.85, color=COLOR_REFL, stroke_width=1.8).set_stroke(opacity=0.55) for h, n in opaque])
+        patches = VGroup(*[Line(lands[k], lands[k + 1], color=COLOR_G, stroke_width=6, stroke_opacity=0.8) for k in (0, 2)])
+        gain_paths = [[a, h] for a, h in zip(starts[:3], [*roof_hits, wall_hit])] + [[a, h, p] for a, h, p in zip(starts[3:], glass_hits, lands)]
         warm = [(lands[k] + lands[k + 1]) / 2 + UP * 0.03 for k in (0, 2)]
-        gain_label = VGroup(
-            Text(tr("Solar gain", "Solarer Gewinn"), font_size=BODY_FONT_SIZE, color=COLOR_G),
-            math_text(SYM_QS_E, font_size=BODY_FONT_SIZE, color=COLOR_G),
-        ).arrange(DOWN, buff=0.14).move_to(loss_label)
+        skin = [(h + n * 0.04, float(np.arctan2(n[1], n[0]))) for h, n in opaque]
+        bar_x, bar_base, unit = 5.15, -2.1, 2.4 / (_example.Q_SOL_KWH_PER_A + _example.Q_INT_KWH_PER_A)
+        seg = lambda kwh, y0, col: Rectangle(width=0.95, height=kwh * unit, stroke_width=1.2, stroke_color=col, fill_color=col,
+                                              fill_opacity=0.8).move_to([bar_x, y0 + kwh * unit / 2, 0])
+        bar_s, bar_i = seg(_example.Q_SOL_KWH_PER_A, bar_base, COLOR_G), seg(_example.Q_INT_KWH_PER_A, bar_base + _example.Q_SOL_KWH_PER_A * unit, PASTEL_ORANGE)
+        bar_tags = VGroup(math_label(SYM_QS_E, bar_s.get_left() + LEFT * 0.4, size=BODY_FONT_SIZE, color=COLOR_G),
+                          math_label(r"Q_{\mathrm{i}}", bar_i.get_left() + LEFT * 0.4, size=BODY_FONT_SIZE, color=PASTEL_ORANGE))
+        brace = Brace(VGroup(bar_s, bar_i), RIGHT, color=PASTEL_WHITE, buff=0.12)
+        balance = math_label(r"Q_{\mathrm{g}}", brace.get_right() + RIGHT * 0.4, size=BODY_FONT_SIZE, color=PASTEL_WHITE)
+        bar_unit = math_label(r"\mathrm{kWh/a}", brace.get_right() + RIGHT * 0.45 + DOWN * 0.5, size=LABEL_FONT_SIZE, color=PASTEL_WHITE)
+        bar_values = VGroup(*[math_label(label_number(kwh), bar.get_center(), size=LABEL_FONT_SIZE, color=semio_color("dark"))
+                              for kwh, bar in ((_example.Q_SOL_KWH_PER_A, bar_s), (_example.Q_INT_KWH_PER_A, bar_i))])
+        bar_floor = Line([bar_x - 0.7, bar_base, 0], [bar_x + 0.7, bar_base, 0], color=PASTEL_WHITE, stroke_width=2)
 
         def sunshine(rt):
             return [_pulses(gain_paths, rt), ripples(warm, r_max=0.5, color=PASTEL_ORANGE, cycles=max(1.0, rt / 1.4)),
+                    *[ripples([p], r_max=0.3, color=PASTEL_ORANGE, cycles=max(1.0, rt / 1.4), facing=f) for p, f in skin],
                     *glowing(rt)]
 
-        self.play(LaggedStart(*[Create(r, rate_func=linear) for r in outer], lag_ratio=0.1), FadeIn(gain_label),
-                  run_time=1.3)
-        balance = math_label(rf"Q_{{\mathrm{{g}}}} = {SYM_QS_E} + Q_{{\mathrm{{i}}}}", np.array([4.75, -1.25, 0.0]),
-                             size=BODY_FONT_SIZE, color=PASTEL_WHITE)
+        self.play(LaggedStart(*[Create(r, rate_func=linear) for r in outer], lag_ratio=0.1), run_time=1.3)
         self.play(LaggedStart(*[Create(r, rate_func=linear) for r in inner], lag_ratio=0.1), FadeIn(patches),
-                  FadeIn(balance), run_time=0.8)
-        hold_for(self, self.NARRATION, "gain", during=sunshine)
+                  LaggedStart(*[Create(r, rate_func=linear) for r in bounced], lag_ratio=0.1), Create(bar_floor), run_time=0.9)
+        self.play(GrowFromEdge(bar_s, DOWN), FadeIn(bar_tags[0]), FadeIn(bar_values[0]), FadeIn(bar_unit), *sunshine(0.9), run_time=0.9)
+        self.play(GrowFromEdge(bar_i, DOWN), FadeIn(bar_tags[1]), FadeIn(bar_values[1]), *sunshine(0.9), run_time=0.9)
+        self.play(GrowFromCenter(brace), FadeIn(balance), *sunshine(0.6), run_time=0.6)
+        hold_for(self, self.NARRATION, "gain", used=1.3 + 0.9 + 0.9 + 0.9 + 0.6, during=sunshine)
 
         self.play(FadeOut(caption), run_time=0.3)
         self.wait(0.5)
@@ -476,6 +591,19 @@ def _bands(x0, x1, y0, y1, t: float, **style):
             (t, y1 - y0 - 2 * t, x0 + t / 2, (y0 + y1) / 2), (t, y1 - y0 - 2 * t, x1 - t / 2, (y0 + y1) / 2),
         )
     ])
+
+
+def _frame_detail(x0, x1, y0, y1, t: float):
+    """🔩 Casement elevation detail on the frame bands of ``x0..x1 × y0..y1``: the glazing bead line on the rebate, a lever handle on the right stile and two glare streaks across the glass."""
+    bead = Rectangle(width=x1 - x0 - 2 * t * 1.25, height=y1 - y0 - 2 * t * 1.25, stroke_width=1.2, stroke_color=PASTEL_WHITE,
+                     stroke_opacity=0.6).move_to([(x0 + x1) / 2, (y0 + y1) / 2, 0])
+    handle = RoundedRectangle(width=t * 0.38, height=t * 2.4, corner_radius=t * 0.15, stroke_width=1.2, stroke_color=PASTEL_WHITE,
+                              fill_color=PASTEL_WHITE, fill_opacity=0.8).move_to([x1 - t / 2, (y0 + y1) / 2, 0])
+    span = np.array([x1 - x0 - 2 * t, y1 - y0 - 2 * t])
+    glare = VGroup(*[Line(np.array([(x0 + x1) / 2, (y0 + y1) / 2, 0.0]) + np.array([span[0] * a, -span[1] * 0.28, 0.0]),
+                          np.array([(x0 + x1) / 2, (y0 + y1) / 2, 0.0]) + np.array([span[0] * (a + 0.22), span[1] * 0.28, 0.0]),
+                          color=PASTEL_WHITE, stroke_width=w, stroke_opacity=0.4) for a, w in ((-0.2, 3.0), (-0.07, 1.6))])
+    return VGroup(bead, handle, glare)
 
 
 class Beat2_BestrahlungUndFlaeche(Scene):
@@ -508,36 +636,43 @@ class Beat2_BestrahlungUndFlaeche(Scene):
         caption = caption_bar(subtitle_text(N, "aperture"))
         self.play(FadeIn(caption), run_time=0.3)
 
-        s = 1.1
-        oc = np.array([-2.9, 0.35, 0.0])
+        s = 1.6
+        wall_w, wall_h = 4.6, 4.1
+        oc = np.array([-2.5, 0.45, 0.0])
         ow, oh = WIN_W * s, WIN_H * s
         ox0, ox1, oy0, oy1 = oc[0] - ow / 2, oc[0] + ow / 2, oc[1] - oh / 2, oc[1] + oh / 2
+        wall_top, wall_bottom, wall_left, wall_right = oc[1] + wall_h / 2, oc[1] - wall_h / 2, oc[0] - wall_w / 2, oc[0] + wall_w / 2
         wall = VGroup(
-            section_material(Rectangle(width=3.6, height=oc[1] + 1.65 - oy1)).move_to([oc[0], (oy1 + oc[1] + 1.65) / 2, 0]),
-            section_material(Rectangle(width=3.6, height=oy0 - (oc[1] - 1.65))).move_to([oc[0], (oy0 + oc[1] - 1.65) / 2, 0]),
-            section_material(Rectangle(width=1.8 - ow / 2, height=oh)).move_to([(oc[0] - 1.8 + ox0) / 2, oc[1], 0]),
-            section_material(Rectangle(width=1.8 - ow / 2, height=oh)).move_to([(oc[0] + 1.8 + ox1) / 2, oc[1], 0]),
-        )
+            section_material(Rectangle(width=wall_w, height=wall_top - oy1)).move_to([oc[0], (oy1 + wall_top) / 2, 0]),
+            section_material(Rectangle(width=wall_w, height=oy0 - wall_bottom)).move_to([oc[0], (oy0 + wall_bottom) / 2, 0]),
+            section_material(Rectangle(width=ox0 - wall_left, height=oh)).move_to([(wall_left + ox0) / 2, oc[1], 0]),
+            section_material(Rectangle(width=wall_right - ox1, height=oh)).move_to([(wall_right + ox1) / 2, oc[1], 0]),
+        ).set_fill(opacity=0.4)
         opening = Rectangle(width=ow, height=oh, color=COLOR_A, stroke_width=3).move_to(oc)
+        w_dim = dim_arrow([ox0, oy1 + 0.38, 0], [ox1, oy1 + 0.38, 0], color=COLOR_A)
+        h_dim = dim_arrow([ox0 - 0.45, oy0, 0], [ox0 - 0.45, oy1, 0], color=COLOR_A)
+        h_dim[1].set_opacity(1)
+        w_lbl = math_label(rf"{label_number(WIN_W, 1)}\,\mathrm{{m}}", np.array([oc[0], oy1 + 0.68, 0.0]), size=LABEL_FONT_SIZE, color=COLOR_A)
+        h_lbl = math_label(rf"{label_number(WIN_H, 1)}\,\mathrm{{m}}", np.array([ox0 - 0.7, oc[1], 0.0]), size=LABEL_FONT_SIZE, color=COLOR_A, edge="right")
         self.play(Create(wall), Create(opening), run_time=1.3)
         hold_for(self, N, "aperture", used=1.3 + 0.3)
 
         caption = swap_caption(self, caption, subtitle_text(N, "g"))
-        sun_c = np.array([4.4, 1.6, 0.0])
+        sun_c = np.array([4.6, 1.75, 0.0])
         sun = _sun(sun_c)
         frame_t = FRAME_FACE * s
-        frame_hits = [np.array(p) for p in ((ox1 - frame_t / 2, 0.95, 0), (oc[0] + 0.25, oy1 - frame_t / 2, 0),
-                                            (oc[0] - 0.35, oy0 + frame_t / 2, 0), (ox0 + frame_t / 2, 0.2, 0))]
-        glass_hits = [np.array(p) for p in ((-3.12, 0.92, 0), (-2.6, 0.78, 0), (-3.15, -0.12, 0),
-                                            (-2.58, -0.2, 0), (-2.88, -0.28, 0))]
-        aim, flat = _parallel_starts(sun_c, frame_hits + glass_hits, gap=0.55)
-        starts = [sun_c + aim * 0.55 + 0.22 * (f - sun_c - aim * 0.55) for f in flat]
+        gx0, gx1, gy0, gy1 = ox0 + frame_t, ox1 - frame_t, oy0 + frame_t, oy1 - frame_t
+        frame_hits = [np.array(p) for p in ((ox1 - frame_t / 2, oc[1] + 0.5, 0), (oc[0] + 0.35, oy1 - frame_t / 2, 0),
+                                            (oc[0] - 0.4, oy0 + frame_t / 2, 0), (ox0 + frame_t / 2, oc[1] - 0.35, 0))]
+        glass_hits = [np.array([gx0 + (gx1 - gx0) * u, gy0 + (gy1 - gy0) * v, 0.0])
+                      for u, v in ((0.2, 0.86), (0.72, 0.7), (0.3, 0.3), (0.78, 0.18), (0.5, 0.5))]
+        aim, starts = _parallel_starts(sun_c, frame_hits + glass_hits, gap=0.8)
         rays = VGroup(*[_soft_ray(a, h, width=2.0) for a, h in zip(starts, frame_hits + glass_hits)])
         frame_rays, glass_rays = rays[:len(frame_hits)], rays[len(frame_hits):]
         all_paths = [[a, h] for a, h in zip(starts, frame_hits + glass_hits)]
         glass_paths = all_paths[len(frame_hits):]
-        g_lbl = math_label(SYM_IS, sun_c + DOWN * 1.15, size=FORMULA_FONT_SIZE, color=COLOR_G)
-        g_val = math_label(rf"{label_number(G_WINTER)}\,\frac{{\mathrm{{W}}}}{{\mathrm{{m^{{2}}}}}}", sun_c + DOWN * 1.9,
+        g_lbl = math_label(SYM_IS, sun_c + DOWN * 1.2, size=FORMULA_FONT_SIZE, color=COLOR_G)
+        g_val = math_label(rf"{label_number(G_WINTER)}\,\frac{{\mathrm{{W}}}}{{\mathrm{{m^{{2}}}}}}", sun_c + DOWN * 1.95,
                            size=BODY_FONT_SIZE, color=COLOR_G)
 
         def sunshine(rt):
@@ -551,6 +686,14 @@ class Beat2_BestrahlungUndFlaeche(Scene):
         caption = swap_caption(self, caption, subtitle_text(N, "a"))
         area = Rectangle(width=ow, height=oh, stroke_width=0, fill_color=COLOR_A, fill_opacity=0.35).move_to(oc)
         a_lbl = math_label("A", oc, size=FORMULA_FONT_SIZE, color=COLOR_A)
+        w_on, h_on = ValueTracker(0.0), ValueTracker(0.0)
+        a_read = math_readout(
+            lambda: rf"A = {label_number(w_on.get_value() * WIN_W, 1)}\,\mathrm{{m}} \cdot {label_number(h_on.get_value() * WIN_H, 1)}\,\mathrm{{m}} = "
+                    rf"{label_number(w_on.get_value() * WIN_W * h_on.get_value() * WIN_H, 2)}\,\mathrm{{m^{{2}}}}",
+            np.array([0.9, -0.8, 0.0]), size=BODY_FONT_SIZE, color=COLOR_A)
+        self.add(a_read)
+        self.play(Create(w_dim), FadeIn(w_lbl), w_on.animate.set_value(1.0), run_time=0.8)
+        self.play(Create(h_dim), FadeIn(h_lbl), h_on.animate.set_value(1.0), run_time=0.8)
         self.play(GrowFromEdge(area, DOWN), FadeIn(a_lbl), sunshine(1.2)[0], run_time=1.2)
         hold_for(self, N, "a", during=sunshine)
 
@@ -559,13 +702,20 @@ class Beat2_BestrahlungUndFlaeche(Scene):
                        fill_opacity=0.45)
         glass = Rectangle(width=(WIN_W - 2 * FRAME_FACE) * s, height=(WIN_H - 2 * FRAME_FACE) * s,
                           color=COLOR_WIN, fill_color=COLOR_WIN, fill_opacity=0.15, stroke_width=2).move_to(oc)
+        details = _frame_detail(ox0, ox1, oy0, oy1, frame_t)
         ff_lbl = math_label(SYM_FF, oc, size=FORMULA_FONT_SIZE, color=COLOR_FF)
+        share = ValueTracker(1.0)
+        ff_read = math_readout(
+            lambda: rf"F_{{\mathrm{{F}}}} = \frac{{A_{{\mathrm{{Glas}}}}}}{{A}} = \frac{{{label_number(share.get_value() * WIN_A, 2)}\,\mathrm{{m^{{2}}}}}}{{{label_number(WIN_A, 2)}\,\mathrm{{m^{{2}}}}}} = {label_number(share.get_value(), 2)}",
+            np.array([0.9, -1.35, 0.0]), size=BODY_FONT_SIZE, color=COLOR_FF)
+        self.add(ff_read)
         self.play(FadeOut(area), FadeIn(frame), run_time=0.7)
         self.play(stage.transition("heating.solar-gains.ff.glass-from-opening", source=opening, target=glass), stage.transition("heating.solar-gains.ff.area-label-to-frame-factor", source=a_lbl, target=ff_lbl),
-                  frame_rays.animate.set_stroke(color=GREY_C, opacity=[0.0, 0.35, 0.35]), run_time=1.0)
-        self.add(frame_rays, frame, glass, glass_rays)
+                  frame_rays.animate.set_stroke(color=GREY_C, opacity=[0.0, 0.35, 0.35]), share.animate.set_value(FF_GLASS),
+                  FadeIn(details), run_time=1.0)
+        self.add(frame_rays, frame, glass, details, glass_rays)
         self.bring_to_front(ff_lbl)
-        a_side = math_label("A", oc + LEFT * (ow / 2 + 0.45), size=FORMULA_FONT_SIZE, color=COLOR_A)
+        a_side = math_label("A", oc + LEFT * (ow / 2 + 0.45) + UP * (oh / 2 + 0.2), size=FORMULA_FONT_SIZE, color=COLOR_A)
         self.play(FadeIn(a_side), run_time=0.5)
 
         def through_glass(rt):
@@ -589,19 +739,31 @@ class Beat2_BestrahlungUndFlaeche(Scene):
 
 
 #region Beat3 — g-Wert
-def _glazing(x: float, y0: float, y1: float):
-    """🪟 Double glazing in section: two panes, spacer and frame blocks."""
-    panes = VGroup(*[
-        Rectangle(width=0.07, height=y1 - y0, stroke_color=COLOR_WIN, stroke_width=2,
-                  fill_color=COLOR_WIN, fill_opacity=0.15).move_to([x + dx, (y0 + y1) / 2, 0])
-        for dx in (-0.13, 0.13)
-    ])
-    frames = VGroup(*[
-        Rectangle(width=0.5, height=0.22, stroke_color=PASTEL_WHITE, stroke_width=2,
-                  fill_color=PASTEL_WHITE, fill_opacity=0.3).move_to([x, y, 0])
-        for y in (y0 - 0.11, y1 + 0.11)
-    ])
-    return panes, frames
+GLASS_INDEX = 1.5
+PANE_M = 0.22
+SHARE_COLORS = (COLOR_REFL, COLOR_GLASS_HEAT, PASTEL_ORANGE, COLOR_G)
+
+
+def _refract(direction, index: float = GLASS_INDEX):
+    """🔍 Snell refraction of a unit ``direction`` entering glass through a vertical face: the ray bends towards the face normal."""
+    sin_t = float(direction[1]) / index
+    return np.array([np.sqrt(1 - sin_t ** 2) * np.sign(direction[0]), sin_t, 0.0])
+
+
+def _glass_path(start, direction, x_faces, index: float = GLASS_INDEX):
+    """🛤️ Corner list of one ray through two panes whose vertical faces sit at ``x_faces`` (after the first, outer face): bent towards the normal inside each pane, straight across the gas gap."""
+    bent = _refract(direction, index)
+    point, path = np.array(start, dtype=float), [np.array(start, dtype=float)]
+    for k, x in enumerate(x_faces):
+        step = bent if k % 2 == 0 else direction
+        point = point + step * ((x - point[0]) / step[0])
+        path.append(point.copy())
+    return path
+
+
+def _share_width(share: float) -> float:
+    """📏 Ray stroke width of a power share — wide for the full beam, thin for a fifth of it."""
+    return 1.2 + 7.0 * share
 
 
 class Beat3_GWert(Scene):
@@ -633,70 +795,85 @@ class Beat3_GWert(Scene):
         caption = caption_bar(subtitle_text(N, "section"))
         self.play(FadeIn(caption), run_time=0.3)
 
-        panes, frames = _glazing(0.0, -1.35, 1.75)
-        x_block_outer, x_block_inner = -0.165, 0.165
-        side_out = Text(tr("outside", "außen"), font_size=BODY_FONT_SIZE, color=P_PRIMARY).move_to([-6.1, 1.9, 0])
-        side_in = Text(tr("inside", "innen"), font_size=BODY_FONT_SIZE, color=P_PRIMARY).move_to([6.1, 2.1, 0])
-        self.play(Create(panes), FadeIn(frames), FadeIn(side_out), FadeIn(side_in), run_time=1.2)
-        hold_for(self, N, "section", used=1.2 + 0.3)
+        cx, sill, lintel, wall_t = -1.0, -1.05, 2.45, 2.0
+        win = emphasize_casement(window_glyph(cx, sill, lintel, depth=0.85 * (lintel - sill), color=COLOR_WIN, wall=wall_t, inward=1), color=COLOR_WIN)
+        outer_x = win["outer"]
+        pane_x = [outer_x + wall_t * 0.30, outer_x + wall_t * 0.55]
+        faces = [pane_x[0] - PANE_M / 2, pane_x[0] + PANE_M / 2, pane_x[1] - PANE_M / 2, pane_x[1] + PANE_M / 2]
+        panes = VGroup(*[Rectangle(width=PANE_M, height=lintel - sill - 0.3, stroke_color=COLOR_WIN, stroke_width=2.4, fill_color=COLOR_WIN,
+                                   fill_opacity=0.18).move_to([x, (sill + lintel) / 2, 0]) for x in pane_x]).set_z_index(3)
+        win["group"].set_z_index(2)
+        side_out = Text(tr("outside", "außen"), font_size=BODY_FONT_SIZE, color=P_PRIMARY).move_to([-3.1, 2.5, 0])
+        side_in = Text(tr("inside", "innen"), font_size=BODY_FONT_SIZE, color=P_PRIMARY).move_to([1.2, 2.5, 0])
+        pane_tag = VGroup(Text(tr("double glazing", "Zweifach-Verglasung"), font_size=LABEL_FONT_SIZE, color=COLOR_WIN),
+                          Text(tr("2 panes, gas fill", "2 Scheiben, Gasfüllung"), font_size=LABEL_FONT_SIZE - 2, color=GREY_B)
+                          ).arrange(DOWN, buff=0.06).move_to([2.2, 1.7, 0])
+        self.play(Create(win["group"]), FadeIn(panes), FadeIn(side_out), FadeIn(side_in), FadeIn(pane_tag), run_time=1.4)
+        hold_for(self, N, "section", used=1.4 + 0.3)
 
         caption = swap_caption(self, caption, subtitle_text(N, "split"))
-        sun_pos = np.array([-5.6, 1.3, 0.0])
+        sun_pos = np.array([-5.6, 2.0, 0.0])
         sun = _sun(sun_pos)
-        hit_out = np.array([x_block_outer, 0.9, 0.0])
-        d_in = hit_out - sun_pos
-        d_in = d_in / np.linalg.norm(d_in)
+        hit_y = 1.0
+        hit_out = np.array([faces[0], hit_y, 0.0])
+        d_in = (hit_out - sun_pos) / np.linalg.norm(hit_out - sun_pos)
         d_ref = np.array([-d_in[0], d_in[1], 0.0])
-        d_glass = np.array([d_in[0], d_in[1] * 0.6, 0.0])
-        d_glass = d_glass / np.linalg.norm(d_glass)
-        hit_in = hit_out + d_glass * ((x_block_inner - x_block_outer) / d_glass[0])
-        ray_end = hit_in + d_in * 6.0
-        refl_end = hit_out + d_ref * 2.8
+        start = sun_pos + d_in * 0.85
+        path = _glass_path(hit_out, d_in, faces[1:])
+        exit_end = path[-1] + d_in * 1.15
+        refl_end = hit_out + d_ref * 2.4
+        incoming = radiation_ray(start, hit_out, color=COLOR_G, stroke_width=_share_width(1.0))
+        reflected = radiation_ray(hit_out, refl_end, color=COLOR_REFL, stroke_width=_share_width(SHARE_R)).set_stroke(opacity=0.8)
+        inside = VMobject(color=COLOR_G, stroke_width=_share_width(SHARE_T)).set_points_as_corners(path).set_stroke(opacity=0.9)
+        transmitted = radiation_ray(path[-1], exit_end, color=COLOR_G, stroke_width=_share_width(SHARE_T))
+        ray_path = [[start, hit_out, *path[1:], exit_end]]
+        refl_path = [[start, hit_out, refl_end]]
 
-        incoming = radiation_ray(sun_pos + d_in * 0.45, hit_out, color=COLOR_G, stroke_width=2.6)
-        reflected = radiation_ray(hit_out, refl_end, color=COLOR_REFL, stroke_width=2.2).set_stroke(opacity=0.75)
-        glass_seg = radiation_ray(hit_out, hit_in, color=COLOR_G, stroke_width=1.8).set_stroke(opacity=0.55)
-        transmitted = radiation_ray(hit_in, ray_end, color=COLOR_G, stroke_width=2.6)
-        ray_path = [[sun_pos + d_in * 0.45, hit_out, hit_in, ray_end]]
-        refl_path = [[sun_pos + d_in * 0.45, hit_out, refl_end]]
+        in_lbl = Text("100 %", font_size=LABEL_FONT_SIZE, color=PASTEL_WHITE).next_to(start + d_in * 1.9, UP, buff=0.2)
+        refl_lbl = Text(tr("reflected 20 %", "reflektiert 20 %"), font_size=LABEL_FONT_SIZE, color=COLOR_REFL).next_to(refl_end, LEFT, buff=0.12)
+        trans_lbl = Text(tr("transmitted 50 %", "durchgelassen 50 %"), font_size=LABEL_FONT_SIZE, color=PASTEL_WHITE).next_to(exit_end, RIGHT, buff=0.12)
+        abs_lbl = Text(tr("in the glass 30 %", "im Glas 30 %"), font_size=LABEL_FONT_SIZE, color=COLOR_GLASS_HEAT).move_to([cx + 0.05, lintel + 0.55, 0])
 
-        in_lbl = Text("100 %", font_size=LABEL_FONT_SIZE, color=PASTEL_WHITE)
-        in_lbl.next_to(sun_pos + d_in * 2.0, UP, buff=0.22)
-        refl_lbl = Text(tr("reflected 20 %", "reflektiert 20 %"), font_size=LABEL_FONT_SIZE, color=COLOR_REFL)
-        refl_lbl.move_to((hit_out + refl_end) / 2 + DOWN * 0.45)
-        trans_lbl = Text(tr("transmitted 50 %", "durchgelassen 50 %"), font_size=LABEL_FONT_SIZE, color=PASTEL_WHITE)
-        trans_lbl.next_to(hit_in + d_in * 2.4, UP, buff=0.25)
-        abs_lbl = Text(tr("in the glass 30 %", "im Glas 30 %"), font_size=LABEL_FONT_SIZE, color=COLOR_GLASS_HEAT).move_to([0.0, 2.15, 0])
+        bar_x, bar_base, unit = 4.2, -1.3, 3.8
+        spans = [(0.0, SHARE_T), (SHARE_T, SHARE_T + SHARE_IN), (SHARE_T + SHARE_IN, SHARE_T + SHARE_IN + SHARE_OUT), (SHARE_T + SHARE_IN + SHARE_OUT, 1.0)]
+        cols = (COLOR_G, PASTEL_ORANGE, COLOR_GLASS_HEAT, COLOR_REFL)
+        segs = [Rectangle(width=0.7, height=(b - a) * unit, stroke_width=1.2, stroke_color=c, fill_color=c, fill_opacity=0.8).move_to([bar_x, bar_base + (a + b) / 2 * unit, 0])
+                for (a, b), c in zip(spans, cols)]
+        seg_txt = [Text(t, font_size=LABEL_FONT_SIZE, color=c).next_to(s, RIGHT, buff=0.12) for t, s, c in zip(
+            (tr("direct 50 %", "direkt 50 %"), tr("inward 10 %", "innen 10 %"), tr("outward 20 %", "außen 20 %"), tr("reflected 20 %", "reflektiert 20 %")), segs, cols)]
+        bar_head = Text("100 %", font_size=LABEL_FONT_SIZE, color=PASTEL_WHITE).move_to([bar_x, bar_base + unit + 0.25, 0])
 
         def sunshine(rt):
             n = max(1, int(rt / 1.6))
-            return [pulse_flashes(ray_path, COLOR_G, repeats=n, width=3.2),
-                    pulse_flashes(refl_path, COLOR_REFL, repeats=n, width=2.4)]
+            return [pulse_flashes(ray_path, COLOR_G, repeats=n, width=4.0), pulse_flashes(refl_path, COLOR_REFL, repeats=n, width=2.6)]
 
         self.play(FadeIn(sun, scale=0.7), run_time=0.5)
-        self.play(Create(incoming, rate_func=linear), FadeIn(in_lbl), run_time=1.0)
+        self.play(Create(incoming, rate_func=linear), FadeIn(in_lbl), FadeIn(bar_head), run_time=1.0)
         self.play(
-            Create(reflected, rate_func=linear), Create(glass_seg, rate_func=linear),
-            Create(transmitted, rate_func=linear), FadeIn(refl_lbl), FadeIn(trans_lbl),
-            panes.animate.set_fill(COLOR_GLASS_HEAT, opacity=0.7), FadeIn(abs_lbl),
+            Create(reflected, rate_func=linear), Create(inside, rate_func=linear), Create(transmitted, rate_func=linear),
+            FadeIn(refl_lbl), FadeIn(trans_lbl), panes.animate.set_fill(COLOR_GLASS_HEAT, opacity=0.6), FadeIn(abs_lbl),
+            LaggedStart(GrowFromEdge(segs[3], UP), GrowFromEdge(VGroup(segs[1], segs[2]), UP), GrowFromEdge(segs[0], DOWN), lag_ratio=0.3),
             run_time=1.8,
         )
         hold_for(self, N, "split", during=sunshine)
 
         caption = swap_caption(self, caption, subtitle_text(N, "gval"))
-        heat_y = -0.55
-        warm_in = [np.array([x_block_inner, heat_y, 0.0])]
+        heat_y = -0.45
+        inward_at, outward_at = np.array([faces[3], heat_y, 0.0]), np.array([faces[0], heat_y, 0.0])
 
         def glass_heat(rt):
-            return [*sunshine(rt), ripples(warm_in, r_max=0.5, color=COLOR_GLASS_HEAT, cycles=max(1.0, rt / 1.4), facing=0.0)]
+            cycles = max(1.0, rt / 1.4)
+            return [*sunshine(rt), ripples([inward_at], r_max=0.5, color=PASTEL_ORANGE, cycles=cycles, facing=0.0),
+                    ripples([outward_at], r_max=0.9, color=COLOR_GLASS_HEAT, cycles=cycles, facing=PI)]
 
-        g_lbl = math_label(rf"{SYM_G} = {label_number(G_VALUE, 2)}", np.array([0.95, heat_y, 0.0]),
+        g_lbl = math_label(rf"{SYM_G} = {label_number(G_VALUE, 2)}", np.array([0.55, heat_y - 0.1, 0.0]),
                            size=FORMULA_FONT_SIZE, color=COLOR_GVAL, edge="left")
-        g_lead = Line([x_block_inner + 0.12, heat_y, 0], [g_lbl.get_left()[0] - 0.08, heat_y, 0], color=COLOR_GVAL, stroke_width=2.2)
-        g_sum = Text(tr("50 % + 10 % = 60 % reach the room", "50 % + 10 % = 60 % erreichen den Raum"),
+        g_lead = Line([faces[3] + 0.12, heat_y - 0.1, 0], [g_lbl.get_left()[0] - 0.08, heat_y - 0.1, 0], color=COLOR_GVAL, stroke_width=2.2)
+        g_sum = Text(tr("50 % + 10 % = 60 %", "50 % + 10 % = 60 %"),
                      font_size=LABEL_FONT_SIZE, color=COLOR_GVAL).next_to(g_lbl, DOWN, buff=0.2, aligned_edge=LEFT)
-        self.play(FadeIn(g_lbl, shift=RIGHT * 0.1), FadeIn(g_sum), Create(g_lead), panes.animate.set_fill(COLOR_GLASS_HEAT, opacity=0.45),
-                  *glass_heat(1.6), run_time=1.6)
+        g_brace = Brace(VGroup(segs[0], segs[1]), LEFT, color=COLOR_GVAL, buff=0.1)
+        self.play(FadeIn(g_lbl, shift=RIGHT * 0.1), FadeIn(g_sum), Create(g_lead), panes.animate.set_fill(COLOR_GLASS_HEAT, opacity=0.4),
+                  GrowFromCenter(g_brace), FadeIn(VGroup(*seg_txt)), *glass_heat(1.6), run_time=1.6)
         hold_for(self, N, "gval", during=glass_heat)
 
         caption = swap_caption(self, caption, subtitle_text(N, "phi"))
@@ -748,39 +925,60 @@ class Beat4_SaisonaleWinkel(Scene):
         caption = caption_bar(subtitle_text(N, "path"))
         self.play(FadeIn(caption), run_time=0.3)
 
-        geo = _room_geo(1.0, -1.9, 1.05)
+        geo = _room_geo(0.9, -1.95, 1.3)
         tip = geo["x_w"] + ROOF_OVERHANG * geo["s"]
         room = _section_room(geo, roof_tip=tip)
         boxes = [room["roof_box"]]
         edges = [(tip, geo["y_c"])]
-        heights = np.linspace(geo["y_f"] + 0.15, geo["y_c"] + geo["slab"] - 0.03, 10)
+        heights = np.linspace(geo["y_f"] + 0.15, geo["y_c"] + geo["slab"] - 0.03, 12)
         hub = np.array([geo["x_w"], geo["y_f"], 0.0])
-        radius = 3.9
+        radius = 4.4
         elev = ValueTracker(ELEV_SUMMER)
 
         def sun_at():
             return hub + radius * _sun_dir(elev.get_value())
+
+        metre = geo["s"]
+        shelf = furnish("ventilation-furnishing-bookshelf", metre, geo["y_f"], left=geo["x_b"] + 0.02)
+        radiator = furnish("shared-radiator-winter", metre, geo["y_f"], right=geo["x_w"] - geo["wall"] - 0.02)
+        ground = _ground(geo["x_w"], 6.8, geo["y_f"])
+        interior = VGroup(shelf, radiator)
 
         arc = DashedVMobject(Arc(
             radius=radius, start_angle=np.radians(ELEV_WINTER), angle=np.radians(ELEV_SUMMER - ELEV_WINTER),
             arc_center=hub, color=PASTEL_YELLOW, stroke_width=2,
         ), num_dashes=24)
         arc_label = Text(tr("Sun path", "Sonnenbahn"), font_size=BODY_FONT_SIZE, color=PASTEL_YELLOW)
-        arc_label.next_to(hub + radius * _sun_dir(ELEV_WINTER), DR, buff=0.55)
+        arc_label.next_to(hub + radius * _sun_dir(ELEV_WINTER), DOWN, buff=0.7)
         sun = _sun(sun_at())
         sun.add_updater(lambda m: m.move_to(sun_at()))
         elev_read = math_readout(lambda: tr(rf"\text{{Sun elevation}}\;{label_number(elev.get_value())}°", rf"\text{{Sonnenhöhe}}\;{label_number(elev.get_value())}°"),
-                                 [4.3, 1.95, 0], size=BODY_FONT_SIZE, color=COLOR_G)
+                                 [4.4, 2.2, 0], size=BODY_FONT_SIZE, color=COLOR_G)
+        angle_arc = always_redraw(lambda: Arc(radius=1.5, start_angle=0, angle=np.radians(elev.get_value()), arc_center=hub,
+                                              color=PASTEL_YELLOW, stroke_width=3))
+        beam_line = always_redraw(lambda: DashedLine(hub, sun_at(), color=PASTEL_YELLOW, stroke_width=1.4, stroke_opacity=0.5, dash_length=0.12))
+
+        def lit_height():
+            return _lit_top(elev.get_value(), geo, edges)
+
+        lit_glass = always_redraw(lambda: Line([geo["x_w"] + 0.04, geo["y_s"], 0], [geo["x_w"] + 0.04, max(geo["y_s"], lit_height()), 0],
+                                                color=PASTEL_YELLOW, stroke_width=7, stroke_opacity=0.95).set_z_index(6))
+        lit_read = math_readout(
+            lambda: tr(rf"\text{{glass lit}}\;{label_number(100 * (min(lit_height(), geo['y_t']) - geo['y_s']) / (geo['y_t'] - geo['y_s']))}\,\%",
+                       rf"\text{{Glas besonnt}}\;{label_number(100 * (min(lit_height(), geo['y_t']) - geo['y_s']) / (geo['y_t'] - geo['y_s']))}\,\%"),
+            [4.4, 1.75, 0], size=LABEL_FONT_SIZE, color=COLOR_G)
+        over_dim = dim_arrow([geo["x_w"], geo["y_c"] + geo["slab"] + 0.25, 0], [tip, geo["y_c"] + geo["slab"] + 0.25, 0], color=PASTEL_WHITE)
+        over_lbl = math_label(rf"{label_number(ROOF_OVERHANG, 2)}\,\mathrm{{m}}", [(geo["x_w"] + tip) / 2, geo["y_c"] + geo["slab"] + 0.55, 0], size=LABEL_FONT_SIZE, color=PASTEL_WHITE)
         tag_summer = Text(tr("Summer: overhang blocks steep rays", "Sommer: Überhang hält steile Strahlen ab"), font_size=BODY_FONT_SIZE, color=COLOR_G)
-        tag_summer.move_to([-6.5 + tag_summer.width / 2, 1.95, 0])
+        tag_summer.move_to([-6.5 + tag_summer.width / 2, 2.2, 0])
         tag_winter = Text(tr("Winter: low rays reach the lower back wall", "Winter: flache Strahlen bis zur unteren Rückwand"), font_size=BODY_FONT_SIZE, color=PASTEL_ORANGE)
-        tag_winter.move_to([-6.5 + tag_winter.width / 2, 1.95, 0])
+        tag_winter.move_to([-6.5 + tag_winter.width / 2, 2.2, 0])
         dark_note = Text(tr("upper back: no direct sun", "oben hinten: keine direkte Sonne"), font_size=LABEL_FONT_SIZE, color=GREY_B)
         dark_note.move_to([geo["x_b"] + 0.18 + dark_note.width / 2, geo["y_c"] - 0.3, 0])
 
-        self.play(Create(room["group"]), Create(arc), FadeIn(arc_label), run_time=1.6)
-        self.add(sun)
-        self.play(FadeIn(sun, scale=0.6), FadeIn(elev_read), run_time=0.9)
+        self.play(Create(room["group"]), FadeIn(ground), FadeIn(interior), Create(arc), FadeIn(arc_label), run_time=1.6)
+        self.add(sun, angle_arc, beam_line)
+        self.play(FadeIn(sun, scale=0.6), FadeIn(elev_read), FadeIn(over_dim), FadeIn(over_lbl), run_time=0.9)
         hold_for(self, N, "path", used=1.6 + 0.9 + 0.3,
                  during=lambda rt: [elev.animate(rate_func=there_and_back, run_time=rt).set_value(ELEV_WINTER)])
 
@@ -788,7 +986,8 @@ class Beat4_SaisonaleWinkel(Scene):
         rays_now = _sun_rays(ELEV_SUMMER, geo, boxes, heights, sun_at())
         summer_paths = _ray_paths(ELEV_SUMMER, geo, boxes, heights, sun_at())
         patch_now = _patch_mob(_sun_patch(ELEV_SUMMER, geo, edges))
-        self.play(LaggedStart(*[Create(r) for r in rays_now], lag_ratio=0.1), FadeIn(patch_now), FadeIn(tag_summer),
+        self.add(lit_glass)
+        self.play(LaggedStart(*[Create(r) for r in rays_now], lag_ratio=0.1), FadeIn(patch_now), FadeIn(tag_summer), FadeIn(lit_read),
                   run_time=1.6)
         hold_for(self, N, "summer", during=lambda rt: [_pulses(summer_paths, rt, every=1.8)])
 
@@ -802,7 +1001,7 @@ class Beat4_SaisonaleWinkel(Scene):
             stage.transition("heating.solar-gains.season.tag-summer-to-winter", source=tag_summer, target=tag_winter),
             run_time=3.0, rate_func=smooth,
         )
-        _freeze(rays, patch, sun, elev_read)
+        _freeze(rays, patch, sun, elev_read, angle_arc, beam_line, lit_glass, lit_read)
         winter_paths = _ray_paths(ELEV_WINTER, geo, boxes, heights, sun_at())
         spots = _patch_spots(_sun_patch(ELEV_WINTER, geo, edges), geo)
 
@@ -822,15 +1021,7 @@ class Beat4_SaisonaleWinkel(Scene):
 #region Beat5 — Verschattung
 COLOR_BLIND = PASTEL_TEAL
 FC_BLIND = _example.F_C_BLIND
-BLIND_CAST = "shared-blind-lowered-mirrored"
-
-
-def _blind_slats(to_scene):
-    """🎚️ Sun-facing face of every lamella of the blind cast as (outer end, inner end) in scene coordinates, top to bottom.
-
-    @see ../../../../🧍️staffage/🗂️catalog/🧱️components/external-venetian-blind/🔣️.json — the lamella strokes come from the catalog asset of the cast
-    """
-    return [(np.append(to_scene(outer), 0.0), np.append(to_scene(inner), 0.0)) for outer, inner in lamella_faces(staffage_strokes(BLIND_CAST, "lamellae"))]
+BLIND_BACK = 1.6
 
 
 def _first_slat_hit(slats, through, direction):
@@ -847,8 +1038,14 @@ def _first_slat_hit(slats, through, direction):
     return None if best is None else (best[2], best[1])
 
 
+def _down(elev: float):
+    """⬊ Unit direction of a sun ray travelling into the room (sun outside on the left) at ``elev`` degrees."""
+    a = np.radians(elev)
+    return np.array([np.cos(a), -np.sin(a), 0.0])
+
+
 class Beat5_Verschattung(Scene):
-    """⛱️ Vertical section: unshaded beam, a Raffstore that reflects it (F_C), the residue, then the roof overhang (F_S) — both on a 0…1 scale."""
+    """⛱️ Vertical section: unshaded beam, a Raffstore that reflects it (F_C), the residue, then the canopy (F_S) — both on a 0…1 scale."""
 
     NARRATION = [
         ("intro",
@@ -882,58 +1079,73 @@ class Beat5_Verschattung(Scene):
         caption = caption_bar(subtitle_text(N, "intro"))
         self.play(FadeIn(caption), run_time=0.3)
 
-        glass_out, glass_in = -3.5, -3.3
-        wall_top, wall_bottom = 1.55, -0.85
-        lintel = section_material(Rectangle(width=0.5, height=0.6)).move_to([-3.4, wall_top + 0.3, 0])
-        sill = section_material(Rectangle(width=0.5, height=0.6)).move_to([-3.4, wall_bottom - 0.3, 0])
+        facade_t, t = 0.36, 0.30
+        glass_out, glass_in = -3.65, -3.65 + facade_t
+        wall_cx = (glass_out + glass_in) / 2
+        slab_left, room_end_x = glass_out, 0.6
+        floor_y, ceiling_y = -1.40, 2.10
+        wall_bottom, wall_top = -0.85, 1.55
+        sill = section_material(Rectangle(width=facade_t, height=wall_bottom - floor_y)).move_to(
+            [wall_cx, (floor_y + wall_bottom) / 2, 0])
+        lintel = section_material(Rectangle(width=facade_t, height=ceiling_y - wall_top)).move_to(
+            [wall_cx, (wall_top + ceiling_y) / 2, 0])
         masonry = VGroup(lintel, sill).set_z_index(3)
-        glazing = Rectangle(width=glass_in - glass_out, height=wall_top - wall_bottom, color=COLOR_WIN, stroke_width=2.5,
-                            fill_color=COLOR_WIN, fill_opacity=0.15).move_to([(glass_out + glass_in) / 2,
-                                                                              (wall_top + wall_bottom) / 2, 0])
+        shade_win = emphasize_casement(window_glyph(
+            wall_cx, wall_bottom, wall_top, depth=0.85 * (wall_top - wall_bottom),
+            color=COLOR_WIN, wall=facade_t, inward=1))
+        glazing = shade_win["group"]
         glazing.set_z_index(3)
-        slab_left, room_end_x = lintel.get_right()[0], -0.7
-        ceiling_y, floor_y = lintel.get_top()[1], sill.get_bottom()[1]
-        t = 0.16
         room = VGroup(
             section_material(Rectangle(width=room_end_x + t - slab_left, height=t)).move_to(
-                [(slab_left + room_end_x + t) / 2, ceiling_y - t / 2, 0]),
+                [(slab_left + room_end_x + t) / 2, ceiling_y + t / 2, 0]),
             section_material(Rectangle(width=room_end_x + t - slab_left, height=t)).move_to(
                 [(slab_left + room_end_x + t) / 2, floor_y - t / 2, 0]),
-            section_material(Rectangle(width=t, height=ceiling_y - floor_y - t)).move_to(
-                [room_end_x + t / 2, (ceiling_y + floor_y - t) / 2, 0]),
+            section_material(Rectangle(width=t, height=ceiling_y - floor_y)).move_to(
+                [room_end_x + t / 2, (ceiling_y + floor_y) / 2, 0]),
         )
-        lbl_out = Text(tr("outside", "außen"), font_size=BODY_FONT_SIZE, color=P_PRIMARY).move_to([-6.2, 0.35, 0])
-        lbl_in = Text(tr("inside", "innen"), font_size=BODY_FONT_SIZE, color=P_PRIMARY).move_to([-1.55, 1.6, 0])
+        lbl_out = Text(tr("outside", "außen"), font_size=BODY_FONT_SIZE, color=P_PRIMARY).move_to([-5.9, -1.75, 0])
+        lbl_in = Text(tr("inside", "innen"), font_size=BODY_FONT_SIZE, color=P_PRIMARY).move_to([-2.2, 1.6, 0])
         material = section_assembly(masonry, room)
-        self.play(FadeIn(material), Create(glazing), run_time=1.6)
+        layers = VGroup(_manim_module.section_layers([lintel, sill], _manim_module.WALL_LAYERS, "right"),
+                        _manim_module.section_layers([room[0]], _manim_module.ROOF_LAYERS, "bottom"),
+                        _manim_module.section_layers([room[1]], _manim_module.FLOOR_LAYERS, "top"),
+                        _manim_module.section_layers([room[2]], _manim_module.WALL_LAYERS, "left")).set_z_index(5)
+        metre = room_metre(ceiling_y - floor_y)
+        shelf = furnish("ventilation-furnishing-bookshelf", metre, floor_y, right=room_end_x - 0.03)
+        lamp = staffage("shared-lamp-winter", unit=metre, anchor=np.array([-1.0, ceiling_y, 0.0]))
+        lamp.shift(UP * (ceiling_y - lamp.get_top()[1]))
+        ground = _ground(-6.8, glass_out, floor_y)
+        furniture = VGroup(shelf, lamp)
+        self.play(FadeIn(material), FadeIn(layers), Create(glazing), FadeIn(furniture), FadeIn(ground), run_time=1.6)
         self.play(FadeIn(lbl_out), FadeIn(lbl_in), run_time=0.6)
         hold_for(self, N, "intro", used=2.2 + 0.3)
 
-        d = np.array([0.75, -0.661, 0.0])
-        sun_c = np.array([-6.25, 1.85, 0.0])
+        d = _down(ELEV_SUMMER)
+        d_w = _down(ELEV_WINTER)
+        sun_c = np.array([-6.15, 2.2, 0.0])
         sun = _sun(sun_c)
-        glass_ys = [wall_top - 1.0 - i * 0.32 for i in range(6)]
+        glass_ys = [wall_top - 0.18 - i * 0.3 for i in range(8)]
 
-        def ray(end, back=3.0, **kw):
-            return _soft_ray(end - d * back, end, **kw).set_z_index(1)
+        def ray(end, direction=d, back=BLIND_BACK, **kw):
+            return _soft_ray(end - direction * back, end, **kw).set_z_index(1)
 
-        def through(start):
-            t_hit = min(t for t in ((floor_y - start[1]) / d[1], (room_end_x - start[0]) / d[0]) if t > 0.05)
-            return start + d * t_hit
+        def through(start, direction=d):
+            t_hit = min(t for t in ((floor_y - start[1]) / direction[1], (room_end_x - start[0]) / direction[0]) if t > 0.05)
+            return start + direction * t_hit
 
         def warm_spots(ends):
             return [(e + UP * 0.03, None) if e[1] <= floor_y + 1e-6 else (e + LEFT * 0.03, PI) for e in ends]
 
-        def inside(ys, **kw):
-            return VGroup(*[_soft_ray([glass_in, y, 0], through(np.array([glass_in, y, 0.0])), fade=False, **kw)
+        def inside(ys, direction=d, **kw):
+            return VGroup(*[_soft_ray([glass_in, y, 0], through(np.array([glass_in, y, 0.0]), direction), fade=False, **kw)
                             .set_z_index(1) for y in ys])
 
         direct = VGroup(*[ray(np.array([glass_out, y, 0.0]), width=2.4, opacity=0.8) for y in glass_ys])
-        interior = inside(glass_ys[:5], width=2.4, opacity=0.6)
+        interior = inside(glass_ys[:6], width=2.4, opacity=0.6)
         direct_paths = [[r.get_start(), r.get_end(), s.get_end()] for r, s in zip(direct, interior)]
         direct_spots = warm_spots([s.get_end() for s in interior[::2]])
 
-        sx0, sx1, sy = 1.3, 5.9, 0.35
+        sx0, sx1, sy = 2.3, 6.1, 0.35
         scale = VGroup(
             Line([sx0, sy, 0], [sx1, sy, 0], color=PASTEL_WHITE, stroke_width=2),
             *[Line([x, sy - 0.12, 0], [x, sy + 0.12, 0], color=PASTEL_WHITE, stroke_width=2) for x in (sx0, sx1)],
@@ -973,26 +1185,16 @@ class Beat5_Verschattung(Scene):
         hold_for(self, N, "unshaded", during=sunlit(direct_paths, direct_spots))
 
         caption = swap_caption(self, caption, subtitle_text(N, "raffstore"))
-        cast_sill, cast_head = (staffage_parts(BLIND_CAST, name)[name] for name in ("block-sill", "block-head"))
-        sill_top, head_bottom = float(cast_sill[:, 1].max()), float(cast_head[:, 1].min())
-        unit = (wall_top - wall_bottom) / (head_bottom - sill_top)
-        anchor = np.array([lintel.get_left()[0], wall_bottom - sill_top * unit, 0.0])
-
-        def to_scene(point):
-            return anchor[:2] + np.asarray(point) * unit
-
-        blind = staffage(BLIND_CAST, unit=unit, anchor=anchor,
-                         window=(-1.0, sill_top - 1e-3, 0.0, head_bottom + 1.0)).set_z_index(4)
-        slats = _blind_slats(to_scene)
+        raff = raffstore_glyph(glass_out - 0.22, wall_top + 0.04, wall_bottom - 0.02, metre=metre)
+        blind, slats = raff["group"], raff["slats"]
         strikes = []
         for y in glass_ys:
             glass_point = np.array([glass_out, y, 0.0])
             strike = _first_slat_hit(slats, glass_point, d)
             if strike is not None:
                 strikes.append((glass_point, *strike))
-        rail = to_scene(staffage_parts(BLIND_CAST, "bottom-rail")["bottom-rail"].min(axis=0))
         lbl_blind = Text(tr("Venetian blind", "Raffstore"), font_size=LABEL_FONT_SIZE, color=COLOR_BLIND)
-        lbl_blind.move_to([rail[0] - 0.15 - lbl_blind.width / 2, rail[1] - 0.15, 0])
+        lbl_blind.next_to(blind, DOWN, buff=0.18).align_to(blind, RIGHT)
 
         def face_normal(index):
             outer, inner = slats[index]
@@ -1001,7 +1203,7 @@ class Beat5_Verschattung(Scene):
             return normal if float(np.dot(normal, -d)) > 0 else -normal
 
         def toward(glass_point, point):
-            return 3.0 + float(np.dot(point - glass_point, d) / np.dot(d, d))
+            return BLIND_BACK + float(np.dot(point - glass_point, d) / np.dot(d, d))
 
         blocked = VGroup(*[ray(point, back=toward(glass_point, point), width=2.4, opacity=0.8)
                            for glass_point, point, _ in strikes])
@@ -1032,20 +1234,31 @@ class Beat5_Verschattung(Scene):
         hold_for(self, N, "reduced", during=shaded)
 
         caption = swap_caption(self, caption, subtitle_text(N, "winter"))
-        overhang = section_material(Rectangle(width=1.25, height=0.16)).move_to([glass_out - 0.62, wall_top + 0.08, 0]).set_z_index(4)
+        depth = AWNING_DEPTH * metre
+        overhang = section_material(Rectangle(width=depth, height=0.12 * metre)).move_to(
+            [glass_out - depth / 2, wall_top + 0.02 + 0.06 * metre, 0]).set_z_index(4)
+        corner = np.array([glass_out - depth, wall_top + 0.02, 0.0])
+        lit_top = corner[1] - depth * np.tan(np.radians(ELEV_WINTER))
         lbl_over = Text(tr("Roof overhang", "Dachüberstand"), font_size=LABEL_FONT_SIZE, color=COLOR_FRAME)
-        lbl_over.move_to([overhang.get_right()[0] + 0.2 - lbl_over.width / 2, lintel.get_top()[1] + 0.25, 0])
-        winter_direct = VGroup(*[ray(np.array([glass_out, y, 0.0]), width=2.4, opacity=0.8) for y in glass_ys[1:]])
-        winter_cut = ray(np.array([glass_out, glass_ys[0], 0.0]), back=3.0 - 1.45, width=2.4,
-                         opacity=0.8).shift(-d * 1.45)
-        winter_in = inside(glass_ys[1:5], width=2.4, opacity=0.6)
+        lbl_over.next_to(overhang, UP, buff=0.12).align_to(np.array([-6.7, 0.0, 0.0]), LEFT)
+        box = (overhang.get_left()[0], overhang.get_right()[0], overhang.get_bottom()[1], overhang.get_top()[1])
+        win_ys = [wall_top - 0.1 - i * 0.28 for i in range(9)]
+        free = [y for y in win_ys if y <= lit_top]
+        capped = [y for y in win_ys if y > lit_top]
+        stops = [np.array([glass_out, y, 0.0]) - d_w * _box_exit(np.array([glass_out, y, 0.0]), -d_w, box) for y in capped]
+        sun_w = np.array([-6.2, 0.9, 0.0])
+        winter_direct = VGroup(*[ray(np.array([glass_out, y, 0.0]), d_w, width=2.4, opacity=0.8) for y in free])
+        winter_cut = VGroup(*[_soft_ray(p - d_w * (BLIND_BACK - 0.5), p, width=2.4, opacity=0.8).set_z_index(1) for p in stops])
+        winter_in = inside(free[:6], d_w, width=2.4, opacity=0.6)
+        shadow_edge = DashedLine(corner, corner + d_w * 6.0, color=PASTEL_WHITE, stroke_width=1.6, stroke_opacity=0.7, dash_length=0.12).set_z_index(1)
         winter_paths = [[r.get_start(), r.get_end(), s.get_end()] for r, s in zip(winter_direct, winter_in)]
-        winter_paths.append([winter_cut.get_start(), winter_cut.get_end()])
+        winter_paths += [[r.get_start(), r.get_end()] for r in winter_cut]
         winter_spots = warm_spots([s.get_end() for s in winter_in[::2]])
+        summer_rays = [m for m in self.mobjects if getattr(m, "z_index", 0) == 1 and m not in (winter_direct, winter_cut, winter_in, shadow_edge)]
         self.play(blind.animate.shift(UP * 3.0).set_opacity(0), FadeOut(lbl_blind), FadeOut(reflected),
-                  FadeOut(residual), FadeOut(blocked), run_time=1.2)
-        self.play(FadeIn(overhang), FadeIn(lbl_over), Create(winter_cut, rate_func=linear),
-                  LaggedStart(*[Create(r, rate_func=linear) for r in winter_direct], lag_ratio=0.08), run_time=1.4)
+                  FadeOut(residual), FadeOut(blocked), *[FadeOut(m) for m in summer_rays], sun.animate.move_to(sun_w), run_time=1.2)
+        self.play(FadeIn(overhang), FadeIn(lbl_over), Create(shadow_edge),
+                  LaggedStart(*[Create(r, rate_func=linear) for r in [*winter_cut, *winter_direct]], lag_ratio=0.08), run_time=1.4)
         self.play(LaggedStart(*[Create(r, rate_func=linear) for r in winter_in], lag_ratio=0.1),
                   fsh.animate.set_value(FS_WINTER), mode.animate.set_value(1.0), run_time=1.6)
         winter_sun = sunlit(winter_paths, winter_spots)
@@ -1094,8 +1307,8 @@ class Beat8_Hauptgleichung(Scene):
          r"Mass only delays that power. Surplus solar heat overheats the room — the utilisation factor $\eta$ follows in the finale.",
          r"Masse verzögert diese Leistung nur. Überschüssige Sonnenwärme überhitzt den Raum — den Ausnutzungsgrad $\eta$ zeigt das Finale."),
         ("mass",
-         r"Stored heat $Q$ is mass $m$ times specific heat capacity $c$ times temperature rise $\Delta\theta$ — in joule.",
-         r"Die gespeicherte Wärme $Q$ ist Masse $m$ mal spezifische Wärmekapazität $c$ mal Temperaturanstieg $\Delta\theta$ — in Joule."),
+         r"Stored heat $Q = m \cdot c \cdot \Delta\theta$ — in joule.",
+         r"Gespeicherte Wärme $Q = m \cdot c \cdot \Delta\theta$ — in Joule."),
         ("release",
          "More mass flattens the daily temperature swing and returns the warmth after sunset.",
          "Mehr Masse glättet den Tagesgang der Temperatur und gibt die Wärme nach Sonnenuntergang zurück."),
@@ -1171,76 +1384,115 @@ class Beat8_Hauptgleichung(Scene):
                     r"\quad\quad " +r" \cdot ".join(rf"\textcolor{{{col}}}{{{sym}}}" for _k, sym, col in reducers)
                     + rf" \approx \textcolor{{{COLOR_FC}}}{{{label_number(reduction(), 2)}}}")
 
-        chain = math_readout(chain_src, lambda: box.get_bottom() + DOWN * 0.72, size=BODY_FONT_SIZE,
+        chain = math_readout(chain_src, lambda: box.get_bottom() + DOWN * 0.55, size=BODY_FONT_SIZE,
                              color=PASTEL_WHITE, edge="center")
-        detail = math_readout(detail_src, lambda: box.get_bottom() + DOWN * 1.35, size=LABEL_FONT_SIZE,
+        detail = math_readout(detail_src, lambda: box.get_bottom() + DOWN * 1.05, size=LABEL_FONT_SIZE,
                               color=PASTEL_WHITE, edge="center")
-        bar_w = 7.0
-        track = always_redraw(lambda: Rectangle(width=bar_w, height=0.2, color=GREY_B, stroke_width=1.5).move_to(
-            box.get_bottom() + DOWN * 2.05))
-        bar = always_redraw(lambda: Rectangle(
-            width=max(1e-3, bar_w * phi() / PHI_GA), height=0.2, stroke_width=0,
-            fill_color=COLOR_HEAT, fill_opacity=0.9,
-        ).move_to(box.get_bottom() + DOWN * 2.05 + LEFT * bar_w / 2, aligned_edge=LEFT))
-        full = math_text(rf"{label_number(PHI_GA)}\,\mathrm{{W}}", font_size=LABEL_FONT_SIZE, color=GREY_B)
-        full.add_updater(lambda m: m.next_to(track, RIGHT, buff=0.15))
+        colors = {k: c for k, _s, c in token_src}
+        keys = ("gval", "ff", "fw", "fs", "fsh")
+        base_y, unit, col_xs, col_w = -2.25, 1.7 / PHI_GA, [-4.8 + 1.9 * i for i in range(6)], 1.0
+
+        def level(k):
+            return opening() * float(np.prod([fac[key].get_value() for key in keys[:k]]))
+
+        def stairs():
+            group = VGroup()
+            for k, x in enumerate(col_xs):
+                h = level(k) * unit
+                color = COLOR_G if k == 0 else COLOR_HEAT
+                group.add(Rectangle(width=col_w, height=max(h, 1e-3), stroke_width=1.2, stroke_color=color, fill_color=color,
+                                    fill_opacity=0.85).move_to([x, base_y + max(h, 1e-3) / 2, 0]))
+                lost = (level(k - 1) - level(k)) * unit if k else 0.0
+                if lost > 1e-3:
+                    group.add(Rectangle(width=col_w, height=lost, stroke_width=1.2, stroke_color=colors[keys[k - 1]], fill_color=colors[keys[k - 1]],
+                                        fill_opacity=0.25).move_to([x, base_y + h + lost / 2, 0]))
+            return group
+
+        track = always_redraw(stairs)
+        axis = Line([col_xs[0] - 0.8, base_y, 0], [col_xs[-1] + 0.8, base_y, 0], color=PASTEL_WHITE, stroke_width=2)
+        heads = VGroup(*[math_label(src, np.array([x, base_y + 1.7 + 0.75, 0.0]), size=BODY_FONT_SIZE, color=col)
+                         for x, src, col in zip(col_xs, (rf"{SYM_IS} \cdot A", SYM_G, SYM_FF, SYM_FW, SYM_FS, SYM_FC),
+                                                (PASTEL_WHITE, COLOR_GVAL, COLOR_FF, COLOR_FW, COLOR_FSH, COLOR_FC))])
+        bar = VGroup(*[math_readout(lambda k=k: rf"{label_number(level(k))}\,\mathrm{{W}}",
+                                    lambda k=k: np.array([col_xs[k], base_y + max(level(max(k - 1, 0)), level(k)) * unit + 0.22, 0.0]),
+                                    size=LABEL_FONT_SIZE, color=PASTEL_WHITE, edge="center") for k in range(6)])
+        top_path = smooth_path([np.array([x, base_y + PHI_GA * unit * f + 0.12, 0.0]) for x, f in zip(col_xs, (1.0, 0.6, 0.42, 0.378, 0.302, 0.302))])
+        full = Dot(radius=0.001).set_opacity(0)
         self.add(chain, detail)
-        self.play(FadeIn(track), FadeIn(bar), FadeIn(full), run_time=0.4)
+        self.play(FadeIn(axis), FadeIn(heads), run_time=0.4)
+        self.add(track, bar)
         factor_values = (("g", G_WINTER), ("a", WIN_A), ("gval", G_VALUE), ("ff", FF_GLASS), ("fw", FW_INCIDENCE),
                          ("fs", FS_WINTER), ("fsh", FC_WINTER))
-        colors = {k: c for k, _s, c in token_src}
         for key, value in factor_values:
             ring = highlight_param(items, key, color=colors[key])
             self.play(Create(ring), fac[key].animate.set_value(value), run_time=0.8)
             self.play(FadeOut(ring), run_time=0.15)
         _freeze(chain, detail)
-        hold_for(self, N, "chain")
+
+        def packets(rt):
+            return [flow_animation([([top_path], COLOR_G, PASTEL_ORANGE)], waves=5, radius=0.1, cycles=max(1.0, rt / 2.4))]
+
+        hold_for(self, N, "chain", during=packets)
 
         caption = swap_caption(self, caption, subtitle_text(N, "ring"))
         rings = [highlight_param(items, key, color=colors[key]) for key in ("fs", "fsh")]
+        rings += [SurroundingRectangle(heads[i], color=col, buff=0.1, corner_radius=0, stroke_width=3) for i, col in ((4, COLOR_FSH), (5, COLOR_FC))]
         self.play(*[Create(r) for r in rings], run_time=0.5)
-        hold_for(self, N, "ring")
+        hold_for(self, N, "ring", during=packets)
         self.play(*[FadeOut(r) for r in rings], run_time=0.25)
 
         caption = swap_caption(self, caption, subtitle_text(N, "store"))
+        track.clear_updaters()
+        bar.clear_updaters()
+        full.clear_updaters()
+        self.play(FadeOut(track), FadeOut(bar), FadeOut(full), FadeOut(detail), FadeOut(axis), FadeOut(heads), run_time=0.35)
+        _wipe(self, track, bar, full, detail, axis, heads)
+        box.move_to(row.get_center())
+        chain.next_to(box, DOWN, buff=0.18)
+        solar = VGroup(row, box, chain)
         self.play(
-            FadeOut(track), FadeOut(bar), FadeOut(full), FadeOut(detail),
-            VGroup(row, box).animate.next_to(subtitle, DOWN, buff=0.45).set_x(0),
-            chain.animate.shift(UP * ((subtitle.get_bottom()[1] - 0.45) - box.get_top()[1])),
-            run_time=0.8,
+            solar.animate.next_to(subtitle, DOWN, buff=0.16).set_x(0).scale(0.86),
+            run_time=0.55,
         )
+        box.move_to(row.get_center())
+        chain.next_to(box, DOWN, buff=0.16)
 
         store_note = Text(
-            tr("↓ stored in the thermal mass", "↓ gespeichert in der thermischen Masse"), font_size=BODY_FONT_SIZE, color=COLOR_HEAT,
+            tr("↓ stored in the thermal mass", "↓ gespeichert in der thermischen Masse"),
+            font_size=BODY_FONT_SIZE, color=COLOR_HEAT,
         )
-        store_note.next_to(chain, DOWN, buff=0.4).set_x(0)
-
         row2, items2 = math_row([
             ("q", r"Q_{\mathrm{Speicher}}", COLOR_HEAT), (None, "=", PASTEL_WHITE),
             ("m", "m", COLOR_MASS), (None, r"\cdot", PASTEL_WHITE),
             ("c", "c", COLOR_C), (None, r"\cdot", PASTEL_WHITE),
             ("dt", r"\Delta\theta", COLOR_G), (None, r"\quad[Q_{\mathrm{Speicher}}] = \mathrm{J}", PASTEL_WHITE),
-        ])
-        row2.next_to(store_note, DOWN, buff=0.5).set_x(-3.0)
+        ], font_size=BODY_FONT_SIZE)
         box2 = SurroundingRectangle(row2, color=COLOR_HEAT, buff=_theme_module.UI_SPACING * 2, corner_radius=0, stroke_width=2)
         legend = VGroup(
-            math_text(tr(r"m\;\;\text{mass of the component in}\;\mathrm{kg}", r"m\;\;\text{Masse des Bauteils in}\;\mathrm{kg}"), font_size=LABEL_FONT_SIZE, color=COLOR_MASS),
-            math_text(tr(r"c\;\;\text{specific heat capacity in}\;\frac{\mathrm{J}}{\mathrm{kg\,K}}", r"c\;\;\text{spez. Wärmekapazität in}\;\frac{\mathrm{J}}{\mathrm{kg\,K}}"), font_size=LABEL_FONT_SIZE,
-                      color=COLOR_C),
-            math_text(tr(r"\Delta\theta\;\;\text{temperature rise in}\;\mathrm{K}", r"\Delta\theta\;\;\text{Temperaturanstieg in}\;\mathrm{K}"), font_size=LABEL_FONT_SIZE, color=COLOR_G),
-        ).arrange(DOWN, aligned_edge=LEFT, buff=0.16)
-        legend.next_to(box2, RIGHT, buff=0.6)
-        legend.set_opacity(0)
+            math_text(tr(r"m\;\;\text{mass of the component in}\;\mathrm{kg}",
+                         r"m\;\;\text{Masse des Bauteils in}\;\mathrm{kg}"), font_size=LABEL_FONT_SIZE, color=COLOR_MASS),
+            math_text(tr(r"c\;\;\text{specific heat capacity in}\;\frac{\mathrm{J}}{\mathrm{kg\,K}}",
+                         r"c\;\;\text{spez. Wärmekapazität in}\;\frac{\mathrm{J}}{\mathrm{kg\,K}}"),
+                      font_size=LABEL_FONT_SIZE, color=COLOR_C),
+            math_text(tr(r"\Delta\theta\;\;\text{temperature rise in}\;\mathrm{K}",
+                         r"\Delta\theta\;\;\text{Temperaturanstieg in}\;\mathrm{K}"),
+                      font_size=LABEL_FONT_SIZE, color=COLOR_G),
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.20)
+        # Side legend is safe now that free-factor tokens are wiped; keeps the band above the caption.
+        mass_block = VGroup(VGroup(row2, box2), legend).arrange(RIGHT, buff=0.85, aligned_edge=UP)
+        store_stack = VGroup(store_note, mass_block).arrange(DOWN, buff=0.28)
+        store_stack.next_to(chain, DOWN, buff=0.28).set_x(0)
+        fit_band(store_stack, top=min(chain.get_bottom()[1] - 0.18, 0.30), bottom=SAFE_BOTTOM + 0.55)
+        store_stack.set_x(0)
 
-        self.play(FadeIn(store_note, shift=DOWN * 0.1), run_time=0.6)
-        self.play(FadeIn(row2), Create(box2), run_time=1.0)
+        self.play(FadeIn(store_note, shift=DOWN * 0.1), run_time=0.55)
+        self.play(FadeIn(row2), Create(box2), run_time=0.9)
         hold_for(self, N, "store")
 
         caption = swap_caption(self, caption, subtitle_text(N, "mass"))
-        legend.set_opacity(1)
         self.play(
             LaggedStart(*[FadeIn(l, shift=RIGHT * 0.1) for l in legend], lag_ratio=0.2),
-            run_time=1.1,
+            run_time=1.0,
         )
         for key, col in (("m", COLOR_MASS), ("c", COLOR_C), ("dt", COLOR_G)):
             r = highlight_param(items2, key, color=col)

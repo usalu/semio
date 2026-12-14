@@ -52,9 +52,13 @@ subtitle_text = _manim_module.subtitle_text
 tr = _manim_module.tr
 load_vo_timing = _manim_module.load_vo_timing
 house_section = _manim_module.house_section
+detail_house_windows = _manim_module.detail_house_windows
 staffage = _manim_module.staffage
 staffage_motion = _manim_module.staffage_motion
 staffage_height = _manim_module.staffage_height
+furnish = _manim_module.furnish
+SAFE_LEFT = _manim_module.SAFE_LEFT
+SAFE_RIGHT = _manim_module.SAFE_RIGHT
 sun_glyph = _manim_module.sun_glyph
 sun_rays = _manim_module.sun_rays
 shine = _manim_module.shine
@@ -257,27 +261,26 @@ def _partial_area(chart, ys, frac: float, *, color=ENERGY, opacity: float = 0.24
 
 #region House and flow
 def _heated_house(center, scale: float):
-    """🏠 Physical-Fundamentals house with a radiator under each window and five heat-loss paths.
+    """🏠 Physical-Fundamentals house with a side-view radiator hung on the inner wall under each window and three heat-loss paths.
 
-    Two window paths start at the radiators, two wall paths and one roof path start in the room air.
+    Two wall paths and one roof path start in the room air; no air-movement arrows are drawn.
     ``spots`` are the warm points that radiate long-wave heat.
     """
-    hs = house_section(center, scale)
+    hs = detail_house_windows(house_section(center, scale))
     bl, br = hs["bottom_left"], hs["bottom_right"]
     top_y = float(hs["top_left"][1])
     storey = hs["w_height"] / 2
     floors = (float(bl[1]), float(hs["level_1"].get_center()[1]))
     metre = room_metre(storey)
+    cast = "shared-radiator-winter"
+    cast_h = staffage_height(cast)
     rads = VGroup()
-    for fy in floors:
-        anchor = np.array([bl[0] + 0.15 * scale + 0.1 + 0.65 * metre, fy, 0.0])
-        rads.add(staffage("shared-radiator-winter", unit=metre, anchor=anchor).add(_manim_module.radiator_wall(anchor, metre)))
-    win_paths = []
-    for w, r in zip(hs["windows"], rads):
-        x, y = float(w["x"]), float(w["center"][1])
-        start = r.get_top() + UP * 0.03
-        win_paths.append(smooth_path([start, np.array([x + 0.10, y - 0.10, 0.0]), np.array([x - 0.30, y - 0.02, 0.0]),
-                                      np.array([x - 0.95, y + 0.12, 0.0])]))
+    for w in hs["windows"]:
+        sill = float(w["sill"])
+        fy = max((f for f in floors if f < sill - 1e-6), default=floors[0])
+        unit = metre
+        anchor = np.array([float(hs["x_l"]) + 0.02, fy, 0.0])
+        rads.add(staffage(cast, unit=unit, anchor=anchor))
     wall_paths = [
         smooth_path([np.array([br[0] - 0.85 * scale - 0.2, fy + 0.4 * storey, 0.0]),
                      np.array([br[0] - 0.1, fy + 0.4 * storey + 0.02, 0.0]),
@@ -292,11 +295,30 @@ def _heated_house(center, scale: float):
                              np.array([roof_x + 0.03, roof_y + 0.2, 0.0]), np.array([roof_x + 0.07, roof_y + 0.5, 0.0])])
     return {
         "hs": hs, "rads": rads, "floors": floors, "storey": storey,
-        "win_paths": win_paths, "wall_paths": wall_paths, "roof_path": roof_path,
-        "paths": [*win_paths, *wall_paths, roof_path],
-        "guides": flow_guides([*win_paths, *wall_paths, roof_path], POWER, opacity=0.22),
+        "wall_paths": wall_paths, "roof_path": roof_path,
+        "paths": [*wall_paths, roof_path],
+        "guides": flow_guides([*wall_paths, roof_path], POWER, opacity=0.22),
         "spots": [r.get_top() + UP * 0.05 for r in rads],
     }
+
+
+def _furniture(house):
+    """🛋️ Catalog sofa downstairs and bookshelf with a reader upstairs at the house metre, left of where the wall heat-loss paths enter the rooms."""
+    hs = house["hs"]
+    unit = room_metre(house["storey"])
+    edge = float(house["wall_paths"][0].get_start()[0]) - 0.2 * unit
+    sofa = furnish("ventilation-furnishing-sofa", unit, house["floors"][0], right=edge)
+    shelf = furnish("ventilation-furnishing-bookshelf", unit, float(hs["level_1"].get_top()[1]), right=edge)
+    reader = furnish("ventilation-need-reader-upright", unit, float(hs["level_1"].get_top()[1]), right=float(shelf.get_left()[0]) - 0.4 * unit, mirror=True)
+    return VGroup(sofa, shelf, reader)
+
+
+def _left_note(mob, hs, y: float):
+    """📝 Centre a label in the free band left of the house — fitted between the frame limit and the eave so it never touches a wall or window."""
+    left, right = SAFE_LEFT + 0.1, float(hs["eave_left"][0]) - 0.15
+    if mob.width > right - left:
+        mob.scale_to_fit_width(right - left)
+    return mob.move_to(np.array([(left + right) / 2, y, 0.0]))
 
 
 def _stand(floor_y: float, x: float, storey: float):
@@ -667,13 +689,13 @@ class Beat2_Normheizlast(Scene):
             _fact(tr("Rules:", "Regeln:"), body_text(tr("Standard conditions", "Normbedingungen"), font_size=LABEL_FONT_SIZE, color=P_WHITE)),
         ).arrange(DOWN, buff=0.3, aligned_edge=LEFT).move_to(np.array([0.0, 1.0, 0.0]))
 
-        scale = 0.9
-        house = _heated_house(np.array([-1.9, BASE_Y + 1.2 * scale, 0.0]), scale)
+        scale = 1.0
+        house = _heated_house(np.array([-2.25, BASE_Y + 1.2 * scale, 0.0]), scale)
         hs, storey = house["hs"], house["storey"]
+        furniture = _furniture(house)
         floor0, floor1 = house["floors"]
         walls_t = [house["wall_paths"][1], house["roof_path"]]
-        walls_v = house["win_paths"]
-        every = [*walls_v, *walls_t]
+        every = walls_t
         guides = flow_guides(every, POWER, opacity=0.22)
 
         theta_e = ValueTracker(8.0)
@@ -683,18 +705,21 @@ class Beat2_Normheizlast(Scene):
 
         bulb_y = floor0 + 0.17
         th_h = 0.9
-        th_i = thermometer_glyph(np.array([hs["bottom_right"][0] - 0.38, bulb_y, 0.0]), height=th_h, color=P_RED,
+        wall_r = float(hs["bottom_right"][0])
+        th_i_x = wall_r + 0.72
+        th_e_x = wall_r + 1.38
+        th_i = thermometer_glyph(np.array([th_i_x, bulb_y, 0.0]), height=th_h, color=P_RED,
                                  level=_lvl(THETA_I))
-        th_e = thermometer_glyph(np.array([hs["bottom_right"][0] + 0.38, bulb_y, 0.0]), height=th_h, color=P_BLUE,
+        th_e = thermometer_glyph(np.array([th_e_x, bulb_y, 0.0]), height=th_h, color=P_BLUE,
                                  level=_lvl(theta_e.get_value()))
         th_e["level"].add_updater(lambda m: m.set_value(_lvl(theta_e.get_value())))
         top = lambda temp: bulb_y + 0.05 + (th_h - 0.12) * _lvl(temp)
-        arrow_x = hs["bottom_right"][0] + 0.95
-        row_x = arrow_x + 0.3
-        guide_i = always_redraw(lambda: DashedLine(np.array([hs["bottom_right"][0] - 0.28, top(THETA_I), 0.0]),
+        arrow_x = th_e_x + 0.62
+        row_x = arrow_x + 0.32
+        guide_i = always_redraw(lambda: DashedLine(np.array([th_i_x + 0.14, top(THETA_I), 0.0]),
                                                    np.array([arrow_x, top(THETA_I), 0.0]), color=P_YELLOW,
                                                    stroke_width=1.4, stroke_opacity=0.6))
-        guide_e = always_redraw(lambda: DashedLine(np.array([hs["bottom_right"][0] + 0.5, top(theta_e.get_value()), 0.0]),
+        guide_e = always_redraw(lambda: DashedLine(np.array([th_e_x + 0.14, top(theta_e.get_value()), 0.0]),
                                                    np.array([arrow_x, top(theta_e.get_value()), 0.0]), color=P_YELLOW,
                                                    stroke_width=1.4, stroke_opacity=0.6))
         span = always_redraw(lambda: dim_arrow(np.array([arrow_x, top(theta_e.get_value()), 0.0]),
@@ -724,7 +749,7 @@ class Beat2_Normheizlast(Scene):
 
         caption = swap_caption(self, caption, subtitle_text(N, "extremfall"))
         self.play(Create(hs["group"]), run_time=1.6)
-        self.play(FadeIn(house["rads"]), FadeIn(guides), run_time=0.8)
+        self.play(FadeIn(house["rads"]), FadeIn(furniture), FadeIn(guides), run_time=0.8)
         self.add(th_i["column"], th_e["column"])
         self.play(FadeIn(th_i["group"]), FadeIn(row_i), *_life(house, level, 1.4, paths=every), run_time=1.4)
         self.play(FadeIn(th_e["group"]), FadeIn(row_e), *_life(house, level, 1.4, paths=every), run_time=1.4)
@@ -734,6 +759,9 @@ class Beat2_Normheizlast(Scene):
         caption = swap_caption(self, caption, subtitle_text(N, "normtemperatur"))
         day_note = VGroup(math_label(_example.design_day_label(_manim_module.language()), np.array([row_x, 1.3, 0.0]), size=LABEL_FONT_SIZE, color=P_BLUE, edge="left"),
                           math_label(_example.design_day_source(_manim_module.language()), np.array([row_x, 0.95, 0.0]), size=LABEL_FONT_SIZE - 3, color=P_BLUE, edge="left"))
+        for line in day_note:
+            if line.width > SAFE_RIGHT - row_x:
+                line.scale((SAFE_RIGHT - row_x) / line.width, about_edge=LEFT)
         self.play(Indicate(row_e, color=P_BLUE, scale_factor=1.15), FadeIn(day_note), run_time=1.4)
         for live in (guide_i, guide_e, span, row_d, phi_read):
             live.update()
@@ -756,7 +784,7 @@ class Beat2_Normheizlast(Scene):
 
         caption = swap_caption(self, caption, subtitle_text(N, "verluste"))
         loss_lbl = body_text(tr("only losses count", "nur Verluste zählen"), font_size=LABEL_FONT_SIZE, color=P_RED)
-        loss_lbl.move_to(np.array([-5.6, 1.3, 0.0]))
+        _left_note(loss_lbl, hs, 1.3)
         self.play(FadeIn(loss_lbl), *_life(house, level, 1.4, paths=every, r_max=0.45), run_time=1.4)
         hold_for(self, N, "verluste", during=lambda rt: _life(house, level, rt, paths=every, r_max=0.45))
         _hide(self, loss_lbl)
@@ -764,13 +792,13 @@ class Beat2_Normheizlast(Scene):
         caption = swap_caption(self, caption, subtitle_text(N, "solar"))
         sun = sun_glyph(np.array([-5.7, 1.3, 0.0])).scale(0.6)
         up_win = hs["windows"][1]
-        rays = sun_rays(sun.get_center(), float(up_win["x"]),
+        rays = sun_rays(sun.get_center(), float(up_win["outer"]),
                         [up_win["lintel"] - 0.08, (up_win["sill"] + up_win["lintel"]) / 2, up_win["sill"] + 0.08],
                         floor1 + 0.02, gap=0.55)
         ray_paths = [[s, h, l] for s, h, l in zip(rays["starts"], rays["hits"], rays["lands"])]
         sun_lbl = VGroup(body_text(tr("solar gains", "solare Gewinne"), font_size=LABEL_FONT_SIZE, color=P_YELLOW),
                          cross_mark(size=0.11)).arrange(RIGHT, buff=0.14)
-        sun_lbl.move_to(np.array([-5.6, 0.2, 0.0]))
+        _left_note(sun_lbl, hs, 0.2)
         self.play(FadeIn(sun), run_time=1.0)
         self.play(shine(rays), run_time=1.8)
         self.play(FadeIn(sun_lbl), pulse_flashes(ray_paths, P_YELLOW, repeats=2, width=4.0), run_time=1.6)
@@ -784,7 +812,7 @@ class Beat2_Normheizlast(Scene):
         lamp_spot = [lamp["bulb"].get_center() + DOWN * 0.1]
         int_lbl = VGroup(body_text(tr("internal gains", "interne Gewinne"), font_size=LABEL_FONT_SIZE, color=P_ORANGE),
                          cross_mark(size=0.11)).arrange(RIGHT, buff=0.14)
-        int_lbl.move_to(np.array([-5.6, 0.2, 0.0]))
+        _left_note(int_lbl, hs, 0.2)
 
         def internal(rt):
             return [ripples(gain_spots, r_max=0.4, cycles=rt / 1.4, color=P_ORANGE),
@@ -797,29 +825,29 @@ class Beat2_Normheizlast(Scene):
         _hide(self, person, lamp["group"], int_lbl)
 
         caption = swap_caption(self, caption, subtitle_text(N, "transmission"))
-        t_lbl = math_label(rf"H_{{T}} = {label_number(H_T_VAL)}\,\frac{{\mathrm{{W}}}}{{\mathrm{{K}}}}", np.array([-0.85, 1.72, 0.0]),
+        t_lbl = math_label(rf"H_{{T}} = {label_number(H_T_VAL)}\,\frac{{\mathrm{{W}}}}{{\mathrm{{K}}}}", np.array([float(hs["eave_right"][0]) + 0.1, 1.72, 0.0]),
                            size=LABEL_FONT_SIZE, color=H_T, edge="left")
         v_lbl = math_label(rf"H_{{V}} = {label_number(H_V_VAL)}\,\frac{{\mathrm{{W}}}}{{\mathrm{{K}}}}", np.array([-6.2, -0.05, 0.0]),
                            size=LABEL_FONT_SIZE, color=H_V, edge="left")
-        note = math_label(tr(r"\text{simplified schematic — the standard contains further terms}", r"\text{schematisch vereinfacht — die Norm enthält weitere Terme}"),
-                          np.array([0.0, NOTE_BAND_Y - 0.07, 0.0]), size=LABEL_FONT_SIZE, color=P_PRIMARY)
+        note = VGroup(*[math_label(rf"\text{{{line}}}", size=LABEL_FONT_SIZE, color=P_PRIMARY) for line in (
+            tr("simplified schematic —", "schematisch vereinfacht —"),
+            tr("the standard contains further terms", "die Norm enthält weitere Terme"))]).arrange(DOWN, buff=0.1, aligned_edge=LEFT)
+        note.move_to(np.array([row_x, 1.5, 0.0]), aligned_edge=LEFT)
         guides_t = flow_guides(walls_t, H_T, opacity=0.3)
-        guides_v = flow_guides(walls_v, H_V, opacity=0.3)
 
         def stream_t(rt):
             return [_rate_stream(walls_t, level, rt, color=H_T, color_end=H_T), _heat(house["spots"], rt, r_max=0.4)]
 
-        def stream_v(rt):
-            return [_rate_stream(walls_v, level, rt, color=H_V, color_end=H_V), _heat(house["spots"], rt, r_max=0.4)]
+        def heat_v(rt):
+            return [_heat(house["spots"], rt, r_max=0.4)]
 
         self.play(FadeOut(guides), FadeIn(guides_t), run_time=1.0)
         self.play(FadeIn(t_lbl), *stream_t(1.6), run_time=1.6)
         hold_for(self, N, "transmission", during=stream_t)
 
         caption = swap_caption(self, caption, subtitle_text(N, "lueftung"))
-        self.play(FadeIn(guides_v), run_time=1.0)
-        self.play(FadeIn(v_lbl), *stream_v(1.6), run_time=1.6)
-        hold_for(self, N, "lueftung", during=stream_v)
+        self.play(FadeIn(v_lbl), *heat_v(1.6), run_time=1.6)
+        hold_for(self, N, "lueftung", during=heat_v)
 
         caption = swap_caption(self, caption, subtitle_text(N, "summe"))
         row_d = math_label(rf"\Delta\theta = {label_number(DESIGN_DT)}\,\mathrm{{K}}", np.array([row_x, -0.97, 0.0]),
@@ -846,7 +874,7 @@ class Beat2_Normheizlast(Scene):
                          cross_mark(size=0.11)).arrange(RIGHT, buff=0.2)
         kwh_tag.move_to(chart["pt"](0.5, 0.55))
         ring = highlight_param(panel[2], "phi", color=POWER)
-        _hide(self, hs["group"], house["rads"], guides_t, guides_v, t_lbl, v_lbl, note, row_d, phi_read)
+        _hide(self, hs["group"], house["rads"], furniture, guides_t, t_lbl, v_lbl, note, row_d, phi_read)
         self.play(Create(chart["group"]), FadeIn(kw_ticks), Create(year_curve), run_time=1.6)
         self.play(Create(peak_line), Create(ring), run_time=1.4)
         self.play(FadeIn(area), FadeIn(kwh_tag), run_time=1.4)

@@ -10,8 +10,8 @@
     "clips": 26,
     "chapters": 47,
     "canonical_sources": 130,
-    "segment_occurrences": 138,
-    "clause_selections": 8
+    "segment_occurrences": 135,
+    "clause_selections": 5
   },
   "clips": [
     {
@@ -458,30 +458,6 @@
             {
               "script": "🏛️architecture/⚡️energy/❄️cooling/🎬️clip/☀️solar-radiation/🐍️.py",
               "scene": "Beat1_SolarIrradiance"
-            },
-            {
-              "script": "🏛️architecture/⚡️energy/🔥️heating/🎬️clip/☀️solar-gains/🐍️.py",
-              "scene": "Beat2_BestrahlungUndFlaeche",
-              "clauses": {
-                "first": "a",
-                "last": "ff"
-              }
-            },
-            {
-              "script": "🏛️architecture/⚡️energy/🔥️heating/🎬️clip/☀️solar-gains/🐍️.py",
-              "scene": "Beat5_Verschattung",
-              "clauses": {
-                "first": "unshaded",
-                "last": "reduced"
-              }
-            },
-            {
-              "script": "🏛️architecture/⚡️energy/🔥️heating/🎬️clip/☀️solar-gains/🐍️.py",
-              "scene": "Beat3_GWert",
-              "clauses": {
-                "first": "split",
-                "last": "gval"
-              }
             },
             {
               "script": "🏛️architecture/⚡️energy/❄️cooling/🎬️clip/☀️solar-radiation/🐍️.py",

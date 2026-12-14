@@ -34,6 +34,48 @@ class ConductionCaption(unittest.TestCase):
                     self.assertLess(text.width, CASES["maxNameWidth"])
 
 
+    def test_flat_formula_handoff_drops_before_appear(self):
+        tree = ast.parse((Path(__file__).parents[1] / "🐍️.py").read_text(encoding="utf-8"))
+        scene = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "Beat6_Waermebruecken")
+        source = ast.dump(scene)
+        case = CASES["flatFormulaHandoff"]
+        for forbidden in case["forbidden"]:
+            self.assertNotIn(forbidden, source)
+        for required in case["required"]:
+            self.assertIn(required, source)
+
+
+    def test_bridge_method_notes_clear_formula_band(self):
+        import os
+        os.environ.setdefault("SEMIO_TEACHING_LANGUAGE", "de")
+        case = CASES["bridgeMethodLayout"]
+        tree = ast.parse((Path(__file__).parents[1] / "🐍️.py").read_text(encoding="utf-8"))
+        scene = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "Beat6_Waermebruecken")
+        source = ast.get_source_segment((Path(__file__).parents[1] / "🐍️.py").read_text(encoding="utf-8"), scene) or ""
+        self.assertIn(f"base_y, k_h = {case['baseY']}, {case['kH']}", source)
+        self.assertIn(f"base_y - {case['labelOffset']}", source)
+        self.assertIn(f"base_y - {case['noteOffset']}", source)
+        note_bottom = case["baseY"] - case["noteOffset"] - 0.12
+        formula_top = VISUALS.math_panel([
+            ("h", r"H", "#ffffff"), (None, "=", "#ffffff"), ("ua", r"U", "#ffffff"),
+            (None, "+", "#ffffff"), ("du", r"D", "#ffffff"),
+        ])[1].get_top()[1]
+        self.assertGreaterEqual(note_bottom - formula_top, case["minNoteToFormulaGap"])
+
+
+    def test_wool_draws_air_pockets_without_fibre_lines(self):
+        source = (Path(__file__).parents[1] / "🐍️.py").read_text(encoding="utf-8")
+        for needle in CASES["wool"]["forbid"]:
+            self.assertNotIn(needle, source)
+
+    def test_cube_size_label_clears_formula_panel(self):
+        case = CASES["cubeLayout"]
+        source = (Path(__file__).parents[1] / "🐍️.py").read_text(encoding="utf-8")
+        self.assertIn(f"o = np.array([-1.3, {case['originY']}, 0.0])", source)
+        label_bottom = case["originY"] - case["labelOffset"] - 0.15
+        formula_top = VISUALS.math_panel([("u", "U", "#ffffff"), (None, "=", "#ffffff"), ("frac", r"\frac{1}{R}", "#ffffff")])[1].get_top()[1]
+        self.assertGreaterEqual(label_bottom - formula_top, case["minLabelToFormulaGap"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,21 @@
+{
+  "plantKinds": {
+    "anchor": "ground_y - 0.42",
+    "forbidOld": "G3 - 0.67"
+  },
+  "beat3Formula": {
+    "edgeBuff": "math_panel(parts, edge_buff=1.55)",
+    "parkPanel": "kinds_top = max(float(p[\"kinds\"][k].get_top()[1]) for p in panels for k in p[\"kinds\"])",
+    "fadeKinds": "FadeOut(kind) for p in panels for kind in p[\"kinds\"].values()",
+    "forbidDefaultPanel": "row, box, items = math_panel(parts)\n"
+  },
+  "geometry": {
+    "G3": -0.75,
+    "S3": 0.55,
+    "floorThicknessFrac": 0.12,
+    "kindsDrop": 0.42,
+    "formulaEdgeBuff": 1.55,
+    "frameBottom": -4.0,
+    "minGap": 0.25
+  }
+}

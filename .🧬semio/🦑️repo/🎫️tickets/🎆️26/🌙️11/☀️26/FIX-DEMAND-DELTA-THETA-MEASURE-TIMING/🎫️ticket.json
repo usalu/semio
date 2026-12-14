@@ -1,0 +1,19 @@
+{
+  "id": "2026/11/26/FIX-DEMAND-DELTA-THETA-MEASURE-TIMING",
+  "title": "Demand Delta Theta Measure Timing",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T11:48:34.057378+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Fifth video Beat2_Verlustseite: measure element between the two thermometers animates/shows too late — adjust timing so it tracks the Δθ fill.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "closed": "2026-11-26T11:49:51.619710+00:00",
+  "summary": "Beat2_Verlustseite: Δθ dim_arrow added with thermometer columns so the measure grows during the fill, not after.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🔁️recap/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🔁️recap/🧪️tests/🌡️delta-theta/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🔁️recap/🧪️tests/🌡️delta-theta/🔣️.cases.json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-DELTA-THETA-MEASURE-TIMING/📓️measure-timing.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-DELTA-THETA-MEASURE-TIMING/SUMMARY.md"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "scene": {
+    "height": "th_h = 0.32",
+    "forbidLowBulb": "floor_y + 0.2, 0.0]), height=0.55"
+  },
+  "glyph": {
+    "tubeScale": "tube_w = 0.125 * height",
+    "bulbScale": "bulb_r = 0.09375 * height",
+    "stem": "stem = height - bulb_r",
+    "forbidFixedTube": "RoundedRectangle(width=0.2, height=height, corner_radius=0.1",
+    "forbidFixedBulb": "Circle(radius=0.15, color=P_WHITE, stroke_width=2, fill_color=color, fill_opacity=0.9).move_to(b)"
+  },
+  "oracle": {
+    "defaultHeight": 1.6,
+    "defaultTubeW": 0.2,
+    "defaultBulbR": 0.15,
+    "sceneHeight": 0.32,
+    "maxSceneHeight": 0.4,
+    "maxAspect": 0.2
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "2026/11/26/FIX-DEMAND-BILANZ-GROUND-LINE",
+  "title": "Demand Bilanzgrenzen Ground Line",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T14:27:42.887321+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Beat1_DreiBilanzgrenzen: red ground line below house, aligned to outer underside of the floor.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "closed": "2026-11-26T14:28:04.950737+00:00",
+  "summary": "Drei Bilanzgrenzen: red ground line on outer underside of the floor slab.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🏭️primary-energy/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🏭️primary-energy/🧪️tests/🟫ground-line/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🏭️primary-energy/🧪️tests/🟫ground-line/🔣️.cases.json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-BILANZ-GROUND-LINE/📓️ground-line.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-DEMAND-BILANZ-GROUND-LINE/SUMMARY.md"
+  ]
+}

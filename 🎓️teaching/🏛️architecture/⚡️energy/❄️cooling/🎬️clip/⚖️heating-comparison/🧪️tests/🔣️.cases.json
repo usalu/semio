@@ -1,0 +1,120 @@
+{
+  "schema": "cooling-heating-comparison/v2",
+  "house": {
+    "outer_tolerance": 1e-09,
+    "min_joinery": 4,
+    "min_muntins": 2,
+    "min_sash_stroke": 3.4,
+    "required": "detail_house_windows(house_section(HOUSE_CENTER, scale=HOUSE_SCALE))"
+  },
+  "kitchen": {
+    "centre_tolerance": 0.05
+  },
+  "beams": {
+    "required": "sun_beams(house, ELEV_",
+    "forbid": [
+      "sun_rays(SUN_C",
+      "def _beams("
+    ],
+    "winter": 20.0,
+    "summer": 38.0
+  },
+  "ahu": {
+    "required": "wx = win_lo[\"outer\"]",
+    "forbid": "wx = win_lo[\"x\"]"
+  },
+  "composition": {
+    "minHouseWidth": 4.2,
+    "minHouseHeight": 4.3,
+    "personMinM": 1.5,
+    "personMaxM": 1.9,
+    "pieceCount": 4,
+    "floorTolerance": 0.02,
+    "shading": {
+      "required": "window_blind(win, house[\"metre\"])",
+      "forbidden": [
+        "raffstore_glyph(",
+        "depth = min(0.18, 0.4 * height)"
+      ],
+      "lamella_m": 0.08,
+      "pitch_m": 0.07,
+      "headM": 0.14,
+      "railDropM": 0.03
+    }
+  },
+  "numbers": {
+    "lossKwh": 16000.0,
+    "solarKwh": 3000.0,
+    "internalKwh": 2000.0,
+    "eta": 0.9,
+    "demandKwh": 11500.0,
+    "gapKwh": 500.0,
+    "loadsW": {
+      "T": 680.0,
+      "V": 1260.0,
+      "S": 1510.0,
+      "i": 2020.0
+    },
+    "totalW": 5470.0,
+    "stackLength": 4.5,
+    "windowAreaM2": 30.0,
+    "supplyDeltaK": 14.0
+  },
+  "layout": {
+    "margin": 0.02,
+    "balanceStates": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        3000,
+        0,
+        0
+      ],
+      [
+        3000,
+        2000,
+        0
+      ],
+      [
+        3000,
+        2000,
+        1
+      ]
+    ],
+    "temperatures": [
+      26.0,
+      28.5,
+      31.0,
+      33.5,
+      35.0
+    ],
+    "panelClear": 0.05
+  },
+  "narration": {
+    "required": [
+      "adding heat",
+      "hot summer day",
+      "outdoor air were already about",
+      "Available thermal mass",
+      "External shading",
+      "subtitle_text(self.NARRATION, \"free\")",
+      "subtitle_text(self.NARRATION, \"free_arch\")"
+    ],
+    "forbid": [
+      "stacking heat",
+      "Summer afternoon",
+      "summer afternoon"
+    ]
+  },
+  "outdoorPasserStill": {
+    "description": "Outdoor winter passer beside the bench is still staffage, not motion.",
+    "helper": "_outdoor_staffage",
+    "required": "walker = staffage(\"heating-internal-gains-passer-by-night\"",
+    "forbidden": "walker = staffage_motion(\"heating-internal-gains-passer-by-night\"",
+    "cast": "heating-internal-gains-passer-by-night",
+    "stillUpdaterCount": 0
+  }
+}

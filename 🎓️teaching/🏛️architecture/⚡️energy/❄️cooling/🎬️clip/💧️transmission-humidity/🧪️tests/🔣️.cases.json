@@ -1,0 +1,48 @@
+{
+  "schema": "cooling-transmission-humidity-windows/v1",
+  "required": "x, y = float(win[\"outer\"]), float(win[\"center\"][1])",
+  "forbid": "x, y = float(win[\"x\"]), float(win[\"center\"][1])",
+  "narration": {
+    "required": [
+      "Delta\\theta=6",
+      "plate heat exchanger",
+      "dew point",
+      "Plattenwärmetauscher",
+      "Taupunkt"
+    ],
+    "forbid": [
+      "recovers only the sensible",
+      "holt nur den sensiblen",
+      "Plate exchanger",
+      "Der Plattentauscher"
+    ]
+  },
+  "houses": {
+    "flowReach": 1.2,
+    "pieceCount": 2,
+    "personMinM": 1.1,
+    "personMaxM": 1.5,
+    "minHouseHeight": 3.6
+  },
+  "numbers": {
+    "sensible": 450,
+    "latent": 810,
+    "opaque": 680,
+    "ua": 68.0,
+    "deltaX": 4.5,
+    "deltaTheta": 6.0,
+    "deltaThetaEq": 10.0,
+    "wallU": 0.24,
+    "roofSurface": 60.8,
+    "dewPoint": 20.3,
+    "afterHx": 27.2,
+    "sumVentilation": 1260,
+    "total": 1940
+  },
+  "frame": {
+    "cardRightLimit": -2.0,
+    "chartRightLimit": 3.2,
+    "barLeft": 3.6
+  },
+  "textGap": 0.04
+}

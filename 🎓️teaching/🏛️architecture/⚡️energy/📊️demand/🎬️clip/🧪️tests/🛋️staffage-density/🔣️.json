@@ -1,0 +1,18 @@
+{
+  "safeLeft": -6.8,
+  "catalog": {
+    "bookshelf": {"asset": "bookshelf", "cast": "ventilation-furnishing-bookshelf", "heightM": 1.8, "widthM": 0.8},
+    "sofa": {"asset": "three-seat-sofa", "cast": "ventilation-furnishing-sofa", "heightM": 0.85, "widthM": 2.0},
+    "readerTopM": [1.2, 1.5]
+  },
+  "primaryEnergy": {
+    "upstairs": {"scales": [0.62, 0.8, 0.95], "floorY": -1.0, "tolerance": 0.02},
+    "beat1": {"line": "G, S, HX = -1.15, 0.95, 0.75", "annexMaxX": 4.0, "safeTopMargin": 0.0},
+    "beat4": {"ground": -0.9, "scale": 0.8, "design": -4.85, "reference": -1.1, "shift": 4.7, "barLeft": -3.4, "barHalfWidth": 0.5, "arrowOffset": 0.4, "dimsRise": 0.28, "minGap": 0.2}
+  },
+  "recap": {"scales": [0.9, 1.05], "center": [0.0, 0.0, 0.0], "pathClearance": 0.05},
+  "demandPower": {"scale": 1.0, "center": [-2.25, 0.05, 0.0], "pathClearance": 0.05, "noteWidth": 9.0},
+  "practice": {"count": 4, "width": 2.3, "cy": 0.85, "height": 1.7, "left": -4.0, "thermometerDx": 0.84, "thermometerHalf": 0.07},
+  "systemLosses": {"gap": 0.05},
+  "regulations": {"scale": 1.12, "heights": [1.0, 2.0, 3.2], "x0": 0.0, "baseline": -1.0, "width": 0.4, "pitch": 0.6}
+}

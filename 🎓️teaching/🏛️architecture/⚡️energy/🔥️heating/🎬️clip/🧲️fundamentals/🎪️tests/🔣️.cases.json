@@ -1,0 +1,161 @@
+{
+  "beat3LoopGuide": {
+    "description": "Beat3_Konvektion air-loop stroke is hidden; circulating particles remain.",
+    "requiredStroke": "opacity=0.0",
+    "forbiddenStroke": "opacity=0.35",
+    "sceneClass": "Beat3_Konvektion",
+    "keepsLoopFlow": "_stream(loop"
+  },
+  "beat5LoopGuide": {
+    "description": "Beat5_Zusammenfassung indoor air-loop stroke is hidden.",
+    "requiredStroke": "opacity=0.0",
+    "forbiddenStroke": "opacity=0.35",
+    "sceneClass": "Beat5_Zusammenfassung"
+  },
+  "stageConstructionDetail": {
+    "description": "Fundamentals shared stage draws floor/roof/wall construction layers, not bare section fill.",
+    "required": [
+      "construction_layers(box(floor), FLOOR_LAYERS, \"top\")",
+      "construction_layers(box(ceiling), ROOF_LAYERS, \"bottom\")",
+      "construction_layers(box(side), WALL_LAYERS, \"right\")",
+      "construction_layers(box(wall[\"core\"]), STAGE_WALL_LAYERS, \"left\")",
+      "detail, wall[\"tint\"]"
+    ]
+  },
+  "facadeWindow": {
+    "facadeLeft": -4.6,
+    "facadeCenterY": 1.0,
+    "unitPerMetre": 0.25,
+    "facadeWidthMetres": [
+      12.0,
+      24.0
+    ],
+    "facadeHeightMetres": 6.0,
+    "windowCenter": [
+      -4.15,
+      1.2
+    ],
+    "windowWidthMetres": 2.0,
+    "windowHeightMetres": 1.5,
+    "minWallMargin": 0.15,
+    "tolerance": 1e-09
+  },
+  "stageWall": {
+    "description": "The exterior wall of the shared stage is the 1960 solid wall of Beats 5 and 8: 40 cm at the room metre, layer shares plaster 1.5 / brick 36.5 / render 2 cm.",
+    "thicknessMetres": 0.4,
+    "thicknessTolerance": 0.02,
+    "layerMetres": [
+      0.015,
+      0.365,
+      0.02
+    ],
+    "shareTolerance": 1e-09
+  },
+  "wallProfile": {
+    "description": "Surface temperatures of the 1960 wall and of the renovated wall from the series-resistor network of DIN EN ISO 6946; the numbers are the ones the narration speaks.",
+    "rsi": 0.13,
+    "rse": 0.04,
+    "thetaInside": 20.0,
+    "thetaOutside": 0.0,
+    "old": [
+      {
+        "d": 0.015,
+        "lambda": 0.7
+      },
+      {
+        "d": 0.365,
+        "lambda": 0.75
+      },
+      {
+        "d": 0.02,
+        "lambda": 0.87
+      }
+    ],
+    "insulation": {
+      "d": 0.2,
+      "lambda": 0.035
+    },
+    "expectedOld": {
+      "u": 1.43,
+      "thetaSurfaceInside": 16.3,
+      "thetaSurfaceOutside": 1.1
+    },
+    "expectedNew": {
+      "u": 0.16,
+      "resistance": 6.41,
+      "thetaSurfaceOutside": 0.1
+    },
+    "tolerance": 0.1
+  },
+  "airLoop": {
+    "description": "The air parcel of the convection loop: 31 °C leaving the radiator, 24 °C under the ceiling, 17 °C at the foot of the cold wall; density from the ideal-gas law, 1.225 kg/m³ at 15 °C and 1013.25 hPa (ISA).",
+    "thetaKnots": [
+      31.0,
+      24.0,
+      17.0,
+      17.0,
+      31.0
+    ],
+    "isaTheta": 15.0,
+    "isaDensity": 1.225,
+    "densityTolerance": 0.002,
+    "molarMassAir": 0.0289647
+  },
+  "planck": {
+    "description": "Black-body curves of the radiation beat peak where Wien's displacement law puts them: 0.50 µm for the sun at 5800 K and 9.9 µm for room surfaces at 20 °C.",
+    "sunK": 5800.0,
+    "roomK": 293.15,
+    "peakTolerance": 0.02,
+    "secondRadiationConstantTolerance": 1e-06
+  },
+  "profileCard": {
+    "description": "The profile card of Beat 5 sits in the free right half, keeps clear of the formula band and shows every number the narration speaks.",
+    "box": [
+      1.45,
+      6.62,
+      -1.45,
+      2.52
+    ],
+    "formulaBandTop": -1.84,
+    "narrated": [
+      "16,3",
+      "1,1"
+    ]
+  },
+  "facadeCells": {
+    "description": "The facade of Beat 9 is a grid of 1 m² cells (24 m × 6 m at the widest), the window cells left out.",
+    "columns": 24,
+    "rows": 6,
+    "unitPerMetre": 0.25,
+    "minGlyphGap": 0.03
+  },
+  "beat9WallOverlay": {
+    "description": "Beat 9 wall labels sit on the facade with no red heat-flow texture and no dark plate.",
+    "forbidden": [
+      "_flow_glyph",
+      "pulse_glyphs",
+      "glyphs",
+      "legend",
+      "plate"
+    ],
+    "required": [
+      "a_live",
+      "u_live",
+      "facade"
+    ],
+    "plateOpacity": 0.9,
+    "maxAllowedPlateOpacity": 0.2
+  },
+  "materialColours": {
+    "description": "Insulation keeps the project colour of the conduction clip in the R and U beats.",
+    "conductionNeedle": "INSULATION = PASTEL_YELLOW",
+    "fundamentalsNeedle": "INSULATION = PASTEL_YELLOW"
+  },
+  "beat1Haze": {
+    "description": "Beat 1 starts without a temperature field and lets it grow with the driving difference.",
+    "needles": [
+      "stage[\"haze\"].set_opacity(0.0)",
+      "dt.get_value() / (THETA_I - THETA_E)"
+    ]
+  }
+}

@@ -1,0 +1,248 @@
+{
+  "plantWindow": {
+    "wallArg": "wall=wall",
+    "forbid": "wall=max(wall, 0.28)"
+  },
+  "plantOuter": {
+    "outerL": "outer_l, outer_r = left_c - wall / 2, right_c + wall / 2",
+    "slabOuter": "slab(outer_l, outer_r, -0.3, -0.15)",
+    "leftInward": "inward=1), color=PASTEL_CYAN)",
+    "rightInward": "inward=-1), color=PASTEL_CYAN)"
+  },
+  "anlagenFormulaGap": {
+    "edgeBuff": "edge_buff=1.55, size=37",
+    "houseBottom": "house_bottom = min(float(h[\"cellar\"].get_bottom()[1]), float(h[\"material\"].get_bottom()[1]))",
+    "bandTop": "band_top = min(house_bottom, float(BASE[1])) - 0.26",
+    "bandBottom": "band_bottom = SAFE_BOTTOM + 0.32",
+    "scaleToBand": "if band_h > 0.4 and panel.height > band_h:",
+    "parkOnce": "panel.move_to(np.array([0.0, 0.5 * (band_top + band_bottom), 0.0]))",
+    "fadeQh": "FadeOut(VGroup(name_mobs[0], readouts[0], leaders[0]))"
+  },
+  "degreeDayFill": {
+    "sceneClass": "Scene2",
+    "required": [
+      "def _degree_day_band(upto: float):",
+      "bars = always_redraw(lambda: _degree_day_band(day.get_value()))",
+      "shade = theta_e < _THETA_I",
+      "shade_runs = _runs(shade)",
+      "area_static = _degree_day_band(365.0)",
+      "Solid fill between θ_i and θ_e via convex day trapezoids",
+      "samples.append((d + 0.5, float(theta_e[d])))"
+    ],
+    "forbidden": [
+      "Rectangle(width=XL / 365 * 1.2, height=(_THETA_I - theta_e[d])",
+      "bar.set_fill(opacity=0.55 if d + 1 <= day.get_value()",
+      "heating_runs = _heating_runs(heating)",
+      "xs = [float(days[0])] + [d + 0.5 for d in days] + [float(days[-1]) + 1.0]"
+    ]
+  },
+  "anlagenFormulaGapForbidden": [
+    "content_clear = -0.48",
+    "mid_y = 0.28 * content_clear + 0.72 * caption_top",
+    "panel.shift(UP * ((caption_top + 0.18) - panel.get_bottom()[1]))",
+    "edge_buff=1.55, size=34",
+    "edge_buff=1.55, size=40",
+    "content_clear = -0.92",
+    "mid_y = 0.5 * (content_clear + caption_top)",
+    "target_bottom = SAFE_BOTTOM + 0.28",
+    "VGroup(row, box).scale(0.80)",
+    "_HOUSE_DY = 0.22",
+    "_HOUSE_DY = 0.55",
+    "_HOUSE_DY = 0.95",
+    "_HOUSE_DY = 1.05",
+    "_HOUSE_DY = 1.20",
+    "BASE = np.array([0.35, 0.10, 0.0])",
+    "UNIT = 3.5 / _Q_E",
+    "rows_y = [0.45, 1.05, 1.63, 2.19, 2.71, 3.17]",
+    "edge_buff=1.7, size=32",
+    "edge_buff=2.05, size=22",
+    "edge_buff=1.52, size=28",
+    "top_limit = -1.08",
+    "ceiling = -1.22",
+    "_HOUSE_DY = 0.45",
+    "_BAR_BASE_Y = -0.50",
+    "_BAR_H = 2.55",
+    "rows_y = [-0.25, 0.19, 0.61, 1.02, 1.40, 1.74]"
+  ],
+  "anlagenHouseLift": "_HOUSE_DY = 0.25",
+  "anlagenBarBase": "_BAR_BASE_Y = -1.40",
+  "anlagenBarH": "_BAR_H = 3.30",
+  "anlagenRowsY": "rows_y = [-1.26, -0.54, 0.18, 0.90, 1.62, 2.34]",
+  "anlagenRows": {
+    "rowsY": [
+      -1.26,
+      -0.54,
+      0.18,
+      0.9,
+      1.62,
+      2.34
+    ],
+    "nameLift": 0.23,
+    "nameHalf": 0.07,
+    "formulaDrop": 0.15,
+    "formulaTop": 0.27,
+    "formulaBottom": 0.23,
+    "minGap": 0.03
+  },
+  "anlagenGeometry": {
+    "houseDy": 0.25,
+    "cellarLocalBottom": -1.72,
+    "roofLocalPeak": 2.4,
+    "barBase": -1.4,
+    "barH": 3.3,
+    "barX": 0.35,
+    "barWidth": 0.7,
+    "columnX": 1.55,
+    "leftEdge": -6.65,
+    "houseDx": 0.25
+  },
+  "envelope": {
+    "parts": {
+      "Dach": 356.0,
+      "Außenwand": 1003.2,
+      "Fenster": 660.0,
+      "Haustür": 52.0,
+      "Boden": 240.0
+    },
+    "phiT": 2300.0,
+    "tolerance": 15.0
+  },
+  "lossLanes": {
+    "scale": 1.0,
+    "center": [
+      -3.7,
+      -0.4
+    ],
+    "laneWatts": {
+      "Fenster": 330.0,
+      "Außenwand": 200.64,
+      "Dach": 178.0,
+      "Boden": 120.0
+    },
+    "strokeBase": 2.0,
+    "strokePerWatt": 0.018
+  },
+  "home": {
+    "scale": 1.05,
+    "center": [
+      -3.7,
+      -0.4
+    ],
+    "pieceMetres": {
+      "radiator": 0.71,
+      "shelf": 1.8,
+      "sofa": 0.85
+    },
+    "tolerance": 0.06
+  },
+  "winterSun": {
+    "roomCenter": [
+      0.5,
+      1.335
+    ],
+    "w": 3.1,
+    "h": 1.75,
+    "elevationDeg": [
+      20.0,
+      40.0
+    ]
+  },
+  "ground": {
+    "x0": -7.3,
+    "x1": 2.0,
+    "grade": -1.66,
+    "metre": 0.504,
+    "clear": [
+      -5.59,
+      -1.81
+    ],
+    "fade": [
+      0.0,
+      1.4
+    ]
+  },
+  "gtYear": {
+    "gt": 3500.0,
+    "toleranceKdPerA": 60.0,
+    "heatingLimitC": 15.0,
+    "roomC": 20.0
+  },
+  "utilisation": {
+    "light": 0.9,
+    "heavy": 0.97,
+    "tolerance": 0.006
+  },
+  "systemLosses": {
+    "qh": 11500.0,
+    "ce": 600.0,
+    "d": 900.0,
+    "s": 360.0,
+    "g": 703.0,
+    "e": 14100.0,
+    "pipeM": 30.0,
+    "pipeWPerM": 10.0,
+    "pipeH": 3000.0,
+    "storeKwhD": 1.8,
+    "storeDays": 200.0,
+    "etaG": 0.95,
+    "ceShare": 0.05,
+    "tolerance": 60.0
+  },
+  "balanceBars": {
+    "xa": 3.9,
+    "xb": 5.7,
+    "barWidth": 0.85,
+    "readoutHalf": 0.76,
+    "safeRight": 6.8,
+    "qLoss": 16000.0,
+    "qUse": 4500.0,
+    "qh": 11500.0,
+    "tolerance": 50.0
+  },
+  "scene2Layout": {
+    "required": [
+      "home = _home(np.array([-4.0, 0.15, 0.0]), 0.8)",
+      "other = _home(np.array([4.0, 0.15, 0.0]), 0.8)",
+      "O = np.array([-5.9, -2.0, 0.0])",
+      "XL, YL, T_LO, T_HI = 7.6, 3.5, -8.0, 26.0",
+      "read_y = max(min(wall_label.get_bottom()[1], window_label.get_bottom()[1]) - 0.55, SAFE_BOTTOM + 0.4)"
+    ],
+    "forbidden": [
+      "_window_wall",
+      "_vent_room",
+      "_envelope_paths",
+      "Jahresenergie nutzt"
+    ],
+    "chart": {
+      "originX": -5.9,
+      "originY": -2.0,
+      "xl": 7.6,
+      "yl": 3.5,
+      "columnX": 2.5,
+      "axisTip": 0.3,
+      "eqRowBottom": 2.45
+    }
+  },
+  "castManifest": {
+    "heating-calculation-sofa-winter": {
+      "asset": "three-seat-sofa",
+      "pose": "unoccupied"
+    },
+    "heating-calculation-bookshelf-winter": {
+      "asset": "bookshelf",
+      "pose": "loaded"
+    },
+    "heating-calculation-cat-winter": {
+      "asset": "domestic-cat",
+      "pose": "sitting-tail-wrapped"
+    }
+  },
+  "ventilationFlow": {
+    "scene": "ReviewingHeatLosses",
+    "required": [
+      "open_window(vent_window, fraction=0.55)",
+      "dropped.append(window_lanes[1])",
+      "_exchange_paths(vent_path"
+    ]
+  }
+}

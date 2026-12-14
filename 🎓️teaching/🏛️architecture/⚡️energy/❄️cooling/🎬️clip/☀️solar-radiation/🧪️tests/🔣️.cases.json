@@ -1,0 +1,151 @@
+{
+  "schema": "cooling-solar-radiation-windows/v1",
+  "casements": {
+    "required": "detail_house_windows(house_section(HOUSE_CENTER, scale=HOUSE_SCALE))"
+  },
+  "houseRays": {
+    "required": "house_beams(house, SUN_HOUSE)",
+    "forbid": "sun_rays(sun_c, w[\"x\"]"
+  },
+  "roomRays": {
+    "required": "_parallel_starts(SUN_ROOM, hits",
+    "forbid": "sun_rays(sun_pos, room[\"glass_x\"]"
+  },
+  "frame": {
+    "required": "SurroundingRectangle(sash",
+    "forbid": "move_to(np.array([gx, win_mid_y, 0.0]))"
+  },
+  "straightRays": {
+    "forbid": [
+      "ParametricFunction(",
+      "np.sin(t * 9.0)",
+      "em_wave"
+    ],
+    "keepLabel": "elektromagnetische Welle"
+  },
+  "solarChapter": {
+    "scenes": [
+      "Beat1_SolarIrradiance",
+      "Beat5_SolarCoolingLoad"
+    ],
+    "forbidHeatingExcerpts": [
+      "Beat2_BestrahlungUndFlaeche",
+      "Beat5_Verschattung",
+      "Beat3_GWert"
+    ],
+    "forbidWinMidY": "win_mid_y",
+    "gReadout": "g_\\perp = {label_number(example['glass_transmittance'], 2)}",
+    "coolingNativeIntro": "Aus $I_{\\mathrm{s,max}}$ wird die solare Kühllast"
+  },
+  "pacing": {
+    "beat1Holds": [
+      "intro",
+      "em",
+      "irradiance",
+      "chart",
+      "imax"
+    ],
+    "beat1ChartDuring": "hold_for(self, self.NARRATION, \"chart\", during=lambda rt: [h_tr.animate.set_value(18.0)])",
+    "beat1Settle": "self.wait(1.0)",
+    "beat5Holds": [
+      "intro",
+      "area",
+      "ff",
+      "fc",
+      "g",
+      "irr",
+      "result",
+      "meaning"
+    ],
+    "beat5Settle": "self.wait(1.0)",
+    "forbidRushedResult": "hold_for(self, self.NARRATION, \"result\", used="
+  },
+  "raffstore": {
+    "required": [
+      "window_blind(window, metre)",
+      "Venetian blind"
+    ],
+    "forbidden": [
+      "raffstore_glyph(",
+      "Line(\n                np.array([gx - 0.38, y, 0.0])",
+      "for y in np.linspace(room[\"win_lo\"] + 0.16, room[\"win_hi\"] - 0.16, 5)"
+    ],
+    "room": {
+      "center": [
+        0.0,
+        0.25
+      ],
+      "w": 11.0,
+      "h": 2.7,
+      "window": [
+        0.3,
+        0.88
+      ]
+    },
+    "lamella_m": 0.08,
+    "pitch_m": 0.07,
+    "headM": 0.14,
+    "railDropM": 0.03,
+    "workerMinM": 1.1,
+    "workerMaxM": 1.5
+  },
+  "summerRoom": {
+    "elevationDeg": [
+      50,
+      62
+    ],
+    "windowWM": 1.2,
+    "windowHM": 1.6,
+    "sillM": 0.6,
+    "workerClearM": 0.2,
+    "metre": 1.05
+  },
+  "cascade": {
+    "areaM2": 1.92,
+    "glassShare": 0.7,
+    "blind": 0.15,
+    "gPerp": 0.6,
+    "irradianceWM2": 800,
+    "levelsM2": [
+      1.92,
+      1.344,
+      0.2016,
+      0.12096
+    ],
+    "loadW": 96.768
+  },
+  "bands": {
+    "temperatureK": 5800,
+    "uv": 0.124,
+    "visible": 0.417,
+    "infrared": 0.459,
+    "tolerance": 0.002,
+    "edgesUm": [
+      0.4,
+      0.75
+    ]
+  },
+  "beams": {
+    "count": 9,
+    "roof": 3,
+    "window": 4,
+    "wall": 2,
+    "elevationDeg": [
+      40,
+      65
+    ],
+    "collinearTol": 1e-06
+  },
+  "layout": {
+    "blockingPrefixes": [
+      "overlap ",
+      "off-frame",
+      "in formula zone",
+      "in caption zone",
+      "line through"
+    ],
+    "ignoreSecond": [
+      "_Path"
+    ]
+  }
+}

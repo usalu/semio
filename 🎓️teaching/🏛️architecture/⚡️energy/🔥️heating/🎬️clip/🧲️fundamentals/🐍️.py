@@ -25,11 +25,16 @@ LABEL_FONT_SIZE = _manim_module.LABEL_FONT_SIZE
 FORMULA_FONT_SIZE = _manim_module.FORMULA_FONT_SIZE
 _manim_module = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🎨️visuals.🐍️")
 room_metre = _manim_module.room_metre
+furnish = _manim_module.furnish
 pose_animation = _manim_module.pose_animation
 P_PRIMARY = _manim_module.P_PRIMARY
 reference_chip = _manim_module.reference_chip
 section_material = _manim_module.section_material
 section_assembly = _manim_module.section_assembly
+construction_layers = _manim_module.construction_layers
+WALL_LAYERS = _manim_module.WALL_LAYERS
+FLOOR_LAYERS = _manim_module.FLOOR_LAYERS
+ROOF_LAYERS = _manim_module.ROOF_LAYERS
 P_DEEP_DARK = _manim_module.P_DEEP_DARK
 PASTEL_WHITE = _manim_module.PASTEL_WHITE
 PASTEL_CYAN = _manim_module.PASTEL_CYAN
@@ -50,6 +55,7 @@ pulse_flashes = _manim_module.pulse_flashes
 staffage = _manim_module.staffage
 staffage_motion = _manim_module.staffage_motion
 moon_glyph = _manim_module.moon_glyph
+thermometer_glyph = _manim_module.thermometer_glyph
 meter = _manim_module.meter
 set_meter = _manim_module.set_meter
 chip = _manim_module.chip
@@ -88,11 +94,14 @@ _example = importlib.import_module("🎓️teaching.🏛️architecture.⚡️en
 THETA_I, THETA_E = int(_example.THETA_I_WINTER_C), int(_example.THETA_E_WINTER_C)
 FLOOR_Y, CEIL_Y = -1.25, 1.75
 SLAB = 0.22
+ROOF = 0.5
 SIDE_WALL = 0.2
-ROOM_X0, WALL_X0, WALL_X1, OUT_X1 = -6.3, -0.21, 0.21, 6.3
+ROOM_X0, WALL_X0, WALL_X1, OUT_X1 = -6.3, -0.24, 0.24, 6.3
 LABEL_Y = -1.70
 STAGE_PIVOT = np.array([0.0, 2.0, 0.0])
 RADIATOR_X = -4.6
+RADIATOR_PANEL_M = 0.6
+BLEED_X = 7.4
 _ROOM_METRE = room_metre(CEIL_Y - FLOOR_Y)
 RADIATOR = (RADIATOR_X - 0.58 * _ROOM_METRE, FLOOR_Y + 0.1 * _ROOM_METRE,
             RADIATOR_X + 0.55 * _ROOM_METRE, FLOOR_Y + 0.72 * _ROOM_METRE)
@@ -100,6 +109,37 @@ RAD_EMIT = (RADIATOR[2] + 0.04, FLOOR_Y + 0.35)
 OCCUPANT_X = -5.72
 HOT = PASTEL_RED
 STARS = ((2.1, 1.62), (3.0, 1.08), (3.9, 1.68), (4.4, 0.25), (5.9, 0.62), (2.6, 0.12), (5.2, -0.15), (6.0, 1.62))
+PASSER_X = 5.78
+
+
+#region Wall build-ups shared by the stage and Beats 5-9
+R_SI, R_SE = 0.13, 0.04
+PLASTER = semio_color("light-5-7")
+BRICK = PASTEL_ORANGE
+INSULATION = PASTEL_YELLOW
+WALL_1960 = (
+    ("Innenputz", 0.015, 0.70, PLASTER, "plaster"),
+    ("Vollziegel", 0.365, 0.75, BRICK, "masonry"),
+    ("Außenputz", 0.020, 0.87, PLASTER, "render"),
+)
+WALL_SANIERT = WALL_1960[:2] + (("Dämmung", 0.20, 0.035, INSULATION, "insulation"),) + WALL_1960[2:]
+STAGE_WALL_LAYERS = tuple((kind, d / sum(layer[1] for layer in WALL_1960)) for _n, d, _lam, _c, kind in WALL_1960)
+
+
+def _wall_terms(layers) -> list[float]:
+    """🧮 Resistances in heat-flow order, R_si, every d/λ, R_se — rounded to the shown two decimals (DIN EN ISO 6946)."""
+    return [round(r, 2) for r in (R_SI, *[layer[1] / layer[2] for layer in layers], R_SE)]
+
+
+def _wall_profile(layers, theta_i: float, theta_e: float):
+    """🌡️ Temperatures at the surfaces of every layer, inside air to outside air — q = Δθ / R_T crosses each resistance, so θ falls in proportion to R.
+
+    https://www.beuth.de/de/norm/din-en-iso-6946/283056289
+    """
+    terms = np.array(_wall_terms(layers))
+    drops = (theta_i - theta_e) * np.cumsum(terms) / terms.sum()
+    return [float(theta_i - d) for d in (0.0, *drops)]
+#endregion
 
 
 def _box(x0, y0, x1, y1, **style):
@@ -112,7 +152,7 @@ def _box(x0, y0, x1, y1, **style):
 
 def _brick_wall():
     """🧱 Uniform exterior cut material with a separate thermal analysis tint."""
-    y0, y1 = FLOOR_Y - SLAB, CEIL_Y + SLAB
+    y0, y1 = FLOOR_Y - SLAB, CEIL_Y + ROOF
     core = section_material(_box(WALL_X0, y0, WALL_X1, y1))
     tint = VGroup(*[
         _box(WALL_X0 + k * (WALL_X1 - WALL_X0) / 16, y0,
@@ -125,13 +165,44 @@ def _brick_wall():
 
 
 def _radiator(p, scale: float):
-    """🔲 Handcrafted panel radiator in the thermal view, standing on the floor slab."""
-    return staffage("shared-radiator-front-winter", unit=_ROOM_METRE * scale, anchor=p(RADIATOR_X, FLOOR_Y))
+    """🔲 Catalog panel radiator seen from the front, standing on the floor slab, with the heat of its panel washed over the face — hotter at the flow inlet under the top grille."""
+    cast = staffage("shared-radiator-front-winter", unit=_ROOM_METRE * scale, anchor=p(RADIATOR_X, FLOOR_Y))
+    x0, x1, y1 = float(cast.get_left()[0]), float(cast.get_right()[0]), float(cast.get_top()[1])
+    y0 = y1 - RADIATOR_PANEL_M * _ROOM_METRE * scale
+    rows = 8
+    face = [_box(x0, y0 + k * (y1 - y0) / rows, x1, y0 + (k + 1) * (y1 - y0) / rows, stroke_width=0,
+                 fill_color=interpolate_color(ManimColor(PASTEL_ORANGE), ManimColor(PASTEL_RED), (k + 0.5) / rows), fill_opacity=0.6)
+            for k in range(rows)]
+    grille = VGroup(*[Line(np.array([x0 + 0.08 * scale + k * (x1 - x0 - 0.16 * scale) / 11, y1 - 0.05 * scale, 0.0]),
+                           np.array([x0 + 0.08 * scale + k * (x1 - x0 - 0.16 * scale) / 11, y1 - 0.13 * scale, 0.0]),
+                           color=P_DEEP_DARK, stroke_width=1.3, stroke_opacity=0.75) for k in range(12)])
+    return VGroup(cast, *face, grille)
+
+
+def _passer_by(p, scale: float):
+    """🚶 Catalog passer-by standing in the snow outside, turned to the house — the true-metre person for the cold side."""
+    return staffage_motion("heating-fundamentals-passer-by", unit=_ROOM_METRE * scale, anchor=p(PASSER_X, FLOOR_Y), mirror=True)
 
 
 def _occupant(p, scale: float, x=OCCUPANT_X):
     """🧍 Handcrafted occupant in the animated thermal view, breathing on the floor."""
     return staffage_motion("shared-person-winter", unit=_ROOM_METRE * scale, anchor=p(x, FLOOR_Y))
+
+
+BACKGROUND_OPACITY = 0.5
+
+
+def _bookshelf(p, scale: float):
+    """📚 Catalog bookshelf against the room's left wall at the stage metre, behind the occupant and clear of every flow path.
+
+    @see ../../../🏗️authoring/🎨️visuals/🐍️.py — ``furnish``
+    """
+    foot = p(ROOM_X0, FLOOR_Y)
+    shelf = furnish("ventilation-furnishing-bookshelf", _ROOM_METRE * scale, foot[1], left=foot[0] + 0.02)
+    for part in shelf.family_members_with_points():
+        part.set_fill(opacity=part.get_fill_opacity() * BACKGROUND_OPACITY)
+        part.set_stroke(opacity=part.get_stroke_opacity() * BACKGROUND_OPACITY)
+    return shelf
 
 
 def _night_sky():
@@ -143,32 +214,64 @@ def _night_sky():
     return VGroup(moon, stars)
 
 
+def _snow_cap(x0: float, x1: float, y: float, height: float):
+    """❄️ Drifted snow cover resting on ``y`` from ``x0`` to ``x1`` — a gently undulating top edge, flat underside."""
+    xs = np.linspace(x0, x1, max(4, int((x1 - x0) / 0.1)))
+    top = [np.array([x, y + height * (0.55 + 0.45 * np.sin(2.1 * x + 0.7 * np.sin(5.3 * x))), 0.0]) for x in xs]
+    cap = VMobject(stroke_width=0, fill_color=semio_color("light-8-9"), fill_opacity=0.92)
+    cap.set_points_as_corners([np.array([x0, y, 0.0]), *top, np.array([x1, y, 0.0]), np.array([x0, y, 0.0])])
+    return cap
+
+
 def _ground():
-    """❄️ Ground outside — the Physical Fundamentals ground line with hatches."""
-    line = Line(np.array([WALL_X1, FLOOR_Y, 0.0]), np.array([OUT_X1, FLOOR_Y, 0.0]), color=P_PRIMARY, stroke_width=2.2)
-    hatches = VGroup(*[
-        Line(q, q + np.array([-0.07, -0.1, 0.0]), color=P_PRIMARY, stroke_width=1.1)
-        for q in [line.point_from_proportion(u) for u in np.linspace(0.04, 0.96, 15)]
-    ])
-    return VGroup(line, hatches)
+    """❄️ Ground outside — frozen soil in the cut, level with the floor slab, under a drifted snow cover."""
+    soil = _box(WALL_X1, FLOOR_Y - SLAB, BLEED_X, FLOOR_Y, stroke_width=0, fill_color=semio_color("dark-5-7"), fill_opacity=1.0)
+    line = Line(np.array([WALL_X1, FLOOR_Y, 0.0]), np.array([BLEED_X, FLOOR_Y, 0.0]), color=P_PRIMARY, stroke_width=2.2)
+    return VGroup(soil, _snow_cap(WALL_X1, BLEED_X, FLOOR_Y, 0.09), line)
+
+
+def _haze():
+    """🌫️ Soft temperature field behind the section: warm air banked under the ceiling, chilled air along the inner wall face, a cold night rising off the snow."""
+    rows, cols = 8, 6
+    height = (CEIL_Y - FLOOR_Y) / rows
+    warm = [_box(ROOM_X0, FLOOR_Y + k * height, WALL_X0, FLOOR_Y + (k + 1) * height, stroke_width=0, fill_color=PASTEL_ORANGE,
+                 fill_opacity=0.03 + 0.11 * (k + 0.5) / rows) for k in range(rows)]
+    reach = 0.7
+    chill = [_box(WALL_X0 - (k + 1) * reach / cols, FLOOR_Y, WALL_X0 - k * reach / cols, CEIL_Y, stroke_width=0, fill_color=PASTEL_BLUE,
+                  fill_opacity=0.12 * (1 - (k + 0.5) / cols)) for k in range(cols)]
+    top, sky = CEIL_Y + ROOF, 8
+    night = [_box(WALL_X1, FLOOR_Y + k * (top - FLOOR_Y) / sky, BLEED_X, FLOOR_Y + (k + 1) * (top - FLOOR_Y) / sky, stroke_width=0,
+                  fill_color=PASTEL_BLUE, fill_opacity=0.11 * (1 - (k + 0.5) / sky)) for k in range(sky)]
+    return VGroup(*warm, *chill, *night)
 
 
 def _stage(*, scale: float = 1.0):
-    """🏠 Heated room | brick exterior wall | winter night — the section Beats 1–5 share."""
+    """🏠 Heated room | layered exterior wall, floor and roof | winter night — the section Beats 1–5 share."""
     room = _box(ROOM_X0, FLOOR_Y, WALL_X0, CEIL_Y, stroke_width=0, fill_opacity=0.0)
-    night = _box(WALL_X1, FLOOR_Y, OUT_X1, CEIL_Y + SLAB, stroke_width=0, fill_opacity=0.0)
+    night = _box(WALL_X1, FLOOR_Y, OUT_X1, CEIL_Y + ROOF, stroke_width=0, fill_opacity=0.0)
     floor = section_material(_box(ROOM_X0 - SIDE_WALL, FLOOR_Y - SLAB, WALL_X0, FLOOR_Y))
-    ceiling = section_material(_box(ROOM_X0 - SIDE_WALL, CEIL_Y, WALL_X0, CEIL_Y + SLAB))
+    ceiling = section_material(_box(ROOM_X0 - SIDE_WALL, CEIL_Y, WALL_X0, CEIL_Y + ROOF))
     side = section_material(_box(ROOM_X0 - SIDE_WALL, FLOOR_Y, ROOM_X0, CEIL_Y))
     snow = _ground()
     wall = _brick_wall()
     sky = _night_sky()
+    box = lambda m: (m.get_left()[0], m.get_right()[0], m.get_bottom()[1], m.get_top()[1])
+    detail = VGroup(
+        construction_layers(box(floor), FLOOR_LAYERS, "top"),
+        construction_layers(box(ceiling), ROOF_LAYERS, "bottom"),
+        construction_layers(box(side), WALL_LAYERS, "right"),
+        construction_layers(box(wall["core"]), STAGE_WALL_LAYERS, "left"),
+    )
 
     def p(x, y):
         return STAGE_PIVOT + scale * np.array([x, y - STAGE_PIVOT[1], 0.0])
 
     radiator = _radiator(p, scale)
     occupant = _occupant(p, scale)
+    shelf = _bookshelf(p, scale)
+    passer = _passer_by(p, scale)
+    haze = _haze()
+    roof_snow = _snow_cap(ROOM_X0 - SIDE_WALL, WALL_X1, CEIL_Y + ROOF, 0.07)
 
     ti = Text(tr(f"inside {THETA_I} °C", f"innen {THETA_I} °C"), font_size=BODY_FONT_SIZE, color=PASTEL_ORANGE)
     ti.move_to(np.array([(ROOM_X0 + WALL_X0) / 2, LABEL_Y, 0.0]))
@@ -178,19 +281,19 @@ def _stage(*, scale: float = 1.0):
 
     shell = VGroup(room, night, floor, ceiling, side, snow)
     material = section_assembly(floor, ceiling, side, wall["core"])
-    construction = VGroup(room, night, snow, material, wall["tint"])
+    construction = VGroup(haze, room, night, snow, material, detail, wall["tint"], roof_snow)
     group = VGroup(construction, sky, ti, te, dth)
     group.scale(scale, about_point=STAGE_PIVOT)
-    group.add(radiator, occupant)
+    group.add(shelf, radiator, occupant, passer)
 
     def fit(mob):
         return mob.scale(scale, about_point=STAGE_PIVOT)
 
     return {
         "room": room, "night": night, "shell": shell, "wall": wall, "radiator": radiator,
-        "material": material, "construction": construction,
+        "material": material, "detail": detail, "construction": construction,
         "occupant": occupant, "sky": sky, "ti": ti, "te": te, "dth": dth,
-        "furniture": VGroup(radiator, occupant, sky),
+        "furniture": VGroup(shelf, radiator, occupant, passer, sky), "shelf": shelf, "passer": passer, "haze": haze,
         "group": group, "p": p, "fit": fit, "s": scale,
     }
 
@@ -261,20 +364,162 @@ RISE_PTS = [(RADIATOR_X, -0.48), (RADIATOR_X, 0.55), (RADIATOR_X + 0.25, 1.27), 
 RETURN_PTS = [(-1.65, -1.08), (-3.2, -1.08), (-3.75, -1.0), (-3.95, -0.72), (-4.25, -0.5), (RADIATOR_X, -0.48)]
 
 
-def _loop_points():
-    """⭕ Room air loop: rise at the radiator, ceiling run, sink at the cold wall, return on the floor."""
-    return [*RISE_PTS, (-1.45, 1.47), (-1.02, 1.12), (-0.96, 0.40), (-0.96, -0.45), (-1.08, -0.92), *RETURN_PTS]
+LOOP_CENTRE = (-2.78, 0.22)
+AIR_THETA = (31.0, 24.0, 17.0, 17.0, 31.0)
+AIR_PRESSURE_PA = 101325.0
+AIR_GAS_CONSTANT = 287.05
 
 
-def _loop(stage):
+def _loop_points(factor: float = 1.0):
+    """⭕ Room air loop: rise at the radiator, ceiling run, sink at the cold wall, return on the floor — scaled about the roll's centre for the nested streamlines."""
+    pts = [*RISE_PTS, (-1.45, 1.47), (-1.02, 1.12), (-0.96, 0.40), (-0.96, -0.45), (-1.08, -0.92), *RETURN_PTS]
+    cx, cy = LOOP_CENTRE
+    return [(cx + factor * (x - cx), cy + factor * (y - cy)) for x, y in pts]
+
+
+def _loop_knots(pts):
+    """📍 Arc-length fractions where the air is warmest (radiator outlet), cooling (end of the ceiling run), coldest (foot of the wall) and rewarming (floor return)."""
+    return (0.0, _chord_t(pts, 5), _chord_t(pts, 9), _chord_t(pts, 12), 1.0)
+
+
+def _loop(stage, factor: float = 1.0):
     """🌀 Closed room-air loop and its temperature colouring (warm ➜ cooled at the wall ➜ rewarmed)."""
-    pts = _loop_points()
+    pts = _loop_points(factor)
     path = stage["fit"](_path(pts))
-    color = _knots_color([
-        (0.0, HOT), (_chord_t(pts, 5), PASTEL_ORANGE), (_chord_t(pts, 9), PASTEL_BLUE),
-        (_chord_t(pts, 12), PASTEL_BLUE), (1.0, HOT),
-    ])
+    ts = _loop_knots(pts)
+    color = _knots_color([(ts[0], HOT), (ts[1], PASTEL_ORANGE), (ts[2], PASTEL_BLUE), (ts[3], PASTEL_BLUE), (ts[4], HOT)])
     return path, color
+
+
+def _air_theta(t: float) -> float:
+    """🌡️ Air temperature in °C of a parcel at arc fraction ``t`` of the roll — 31 °C at the radiator outlet, 24 °C under the ceiling, 17 °C at the wall's foot."""
+    return float(np.interp(t, _loop_knots(_loop_points()), AIR_THETA))
+
+
+def _air_density(theta: float) -> float:
+    """⚖️ Density of dry air in kg/m³ at ``theta`` °C and 1013 hPa, from the ideal-gas law ρ = p / (R·T).
+
+    https://en.wikipedia.org/wiki/Density_of_air
+    """
+    return AIR_PRESSURE_PA / (AIR_GAS_CONSTANT * (theta + 273.15))
+
+
+def _stream(path, color_fn, clock, gate, *, n: int, period: float, reach=None, radius: float = 0.06):
+    """💧 Particles on a closed streamline driven by one scene clock — no pops between plays; ``gate`` (0–1) fades them in, ``reach`` (0–1) is how far round the roll the flow has got."""
+    parts = VGroup(*[Ellipse(width=radius * 2.8, height=radius * 1.15, stroke_width=0, fill_opacity=0.0) for _ in range(n)])
+
+    def update(group):
+        base, g = clock.get_value() / period, gate.get_value()
+        edge = 1.0 if reach is None else reach.get_value()
+        for k, dot in enumerate(group):
+            t = (base + k / n) % 1.0
+            pos, ahead = path.point_from_proportion(t), path.point_from_proportion((t + 0.01) % 1.0)
+            dot.move_to(pos)
+            dot.set_angle(float(np.arctan2(ahead[1] - pos[1], ahead[0] - pos[0])))
+            dot.set_fill(color_fn(t), opacity=0.92 * g * float(np.clip((edge - t) / 0.05, 0.0, 1.0)))
+
+    parts.add_updater(update)
+    return parts
+
+
+def _loop_arrows(path, color_fn, ts):
+    """🔺 Small arrowheads at the arc fractions ``ts`` of a streamline, pointing along the flow in the local air colour."""
+    heads = VGroup()
+    for t in ts:
+        pos, ahead = path.point_from_proportion(t), path.point_from_proportion((t + 0.01) % 1.0)
+        head = Triangle(fill_color=color_fn(t), fill_opacity=0.8, stroke_width=0).scale(0.075)
+        head.rotate(float(np.arctan2(ahead[1] - pos[1], ahead[0] - pos[0])) - PI / 2).move_to(pos)
+        heads.add(head)
+    heads.arc_ts = list(ts)
+    return heads
+
+
+LOOP_INNER = 0.74
+ARROW_TS = (0.1, 0.27, 0.5, 0.64, 0.82, 0.95)
+
+
+def _streamline(path, color_fn, n: int = 40, width: float = 2.0):
+    """〰️ A streamline drawn as ``n`` short strokes in the local air colour; each stroke knows its arc fraction (``arc_ts``) for ``_reveal``."""
+    drawing = VGroup(*[Line(path.point_from_proportion(i / n), path.point_from_proportion((i + 1) / n), color=color_fn((i + 0.5) / n),
+                            stroke_width=width) for i in range(n)])
+    drawing.arc_ts = [(i + 0.5) / n for i in range(n)]
+    return drawing
+
+
+def _reveal(group, reach, peak: float):
+    """🔦 Show the parts of nested streamline groups (``arc_ts``) that the flow front ``reach`` (0–1 arc fraction) has passed."""
+    def update(g):
+        edge = reach.get_value()
+        for sub in g:
+            for m, t in zip(sub, sub.arc_ts):
+                m.set_opacity(peak * float(np.clip((edge - t) / 0.05, 0.0, 1.0)))
+
+    group.add_updater(update)
+    return group
+
+
+def _parcel_progress(reach, clock, period: float):
+    """📍 Arc fraction of the air parcel that rides the flow front until the roll is closed, then circles on with the scene clock."""
+    state = {}
+
+    def progress():
+        edge = reach.get_value()
+        if edge < 1.0:
+            return float(np.clip(edge, 0.0, 1.0))
+        state.setdefault("start", clock.get_value())
+        return (1.0 + (clock.get_value() - state["start"]) / period) % 1.0
+
+    return progress
+
+
+def _parcel(stage, path, color_fn, progress, gate, card_z: int = 20):
+    """🎈 One air parcel on the roll with a live card of its temperature and its density from the ideal-gas law — warm air is light, cold air is heavy."""
+    p = stage["p"]
+    marker = VGroup(Circle(radius=0.17, stroke_width=0, fill_opacity=0.25), Circle(radius=0.085, stroke_color=PASTEL_WHITE, stroke_width=2.2, fill_opacity=0.95))
+
+    def follow(m):
+        t = float(np.clip(progress(), 0.0, 0.999))
+        m[0].set_fill(color_fn(t), opacity=0.25 * gate.get_value())
+        m[1].set_fill(color_fn(t), opacity=0.95 * gate.get_value()).set_stroke(opacity=gate.get_value())
+        m.move_to(path.point_from_proportion(t))
+
+    marker.add_updater(follow)
+    follow(marker)
+    centre = p(3.55, 1.05)
+    panel = RoundedRectangle(corner_radius=0.1, width=2.9, height=1.55, stroke_color=semio_color("gray"), stroke_width=1.6,
+                             fill_color=P_DEEP_DARK, fill_opacity=0.94).move_to(centre)
+    title = Text(tr("Air parcel", "Luftpaket"), font_size=LABEL_FONT_SIZE, color=PASTEL_WHITE).move_to(centre + UP * 0.5 + LEFT * 0.3)
+    swatch = Circle(radius=0.09, stroke_color=PASTEL_WHITE, stroke_width=2.0, fill_opacity=0.95).move_to(centre + UP * 0.5 + RIGHT * 1.15)
+    card = VGroup(panel, title, swatch)
+
+    def fade(m):
+        g = gate.get_value()
+        panel.set_fill(opacity=0.94 * g).set_stroke(opacity=g)
+        title.set_opacity(g)
+        swatch.set_fill(color_fn(float(np.clip(progress(), 0.0, 0.999))), opacity=0.95 * g).set_stroke(opacity=g)
+
+    card.add_updater(fade)
+    fade(card)
+    left = centre[0] - 1.25
+    theta = _live(lambda: rf"\theta = {label_number(_air_theta(progress()))}\,\mathrm{{°C}}", np.array([left, centre[1] - 0.02, 0.0]),
+                  size=BODY_FONT_SIZE, color=PASTEL_WHITE, gate=gate)
+    rho = _live(lambda: rf"\rho = {label_number(_air_density(_air_theta(progress())), 2)}\,\frac{{\mathrm{{kg}}}}{{\mathrm{{m^{{3}}}}}}",
+                np.array([left, centre[1] - 0.5, 0.0]), size=BODY_FONT_SIZE, color=PASTEL_WHITE, gate=gate)
+    lives = VGroup(theta, rho).set_z_index(card_z + 1)
+    card.set_z_index(card_z)
+    return {"marker": marker, "card": card, "lives": lives}
+
+
+def _downdraught(stage):
+    """🧊 Cold boundary layer sliding down the inner wall face — thin under the ceiling, thickest at the floor where the air has cooled most."""
+    rows, p = 12, stage["p"]
+    slices = []
+    for k in range(rows):
+        top, bottom = CEIL_Y - (CEIL_Y - FLOOR_Y) * k / rows, CEIL_Y - (CEIL_Y - FLOOR_Y) * (k + 1) / rows
+        width = 0.04 + 0.2 * (k + 0.5) / rows
+        slices.append(Polygon(p(WALL_X0, top), p(WALL_X0 - width, top), p(WALL_X0 - width, bottom), p(WALL_X0, bottom),
+                              stroke_width=0, fill_color=PASTEL_BLUE, fill_opacity=0.05 + 0.09 * (k + 0.5) / rows))
+    return VGroup(*slices)
 
 
 def _wind(stage):
@@ -350,7 +595,7 @@ def _route_strip(active: int | None = None):
         chip(n, c if active == i else P_PRIMARY, font_size=LABEL_FONT_SIZE)
         for i, (n, c) in enumerate(zip(names, colors))
     ]).arrange(RIGHT, buff=0.5)
-    strip.move_to(np.array([-1.0, -2.16, 0.0]))
+    strip.move_to(np.array([-1.3, -2.16, 0.0]))
     if active is not None:
         for i, boxed in enumerate(strip):
             if i != active:
@@ -372,8 +617,8 @@ def _dtheta_label(kelvin: float):
 
 
 def _q_token(sub: str, color: str):
-    """🔣 Typeset heat-flow symbol Φ with an upright mechanism index (k conduction, c convection, r radiation)."""
-    return math_label(rf"\Phi_{{\mathrm{{{sub}}}}}", size=FORMULA_FONT_SIZE, color=color)
+    """🔣 Typeset heat-flow symbol Q̇ with an upright mechanism index (k conduction, c convection, r radiation)."""
+    return math_label(rf"\dot{{Q}}_{{\mathrm{{{sub}}}}}", size=FORMULA_FONT_SIZE, color=color)
 
 
 UNIT_R = r"\frac{\mathrm{m^{2}\,K}}{\mathrm{W}}"
@@ -386,15 +631,16 @@ _cache = importlib.import_module("🎓️teaching.🏛️architecture.⚡️ener
 _READOUT_CACHE = _cache.BoundedCache("heating.readout", max_entries=256, max_bytes=16 << 20, sizeof=_cache.mobject_bytes)
 
 
-def _live(fn, at, *, size=None, color=PASTEL_WHITE, edge="left"):
-    """📟 ``math_readout`` that reuses the typeset box while ``fn()`` returns the same source.
+def _live(fn, at, *, size=None, color=PASTEL_WHITE, edge="left", gate=None):
+    """📟 ``math_readout`` that reuses the typeset box while ``fn()`` returns the same source; ``gate`` (a 0–1 tracker) fades it.
 
     https://docs.manim.community/en/stable/reference/manim.animation.updaters.mobject_update_utils.html
     """
     def build():
         source = fn()
         label = _READOUT_CACHE.get_or_build(_cache.scoped_key("heating.readout", source, size, color), lambda: math_label(source, size=size, color=color))
-        return place_math(label.copy(), np.array(at() if callable(at) else at, dtype=float), edge)
+        shown = place_math(label.copy(), np.array(at() if callable(at) else at, dtype=float), edge)
+        return shown if gate is None else shown.set_opacity(float(gate.get_value()))
 
     return always_redraw(build)
 #endregion
@@ -409,32 +655,34 @@ def _flow_arrow(start, end, color, width=4):
     )
 
 
-def _layer(width, height, color, opacity, label, *, center=ORIGIN, font_size=LABEL_FONT_SIZE):
+def _layer(width, height, color, opacity, label, *, center=ORIGIN, font_size=LABEL_FONT_SIZE, kind=None, per_metre=1.0):
     """🧅 One construction layer — the unit R_T is summed over. No inline tag:
 
     columns as thin as 0.26 units (an outer render coat) can never fit a
     readable label under themselves without it overlapping the next column;
-    see ``_layer_legend`` for the paired swatch-and-name key instead.
+    see ``_layer_tag`` for a name pulled out on a leader line instead.
     """
-    return Rectangle(
+    layer = Rectangle(
         width=width, height=height, color=color, stroke_width=2,
         fill_color=color, fill_opacity=opacity,
     ).move_to(center)
+    if kind:
+        layer.add(_manim_module.layer_texture(kind, (layer.get_left()[0], layer.get_right()[0], layer.get_bottom()[1], layer.get_top()[1]), per_metre, color))
+    return layer
 
 
-def _layer_legend(entries):
-    """🏷️ Swatch + name per layer, stacked — the readable twin of a too-narrow ``_layer``."""
-    from manim import RIGHT, Rectangle
+def _layer_tag(layer, name, color, *, above: bool, reach: float = 0.55, dx: float = 0.0):
+    """🏷️ A layer's name and thickness on a leader line from its outer edge, above or below the wall section, in the layer's own colour."""
+    from manim import DOWN, UP, Line
 
-    rows = VGroup(*[
-        VGroup(
-            Rectangle(width=0.32, height=0.20, color=color, fill_color=color,
-                     fill_opacity=0.75, stroke_width=1.5),
-            Text(name, font_size=LABEL_FONT_SIZE, color=color),
-        ).arrange(RIGHT, buff=0.14)
-        for name, color in entries
-    ]).arrange(DOWN, aligned_edge=LEFT, buff=0.14)
-    return rows
+    edge = layer.get_top() if above else layer.get_bottom()
+    anchor = edge + (UP if above else DOWN) * reach + np.array([dx, 0.0, 0.0])
+    leader = Line(edge, anchor, color=color, stroke_width=1.6, stroke_opacity=0.8)
+    text = Text(name, font_size=LABEL_FONT_SIZE, color=color)
+    text.next_to(anchor, UP if above else DOWN, buff=0.08)
+    return VGroup(leader, text)
+
+
 
 
 #region Beat1 – Heat crosses from warm to cold, and only that way
@@ -476,6 +724,13 @@ class Beat1_DreiWegeDerWaerme(Scene):
         ti_cool = Text(tr("inside 19 °C", "innen 19 °C"), font_size=BODY_FONT_SIZE, color=PASTEL_ORANGE).move_to(stage["ti"])
         te_warm = Text(tr("outside 1 °C", "außen 1 °C"), font_size=BODY_FONT_SIZE, color=PASTEL_BLUE).move_to(stage["te"])
         dt = ValueTracker(0.0)
+        haze_levels = [(m, m.get_fill_opacity()) for m in stage["haze"]]
+        stage["haze"].set_opacity(0.0)
+        stage["haze"].add_updater(lambda _g: [m.set_fill(opacity=o * min(1.0, dt.get_value() / (THETA_I - THETA_E))) for m, o in haze_levels])
+        ramp = lambda v: interpolate_color(ManimColor(PASTEL_BLUE), ManimColor(PASTEL_ORANGE), v)
+        level_in, level_out, thermo_gate = ValueTracker(THETA_I / 25), ValueTracker(THETA_E / 25), ValueTracker(0.0)
+        thermo_in = thermometer_glyph(p(-1.45, -0.16), height=0.95, ramp=ramp, tracker=level_in, gate=thermo_gate)
+        thermo_out = thermometer_glyph(p(2.35, -0.16), height=0.95, ramp=ramp, tracker=level_out, gate=thermo_gate)
         dth_live = _live(
             lambda: _dtheta_src(dt.get_value()),
             np.array([stage["wall"]["core"].get_center()[0], stage["ti"].get_bottom()[1], 0.0]),
@@ -500,6 +755,8 @@ class Beat1_DreiWegeDerWaerme(Scene):
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "setup"))
         _show_stage(self, stage)
+        self.add(thermo_in["column"], thermo_out["column"])
+        self.play(FadeIn(thermo_in["group"]), FadeIn(thermo_out["group"]), thermo_gate.animate.set_value(1.0), *_warmth(stage, 0.6), run_time=0.6)
         hold_for(self, self.NARRATION, "setup", during=lambda rt: _warmth(stage, rt))
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "driver"))
@@ -512,7 +769,7 @@ class Beat1_DreiWegeDerWaerme(Scene):
         self.play(Create(heat_guides), *_warmth(stage, 0.6), run_time=0.6)
         self.play(*heat(3.2), _tint_wall(stage), run_time=3.2)
         self.play(*heat(2.4), morphs.transition("heating.fundamentals.direction.indoor-readout", source=stage["ti"], target=ti_cool), morphs.transition("heating.fundamentals.direction.outdoor-readout", source=stage["te"], target=te_warm),
-                  dt.animate.set_value(18), run_time=2.4)
+                  dt.animate.set_value(18), level_in.animate.set_value(19 / 25), level_out.animate.set_value(1 / 25), run_time=2.4)
         hold_for(self, self.NARRATION, "direction", during=heat)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "never"))
@@ -527,6 +784,7 @@ class Beat1_DreiWegeDerWaerme(Scene):
                   run_time=1.4)
         hold_for(self, self.NARRATION, "three", during=heat)
 
+        stage["haze"].clear_updaters()
         self.play(FadeOut(caption), run_time=0.3)
         self.wait(0.5)
 #endregion
@@ -609,8 +867,8 @@ class Beat2_Waermeleitung(Scene):
          "But watch one particle: it never leaves its place. Only the energy moves through the wall, not the material.",
          "Aber sehen Sie ein Teilchen an: es verlässt seinen Platz nie. Nur die Energie wandert durch die Wand, nicht das Material."),
         ("symbol",
-         r"That heat flow through the solid is called $\Phi_{\mathrm{k}}$.",
-         r"Diesen Wärmestrom durch den Feststoff nennen wir $\Phi_{\mathrm{k}}$."),
+         r"That heat flow through the solid is called $\dot{Q}_{\mathrm{k}}$.",
+         r"Diesen Wärmestrom durch den Feststoff nennen wir $\dot{Q}_{\mathrm{k}}$."),
     ]
 
     def construct(self):
@@ -630,7 +888,7 @@ class Beat2_Waermeleitung(Scene):
         lens = _lens(stage)
         lat = _lattice(lens)
         marker = DashedVMobject(Circle(radius=0.32, color=semio_color("light-gray"), stroke_width=3).move_to(lens["c"]), num_dashes=16)
-        lane = _path([(-1.25, 2.12), (1.25, 2.12)])
+        lane = _path([(-1.25, 2.44), (1.25, 2.44)])
         energy = flow_guides([lane], HOT, opacity=0.45, width=3.0)
         energy_tag = Text(tr("Energy", "Energie"), font_size=LABEL_FONT_SIZE, color=PASTEL_RED).next_to(energy, LEFT, buff=0.2)
         lane_k = _path([(-0.55, 0.25), (0.55, 0.25)])
@@ -659,6 +917,21 @@ class Beat2_Waermeleitung(Scene):
                 amp, om = (0.12, 11.0) if side < 0 else (0.05, 5.0)
                 dot.move_to(home + amp * np.array([np.sin(om * t + ph), np.cos(0.8 * om * t + 2 * ph), 0.0]))
 
+        profile = _wall_profile(WALL_1960, THETA_I, THETA_E)
+        surface_in = Text(tr("surface\n", "Oberfläche\n") + f"{profile[1]:.1f} °C".replace(".", tr(".", ",")), font_size=LABEL_FONT_SIZE, color=PASTEL_ORANGE,
+                          line_spacing=0.7).move_to(p(-2.45, 0.25))
+        surface_out = Text(tr("surface\n", "Oberfläche\n") + f"{profile[-2]:.1f} °C".replace(".", tr(".", ",")), font_size=LABEL_FONT_SIZE, color=PASTEL_BLUE,
+                           line_spacing=0.7).move_to(p(2.45, 0.25))
+        half = 0.8 * lens["w"] / LENS_WALL
+        sweep = Rectangle(width=0.6 * half, height=2.4 * lens["r"] / LENS_R, stroke_width=0, fill_color=PASTEL_YELLOW, fill_opacity=0.0)
+
+        def advance(band):
+            xn = float(np.clip(front.get_value() - 0.15, 0.0, 1.0))
+            live = min(1.0, 4 * front.get_value()) * float(np.clip((1.35 - front.get_value()) / 0.15, 0.0, 1.0))
+            band.move_to(np.array([lens["c"][0] - half + 2 * half * xn, lens["c"][1], 0.0]))
+            band.set_fill(opacity=0.2 * live)
+
+        sweep.add_updater(advance)
         watched = lat["index"][(1, len({k[1] for k in lat["index"]}) // 2)]
         home_w = lat["homes"][watched][0]
         watch_ring = Circle(radius=0.15, color=PASTEL_GREEN, stroke_width=2.5).move_to(home_w)
@@ -681,7 +954,9 @@ class Beat2_Waermeleitung(Scene):
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "relay"))
         self.play(Create(energy), FadeIn(energy_tag), run_time=0.6)
-        self.play(front.animate.set_value(1.35), _tint_wall(stage), *flow(4.0), run_time=4.0, rate_func=linear)
+        self.add(sweep)
+        self.play(FadeIn(surface_in), FadeIn(surface_out), run_time=0.4)
+        self.play(front.animate.set_value(1.35), _tint_wall(stage), *flow(3.6), run_time=3.6, rate_func=linear)
         hold_for(self, self.NARRATION, "relay", during=flow)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "stayput"))
@@ -690,8 +965,10 @@ class Beat2_Waermeleitung(Scene):
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "symbol"))
         lat["group"].clear_updaters()
+        sweep.clear_updaters()
         token = _q_token("k", PASTEL_RED).move_to(p(-1.5, 0.25))
-        self.play(FadeOut(watch_ring), FadeOut(watch_tag), FadeOut(watch_lead), FadeOut(energy_tag),
+        self.remove(sweep)
+        self.play(FadeOut(surface_in), FadeOut(surface_out), FadeOut(watch_ring), FadeOut(watch_tag), FadeOut(watch_lead), FadeOut(energy_tag),
                   FadeOut(lens["group"]), morphs.transition("heating.fundamentals.symbol.lattice-to-k", source=lat["group"], target=token),
                   morphs.transition("heating.fundamentals.symbol.energy-to-k-label", source=energy, target=energy_k), run_time=1.4)
         self.play(*flow(0.8, lane_k), run_time=0.8)
@@ -719,8 +996,8 @@ class Beat3_Konvektion(Scene):
          "Along the floor it flows back to the radiator — a closed loop that keeps carrying heat to the wall.",
          "Am Boden strömt sie zurück zum Heizkörper — eine geschlossene Walze, die laufend Wärme an die Wand trägt."),
         ("symbol",
-         r"Heat carried by moving air is $\Phi_{\mathrm{c}}$. Exchanging room air with outdoor air is ventilation — that is the Ventilation video.",
-         r"Wärme, die bewegte Luft trägt, nennen wir $\Phi_{\mathrm{c}}$. Den Luftaustausch mit außen zeigt das Lüftungsvideo."),
+         r"Heat carried by moving air is $\dot{Q}_{\mathrm{c}}$. Exchanging room air with outdoor air is ventilation — that is the Ventilation video.",
+         r"Wärme, die bewegte Luft trägt, nennen wir $\dot{Q}_{\mathrm{c}}$. Den Luftaustausch mit außen zeigt das Lüftungsvideo."),
     ]
 
     def construct(self):
@@ -737,51 +1014,62 @@ class Beat3_Konvektion(Scene):
         stage = _stage()
         p = stage["p"]
         routes = _route_strip(active=1)
+        clock = _clock.scene_timer()
+        gate, reach = ValueTracker(0.0), ValueTracker(0.0)
         rise = stage["fit"](_path([*RISE_PTS, (-1.45, 1.47)]))
         loop, loop_color = _loop(stage)
-        rise_guide = flow_guides([rise], HOT, opacity=0.25)
-        loop_guide = loop.copy().set_stroke(color=PASTEL_CYAN, width=2.0, opacity=0.35).set_fill(opacity=0)
-        glow = RoundedRectangle(corner_radius=0.12, width=(RADIATOR[2] - RADIATOR[0]) * stage["s"] + 0.2,
-                                height=(RADIATOR[3] - RADIATOR[1]) * stage["s"] + 0.2,
+        inner, _ = _loop(stage, LOOP_INNER)
+        ts = _loop_knots(_loop_points())
+        rise_guide = flow_guides([rise], HOT, opacity=0.25, visible=False)
+        loop_guide = loop.copy().set_stroke(color=PASTEL_CYAN, width=2.0, opacity=0.0).set_fill(opacity=0)
+        lines = VGroup(_streamline(loop, loop_color), _streamline(inner, loop_color))
+        heads = VGroup(_loop_arrows(loop, loop_color, ARROW_TS), _loop_arrows(inner, loop_color, ARROW_TS))
+        _reveal(lines, reach, 0.34)
+        _reveal(heads, reach, 0.85)
+        streams = VGroup(_stream(loop, loop_color, clock, gate, n=18, period=7.0, reach=reach),
+                         _stream(inner, loop_color, clock, gate, n=11, period=9.0, reach=reach))
+        down = _downdraught(stage)
+        panel = stage["radiator"][0]
+        glow = RoundedRectangle(corner_radius=0.12, width=panel.width + 0.2, height=RADIATOR_PANEL_M * _ROOM_METRE * stage["s"] + 0.2,
                                 stroke_width=0, fill_color=PASTEL_RED, fill_opacity=0.3).move_to(
-            p((RADIATOR[0] + RADIATOR[2]) / 2, (RADIATOR[1] + RADIATOR[3]) / 2)).set_z_index(-1)
+            np.array([panel.get_center()[0], panel.get_top()[1] - RADIATOR_PANEL_M * _ROOM_METRE * stage["s"] / 2, 0.0])).set_z_index(-1)
         warm_tag = Text(tr("warm, light", "warm, leicht"), font_size=LABEL_FONT_SIZE, color=HOT).move_to(p(-3.0, 0.55))
         cold_tag = Text(tr("cold, heavy", "kalt, schwer"), font_size=LABEL_FONT_SIZE, color=PASTEL_BLUE).move_to(p(-2.2, -0.2))
-        wall_glow = Rectangle(width=abs(p(WALL_X0, 0)[0] - p(WALL_X0 - 0.12, 0)[0]),
-                              height=abs(p(0, CEIL_Y)[1] - p(0, FLOOR_Y)[1]), stroke_width=0,
-                              fill_color=PASTEL_ORANGE, fill_opacity=0.0).move_to(p(WALL_X0 - 0.06, (CEIL_Y + FLOOR_Y) / 2))
-
-        def rising(rt):
-            return [flow_animation([([rise], HOT, PASTEL_ORANGE)], waves=10, radius=0.07, cycles=rt / 6.0)]
-
-        def circling(rt):
-            return [_loop_flow(loop, loop_color, cycles=rt / 7.0, n=14)]
+        card_gate = ValueTracker(0.0)
+        parcel = _parcel(stage, loop, loop_color, _parcel_progress(reach, clock, 7.0), card_gate)
+        down.set_opacity(0.0)
 
         _show_stage(self, stage, run_time=1.2)
+        self.add(clock, lines, heads, streams, parcel["lives"])
         self.play(FadeIn(routes), *_warmth(stage, 0.6), run_time=0.6)
         hold_for(self, self.NARRATION, "label", used=BEAT_SUBTITLE_FADE + 0.3 + 2.0 + 0.6,
                  during=lambda rt: _warmth(stage, rt))
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "heater"))
-        self.play(FadeIn(glow), FadeIn(warm_tag), Create(rise_guide), run_time=0.6)
-        self.play(*rising(4.0), run_time=4.0)
-        hold_for(self, self.NARRATION, "heater", during=rising)
+        self.add(parcel["marker"], parcel["card"])
+        self.play(FadeIn(glow), FadeIn(warm_tag), Create(rise_guide), gate.animate.set_value(1.0), card_gate.animate.set_value(1.0), run_time=0.6)
+        self.play(reach.animate.set_value(ts[1] + 0.02), *_warmth(stage, 4.0), run_time=4.0, rate_func=linear)
+        hold_for(self, self.NARRATION, "heater", during=lambda rt: _warmth(stage, rt))
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "wall"))
         self.play(morphs.transition("heating.fundamentals.wall.rise-to-loop", source=rise_guide, target=loop_guide), FadeIn(cold_tag),
-                  wall_glow.animate.set_fill(opacity=0.45), *rising(0.8), run_time=0.8)
-        self.play(*circling(4.5), run_time=4.5)
-        hold_for(self, self.NARRATION, "wall", during=circling)
+                  down.animate.set_opacity(1.0), reach.animate.set_value(ts[1] + 0.12), run_time=0.8)
+        self.play(reach.animate.set_value(ts[2] + 0.02), *_warmth(stage, 4.5), run_time=4.5, rate_func=linear)
+        hold_for(self, self.NARRATION, "wall", during=lambda rt: _warmth(stage, rt))
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "floor"))
-        self.play(*circling(4.0), run_time=4.0)
-        hold_for(self, self.NARRATION, "floor", during=circling)
+        self.play(reach.animate.set_value(1.06), *_warmth(stage, 4.0), run_time=4.0, rate_func=linear)
+        hold_for(self, self.NARRATION, "floor", during=lambda rt: _warmth(stage, rt))
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "symbol"))
-        token = _q_token("c", PASTEL_CYAN).move_to(p(-3.0, 0.95))
+        token = _q_token("c", PASTEL_CYAN).move_to(p(-2.8, 0.3))
         self.play(morphs.transition("heating.fundamentals.symbol.loop-to-c", source=loop_guide, target=token), FadeOut(warm_tag), FadeOut(cold_tag), FadeOut(glow),
-                  FadeOut(wall_glow), *circling(1.2), run_time=1.2)
-        hold_for(self, self.NARRATION, "symbol", during=circling)
+                  card_gate.animate.set_value(0.0), down.animate.set_opacity(0.0), *_warmth(stage, 1.2), run_time=1.2)
+        hold_for(self, self.NARRATION, "symbol", during=lambda rt: _warmth(stage, rt))
+
+        for mob in (streams, lines, heads, parcel["marker"], parcel["card"]):
+            mob.clear_updaters()
+        clock.clear_updaters()
 
         self.play(FadeOut(caption), run_time=0.3)
         self.wait(0.5)
@@ -818,14 +1106,48 @@ def _room_air(stage, n: int = 30, seed: int = 9):
 
 
 SPECTRUM_RAINBOW = (PASTEL_PURPLE, PASTEL_BLUE, PASTEL_CYAN, PASTEL_GREEN, PASTEL_YELLOW, PASTEL_ORANGE, PASTEL_RED)
+PLANCK_C2_MK = 1.438776877e-2
+SUN_K, ROOM_K = 5800.0, 293.15
+
+
+def _planck(um, kelvin: float):
+    """☀️ Spectral radiance of a black body at ``kelvin``, up to a constant factor, at wavelengths ``um`` in µm: λ⁻⁵ / (exp(c₂ / λT) − 1); its peak sits at b / T (Wien).
+
+    https://en.wikipedia.org/wiki/Planck%27s_law
+    """
+    metres = np.asarray(um, dtype=float) * 1e-6
+    return metres ** -5 / np.expm1(PLANCK_C2_MK / (metres * kelvin))
+
+
+def _planck_unit(kelvin: float, um):
+    """📈 The black-body curve of ``kelvin`` at wavelengths ``um``, scaled to its own maximum of 1."""
+    grid = np.geomspace(0.1, 200.0, 4000)
+    return _planck(um, kelvin) / _planck(grid, kelvin).max()
+
+
+def _planck_mark(kelvin: float, x_of, base_y: float, height: float, color: str, name: str, peak_text: str):
+    """🌈 One black-body curve with its area, its Wien maximum dropped to the wavelength axis and a name tag above the peak."""
+    um = np.geomspace(0.2, 50.0, 220)
+    values = _planck_unit(kelvin, um)
+    points = [np.array([x_of(u), base_y + height * v, 0.0]) for u, v in zip(um, values)]
+    curve = VMobject(color=color, stroke_width=3.4).set_points_smoothly(points)
+    fill = VMobject(stroke_width=0, fill_color=color, fill_opacity=0.2).set_points_as_corners(
+        [np.array([x_of(um[0]), base_y, 0.0]), *points, np.array([x_of(um[-1]), base_y, 0.0])])
+    top = np.array([x_of(2.897771955e3 / kelvin), base_y + height, 0.0])
+    drop = DashedLine(top, np.array([top[0], base_y, 0.0]), color=color, stroke_width=2.0, dash_length=0.1).set_stroke(opacity=0.8)
+    note = VGroup(Text(name, font_size=LABEL_FONT_SIZE, color=color),
+                  Text(peak_text, font_size=LABEL_FONT_SIZE - 3, color=color)).arrange(DOWN, buff=0.05).move_to(top + UP * 0.42)
+    mark = VGroup(fill, curve, drop, note)
+    mark.curve, mark.fill, mark.drop, mark.note = curve, fill, drop, note
+    return mark
 
 
 def _spectrum():
-    """🌈 Wavelength strip from UV over visible light to infrared: sun short-wave, room surfaces long-wave.
+    """🌈 Wavelength strip from UV over visible light to infrared with the two black-body curves on it: the sun peaks at 0.5 µm, room surfaces at 9.9 µm.
 
     https://en.wikipedia.org/wiki/Wien%27s_displacement_law
     """
-    x0, x1, y, h = -4.4, 4.4, 0.15, 0.38
+    x0, x1, y, h = -4.4, 4.4, -0.2, 0.38
     lo, span = -0.7, 2.4
 
     def X(um):
@@ -843,32 +1165,28 @@ def _spectrum():
     )
     ticks = VGroup(*[
         VGroup(Line(np.array([X(um), y, 0.0]), np.array([X(um), y - 0.09, 0.0]), color=P_PRIMARY, stroke_width=1.6),
-               math_label(label_number(um, 1 if um < 1 else 0), np.array([X(um), y - 0.62, 0.0]), size=LABEL_FONT_SIZE, color=P_PRIMARY))
+               math_label(label_number(um, 1 if um < 1 else 0), np.array([X(um), y - 0.55, 0.0]), size=LABEL_FONT_SIZE, color=P_PRIMARY))
         for um in (0.2, 1.0, 10.0, 50.0)
     ])
     names = VGroup(
-        Text("UV", font_size=LABEL_FONT_SIZE, color=PASTEL_PURPLE).move_to(np.array([X(0.27), y + h + 0.28, 0.0])),
-        Text(tr("visible light", "sichtbares Licht"), font_size=LABEL_FONT_SIZE, color=PASTEL_WHITE).move_to(np.array([X(0.55), y - 0.3, 0.0])),
-        Text(tr("infrared = thermal radiation", "Infrarot = Wärmestrahlung"), font_size=LABEL_FONT_SIZE, color=PASTEL_RED).move_to(np.array([X(6.0), y - 0.3, 0.0])),
+        Text("UV", font_size=LABEL_FONT_SIZE, color=PASTEL_PURPLE).move_to(np.array([X(0.26), y + h + 0.28, 0.0])),
+        Text(tr("visible light", "sichtbares Licht"), font_size=LABEL_FONT_SIZE, color=PASTEL_WHITE).move_to(np.array([X(0.7), y + h + 0.28, 0.0])),
+        Text(tr("infrared = thermal radiation", "Infrarot = Wärmestrahlung"), font_size=LABEL_FONT_SIZE, color=PASTEL_RED).move_to(np.array([X(6.0), y + h + 0.28, 0.0])),
     )
     axis = math_label(tr(r"\text{wavelength}\;\lambda\;\text{in}\;\mu\mathrm{m}\quad(\text{electromagnetic waves})",
                          r"\text{Wellenlänge}\;\lambda\;\text{in}\;\mu\mathrm{m}\quad(\text{elektromagnetische Wellen})"),
-                      np.array([0.0, y - 1.12, 0.0]), size=LABEL_FONT_SIZE, color=P_PRIMARY)
+                      np.array([0.0, y - 1.0, 0.0]), size=LABEL_FONT_SIZE, color=P_PRIMARY)
     heading = Text(tr("Light and heat are the same kind of wave", "Licht und Wärmestrahlung sind dieselbe Wellenart"),
-                   font_size=BODY_FONT_SIZE, color=PASTEL_YELLOW).move_to(np.array([0.0, y + 2.05, 0.0]))
-
-    def marker(um, text, color):
-        arrow = _flow_arrow((X(um), y + 1.12, 0.0), (X(um), y + h + 0.06, 0.0), color, width=3)
-        tag = Text(text, font_size=LABEL_FONT_SIZE, color=color).move_to(np.array([X(um), y + 1.42, 0.0]))
-        return VGroup(arrow, tag)
-
+                   font_size=BODY_FONT_SIZE, color=PASTEL_YELLOW).move_to(np.array([0.0, y + 2.9, 0.0]))
     marks = VGroup(
-        marker(0.5, tr("Sun (5800 K): short-wave", "Sonne (5800 K): kurzwellig"), PASTEL_YELLOW),
-        marker(10.0, tr("Room surfaces (20 °C): long-wave", "Raumflächen (20 °C): langwellig"), PASTEL_ORANGE),
+        _planck_mark(SUN_K, X, y + h + 0.55, 1.0, PASTEL_YELLOW, tr("Sun (5800 K): short-wave", "Sonne (5800 K): kurzwellig"),
+                     tr("maximum at 0.5 µm", "Maximum bei 0,5 µm")),
+        _planck_mark(ROOM_K, X, y + h + 0.55, 1.0, PASTEL_ORANGE, tr("Room surfaces (20 °C): long-wave", "Raumflächen (20 °C): langwellig"),
+                     tr("maximum at 9.9 µm", "Maximum bei 9,9 µm")),
     )
     depth = heading.height + 0.3
     panel = _manim_module.window_frame(10.6, 4.5, top_depth=depth, top_chips=((0, heading.width + 0.4),), color=P_PRIMARY, stroke_width=1.6,
-                                       fill_color=P_DEEP_DARK, fill_opacity=1.0).move_to(np.array([0.0, y + 0.55, 0.0]))
+                                       fill_color=P_DEEP_DARK, fill_opacity=1.0).move_to(np.array([0.0, y + 1.0, 0.0]))
     heading.move_to(np.array([panel.get_left()[0] + 0.2 + heading.width / 2, panel.get_top()[1] - depth / 2, 0.0]))
     base = VGroup(bands, ticks, names, axis, heading)
     for m in (panel, base, marks):
@@ -898,8 +1216,8 @@ class Beat4_Strahlung(Scene):
          "The radiation still arrives — it needs no medium. That is how the sun's heat crosses empty space to reach us.",
          "Die Strahlung kommt trotzdem an — sie braucht kein Medium. So erreicht uns auch die Sonnenwärme durch das leere Weltall."),
         ("symbol",
-         r"This heat flow is $\Phi_{\mathrm{r}}$.",
-         r"Diesen Wärmestrom nennen wir $\Phi_{\mathrm{r}}$."),
+         r"This heat flow is $\dot{Q}_{\mathrm{r}}$.",
+         r"Diesen Wärmestrom nennen wir $\dot{Q}_{\mathrm{r}}$."),
     ]
 
     def construct(self):
@@ -920,7 +1238,7 @@ class Beat4_Strahlung(Scene):
         air_tag = Text(tr("Room air", "Raumluft"), font_size=LABEL_FONT_SIZE, color=semio_color("light-5-9")).move_to(p(-3.0, 0.95))
         inner = _ir_rays(stage, INNER_RAYS)
         outer = _ir_rays(stage, OUTER_RAYS)
-        sky_tag = Text(tr("cold night sky", "kalter Nachthimmel"), font_size=LABEL_FONT_SIZE, color=PASTEL_WHITE).move_to(p(4.5, 0.55))
+        sky_tag = Text(tr("cold night sky", "kalter Nachthimmel"), font_size=LABEL_FONT_SIZE, color=PASTEL_WHITE).move_to(p(4.0, 1.7))
         loop, _ = _loop(stage)
         loop_guide = DashedVMobject(loop.copy().set_stroke(color=PASTEL_CYAN, width=2.0, opacity=0.5), num_dashes=46)
         no_air = Text(tr("no air,\nno convection", "ohne Luft\nkeine Konvektion"), font_size=LABEL_FONT_SIZE, color=PASTEL_RED,
@@ -952,7 +1270,8 @@ class Beat4_Strahlung(Scene):
         hold_for(self, self.NARRATION, "light", used=1.2 + 0.35)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "short"))
-        self.play(LaggedStart(*[FadeIn(m, shift=DOWN * 0.12) for m in spec["marks"]], lag_ratio=0.4), run_time=1.4)
+        self.play(LaggedStart(*[AnimationGroup(Create(m.curve), FadeIn(m.fill), Create(m.drop), FadeIn(m.note, shift=DOWN * 0.1)) for m in spec["marks"]],
+                              lag_ratio=0.5), run_time=1.4)
         hold_for(self, self.NARRATION, "short", used=1.4 + 0.35)
         self.play(FadeOut(spec["group"]), covered.animate.set_opacity(1.0), run_time=0.6)
 
@@ -983,14 +1302,77 @@ class Beat4_Strahlung(Scene):
 
 #region Beat5 – The three ways in series through one wall
 SUMMARY_SCALE = 0.86
-PROFILE_U = 1.43
-PROFILE_RSI, PROFILE_RSE = 0.13, 0.04
+ZONE_TAG_Y = CEIL_Y + ROOF + 0.2
+CARD_BOX = (1.45, 6.62, -1.45, 2.52)
+CARD_PER_M = 5.2
+CARD_FILM_IN, CARD_FILM_OUT = 0.5, 0.3
+CARD_ZERO_Y, CARD_PER_K = -0.30, 0.09
+CARD_BAR_Y = (-1.00, -0.64)
 
 
-def _profile_y(theta: float) -> float:
-    """📊 Design height of a temperature on the profile overlay (0 °C at the floor, 20 °C under the ceiling)."""
-    return -0.95 + theta / THETA_I * 2.55
+def _card_x(layers):
+    """📐 Left edges on the profile card: stub start, film start, wall face, every layer's outer face, film end, stub end — the air films get a fixed illustrative width."""
+    x = [2.45, 2.85, 2.85 + CARD_FILM_IN]
+    for layer in layers:
+        x.append(x[-1] + layer[1] * CARD_PER_M)
+    return [*x, x[-1] + CARD_FILM_OUT, x[-1] + CARD_FILM_OUT + 0.5]
 
+
+def _card_nodes(layers):
+    """📈 (x, θ) corners of the temperature profile on the card: flat in the air, a drop across each film, a kink at every layer boundary."""
+    xs, thetas = _card_x(layers), _wall_profile(layers, THETA_I, THETA_E)
+    nodes = [(xs[0], thetas[0]), (xs[1], thetas[0])]
+    nodes += [(x, th) for x, th in zip(xs[2:-2], thetas[1:-1])]
+    return [*nodes, (xs[-2], thetas[-1]), (xs[-1], thetas[-1])]
+
+
+def _profile_card(stage):
+    """📊 Zoom card beside the wall: the temperature profile through the 1960 wall at its own scale, layer bar underneath — the same heat flow q = Δθ / R_T crosses every station, so each layer drops by its share of R."""
+    x0, x1, y0, y1 = CARD_BOX
+    xs, thetas = _card_x(WALL_1960), _wall_profile(WALL_1960, THETA_I, THETA_E)
+    y_of = lambda theta: CARD_ZERO_Y + CARD_PER_K * theta
+    panel = RoundedRectangle(corner_radius=0.12, width=x1 - x0, height=y1 - y0, stroke_color=semio_color("gray"), stroke_width=1.6,
+                             fill_color=P_DEEP_DARK, fill_opacity=1.0).move_to(np.array([(x0 + x1) / 2, (y0 + y1) / 2, 0.0]))
+    wall_top, wall_bottom = stage["p"](WALL_X1, CEIL_Y + ROOF), stage["p"](WALL_X1, FLOOR_Y)
+    zoom = VGroup(Line(wall_top, np.array([x0, y1 - 0.12, 0.0]), color=semio_color("gray"), stroke_width=1.4),
+                  Line(wall_bottom, np.array([x0, y0 + 0.12, 0.0]), color=semio_color("gray"), stroke_width=1.4))
+    title = Text(tr("Temperature profile in the wall", "Temperaturverlauf in der Wand"), font_size=LABEL_FONT_SIZE, color=PASTEL_WHITE).move_to(
+        np.array([(x0 + x1) / 2, y1 - 0.27, 0.0]))
+    u = 1.0 / sum(_wall_terms(WALL_1960))
+    q = u * (THETA_I - THETA_E)
+    flux = math_label(rf"q = U\,\Delta\theta = {label_number(u, 2)}\,{UNIT_U}\cdot {label_number(THETA_I - THETA_E)}\,\mathrm{{K}}"
+                      rf" = {label_number(q, 1)}\,\frac{{\mathrm{{W}}}}{{\mathrm{{m^{{2}}}}}}",
+                      np.array([(x0 + x1) / 2, y1 - 0.63, 0.0]), size=LABEL_FONT_SIZE, color=PASTEL_RED)
+    grid = VGroup(*[Line(np.array([xs[0], y_of(k), 0.0]), np.array([xs[-1], y_of(k), 0.0]), color=P_PRIMARY, stroke_width=1.0, stroke_opacity=0.3)
+                    for k in (0, 10, 20)])
+    ticks = VGroup(*[math_label(label_text, np.array([xs[0] - 0.15, y_of(k), 0.0]), size=LABEL_FONT_SIZE - 3, color=P_PRIMARY, edge="right")
+                     for k, label_text in ((0, "0"), (10, "10"), (20, r"20\,\mathrm{°C}"))])
+    nodes = [np.array([x, y_of(th), 0.0]) for x, th in _card_nodes(WALL_1960)]
+    profile = VMobject(color=PASTEL_WHITE, stroke_width=4)
+    profile.set_points_as_corners(nodes)
+    station = [1, 2, len(nodes) - 3, len(nodes) - 2]
+    dots = VGroup(*[Dot(nodes[i], radius=0.065, color=PASTEL_YELLOW) for i in station])
+    tagged = (1, 2)
+    offsets = [np.array([-0.62, -0.22, 0.0]), np.array([0.62, 0.22, 0.0])]
+    shown = [thetas[1], thetas[-2]]
+    tags = VGroup(*[Text(f"{th:.1f} °C".replace(".", tr(".", ",")) if abs(th - round(th)) > 0.05 else f"{th:.0f} °C", font_size=LABEL_FONT_SIZE,
+                         color=PASTEL_ORANGE if th > 10 else PASTEL_BLUE).move_to(nodes[station[i]] + off) for i, off, th in zip(tagged, offsets, shown)])
+    by0, by1 = CARD_BAR_Y
+    film = lambda xa, xb: _box(xa, by0, xb, by1, stroke_width=0, fill_color=PASTEL_GREEN, fill_opacity=0.5)
+    cols = []
+    for k, (_n, _d, _lam, color, kind) in enumerate(WALL_1960):
+        col = _box(xs[2 + k], by0, xs[3 + k], by1, stroke_width=1.4, stroke_color=color, fill_color=color, fill_opacity=0.3)
+        cols.append(col)
+    bar = VGroup(film(xs[1], xs[2]), *cols, film(xs[-3], xs[-2]))
+    films = VGroup(math_label(r"R_{\mathrm{si}}", np.array([(xs[1] + xs[2]) / 2, by0 - 0.24, 0.0]), size=LABEL_FONT_SIZE, color=PASTEL_GREEN),
+                   math_label(r"R_{\mathrm{se}}", np.array([(xs[-3] + xs[-2]) / 2, by0 - 0.24, 0.0]), size=LABEL_FONT_SIZE, color=PASTEL_GREEN))
+    names = VGroup(Text(tr("masonry", "Mauerwerk"), font_size=LABEL_FONT_SIZE - 3, color=BRICK).move_to(np.array([(xs[3] + xs[4]) / 2, (by0 + by1) / 2, 0.0])))
+    frame = VGroup(panel, zoom, title, flux).set_z_index(900)
+    axes = VGroup(grid, ticks, names).set_z_index(901)
+    for mob in (profile, dots, tags, bar, films):
+        mob.set_z_index(902)
+    return {"frame": frame, "axes": axes, "bar": bar, "profile": profile, "dots": dots, "tags": tags, "films": films,
+            "path": nodes, "group": VGroup(frame, axes, bar, profile, dots, tags, films)}
 
 class Beat5_Zusammenfassung(Scene):
     NARRATION = [
@@ -1000,9 +1382,9 @@ class Beat5_Zusammenfassung(Scene):
         ("sum",
          "Inside, convection and radiation bring the heat to the wall, the wall conducts it through, and outside wind and radiation carry it off.",
          "Innen bringen Konvektion und Strahlung die Wärme an die Wand, die Wand leitet sie durch, außen tragen Wind und Strahlung sie fort."),
-        ("k", r"Inside the wall only conduction works: $\Phi_{\mathrm{k}}$.", r"In der Wand wirkt nur die Leitung: $\Phi_{\mathrm{k}}$."),
-        ("c", r"At both surfaces moving air carries the heat: $\Phi_{\mathrm{c}}$.", r"An beiden Oberflächen trägt bewegte Luft die Wärme: $\Phi_{\mathrm{c}}$."),
-        ("r", r"Next to it the surfaces radiate: $\Phi_{\mathrm{r}}$.", r"Daneben strahlen die Oberflächen: $\Phi_{\mathrm{r}}$."),
+        ("k", r"Inside the wall only conduction works: $\dot{Q}_{\mathrm{k}}$.", r"In der Wand wirkt nur die Leitung: $\dot{Q}_{\mathrm{k}}$."),
+        ("c", r"At both surfaces moving air carries the heat: $\dot{Q}_{\mathrm{c}}$.", r"An beiden Oberflächen trägt bewegte Luft die Wärme: $\dot{Q}_{\mathrm{c}}$."),
+        ("r", r"Next to it the surfaces radiate: $\dot{Q}_{\mathrm{r}}$.", r"Daneben strahlen die Oberflächen: $\dot{Q}_{\mathrm{r}}$."),
         ("profile",
          "The same heat flow passes every station. The temperature drops in steps: twenty, sixteen point three, one point one, zero degrees.",
          "Derselbe Wärmestrom läuft durch alle Stationen. Die Temperatur fällt in Stufen: 20, 16,3, 1,1 und 0 Grad."),
@@ -1023,14 +1405,14 @@ class Beat5_Zusammenfassung(Scene):
         stage = _stage(scale=SUMMARY_SCALE)
         p = stage["p"]
         zone_tags = VGroup(
-            Text(tr("Convection + radiation", "Konvektion + Strahlung"), font_size=LABEL_FONT_SIZE, color=PASTEL_CYAN).move_to(p(-3.5, 2.20)),
-            Text(tr("Conduction", "Leitung"), font_size=LABEL_FONT_SIZE, color=PASTEL_RED).move_to(p(0.0, 2.20)),
-            Text(tr("Convection + radiation", "Konvektion + Strahlung"), font_size=LABEL_FONT_SIZE, color=PASTEL_CYAN).move_to(p(3.5, 2.20)),
+            Text(tr("Convection + radiation", "Konvektion + Strahlung"), font_size=LABEL_FONT_SIZE, color=PASTEL_CYAN).move_to(p(-3.5, ZONE_TAG_Y)),
+            Text(tr("Conduction", "Leitung"), font_size=LABEL_FONT_SIZE, color=PASTEL_RED).move_to(p(0.0, ZONE_TAG_Y)),
+            Text(tr("Convection + radiation", "Konvektion + Strahlung"), font_size=LABEL_FONT_SIZE, color=PASTEL_CYAN).move_to(p(3.5, ZONE_TAG_Y)),
         )
         loop, loop_color = _loop(stage)
-        loop_guide = loop.copy().set_stroke(color=PASTEL_CYAN, width=2.0, opacity=0.35).set_fill(opacity=0)
+        loop_guide = loop.copy().set_stroke(color=PASTEL_CYAN, width=2.0, opacity=0.0).set_fill(opacity=0)
         lanes = _wind(stage)
-        wind_guides = flow_guides(lanes, PASTEL_CYAN, opacity=0.28, width=1.8)
+        wind_guides = flow_guides(lanes, PASTEL_CYAN, opacity=0.28, width=1.8, visible=False)
         inner = _ir_rays(stage, INNER_RAYS)
         outer = _ir_rays(stage, OUTER_RAYS)
         wall_lanes = _through(stage)
@@ -1043,43 +1425,22 @@ class Beat5_Zusammenfassung(Scene):
                     *_ir_glow(stage, INNER_RAYS + OUTER_RAYS, rt)]
 
         eq, eq_box, items = math_panel([
-            ("ci", r"\Phi_{\mathrm{c,si}}", PASTEL_CYAN), (None, "+", PASTEL_WHITE), ("ri", r"\Phi_{\mathrm{r,si}}", PASTEL_YELLOW),
-            (None, "=", PASTEL_WHITE), ("k", r"\Phi_{\mathrm{k}}", PASTEL_RED), (None, "=", PASTEL_WHITE),
-            ("ce", r"\Phi_{\mathrm{c,se}}", PASTEL_CYAN), (None, "+", PASTEL_WHITE), ("re", r"\Phi_{\mathrm{r,se}}", PASTEL_YELLOW),
-            (None, r"\quad\Phi\;\text{in}\;\mathrm{W}", P_PRIMARY),
+            ("ci", r"\dot{Q}_{\mathrm{c,si}}", PASTEL_CYAN), (None, "+", PASTEL_WHITE), ("ri", r"\dot{Q}_{\mathrm{r,si}}", PASTEL_YELLOW),
+            (None, "=", PASTEL_WHITE), ("k", r"\dot{Q}_{\mathrm{k}}", PASTEL_RED), (None, "=", PASTEL_WHITE),
+            ("ce", r"\dot{Q}_{\mathrm{c,se}}", PASTEL_CYAN), (None, "+", PASTEL_WHITE), ("re", r"\dot{Q}_{\mathrm{r,se}}", PASTEL_YELLOW),
+            (None, r"\quad\dot{Q}\;\text{in}\;\mathrm{W}", P_PRIMARY),
         ])
 
-        q = PROFILE_U * (THETA_I - THETA_E)
-        theta_si = THETA_I - q * PROFILE_RSI
-        theta_se = THETA_E + q * PROFILE_RSE
-        prof_pts = [(-6.0, THETA_I), (-1.25, THETA_I), (WALL_X0, theta_si), (WALL_X1, theta_se),
-                    (1.25, THETA_E), (6.0, THETA_E)]
-        profile = VMobject(color=PASTEL_WHITE, stroke_width=4)
-        profile.set_points_as_corners([p(x, _profile_y(t)) for x, t in prof_pts])
-        prof_dots = VGroup(*[Dot(p(x, _profile_y(t)), radius=0.06, color=PASTEL_YELLOW) for x, t in prof_pts[1:5]])
-        prof_tags = VGroup(
-            Text(f"{THETA_I} °C", font_size=LABEL_FONT_SIZE, color=PASTEL_ORANGE).move_to(p(-3.5, _profile_y(THETA_I) - 0.28)),
-            Text(f"{theta_si:.1f} °C".replace(".", ","), font_size=LABEL_FONT_SIZE, color=PASTEL_ORANGE)
-            .move_to(p(-1.75, _profile_y(theta_si) - 0.32)),
-            Text(f"{theta_se:.1f} °C".replace(".", ","), font_size=LABEL_FONT_SIZE, color=PASTEL_BLUE)
-            .move_to(p(1.75, _profile_y(theta_se) + 0.32)),
-            Text(f"{THETA_E} °C", font_size=LABEL_FONT_SIZE, color=PASTEL_BLUE).move_to(p(3.5, _profile_y(THETA_E) + 0.28)),
-        )
+        card = _profile_card(stage)
         iso = reference_chip(_references.cite(("din-en-iso-6946", "rse")))
         surf_note = math_label(
-            tr(r"R_{\mathrm{si}}\;\text{inside},\;R_{\mathrm{se}}\;\text{outside:}\;\text{convection and radiation in one value}",
-               r"R_{\mathrm{si}}\;\text{innen},\;R_{\mathrm{se}}\;\text{außen:}\;\text{Konvektion und Strahlung in einem Wert}"),
-            np.array([0.0, 2.72, 0.0]), size=LABEL_FONT_SIZE, color=PASTEL_GREEN)
-        surf_box = SurroundingRectangle(surf_note, color=PASTEL_GREEN, buff=0.14, stroke_width=2)
-        r_tags = VGroup(
-            math_label(r"R_{\mathrm{si}}", p(-0.62, _profile_y(THETA_I - 0.6 * (THETA_I - theta_si)) + 0.34), size=LABEL_FONT_SIZE, color=PASTEL_GREEN),
-            math_label(r"R_{\mathrm{se}}", p(0.62, _profile_y(THETA_E + 0.6 * (theta_se - THETA_E)) + 0.34), size=LABEL_FONT_SIZE, color=PASTEL_GREEN),
-        )
-
-        prof_path = [p(x, _profile_y(t)) for x, t in prof_pts]
+            tr(r"\text{Heat transfer:}\;R_{\mathrm{si}}\;\text{and}\;R_{\mathrm{se}}\;\text{combine radiation and convection}",
+               r"\text{Wärmeübergang:}\;R_{\mathrm{si}}\;\text{und}\;R_{\mathrm{se}}\;\text{fassen Strahlung und Konvektion zusammen}"),
+            np.array([0.0, 2.95, 0.0]), size=LABEL_FONT_SIZE, color=PASTEL_GREEN)
+        surf_box = SurroundingRectangle(surf_note, color=PASTEL_GREEN, buff=0.14, corner_radius=0.1, stroke_width=2)
 
         def passing(rt):
-            return [pulse_flashes([prof_path], HOT, repeats=max(1, int(rt / 1.8)), width=6.0)]
+            return [pulse_flashes([card["path"]], HOT, repeats=max(1, int(rt / 1.8)), width=6.0)]
 
         _show_stage(self, stage, run_time=1.2)
         self.play(FadeIn(zone_tags, shift=DOWN * 0.1), *_warmth(stage, 0.6), run_time=0.6)
@@ -1107,15 +1468,17 @@ class Beat5_Zusammenfassung(Scene):
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "profile"))
         self.play(_dim(VGroup(loop_guide, wind_guides, inner, outer, through), 0.1),
-                  _dim(VGroup(stage["radiator"], stage["occupant"]), 0.3), run_time=0.6)
-        self.play(Create(profile), run_time=1.6)
-        self.play(LaggedStart(*[AnimationGroup(FadeIn(d, scale=0.5), FadeIn(t)) for d, t in zip(prof_dots, prof_tags)],
-                              lag_ratio=0.35), run_time=1.6)
+                  _dim(VGroup(stage["shelf"], stage["radiator"], stage["occupant"], stage["passer"]), 0.3),
+                  FadeIn(card["frame"]), run_time=0.6)
+        self.play(FadeIn(card["axes"]), LaggedStart(*[FadeIn(c) for c in card["bar"]], lag_ratio=0.2), run_time=0.9)
+        self.play(Create(card["profile"]), run_time=1.6)
+        self.play(LaggedStart(FadeIn(card["dots"][0], scale=0.5), AnimationGroup(FadeIn(card["dots"][1], scale=0.5), FadeIn(card["tags"][0])),
+                              AnimationGroup(FadeIn(card["dots"][2], scale=0.5), FadeIn(card["tags"][1])), FadeIn(card["dots"][3], scale=0.5), lag_ratio=0.35), run_time=0.7)
         hold_for(self, self.NARRATION, "profile", during=passing)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "standard"))
         self.play(FadeIn(iso), FadeIn(surf_note), Create(surf_box), *passing(0.5), run_time=0.8)
-        self.play(FadeIn(r_tags, shift=DOWN * 0.1), Indicate(surf_box, color=PASTEL_GREEN, scale_factor=1.05), *passing(0.9),
+        self.play(FadeIn(card["films"], shift=DOWN * 0.1), Indicate(surf_box, color=PASTEL_GREEN, scale_factor=1.05), *passing(0.9),
                   run_time=0.9)
         hold_for(self, self.NARRATION, "standard", during=passing)
 
@@ -1156,39 +1519,47 @@ class Beat6_VonWegenZuZahlen(Scene):
             _q_token("c", PASTEL_CYAN),
             _q_token("r", PASTEL_YELLOW),
         ).arrange(DOWN, buff=0.62)
-        tokens.move_to(np.array([-4.9, 1.05, 0.0]))
+        tokens.move_to(np.array([-5.9, 1.05, 0.0]))
 
         funnel = VGroup(*[
             _flow_arrow(
                 tok.get_right() + RIGHT * 0.18,
-                np.array([-1.85, 1.05, 0.0]),
+                np.array([-4.75, 1.05, 0.0]),
                 PASTEL_WHITE, width=3,
             )
             for tok in tokens
         ])
         one = chip(tr("one component value", "ein Bauteil-Kennwert"), P_PRIMARY)
-        one.move_to(np.array([-0.05, 1.05, 0.0]))
+        one.move_to(np.array([-3.05, 1.05, 0.0]))
 
-        stack = VGroup(
-            _layer(0.34, 1.9, PASTEL_WHITE, 0.20, tr("Plaster", "Putz")),
-            _layer(1.05, 1.9, PASTEL_ORANGE, 0.22, tr("Masonry", "Mauerwerk")),
-            _layer(0.95, 1.9, PASTEL_CYAN, 0.22, tr("Insulation", "Dämmung")),
-            _layer(0.26, 1.9, PASTEL_WHITE, 0.20, tr("External plaster", "Außenputz")),
-        ).arrange(RIGHT, buff=0.0, aligned_edge=UP)
-        stack.move_to(np.array([2.55, -0.35, 0.0]))
-        legend = _layer_legend([
-            (tr("Plaster", "Putz"), PASTEL_WHITE), (tr("Masonry", "Mauerwerk"), PASTEL_ORANGE),
-            (tr("Insulation", "Dämmung"), PASTEL_CYAN), (tr("External plaster", "Außenputz"), PASTEL_WHITE),
-        ])
-        legend.next_to(stack, DOWN, buff=0.30).set_x(stack.get_x())
+        stack = _wall_section(np.array([2.2, 0.0, 0.0]), WALL_SANIERT, 7.0, 2.1)
+        cols = list(stack)[1:-1]
+        zone_h = 2.4
+        warm = Rectangle(width=1.1, height=zone_h, stroke_width=0, fill_color=PASTEL_ORANGE, fill_opacity=0.10).next_to(stack, LEFT, buff=0)
+        cold = Rectangle(width=1.5, height=zone_h, stroke_width=0, fill_color=PASTEL_BLUE, fill_opacity=0.10).next_to(stack, RIGHT, buff=0)
+        zones = VGroup(warm, cold)
+        tags = VGroup(
+            _layer_tag(cols[0], tr("Plaster 1.5 cm", "Putz 1,5 cm"), PLASTER, above=True, dx=-0.35),
+            _layer_tag(cols[1], tr("Masonry 36.5 cm", "Mauerwerk 36,5 cm"), BRICK, above=False, reach=0.45, dx=-0.5),
+            _layer_tag(cols[2], tr("Insulation 20 cm", "Dämmung 20 cm"), INSULATION, above=False, reach=0.9, dx=0.2),
+            _layer_tag(cols[3], tr("External plaster 2 cm", "Außenputz 2 cm"), PLASTER, above=True, dx=0.35),
+        )
+        sides = VGroup(
+            Text(tr("inside", "innen"), font_size=LABEL_FONT_SIZE, color=PASTEL_ORANGE).move_to(warm.get_bottom() + UP * 0.25),
+            Text(tr("outside", "außen"), font_size=LABEL_FONT_SIZE, color=PASTEL_BLUE).move_to(cold.get_bottom() + UP * 0.25),
+        )
+        lanes = [_path([(warm.get_left()[0] + 0.2, y), (cold.get_right()[0] - 0.2, y)]) for y in (-0.5, 0.0, 0.5)]
+
+        def flow(rt):
+            return [flow_animation([(lanes, HOT, PASTEL_BLUE)], waves=3, radius=0.06, cycles=rt / 3.0)]
 
         steps = VGroup(
             chip(tr("1 Add the layers → R", "1 Schichten addieren → R"), PASTEL_YELLOW, font_size=LABEL_FONT_SIZE),
             chip(tr("2 Convert R → the characteristic value", "2 R umrechnen → den Kennwert"), PASTEL_ORANGE, font_size=LABEL_FONT_SIZE),
         ).arrange(DOWN, buff=0.24)
-        steps.move_to(np.array([-3.85, -1.60, 0.0]))
+        steps.move_to(np.array([-4.1, -1.35, 0.0]))
 
-        fit_band(VGroup(tokens, funnel, one, stack, legend, steps))
+        fit_band(VGroup(tokens, funnel, one, zones, stack, tags, sides, steps))
 
         hold_for(self, self.NARRATION, "bridge", used=BEAT_SUBTITLE_FADE + 0.3)
 
@@ -1201,13 +1572,13 @@ class Beat6_VonWegenZuZahlen(Scene):
         hold_for(self, self.NARRATION, "merge", used=1.2 + 0.9 + 0.35)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "layers"))
-        self.play(LaggedStart(*[FadeIn(l, shift=DOWN * 0.15) for l in stack], lag_ratio=0.2), run_time=1.8)
-        self.play(FadeIn(legend, shift=DOWN * 0.1), run_time=0.7)
-        hold_for(self, self.NARRATION, "layers", used=1.8 + 0.7 + 0.35)
+        self.play(FadeIn(zones), LaggedStart(*[FadeIn(l, shift=DOWN * 0.15) for l in stack], lag_ratio=0.2), run_time=1.8)
+        self.play(LaggedStart(*[FadeIn(g) for g in (*tags, *sides)], lag_ratio=0.12), *flow(0.9), run_time=0.9)
+        hold_for(self, self.NARRATION, "layers", used=1.8 + 0.9 + 0.35, during=flow)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "plan"))
-        self.play(LaggedStart(*[FadeIn(s, shift=UP * 0.12) for s in steps], lag_ratio=0.25), run_time=1.4)
-        hold_for(self, self.NARRATION, "plan", used=1.4 + 0.35)
+        self.play(LaggedStart(*[FadeIn(s, shift=UP * 0.12) for s in steps], lag_ratio=0.25), *flow(1.4), run_time=1.4)
+        hold_for(self, self.NARRATION, "plan", used=1.4 + 0.35, during=flow)
 
         self.play(FadeOut(caption), run_time=0.3)
         self.wait(0.5)
@@ -1266,13 +1637,14 @@ class Beat7_Waermedurchlasswiderstand(Scene):
         caption = caption_bar(subtitle_text(self.NARRATION, "intro"))
         self.play(FadeIn(caption), run_time=0.3)
 
-        y_hi, y_lo = 1.70, 0.40
-        cy, layer_h = 1.05, 1.90
-        x0 = -2.60 - B7_D0 / B7_UNIT_M / 2
+        cy, layer_h = 1.0, 1.7
+        x0 = -1.8
+        y_hi, y_lo = cy + 0.62, cy - 0.62
         y_dim = cy - layer_h / 2 - 0.28
+        zone_l, zone_r, zone_h = -5.6, 5.6, layer_h + 0.7
 
         d_m, lam, ins = ValueTracker(B7_D0), ValueTracker(B7_LAM_KS), ValueTracker(0.0)
-        lam_on, d_on, r_on, g_on = (ValueTracker(0.0) for _ in range(4))
+        lam_on, d_on, r_on, flow_on = (ValueTracker(0.0) for _ in range(4))
 
         def x1():
             return x0 + d_m.get_value() / B7_UNIT_M
@@ -1280,22 +1652,62 @@ class Beat7_Waermedurchlasswiderstand(Scene):
         def r_val():
             return d_m.get_value() / lam.get_value()
 
+        def q_frac():
+            return min(1.0, 0.9 * B7_D0 / r_val())
+
         def mat_color():
-            return interpolate_color(ManimColor(PASTEL_ORANGE), ManimColor(PASTEL_CYAN), ins.get_value())
+            return interpolate_color(ManimColor(BRICK), ManimColor(INSULATION), ins.get_value())
+
+        per_m = 1.0 / B7_UNIT_M
+        tint_on = ValueTracker(0.0)
+
+        def texture(kind, weight):
+            return _manim_module.layer_texture(kind, (x0, x1(), cy - layer_h / 2, cy + layer_h / 2), per_m, mat_color()).set_stroke(
+                opacity=0.65 * weight * tint_on.get_value()).set_z_index(3)
+
+        tex_block = always_redraw(lambda: texture("block", 1.0 - ins.get_value()))
+        tex_wool = always_redraw(lambda: texture("insulation", ins.get_value()))
 
         def fit_layer(m):
             m.stretch_to_fit_width(x1() - x0)
             m.move_to(np.array([(x0 + x1()) / 2, cy, 0.0]))
             m.set_stroke(mat_color())
-            m.set_fill(mat_color(), opacity=0.20)
+            m.set_fill(mat_color(), opacity=0.1)
 
         layer = Rectangle(width=x1() - x0, height=layer_h, stroke_width=2.5)
         fit_layer(layer)
         layer.add_updater(fit_layer)
+        layer.set_z_index(2)
+        warm_c, cold_c = ManimColor(PASTEL_ORANGE), ManimColor(PASTEL_BLUE)
+        tint = always_redraw(lambda: VGroup(*[
+            Rectangle(width=(x1() - x0) / 14, height=layer_h, stroke_width=0, fill_color=interpolate_color(cold_c, warm_c, 1 - (k + 0.5) / 14),
+                      fill_opacity=0.3 * tint_on.get_value()).move_to(np.array([x0 + (k + 0.5) * (x1() - x0) / 14, cy, 0.0])) for k in range(14)]).set_z_index(1))
+
+        warm_zone = Rectangle(width=x0 - zone_l, height=zone_h, stroke_width=0, fill_color=PASTEL_ORANGE, fill_opacity=0.10)
+        warm_zone.move_to(np.array([(zone_l + x0) / 2, cy, 0.0]))
+        cold_zone = always_redraw(lambda: Rectangle(
+            width=zone_r - x1(), height=zone_h, stroke_width=0, fill_color=PASTEL_BLUE, fill_opacity=0.10,
+        ).move_to(np.array([(x1() + zone_r) / 2, cy, 0.0])))
+        zone_names = VGroup(
+            Text(tr("inside", "innen"), font_size=LABEL_FONT_SIZE, color=PASTEL_ORANGE).move_to(np.array([zone_l + 0.75, cy - zone_h / 2 + 0.24, 0.0])),
+            Text(tr("outside", "außen"), font_size=LABEL_FONT_SIZE, color=PASTEL_BLUE).move_to(np.array([zone_r - 0.75, cy - zone_h / 2 + 0.24, 0.0])),
+        )
+
+        def flow_band():
+            half = flow_on.get_value() * (0.10 + 0.52 * q_frac())
+            return Polygon(
+                np.array([zone_l + 0.3, cy - half, 0.0]), np.array([zone_r - 0.3, cy - half, 0.0]),
+                np.array([zone_r - 0.3, cy + half, 0.0]), np.array([zone_l + 0.3, cy + half, 0.0]),
+                stroke_width=0, fill_color=PASTEL_RED, fill_opacity=0.18 * flow_on.get_value(),
+            ).set_z_index(1)
+
+        band = always_redraw(flow_band)
+        band_tag = Text(tr("Heat flow", "Wärmestrom"), font_size=LABEL_FONT_SIZE, color=PASTEL_RED)
+        band_tag.move_to(np.array([zone_l + 0.95, cy + zone_h / 2 - 0.24, 0.0]))
 
         mat = Text(tr("Sand-lime brick", "Kalksandstein"), font_size=LABEL_FONT_SIZE, color=PASTEL_ORANGE)
         mat.next_to(np.array([x0, cy + layer_h / 2, 0.0]), UP, buff=0.16, aligned_edge=LEFT)
-        ins_tag = Text(tr("Insulation", "Dämmung"), font_size=LABEL_FONT_SIZE, color=PASTEL_CYAN)
+        ins_tag = Text(tr("Insulation", "Dämmung"), font_size=LABEL_FONT_SIZE, color=INSULATION)
         ins_tag.next_to(np.array([x0, cy + layer_h / 2, 0.0]), UP, buff=0.16, aligned_edge=LEFT)
         lam_live = _live(
             lambda: (rf"\lambda = {label_number(lam_on.get_value() * lam.get_value(), _lam_digits(lam.get_value()))}"
@@ -1304,16 +1716,14 @@ class Beat7_Waermedurchlasswiderstand(Scene):
             size=LABEL_FONT_SIZE, color=PASTEL_ORANGE,
         )
 
-        warm_face = Line(
-            np.array([x0 - 1.5, y_hi, 0.0]), np.array([x0, y_hi, 0.0]),
-            color=PASTEL_ORANGE, stroke_width=3,
-        )
+        warm_face = Line(np.array([x0 - 1.5, y_hi, 0.0]), np.array([x0, y_hi, 0.0]), color=PASTEL_ORANGE, stroke_width=3)
         cold_face = Line(np.array([x1(), y_lo, 0.0]), np.array([x1() + 1.5, y_lo, 0.0]), color=PASTEL_BLUE, stroke_width=3)
         cold_face.add_updater(lambda m: m.put_start_and_end_on(
             np.array([x1(), y_lo, 0.0]), np.array([x1() + 1.5, y_lo, 0.0])))
-        grad = Line(np.array([x0, y_hi, 0.0]), np.array([x1(), y_lo, 0.0]), color=PASTEL_YELLOW, stroke_width=4)
+        grad = Line(np.array([x0, y_hi, 0.0]), np.array([x1(), y_lo, 0.0]), color=PASTEL_WHITE, stroke_width=4)
         grad.add_updater(lambda m: m.put_start_and_end_on(
             np.array([x0, y_hi, 0.0]), np.array([x1(), y_lo, 0.0])))
+        grad.set_z_index(4)
         ti = Text("20 °C", font_size=LABEL_FONT_SIZE, color=PASTEL_ORANGE)
         ti.next_to(warm_face.get_start(), UP, buff=0.12)
         te = Text("0 °C", font_size=LABEL_FONT_SIZE, color=PASTEL_BLUE)
@@ -1328,19 +1738,11 @@ class Beat7_Waermedurchlasswiderstand(Scene):
             size=BODY_FONT_SIZE, color=PASTEL_CYAN, edge="center",
         )
 
-        r_gauge = meter("R", length=2.0, thickness=0.52, color=PASTEL_YELLOW)
-        r_gauge["group"].move_to(np.array([2.05, 1.05, 0.0]))
-        q_gauge = meter(tr("Heat flow", "Wärmestrom"), length=2.0, thickness=0.52, color=PASTEL_RED)
-        q_gauge["group"].move_to(np.array([4.35, 1.05, 0.0]))
-        set_meter(r_gauge, 0.0)
-        set_meter(q_gauge, 0.0)
-        r_gauge["fill"].add_updater(lambda m: set_meter(r_gauge, g_on.get_value() * r_val() / (r_val() + 1.0)))
-        q_gauge["fill"].add_updater(lambda m: set_meter(q_gauge, g_on.get_value() * min(1.0, 0.9 * B7_D0 / r_val())))
         r_live = _live(
             lambda: (rf"R = \frac{{d}}{{\lambda}} = \frac{{{label_number(r_on.get_value() * d_m.get_value(), 2)}\,\mathrm{{m}}}}"
                      rf"{{{label_number(r_on.get_value() * lam.get_value(), _lam_digits(lam.get_value()))}\,\frac{{\mathrm{{W}}}}{{\mathrm{{m\,K}}}}}}"
                      rf" = {label_number(r_on.get_value() * r_val(), _r_digits(r_val()))}\,{UNIT_R}"),
-            np.array([3.20, -0.70, 0.0]),
+            np.array([3.20, -0.62, 0.0]),
             size=LABEL_FONT_SIZE + 2, color=PASTEL_YELLOW, edge="center",
         )
 
@@ -1354,9 +1756,9 @@ class Beat7_Waermedurchlasswiderstand(Scene):
 
         sum_note = math_label(
             r"R_{\mathrm{T}} = R_{\mathrm{si}} + R_{1} + R_{2} + \ldots + R_{\mathrm{se}}",
-            np.array([x0, -1.10, 0.0]), size=BODY_FONT_SIZE, color=P_PRIMARY, edge="left",
+            np.array([x0, -1.22, 0.0]), size=BODY_FONT_SIZE, color=P_PRIMARY, edge="left",
         )
-        heat_lanes = [_path([(x0 - 1.2, y), (x0 + 2 * B7_D0 / B7_UNIT_M + 1.0, y)]) for y in (0.78, 1.05, 1.32)]
+        heat_lanes = [_path([(zone_l + 0.4, y), (zone_r - 0.4, y)]) for y in (cy - 0.27, cy, cy + 0.27)]
 
         def heat(rt):
             q = B7_D0 / B7_LAM_KS / r_val()
@@ -1366,18 +1768,14 @@ class Beat7_Waermedurchlasswiderstand(Scene):
 
         hold_for(self, self.NARRATION, "intro", used=BEAT_SUBTITLE_FADE + 0.3)
 
-        self.add(lam_live)
-        self.play(Create(layer), FadeIn(mat), lam_on.animate.set_value(1.0), run_time=1.1)
+        self.add(lam_live, cold_zone, tint, tex_block, tex_wool)
+        self.play(FadeIn(warm_zone), FadeIn(zone_names), Create(layer), FadeIn(mat), lam_on.animate.set_value(1.0), tint_on.animate.set_value(1.0), run_time=1.1)
         self.play(Create(warm_face), Create(cold_face), FadeIn(ti), FadeIn(te), run_time=1.0)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "gradient"))
         self.play(Create(grad), run_time=1.0)
-        self.play(
-            *[FadeIn(g[k]) for g in (r_gauge, q_gauge) for k in ("track", "label")], *heat(0.5),
-            run_time=0.5,
-        )
-        self.add(r_gauge["fill"], q_gauge["fill"])
-        self.play(g_on.animate.set_value(1.0), *heat(0.8), run_time=0.8)
+        self.add(band)
+        self.play(flow_on.animate.set_value(1.0), FadeIn(band_tag), *heat(0.8), run_time=0.8)
         hold_for(self, self.NARRATION, "gradient", during=heat)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "formula"))
@@ -1404,8 +1802,8 @@ class Beat7_Waermedurchlasswiderstand(Scene):
             run_time=1.9,
         )
         self.play(
-            Indicate(grad, color=PASTEL_YELLOW, scale_factor=1.0),
-            Indicate(q_gauge["track"], color=PASTEL_RED, scale_factor=1.05), *heat(0.7),
+            Indicate(grad, color=PASTEL_RED, scale_factor=1.0),
+            Indicate(band_tag, color=PASTEL_RED, scale_factor=1.15), *heat(0.7),
             run_time=0.7,
         )
         hold_for(self, self.NARRATION, "lam", during=heat)
@@ -1415,7 +1813,7 @@ class Beat7_Waermedurchlasswiderstand(Scene):
         self.play(FadeIn(sum_note, shift=UP * 0.12), *heat(1.0), run_time=1.0)
         hold_for(self, self.NARRATION, "sum", during=heat)
 
-        for mob in (layer, cold_face, grad, te, r_gauge["fill"], q_gauge["fill"]):
+        for mob in (layer, cold_face, grad, te):
             mob.clear_updaters()
         self.play(FadeOut(caption), run_time=0.3)
         self.wait(0.5)
@@ -1424,38 +1822,43 @@ class Beat7_Waermedurchlasswiderstand(Scene):
 
 #region Beat8 – U = 1 / R_T, the number the standard actually reports
 #region Beat8 wall build-ups
-R_SI, R_SE = 0.13, 0.04
-WALL_1960 = (
-    ("Innenputz", 0.015, 0.70, PASTEL_WHITE),
-    ("Vollziegel", 0.365, 0.75, PASTEL_ORANGE),
-    ("Außenputz", 0.020, 0.87, PASTEL_WHITE),
-)
-WALL_SANIERT = WALL_1960[:2] + (("Dämmung", 0.20, 0.035, PASTEL_CYAN),) + WALL_1960[2:]
-B8_UNIT_PER_M = 3.6
-B8_MIN_W = 0.06
+B8_UNIT_PER_M = 6.2
+B8_MIN_W = 0.08
 B8_FILM_W = 0.05
 B8_WALL_H = 1.85
 B8_LEAK_MAX = 1.10
+B8_PROFILE_Y = (-0.45, 0.45)
 
 
-def _wall_terms(layers) -> list[float]:
-    """🧮 Resistances in heat-flow order, R_si, every d/λ, R_se — rounded to the shown two decimals (DIN EN ISO 6946)."""
-    return [round(r, 2) for r in (R_SI, *[d / lam for _n, d, lam, _c in layers], R_SE)]
-
-
-def _wall_section(center, layers):
-    """🏚️ Wall section drawn to scale — films, then one column per layer at its real thickness."""
+def _wall_section(center, layers, per_metre: float = B8_UNIT_PER_M, height: float = B8_WALL_H):
+    """🏚️ Wall section drawn to scale — films, then one column per layer at its real thickness with its material texture (mortar courses, mineral-wool fibre); ``edges`` lists the x of both film faces and every layer boundary."""
     film = lambda: Rectangle(
-        width=B8_FILM_W, height=B8_WALL_H, stroke_width=0, fill_color=PASTEL_GREEN, fill_opacity=0.55,
+        width=B8_FILM_W, height=height, stroke_width=0, fill_color=PASTEL_GREEN, fill_opacity=0.55,
     )
     cols = [
         Rectangle(
-            width=max(B8_MIN_W, d * B8_UNIT_PER_M), height=B8_WALL_H, color=c, stroke_width=2,
-            fill_color=c, fill_opacity=0.22,
+            width=max(B8_MIN_W, layer[1] * per_metre), height=height, color=layer[3], stroke_width=1.6,
+            fill_color=layer[3], fill_opacity=0.3,
         )
-        for _n, d, _lam, c in layers
+        for layer in layers
     ]
-    return VGroup(film(), *cols, film()).arrange(RIGHT, buff=0.0).move_to(center)
+    section = VGroup(film(), *cols, film()).arrange(RIGHT, buff=0.0).move_to(center)
+    for col, layer in zip(cols, layers):
+        col.add(_manim_module.layer_texture(layer[4], (col.get_left()[0], col.get_right()[0], col.get_bottom()[1], col.get_top()[1]),
+                                            per_metre, layer[3]))
+    section.edges = [section[0].get_left()[0], *[m.get_right()[0] for m in section]]
+    return section
+
+
+def _wall_profile_line(stack, layers, cy):
+    """📉 White temperature profile across a ``_wall_section``: flat in the air, a drop over each film, a kink at every layer boundary — most of the drop sits in the layer with the largest R."""
+    lo, hi = B8_PROFILE_Y
+    thetas = _wall_profile(layers, THETA_I, THETA_E)
+    corners = [np.array([x, cy + lo + (hi - lo) * th / THETA_I, 0.0]) for x, th in zip(stack.edges, thetas)]
+    corners = [corners[0] + LEFT * 0.45, *corners, corners[-1] + RIGHT * 0.45]
+    line = VMobject(color=PASTEL_WHITE, stroke_width=3.4).set_points_as_corners(corners).set_z_index(6)
+    dots = VGroup(*[Dot(corners[i], radius=0.055, color=PASTEL_YELLOW) for i in (2, len(corners) - 3)]).set_z_index(7)
+    return line, dots
 #endregion
 
 
@@ -1527,12 +1930,21 @@ class Beat8_UWert(Scene):
                 return [flow_animation([(lanes, tag_color, PASTEL_BLUE)], waves=max(1, round(4 * share)), radius=0.06,
                                        cycles=rt / 1.4 * max(share, 0.4))]
 
-            return {"stack": stack, "label": label, "on": on, "u_on": u_on, "r_live": r_live, "u_live": u_live,
-                    "guides": flow_guides(lanes, tag_color, opacity=0.3), "leak": leak, "card": VGroup(stack, label)}
+            zone_h = B8_WALL_H + 0.1
+            warm = Rectangle(width=1.25, height=zone_h, stroke_width=0, fill_color=PASTEL_ORANGE, fill_opacity=0.10).next_to(stack, LEFT, buff=0)
+            cold = Rectangle(width=B8_LEAK_MAX + 0.35, height=zone_h, stroke_width=0, fill_color=PASTEL_BLUE, fill_opacity=0.10).next_to(stack, RIGHT, buff=0)
+            temps = VGroup(
+                Text("20 °C", font_size=LABEL_FONT_SIZE - 2, color=PASTEL_ORANGE).move_to(warm.get_top() + DOWN * 0.22),
+                Text("0 °C", font_size=LABEL_FONT_SIZE - 2, color=PASTEL_BLUE).move_to(cold.get_top() + DOWN * 0.22),
+            )
+            zones = VGroup(warm, cold, temps)
+            profile, pdots = _wall_profile_line(stack, layers, 1.05)
+            return {"stack": stack, "label": label, "on": on, "u_on": u_on, "r_live": r_live, "u_live": u_live, "profile": profile, "pdots": pdots,
+                    "guides": flow_guides(lanes, tag_color, opacity=0.3), "leak": leak, "card": VGroup(zones, stack, label)}
 
         U_1960 = 1.0 / sum(_wall_terms(WALL_1960))
-        old = _card(-3.45, WALL_1960, tr("Old building 1960 — uninsulated", "Altbau 1960 — ungedämmt"), PASTEL_RED)
-        new = _card(3.45, WALL_SANIERT, tr("Renovated — 20 cm insulation", "saniert — 20 cm Dämmung"), PASTEL_CYAN)
+        old = _card(-3.4, WALL_1960, tr("Old building 1960 — uninsulated", "Altbau 1960 — ungedämmt"), PASTEL_RED)
+        new = _card(2.8, WALL_SANIERT, tr("Renovated — 20 cm insulation", "saniert — 20 cm Dämmung"), PASTEL_CYAN)
 
         films = VGroup(
             math_label(r"R_{\mathrm{si}}", size=LABEL_FONT_SIZE, color=PASTEL_GREEN).next_to(old["stack"], LEFT, buff=0.14),
@@ -1545,12 +1957,12 @@ class Beat8_UWert(Scene):
             (None, r"\Sigma\,\frac{d}{\lambda}", PASTEL_YELLOW), (None, "+", PASTEL_WHITE),
             ("rse", r"R_{\mathrm{se}}", PASTEL_GREEN),
             (None, rf"\quad[R_{{\mathrm{{T}}}}] = {UNIT_R}", P_PRIMARY),
-        ], color=P_PRIMARY)
+        ], color=P_PRIMARY, edge_buff=1.86)
         u_eq, u_box, u_items = math_panel([
             ("u", "U", PASTEL_ORANGE), (None, "=", PASTEL_WHITE),
             (None, r"\frac{1}{R_{\mathrm{T}}}", P_PRIMARY),
             (None, rf"\quad[U] = {UNIT_U}", P_PRIMARY),
-        ], color=PASTEL_ORANGE)
+        ], color=PASTEL_ORANGE, edge_buff=1.86)
         meaning = Text(tr("U: heat flow per m² and per kelvin of temperature difference", "U: Wärmestrom je m² und je Kelvin Temperaturunterschied"),
                        font_size=LABEL_FONT_SIZE, color=PASTEL_ORANGE).move_to(np.array([0.0, 2.85, 0.0]))
 
@@ -1589,7 +2001,7 @@ class Beat8_UWert(Scene):
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "old"))
         self.add(old["u_live"])
-        self.play(old["u_on"].animate.set_value(1.0), Create(old["guides"]), run_time=1.8)
+        self.play(old["u_on"].animate.set_value(1.0), Create(old["guides"]), Create(old["profile"]), FadeIn(old["pdots"]), run_time=1.8)
         hold_for(self, self.NARRATION, "old", during=old["leak"])
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "new"))
@@ -1597,7 +2009,7 @@ class Beat8_UWert(Scene):
         self.add(new["r_live"])
         count_layers(new, 0.35, old["leak"])
         self.add(new["u_live"])
-        self.play(new["u_on"].animate.set_value(1.0), Create(new["guides"]), *old["leak"](1.2), run_time=1.2)
+        self.play(new["u_on"].animate.set_value(1.0), Create(new["guides"]), Create(new["profile"]), FadeIn(new["pdots"]), *old["leak"](1.2), run_time=1.2)
         hold_for(self, self.NARRATION, "new", during=both)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "meaning"))
@@ -1611,13 +2023,59 @@ class Beat8_UWert(Scene):
 #endregion
 
 
-#region Beat9 – Φ = U · A · Δθ, and what each factor actually does
+#region Beat9 – Q̇ = U · A · Δθ, and what each factor actually does
 #region Beat9 example facade
 B9_UNIT_PER_M = 0.25
 B9_W, B9_H = 12.0, 6.0
 B9_U_OLD, B9_U_NEW = 1.43, 0.16
 B9_Q_FULL = 4500.0
+B9_WIN_W, B9_WIN_H = 2.0, 1.5
+B9_FACADE_LEFT, B9_FACADE_CY = -4.60, 1.00
+B9_WIN_C = (-4.15, 1.20)
+B9_CALLOUT_X = -6.2
+
+
+def _facade_window(center, unit_per_m: float):
+    """🪟 Window elevation set into the facade at the facade's own scale: opaque backing that interrupts the courses, frame, glass, sash cross and sill, all inside the wall around it.
+
+    https://www.detail.de/de_en/fenster
+    """
+    win_c = np.array([*center[:2], 0.0])
+    win_w, win_h = B9_WIN_W * unit_per_m, B9_WIN_H * unit_per_m
+    backing = Rectangle(width=win_w, height=win_h, stroke_width=0, fill_color=P_DEEP_DARK, fill_opacity=1.0).move_to(win_c)
+    glass = Rectangle(width=win_w - 0.08, height=win_h - 0.08, stroke_width=0, fill_color=PASTEL_CYAN, fill_opacity=0.30).move_to(win_c)
+    frame = Rectangle(width=win_w, height=win_h, color=PASTEL_WHITE, stroke_width=2.2).move_to(win_c)
+    sash = VGroup(
+        Line(win_c + UP * (win_h / 2 - 0.04), win_c + DOWN * (win_h / 2 - 0.04), color=PASTEL_WHITE, stroke_width=1.2),
+        Line(win_c + LEFT * (win_w / 2 - 0.04), win_c + RIGHT * (win_w / 2 - 0.04), color=PASTEL_WHITE, stroke_width=1.2),
+    )
+    sill = Line(win_c + DOWN * win_h / 2 + LEFT * (win_w / 2 + 0.03), win_c + DOWN * win_h / 2 + RIGHT * (win_w / 2 + 0.03),
+                color=PASTEL_WHITE, stroke_width=3)
+    return {"backing": backing, "glass": glass, "frame": frame, "sash": sash, "sill": sill, "center": win_c,
+            "width": win_w, "height": win_h, "group": VGroup(backing, glass, frame, sash, sill)}
 #endregion
+
+
+def _facade_cells(left: float, bottom: float, window):
+    """🔲 Centres (column, row, point) of every 1 m² cell of the widest facade (24 m × 6 m) except those whose centre lies behind the window opening."""
+    cells = []
+    half_w, half_h = window["width"] / 2, window["height"] / 2
+    for i in range(int(2 * B9_W)):
+        for j in range(int(B9_H)):
+            c = np.array([left + (i + 0.5) * B9_UNIT_PER_M, bottom + (j + 0.5) * B9_UNIT_PER_M, 0.0])
+            if abs(c[0] - window["center"][0]) < half_w and abs(c[1] - window["center"][1]) < half_h:
+                continue
+            cells.append((i, j, c))
+    return cells
+
+
+def _flow_glyph(centre):
+    """⊙ Heat leaving the wall towards the viewer, drawn as an arrow seen head-on: ring and dot; ``size`` is the scale it currently carries, ``centre`` its anchor."""
+    glyph = VGroup(Circle(radius=0.07, color=PASTEL_RED, stroke_width=1.6), Dot(radius=0.022, color=PASTEL_RED)).move_to(centre)
+    glyph[0].set_stroke(opacity=0.0)
+    glyph[1].set_fill(opacity=0.0)
+    glyph.size, glyph.centre = 1.0, np.array(centre, dtype=float)
+    return glyph
 
 
 class Beat9_WaermestromFormel(Scene):
@@ -1626,8 +2084,8 @@ class Beat9_WaermestromFormel(Scene):
          "Now we can finally count watts. The heat flow through any building element takes three factors.",
          "Jetzt können wir endlich Watt zählen. Der Wärmestrom durch ein Bauteil braucht drei Faktoren."),
         ("formula",
-         r"The heat flow $\Phi$ equals the U-value $U$ times the area $A$ times the temperature difference $\Delta\theta$.",
-         r"Der Wärmestrom $\Phi$ ist gleich U-Wert $U$ mal Fläche $A$ mal Temperaturdifferenz $\Delta\theta$."),
+         r"The heat flow $\dot{Q}$ equals the U-value $U$ times the area $A$ times the temperature difference $\Delta\theta$.",
+         r"Der Wärmestrom $\dot{Q}$ ist gleich U-Wert $U$ mal Fläche $A$ mal Temperaturdifferenz $\Delta\theta$."),
         ("u",
          r"$U$ is the quality of the construction — the one number we just built out of the layers.",
          r"$U$ ist die Qualität des Aufbaus — die Zahl, die wir gerade aus den Schichten gebaut haben."),
@@ -1656,7 +2114,7 @@ class Beat9_WaermestromFormel(Scene):
         caption = caption_bar(subtitle_text(self.NARRATION, "intro"))
         self.play(FadeIn(caption), run_time=0.3)
 
-        fl, fcy = -5.80, 1.00
+        fl, fcy = B9_FACADE_LEFT, B9_FACADE_CY
         fh = B9_H * B9_UNIT_PER_M
         w_geo, w_on, h_on = ValueTracker(B9_W), ValueTracker(0.0), ValueTracker(0.0)
         u_t, dt_t = ValueTracker(0.0), ValueTracker(0.0)
@@ -1680,6 +2138,26 @@ class Beat9_WaermestromFormel(Scene):
         )
         fit_facade(facade)
         facade.add_updater(fit_facade)
+        courses = always_redraw(lambda: VGroup(*[
+            Line(np.array([fl, fcy - fh / 2 + k * B9_UNIT_PER_M, 0.0]), np.array([fr(), fcy - fh / 2 + k * B9_UNIT_PER_M, 0.0]),
+                 color=PASTEL_WHITE, stroke_width=1.0, stroke_opacity=0.22)
+            for k in range(1, int(B9_H))
+        ], *[
+            Line(np.array([fl + k * B9_UNIT_PER_M, fcy - fh / 2, 0.0]), np.array([fl + k * B9_UNIT_PER_M, fcy + fh / 2, 0.0]),
+                 color=PASTEL_WHITE, stroke_width=1.0, stroke_opacity=0.22)
+            for k in range(1, int(round(w_geo.get_value())))
+        ]))
+
+        fw = _facade_window(B9_WIN_C, B9_UNIT_PER_M)
+        win_c = fw["center"]
+        glass, window = fw["glass"], fw["group"]
+        callout = np.array([B9_CALLOUT_X, win_c[1], 0.0])
+        win_tag = Text(tr("Window", "Fenster"), font_size=LABEL_FONT_SIZE, color=PASTEL_CYAN).move_to(callout)
+        win_leader = Line(win_tag.get_right() + RIGHT * 0.1, win_c + LEFT * (fw["width"] / 2 + 0.05), color=PASTEL_CYAN, stroke_width=1.6)
+        win_dims = math_label(rf"{label_number(B9_WIN_W, 1)}\,\mathrm{{m}} \cdot {label_number(B9_WIN_H, 1)}\,\mathrm{{m}}",
+                              callout + DOWN * 0.5, size=LABEL_FONT_SIZE - 2, color=PASTEL_CYAN, edge="center")
+        win_area = math_label(rf"A = {label_number(B9_WIN_W * B9_WIN_H, 1)}\,\mathrm{{m^{{2}}}}",
+                              callout + DOWN * 0.9, size=LABEL_FONT_SIZE, color=PASTEL_CYAN, edge="center")
 
         w_dim = always_redraw(lambda: dim_arrow(
             np.array([fl, fcy - fh / 2 - 0.25, 0.0]), np.array([fr(), fcy - fh / 2 - 0.25, 0.0]), color=PASTEL_CYAN,
@@ -1721,28 +2199,29 @@ class Beat9_WaermestromFormel(Scene):
         )
 
         q_gauge = meter(tr("Heat flow", "Wärmestrom"), length=2.2, thickness=0.55, color=PASTEL_RED)
-        q_gauge["group"].move_to(np.array([1.60, 0.95, 0.0]))
+        q_gauge["group"].move_to(np.array([3.10, 0.95, 0.0]))
         set_meter(q_gauge, 0.0)
         q_gauge["fill"].add_updater(lambda m: set_meter(q_gauge, min(1.0, q_now() / B9_Q_FULL)))
         q_live = _live(
-            lambda: (rf"\Phi = U \cdot A \cdot \Delta\theta = {label_number(u_t.get_value(), 2)}\,{UNIT_U}"
+            lambda: (rf"\dot{{Q}} = U \cdot A \cdot \Delta\theta = {label_number(u_t.get_value(), 2)}\,{UNIT_U}"
                      rf" \cdot {label_number(area())}\,\mathrm{{m^{{2}}}} \cdot {label_number(dt_t.get_value())}\,\mathrm{{K}}"
                      rf" = {label_number(q_now())}\,\mathrm{{W}}"),
-            np.array([1.60, -0.72, 0.0]),
+            np.array([2.00, -0.72, 0.0]),
             size=LABEL_FONT_SIZE, color=PASTEL_RED, edge="center",
         )
 
         eq, eq_box, items = math_panel([
-            ("q", r"\Phi", PASTEL_WHITE), (None, "=", PASTEL_WHITE),
+            ("q", r"\dot{Q}", PASTEL_WHITE), (None, "=", PASTEL_WHITE),
             ("u", "U", PASTEL_ORANGE), (None, r"\cdot", PASTEL_WHITE),
             ("a", "A", PASTEL_CYAN), (None, r"\cdot", PASTEL_WHITE),
             ("dt", r"\Delta\theta", PASTEL_BLUE),
-            (None, r"\quad\Phi\;\text{in}\;\mathrm{W}", P_PRIMARY),
+            (None, r"\quad\dot{Q}\;\text{in}\;\mathrm{W}", P_PRIMARY),
         ])
 
         hold_for(self, self.NARRATION, "intro", used=BEAT_SUBTITLE_FADE + 0.3)
 
-        self.play(Create(facade), FadeIn(ti), FadeIn(te), run_time=1.0)
+        self.add(courses)
+        self.play(Create(facade), FadeIn(window), FadeIn(win_tag), FadeIn(win_leader), FadeIn(ti), FadeIn(te), run_time=1.0)
         self.add(w_live, h_live, a_live)
         self.play(
             Create(w_dim), Create(h_dim),
@@ -1765,7 +2244,7 @@ class Beat9_WaermestromFormel(Scene):
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "a"))
         ring_a = highlight_param(items, "a", color=PASTEL_CYAN)
-        self.play(Create(ring_a), run_time=0.4)
+        self.play(Create(ring_a), FadeIn(win_dims), FadeIn(win_area), Indicate(glass, color=PASTEL_CYAN, scale_factor=1.0), run_time=0.4)
         self.play(w_geo.animate.set_value(2 * B9_W), run_time=1.5)
         hold_for(self, self.NARRATION, "a", used=0.4 + 1.5 + 0.35)
         self.play(w_geo.animate.set_value(B9_W), FadeOut(ring_a), run_time=1.0)
@@ -1794,8 +2273,9 @@ class Beat9_WaermestromFormel(Scene):
             FadeIn(lever, shift=UP * 0.12),
             run_time=1.1,
         )
+        skin = Rectangle(width=B9_W * B9_UNIT_PER_M + 0.1, height=fh + 0.1, stroke_color=INSULATION, stroke_width=7, fill_opacity=0.0).move_to(facade)
         self.play(
-            facade.animate.set_fill(PASTEL_CYAN, opacity=0.22),
+            Create(skin),
             u_t.animate.set_value(B9_U_NEW),
             run_time=1.5,
         )
@@ -1809,6 +2289,7 @@ class Beat9_WaermestromFormel(Scene):
 
         for mob in (facade, q_gauge["fill"]):
             mob.clear_updaters()
+        courses.clear_updaters()
         self.play(FadeOut(caption), run_time=0.3)
         self.wait(0.5)
 #endregion

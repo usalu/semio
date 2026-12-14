@@ -48,7 +48,9 @@ P_RED = _manim_module.P_RED
 P_BLUE = _manim_module.P_BLUE
 P_GREEN = _manim_module.P_GREEN
 smooth_path = _manim_module.smooth_path
-flow_guides = _manim_module.flow_guides
+def flow_guides(*args, visible: bool = False, **kwargs):
+    """🧭 Particle-path guides — kept, temporarily hidden; particles stay visible."""
+    return _manim_module.flow_guides(*args, visible=visible, **kwargs)
 flow_animation = _manim_module.flow_animation
 chip = _manim_module.chip
 dim_chip = _manim_module.dim_chip
@@ -65,6 +67,8 @@ tr = _manim_module.tr
 _references = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.📚️references.🐍️")
 load_vo_timing = _manim_module.load_vo_timing
 house_section = _manim_module.house_section
+furnish_house = _manim_module.furnish_house
+house_ground = _manim_module.house_ground
 open_window = _manim_module.open_window
 _morph = importlib.import_module("🎓️teaching.🏛️architecture.🔀️morph.🐍️")
 TRANSITIONS = _Path(__file__).resolve().parent / "🔀️transitions" / "🔣️.json"
@@ -186,10 +190,12 @@ def _series_chain(y):
 
 #region Beat 1 – Zusammenfassung
 
-CARD_Y, CARD_STEP = 1.36, 1.5
+CARD_Y, CARD_STEP = 1.68, 1.5
 X_FORMULA, X_WINTER, X_SUMMER = -6.55, 1.45, 4.85
-Y_HEAD = 0.22
-Y_ROWS = (-0.34, -0.80, -1.26, -1.72, -2.18)
+# Heads under the cards; rule under the heads; first formula baseline clears a tall m³/h fraction.
+Y_HEAD = 0.66
+RULE_Y = 0.30
+Y_ROWS = (-0.62, -1.10, -1.58, -2.06, -2.42)
 
 _CARD_EN = {"Volumen": "Volume", "Luftwechsel": "Air change", "Volumenstrom": "Volume flow", "Dichte": "Density",
             "Wärmekapazität": "Heat capacity", "Winter / Sommer": "Winter / Summer", "Feuchtedifferenz": "Humidity diff.",
@@ -281,7 +287,8 @@ class Beat1_Zusammenfassung(Scene):
             np.array([X_WINTER, Y_HEAD, 0.0]))
         head_s = body_text(tr("Summer · Cooling", "Sommer · Kühltechnik"), font_size=LABEL_FONT_SIZE, color=COL_COOL).move_to(
             np.array([X_SUMMER, Y_HEAD, 0.0]))
-        rule = Line(np.array([-6.6, Y_HEAD - 0.24, 0.0]), np.array([6.6, Y_HEAD - 0.24, 0.0]), color=P_WHITE, stroke_width=1.2,
+        # Rule only under Winter/Sommer heads — starts right of the formula band.
+        rule = Line(np.array([X_WINTER - 1.05, RULE_Y, 0.0]), np.array([6.55, RULE_Y, 0.0]), color=P_WHITE, stroke_width=1.2,
                     stroke_opacity=0.35)
 
         def watts(amount, tracker, x, y, color):
@@ -383,7 +390,8 @@ class Beat1_Zusammenfassung(Scene):
         ring_sens = SurroundingRectangle(res2w, color=COL_HEAT, buff=_theme_module.UI_SPACING, corner_radius=0, stroke_width=3)
         ring_lat = DashedVMobject(SurroundingRectangle(res3w, color=COL_DX, buff=_theme_module.UI_SPACING, corner_radius=0, stroke_width=3), num_dashes=24)
         note = body_text(tr("heating load: sensible only (convention)", "Heizlast: nur fühlbar (Konvention)"), font_size=LABEL_FONT_SIZE - 2, color=COL_HEAT)
-        note.scale_to_fit_width(min(note.width, 2.15)).move_to(np.array([3.3, (Y_ROWS[1] + Y_ROWS[2]) / 2, 0.0]))
+        # Sit in the free mid gap between winter/summer watt columns, clear of both rings.
+        note.scale_to_fit_width(min(note.width, 1.85)).move_to(np.array([(X_WINTER + X_SUMMER) / 2, (Y_ROWS[1] + Y_ROWS[2]) / 2 - 0.06, 0.0]))
         caption = swap_caption(self, caption, subtitle_text(N, "conv"))
         self.play(Create(ring_sens), Create(ring_lat), FadeIn(note), run_time=1.2)
         hold_for(self, N, "conv")
@@ -449,6 +457,8 @@ class Beat2_UebergabeHeizungKuehlung(Scene):
         self.play(FadeIn(caption), run_time=0.3)
 
         hs = house_section(HOUSE_AT, scale=HOUSE_SCALE)
+        hs["group"].add(furnish_house(hs)["group"])
+        ground = house_ground(hs, summer=False, snow=False, left=float(hs["bottom_left"][0]) - 1.0, right=float(hs["bottom_right"][0]) + 1.0)
         bl, br = hs["bottom_left"], hs["bottom_right"]
         base_y = float(bl[1])
         lo_win, up_win = hs["windows"]
@@ -457,7 +467,7 @@ class Beat2_UebergabeHeizungKuehlung(Scene):
         f = HOUSE_SCALE / 0.62
         circuit = [smooth_path([np.array([x, y + dy, 0.0]) for x, y in (
             (x_w - 0.50, y_lo), (x_w - 0.20, y_lo + 0.01), (x_w + 0.30 * f, y_lo), (x_w + 0.75 * f, y_lo + 0.05 * f),
-            (x_r - 0.42 * f, y_lo + 0.12 * f), (x_r - 0.28 * f, y_mid + 0.02), (x_r - 0.45 * f, y_up - 0.12 * f),
+            (x_r - 0.42 * f, y_lo + 0.12 * f), (x_r - 0.28 * f, y_mid + 0.02), (x_r - 0.45 * f, y_up + 0.08 * f),
             (x_w + 0.75 * f, y_up + 0.04 * f), (x_w + 0.30 * f, y_up), (x_w - 0.20, y_up - 0.01), (x_w - 0.50, y_up))])
             for dy in (-0.05, 0.05)]
         guides = flow_guides(circuit, VENT_BLUE, opacity=0.22)
@@ -506,7 +516,7 @@ class Beat2_UebergabeHeizungKuehlung(Scene):
         s_rec = live(lambda: tr(rf"\text{{with HRV:}}\;\dot{{Q}}_{{\mathrm{{V,sens}}}}={label_number(s0.get_value())}\,\mathrm{{W}}", rf"\text{{mit WRG:}}\;\dot{{Q}}_{{\mathrm{{V,sens}}}}={label_number(s0.get_value())}\,\mathrm{{W}}"),
                      ROW_Y[6], X_COL_S, COL_ETA)
 
-        self.play(Create(hs["group"]), run_time=1.2)
+        self.play(Create(hs["group"]), FadeIn(ground), run_time=1.2)
         self.play(*[open_window(w, run_time=0.8) for w in hs["windows"]], FadeIn(guides), run_time=0.8)
         self.play(*breeze("neutral")(1.0), run_time=1.0)
         hold_for(self, N, "intro", used=0.3 + 1.2 + 0.8 + 1.0, during=breeze("neutral"))

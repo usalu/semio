@@ -47,11 +47,13 @@ subtitle_text = _manim_module.subtitle_text
 tr = _manim_module.tr
 _references = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.📚️references.🐍️")
 load_vo_timing = _manim_module.load_vo_timing
-room_section = _manim_module.room_section
+room_section = _manim_module.real_room_section
 staffage = _manim_module.staffage
 staffage_motion = _manim_module.staffage_motion
 staffage_height = _manim_module.staffage_height
+staffage_width = _manim_module.staffage_width
 fitted_staffage = _manim_module.fitted_staffage
+furnish = _manim_module.furnish
 ripples = _manim_module.ripples
 droplets = _manim_module.droplets
 
@@ -145,7 +147,7 @@ ROOM_W, ROOM_H = 5.4, 1.6
 GROUND_Y = -1.40
 PIPE_Y = -0.58
 APPLIANCE_Y = GROUND_Y + 0.5
-RAD_X, TANK_X, BOILER_X, METER_X, PERSON_X = -5.45, -3.9, -1.9, 0.30, -1.10
+RAD_X, TANK_X, BOILER_X, METER_X, PERSON_X = -6.05, -3.9, -1.9, 0.30, -1.10
 WP_STROM = LEVELS[3] * E_ERZEUGUNG_WP
 WP_UMWELT = LEVELS[3] - WP_STROM
 
@@ -298,10 +300,10 @@ def _still(mob):
     return frozen
 
 
-def _stand(room, x: float):
+def _stand(room, x: float, *, mirror: bool = False):
     """🧍 Breathing thermal occupant at true scale — 70 % of the clear room height, feet on the floor slab's top edge."""
     cast = "shared-person-winter"
-    return staffage_motion(cast, unit=room_metre(room["h"]), anchor=np.array([x, room["y_f"], 0.0]))
+    return staffage_motion(cast, unit=room_metre(room["h"]), anchor=np.array([x, room["y_f"], 0.0]), mirror=mirror)
 
 
 def _boiler(center, w: float = 0.80, h: float = 1.0):
@@ -448,6 +450,14 @@ def _tagged(word: str, tex: str, color: str, at, *, edge: str = "center"):
     return group.move_to(np.array(at, dtype=float), aligned_edge=LEFT if edge == "left" else ORIGIN)
 
 
+def _envelope_outline(P):
+    """⬚ Dashed outline of the heated envelope: from the underside of the floor slab to the top of the ceiling slab, a hand's breadth outside the walls."""
+    room = P["room"]
+    bottom, top = P["under_slab"] - 0.06, room["y_c"] + room["ceiling_t"] + 0.06
+    return DashedVMobject(Rectangle(width=ROOM_W + 2 * room["wall"] + 0.3, height=top - bottom, color=P_PRIMARY, stroke_width=2.4).move_to(
+        np.array([ROOM_C[0], (top + bottom) / 2, 0.0])), num_dashes=70)
+
+
 def _plant(*, with_person: bool = True):
     """🏠 The building section every beat of the chapter draws — room over cellar, plant parts and their streams.
 
@@ -466,13 +476,26 @@ def _plant(*, with_person: bool = True):
                   stroke_width=2.2)
     hatches = VGroup(*[Line(ground.point_from_proportion(u), ground.point_from_proportion(u) + np.array([-0.07, -0.1, 0.0]),
                             color=P_PRIMARY, stroke_width=1.1) for u in np.linspace(0.03, 0.97, 24)])
-    shell = VGroup(room["group"], cellar_air, cellar_walls, ground, hatches)
+    cellar_layers = VGroup(_manim_module.section_layers([cellar_walls[0]], _manim_module.WALL_LAYERS, "right"),
+                           _manim_module.section_layers([cellar_walls[1]], _manim_module.WALL_LAYERS, "left"))
+    shell = VGroup(room["group"], cellar_air, cellar_walls, cellar_layers, ground, hatches)
 
     metre = room_metre(room["h"])
-    rad_c = np.array([RAD_X, room["y_f"] + (0.12 + 0.65 / 2) * metre, 0.0])
-    rad = staffage("shared-radiator-winter", unit=metre, anchor=np.array([RAD_X, room["y_f"], 0.0]))
-    rad.add(_manim_module.radiator_wall(np.array([RAD_X, room["y_f"], 0.0]), metre))
-    person = _stand(room, PERSON_X) if with_person else None
+    cast = "shared-radiator-thermostat-front"
+    cast_h = staffage_height(cast)
+    cast_w = staffage_width(cast)
+    unit = min(metre, max(float(room["win_lo"]) - float(room["y_f"]) - 0.05, 0.28 * metre) / cast_h)
+    gap = 0.28 * unit
+    rad_x = float(room["x_l"]) + gap + 0.5 * cast_w * unit
+    rad = staffage_motion(cast, unit=unit, anchor=np.array([rad_x, room["y_f"], 0.0]), rate=0.35, loop=True)
+    clear = float(room["x_l"]) + gap - float(rad.get_left()[0])
+    if abs(clear) > 1e-9:
+        rad.shift(RIGHT * clear)
+    rad_c = rad.get_center()
+    rad_x = float(rad_c[0])
+    person = _stand(room, PERSON_X, mirror=True) if with_person else None
+    sofa = furnish("ventilation-furnishing-sofa", metre, room["y_f"],
+                   right=float(person.get_left()[0]) - 0.12 if person is not None else float(room["x_r"]) - 0.1 * metre)
     tank = _tank(np.array([TANK_X, APPLIANCE_Y, 0.0]))
     boiler = _boiler(np.array([BOILER_X, APPLIANCE_Y, 0.0]))
     meter = fitted_staffage("shared-gas-meter-run", width=0.54, height=0.6, rate=1.0, loop=True).move_to(np.array([METER_X, PIPE_Y, 0.0]))
@@ -488,7 +511,7 @@ def _plant(*, with_person: bool = True):
     rad_out = rad.get_right()
     z0 = _Stream([rad_out, np.array([-4.2, rad_out[1], 0.0]), np.array([-3.1, rad_out[1], 0.0])],
                  [(v["z0n"], cols[0], False)], start=-half, cap=Q_NUTZ, seed=1)
-    z2 = _Stream([np.array([TANK_X - 0.40, PIPE_Y, 0.0]), np.array([RAD_X, PIPE_Y, 0.0]),
+    z2 = _Stream([np.array([TANK_X - 0.40, PIPE_Y, 0.0]), np.array([rad_x, PIPE_Y, 0.0]),
                   rad.get_bottom()],
                  [(v["z2n"], cols[0], False), (v["z2u"], cols[1], False), (v["z2v"], cols[2], True)],
                  start=-half, cap=LEVELS[2], seed=2)
@@ -514,9 +537,9 @@ def _plant(*, with_person: bool = True):
         top = rad_c + UP * 0.30
         spots = {
             "rad": ripples([top], r_max=r_max, color=P_ORANGE, cycles=cyc),
-            "ue": ripples([rad_c + LEFT * 0.47], facing=PI, r_max=0.32, color=UEBER_RED, cycles=cyc),
+            "ue": ripples([rad_c + LEFT * (0.20 * unit)], facing=PI, r_max=0.32, color=UEBER_RED, cycles=cyc),
             "ve": ripples([np.array([-4.75, PIPE_Y - 0.43, 0.0])], down=True, r_max=0.30, color=VERT_ORANGE, cycles=cyc),
-            "gain": ripples([np.array([RAD_X + 0.42, room["y_f"] + 0.02, 0.0])], facing=PI / 2, r_max=0.22,
+            "gain": ripples([np.array([rad_x + 0.42 * unit, room["y_f"] + 0.02, 0.0])], facing=PI / 2, r_max=0.22,
                             color=VERT_ORANGE, cycles=cyc),
             "sp": ripples([np.array([TANK_X, APPLIANCE_Y + 0.5, 0.0])], r_max=0.30, color=SPEI_YELLOW, cycles=cyc),
         }
@@ -524,7 +547,7 @@ def _plant(*, with_person: bool = True):
             spots["person"] = ripples([person.get_top() + UP * 0.05], r_max=0.36, color=P_ORANGE, cycles=cyc)
         return spots[name]
 
-    return {"room": room, "shell": shell, "radiator": rad, "person": person, "tank": tank, "boiler": boiler,
+    return {"room": room, "shell": shell, "radiator": rad, "person": person, "sofa": sofa, "tank": tank, "boiler": boiler,
             "meter": meter, "chimney": chimney, "v": v, "target": target, "z0": z0, "z2": z2, "z3": z3, "z4": z4,
             "flue": flue, "env": env, "power_meter": power_meter,
             "streams": (z0, z2, z3, z4, flue, env), "heat": heat, "rad_c": rad_c, "under_slab": under_slab}
@@ -591,9 +614,7 @@ class Beat2_UebergabeVerteilungSpeicherung(Scene):
         def step(caption, key, *heat):
             return _swap(self, caption, subtitle_text(self.NARRATION, key), lambda rt: live(rt, *heat))
 
-        envelope = DashedVMobject(
-            Rectangle(width=ROOM_W + 0.64, height=ROOM_H + 0.26 + 0.12 + 0.26, color=P_PRIMARY, stroke_width=2.4).move_to(
-                np.array([ROOM_C[0], P["under_slab"] + (ROOM_H + 0.64) / 2, 0.0])), num_dashes=70)
+        envelope = _envelope_outline(P)
         shell_tag = body_text(tr("heated envelope", "beheizte Hülle"), font_size=LABEL_FONT_SIZE - 3, color=P_PRIMARY).move_to(
             np.array([0.45, 1.80, 0.0]), aligned_edge=LEFT)
         cellar_tag = body_text(tr("unheated basement", "unbeheizter Keller"), font_size=LABEL_FONT_SIZE - 3, color=P_WHITE).move_to(
@@ -621,7 +642,7 @@ class Beat2_UebergabeVerteilungSpeicherung(Scene):
             return [FadeOut(rows[key]["group"]), FadeOut(rows[key]["readout"])]
 
         self.play(Create(P["shell"]), run_time=1.5)
-        self.play(FadeIn(P["person"]), FadeIn(P["radiator"]),
+        self.play(FadeIn(P["person"]), FadeIn(P["sofa"]), FadeIn(P["radiator"]),
                   room["air"].animate.set_fill(P_ORANGE, opacity=0.10), *live(1.2, "person"), run_time=1.2)
         hold_for(self, self.NARRATION, "intro", used=BEAT_SUBTITLE_FADE + 0.3 + 1.5 + 1.2,
                  during=lambda rt: live(rt, "person"))
@@ -1043,7 +1064,7 @@ class Beat4_Anlagenaufwandszahl(Scene):
         self.add(P["z0"].ribbons, P["z2"].ribbons, P["z3"].ribbons, P["z4"].ribbons, P["flue"].ribbons,
                  P["tank"]["fill"], q_h, q_e)
         active.extend([P["z0"], P["z2"], P["z3"], P["z4"], P["flue"]])
-        self.play(FadeIn(P["person"]), FadeIn(P["radiator"]), FadeIn(P["tank"]["group"]), FadeIn(P["boiler"]),
+        self.play(FadeIn(P["person"]), FadeIn(P["sofa"]), FadeIn(P["radiator"]), FadeIn(P["tank"]["group"]), FadeIn(P["boiler"]),
                   FadeIn(P["meter"]), FadeIn(P["chimney"]),
                   room["air"].animate.set_fill(P_ORANGE, opacity=0.10), *live(0.8), run_time=0.8)
         self.play(*_grow(P, ["z0n", "z2n", "z2u", "z2v", "z3n", "z3u", "z3v", "z3s", "z4n", "z4u", "z4v", "z4s",

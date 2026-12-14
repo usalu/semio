@@ -1,0 +1,19 @@
+{
+  "id": "2026/11/26/FIX-SUMMER-RAFFSTORE-BLINDS",
+  "title": "Summer Strategy Uses Shared Raffstore Glyph",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T11:44:52.430190+00:00",
+  "closed": "2026-11-26T11:44:52.430254+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Replace cooling-summer-strategy-blind staffage near windows with raffstore_glyph from the shading scenes.",
+  "note": "Created manually: repo MCP unavailable.",
+  "summary": "Window Sonnenschutz on the summer-strategy house now uses shared raffstore_glyph (scaled depth) instead of the old staffage cast.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/🎨️visuals/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/🌤️summer-strategy/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/🌤️summer-strategy/🧪️tests/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/🌤️summer-strategy/🧪️tests/🔣️.cases.json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-SUMMER-RAFFSTORE-BLINDS/BLINDS.md"
+  ]
+}

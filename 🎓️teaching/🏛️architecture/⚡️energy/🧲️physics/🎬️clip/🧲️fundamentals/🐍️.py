@@ -79,6 +79,17 @@ if _VO_TIMING.is_file():
 
 TITLE_DE = "Physikalische Grundlagen"
 PANEL_MAX_WIDTH = 11.6
+KWH_HOUSE_SCALE = 1.1
+KWH_HOUSE_X = -3.9
+KWH_GROUND_Y = -1.45
+KWH_PERSON_X = -0.6
+KWH_BUBBLE_LEFT = 0.3
+KWH_BUBBLE_Y = -0.3
+KWH_BUBBLE_PAD = (0.55, 0.45)
+KWH_SECTION_METRE = 1.0
+KWH_SILL_M = 0.9
+KWH_FLOOR_Y = -1.2
+KWH_COIL_METRE = 2.8
 
 
 #region Shared helpers
@@ -112,35 +123,50 @@ def _readout(fn, at, *, size: float = BODY_FONT_SIZE, color: str = P_WHITE, edge
     return always_redraw(lambda: _m(fn(), at, size=size, color=color, edge=edge))
 
 
-def _panel(parts, *, color: str = P_PRIMARY, size: float = FORMULA_FONT_SIZE):
+def _panel(parts, *, color: str = P_PRIMARY, size: float = FORMULA_FONT_SIZE, edge_buff: float | None = None):
     """🧮 Typeset formula in the fixed bottom panel, shrunk only when it would overrun the frame."""
     row, items = math_row(parts, font_size=size, buff=0.24)
     if row.width > PANEL_MAX_WIDTH:
         row.scale(PANEL_MAX_WIDTH / row.width)
-    row, box = formula_panel(row, color=color)
+    row, box = formula_panel(row, color=color, **({} if edge_buff is None else {"edge_buff": edge_buff}))
     return row, box, items
 
 
-def _fill_panel(scene, stage, prefix, panel, sources, *, run_time: float = 1.2, fly: bool = True):
+def _fill_panel(scene, stage, prefix, panel, sources, *, run_time: float = 1.2, fly: bool = True,
+               hide_sources: bool = False):
     """🧲 Bring source values into their empty panel slots first, then reveal the rest of the formula and its box.
 
     ``fly`` morphs a copy along a clear path; without it the source pulses while its slot appears in the
     same colour — used whenever a straight flight would cross the drawing.
+    ``hide_sources`` fades the origin glyphs as the copies leave so nothing stays stranded mid-frame.
     """
     row, box, items = panel
     targets = [items[key] for key in sources]
     rest = VGroup(*[m for m in row.submobjects if all(m is not t for t in targets)])
+    ease = rate_functions.ease_in_out_sine
     if fly:
         copies = {key: src.copy() for key, src in sources.items()}
         for copy in copies.values():
+            scene.add(copy)
             for part in copy.get_family():
                 part._layout_zone = "formula"
-        scene.play(*[copies[key].animate.move_to(items[key]) for key in sources], run_time=run_time * 0.7)
-        scene.play(*[stage.transition(f"{prefix}.{key}", source=copies[key], target=items[key]) for key in sources], run_time=run_time * 0.4)
+        leave = [copies[key].animate(rate_func=ease).move_to(items[key].get_center()) for key in sources]
+        if hide_sources:
+            leave.extend(FadeOut(src, rate_func=ease) for src in sources.values())
+        scene.play(*leave, run_time=run_time * 0.55)
+        scene.play(*[stage.transition(f"{prefix}.{key}", source=copies[key], target=items[key]) for key in sources],
+                   run_time=run_time * 0.45, rate_func=ease)
+        for copy in copies.values():
+            if copy in scene.mobjects:
+                scene.remove(copy)
+        if hide_sources:
+            for src in sources.values():
+                if src in scene.mobjects:
+                    scene.remove(src)
     else:
         scene.play(*[Indicate(src, scale_factor=1.15) for src in sources.values()],
-                   *[FadeIn(items[key], scale=1.3) for key in sources], run_time=run_time)
-    scene.play(FadeIn(rest), Create(box), run_time=0.6)
+                   *[FadeIn(items[key], scale=1.3) for key in sources], run_time=run_time, rate_func=ease)
+    scene.play(FadeIn(rest, rate_func=rate_functions.ease_out_sine), Create(box), run_time=max(0.9, run_time * 0.45))
 
 
 def _swap_panel(scene, old, new, *, run_time: float = 0.8):
@@ -188,11 +214,10 @@ def _decade_row(e: int, *, x_right: float, y: float, unit: str, base: str, shift
     count = _m(tr(rf"\textcolor{{{P_YELLOW}}}{{{e}}}\,\textcolor{{{P_YELLOW}}}{{\text{{zeros}}}}", rf"\textcolor{{{P_YELLOW}}}{{{e}}}\,\textcolor{{{P_YELLOW}}}{{\text{{Nullen}}}}"), size=17)
     names = _m(rf"\text{{{tr(_DECADE_EN[e], _DECADE_WORDS[e])}}}\,\cdot\,\textcolor{{{P_PRIMARY}}}{{\text{{{tr(_PREFIX_EN.get(name, 'unit'), name or 'Einheit')}}}}}"
                rf"\,=\,1\,\mathrm{{{symbol}{base}}}", size=17)
-    gap = 0.18
-    left = x_right - (count.width + gap + names.width)
-    base_y = y - 0.07 - 0.36
-    _place(count, np.array([left, base_y, 0.0]), "left")
-    _place(names, np.array([x_right, base_y, 0.0]), "right")
+    # Zeros beat: park the yellow count just left of the number line (next to the digits it counts).
+    _place(count, np.array([row.get_left()[0] - 0.16, y - 0.07, 0.0]), "right")
+    # Prefix beat will slide count beside names against the tick.
+    _place(names, np.array([x_right, y - 0.07, 0.0]), "right")
     return {"e": e, "line": row, "pow": items["pow"], "one": items["one"], "zeros": [items[f"z{i}"] for i in range(len(groups))],
             "count": count, "names": names, "x_right": x_right}
 
@@ -218,7 +243,8 @@ def _log_ladder(lo: float, hi: float, *, x: float, y_lo: float, y_hi: float, uni
         if major:
             rows.append(_decade_row(e, x_right=x - 0.24, y=y, unit=unit, base=base, shift=shift))
     texts = VGroup(*[VGroup(r["line"], r["count"], r["names"]) for r in rows])
-    return {"axis": axis, "ticks": ticks, "rows": rows, "group": VGroup(axis, ticks, texts), "y_of": y_of, "x": x}
+    return {"axis": axis, "ticks": ticks, "rows": rows, "group": VGroup(axis, ticks, texts),
+            "y_of": y_of, "x": x, "unit": unit, "shown_powers": []}
 
 
 def _reveal_zeros(scene, ladder, *, run_time: float = 1.1):
@@ -235,20 +261,47 @@ def _reveal_zeros(scene, ladder, *, run_time: float = 1.1):
 
 
 def _reveal_prefixes(scene, ladder, *, run_time: float = 0.7):
-    """🏷️ Swap the long numbers for names: the zeros step aside, each rung gets its number word and SI prefix."""
+    """🏷️ Swap the long numbers for names: zeros and powers step aside; yellow count packs tight beside the name (Alltag style)."""
     rows = ladder["rows"]
-    gone = [m for r in rows for m in (r["line"][1], r["one"], *r["zeros"])]
-    scene.play(*[FadeOut(m) for m in gone],
-               *[r["pow"].animate.shift(RIGHT * (r["x_right"] - r["pow"].get_right()[0])) for r in rows],
-               run_time=0.8)
-    for row in rows:
-        scene.play(FadeIn(row["names"], shift=LEFT * 0.1), Indicate(row["count"], color=P_YELLOW, scale_factor=1.1),
-                   run_time=run_time)
+    gone = [m for r in rows for m in (r["line"][1], r["one"], *r["zeros"], r["pow"])]
+    scene.play(*[FadeOut(m) for m in gone], run_time=0.8)
+    scene.remove(*gone)
+    for m in gone:
+        m.set_opacity(0.0)
+    for r in rows:
+        y = float(ladder["y_of"](10.0 ** r["e"]) - 0.07)
+        gap = 0.14
+        _place(r["names"], np.array([r["x_right"], y, 0.0]), "right")
+        target = r["count"].copy()
+        _place(target, np.array([r["names"].get_left()[0] - gap, y, 0.0]), "right")
+        scene.play(
+            r["count"].animate.move_to(target.get_center()),
+            FadeIn(r["names"], shift=LEFT * 0.08),
+            run_time=run_time,
+        )
+        _place(r["count"], np.array([r["names"].get_left()[0] - gap, y, 0.0]), "right")
+        scene.play(Indicate(r["count"], color=P_YELLOW, scale_factor=1.08), run_time=0.35)
 
 
 def _collapse_rows(scene, ladder, *, run_time: float = 0.7):
-    """🧹 Clear the explanations, keep only the powers of ten, so the examples get the whole scale to themselves."""
-    scene.play(*[FadeOut(m) for r in ladder["rows"] for m in (r["count"], r["names"])], run_time=run_time)
+    """🧹 Strip every rung label — bare axis for the examples; powers return with the yellow span."""
+    scrap = [m for r in ladder["rows"] for m in (r["count"], r["names"], r["line"][1], r["one"], *r["zeros"])]
+    scene.play(*[FadeOut(m) for m in scrap], run_time=run_time)
+    scene.remove(*scrap)
+    for m in scrap:
+        m.set_opacity(0.0)
+
+
+def _show_ladder_powers(scene, ladder, *anims, run_time: float = 0.9):
+    """📐 Mint fresh decade powers with the yellow span so nothing left over from the zeros beat can ghost."""
+    shown = []
+    for r in ladder["rows"]:
+        y = float(ladder["y_of"](10.0 ** r["e"]) - 0.07)
+        p = _m(rf"10^{{{r['e']}}}\,\mathrm{{{ladder['unit']}}}", size=LABEL_FONT_SIZE, color=P_WHITE)
+        _place(p, np.array([r["x_right"], y, 0.0]), "right")
+        shown.append(p)
+    ladder["shown_powers"] = shown
+    scene.play(*[FadeIn(p, shift=RIGHT * 0.05) for p in shown], *anims, run_time=run_time)
 
 
 def _ladder_marks(ladder, entries, *, x_text: float, gap: float = 0.07, bottom: float = -1.7, top: float = 2.3):
@@ -340,12 +393,8 @@ def _beam(start, end, color=P_YELLOW, opacity: float = 0.85, width: float = 2.4)
                 stroke_opacity=opacity)
 
 
-WAVES = {"short": (0.14, 0.03, 1.6), "long": (0.55, 0.085, 2.0)}
-
-
-def _wave_points(corners, kind: str):
-    """🌊 Points of a sinusoidal ray along a polyline — ``short`` is a dense ripple, ``long`` a stretched one, both tapering to the exact ends."""
-    wavelength, amp, _ = WAVES[kind]
+def _wave_points(corners, wavelength: float, amp: float):
+    """🌊 Points of a sinusoidal ray along a polyline, tapering to the exact ends — only the magnifier draws radiation as a wave."""
     corners = [np.array(c, dtype=float) for c in corners]
     segs = [(a, b, float(np.linalg.norm(b - a))) for a, b in zip(corners[:-1], corners[1:])]
     total = sum(length for _, _, length in segs)
@@ -362,10 +411,10 @@ def _wave_points(corners, kind: str):
     return pts
 
 
-def _wave(corners, kind: str, color=P_YELLOW, opacity: float = 0.85):
-    """〰️ Wavy ray from ``corners`` — short-wave sunlight is compact, long-wave heat radiation is stretched."""
-    mob = VMobject(color=color, stroke_width=WAVES[kind][2], stroke_opacity=opacity)
-    mob.set_points_smoothly(_wave_points(corners, kind))
+def _wave(corners, wavelength: float, color=P_YELLOW, *, amp: float = 0.1, width: float = 3.0):
+    """〰️ Wavy ray from ``corners`` — a short wavelength is a tight ripple, a long one a stretched swell of the same height."""
+    mob = VMobject(color=color, stroke_width=width)
+    mob.set_points_smoothly(_wave_points(corners, wavelength, amp))
     return mob
 
 
@@ -419,16 +468,12 @@ def _ripples(centers, *, r_max: float = 0.8, rings: int = 3, cycles: float = 2.0
     return UpdateFromAlphaFunc(arcs, update, remover=True, rate_func=linear)
 
 
-def _beam_pulses(scene, paths, color, *, repeats: int = 2, run_time: float = 2.4, width: float = 5.0, extra=None,
-                 kind: str | None = None):
-    """⚡ Bright pulses running along beam lines — the light itself travels, no extra glyphs."""
+def _beam_pulses(scene, paths, color, *, repeats: int = 2, run_time: float = 2.4, width: float = 5.0, extra=None):
+    """⚡ Bright pulses running along straight beam lines — the light itself travels, no extra glyphs."""
     lines = []
     for corners in paths:
         line = VMobject(color=color, stroke_width=width)
-        if kind:
-            line.set_points_smoothly(_wave_points(corners, kind))
-        else:
-            line.set_points_as_corners([np.array(c, dtype=float) for c in corners])
+        line.set_points_as_corners([np.array(c, dtype=float) for c in corners])
         lines.append(line)
     flashes = [ShowPassingFlash(line.copy(), time_width=0.35) for _ in range(repeats) for line in lines]
     scene.play(LaggedStart(*flashes, lag_ratio=0.6 / len(lines)), *(extra or []), run_time=run_time)
@@ -438,30 +483,15 @@ def _beam_pulses(scene, paths, color, *, repeats: int = 2, run_time: float = 2.4
 
 
 #region Glyphs — sun shading
-BLIND_CAST = "shared-blind-lowered-mirrored"
-BLIND_PORTION = 0.65
+REFLECT_LEN = 1.85
+raffstore_glyph = _manim_module.raffstore_glyph
 
 
-def _blind(x: float, y_top: float, y_bot: float):
-    """🪟 External venetian blind of the staffage archive fitted between ``y_top`` and ``y_bot`` and centred on ``x``.
-
-    Only the upper ``BLIND_PORTION`` of the blind is drawn (true proportions, the lower part cut away) so the lamellae read at 1/``BLIND_PORTION`` times the scale of the full blind.
-
-    ``slats`` holds the sun-facing face of every lamella as (outer end, inner end), ``ys`` their centres, ``angle`` the lamella angle and ``group`` the drawn cast.
-
-    @see ../../../../🧍️staffage/🗂️catalog/🧱️components/external-venetian-blind/🔣️.json — the cast the lamellae are read from
-    """
-    top = float(_staffage_parts(BLIND_CAST, "box")["box"][:, 1].max())
-    bottom = float(_staffage_parts(BLIND_CAST, "bottom-rail")["bottom-rail"][:, 1].min())
-    bottom = top - BLIND_PORTION * (top - bottom)
-    unit = (y_top - y_bot) / (top - bottom)
-    anchor = np.array([x + 0.075 * unit, y_bot - bottom * unit, 0.0])
-    group = _staffage(BLIND_CAST, unit=unit, anchor=anchor, window=(-1.0, bottom - 1e-3, 0.0, top + 1e-3))
-    parts = {key: polygon for key, polygon in _staffage_strokes(BLIND_CAST, "lamellae").items() if float(polygon[:, 1].min()) >= bottom - 1e-6}
-    slats = [(np.append(anchor[:2] + outer * unit, 0.0), np.append(anchor[:2] + inner * unit, 0.0)) for outer, inner in lamella_faces(parts)]
-    axis = slats[0][1] - slats[0][0]
-    return {"ys": np.array([(a[1] + b[1]) / 2 for a, b in slats]), "slats": slats, "angle": float(np.arctan2(axis[1], axis[0])),
-            "group": group.set_z_index(4)}
+def _blind(room, side: float, metre: float):
+    """🪟 Raffstore in real dimensions hung ``side`` (-1 outside, +1 inside) of the room's window: its 120 × 140 mm head box sits above the window head, 90 mm off the wall face."""
+    face = room["glass_x"] + side * room["wall"] / 2
+    top = room["win_hi"] + 0.16 * metre
+    return raffstore_glyph(face + side * 0.09, top, room["win_lo"] - 0.02, metre=metre)
 
 
 def _blind_hit(blind, start, direction):
@@ -479,11 +509,46 @@ def _blind_hit(blind, start, direction):
     if best is None:
         best = (blind["slats"][0][0][0] - start[0]) / direction[0]
     return start + direction * best
+
+
+def _shade_beams(blind, sun_dir, *, path_len: float = 2.8, reflect_len: float = REFLECT_LEN):
+    """☀️ One sun ray per lamella: stops on the sun-facing face, then specular-bounces up and out.
+
+    Returns ``(incoming, bounced, paths)`` with each path ``[start, hit, back]``.
+    Bounce must NOT be collinear with the incident ray — otherwise the reflection is invisible.
+    """
+    sun_dir = np.array(sun_dir, dtype=float)
+    sun_dir = sun_dir / np.linalg.norm(sun_dir)
+    bounce = _mirror(sun_dir, blind["angle"])
+    bounce = bounce / np.linalg.norm(bounce)
+    # Specular off a rising lamella keeps a +x component; flip it outdoors so rays leave up-and-left.
+    bounce = np.array([-abs(float(bounce[0])) - 0.35, abs(float(bounce[1])), 0.0])
+    bounce = bounce / np.linalg.norm(bounce)
+    incoming, bounced, paths = VGroup(), VGroup(), []
+    for outer, inner in blind["slats"][::2]:
+        outer = np.array(outer, dtype=float)
+        inner = np.array(inner, dtype=float)
+        hit = outer + 0.28 * (inner - outer)
+        start = hit - sun_dir * path_len
+        back = hit + bounce * reflect_len
+        incoming.add(_beam(start, hit, width=2.6))
+        bounced.add(_beam(hit, back, opacity=0.32, width=2.0))
+        paths.append([start, hit, back])
+    return incoming, bounced, paths
+
 #endregion
 
 
 #region Glyphs — buildings
 _window = _manim_module.window_glyph
+construction_layers = _manim_module.construction_layers
+WALL_LAYERS = _manim_module.WALL_LAYERS
+FLOOR_LAYERS = _manim_module.FLOOR_LAYERS
+ROOF_LAYERS = _manim_module.ROOF_LAYERS
+ROOM_FLOOR_M = _manim_module.ROOM_FLOOR_M
+ROOM_CLEAR_H_M = _manim_module.ROOM_CLEAR_M[1]
+ROOM_CEILING_M = _manim_module.ROOM_CEILING_M
+_emphasize = _manim_module.emphasize_casement
 
 
 _open_window = _manim_module.open_window
@@ -492,7 +557,7 @@ _open_window = _manim_module.open_window
 _build_cross_section_house = _manim_module.house_section
 
 
-_room = _manim_module.room_section
+_room = _manim_module.real_room_section
 
 
 _staffage = _manim_module.staffage
@@ -523,10 +588,10 @@ _build_sun = _manim_module.sun_glyph
 _moon = _manim_module.moon_glyph
 
 
-def _person(cast: str, foot, height: float, *, motion: bool = True):
+def _person(cast: str, foot, height: float, *, motion: bool = True, mirror: bool = False):
     """🧍 Staffage figure of ``height`` standing on ``foot``; ``motion`` plays its clip, otherwise its pose."""
     return (_staffage_motion if motion else _staffage)(
-        cast, unit=height / _staffage_height(cast), anchor=np.array(foot, dtype=float))
+        cast, unit=height / _staffage_height(cast), anchor=np.array(foot, dtype=float), mirror=mirror)
 
 
 _cloud = _manim_module.cloud_glyph
@@ -536,10 +601,13 @@ _cloud_trail = _manim_module.cloud_trail
 _clock = _manim_module.clock_glyph
 
 
-def _vacuum(width: float = 1.8):
+def _vacuum(width: float = 1.8, *, rate: float | None = None, mirror: bool = False):
     """🌪️ Thermal canister vacuum cleaner in side elevation, ``width`` wide; the 25 minute run-and-park clip plays at ``VACUUM_RATE`` so the shell and the exhaust warm up while it is on screen."""
-    group = _staffage_motion("physics-fundamentals-vacuum", unit=width / _staffage_width("physics-fundamentals-vacuum"), rate=VACUUM_RATE)
-    return group
+    unit = width / _staffage_width("physics-fundamentals-vacuum")
+    play = VACUUM_RATE if rate is None else rate
+    if play == 0.0:
+        return _staffage("physics-fundamentals-vacuum", unit=unit, mirror=mirror)
+    return _staffage_motion("physics-fundamentals-vacuum", unit=unit, rate=play, mirror=mirror)
 
 
 def _shower_head(anchor):
@@ -564,6 +632,69 @@ def _lamp(anchor, height: float = 0.8):
     return {"group": group, "bulb": bulb, "cable": Line(group.get_top(), bulb.get_center() + UP * 0.1 * height)}
 
 
+WORKSTATION_CASTS = {25: "heating-internal-gains-office-worker", 78: "physics-fundamentals-office-worker"}
+READER_CASTS = {25: "ventilation-need-reader-upright", 78: "physics-fundamentals-reader"}
+WORKSTATION_BOXES_M = ((-0.23, 0.5, 1.41), (0.5, 1.06, 0.74))
+READER_BOXES_M = ((-0.38, 0.64, 1.34),)
+STANDING_PERSON_M = 1.72
+
+
+def _seated(cast: str, boxes_m, floor_y: float, edge_x: float, metre: float, *, side: float = 1.0):
+    """🪑 Seated staffage ``cast`` in true metres whose far edge touches ``edge_x`` (``side`` +1 faces right, -1 faces left); ``boxes`` are its (x0, x1, top) collision boxes for light rays and keep-out tests.
+
+    @see ../../../../🧍️staffage/🗂️catalog/👤️humans — the seated-reader and office-worker assets
+    """
+    reach = max(hi for _, hi, _ in boxes_m)
+    anchor_x = edge_x - side * reach * metre
+    group = _staffage(cast, unit=metre, anchor=np.array([anchor_x, floor_y, 0.0]), mirror=side < 0)
+    boxes = [tuple(sorted((anchor_x + side * lo * metre, anchor_x + side * hi * metre))) + (floor_y + top * metre,)
+             for lo, hi, top in boxes_m]
+    return {"group": group, "boxes": boxes, "x0": min(b[0] for b in boxes), "x1": max(b[1] for b in boxes),
+            "top": max(b[2] for b in boxes)}
+
+
+def _workstation(floor_y: float, edge_x: float, metre: float, *, side: float = 1.0, span: int = 25):
+    """🖥️ Desk, chair, laptop and a seated office worker at ``metre`` — the 'two people, two furnishings' building block of a lived-in room; ``span`` is the thermal span (K) of the scene so every cast on screen shares one colour scale."""
+    return _seated(WORKSTATION_CASTS[span], WORKSTATION_BOXES_M, floor_y, edge_x, metre, side=side)
+
+
+def _reader(floor_y: float, edge_x: float, metre: float, *, side: float = 1.0, span: int = 25):
+    """📖 Seated reader on a chair at ``metre`` on the thermal ``span`` of the scene."""
+    return _seated(READER_CASTS[span], READER_BOXES_M, floor_y, edge_x, metre, side=side)
+
+
+def _furnish_house(house, *, span: int = 25):
+    """🏠 Occupants of a ``house_section``: an office worker at a desk on the ground floor and a reader on a chair upstairs, both at the house's own metre and clear of the left-wall windows."""
+    metre = room_metre(house["storey_height"])
+    deck_top = float(house["level_1"].get_top()[1])
+    edge = house["x_r"] - 0.1 * metre
+    ground = _workstation(house["y_f"], edge, metre, span=span)
+    upper = _reader(deck_top, edge - 1.02 * metre, metre, side=-1.0, span=span)
+    return VGroup(ground["group"], upper["group"])
+
+
+def _beam_hit(start, direction, floor_y: float, wall_x: float, boxes=()):
+    """🎯 First point where a descending ray (``direction`` pointing right and down) meets the floor, the right wall or the top or left face of a keep-out box (x0, x1, top)."""
+    start, direction = np.array(start, dtype=float)[:2], np.array(direction, dtype=float)[:2]
+    best = min((floor_y - start[1]) / direction[1], (wall_x - start[0]) / direction[0])
+    for x0, x1, top in boxes:
+        left = (x0 - start[0]) / direction[0]
+        if left > 0 and floor_y <= start[1] + left * direction[1] <= top:
+            best = min(best, left)
+        over = (top - start[1]) / direction[1]
+        if over > 0 and x0 <= start[0] + over * direction[0] <= x1:
+            best = min(best, over)
+    return np.array([*(start + best * direction), 0.0])
+
+
+def _lit_profile(hits, floor_y: float, boxes=()):
+    """🌞 Corner points of the sunlit surface through ``hits`` in beam order, stepping from the floor up the first box face that is lit."""
+    points = []
+    for hit in hits:
+        if hit[1] > floor_y + 0.05 and not any(p[1] > floor_y + 0.05 for p in points) and boxes:
+            points.append(np.array([min(b[0] for b in boxes if b[0] <= hit[0] + 1e-6), floor_y, 0.0]))
+        points.append(hit)
+    return points
 
 
 #endregion
@@ -638,12 +769,12 @@ class Beat1_Leistung(Scene):
         caption = caption_bar(subtitle_text(N, "rate"))
         self.play(FadeIn(caption), run_time=0.3)
 
-        power_unit = _m(r"P\;\text{in}\;\;\mathrm{W}", size=FORMULA_FONT_SIZE, color=P_CYAN)
+        power_unit = _m(r"P\;\text{in}\;\;\mathrm{W}", size=FORMULA_FONT_SIZE, color=P_CYAN).move_to(ORIGIN)
         self.play(FadeIn(power_unit), run_time=0.8)
         hold_for(self, N, "rate", used=BEAT_SUBTITLE_FADE + 0.3 + 0.8)
         caption = swap_caption(self, caption, subtitle_text(N, "unit"))
         unit_definition = _m(r"1\,\mathrm{W} = 1\,\frac{\mathrm{J}}{\mathrm{s}}\quad\quad 1\,\mathrm{kW} = 1\,000\,\mathrm{W}",
-                             size=FORMULA_FONT_SIZE, color=P_CYAN)
+                             size=FORMULA_FONT_SIZE, color=P_CYAN).move_to(ORIGIN)
         self.play(stage.transition("physics.fundamentals.unit.watt-name-to-definition", source=power_unit, target=unit_definition), run_time=0.8)
         hold_for(self, N, "unit")
         self.play(FadeOut(unit_definition), run_time=0.4)
@@ -677,16 +808,24 @@ class Beat1_Leistung(Scene):
         def area():
             p = min(P.get_value(), 2.2)
             t = max(0.002, t_now())
-            return Polygon(pt(0, 0), pt(t, 0), pt(t, p), pt(0, p), stroke_color=P_YELLOW, stroke_width=2,
-                           fill_color=P_YELLOW, fill_opacity=0.35)
+            low, high = pt(0, 0), pt(t, p)
+            return Rectangle(width=max(high[0] - low[0], 1e-3), height=max(high[1] - low[1], 1e-3),
+                             stroke_color=P_YELLOW, stroke_width=2, fill_color=P_YELLOW, fill_opacity=0.35).move_to(
+                (low + high) / 2)
 
         rect = always_redraw(area)
         target = area()
-        tank_static = VGroup(tank["frame"].copy(), tank["fill"].copy())
+        fill_snap = tank["fill"].copy()
+        frame_snap = VGroup(tank["frame"].copy(), tank["cap"].copy())
         self.remove(tank["group"], tank["fill"])
-        self.add(tank_static)
-        self.play(FadeIn(ax["group"]), FadeIn(t_ticks), FadeIn(p_ticks), FadeIn(t_lbls), FadeIn(p_lbls),
-                  stage.transition("physics.fundamentals.power.tank-to-area", source=tank_static, target=target), tank_lbl.animate.move_to(pt(0.5, 0.5)), run_time=1.4)
+        self.add(frame_snap, fill_snap)
+        self.play(FadeIn(ax["group"]), FadeIn(t_ticks), FadeIn(p_ticks), FadeIn(t_lbls), FadeIn(p_lbls), run_time=0.7)
+        chart_lbl = _m(r"1\,\mathrm{kWh}", color=P_YELLOW).move_to(pt(0.5, 0.5))
+        self.play(FadeOut(frame_snap, scale=0.88), run_time=0.4)
+        self.play(stage.transition("physics.fundamentals.power.tank-to-area", source=fill_snap, target=target),
+                  ReplacementTransform(tank_lbl, chart_lbl),
+                  run_time=1.8, rate_func=rate_functions.ease_in_out_cubic)
+        tank_lbl = chart_lbl
         self.remove(target)
         self.add(rect)
         self.bring_to_front(tank_lbl)
@@ -694,13 +833,14 @@ class Beat1_Leistung(Scene):
 
         caption = swap_caption(self, caption, subtitle_text(N, "vacuum"))
         name = Text(tr("Vacuum cleaner", "Staubsauger"), font_size=BODY_FONT_SIZE, color=P_PRIMARY).move_to(np.array([2.6, 1.95, 0.0]))
-        p_read = _readout(lambda: rf"P = {label_number(P.get_value(), 1)}\,\mathrm{{kW}}", np.array([1.2, 1.3, 0.0]),
-                          color=P_CYAN)
+        read_x = 1.2
+        p_read = _readout(lambda: rf"P = {label_number(P.get_value(), 1)}\,\mathrm{{kW}}",
+                          np.array([read_x, O[1] + 0.85 * SY, 0.0]), color=P_CYAN)
         t_read = _readout(
             lambda: rf"t = {label_number(t_now(), 2)}\,\mathrm{{h}} = {label_number(t_now() * 60)}\,\mathrm{{min}}",
-            np.array([1.2, 0.75, 0.0]), color=P_ORANGE)
+            np.array([read_x, O[1] + 0.35 * SY, 0.0]), color=P_ORANGE)
         e_read = _readout(lambda: rf"E = P \cdot t = {label_number(P.get_value() * t_now(), 2)}\,\mathrm{{kWh}}",
-                          np.array([1.2, 0.2, 0.0]), color=P_YELLOW)
+                          np.array([read_x, O[1] - 0.05, 0.0]), color=P_YELLOW)
         controls = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🎨️visuals.🐍️")
         power_control = controls.chip("Start", font_size=LABEL_FONT_SIZE).move_to(np.array([5.7, 1.95, 0.0]))
         device_frame = controls.window_frame(6.2, 0.75, color=semio_color("gray"), fill_opacity=0)
@@ -759,6 +899,7 @@ class Beat1_Leistung(Scene):
             ("t", "t", P_ORANGE), (None, r"\quad\quad", P_WHITE),
             ("p2", "P", P_CYAN), (None, "=", P_WHITE),
             ("frac", r"\frac{\textcolor{semio_warning}{E}}{\textcolor{semio_tertiary}{t}}".replace("semio_warning", semio_color("warning")).replace("semio_tertiary", semio_color("tertiary")), P_WHITE),
+            (None, r"\quad [E]=\mathrm{kWh},\; [P]=\mathrm{kW},\; [t]=\mathrm{h}", P_WHITE),
         ])
         ring_p = highlight_param(items, "p", color=P_CYAN)
         ring_t = highlight_param(items, "t", color=P_ORANGE)
@@ -780,9 +921,13 @@ class Beat1_Leistung(Scene):
         w_panel = _panel([
             (None, r"1\,\mathrm{W}", P_CYAN), (None, "=", P_WHITE), (None, r"1\,\frac{\mathrm{J}}{\mathrm{s}}", P_YELLOW),
         ])
-        self.play(stage.transition("physics.fundamentals.watt.x-label", source=ax["xl"], target=new_xl), stage.transition("physics.fundamentals.watt.y-label", source=ax["yl"], target=new_yl),
-                  stage.transition("physics.fundamentals.watt.time-ticks", source=t_lbls, target=new_t), stage.transition("physics.fundamentals.watt.power-ticks", source=p_lbls, target=new_p),
-                  stage.transition("physics.fundamentals.watt.time-brace", source=h_lbl, target=new_h), stage.transition("physics.fundamentals.watt.power-brace", source=v_lbl, target=new_v), run_time=1.2)
+        self.play(stage.transition("physics.fundamentals.watt.x-label", source=ax["xl"], target=new_xl),
+                  stage.transition("physics.fundamentals.watt.y-label", source=ax["yl"], target=new_yl),
+                  stage.transition("physics.fundamentals.watt.time-ticks", source=t_lbls, target=new_t),
+                  stage.transition("physics.fundamentals.watt.power-ticks", source=p_lbls, target=new_p),
+                  stage.transition("physics.fundamentals.watt.time-brace", source=h_lbl, target=new_h),
+                  stage.transition("physics.fundamentals.watt.power-brace", source=v_lbl, target=new_v),
+                  run_time=2.2, rate_func=rate_functions.ease_in_out_sine)
         _swap_panel(self, (row, box), w_panel[:2])
         hold_for(self, N, "watt")
 
@@ -828,19 +973,26 @@ class Beat1_Leistung(Scene):
         for key, idxs in groups.items():
             if key != "scale1":
                 caption = swap_caption(self, caption, subtitle_text(N, key))
-            for i in idxs:
-                self.play(marker.animate.move_to(dots[i]), FadeIn(dots[i]), Create(leaders[i]),
-                          FadeIn(labels[i], shift=RIGHT * 0.1), run_time=0.75)
             if key == "scale4":
-                span = dim_arrow(np.array([-6.6, ladder["y_of"](40), 0.0]),
-                                 np.array([-6.6, ladder["y_of"](9e12), 0.0]), color=P_YELLOW)
+                span_x = ladder["x"] - 2.35
+                span = dim_arrow(np.array([span_x, ladder["y_of"](40), 0.0]),
+                                 np.array([span_x, ladder["y_of"](9e12), 0.0]), color=P_YELLOW)
                 span_lbl = _m(r"\times\,3 \cdot 10^{11}", color=P_YELLOW).next_to(span, UP, buff=0.1)
-                span_lbl.shift(RIGHT * max(0.0, -6.85 - span_lbl.get_left()[0]))
-                self.play(GrowFromCenter(span), FadeIn(span_lbl), run_time=0.9)
+                i = idxs[0]
+                _show_ladder_powers(
+                    self, ladder,
+                    marker.animate.move_to(dots[i]), FadeIn(dots[i]), Create(leaders[i]),
+                    FadeIn(labels[i], shift=RIGHT * 0.1), GrowFromCenter(span), FadeIn(span_lbl),
+                    run_time=0.9,
+                )
+            else:
+                for i in idxs:
+                    self.play(marker.animate.move_to(dots[i]), FadeIn(dots[i]), Create(leaders[i]),
+                              FadeIn(labels[i], shift=RIGHT * 0.1), run_time=0.75)
             hold_for(self, N, key)
 
         caption = swap_caption(self, caption, subtitle_text(N, "load"))
-        self.play(FadeOut(VGroup(ladder["group"], marker, *dots, *labels, *leaders, span, span_lbl)), run_time=0.6)
+        self.play(FadeOut(VGroup(ladder["group"], marker, *dots, *labels, *leaders, span, span_lbl, *ladder["shown_powers"])), run_time=0.6)
         YO = np.array([-5.7, -1.2, 0.0])
         DX, DY = 9.6 / 365.0, 0.31
         days = np.arange(366)
@@ -863,8 +1015,10 @@ class Beat1_Leistung(Scene):
         curve = VMobject(color=P_CYAN, stroke_width=3)
         curve.set_points_smoothly([ypt(d, kw_day[d]) for d in range(0, 366, 2)])
         design = DashedLine(ypt(0, 8), ypt(365, 8), color=P_RED, stroke_width=2.5, dash_length=0.12)
-        design_lbl = _m(tr(r"\text{Design heating load}\; \dot{Q}_{\mathrm{H}} \approx 8\,\mathrm{kW}", r"\text{Auslegungsheizlast}\; \dot{Q}_{\mathrm{H}} \approx 8\,\mathrm{kW}"), ypt(200, 8) + UP * 0.2,
-                        color=P_RED, size=LABEL_FONT_SIZE, edge="left")
+        title_x = chart_title.get_center()[0]
+        design_lbl = _m(tr(r"\text{Design heating load}\; \dot{Q}_{\mathrm{H}} \approx 8\,\mathrm{kW}", r"\text{Auslegungsheizlast}\; \dot{Q}_{\mathrm{H}} \approx 8\,\mathrm{kW}"),
+                        np.array([title_x, ypt(200, 8)[1] + 0.2, 0.0]),
+                        color=P_RED, size=LABEL_FONT_SIZE, edge="center")
         p_ticks2 = VGroup(*[_m(str(p), ypt(0, p) + LEFT * 0.22 + DOWN * 0.07, size=LABEL_FONT_SIZE, edge="right")
                             for p in (2, 4, 6, 8)])
         self.play(FadeIn(yax["group"]), FadeIn(months), FadeIn(p_ticks2), FadeIn(chart_title), run_time=0.8)
@@ -881,14 +1035,16 @@ class Beat1_Leistung(Scene):
             return Polygon(*pts, stroke_width=0, fill_color=P_CYAN, fill_opacity=0.3)
 
         fill = always_redraw(year_area)
+        demand_y = ypt(200, 6.2)[1]
         q_read = _readout(lambda: rf"Q_{{\mathrm{{h}}}} = {label_number(cum[int(np.clip(sweep.get_value(), 0, 365))])}\,\mathrm{{kWh}}",
-                          ypt(200, 6.2), color=P_CYAN, edge="left")
+                          np.array([title_x, demand_y, 0.0]), color=P_CYAN, edge="center")
         self.add(fill)
         _reveal(self, q_read)
         self.play(sweep.animate.set_value(365), run_time=4.0, rate_func=linear)
-        year_lbl = _m(tr(r"\text{Heating demand}\; Q_{\mathrm{h}} \approx 15\,000\,\frac{\mathrm{kWh}}{\mathrm{a}}", r"\text{Heizwärmebedarf}\; Q_{\mathrm{h}} \approx 15\,000\,\frac{\mathrm{kWh}}{\mathrm{a}}"), ypt(200, 6.2), color=P_CYAN,
-                      edge="left")
-        self.play(stage.transition("physics.fundamentals.demand.readout-to-year", source=q_read, target=year_lbl), run_time=0.6)
+        year_lbl = _m(tr(r"\text{Heating demand}\; Q_{\mathrm{h}} \approx 15\,000\,\frac{\mathrm{kWh}}{\mathrm{a}}", r"\text{Heizwärmebedarf}\; Q_{\mathrm{h}} \approx 15\,000\,\frac{\mathrm{kWh}}{\mathrm{a}}"),
+                      np.array([title_x, demand_y, 0.0]), color=P_CYAN, edge="center")
+        self.play(stage.transition("physics.fundamentals.demand.readout-to-year", source=q_read, target=year_lbl),
+                  run_time=1.8, rate_func=rate_functions.ease_in_out_sine)
         hold_for(self, N, "demand")
 
         caption = swap_caption(self, caption, subtitle_text(N, "summer"))
@@ -925,8 +1081,8 @@ class Beat2_EnergieImAlltag(Scene):
          "Or about three minutes of warm shower: thirty litres of water heated from ten to thirty-eight degrees.",
          "Oder rund drei Minuten warm duschen: 30 Liter Wasser, erwärmt von 10 auf 38 °C."),
         ("heat",
-         "Mass times specific heat times temperature rise gives about 3,520 kilojoules.",
-         "Masse mal spezifische Wärme mal Temperaturanstieg: rund 3 520 kJ."),
+         r"Mass times specific heat times the temperature difference $\Delta\theta$ gives about 3,520 kilojoules.",
+         r"Masse mal spezifische Wärme mal Temperaturdifferenz $\Delta\theta$: rund 3 520 kJ."),
         ("convert1",
          "To convert: one kilowatt is one kilojoule per second, so one kilowatt-hour is 3,600 seconds of that — 3,600 kilojoules.",
          "Umrechnung: 1 kW sind 1 kJ pro Sekunde, also sind 1 kWh genau 3 600 s davon — 3 600 kJ."),
@@ -972,12 +1128,17 @@ class Beat2_EnergieImAlltag(Scene):
         self.play(FadeIn(caption), run_time=0.3)
 
         house = _build_cross_section_house(center=ORIGIN)
-        hg = house["group"].scale(0.72).move_to(LEFT * 4.3 + DOWN * 0.35)
+        house["group"].add(_furnish_house(house, span=78))
+        hg = house["group"].scale(KWH_HOUSE_SCALE)
+        hg.shift(np.array([KWH_HOUSE_X - hg.get_center()[0], KWH_GROUND_Y - hg.get_bottom()[1], 0.0]))
         hg.clear_updaters()
+        metre = KWH_HOUSE_SCALE * room_metre(house["storey_height"])
+        ground = Line(np.array([-6.6, KWH_GROUND_Y, 0.0]), np.array([6.4, KWH_GROUND_Y, 0.0]), color=P_WHITE,
+                      stroke_width=2.5, stroke_opacity=0.35)
         wall_x = house["wall_right"].get_center()[0]
         meter_tag = Text(tr("Meter", "Zähler"), font_size=LABEL_FONT_SIZE, color=P_PRIMARY)
         meter_depth = meter_tag.height + 2 * _theme_module.UI_SPACING
-        meter_center = np.array([-1.45, 0.3, 0.0])
+        meter_center = np.array([0.5, 0.95, 0.0])
         meter_box = window_frame(
             2.5, 0.66 + meter_depth, top_depth=meter_depth, top_chips=((0, meter_tag.width + 2 * _theme_module.UI_SPACING),), color=P_PRIMARY,
         ).move_to(meter_center + UP * meter_depth / 2)
@@ -986,12 +1147,12 @@ class Beat2_EnergieImAlltag(Scene):
         kwh = ValueTracker(0.0)
         meter_read = _readout(lambda: rf"{label_number(kwh.get_value())}\,\mathrm{{kWh}}",
                               meter_center + DOWN * 0.09, color=P_PRIMARY, edge="center")
-        wire_in = Line(np.array([0.6, 0.3, 0.0]), meter_center + RIGHT * 1.25, color=P_YELLOW, stroke_width=2, stroke_opacity=0.5)
-        wire_out = Line(meter_center + LEFT * 1.25, np.array([wall_x, 0.3, 0.0]), color=P_YELLOW, stroke_width=2,
+        wire_in = Line(meter_center + RIGHT * 1.75, meter_center + RIGHT * 1.25, color=P_YELLOW, stroke_width=2, stroke_opacity=0.5)
+        wire_out = Line(meter_center + LEFT * 1.25, np.array([wall_x, meter_center[1], 0.0]), color=P_YELLOW, stroke_width=2,
                         stroke_opacity=0.5)
         grid_tag = Text(tr("Power grid", "Stromnetz"), font_size=LABEL_FONT_SIZE, color=P_YELLOW).next_to(wire_in.get_start(), RIGHT,
                                                                                      buff=0.12)
-        self.play(FadeIn(hg), FadeIn(meter_box), FadeIn(meter_tag), Create(wire_in), Create(wire_out), FadeIn(grid_tag),
+        self.play(FadeIn(hg), FadeIn(ground), FadeIn(meter_box), FadeIn(meter_tag), Create(wire_in), Create(wire_out), FadeIn(grid_tag),
                   run_time=1.0)
         _reveal(self, meter_read)
         animate_flows(self, [(VGroup(Line(wire_in.get_start(), wire_in.get_end()),
@@ -1001,26 +1162,28 @@ class Beat2_EnergieImAlltag(Scene):
         hold_for(self, N, "meter", used=BEAT_SUBTITLE_FADE + 0.3 + 4.2)
 
         caption = swap_caption(self, caption, subtitle_text(N, "slip"))
-        person = _person("physics-fundamentals-clerk", np.array([0.7, hg.get_bottom()[1] + 0.02, 0.0]),
-                         1.75 * 0.72 * house["w_height"] / 5.0, motion=False)
+        person = _person("physics-fundamentals-clerk", np.array([KWH_PERSON_X, KWH_GROUND_Y, 0.0]),
+                         metre * _staffage_height("physics-fundamentals-clerk"), motion=False, mirror=True)
         said, said_items = math_row([
             ("n", r"\text{4 000}", P_WHITE), ("kw", r"\mathrm{kW}", P_WHITE), ("v", tr(r"\text{consumed}", r"\text{verbraucht}"), P_WHITE),
-        ], font_size=BODY_FONT_SIZE, buff=0.14)
-        said.move_to(np.array([2.75, 0.95, 0.0]))
-        cloud = _cloud(said)
-        trail = _cloud_trail(cloud, person.get_top() + RIGHT * 0.12 + UP * 0.08)
-        self.play(FadeIn(person, shift=UP * 0.15), FadeOut(grid_tag), run_time=0.5)
-        self.play(LaggedStart(*[GrowFromCenter(p) for p in trail[::-1]], lag_ratio=0.45), run_time=0.6)
+        ], font_size=FORMULA_FONT_SIZE, buff=0.2)
+        said.move_to(np.array([KWH_BUBBLE_LEFT + KWH_BUBBLE_PAD[0] + said.width / 2, KWH_BUBBLE_Y, 0.0]))
+        cloud = _cloud(said, pad=KWH_BUBBLE_PAD)
+        mind = np.array([person.get_right()[0], person.get_top()[1] - 0.1, 0.0])
+        trail = _cloud_trail(cloud, mind, n=5, start=cloud.get_corner(DL) + RIGHT * 0.35)
+        self.play(FadeIn(person, shift=UP * 0.2), FadeOut(grid_tag), run_time=0.5)
+        self.play(LaggedStart(*[GrowFromCenter(p) for p in trail[::-1]], lag_ratio=0.35), run_time=0.55)
         self.play(GrowFromPoint(cloud, trail[0].get_center(), rate_func=rate_functions.ease_out_back), run_time=0.6)
         self.play(LaggedStart(*[FadeIn(said_items[k], shift=UP * 0.12) for k in ("n", "kw", "v")], lag_ratio=0.35),
                   run_time=0.8)
+        self.bring_to_front(said)
         self.play(cloud.animate(rate_func=there_and_back).scale(1.04), run_time=0.6)
         hold_for(self, N, "slip")
 
         caption = swap_caption(self, caption, subtitle_text(N, "hour"))
-        clock = _clock(np.array([5.7, 0.95, 0.0]))
+        clock = _clock(np.array([6.05, 2.75, 0.0]))
         clock_lbl = Text(tr("1 hour", "1 Stunde"), font_size=LABEL_FONT_SIZE, color=P_ORANGE).next_to(clock["face"], DOWN, buff=0.14)
-        h_glyph = _m(r"\mathrm{h}", clock["face"].get_top() + UP * 0.3, color=P_ORANGE)
+        h_glyph = _m(r"\mathrm{h}", clock["face"].get_top() + UP * 0.3, size=FORMULA_FONT_SIZE, color=P_ORANGE)
         self.play(FadeIn(clock["group"]), FadeIn(clock_lbl), run_time=0.6)
         self.play(Rotate(clock["hand"], angle=-TAU, about_point=clock["center"]), FadeIn(h_glyph, scale=0.5),
                   run_time=1.2)
@@ -1028,14 +1191,18 @@ class Beat2_EnergieImAlltag(Scene):
         h_target = h_glyph.copy()
         _place(h_target, np.array([kw.get_right()[0] + 0.07, kw.base.get_center()[1], 0.0]), "left")
         shift = h_target.width + 0.09
-        wide = _cloud(Rectangle(width=said.width + shift, height=said.height).move_to(said).shift(RIGHT * shift / 2))
+        wide = _cloud(Rectangle(width=said.width + shift, height=said.height).move_to(said).shift(RIGHT * shift / 2),
+                      pad=KWH_BUBBLE_PAD)
         self.play(said_items["v"].animate.shift(RIGHT * shift), kw.animate.set_color(P_CYAN), stage.transition("physics.fundamentals.said.cloud-widens", source=cloud, target=wide),
                   run_time=0.7)
         cloud = wide
+        # Opaque replacement frame was covering the spoken slip — keep the words on top.
+        self.bring_to_front(said)
         self.play(h_glyph.animate.move_to(np.array([h_target.get_center()[0],
                                                     cloud.get_top()[1] + h_glyph.height / 2 + 0.15, 0.0])),
                   run_time=0.7)
         self.play(h_glyph.animate(rate_func=rate_functions.ease_in_quad).move_to(h_target.get_center()), run_time=0.4)
+        self.bring_to_front(said, h_glyph)
         self.play(cloud.animate(rate_func=there_and_back).scale(1.05), Flash(h_glyph, color=P_ORANGE, line_length=0.16,
                                                                              flash_radius=0.28), run_time=0.6)
         bubble = VGroup(cloud, trail)
@@ -1048,8 +1215,13 @@ class Beat2_EnergieImAlltag(Scene):
             (None, "1", P_WHITE), ("kwh", r"\mathrm{kWh}", P_YELLOW),
         ])
         row, box, items = panel
-        self.play(FadeOut(person), FadeOut(bubble), run_time=0.5)
-        _fill_panel(self, stage, "physics.fundamentals.said.fly", panel, {"kw": kw, "h": h_glyph})
+        # Clear mind-text / clock fully, then show the formula alone — no fly copies that can ghost the rest of the beat.
+        mind_scrap = VGroup(person, bubble, said, h_glyph, clock["group"], clock_lbl)
+        self.play(FadeOut(mind_scrap), run_time=0.5)
+        for mob in (person, bubble, said, h_glyph, kw, clock["group"], clock_lbl, *list(said_items.values())):
+            mob.set_opacity(0.0)
+            self.remove(mob)
+        self.play(FadeIn(row), Create(box), run_time=0.9)
         hold_for(self, N, "product")
 
         caption = swap_caption(self, caption, subtitle_text(N, "vacuum"))
@@ -1086,9 +1258,8 @@ class Beat2_EnergieImAlltag(Scene):
 
         cable = always_redraw(plugged_cable)
         self.play(
-            FadeOut(said), FadeOut(h_glyph), FadeOut(clock["group"]),
-            FadeOut(clock_lbl), FadeOut(hg), FadeOut(meter_box), FadeOut(meter_tag), FadeOut(wire_in),
-            FadeOut(wire_out), FadeOut(meter_read), run_time=0.7,
+            FadeOut(hg), FadeOut(ground), FadeOut(meter_box), FadeOut(meter_tag), FadeOut(wire_in),
+            FadeOut(wire_out), FadeOut(meter_read), FadeOut(VGroup(row, box)), run_time=0.7,
         )
         self.play(FadeIn(tank["group"]), FadeIn(tank["fill"]), FadeIn(tank_lbl), FadeIn(floor), FadeIn(vac),
                   FadeIn(vac_tag), FadeIn(clock2["group"]), FadeIn(cable), run_time=1.0)
@@ -1141,11 +1312,12 @@ class Beat2_EnergieImAlltag(Scene):
         heat_panel = _panel([
             (None, "Q", P_WHITE), (None, "=", P_WHITE), ("m", r"30\,\mathrm{kg}", P_CYAN), (None, r"\cdot", P_WHITE),
             ("c", tr(r"4.19\,\frac{\mathrm{kJ}}{\mathrm{kg\,K}}", r"4{,}19\,\frac{\mathrm{kJ}}{\mathrm{kg\,K}}"), P_WHITE), (None, r"\cdot", P_WHITE),
-            ("dt", r"28\,\mathrm{K}", P_RED), (None, "=", P_WHITE), ("res", r"3\,520\,\mathrm{kJ}", P_ORANGE),
+            ("dt", r"\Delta\theta = 28\,\mathrm{K}", P_RED), (None, "=", P_WHITE), ("res", r"3\,520\,\mathrm{kJ}", P_ORANGE),
         ])
         self.play(FadeOut(row), FadeOut(box), FadeOut(floor), run_time=0.4)
         h_row, h_box, h_items = heat_panel
-        _fill_panel(self, stage, "physics.fundamentals.heat.fly", heat_panel, {"m": litre_read, "dt": temp_read})
+        _fill_panel(self, stage, "physics.fundamentals.heat.fly", heat_panel, {"m": litre_read, "dt": temp_read},
+                    run_time=2.4, hide_sources=True)
         self.play(Indicate(h_items["res"], color=P_ORANGE), run_time=0.9)
         hold_for(self, N, "heat")
 
@@ -1221,17 +1393,22 @@ class Beat2_EnergieImAlltag(Scene):
         hold_for(self, N, "house")
 
         caption = swap_caption(self, caption, subtitle_text(N, "world"))
-        for i in (4, 5):
-            self.play(FadeIn(dots[i]), Create(leaders[i]), FadeIn(labels[i], shift=RIGHT * 0.1), run_time=0.8)
-        span = dim_arrow(np.array([-6.6, ladder["y_of"](0.15), 0.0]), np.array([-6.6, ladder["y_of"](1.7e14), 0.0]),
+        # Keep the yellow span beside the decade powers / right labels — not stranded on the far left.
+        span_x = ladder["x"] - 2.35
+        span = dim_arrow(np.array([span_x, ladder["y_of"](0.15), 0.0]), np.array([span_x, ladder["y_of"](1.7e14), 0.0]),
                          color=P_YELLOW)
         span_lbl = _m(r"\times\,10^{15}", color=P_YELLOW).next_to(span, UP, buff=0.1)
-        span_lbl.shift(RIGHT * max(0.0, -6.85 - span_lbl.get_left()[0]))
-        self.play(GrowFromCenter(span), FadeIn(span_lbl), run_time=0.9)
+        _show_ladder_powers(
+            self, ladder,
+            FadeIn(dots[4]), Create(leaders[4]), FadeIn(labels[4], shift=RIGHT * 0.1),
+            FadeIn(dots[5]), Create(leaders[5]), FadeIn(labels[5], shift=RIGHT * 0.1),
+            GrowFromCenter(span), FadeIn(span_lbl),
+            run_time=0.9,
+        )
         hold_for(self, N, "world")
 
         caption = swap_caption(self, caption, subtitle_text(N, "design"))
-        self.play(FadeOut(VGroup(ladder["group"], *dots, *labels, *leaders, span, span_lbl)), run_time=0.6)
+        self.play(FadeOut(VGroup(ladder["group"], *dots, *labels, *leaders, span, span_lbl, *ladder["shown_powers"])), run_time=0.6)
         house2 = _build_cross_section_house(center=np.array([-0.3, -0.45, 0.0]))
         house2["group"].clear_updaters()
         win_lo, win_hi = house2["windows"]
@@ -1256,7 +1433,8 @@ class Beat2_EnergieImAlltag(Scene):
             [x_r - 0.3, floor_y + 0.75, 0.0], [x_r - 0.55, ceil_y - 0.18, 0.0], [x_w + 1.4, ceil_y - 0.15, 0.0],
             [x_w + 0.4, lintel - 0.06, 0.0], [x_w - 0.4, lintel - 0.06, 0.0], [x_w - 1.0, lintel + 0.28, 0.0],
         )]) for dy in (0.0, 0.11)]
-        guides = VGroup(flow_guides(intake[:1], P_CYAN, opacity=0.22), flow_guides(exhaust[:1], P_ORANGE, opacity=0.22))
+        guides = VGroup(flow_guides(intake[:1], P_CYAN, opacity=0.22, visible=False),
+                        flow_guides(exhaust[:1], P_ORANGE, opacity=0.22, visible=False))
         air = [(intake, P_CYAN, P_ORANGE), (exhaust, P_ORANGE)]
 
         left_tags = VGroup(
@@ -1375,6 +1553,8 @@ class Beat3_Energieerhaltung(Scene):
         self.play(FadeIn(caption), run_time=0.3)
 
         room = _room(np.array([-2.3, 0.15, 0.0]), w=5.2, h=2.5)
+        station = _workstation(room["y_f"], room["x_r"] - 0.12 * room_metre(room["h"]), room_metre(room["h"]))
+        room["group"].add(station["group"])
         form_x0, form_w, form_y = 1.6, 4.2, 0.75
 
         def form_bar(parts):
@@ -1478,6 +1658,7 @@ class Beat3_Energieerhaltung(Scene):
         row, box, items = _panel([
             ("in", tr(r"E_{\mathrm{in}}", r"E_{\mathrm{ein}}"), P_CYAN), (None, "=", P_WHITE), ("out", tr(r"E_{\mathrm{out}}", r"E_{\mathrm{aus}}"), P_RED),
             (None, "+", P_WHITE), ("st", tr(r"\Delta E_{\mathrm{stored}}", r"\Delta E_{\mathrm{Speicher}}"), P_ORANGE),
+            (None, r"\quad [E]=\mathrm{kWh}", P_WHITE),
         ])
         self.play(FadeOut(VGroup(forms[2], form_lbls[2], form_brace, form_sum, law_lamp["group"], law_glow)),
                   room["air"].animate.set_fill(P_RED, opacity=0.0), run_time=0.6)
@@ -1545,7 +1726,7 @@ class Beat3_Energieerhaltung(Scene):
             for end in (np.array([room["x_l"] + 0.05, bulb_c[1] - 0.3, 0.0]),
                         np.array([room["x_l"] + 1.0, room["y_f"] + 0.02, 0.0]),
                         np.array([room["center"][0] + 0.4, room["y_f"] + 0.02, 0.0]),
-                        np.array([room["x_r"] - 0.6, room["y_f"] + 0.02, 0.0]),
+                        np.array([room["x_r"] - 0.5, station["boxes"][1][2], 0.0]),
                         np.array([room["x_r"] - 0.05, bulb_c[1] - 0.6, 0.0]))
         ])
         heat_waves = Circle(radius=0.3, stroke_width=0, fill_color=P_RED, fill_opacity=0.25).move_to(bulb_c)
@@ -1593,12 +1774,19 @@ class Beat3_Energieerhaltung(Scene):
 
         caption = swap_caption(self, caption, subtitle_text(N, "person"))
         person_h = 1.75 * room_metre(room["h"])
-        person = _person("shared-person-winter", np.array([room["x_r"] - 0.9, room["y_f"], 0.0]), person_h)
-        head = person.get_top()
-        plume = [smooth_path([head + UP * 0.08, head + UP * 0.45 + RIGHT * 0.1, head + UP * 0.8 + LEFT * 0.05,
-                              np.array([head[0] + 0.1, room["y_c"] - 0.08, 0.0])])]
-        person_lbl = _m(r"\approx 100\,\mathrm{W}", person.get_left() + LEFT * 0.2 + UP * 0.05, size=LABEL_FONT_SIZE,
-                        color=P_ORANGE, edge="right")
+        person_foot = np.array([room["center"][0] + 0.55, room["y_f"], 0.0])
+        person = _person("shared-person-winter", person_foot, person_h, mirror=True)
+        head = person_foot + UP * person_h
+        plume = [smooth_path([head + UP * 0.08, head + UP * 0.45 + LEFT * 0.1, head + UP * 0.8 + RIGHT * 0.05,
+                              np.array([head[0] - 0.1, room["y_c"] - 0.08, 0.0])])]
+        person_lbl = _m(r"\approx 100\,\mathrm{W}", size=LABEL_FONT_SIZE, color=P_ORANGE)
+        person_lbl.next_to(person, LEFT, buff=0.18)
+        person_lbl.set_y(person_foot[1] + 0.55 * person_h)
+        air_left = room["x_l"] + 0.7
+        air_right = room["x_r"] - 0.7
+        half_w = 0.5 * person_lbl.width
+        cx = float(np.clip(person_lbl.get_center()[0], air_left + half_w, air_right - half_w))
+        person_lbl.move_to(np.array([cx, person_lbl.get_center()[1], 0.0]))
         self.play(FadeIn(person), FadeIn(person_lbl), run_time=0.6)
         animate_flows(self, [(plume, P_ORANGE, P_RED)], run_time=1.8, waves=4, cycles=1.5, radius=0.055,
                       extra=[_ripples([person.get_center() + UP * 0.2], r_max=0.6, color=P_ORANGE)])
@@ -1780,7 +1968,7 @@ class Beat4_Waermepumpe(Scene):
         lbl_valve = Text(tr("Expansion valve", "Expansionsventil"), font_size=LABEL_FONT_SIZE, color=P_WHITE).move_to(
             np.array([-1.3, -1.1, 0.0]))
         air_paths = [smooth_path([np.array([-6.6, y, 0.0]), np.array([-3.7, y, 0.0])]) for y in (-0.15, 0.4, 0.95)]
-        air_rays = flow_guides(air_paths, P_GREEN, opacity=0.3)
+        air_rays = flow_guides(air_paths, P_GREEN, opacity=0.3, visible=False)
         air_lbl = _m(tr(r"\text{Outdoor air}\;0\,\mathrm{°C}", r"\text{Außenluft}\;0\,\mathrm{°C}"), np.array([-5.1, -0.6, 0.0]), size=LABEL_FONT_SIZE,
                      color=P_GREEN)
         power = Arrow(np.array([-1.3, 2.3, 0.0]), comp.get_top(), buff=0.02, color=P_CYAN, stroke_width=5,
@@ -1912,14 +2100,15 @@ class Beat4_Waermepumpe(Scene):
 
         caption = swap_caption(self, caption, subtitle_text(N, "jaz"))
         self.play(t_out.animate.set_value(0.0), run_time=1.5)
-        jaz = _m(tr(r"\text{Seasonal performance factor}\; \mathrm{SPF} \approx 3", r"\text{Jahresarbeitszahl}\; \mathrm{JAZ} \approx 3"), np.array([6.6, 3.05, 0.0]),
+        jaz = _m(tr(r"\text{Seasonal performance factor}\; \mathrm{SPF} \approx 3", r"\text{Jahresarbeitszahl}\; \mathrm{JAZ} \approx 3"), np.array([6.6, 3.5, 0.0]),
                  size=LABEL_FONT_SIZE, color=P_PRIMARY, edge="right")
         self.play(FadeIn(jaz, shift=DOWN * 0.1), run_time=0.7)
         hold_for(self, N, "jaz")
 
         caption = swap_caption(self, caption, subtitle_text(N, "jaz_ref"))
-        jaz_ref = _m(rf"\text{{{_references.cite('vdi-4650-1', 'din-en-14825')} (SCOP)}}", np.array([6.6, 2.7, 0.0]),
-                     size=LABEL_FONT_SIZE, color=P_PRIMARY, edge="right")
+        jaz_ref = VGroup(*[_m(rf"\text{{{line}}}", size=LABEL_FONT_SIZE, color=P_PRIMARY)
+                           for line in _references.cite(("vdi-4650-1", "jaz"), ("din-en-14825", "scop")).split("\n")]).arrange(DOWN, buff=0.08, aligned_edge=RIGHT)
+        jaz_ref.move_to(np.array([6.6 - jaz_ref.width / 2, 3.0, 0.0]))
         self.play(FadeIn(jaz_ref, shift=DOWN * 0.1), run_time=0.7)
         hold_for(self, N, "jaz_ref")
 
@@ -1954,7 +2143,12 @@ class Beat4_Waermepumpe(Scene):
         hold_for(self, N, "final")
 
         caption = swap_caption(self, caption, subtitle_text(N, "useful"))
-        self.play(Indicate(fe_heat_lbl, color=P_RED), Indicate(fe_lbl, color=P_YELLOW), run_time=1.2)
+        ne_row, ne_box, _ = _panel([
+            (None, tr(r"\text{Final energy}\; Q_{\mathrm{E}}\; \text{(paid for)}", r"\text{Endenergie}\; Q_{\mathrm{E}}\; \text{(bezahlt)}"), P_YELLOW),
+            (None, "≠", P_WHITE),
+            (None, tr(r"\text{Useful heat}\; Q_{\mathrm{N}}\; \text{(warms the rooms)}", r"\text{Nutzwärme}\; Q_{\mathrm{N}}\; \text{(wärmt die Räume)}"), P_RED),
+        ], size=BODY_FONT_SIZE)
+        self.play(Indicate(fe_heat_lbl, color=P_RED), Indicate(fe_lbl, color=P_YELLOW), FadeIn(ne_row), Create(ne_box), run_time=1.2)
         hold_for(self, N, "useful", during=lambda rt: [
             _ripples([fe_heater.get_top() + UP * 0.04], r_max=0.7, color=P_RED, cycles=max(1.0, rt / 1.4))])
 
@@ -2066,6 +2260,12 @@ class Beat5_Strahlung(Scene):
         ("long",
          "Warm surfaces radiate too — but long-wave, in the infrared.",
          "Warme Oberflächen strahlen selbst — aber langwellig, im Infrarot."),
+        ("lens",
+         "Under the magnifier, radiation is a wave: sunlight has a short wavelength and carries a lot of energy.",
+         "Unter der Lupe ist Strahlung eine Welle: Sonnenlicht hat eine kurze Wellenlänge und trägt viel Energie."),
+        ("lens_long",
+         "The warm room radiates with a much longer wavelength — and that radiation carries less energy.",
+         "Der warme Raum strahlt mit einer viel größeren Wellenlänge — diese Strahlung trägt weniger Energie."),
         ("trap",
          "Glass hardly lets long-wave radiation through: plain glass absorbs it, a low-e coating reflects it back into the room.",
          "Langwellige Strahlung lässt Glas kaum durch: Vollglas nimmt sie auf, eine Low-E-Beschichtung wirft sie in den Raum zurück."),
@@ -2095,30 +2295,30 @@ class Beat5_Strahlung(Scene):
         caption = caption_bar(subtitle_text(N, "sun"))
         self.play(FadeIn(caption), run_time=0.3)
 
-        room = _room(np.array([1.0, 0.25, 0.0]), w=4.6, h=2.6, window=(0.34, 0.92))
+        room = _room(np.array([1.0, 0.55, 0.0]), w=4.6, h=2.4, window=(0.34, 0.92))
         gx = room["glass_x"]
         sun_dir = np.array([1.0, -0.5, 0.0]) / np.linalg.norm([1.0, -0.5])
         sun_c = np.array([gx, (room["win_lo"] + room["win_hi"]) / 2, 0.0]) - sun_dir * 3.25
         sun = _build_sun(sun_c).scale(0.42)
         bounce_dir = np.array([-sun_dir[0], sun_dir[1], 0.0])
 
-        def hit_point(g_pt):
-            t_floor = (room["y_f"] + 0.02 - g_pt[1]) / sun_dir[1]
-            t_wall = (room["x_r"] - 0.02 - g_pt[0]) / sun_dir[0]
-            return g_pt + sun_dir * min(t_floor, t_wall)
-
-        entries = [np.array([gx, y, 0.0]) for y in np.linspace(room["win_lo"] + 0.12, room["win_hi"] - 0.12, 8)]
+        metre = room_metre(room["h"])
+        station = _workstation(room["y_f"], room["x_r"] - 0.1 * metre, metre)
+        room["group"].add(station["group"])
+        entries = [np.array([gx, y, 0.0]) for y in np.linspace(room["win_lo"] + 0.02, room["win_hi"] - 0.02, 8)]
         starts = [e - sun_dir * 2.3 for e in entries]
-        hits = [hit_point(e) for e in entries]
-        beams_out = VGroup(*[_wave([s, e], "short") for s, e in zip(starts, entries)])
-        reflected = VGroup(*[_wave([e, e + bounce_dir * 0.55], "short", opacity=0.4) for e in entries])
+        hits = [_beam_hit(e, sun_dir, room["y_f"] + 0.02, room["x_r"] - 0.02, station["boxes"]) for e in entries]
+        lit_hi = min(hits[-1][0], station["x0"] - 0.15)
+        beams_out = VGroup(*[_beam(s, e) for s, e in zip(starts, entries)])
+        reflected = VGroup(*[_beam(e, e + bounce_dir * REFLECT_LEN, opacity=0.28, width=2.0) for e in entries])
         corner = [np.array([room["x_r"] - 0.02, room["y_f"] + 0.02, 0.0])] if hits[-1][0] > room["x_r"] - 0.05 else []
-        shaft = Polygon(entries[0], hits[0], *corner, hits[-1], entries[-1], stroke_width=0, fill_color=P_YELLOW,
+        profile = _lit_profile(hits, room["y_f"] + 0.02, station["boxes"])
+        shaft = Polygon(entries[0], *profile, *corner, entries[-1], stroke_width=0, fill_color=P_YELLOW,
                         fill_opacity=0.0)
         patch = VMobject(color=P_YELLOW, stroke_width=6, stroke_opacity=0.85)
-        patch.set_points_as_corners([hits[0], *corner, hits[-1]])
+        patch.set_points_as_corners([*profile, *corner])
         pass_paths = [[starts[k], entries[k], hits[k]] for k in (1, 3, 5, 7)]
-        split_paths = [[starts[k], entries[k], entries[k] + bounce_dir * 0.55] for k in (0, 2, 4, 6)]
+        split_paths = [[starts[k], entries[k], entries[k] + bounce_dir * REFLECT_LEN] for k in (0, 2, 4, 6)]
         i_sun = _example.I_S_CLEAR_W_M2
         i_lbl = _m(rf"I_{{\mathrm{{s}}}} = {label_number(i_sun)}\,\frac{{\mathrm{{W}}}}{{\mathrm{{m^{{2}}}}}}", sun_c + LEFT * 0.4 + DOWN * 0.8, size=LABEL_FONT_SIZE,
                    color=P_YELLOW)
@@ -2128,13 +2328,13 @@ class Beat5_Strahlung(Scene):
         self.play(FadeIn(room["group"]), FadeIn(sun), run_time=1.0)
         self.play(LaggedStart(*[Create(b) for b in beams_out], lag_ratio=0.08), run_time=1.0)
         self.play(shaft.animate.set_fill(opacity=0.16), Create(patch), run_time=0.8)
-        _beam_pulses(self, pass_paths, P_YELLOW, repeats=2, run_time=3.0, kind="short")
+        _beam_pulses(self, pass_paths, P_YELLOW, repeats=2, run_time=3.0)
         hold_for(self, N, "sun", used=BEAT_SUBTITLE_FADE + 0.3 + 5.8)
 
         caption = swap_caption(self, caption, subtitle_text(N, "g"))
         self.play(LaggedStart(*[Create(r) for r in reflected], lag_ratio=0.08),
                   Indicate(room["glass"], color=P_ORANGE, scale_factor=1.0), FadeIn(i_lbl), run_time=0.9)
-        _beam_pulses(self, pass_paths + split_paths, P_YELLOW, repeats=1, run_time=2.6, kind="short",
+        _beam_pulses(self, pass_paths + split_paths, P_YELLOW, repeats=1, run_time=2.6,
                      extra=[FadeIn(g_lbl), FadeIn(gi_lbl, shift=RIGHT * 0.1)])
         norm_tag = _m(rf"\text{{{_references.cite('din-en-410')} · }} g_{{\perp}}", np.array([6.6, 1.45, 0.0]), size=LABEL_FONT_SIZE, color=P_PRIMARY, edge="right")
         self.play(FadeIn(norm_tag), run_time=0.4)
@@ -2167,8 +2367,9 @@ class Beat5_Strahlung(Scene):
             ("av", rf"{label_number(_example.WINDOW_A_M2, 2)}\,\mathrm{{m^{{2}}}}", P_CYAN), (None, r"\cdot", P_WHITE),
             ("iv", rf"{label_number(i_sun)}\,\frac{{\mathrm{{W}}}}{{\mathrm{{m^{{2}}}}}}", P_YELLOW), (None, "=", P_WHITE),
             ("r", rf"{label_number(_example.G_PERP * _example.WINDOW_A_M2 * i_sun)}\,\mathrm{{W}}", P_ORANGE),
-        ])
+        ], edge_buff=2.05)
         _fill_panel(self, stage, "physics.fundamentals.gain.fly", (row, box, items), {"gv": g_lbl, "av": a_read, "iv": i_lbl}, fly=False)
+        formula_panel_mobs = VGroup(row, box)
         hold_for(self, N, "gain")
 
         surface_heat = {key: room[key].copy().set_fill(P_ORANGE, opacity=0) for key in ("floor", "wall_lo", "wall_hi")}
@@ -2177,7 +2378,7 @@ class Beat5_Strahlung(Scene):
         caption = swap_caption(self, caption, subtitle_text(N, "absorb"))
         self.play(FadeOut(VGroup(pane, w_dim, h_dim, w_lbl, h_lbl)), FadeOut(pane_fill), FadeOut(a_read),
                   run_time=0.5)
-        _beam_pulses(self, pass_paths, P_YELLOW, repeats=1, run_time=2.0, kind="short", extra=[
+        _beam_pulses(self, pass_paths, P_YELLOW, repeats=1, run_time=2.0, extra=[
             LaggedStart(*[Flash(hits[k], color=P_ORANGE, flash_radius=0.12, line_length=0.08) for k in (1, 3, 5, 7)],
                         lag_ratio=0.2),
             patch.animate.set_stroke(color=P_ORANGE),
@@ -2188,14 +2389,14 @@ class Beat5_Strahlung(Scene):
         hold_for(self, N, "absorb")
 
         caption = swap_caption(self, caption, subtitle_text(N, "long"))
-        emitters = [interpolate(hits[0], hits[-1], f) + UP * 0.03 for f in (0.2, 0.5, 0.8)]
+        emitters = [np.array([hits[0][0] + (lit_hi - hits[0][0]) * f, room["y_f"] + 0.05, 0.0]) for f in (0.2, 0.5, 0.8)]
         ir_up, ir_back, up_paths, trap_paths = VGroup(), VGroup(), [], []
         for k, src in enumerate(emitters[:2]):
             g_in = np.array([gx + 0.1, room["win_lo"] + 0.3 + 0.9 * k, 0.0])
             bounce = _mirror((g_in - src) / np.linalg.norm(g_in - src), PI / 2)
             back_end = g_in + bounce * min(1.6, (room["y_c"] - 0.12 - g_in[1]) / max(0.05, bounce[1]))
-            ir_up.add(_wave([src, g_in], "long", color=P_RED, opacity=0.45))
-            ir_back.add(_wave([g_in, back_end], "long", color=P_RED, opacity=0.45))
+            ir_up.add(_beam(src, g_in, color=P_RED, opacity=0.6))
+            ir_back.add(_beam(g_in, back_end, color=P_RED, opacity=0.6))
             up_paths.append([src, g_in])
             trap_paths.append([src, g_in, back_end])
         lw_lbl = Text(tr("longwave", "langwellig"), font_size=LABEL_FONT_SIZE, color=P_RED).move_to(
@@ -2203,15 +2404,65 @@ class Beat5_Strahlung(Scene):
         sw_lbl = Text(tr("shortwave", "kurzwellig"), font_size=LABEL_FONT_SIZE, color=P_YELLOW).move_to(np.array([-3.6, -0.4, 0.0]))
         self.play(shaft.animate.set_fill(opacity=0.07), LaggedStart(*[Create(b) for b in ir_up], lag_ratio=0.15),
                   FadeIn(lw_lbl), FadeIn(sw_lbl), run_time=1.0)
-        _beam_pulses(self, up_paths, P_RED, repeats=2, run_time=2.6, kind="long", extra=[_ripples(emitters, r_max=0.85)])
+        _beam_pulses(self, up_paths, P_RED, repeats=2, run_time=2.6, extra=[_ripples(emitters, r_max=0.85)])
         hold_for(self, N, "long")
 
-        caption = swap_caption(self, caption, subtitle_text(N, "trap"))
+        caption = swap_caption(self, caption, subtitle_text(N, "lens"))
+        lens_c, lens_r = np.array([5.3, 0.8, 0.0]), 1.65
+        lens_edge = semio_color("light-gray")
+        lens_disc = Circle(radius=lens_r, stroke_width=0, fill_color=P_DEEP_DARK, fill_opacity=1.0).move_to(lens_c)
+        lens_rim = Circle(radius=lens_r, color=lens_edge, stroke_width=6).move_to(lens_c)
+        grip = np.array([np.cos(-0.75), np.sin(-0.75), 0.0])
+        lens_handle = Line(lens_c + grip * lens_r, lens_c + grip * (lens_r + 0.45), color=lens_edge, stroke_width=10)
         win_mid = (room["win_lo"] + room["win_hi"]) / 2
+        marker = DashedVMobject(Circle(radius=0.3, color=lens_edge, stroke_width=3).move_to(np.array([gx + 0.1, win_mid, 0.0])),
+                                num_dashes=16)
+        link = DashedLine(marker.get_right() + RIGHT * 0.04, lens_c + LEFT * lens_r, color=lens_edge, stroke_width=2,
+                          stroke_opacity=0.5)
+
+        def lens_row(dy):
+            return lens_c + UP * dy
+
+        def lens_wave(dy, wavelength, color):
+            return _wave([lens_row(dy) + LEFT * 1.1, lens_row(dy) + RIGHT * 1.1], wavelength, color)
+
+        def lens_lambda(dy, wavelength, color):
+            arrow = dim_arrow(lens_row(dy) + LEFT * wavelength / 2, lens_row(dy) + RIGHT * wavelength / 2, color=color)
+            tag = _m(r"\lambda", lens_row(dy) + RIGHT * (wavelength / 2 + 0.25), size=LABEL_FONT_SIZE, color=color)
+            return VGroup(arrow, tag)
+
+        def lens_text(dy, de, en, color):
+            return Text(tr(en, de), font_size=LABEL_FONT_SIZE, color=color).move_to(lens_row(dy))
+
+        short_wl, long_wl = 0.23, 1.15
+        sw_name = lens_text(1.1, "kurzwellig", "shortwave", P_YELLOW)
+        sw_wave = lens_wave(0.7, short_wl, P_YELLOW)
+        sw_span = lens_lambda(0.4, short_wl, P_YELLOW)
+        sw_energy = lens_text(0.08, "viel Energie", "much energy", P_YELLOW)
+        lw_name = lens_text(-0.25, "langwellig", "longwave", P_RED)
+        lw_wave = lens_wave(-0.62, long_wl, P_RED)
+        lw_span = lens_lambda(-0.9, long_wl, P_RED)
+        lw_energy = lens_text(-1.2, "wenig Energie", "little energy", P_RED)
+        self.play(FadeOut(g_lbl), FadeIn(marker), Create(link), FadeIn(lens_disc), FadeIn(lens_rim), FadeIn(lens_handle), run_time=1.0)
+        self.play(FadeIn(sw_name), Create(sw_wave), run_time=0.8)
+        self.play(GrowFromCenter(sw_span), FadeIn(sw_energy), run_time=0.8)
+        self.play(ShowPassingFlash(sw_wave.copy().set_stroke(width=6), time_width=0.4), run_time=1.0)
+        hold_for(self, N, "lens")
+
+        caption = swap_caption(self, caption, subtitle_text(N, "lens_long"))
+        self.play(FadeIn(lw_name), Create(lw_wave), run_time=1.0)
+        self.play(GrowFromCenter(lw_span), FadeIn(lw_energy), run_time=0.8)
+        self.play(ShowPassingFlash(lw_wave.copy().set_stroke(width=6), time_width=0.4), run_time=1.0)
+        hold_for(self, N, "lens_long")
+
+        lens_all = VGroup(lens_disc, lens_rim, lens_handle, marker, link, sw_name, sw_wave, sw_span, sw_energy, lw_name,
+                          lw_wave, lw_span, lw_energy)
+        caption = swap_caption(self, caption, subtitle_text(N, "trap"))
+        self.play(FadeOut(lens_all), FadeIn(g_lbl), run_time=0.6)
         lowe = Line(np.array([gx + 0.1, room["win_lo"], 0.0]), np.array([gx + 0.1, win_mid, 0.0]),
                     color=P_ORANGE, stroke_width=4)
         lowe_lbl = Text("Low-E", font_size=LABEL_FONT_SIZE, color=P_ORANGE).move_to(
-            np.array([gx - 0.55, room["win_lo"] - 0.3, 0.0]))
+            np.array([gx - 0.85, room["win_lo"] - 0.3, 0.0]))
         plain_lbl = Text(tr("Plain glass", "Vollglas"), font_size=LABEL_FONT_SIZE, color=P_CYAN).move_to(
             np.array([gx - 0.2, room["y_c"] + room["slab"] + 0.22, 0.0]))
         plain_leader = Line(plain_lbl.get_bottom() + DOWN * 0.04, np.array([gx, room["win_hi"] - 0.08, 0.0]),
@@ -2220,7 +2471,7 @@ class Beat5_Strahlung(Scene):
                            color=P_ORANGE, stroke_width=1.4, stroke_opacity=0.55)
         self.play(Create(lowe), FadeIn(lowe_lbl), Create(lowe_leader), FadeIn(plain_lbl), Create(plain_leader),
                   Create(ir_back[0]), run_time=1.0)
-        _beam_pulses(self, trap_paths[:1] + up_paths[1:], P_RED, repeats=2, run_time=3.0, kind="long",
+        _beam_pulses(self, trap_paths[:1] + up_paths[1:], P_RED, repeats=2, run_time=3.0,
                      extra=[_ripples(emitters, r_max=0.85)])
         hold_for(self, N, "trap")
 
@@ -2234,7 +2485,7 @@ class Beat5_Strahlung(Scene):
                   run_time=0.8)
         plumes = [smooth_path([np.array([x, room["y_f"] + 0.06, 0.0]), np.array([x + 0.15, room["center"][1], 0.0]),
                                np.array([x - 0.1, room["y_c"] - 0.1, 0.0])])
-                  for x in np.linspace(hits[0][0] + 0.4, hits[-1][0] - 0.4, 3)]
+                  for x in np.linspace(hits[0][0] + 0.4, lit_hi - 0.2, 3)]
         animate_flows(self, [(plumes, P_ORANGE, P_RED)], run_time=2.4, waves=4, cycles=1.5, radius=0.06,
                       extra=[t_room.animate.set_value(35.0), room["air"].animate.set_fill(P_RED, opacity=0.14)])
         hold_for(self, N, "warm")
@@ -2255,29 +2506,24 @@ class Beat5_Strahlung(Scene):
         hold_for(self, N, "winter")
 
         caption = swap_caption(self, caption, subtitle_text(N, "summer"))
-        out_blind = _blind(gx - 0.3, room["win_hi"] + 0.06, room["win_lo"] + 0.18)
+        self.play(FadeOut(formula_panel_mobs), run_time=0.3)
+        out_blind = _blind(room, -1, room_metre(room["h"]))
         blind_group = out_blind["group"]
         blind_lbl = Text(tr("Venetian blind", "Raffstore"), font_size=LABEL_FONT_SIZE, color=P_TEAL).move_to(
-            np.array([gx - 0.85, room["win_lo"] - 0.7, 0.0]))
-        blind_lbl.align_to(np.array([gx - 0.15, 0.0, 0.0]), RIGHT)
-        stopped, shade_paths = VGroup(), []
-        for start in starts:
-            stop = _blind_hit(out_blind, start, sun_dir)
-            stopped.add(_wave([start, stop], "short"))
-            bounce = _mirror(sun_dir, out_blind["angle"])
-            back = stop + bounce * min(0.4, max(0.05, (room["win_hi"] + 0.04 - stop[1]) / max(bounce[1], 1e-6)))
-            stopped.add(_beam(stop, back, opacity=0.4, width=1.6))
-            shade_paths.append([start, stop])
+            np.array([gx - 0.85, room["win_lo"] - 0.35, 0.0]))
+        incoming, bounced, shade_paths = _shade_beams(out_blind, sun_dir)
+        stopped = VGroup(incoming, bounced)
         norm2 = _m(tr(rf"\text{{{_references.cite('din-4108-2')}: sun protection, reduction factor }} F_{{\mathrm{{C}}}}", rf"\text{{{_references.cite('din-4108-2')}: Sonnenschutz, Abminderungsfaktor }} F_{{\mathrm{{C}}}}"), np.array([6.6, 2.75, 0.0]), size=LABEL_FONT_SIZE, color=P_PRIMARY, edge="right")
-        self.play(FadeOut(radiator), FadeOut(need_read), FadeOut(lowe_lbl), FadeOut(lowe_leader), FadeOut(plain_lbl), FadeOut(plain_leader),
-                  run_time=0.4)
-        self.play(FadeIn(blind_group, shift=DOWN * 0.25), FadeIn(blind_lbl), run_time=1.2)
-        self.play(stage.transition("physics.fundamentals.shade.beams-stopped", source=beams_out, target=stopped), shaft.animate.set_fill(opacity=0.03), FadeOut(patch),
+        self.play(FadeOut(radiator), FadeOut(need_read), FadeOut(lowe), FadeOut(lowe_lbl), FadeOut(lowe_leader),
+                  FadeOut(plain_lbl), FadeOut(plain_leader), FadeOut(beams_out), FadeOut(shaft), FadeOut(patch),
+                  run_time=0.5)
+        self.play(FadeIn(blind_group, shift=DOWN * 0.25), FadeIn(blind_lbl), FadeIn(norm2),
                   t_room.animate.set_value(22.0), room["air"].animate.set_fill(P_RED, opacity=0.04),
                   surface_heat["floor"].animate.set_fill(opacity=0),
                   surface_heat["wall_lo"].animate.set_fill(opacity=0),
-                  surface_heat["wall_hi"].animate.set_fill(opacity=0), FadeIn(norm2), run_time=1.4)
-        _beam_pulses(self, shade_paths, P_YELLOW, repeats=2, run_time=2.6, kind="short")
+                  surface_heat["wall_hi"].animate.set_fill(opacity=0), run_time=1.1)
+        self.play(LaggedStart(*[Create(b) for b in incoming], lag_ratio=0.05), run_time=1.0)
+        self.play(LaggedStart(*[Create(b) for b in bounced], lag_ratio=0.05), run_time=1.0)
         hold_for(self, N, "summer")
 
         caption = swap_caption(self, caption, subtitle_text(N, "inner"))
@@ -2297,32 +2543,28 @@ class Beat5_Strahlung(Scene):
         in_val = always_redraw(lambda: _m(rf"{label_number(22 + 8 * in_frac.get_value())}\,\mathrm{{°C}}", np.array(
             [bar_x["in"], bar_base + max(0.002, (22 + 8 * in_frac.get_value() - 15) * bar_unit) + 0.3, 0.0]),
             size=LABEL_FONT_SIZE, color=P_RED))
-        in_blind = _blind(gx + 0.3, room["win_hi"] + 0.06, room["win_lo"] + 0.18)
+        in_blind = _blind(room, 1, room_metre(room["h"]))
         in_group = in_blind["group"]
         in_lbl = Text(tr("Interior blind", "Raffstore innen"), font_size=LABEL_FONT_SIZE, color=P_TEAL).move_to(
             np.array([gx + 1.9, room["y_f"] + 0.3, 0.0]))
-        in_beams, in_paths = VGroup(), []
-        for start in starts:
-            stop = _blind_hit(in_blind, start, sun_dir)
-            in_beams.add(_wave([start, stop], "short"))
-            in_paths.append([start, stop])
-        slat_pts = [np.array([gx + 0.55, y, 0.0]) for y in in_blind["ys"][::3]]
+        in_beams, in_bounce, in_paths = _shade_beams(in_blind, sun_dir)
+        slat_pts = [0.5 * (a + b) for a, b in in_blind["slats"][::3]]
         self.play(FadeOut(VGroup(blind_group, blind_lbl, norm2)), FadeOut(stopped), run_time=0.6)
-        self.play(FadeIn(in_group, shift=DOWN * 0.2), FadeIn(in_lbl),
-                  LaggedStart(*[Create(b) for b in in_beams], lag_ratio=0.08), run_time=1.4)
-        warm_slats = interpolate_color(ManimColor(P_TEAL), ManimColor(P_RED), 0.7)
-        self.play(in_group.animate.set_stroke(color=warm_slats), shaft.animate.set_fill(opacity=0.0), LaggedStart(
-            *[Flash(np.array(pth[1]), color=P_ORANGE, flash_radius=0.12, line_length=0.08) for pth in in_paths],
-            lag_ratio=0.1), run_time=1.0)
-        _beam_pulses(self, in_paths, P_YELLOW, repeats=1, run_time=2.0, kind="short", extra=[
-                         _ripples(slat_pts, r_max=0.6), t_room.animate.set_value(30.0),
-                         in_frac.animate.set_value(1.0), room["air"].animate.set_fill(P_RED, opacity=0.1)])
+        self.play(FadeIn(in_group, shift=DOWN * 0.2), FadeIn(in_lbl), run_time=0.9)
+        self.play(LaggedStart(*[Create(b) for b in in_beams], lag_ratio=0.05), run_time=1.0)
+        self.play(LaggedStart(*[Create(b) for b in in_bounce], lag_ratio=0.05), run_time=0.9)
+        warm_slats = interpolate_color(ManimColor(P_ORANGE), ManimColor(P_RED), 0.65)
+        self.play(in_group.animate.set_fill(warm_slats, opacity=0.95).set_stroke(P_RED),
+                  LaggedStart(*[Flash(np.array(pth[1]), color=P_ORANGE, flash_radius=0.12, line_length=0.08)
+                                for pth in in_paths], lag_ratio=0.08),
+                  _ripples(slat_pts, r_max=0.6), t_room.animate.set_value(30.0),
+                  in_frac.animate.set_value(1.0), room["air"].animate.set_fill(P_RED, opacity=0.1), run_time=1.6)
         hold_for(self, N, "inner")
 
         caption = swap_caption(self, caption, subtitle_text(N, "compare"))
         self.add(in_bar, in_val)
         self.play(FadeIn(out_bar), FadeIn(out_val), FadeIn(out_name), FadeIn(in_name), run_time=0.9)
-        better = Text(tr("better", "besser"), font_size=LABEL_FONT_SIZE, color=P_PRIMARY).move_to(
+        better = Text(tr("better", "besser"), font_size=LABEL_FONT_SIZE, color=P_BLUE).move_to(
             np.array([bar_x["out"], bar_base + 1.3, 0.0]))
         self.play(Indicate(out_bar, color=P_TEAL), FadeIn(better, shift=UP * 0.1), run_time=1.0)
         hold_for(self, N, "compare")
@@ -2336,14 +2578,14 @@ class Beat5_Strahlung(Scene):
 class Beat6_ThermischeMasse(Scene):
     NARRATION = [
         ("store",
-         "Building elements store heat. How much depends on mass, material and temperature change.",
-         "Bauteile speichern Wärme. Wie viel, hängt von Masse, Material und Temperaturänderung ab."),
+         r"Building elements store heat. How much depends on mass, material and the temperature difference $\Delta\theta$.",
+         r"Bauteile speichern Wärme. Wie viel, hängt von Masse, Material und der Temperaturdifferenz $\Delta\theta$ ab."),
         ("mass",
          "One square metre of concrete ceiling, ten centimetres active depth: a tenth of a cubic metre — 240 kilograms.",
          "1 m² Betondecke mit 10 cm wirksamer Schicht: 0,1 m³ — das sind 240 kg."),
         ("heat",
-         "Warmed by two kelvin it stores 480 kilojoules, about 0.13 kilowatt-hours.",
-         "Um 2 K erwärmt speichert sie 480 kJ — rund 0,13 kWh."),
+         r"Warmed by two kelvin, $\Delta\theta = 2\,\mathrm{K}$, it stores 480 kilojoules, about 0.13 kilowatt-hours.",
+         r"Um 2 K erwärmt, also $\Delta\theta = 2\,\mathrm{K}$, speichert sie 480 kJ — rund 0,13 kWh."),
         ("room",
          "A twenty-square-metre ceiling holds about 2.7 kilowatt-hours — almost four hours of vacuuming.",
          "Eine Decke mit 20 m² nimmt so rund 2,7 kWh auf — fast vier Stunden Staubsaugen."),
@@ -2429,6 +2671,7 @@ class Beat6_ThermischeMasse(Scene):
         row, box, items = _panel([
             (None, "Q", P_ORANGE), (None, "=", P_WHITE), ("m", "m", P_CYAN), (None, r"\cdot", P_WHITE),
             ("c", "c", P_WHITE), (None, r"\cdot", P_WHITE), ("dt", r"\Delta\theta", P_ORANGE),
+            (None, r"\quad [Q]=\mathrm{J},\; [m]=\mathrm{kg},\; [c]=\frac{\mathrm{J}}{\mathrm{kg\,K}},\; [\Delta\theta]=\mathrm{K}", P_WHITE),
         ])
         self.wait(1.5)
         self.play(FadeOut(VGroup(d_w, d_w_lbl, d_d, d_d_lbl, d_t, d_t_lbl)), FadeOut(m_line), run_time=1.8)
@@ -2442,14 +2685,15 @@ class Beat6_ThermischeMasse(Scene):
         caption = swap_caption(self, caption, subtitle_text(N, "room"))
         self.play(FadeOut(VGroup(heat_in, concrete)), FadeOut(dt_read), FadeOut(q_read), run_time=0.5)
         tile = 0.5
-        grid_origin = np.array([-5.4, -0.9, 0.0])
+        grid_origin = np.array([-5.4, -0.25, 0.0])
         tiles = VGroup(*[
             Square(side_length=tile * 0.94, color=P_ORANGE, stroke_width=1.6, fill_color=P_ORANGE, fill_opacity=0.45)
             .move_to(grid_origin + RIGHT * tile * (c + 0.5) + UP * tile * (r + 0.5))
             for r in range(4) for c in range(5)
         ])
-        g_w = dim_arrow(grid_origin + DOWN * 0.2, grid_origin + RIGHT * 5 * tile + DOWN * 0.2, color=P_WHITE)
-        g_w_lbl = _m(r"5\,\mathrm{m}", g_w.get_center() + DOWN * 0.36, size=LABEL_FONT_SIZE)
+        g_w = dim_arrow(grid_origin + UP * 4 * tile + UP * 0.22,
+                        grid_origin + RIGHT * 5 * tile + UP * 4 * tile + UP * 0.22, color=P_WHITE)
+        g_w_lbl = _m(r"5\,\mathrm{m}", g_w.get_center() + UP * 0.32, size=LABEL_FONT_SIZE)
         g_h = dim_arrow(grid_origin + LEFT * 0.2, grid_origin + UP * 4 * tile + LEFT * 0.2, color=P_WHITE)
         g_h_lbl = _m(r"4\,\mathrm{m}", size=LABEL_FONT_SIZE).next_to(g_h, LEFT, buff=0.08)
         n_tiles = ValueTracker(1)
@@ -2460,9 +2704,10 @@ class Beat6_ThermischeMasse(Scene):
         self.play(stage.transition("physics.fundamentals.tiles.slab-to-first", source=slab, target=tiles[0]), FadeOut(kwh_read), run_time=1.0)
         _reveal(self, total_read)
         self.play(stage.transition("physics.fundamentals.tiles.first-to-grid", source=[tiles[0]], target=list(tiles[1:])),
-                  n_tiles.animate.set_value(20), GrowFromCenter(g_w), FadeIn(g_w_lbl), GrowFromCenter(g_h),
-                  FadeIn(g_h_lbl), run_time=2.4)
-        vac = _vacuum().scale(0.8)
+                  n_tiles.animate.set_value(20), GrowFromCenter(g_w), FadeIn(g_w_lbl, shift=UP * 0.08),
+                  GrowFromCenter(g_h), FadeIn(g_h_lbl, shift=LEFT * 0.05),
+                  run_time=2.8, rate_func=rate_functions.ease_in_out_sine)
+        vac = _vacuum(rate=0.0).scale(0.8)
         vac.move_to(np.array([col_x + vac.width / 2, rows[3], 0.0]))
         vclock = _clock(np.array([col_x + vac.width + 0.75, rows[3], 0.0]), r=0.36)
         hours = ValueTracker(0.0)
@@ -2473,10 +2718,10 @@ class Beat6_ThermischeMasse(Scene):
         self.play(hours.animate.set_value(3.9), Rotate(vclock["hand"], angle=-TAU * 3.9, about_point=vclock["center"]),
                   run_time=1.8, rate_func=linear)
         hold_for(self, N, "room")
-
-        caption = swap_caption(self, caption, subtitle_text(N, "day"))
         self.play(FadeOut(VGroup(tiles, vac, vclock["group"], row, box, g_w, g_w_lbl, g_h, g_h_lbl)),
                   FadeOut(total_read), FadeOut(vac_lbl), run_time=0.6)
+
+        caption = swap_caption(self, caption, subtitle_text(N, "day"))
         CO = np.array([-6.3, -1.25, 0.0])
         CX, CY = 6.4 / 24.0, 0.145
 
@@ -2514,6 +2759,8 @@ class Beat6_ThermischeMasse(Scene):
         cursor = always_redraw(lambda: DashedLine(cpt(clock_h.get_value(), 14), cpt(clock_h.get_value(), 34.5),
                                                   color=P_WHITE, stroke_width=1.5, stroke_opacity=0.5))
         small = _room(np.array([4.3, CO[1] + 1.5, 0.0]), w=3.4, h=1.9, slab=0.36, window=(0.3, 0.85))
+        small_metre = room_metre(small["h"])
+        small["group"].add(_workstation(small["y_f"], small["x_r"] - 0.08 * small_metre, small_metre, span=78)["group"])
 
         def ceiling_heat():
             f = float(np.clip((t_heavy(clock_h.get_value()) - 23) / 4, 0, 1))
@@ -2576,18 +2823,21 @@ class Beat6_ThermischeMasse(Scene):
                                  amp_lbl)),
                   *[FadeOut(m) for m in (c_out, c_light, c_heavy, ceil_live, flux_live, sky_live, hour_read, phi_read)],
                   run_time=0.6)
-        big = _room(np.array([-1.3, 0.05, 0.0]), w=5.6, h=2.4, slab=0.34, window=(0.3, 0.85))
+        big = _room(np.array([-1.3, 0.05, 0.0]), w=5.6, h=2.4, slab=0.34, wall=0.28, window=(0.3, 0.85))
+        big_metre = room_metre(big["h"])
+        big_station = _workstation(big["y_f"], big["x_r"] - 0.1 * big_metre, big_metre, span=78)
+        big["group"].add(big_station["group"])
         rise_paths = [smooth_path([start, start + np.array([0.18, 0.6, 0.0]), start + np.array([0.05, 1.3, 0.0]),
                                    np.array([start[0] + 0.3, big["y_c"] - 0.08, 0.0]),
                                    np.array([start[0] + 1.1, big["y_c"] - 0.12, 0.0])])
                       for start in (np.array([big["center"][0] - 1.2, big["y_f"] + 0.1, 0.0]),
                                     np.array([big["center"][0] + 0.6, big["y_f"] + 0.1, 0.0]))]
-        rise_guides = flow_guides(rise_paths, P_RED, opacity=0.2)
+        rise_guides = flow_guides(rise_paths, P_RED, opacity=0.2, visible=False)
         fall_paths = [smooth_path([np.array([big["glass_x"] + 0.28 + dx, big["y_c"] - 0.15, 0.0]),
                                    np.array([big["glass_x"] + 0.34 + dx, big["center"][1], 0.0]),
                                    np.array([big["glass_x"] + 0.4 + dx, big["y_f"] + 0.25, 0.0]),
                                    np.array([big["glass_x"] + 1.3 + dx, big["y_f"] + 0.14, 0.0])]) for dx in (0.0, 0.14)]
-        fall_guides = flow_guides(fall_paths[:1], P_BLUE, opacity=0.2)
+        fall_guides = flow_guides(fall_paths[:1], P_BLUE, opacity=0.2, visible=False)
         cold_tag = Text(tr("cold air sinks", "kalte Luft fällt"), font_size=LABEL_FONT_SIZE, color=P_BLUE)
         cold_tag.move_to(np.array([big["glass_x"] - 0.3 - cold_tag.width / 2, big["center"][1] - 0.1, 0.0]))
         cold_leader = Line(cold_tag.get_right() + RIGHT * 0.08, np.array([big["glass_x"] + 0.28, big["center"][1] - 0.1, 0.0]),
@@ -2618,23 +2868,23 @@ class Beat6_ThermischeMasse(Scene):
         targets = (np.array([big["glass_x"] + 0.1, big["center"][1] - 0.2, 0.0]),
                    np.array([big["x_l"] + 1.2, big["y_f"] + 0.02, 0.0]),
                    np.array([big["center"][0], big["y_f"] + 0.02, 0.0]),
-                   np.array([big["x_r"] - 1.2, big["y_f"] + 0.02, 0.0]),
-                   np.array([big["x_r"] - 0.02, big["center"][1] - 0.5, 0.0]))
+                   np.array([big_station["x0"] + 0.2, big_station["top"] + 0.05, 0.0]),
+                   np.array([big["x_r"] - 0.02, big["y_c"] - 0.4, 0.0]))
         exchange = VGroup(*[
             DoubleArrow(np.array([0.6 * t[0] + 0.4 * big["center"][0], ceil_y, 0.0]), t, buff=0.04, color=P_YELLOW,
                         stroke_width=1.8, tip_length=0.12, max_tip_length_to_length_ratio=0.08).set_opacity(0.55)
             for t in targets
         ])
-        emit = [np.array([x, ceil_y, 0.0]) for x in np.linspace(big["x_l"] + 1.0, big["x_r"] - 1.0, 3)]
+        emit = [np.array([x, ceil_y, 0.0]) for x in np.linspace(big["x_l"] + 1.0, big_station["x0"] - 0.2, 3)]
         self.play(FadeIn(tags[2]), Create(tag_leaders[2]), FadeOut(rise_guides), FadeOut(fall_guides), FadeOut(cold_tag),
                   FadeOut(cold_leader),
                   LaggedStart(*[GrowFromCenter(r) for r in exchange], lag_ratio=0.12),
                   ceil_fill.animate.set_value(0.6), FadeIn(norm), run_time=1.8)
         self.play(_ripples(emit, r_max=0.9, color=P_ORANGE, down=True), run_time=2.4)
         hold_for(self, N, "view")
+        self.play(FadeOut(VGroup(tags, tag_leaders, exchange)), run_time=0.5)
 
         caption = swap_caption(self, caption, subtitle_text(N, "summer"))
-        self.play(FadeOut(VGroup(tags, tag_leaders, exchange)), run_time=0.5)
         sky_pos = np.array([-5.6, 1.9, 0.0])
         sun = _build_sun(sky_pos).scale(0.35)
         moon = _moon(sky_pos)
@@ -2644,24 +2894,22 @@ class Beat6_ThermischeMasse(Scene):
                          size=LABEL_FONT_SIZE, color=P_ORANGE, edge="left")
         day_flux = VGroup(*[Arrow(np.array([x, big["center"][1] - 0.35, 0.0]), np.array([x, big["y_c"] - 0.06, 0.0]),
                                   buff=0, color=P_ORANGE, stroke_width=3, max_tip_length_to_length_ratio=0.2)
-                            for x in np.linspace(big["x_l"] + 1.0, big["x_r"] - 1.0, 4)])
+                            for x in np.linspace(big["x_l"] + 1.0, big_station["x0"] - 0.2, 4)])
         self.play(FadeIn(sun), LaggedStart(*[GrowArrow(a) for a in day_flux], lag_ratio=0.12), run_time=0.8)
         _reveal(self, t_tag)
         self.play(LaggedStart(*[ShowPassingFlash(a.copy().set_stroke(width=6), time_width=0.4) for a in list(day_flux) * 3],
                               lag_ratio=0.1),
                   ceil_fill.animate.set_value(0.85), t_ceil.animate.set_value(27.0), run_time=2.0)
         gx, lo, hi = big["glass_x"], big["win_lo"], big["win_hi"]
-        night_window = _window(gx, lo, hi, depth=(hi - lo) * 0.75, wall=big["wall"])
-        big["glass"].set_opacity(0)
-        self.add(night_window["group"])
+        night_window = _emphasize(big["windows"][0], color=P_CYAN)
         purge = [smooth_path([np.array([gx - 1.4, lo + 0.05 + dy, 0.0]), np.array([gx + 0.3, lo + 0.12 + dy, 0.0]),
                               np.array([big["center"][0], big["y_f"] + 0.3 + dy, 0.0]),
-                              np.array([big["x_r"] - 0.35, big["center"][1] - dy, 0.0]),
+                              np.array([big["x_r"] - 0.35, big["y_c"] - 0.5 - dy, 0.0]),
                               np.array([big["center"][0] + 0.5, big["y_c"] - 0.15 - dy, 0.0]),
                               np.array([gx + 0.25, hi - 0.1 - dy, 0.0]), np.array([gx - 1.2, hi + 0.25 - dy, 0.0])])
                  for dy in (0.0, 0.12)]
         self.play(stage.transition("physics.fundamentals.night.sun-to-moon", source=sun, target=moon), _open_window(night_window, tilt=True), FadeOut(day_flux), run_time=0.9)
-        purge_guide = flow_guides(purge[:1], P_CYAN, opacity=0.18)
+        purge_guide = flow_guides(purge[:1], P_CYAN, opacity=0.18, visible=False)
         self.play(FadeIn(purge_guide), run_time=0.3)
         animate_flows(self, [(purge, P_BLUE, P_ORANGE)], run_time=3.0, waves=6, cycles=2.0, radius=0.06,
                       extra=[ceil_fill.animate.set_value(0.2), t_ceil.animate.set_value(22.0)])
@@ -2712,8 +2960,8 @@ class Beat7_SensibelLatent(Scene):
          "Sensible heat changes the temperature — you can measure it with a thermometer.",
          "Sensible Wärme ändert die Temperatur — man kann sie mit dem Thermometer messen."),
         ("water",
-         "Heating one kilogram of water from zero to a hundred degrees takes about 419 kilojoules.",
-         "1 kg Wasser von 0 auf 100 °C zu erwärmen kostet rund 419 kJ."),
+         r"Heating one kilogram of water from zero to a hundred degrees, $\Delta\theta = 100\,\mathrm{K}$, takes about 419 kilojoules.",
+         r"1 kg Wasser von 0 auf 100 °C zu erwärmen, also $\Delta\theta = 100\,\mathrm{K}$, kostet rund 419 kJ."),
         ("latent",
          "At a hundred degrees the temperature stops, although energy keeps flowing in — it goes into evaporation.",
          "Bei 100 °C bleibt die Temperatur stehen, obwohl weiter Energie hineingeht — sie steckt im Verdampfen."),
@@ -2836,6 +3084,7 @@ class Beat7_SensibelLatent(Scene):
             (None, r"Q_{\mathrm{lat}}", P_BLUE), (None, "=", P_WHITE), (None, "m", P_BLUE), (None, r"\cdot", P_WHITE),
             (None, "r", P_WHITE), (None, "=", P_WHITE),
             (None, r"1\,\mathrm{kg} \cdot 2\,257\,\frac{\mathrm{kJ}}{\mathrm{kg}}", P_WHITE),
+            (None, "=", P_WHITE), (None, r"2\,257\,\mathrm{kJ}", P_BLUE),
         ])
         self.play(GrowFromCenter(sens), FadeIn(sens_lbl), GrowFromCenter(lat), FadeIn(lat_lbl), run_time=1.0)
         _reveal(self, ratio_read)
@@ -2965,12 +3214,12 @@ class Beat7_SensibelLatent(Scene):
         self.play(LaggedStart(*[d.animate(rate_func=rate_functions.ease_in_quad).move_to(
             np.array([surf_x + 0.3 + 0.18 * k, trough.get_top()[1] + 0.02, 0.0])) for k, d in enumerate(drops)],
                               lag_ratio=0.25), trough_lvl.animate.set_value(1.0), run_time=3.2)
-        self.play(*[FadeOut(d) for d in drops], run_time=0.4)
+        self.play(*[FadeOut(d) for d in drops], *[FadeOut(m) for m in movers], run_time=0.4)
         hold_for(self, N, "drops")
 
         caption = swap_caption(self, caption, subtitle_text(N, "person"))
         phi_gauge["fill"].clear_updaters()
-        self.play(FadeOut(VGroup(aax["group"], t_lbls, x_lbls, sat, sat_lbl, air_box, air_tag, *rest, dew_lbl,
+        self.play(FadeOut(VGroup(aax["group"], t_lbls, x_lbls, sat, sat_lbl, air_box, air_tag, *rest, *movers, dew_lbl,
                                  surf, surf_lbl, drop_tag, trough, cond_read, v20, tag100, tag50, cool_line,
                                  phi_gauge["group"])), FadeOut(trough_fill), FadeOut(state), FadeOut(st_read),
                   run_time=0.6)
@@ -3004,7 +3253,8 @@ class Beat7_SensibelLatent(Scene):
                           np.array([1.6, bb + 0.9 + 0.25, 0.0]), size=LABEL_FONT_SIZE, color=P_BLUE, edge="center")
         g_read = _readout(lambda: tr(rf"\approx {label_number(45 * f.get_value())}\,\frac{{\mathrm{{g}}}}{{\mathrm{{h}}}}\;\text{{water}}", rf"\approx {label_number(45 * f.get_value())}\,\frac{{\mathrm{{g}}}}{{\mathrm{{h}}}}\;\text{{Wasser}}"),
                           np.array([3.2, bb + 0.45, 0.0]), size=LABEL_FONT_SIZE, color=P_BLUE, edge="left")
-        base = Line(np.array([-0.6, bb, 0.0]), np.array([2.4, bb, 0.0]), color=P_WHITE, stroke_width=2)
+        base = VGroup(Line(np.array([-0.6, bb, 0.0]), np.array([2.4, bb, 0.0]), color=P_WHITE, stroke_width=2),
+                      Line(np.array([-5.0, bb, 0.0]), np.array([-3.4, bb, 0.0]), color=P_WHITE, stroke_width=2, stroke_opacity=0.6))
         self.play(FadeIn(person), Create(base), FadeIn(sens_tag), FadeIn(lat_tag), run_time=0.9)
         self.add(bars)
         _reveal(self, s_read, l_read, g_read)
@@ -3016,42 +3266,53 @@ class Beat7_SensibelLatent(Scene):
         caption = swap_caption(self, caption, subtitle_text(N, "rel_winter"))
         self.play(FadeOut(VGroup(person, sens_tag, lat_tag, base)),
                   *[FadeOut(m) for m in (bars, s_read, l_read, g_read)], run_time=0.5)
-        head_y, foot_y = 2.3, -1.55
-        wx, wt, w_lo, w_hi, w_bot, w_top = -4.2, 0.4, -0.45, 0.95, -1.2, 1.45
+        head_y, foot_y = 2.3, -1.9
+        wx, floor_y, metre = -3.8, KWH_FLOOR_Y, KWH_SECTION_METRE
+        window = _staffage("physics-fundamentals-window-section", unit=metre, anchor=np.array([wx, 0.0, 0.0]), mirror=True)
+        window.shift(np.array([wx - window.get_center()[0], floor_y + KWH_SILL_M * metre - window.get_bottom()[1], 0.0]))
+        wt, w_lo, w_hi, face_x = window.width, window.get_bottom()[1], window.get_top()[1], window.get_right()[0]
+        slab_f, slab_c, clear_h = ROOM_FLOOR_M * metre, ROOM_CEILING_M * metre, ROOM_CLEAR_H_M * metre
+        w_bot, w_top = floor_y - slab_f, floor_y + clear_h + slab_c
+        slab_x0, slab_x1 = wx, -0.9
+        floor_slab = section_material(Rectangle(width=slab_x1 - slab_x0, height=slab_f)).move_to(np.array([(slab_x0 + slab_x1) / 2, floor_y - slab_f / 2, 0.0]))
+        ceiling_slab = section_material(Rectangle(width=slab_x1 - slab_x0, height=slab_c)).move_to(np.array([(slab_x0 + slab_x1) / 2, floor_y + clear_h + slab_c / 2, 0.0]))
         wall_parts = VGroup(
             section_material(Rectangle(width=wt, height=w_lo - w_bot)).move_to(np.array([wx, (w_bot + w_lo) / 2, 0.0])),
             section_material(Rectangle(width=wt, height=w_top - w_hi)).move_to(np.array([wx, (w_hi + w_top) / 2, 0.0])),
+            floor_slab, ceiling_slab,
         )
-        pane = Line(np.array([wx, w_lo, 0.0]), np.array([wx, w_hi, 0.0]), color=P_CYAN, stroke_width=4)
-        sill = Line(np.array([wx + 0.02, w_lo, 0.0]), np.array([wx + 0.38, w_lo, 0.0]), color=P_WHITE, stroke_width=3)
-        room_lines = VGroup(Line(np.array([wx + wt / 2, w_bot, 0.0]), np.array([-1.6, w_bot, 0.0]), color=P_WHITE,
-                                 stroke_width=2.5),
-                            Line(np.array([wx + wt / 2, w_top, 0.0]), np.array([-1.6, w_top, 0.0]), color=P_WHITE,
-                                 stroke_width=2.5))
+        wall_detail = VGroup(*[construction_layers((wx - wt / 2, wx + wt / 2, lo, hi), WALL_LAYERS, "right")
+                               for lo, hi in ((w_bot, w_lo), (w_hi, w_top))],
+                             construction_layers((wx + wt / 2, slab_x1, floor_y - slab_f, floor_y), FLOOR_LAYERS, "top"),
+                             construction_layers((wx + wt / 2, slab_x1, floor_y + clear_h, w_top), ROOF_LAYERS, "bottom"))
+        radiator = _staffage("shared-radiator-winter", unit=metre, anchor=np.array([face_x + 0.05, floor_y, 0.0]), window=(0.0, -0.06, 0.25, 1.0))
+        occupant = _person("shared-person-winter", np.array([-1.5, floor_y, 0.0]), STANDING_PERSON_M * metre, motion=False)
         w_head = Text(tr("Winter: condensation on cold surfaces", "Winter: Tauwasser an kalten Flächen"), font_size=LABEL_FONT_SIZE, color=P_CYAN).move_to(
             np.array([-3.1, head_y, 0.0]))
-        t_e = _m(r"\theta_{\mathrm{e}} = \text{−5}\,\mathrm{°C}", np.array([wx - 0.3, 0.3, 0.0]),
+        part_tags = VGroup(*[Text(tr(en, de), font_size=LABEL_FONT_SIZE, color=P_WHITE).move_to(np.array([wx - 0.55, y, 0.0]), aligned_edge=RIGHT)
+                             for en, de, y in (("Insulating glass 4-16-4", "Isolierglas 4-16-4", w_hi - 0.12), ("Timber sash", "Holzflügel", w_lo + 0.12))])
+        part_leaders = VGroup(*[Line(tag.get_right() + RIGHT * 0.08, np.array([wx - 0.02, tag.get_center()[1], 0.0]), color=P_WHITE,
+                                     stroke_width=1.4, stroke_opacity=0.6) for tag in part_tags])
+        t_e = _m(r"\theta_{\mathrm{e}} = \text{−5}\,\mathrm{°C}", np.array([wx - 0.3, (w_lo + w_hi) / 2, 0.0]),
                  size=LABEL_FONT_SIZE, color=P_BLUE, edge="right")
-        t_i = _m(r"\theta_{\mathrm{i}} = 20\,\mathrm{°C},\; \varphi = 50\,\%", np.array([wx + 0.6, 1.1, 0.0]),
+        t_i = _m(r"\theta_{\mathrm{i}} = 20\,\mathrm{°C},\; \varphi = 50\,\%", np.array([wx + 0.6, floor_y + clear_h - 0.3, 0.0]),
                  size=LABEL_FONT_SIZE, color=P_RED, edge="left")
         w_foot = _m(tr(r"\theta_{\mathrm{si}} \approx 1\,\mathrm{°C} < \theta_{\mathrm{dew}} \approx 9\,\mathrm{°C}", r"\theta_{\mathrm{si}} \approx 1\,\mathrm{°C} < \theta_{\mathrm{Tau}} \approx 9\,\mathrm{°C}"),
                     np.array([-3.6, foot_y, 0.0]), size=LABEL_FONT_SIZE, color=P_CYAN)
         rng_w = np.random.default_rng(21)
         stick_ys = np.sort(rng_w.uniform(w_lo + 0.2, w_hi - 0.1, 7))
-        vapour_in = [smooth_path([np.array([rng_w.uniform(-2.5, -1.8), rng_w.uniform(-0.8, 0.8), 0.0]),
+        vapour_in = [smooth_path([np.array([rng_w.uniform(-2.6, -2.0), rng_w.uniform(-0.8, 0.8), 0.0]),
                                   np.array([rng_w.uniform(-3.6, -3.0), y + rng_w.uniform(-0.2, 0.2), 0.0]),
-                                  np.array([wx + 0.06, y, 0.0])]) for y in stick_ys]
+                                  np.array([face_x + 0.05, y, 0.0])]) for y in stick_ys]
         drops = VGroup(*[Ellipse(width=0.07, height=0.1, stroke_width=0, fill_color=P_CYAN, fill_opacity=0.9)
-                         .move_to(np.array([wx + 0.06, y, 0.0])) for y in stick_ys])
+                         .move_to(np.array([face_x + 0.05, y, 0.0])) for y in stick_ys])
 
-        dx0, dx1, d_lo, d_hi, cx = 0.9, 6.3, -0.6, 1.15, 3.6
+        dx0, dx1, d_lo, d_hi, cx = 0.9, 6.3, -0.6, 1.2, 3.6
         duct = VGroup(Line(np.array([dx0, d_hi, 0.0]), np.array([dx1, d_hi, 0.0]), color=P_WHITE, stroke_width=3),
                       Line(np.array([dx0, d_lo, 0.0]), np.array([dx1, d_lo, 0.0]), color=P_WHITE, stroke_width=3))
-        c_lo, c_hi = 0.0, d_hi - 0.08
-        fins = VGroup(*[Line(np.array([cx + dx, c_lo, 0.0]), np.array([cx + dx, c_hi, 0.0]), color=P_BLUE, stroke_width=1.6)
-                        for dx in np.linspace(-0.25, 0.25, 7)])
-        coil = VGroup(Rectangle(width=0.7, height=c_hi - c_lo, color=P_BLUE, stroke_width=2).move_to(
-            np.array([cx, (c_lo + c_hi) / 2, 0.0])), fins)
+        coil = _staffage("physics-fundamentals-cooling-coil", unit=KWH_COIL_METRE, anchor=np.array([cx, 0.0, 0.0]))
+        coil.shift(np.array([cx - coil.get_center()[0], d_lo + 0.25 - coil.get_bottom()[1], 0.0]))
+        c_lo = coil.get_bottom()[1]
         tray = VMobject(color=P_WHITE, stroke_width=2.5).set_points_as_corners(
             [np.array([cx - 0.45, d_lo + 0.25, 0.0]), np.array([cx - 0.45, d_lo + 0.05, 0.0]),
              np.array([cx + 0.45, d_lo + 0.05, 0.0]), np.array([cx + 0.45, d_lo + 0.25, 0.0])])
@@ -3076,17 +3337,17 @@ class Beat7_SensibelLatent(Scene):
         s_foot = _m(tr(r"\theta_{\mathrm{coil}} \approx 8\,\mathrm{°C} < \theta_{\mathrm{dew}} \approx 16\,\mathrm{°C}", r"\theta_{\mathrm{Reg}} \approx 8\,\mathrm{°C} < \theta_{\mathrm{Tau}} \approx 16\,\mathrm{°C}"),
                     np.array([(dx0 + dx1) / 2, foot_y, 0.0]), size=LABEL_FONT_SIZE, color=P_BLUE)
         air = [Line(np.array([dx0 - 0.3, y, 0.0]), np.array([dx1 + 0.3, y, 0.0])) for y in (0.2, 0.55, 0.9)]
-        moist = [Line(np.array([dx0 - 0.3, y, 0.0]), np.array([cx - 0.36, y, 0.0])) for y in (0.08, 0.38, 0.72, 1.0)]
+        moist = [Line(np.array([dx0 - 0.3, y, 0.0]), np.array([coil.get_left()[0] - 0.04, y, 0.0])) for y in (0.08, 0.38, 0.72, 1.0)]
         drips = [Line(np.array([cx + dx, c_lo - 0.02, 0.0]), np.array([cx + dx, d_lo + 0.1, 0.0])) for dx in (-0.2, 0.05, 0.25)]
         drain_drop = [Line(np.array([cx + 0.3, d_lo - 0.4, 0.0]), np.array([cx + 0.3, d_lo - 0.75, 0.0]))]
         cool = _gradient([(0.0, P_ORANGE), (0.47, P_ORANGE), (0.53, P_BLUE), (1.0, P_BLUE)])
 
-        self.play(FadeIn(w_head), FadeIn(wall_parts), Create(room_lines), Create(pane), Create(sill), run_time=1.6)
+        self.play(FadeIn(w_head), FadeIn(wall_parts), FadeIn(window), FadeIn(wall_detail), FadeIn(radiator), FadeIn(occupant), FadeIn(part_tags), Create(part_leaders), run_time=1.6)
         self.play(FadeIn(t_e), FadeIn(t_i), run_time=1.0)
         _paced_flow(self, [(vapour_in, P_BLUE, None, None, False)], run_time=4.5, waves=1, cycles=1.0, radius=0.05,
                     extra=[LaggedStart(*[FadeIn(d, scale=0.3) for d in drops], lag_ratio=0.4)])
         self.play(LaggedStart(*[d.animate(rate_func=rate_functions.ease_in_quad).move_to(
-            np.array([wx + 0.06 + 0.04 * k, w_lo + 0.05, 0.0])) for k, d in enumerate(drops)], lag_ratio=0.3),
+            np.array([face_x + 0.05 + 0.04 * k, w_lo + 0.12, 0.0])) for k, d in enumerate(drops)], lag_ratio=0.3),
                   run_time=3.0)
         self.play(FadeIn(w_foot), run_time=1.0)
         hold_for(self, N, "rel_winter")
@@ -3152,13 +3413,13 @@ class Beat8_Zusammenfassung(Scene):
         self.play(FadeIn(caption), run_time=0.3)
 
         specs = [
-            ("power", tr("Power", "Leistung"), P_CYAN, r"P = E \,/\, t"),
+            ("power", tr("Power", "Leistung"), P_CYAN, r"P = E \,/\, t \quad [P] = \mathrm{W}"),
             ("energy", tr("Work / energy", "Arbeit / Energie"), P_YELLOW, r"1\,\mathrm{kW} \cdot 1\,\mathrm{h} = 1\,\mathrm{kWh}"),
-            ("keep", tr("Energy conservation", "Energieerhaltung"), P_RED, tr(r"E_{\mathrm{in}} = E_{\mathrm{out}} + \Delta E_{\mathrm{stored}}", r"E_{\mathrm{ein}} = E_{\mathrm{aus}} + \Delta E_{\mathrm{Speicher}}")),
-            ("pump", tr("Heat pump", "Wärmepumpe"), P_ORANGE, r"\mathrm{COP} = Q_{\mathrm{N}} \,/\, Q_{\mathrm{E}}"),
-            ("sun", tr("Radiation", "Strahlung"), P_YELLOW, r"\dot{Q}_{\mathrm{S}} = g_{\perp} \cdot A \cdot I_{\mathrm{s}}"),
-            ("mass", tr("Thermal mass", "Thermische Masse"), P_ORANGE, r"Q = m \cdot c \cdot \Delta\theta"),
-            ("latent", tr("Sensible and latent", "Sensibel und latent"), P_BLUE, r"Q_{\mathrm{lat}} = m \cdot r"),
+            ("keep", tr("Energy conservation", "Energieerhaltung"), P_RED, tr(r"E_{\mathrm{in}} = E_{\mathrm{out}} + \Delta E_{\mathrm{stored}} \quad [E] = \mathrm{kWh}", r"E_{\mathrm{ein}} = E_{\mathrm{aus}} + \Delta E_{\mathrm{Speicher}} \quad [E] = \mathrm{kWh}")),
+            ("pump", tr("Heat pump", "Wärmepumpe"), P_ORANGE, r"\mathrm{COP} = Q_{\mathrm{N}} \,/\, Q_{\mathrm{E}} \quad [\mathrm{COP}] = 1"),
+            ("sun", tr("Radiation", "Strahlung"), P_YELLOW, r"\dot{Q}_{\mathrm{S}} = g_{\perp} \cdot A \cdot I_{\mathrm{s}} \quad [\dot{Q}_{\mathrm{S}}] = \mathrm{W}"),
+            ("mass", tr("Thermal mass", "Thermische Masse"), P_ORANGE, r"Q = m \cdot c \cdot \Delta\theta \quad [Q] = \mathrm{J}"),
+            ("latent", tr("Sensible and latent", "Sensibel und latent"), P_BLUE, r"Q_{\mathrm{lat}} = m \cdot r \quad [Q_{\mathrm{lat}}] = \mathrm{kJ}"),
         ]
         top, pitch, x_bullet, x_topic, x_formula = 1.65, 0.62, -3.8, -3.5, 0.8
         rows = {}
@@ -3185,12 +3446,15 @@ class Beat8_Zusammenfassung(Scene):
         hold_for(self, N, "next")
 
         caption = swap_caption(self, caption, subtitle_text(N, "refs"))
+        def _loc(book, key):
+            return _references.entry(book)["locators"][key][_manim_module.language()]
+
         willems, bohne = (_references.card(book, _manim_module.language()) for book in ("willems-2024", "bohne-2026"))
         books = [
             (willems["who"], willems["title"], willems["subtitle"], willems["imprint"], willems["link"],
-             tr("Radiation · Thermal mass · Moisture", "Strahlung · Thermische Masse · Feuchte"), P_YELLOW),
+             tr(f"{_loc('willems-2024', 'waermeschutz')}: radiation, thermal mass · {_loc('willems-2024', 'feuchteschutz')}: moisture", f"{_loc('willems-2024', 'waermeschutz')}: Strahlung, Thermische Masse · {_loc('willems-2024', 'feuchteschutz')}: Feuchte"), P_YELLOW),
             (bohne["who"], bohne["title"], bohne["subtitle"], bohne["imprint"], bohne["link"],
-             tr("Heat pump · Ventilation · Building services", "Wärmepumpe · Lüftung · Anlagentechnik"), P_CYAN),
+             _loc("bohne-2026", "versorgung"), P_CYAN),
             (tr("Standards", "Normen und Richtlinien"), _references.cite("vdi-4650-1", "din-en-14825", "din-en-410"),
              _references.cite("din-4108-2", "din-en-iso-13786"), tr("Seasonal performance · g-value · Sun protection · Heat storage", "Jahresarbeitszahl · g-Wert · Sonnenschutz · Wärmespeicherung"),
              "", "", P_GREEN),

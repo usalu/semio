@@ -1,0 +1,19 @@
+{
+  "id": "2026/11/26/FIX-SUMMER-ENVELOPE-FOLLOWS-HOUSE",
+  "title": "Envelope Stroke Follows House White Shape",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T11:43:06.432821+00:00",
+  "closed": "2026-11-26T11:43:06.433407+00:00",
+  "goal": "ANIMATE",
+  "prompt": "Red Hülle outline in summer-strategy Beat1 must follow the white house_section silhouette with no eave overshoot.",
+  "note": "Created manually: repo MCP unavailable.",
+  "summary": "house_section.outer drives the red envelope so it tracks the white eaves/walls/floor with no hand offsets.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/🎨️visuals/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/🌤️summer-strategy/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/🌤️summer-strategy/🧪️tests/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/🌤️summer-strategy/🧪️tests/🔣️.cases.json",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-SUMMER-ENVELOPE-FOLLOWS-HOUSE/ENVELOPE.md"
+  ]
+}

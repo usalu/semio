@@ -1,0 +1,20 @@
+{
+  "id": "2026/11/26/FIX-HEATING-ANLAGEN-HOUSE-LOWER",
+  "title": "Heating Anlagenverluste House And Bar Lower",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-11-26T16:27:45.437394+00:00",
+  "goal": "ANIMATE",
+  "prompt": "AnlagenVerluste: house and stacked bar too high — shift lower, clear title / Endenergie overlap.",
+  "note": "Created manually: repo MCP unavailable in this Cursor session.",
+  "closed": "2026-11-26T19:33:21.952825+00:00",
+  "summary": "AnlagenVerluste: house/bar lowered (DY 0.25), bar shorter, readouts spaced; title clear; preview republished.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/🔥️heating/🎬️clip/🧮️calculation/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/🔥️heating/🎬️clip/🧮️calculation/🧪️tests/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/🔥️heating/🎬️clip/🧲️fundamentals/🎪️tests/🔣️.cases.json",
+    "videos/preview/de/speaker/s/67/v/AnlagenVerluste.mp4",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-HEATING-ANLAGEN-HOUSE-LOWER/📓️anlagen-house-lower.md",
+    ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/FIX-HEATING-ANLAGEN-HOUSE-LOWER/SUMMARY.md"
+  ]
+}

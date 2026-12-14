@@ -35,7 +35,7 @@ The movie of a preview job is `<output-root>/preview/<language>/<audience>/rende
 | `Cooling_01_HeatingVsCooling` | Teil 1 |
 | `Cooling_02_InternalGains` | Teil 2 |
 | `Cooling_03_TransmissionHumidity` | Teil 3 — opake Transmission, canonical physics thermal-mass excerpts, Brückenbeat `Beat3_LueftungslastImSommer` |
-| `Cooling_04_SolarRadiation` | Teil 4 |
+| `Cooling_04_SolarRadiation` | Teil 4 — `Beat1_SolarIrradiance` (`I_{\mathrm{s,max}}`), then `Beat5_SolarCoolingLoad` (full $\dot{Q}_{\mathrm{S}}$); no mid-cut heating solar excerpts |
 | `Cooling_05_Systemauslegung` | Teil 5 — `Beat2_VolumeFlowEquation`, `Beat3_IsolateAirflow` (Last → Luftstrom → Kanal, gegen den Hygieneluftstrom) |
 | `Cooling_06_Sommerstrategie` | Teil 6 — `Beat1_LastZuerstSenken`, `Beat2_SorptionsKuehlung`, `Beat3_KomfortStrategie` |
 

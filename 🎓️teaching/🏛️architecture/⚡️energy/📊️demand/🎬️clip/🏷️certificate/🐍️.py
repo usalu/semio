@@ -41,6 +41,8 @@ chip = _manim_module.chip
 cross_mark = _manim_module.cross_mark
 ripples = _manim_module.ripples
 house_section = _manim_module.house_section
+detail_house_windows = _manim_module.detail_house_windows
+furnish_house = _manim_module.furnish_house
 staffage = _manim_module.staffage
 staffage_motion = _manim_module.staffage_motion
 staffage_height = _manim_module.staffage_height
@@ -257,11 +259,18 @@ def _month_bars(left, base_y, months, clean, *, width, height, color):
 
 #region Scenery
 def _stand(hs, x, cast="shared-person-winter", storey=0, motion=True):
-    """🧍 Thermal occupant at true scale — 1.75 m in a 2.5 m storey, feet on the floor line at ``x``."""
+    """🧍 Thermal occupant at true scale — 1.75 m in a 2.5 m storey, feet on the floor line at ``x``.
+
+    Storey 0 uses the ground-floor line; upper storeys use the top of ``level_1``. After placing, the
+    cast is snapped so its visual bottom sits on that floor — a sleeping-person bed whose origin is
+    not the mattress underside would otherwise float.
+    """
     storey_h = hs["w_height"] / 2
-    anchor = np.array([x, hs["bottom_left"][1] + storey * storey_h, 0.0])
+    floor_y = float(hs["bottom_left"][1]) if storey <= 0 else float(hs["level_1"].get_top()[1])
     unit = room_metre(storey_h)
-    return (staffage_motion if motion else staffage)(cast, unit=unit, anchor=anchor)
+    figure = (staffage_motion if motion else staffage)(cast, unit=unit, anchor=np.array([x, floor_y, 0.0]))
+    figure.shift(UP * (floor_y - float(figure.get_bottom()[1])))
+    return figure
 
 
 def _heater(hs, x):
@@ -279,13 +288,8 @@ def _lamp(top, height: float):
 
 
 def _envelope(hs, color=P_PRIMARY):
-    """🧱 Heavy outline around the thermal envelope of a ``house_section``."""
-    off, eave = 0.09, 0.26 * hs["w_width"] / 3.6
-    bl, br, tl, tr, peak = hs["bottom_left"], hs["bottom_right"], hs["top_left"], hs["top_right"], hs["roof_peak"]
-    return VMobject(color=color, stroke_width=6, stroke_opacity=0.85).set_points_as_corners([
-        bl + LEFT * off, tl + LEFT * off, tl + LEFT * (eave + off) + UP * 0.02, peak + UP * off,
-        tr + RIGHT * (eave + off) + UP * 0.02, tr + RIGHT * off, br + RIGHT * off,
-    ])
+    """🧱 Heavy outline hugging the real house section — see ``envelope_points`` in the visuals module."""
+    return VMobject(color=color, stroke_width=5, stroke_opacity=0.85).set_points_as_corners(_manim_module.envelope_points(hs, 0.03))
 
 
 def _heat(centers, rt, r_max=0.28):
@@ -373,15 +377,16 @@ class Beat1_BedarfVsVerbrauch(Scene):
         hold_for(self, self.NARRATION, "bedarf_berechnung")
 
         hx, hy = 3.6, -0.45
-        house = house_section(np.array([hx, hy, 0.0]), scale=0.8)
+        house = detail_house_windows(house_section(np.array([hx, hy, 0.0]), scale=0.8))
         floor_y, level_y = house["bottom_left"][1], house["level_1"].get_center()[1]
         norm_label = body_text(tr("Standard boundary conditions", "Norm-Randbedingungen"), font_size=LABEL_FONT_SIZE, color=P_CYAN).move_to(
             np.array([hx, 1.78, 0.0]))
         norm_person = _stand(house, hx - 0.55)
         norm_lamp = _lamp(np.array([hx - 0.05, level_y, 0.0]), 0.3)
-        norm_therm = thermometer_glyph(np.array([hx + 0.45, floor_y + 0.2, 0.0]), height=0.55,
+        th_h = 0.32
+        norm_therm = thermometer_glyph(np.array([hx + 0.55, floor_y + 0.05, 0.0]), height=th_h,
                                        color=P_CYAN, level=0.5)
-        norm_temp = math_label(r"20\,\mathrm{°C}", at=np.array([hx + 0.7, floor_y + 0.42, 0.0]),
+        norm_temp = math_label(r"20\,\mathrm{°C}", at=np.array([hx + 0.72, floor_y + 0.05 + 0.55 * th_h, 0.0]),
                                size=LABEL_FONT_SIZE - 2, color=P_CYAN, edge="left")
         norm_radiator = _heater(house, hx - 1.08)
 
@@ -426,7 +431,7 @@ class Beat1_BedarfVsVerbrauch(Scene):
         hold_for(self, self.NARRATION, "verbrauch_witterung")
 
         hx2 = 0.0
-        house2 = house_section(np.array([hx2, -0.3, 0.0]), scale=0.8)
+        house2 = detail_house_windows(house_section(np.array([hx2, -0.3, 0.0]), scale=0.8))
         envelope = _envelope(house2)
         walker = _stand(house2, hx2 - 0.65, "shared-person-winter")
         sleeper = _stand(house2, hx2 + 0.55, "demand-certificate-sleeper", storey=1)
@@ -688,7 +693,7 @@ class Beat2_DieSkala(Scene):
         self.play(FadeIn(ambient_label), run_time=1.2)
         hold_for(self, self.NARRATION, "wp_umwelt")
 
-        house = house_section(np.array([-1.6, ground + 0.624, 0.0]), scale=0.52)
+        house = detail_house_windows(house_section(np.array([-1.6, ground + 0.624, 0.0]), scale=0.52))
         warm = [house["center"] + UP * 0.1]
         qh_left = DashedLine(np.array([wx + 0.4, qh_y, 0.0]), np.array([house["bottom_left"][0] - 0.01, qh_y, 0.0]),
                              color=BEDARF_CYAN, stroke_width=2.2, dash_length=0.1)
@@ -879,8 +884,9 @@ class Beat3_PflichtangabenUndFolgen(Scene):
         self.play(stage.transition("demand.certificate.mandatory.band-to-class-badge", source=flight, target=badge), run_time=1.6)
         hold_for(self, self.NARRATION, "buchstabe")
 
-        h_wp = house_section(np.array([-3.4, 0.3, 0.0]), scale=0.85)
-        h_gas = house_section(np.array([3.4, 0.3, 0.0]), scale=0.85)
+        h_wp = detail_house_windows(house_section(np.array([-3.4, 0.3, 0.0]), scale=0.85))
+        h_gas = detail_house_windows(house_section(np.array([3.4, 0.3, 0.0]), scale=0.85))
+        in_wp, in_gas = furnish_house(h_wp), furnish_house(h_gas)
         ground = float(h_wp["bottom_left"][1])
         unit_guest = room_metre(h_wp["w_height"] / 2)
         buyer = staffage("demand-certificate-buyer", unit=unit_guest, anchor=np.array([-0.8, ground, 0.0]))
@@ -898,7 +904,7 @@ class Beat3_PflichtangabenUndFolgen(Scene):
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "vergleich"))
         self.play(*clear(), run_time=0.7)
-        self.play(Create(h_wp["group"]), Create(h_gas["group"]), run_time=1.6)
+        self.play(Create(h_wp["group"]), Create(h_gas["group"]), FadeIn(in_wp["group"]), FadeIn(in_gas["group"]), run_time=1.6)
         self.play(FadeIn(wp_badge), FadeIn(gas_badge), *_heat(warm_both, 1.2), run_time=1.2)
         self.play(FadeIn(buyer), FadeIn(tenant), FadeIn(who), *_heat(warm_both, 1.2), run_time=1.2)
         self.play(GrowArrow(compare), *_heat(warm_both, 1.2), run_time=1.2)
@@ -921,10 +927,11 @@ class Beat3_PflichtangabenUndFolgen(Scene):
         self.play(FadeIn(renovation), GrowArrow(to_renovation), FadeIn(no_renovation), run_time=1.4)
         hold_for(self, self.NARRATION, "grenzen")
 
-        h_old = house_section(np.array([-3.8, -0.24, 0.0]), scale=0.55)
-        h_new = house_section(np.array([3.8, -0.24, 0.0]), scale=0.55)
-        old_badge = _class_badge(class_letter, class_color, np.array([-3.8, -1.5, 0.0]), size=0.55, font=BODY_FONT_SIZE)
-        new_badge = _class_badge(wp_letter, wp_color, np.array([3.8, -1.5, 0.0]), size=0.55, font=BODY_FONT_SIZE)
+        h_old = detail_house_windows(house_section(np.array([-3.9, -0.1, 0.0]), scale=0.85))
+        h_new = detail_house_windows(house_section(np.array([3.9, -0.1, 0.0]), scale=0.85))
+        in_old, in_new = furnish_house(h_old), furnish_house(h_new)
+        old_badge = _class_badge(class_letter, class_color, np.array([-3.9, -1.5, 0.0]), size=0.55, font=BODY_FONT_SIZE)
+        new_badge = _class_badge(wp_letter, wp_color, np.array([3.9, -1.5, 0.0]), size=0.55, font=BODY_FONT_SIZE)
         recommend = chip(tr("Modernisation recommendations", "Modernisierungsempfehlungen"), AMBIENT_GREEN, font_size=LABEL_FONT_SIZE - 2)
         recommend.move_to(np.array([0.0, 0.5, 0.0]))
         better = Arrow(np.array([-2.0, -0.1, 0.0]), np.array([2.0, -0.1, 0.0]), buff=0.0,
@@ -937,13 +944,13 @@ class Beat3_PflichtangabenUndFolgen(Scene):
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "empfehlung"))
         self.play(*clear(), run_time=0.7)
-        self.play(Create(h_old["group"]), FadeIn(old_badge), *_heat(warm_old, 1.4), run_time=1.4)
+        self.play(Create(h_old["group"]), FadeIn(in_old["group"]), FadeIn(old_badge), *_heat(warm_old, 1.4), run_time=1.4)
         self.play(Create(envelope_old), FadeIn(recommend, shift=UP * 0.1), *_heat(warm_old, 1.4), run_time=1.4)
-        self.play(GrowArrow(better), Create(h_new["group"]), FadeIn(new_badge), *_heat(warm_old, 1.4), run_time=1.6)
+        self.play(GrowArrow(better), Create(h_new["group"]), FadeIn(in_new["group"]), FadeIn(new_badge), *_heat(warm_old, 1.4), run_time=1.6)
         hold_for(self, self.NARRATION, "empfehlung", during=lambda rt: _heat(warm_old, rt))
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "keine"))
-        self.play(FadeOut(h_new["group"]), FadeOut(new_badge), FadeOut(better),
+        self.play(FadeOut(h_new["group"]), FadeOut(in_new["group"]), FadeOut(new_badge), FadeOut(better),
                   stage.transition("demand.certificate.mandatory.recommendation-to-none", source=recommend, target=none_chip), *_heat(warm_old, 1.4), run_time=1.4)
         self.play(FadeIn(no_measure), *_heat(warm_old, 1.2), run_time=1.2)
         hold_for(self, self.NARRATION, "keine", during=lambda rt: _heat(warm_old, rt))

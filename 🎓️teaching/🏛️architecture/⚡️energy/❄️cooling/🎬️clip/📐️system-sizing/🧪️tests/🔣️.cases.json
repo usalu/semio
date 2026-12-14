@@ -1,4 +1,79 @@
 {
   "caption": "Because $\\dot{Q}_{\\mathrm{V,sens}}=\\dot{Q}_{\\mathrm{S}}$, we solve for the airflow: the load divided by density, specific heat capacity and temperature lift.",
-  "chain": {"areaM2": 30, "glassShare": 0.7, "blind": 0.15, "gPerp": 0.6, "irradianceWM2": 800, "loadW": 1510, "supplyLiftK": 8, "airflowM3S": 0.157, "ductAreaM2": 0.0629, "velocityMS": 2.5}
+  "chain": {
+    "areaM2": 30,
+    "glassShare": 0.7,
+    "blind": 0.15,
+    "gPerp": 0.6,
+    "irradianceWM2": 800,
+    "loadW": 1510,
+    "supplyLiftK": 8,
+    "airflowM3S": 0.157,
+    "ductAreaM2": 0.0629,
+    "velocityMS": 2.5
+  },
+  "airRoom": {
+    "clearWM": 5.0,
+    "clearHM": 2.5,
+    "metre": 0.92,
+    "unitWidthM": 0.6,
+    "unitHeightM": 0.662,
+    "grilleM": [
+      2.05,
+      2.3
+    ],
+    "diffuserM": 3.0,
+    "zoom": 2.0,
+    "scaleBarM": 0.5
+  },
+  "air": {
+    "rhoKgM3": 1.2,
+    "cpKjKgK": 1.0,
+    "deltaK": 8.0,
+    "kwPerM3S": 9.6,
+    "qDemoM3S": 0.1,
+    "qDemoKw": 0.96,
+    "supplyC": 18.0,
+    "roomC": 26.0,
+    "chilledSupplyC": 6.0,
+    "chilledReturnC": 12.0
+  },
+  "balance": {
+    "pivot": [
+      0.0,
+      1.5
+    ],
+    "half": 2.6,
+    "maxTilt": 0.2,
+    "levelAt": 0.157
+  },
+  "duct": {
+    "hygieneAreaM2": 0.0244,
+    "solarAreaM2": 0.0629,
+    "hygieneDiameterMm": 176,
+    "solarDiameterMm": 283,
+    "countTolerance": 0.1
+  },
+  "layout": {
+    "blockingPrefixes": [
+      "overlap ",
+      "off-frame",
+      "in formula zone",
+      "in caption zone",
+      "line through"
+    ],
+    "ignoreSecond": [
+      "_Path"
+    ]
+  },
+  "beat2Layout": {
+    "minGap": 0.15,
+    "minPad": 0.1,
+    "floorGapMin": 0.2,
+    "blindStandoffMaxM": 0.1,
+    "headM": 0.14,
+    "openingM": 1.6,
+    "areaTolerance": 0.02,
+    "rasterPxPerUnit": 800
+  }
 }

@@ -1,0 +1,6 @@
+{
+  "clips": ["🔁️recap", "🧪️practice", "♨️system-losses", "⚖️regulations", "🏷️certificate", "🏭️primary-energy", "⚡️demand-power", "🗺️roadmap"],
+  "flowCalls": ["_stream", "_flow", "_rate_stream", "_level_flow", "flow_animation", "flow_guides"],
+  "airPattern": "vent|(^|[^a-z])air|air_|zuluft|abluft|infiltr|lüft",
+  "removedNames": ["vent_in", "vent_out", "vent_flows", "vent_g", "air_streams", "air_rate", "air_in", "air_out", "airflow", "guides_v", "streak"]
+}

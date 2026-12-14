@@ -1,0 +1,27 @@
+{
+  "house": {
+    "description": "The winter house is drawn large and furnished; every breeze loop enters through the left wall, stays left of the furniture and leaves through the same window.",
+    "center": [-4.4, -0.05, 0.0],
+    "scale": 1.1,
+    "samples": 200,
+    "furnitureClearance": 0.05,
+    "bandTop": 2.58,
+    "bandBottom": -1.66
+  },
+  "window": {
+    "description": "Opening a window swings the sash into the room: its far edge ends further into the room than the closed sash by at least this many wall thicknesses.",
+    "minimumSwingOverWall": 1.0
+  },
+  "loop": {
+    "description": "Cold air sinks to the floor, warms and leaves high: the lowest point of a loop is near the floor and its last point is above its first.",
+    "floorClearance": 0.3
+  },
+  "stack": {
+    "description": "Ventilation load of the running example from V, n, c and the temperature difference.",
+    "vDotM3h": 220.0,
+    "cWhM3K": 0.34,
+    "dTheta": 20.0,
+    "loadW": 1496.0,
+    "toleranceW": 1.0
+  }
+}
