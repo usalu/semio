@@ -85,8 +85,9 @@ KWH_PERSON_X = -0.6
 KWH_BUBBLE_LEFT = 0.3
 KWH_BUBBLE_Y = -0.3
 KWH_BUBBLE_PAD = (0.55, 0.45)
-KWH_SECTION_METRE = 1.6
-KWH_SILL_Y = -0.85
+KWH_SECTION_METRE = 1.0
+KWH_SILL_M = 0.9
+KWH_FLOOR_Y = -1.2
 KWH_COIL_METRE = 2.8
 
 
@@ -541,6 +542,11 @@ def _shade_beams(blind, sun_dir, *, path_len: float = 2.8, reflect_len: float = 
 _window = _manim_module.window_glyph
 construction_layers = _manim_module.construction_layers
 WALL_LAYERS = _manim_module.WALL_LAYERS
+FLOOR_LAYERS = _manim_module.FLOOR_LAYERS
+ROOF_LAYERS = _manim_module.ROOF_LAYERS
+ROOM_FLOOR_M = _manim_module.ROOM_FLOOR_M
+ROOM_CLEAR_H_M = _manim_module.ROOM_CLEAR_M[1]
+ROOM_CEILING_M = _manim_module.ROOM_CEILING_M
 _emphasize = _manim_module.emphasize_casement
 
 
@@ -594,28 +600,6 @@ _cloud_trail = _manim_module.cloud_trail
 _clock = _manim_module.clock_glyph
 
 
-def _window_callout(window, at, *, zoom: float = 2.9):
-    """🔍 Detail A: a ring on ``window`` of the drawn house and its section ``zoom`` times larger inside fused chrome standing on the bottom-centre point ``at``; returns (ring, letter, inset)."""
-    probe = _window(0.0, 0.0, 0.55, depth=0.4675, wall=0.18, inward=1)
-    _emphasize(probe, color=P_CYAN)
-    wall = [section_material(Rectangle(width=0.18, height=0.2)).move_to([0.0, y, 0.0]) for y in (-0.1, 0.65)]
-    stubs = VGroup(*[construction_layers((-0.09, 0.09, y - 0.1, y + 0.1), WALL_LAYERS, "right") for y in (-0.1, 0.65)])
-    section = VGroup(*wall, stubs, probe["group"]).scale(zoom)
-    title = Text(tr("Detail A", "Detail A"), font_size=LABEL_FONT_SIZE, color=P_PRIMARY)
-    note = Text(tr("Window in section", "Fenster im Schnitt"), font_size=LABEL_FONT_SIZE, color=P_WHITE)
-    pad = _theme_module.UI_SPACING
-    depth = title.height + 2 * pad
-    frame = window_frame(max(note.width, section.width) + 4 * pad, section.height + note.height + depth + 5 * pad,
-                         title_width=title.width + 2 * pad, title_depth=depth, color=P_PRIMARY)
-    frame.move_to(np.array(at, dtype=float) + UP * frame.height / 2)
-    title.move_to([frame.get_left()[0] + pad + title.width / 2, frame.get_top()[1] - depth / 2, 0.0])
-    section.move_to([frame.get_center()[0], frame.get_center()[1] + (note.height + 2 * pad) / 2 - depth / 2, 0.0])
-    note.move_to([frame.get_center()[0], frame.get_bottom()[1] + pad + note.height / 2 + pad, 0.0])
-    ring = Circle(radius=0.5, color=P_PRIMARY, stroke_width=2.5).move_to(window["reference"].get_center())
-    letter = Text("A", font_size=LABEL_FONT_SIZE, color=P_PRIMARY).next_to(ring, LEFT, buff=0.08)
-    return ring, letter, VGroup(frame, title, section, note)
-
-
 def _vacuum(width: float = 1.8, *, rate: float | None = None, mirror: bool = False):
     """🌪️ Thermal canister vacuum cleaner in side elevation, ``width`` wide; the 25 minute run-and-park clip plays at ``VACUUM_RATE`` so the shell and the exhaust warm up while it is on screen."""
     unit = width / _staffage_width("physics-fundamentals-vacuum")
@@ -647,6 +631,69 @@ def _lamp(anchor, height: float = 0.8):
     return {"group": group, "bulb": bulb, "cable": Line(group.get_top(), bulb.get_center() + UP * 0.1 * height)}
 
 
+WORKSTATION_CASTS = {25: "heating-internal-gains-office-worker", 78: "physics-fundamentals-office-worker"}
+READER_CASTS = {25: "ventilation-need-reader-upright", 78: "physics-fundamentals-reader"}
+WORKSTATION_BOXES_M = ((-0.23, 0.5, 1.41), (0.5, 1.06, 0.74))
+READER_BOXES_M = ((-0.38, 0.64, 1.34),)
+STANDING_PERSON_M = 1.72
+
+
+def _seated(cast: str, boxes_m, floor_y: float, edge_x: float, metre: float, *, side: float = 1.0):
+    """🪑 Seated staffage ``cast`` in true metres whose far edge touches ``edge_x`` (``side`` +1 faces right, -1 faces left); ``boxes`` are its (x0, x1, top) collision boxes for light rays and keep-out tests.
+
+    @see ../../../../🧍️staffage/🗂️catalog/👤️humans — the seated-reader and office-worker assets
+    """
+    reach = max(hi for _, hi, _ in boxes_m)
+    anchor_x = edge_x - side * reach * metre
+    group = _staffage(cast, unit=metre, anchor=np.array([anchor_x, floor_y, 0.0]), mirror=side < 0)
+    boxes = [tuple(sorted((anchor_x + side * lo * metre, anchor_x + side * hi * metre))) + (floor_y + top * metre,)
+             for lo, hi, top in boxes_m]
+    return {"group": group, "boxes": boxes, "x0": min(b[0] for b in boxes), "x1": max(b[1] for b in boxes),
+            "top": max(b[2] for b in boxes)}
+
+
+def _workstation(floor_y: float, edge_x: float, metre: float, *, side: float = 1.0, span: int = 25):
+    """🖥️ Desk, chair, laptop and a seated office worker at ``metre`` — the 'two people, two furnishings' building block of a lived-in room; ``span`` is the thermal span (K) of the scene so every cast on screen shares one colour scale."""
+    return _seated(WORKSTATION_CASTS[span], WORKSTATION_BOXES_M, floor_y, edge_x, metre, side=side)
+
+
+def _reader(floor_y: float, edge_x: float, metre: float, *, side: float = 1.0, span: int = 25):
+    """📖 Seated reader on a chair at ``metre`` on the thermal ``span`` of the scene."""
+    return _seated(READER_CASTS[span], READER_BOXES_M, floor_y, edge_x, metre, side=side)
+
+
+def _furnish_house(house, *, span: int = 25):
+    """🏠 Occupants of a ``house_section``: an office worker at a desk on the ground floor and a reader on a chair upstairs, both at the house's own metre and clear of the left-wall windows."""
+    metre = room_metre(house["storey_height"])
+    deck_top = float(house["level_1"].get_top()[1])
+    edge = house["x_r"] - 0.1 * metre
+    ground = _workstation(house["y_f"], edge, metre, span=span)
+    upper = _reader(deck_top, edge - 1.02 * metre, metre, side=-1.0, span=span)
+    return VGroup(ground["group"], upper["group"])
+
+
+def _beam_hit(start, direction, floor_y: float, wall_x: float, boxes=()):
+    """🎯 First point where a descending ray (``direction`` pointing right and down) meets the floor, the right wall or the top or left face of a keep-out box (x0, x1, top)."""
+    start, direction = np.array(start, dtype=float)[:2], np.array(direction, dtype=float)[:2]
+    best = min((floor_y - start[1]) / direction[1], (wall_x - start[0]) / direction[0])
+    for x0, x1, top in boxes:
+        left = (x0 - start[0]) / direction[0]
+        if left > 0 and floor_y <= start[1] + left * direction[1] <= top:
+            best = min(best, left)
+        over = (top - start[1]) / direction[1]
+        if over > 0 and x0 <= start[0] + over * direction[0] <= x1:
+            best = min(best, over)
+    return np.array([*(start + best * direction), 0.0])
+
+
+def _lit_profile(hits, floor_y: float, boxes=()):
+    """🌞 Corner points of the sunlit surface through ``hits`` in beam order, stepping from the floor up the first box face that is lit."""
+    points = []
+    for hit in hits:
+        if hit[1] > floor_y + 0.05 and not any(p[1] > floor_y + 0.05 for p in points) and boxes:
+            points.append(np.array([min(b[0] for b in boxes if b[0] <= hit[0] + 1e-6), floor_y, 0.0]))
+        points.append(hit)
+    return points
 
 
 #endregion
@@ -1080,13 +1127,13 @@ class Beat2_EnergieImAlltag(Scene):
         self.play(FadeIn(caption), run_time=0.3)
 
         house = _build_cross_section_house(center=ORIGIN)
+        house["group"].add(_furnish_house(house, span=78))
         hg = house["group"].scale(KWH_HOUSE_SCALE)
         hg.shift(np.array([KWH_HOUSE_X - hg.get_center()[0], KWH_GROUND_Y - hg.get_bottom()[1], 0.0]))
         hg.clear_updaters()
         metre = KWH_HOUSE_SCALE * room_metre(house["storey_height"])
         ground = Line(np.array([-6.6, KWH_GROUND_Y, 0.0]), np.array([6.4, KWH_GROUND_Y, 0.0]), color=P_WHITE,
                       stroke_width=2.5, stroke_opacity=0.35)
-        ring, ring_letter, inset = _window_callout(house["windows"][0], np.array([5.45, KWH_GROUND_Y, 0.0]))
         wall_x = house["wall_right"].get_center()[0]
         meter_tag = Text(tr("Meter", "Zähler"), font_size=LABEL_FONT_SIZE, color=P_PRIMARY)
         meter_depth = meter_tag.height + 2 * _theme_module.UI_SPACING
@@ -1111,7 +1158,7 @@ class Beat2_EnergieImAlltag(Scene):
         animate_flows(self, [(VGroup(Line(wire_in.get_start(), wire_in.get_end()),
                                      Line(wire_out.get_start(), wire_out.get_end())), P_YELLOW)],
                       run_time=3.2, waves=4, cycles=3.0, radius=0.06, streak=False,
-                      extra=[kwh.animate.set_value(4000), Create(ring), FadeIn(ring_letter), FadeIn(inset)])
+                      extra=[kwh.animate.set_value(4000)])
         hold_for(self, N, "meter", used=BEAT_SUBTITLE_FADE + 0.3 + 4.2)
 
         caption = swap_caption(self, caption, subtitle_text(N, "slip"))
@@ -1124,7 +1171,7 @@ class Beat2_EnergieImAlltag(Scene):
         cloud = _cloud(said, pad=KWH_BUBBLE_PAD)
         mind = np.array([person.get_right()[0], person.get_top()[1] - 0.1, 0.0])
         trail = _cloud_trail(cloud, mind, n=5, start=cloud.get_corner(DL) + RIGHT * 0.35)
-        self.play(FadeIn(person, shift=UP * 0.2), FadeOut(VGroup(grid_tag, ring, ring_letter, inset)), run_time=0.5)
+        self.play(FadeIn(person, shift=UP * 0.2), FadeOut(grid_tag), run_time=0.5)
         self.play(LaggedStart(*[GrowFromCenter(p) for p in trail[::-1]], lag_ratio=0.35), run_time=0.55)
         self.play(GrowFromPoint(cloud, trail[0].get_center(), rate_func=rate_functions.ease_out_back), run_time=0.6)
         self.play(LaggedStart(*[FadeIn(said_items[k], shift=UP * 0.12) for k in ("n", "kw", "v")], lag_ratio=0.35),
@@ -1506,6 +1553,8 @@ class Beat3_Energieerhaltung(Scene):
         self.play(FadeIn(caption), run_time=0.3)
 
         room = _room(np.array([-2.3, 0.15, 0.0]), w=5.2, h=2.5)
+        station = _workstation(room["y_f"], room["x_r"] - 0.12 * room_metre(room["h"]), room_metre(room["h"]))
+        room["group"].add(station["group"])
         form_x0, form_w, form_y = 1.6, 4.2, 0.75
 
         def form_bar(parts):
@@ -1677,7 +1726,7 @@ class Beat3_Energieerhaltung(Scene):
             for end in (np.array([room["x_l"] + 0.05, bulb_c[1] - 0.3, 0.0]),
                         np.array([room["x_l"] + 1.0, room["y_f"] + 0.02, 0.0]),
                         np.array([room["center"][0] + 0.4, room["y_f"] + 0.02, 0.0]),
-                        np.array([room["x_r"] - 0.6, room["y_f"] + 0.02, 0.0]),
+                        np.array([room["x_r"] - 0.5, station["boxes"][1][2], 0.0]),
                         np.array([room["x_r"] - 0.05, bulb_c[1] - 0.6, 0.0]))
         ])
         heat_waves = Circle(radius=0.3, stroke_width=0, fill_color=P_RED, fill_opacity=0.25).move_to(bulb_c)
@@ -2253,21 +2302,21 @@ class Beat5_Strahlung(Scene):
         sun = _build_sun(sun_c).scale(0.42)
         bounce_dir = np.array([-sun_dir[0], sun_dir[1], 0.0])
 
-        def hit_point(g_pt):
-            t_floor = (room["y_f"] + 0.02 - g_pt[1]) / sun_dir[1]
-            t_wall = (room["x_r"] - 0.02 - g_pt[0]) / sun_dir[0]
-            return g_pt + sun_dir * min(t_floor, t_wall)
-
+        metre = room_metre(room["h"])
+        station = _workstation(room["y_f"], room["x_r"] - 0.1 * metre, metre)
+        room["group"].add(station["group"])
         entries = [np.array([gx, y, 0.0]) for y in np.linspace(room["win_lo"] + 0.02, room["win_hi"] - 0.02, 8)]
         starts = [e - sun_dir * 2.3 for e in entries]
-        hits = [hit_point(e) for e in entries]
+        hits = [_beam_hit(e, sun_dir, room["y_f"] + 0.02, room["x_r"] - 0.02, station["boxes"]) for e in entries]
+        lit_hi = min(hits[-1][0], station["x0"] - 0.15)
         beams_out = VGroup(*[_beam(s, e) for s, e in zip(starts, entries)])
         reflected = VGroup(*[_beam(e, e + bounce_dir * REFLECT_LEN, opacity=0.28, width=2.0) for e in entries])
         corner = [np.array([room["x_r"] - 0.02, room["y_f"] + 0.02, 0.0])] if hits[-1][0] > room["x_r"] - 0.05 else []
-        shaft = Polygon(entries[0], hits[0], *corner, hits[-1], entries[-1], stroke_width=0, fill_color=P_YELLOW,
+        profile = _lit_profile(hits, room["y_f"] + 0.02, station["boxes"])
+        shaft = Polygon(entries[0], *profile, *corner, entries[-1], stroke_width=0, fill_color=P_YELLOW,
                         fill_opacity=0.0)
         patch = VMobject(color=P_YELLOW, stroke_width=6, stroke_opacity=0.85)
-        patch.set_points_as_corners([hits[0], *corner, hits[-1]])
+        patch.set_points_as_corners([*profile, *corner])
         pass_paths = [[starts[k], entries[k], hits[k]] for k in (1, 3, 5, 7)]
         split_paths = [[starts[k], entries[k], entries[k] + bounce_dir * REFLECT_LEN] for k in (0, 2, 4, 6)]
         i_sun = _example.I_S_CLEAR_W_M2
@@ -2340,7 +2389,7 @@ class Beat5_Strahlung(Scene):
         hold_for(self, N, "absorb")
 
         caption = swap_caption(self, caption, subtitle_text(N, "long"))
-        emitters = [interpolate(hits[0], hits[-1], f) + UP * 0.03 for f in (0.2, 0.5, 0.8)]
+        emitters = [np.array([hits[0][0] + (lit_hi - hits[0][0]) * f, room["y_f"] + 0.05, 0.0]) for f in (0.2, 0.5, 0.8)]
         ir_up, ir_back, up_paths, trap_paths = VGroup(), VGroup(), [], []
         for k, src in enumerate(emitters[:2]):
             g_in = np.array([gx + 0.1, room["win_lo"] + 0.3 + 0.9 * k, 0.0])
@@ -2436,7 +2485,7 @@ class Beat5_Strahlung(Scene):
                   run_time=0.8)
         plumes = [smooth_path([np.array([x, room["y_f"] + 0.06, 0.0]), np.array([x + 0.15, room["center"][1], 0.0]),
                                np.array([x - 0.1, room["y_c"] - 0.1, 0.0])])
-                  for x in np.linspace(hits[0][0] + 0.4, hits[-1][0] - 0.4, 3)]
+                  for x in np.linspace(hits[0][0] + 0.4, lit_hi - 0.2, 3)]
         animate_flows(self, [(plumes, P_ORANGE, P_RED)], run_time=2.4, waves=4, cycles=1.5, radius=0.06,
                       extra=[t_room.animate.set_value(35.0), room["air"].animate.set_fill(P_RED, opacity=0.14)])
         hold_for(self, N, "warm")
@@ -2710,6 +2759,8 @@ class Beat6_ThermischeMasse(Scene):
         cursor = always_redraw(lambda: DashedLine(cpt(clock_h.get_value(), 14), cpt(clock_h.get_value(), 34.5),
                                                   color=P_WHITE, stroke_width=1.5, stroke_opacity=0.5))
         small = _room(np.array([4.3, CO[1] + 1.5, 0.0]), w=3.4, h=1.9, slab=0.36, window=(0.3, 0.85))
+        small_metre = room_metre(small["h"])
+        small["group"].add(_workstation(small["y_f"], small["x_r"] - 0.08 * small_metre, small_metre, span=78)["group"])
 
         def ceiling_heat():
             f = float(np.clip((t_heavy(clock_h.get_value()) - 23) / 4, 0, 1))
@@ -2773,6 +2824,9 @@ class Beat6_ThermischeMasse(Scene):
                   *[FadeOut(m) for m in (c_out, c_light, c_heavy, ceil_live, flux_live, sky_live, hour_read, phi_read)],
                   run_time=0.6)
         big = _room(np.array([-1.3, 0.05, 0.0]), w=5.6, h=2.4, slab=0.34, wall=0.28, window=(0.3, 0.85))
+        big_metre = room_metre(big["h"])
+        big_station = _workstation(big["y_f"], big["x_r"] - 0.1 * big_metre, big_metre, span=78)
+        big["group"].add(big_station["group"])
         rise_paths = [smooth_path([start, start + np.array([0.18, 0.6, 0.0]), start + np.array([0.05, 1.3, 0.0]),
                                    np.array([start[0] + 0.3, big["y_c"] - 0.08, 0.0]),
                                    np.array([start[0] + 1.1, big["y_c"] - 0.12, 0.0])])
@@ -2814,23 +2868,23 @@ class Beat6_ThermischeMasse(Scene):
         targets = (np.array([big["glass_x"] + 0.1, big["center"][1] - 0.2, 0.0]),
                    np.array([big["x_l"] + 1.2, big["y_f"] + 0.02, 0.0]),
                    np.array([big["center"][0], big["y_f"] + 0.02, 0.0]),
-                   np.array([big["x_r"] - 1.2, big["y_f"] + 0.02, 0.0]),
-                   np.array([big["x_r"] - 0.02, big["center"][1] - 0.5, 0.0]))
+                   np.array([big_station["x0"] + 0.2, big_station["top"] + 0.05, 0.0]),
+                   np.array([big["x_r"] - 0.02, big["y_c"] - 0.4, 0.0]))
         exchange = VGroup(*[
             DoubleArrow(np.array([0.6 * t[0] + 0.4 * big["center"][0], ceil_y, 0.0]), t, buff=0.04, color=P_YELLOW,
                         stroke_width=1.8, tip_length=0.12, max_tip_length_to_length_ratio=0.08).set_opacity(0.55)
             for t in targets
         ])
-        emit = [np.array([x, ceil_y, 0.0]) for x in np.linspace(big["x_l"] + 1.0, big["x_r"] - 1.0, 3)]
+        emit = [np.array([x, ceil_y, 0.0]) for x in np.linspace(big["x_l"] + 1.0, big_station["x0"] - 0.2, 3)]
         self.play(FadeIn(tags[2]), Create(tag_leaders[2]), FadeOut(rise_guides), FadeOut(fall_guides), FadeOut(cold_tag),
                   FadeOut(cold_leader),
                   LaggedStart(*[GrowFromCenter(r) for r in exchange], lag_ratio=0.12),
                   ceil_fill.animate.set_value(0.6), FadeIn(norm), run_time=1.8)
         self.play(_ripples(emit, r_max=0.9, color=P_ORANGE, down=True), run_time=2.4)
         hold_for(self, N, "view")
+        self.play(FadeOut(VGroup(tags, tag_leaders, exchange)), run_time=0.5)
 
         caption = swap_caption(self, caption, subtitle_text(N, "summer"))
-        self.play(FadeOut(VGroup(tags, tag_leaders, exchange)), run_time=0.5)
         sky_pos = np.array([-5.6, 1.9, 0.0])
         sun = _build_sun(sky_pos).scale(0.35)
         moon = _moon(sky_pos)
@@ -2840,7 +2894,7 @@ class Beat6_ThermischeMasse(Scene):
                          size=LABEL_FONT_SIZE, color=P_ORANGE, edge="left")
         day_flux = VGroup(*[Arrow(np.array([x, big["center"][1] - 0.35, 0.0]), np.array([x, big["y_c"] - 0.06, 0.0]),
                                   buff=0, color=P_ORANGE, stroke_width=3, max_tip_length_to_length_ratio=0.2)
-                            for x in np.linspace(big["x_l"] + 1.0, big["x_r"] - 1.0, 4)])
+                            for x in np.linspace(big["x_l"] + 1.0, big_station["x0"] - 0.2, 4)])
         self.play(FadeIn(sun), LaggedStart(*[GrowArrow(a) for a in day_flux], lag_ratio=0.12), run_time=0.8)
         _reveal(self, t_tag)
         self.play(LaggedStart(*[ShowPassingFlash(a.copy().set_stroke(width=6), time_width=0.4) for a in list(day_flux) * 3],
@@ -2850,7 +2904,7 @@ class Beat6_ThermischeMasse(Scene):
         night_window = _emphasize(big["windows"][0], color=P_CYAN)
         purge = [smooth_path([np.array([gx - 1.4, lo + 0.05 + dy, 0.0]), np.array([gx + 0.3, lo + 0.12 + dy, 0.0]),
                               np.array([big["center"][0], big["y_f"] + 0.3 + dy, 0.0]),
-                              np.array([big["x_r"] - 0.35, big["center"][1] - dy, 0.0]),
+                              np.array([big["x_r"] - 0.35, big["y_c"] - 0.5 - dy, 0.0]),
                               np.array([big["center"][0] + 0.5, big["y_c"] - 0.15 - dy, 0.0]),
                               np.array([gx + 0.25, hi - 0.1 - dy, 0.0]), np.array([gx - 1.2, hi + 0.25 - dy, 0.0])])
                  for dy in (0.0, 0.12)]
@@ -3199,7 +3253,8 @@ class Beat7_SensibelLatent(Scene):
                           np.array([1.6, bb + 0.9 + 0.25, 0.0]), size=LABEL_FONT_SIZE, color=P_BLUE, edge="center")
         g_read = _readout(lambda: tr(rf"\approx {label_number(45 * f.get_value())}\,\frac{{\mathrm{{g}}}}{{\mathrm{{h}}}}\;\text{{water}}", rf"\approx {label_number(45 * f.get_value())}\,\frac{{\mathrm{{g}}}}{{\mathrm{{h}}}}\;\text{{Wasser}}"),
                           np.array([3.2, bb + 0.45, 0.0]), size=LABEL_FONT_SIZE, color=P_BLUE, edge="left")
-        base = Line(np.array([-0.6, bb, 0.0]), np.array([2.4, bb, 0.0]), color=P_WHITE, stroke_width=2)
+        base = VGroup(Line(np.array([-0.6, bb, 0.0]), np.array([2.4, bb, 0.0]), color=P_WHITE, stroke_width=2),
+                      Line(np.array([-5.0, bb, 0.0]), np.array([-3.4, bb, 0.0]), color=P_WHITE, stroke_width=2, stroke_opacity=0.6))
         self.play(FadeIn(person), Create(base), FadeIn(sens_tag), FadeIn(lat_tag), run_time=0.9)
         self.add(bars)
         _reveal(self, s_read, l_read, g_read)
@@ -3211,36 +3266,42 @@ class Beat7_SensibelLatent(Scene):
         caption = swap_caption(self, caption, subtitle_text(N, "rel_winter"))
         self.play(FadeOut(VGroup(person, sens_tag, lat_tag, base)),
                   *[FadeOut(m) for m in (bars, s_read, l_read, g_read)], run_time=0.5)
-        head_y, foot_y = 2.3, -1.55
-        wx, w_bot, w_top = -4.2, -1.2, 1.45
-        window = _staffage("physics-fundamentals-window-section", unit=KWH_SECTION_METRE, anchor=np.array([wx, 0.0, 0.0]), mirror=True)
-        window.shift(np.array([wx - window.get_center()[0], KWH_SILL_Y - window.get_bottom()[1], 0.0]))
+        head_y, foot_y = 2.3, -1.9
+        wx, floor_y, metre = -3.8, KWH_FLOOR_Y, KWH_SECTION_METRE
+        window = _staffage("physics-fundamentals-window-section", unit=metre, anchor=np.array([wx, 0.0, 0.0]), mirror=True)
+        window.shift(np.array([wx - window.get_center()[0], floor_y + KWH_SILL_M * metre - window.get_bottom()[1], 0.0]))
         wt, w_lo, w_hi, face_x = window.width, window.get_bottom()[1], window.get_top()[1], window.get_right()[0]
+        slab_f, slab_c, clear_h = ROOM_FLOOR_M * metre, ROOM_CEILING_M * metre, ROOM_CLEAR_H_M * metre
+        w_bot, w_top = floor_y - slab_f, floor_y + clear_h + slab_c
+        slab_x0, slab_x1 = wx, -0.9
+        floor_slab = section_material(Rectangle(width=slab_x1 - slab_x0, height=slab_f)).move_to(np.array([(slab_x0 + slab_x1) / 2, floor_y - slab_f / 2, 0.0]))
+        ceiling_slab = section_material(Rectangle(width=slab_x1 - slab_x0, height=slab_c)).move_to(np.array([(slab_x0 + slab_x1) / 2, floor_y + clear_h + slab_c / 2, 0.0]))
         wall_parts = VGroup(
             section_material(Rectangle(width=wt, height=w_lo - w_bot)).move_to(np.array([wx, (w_bot + w_lo) / 2, 0.0])),
             section_material(Rectangle(width=wt, height=w_top - w_hi)).move_to(np.array([wx, (w_hi + w_top) / 2, 0.0])),
+            floor_slab, ceiling_slab,
         )
         wall_detail = VGroup(*[construction_layers((wx - wt / 2, wx + wt / 2, lo, hi), WALL_LAYERS, "right")
-                               for lo, hi in ((w_bot, w_lo), (w_hi, w_top))])
-        for y in (w_bot, w_top):
-            wall_detail.add(VMobject(color=P_DEEP_DARK, stroke_width=2.4).set_points_as_corners(
-                [np.array([wx - wt / 2, y, 0.0]), np.array([wx - wt / 6, y + 0.06 * np.sign(w_bot - y or 1), 0.0]),
-                 np.array([wx + wt / 6, y - 0.06 * np.sign(w_bot - y or 1), 0.0]), np.array([wx + wt / 2, y, 0.0])]).set_z_index(5))
+                               for lo, hi in ((w_bot, w_lo), (w_hi, w_top))],
+                             construction_layers((wx + wt / 2, slab_x1, floor_y - slab_f, floor_y), FLOOR_LAYERS, "top"),
+                             construction_layers((wx + wt / 2, slab_x1, floor_y + clear_h, w_top), ROOF_LAYERS, "bottom"))
+        radiator = _staffage("shared-radiator-winter", unit=metre, anchor=np.array([face_x + 0.05, floor_y, 0.0]), window=(0.0, -0.06, 0.25, 1.0))
+        occupant = _person("shared-person-winter", np.array([-1.5, floor_y, 0.0]), STANDING_PERSON_M * metre, motion=False)
         w_head = Text(tr("Winter: condensation on cold surfaces", "Winter: Tauwasser an kalten Flächen"), font_size=LABEL_FONT_SIZE, color=P_CYAN).move_to(
             np.array([-3.1, head_y, 0.0]))
         part_tags = VGroup(*[Text(tr(en, de), font_size=LABEL_FONT_SIZE, color=P_WHITE).move_to(np.array([wx - 0.55, y, 0.0]), aligned_edge=RIGHT)
-                             for en, de, y in (("Insulating glass 4-16-4", "Isolierglas 4-16-4", w_hi - 0.25), ("Timber sash", "Holzflügel", w_lo + 0.45))])
+                             for en, de, y in (("Insulating glass 4-16-4", "Isolierglas 4-16-4", w_hi - 0.12), ("Timber sash", "Holzflügel", w_lo + 0.12))])
         part_leaders = VGroup(*[Line(tag.get_right() + RIGHT * 0.08, np.array([wx - 0.02, tag.get_center()[1], 0.0]), color=P_WHITE,
                                      stroke_width=1.4, stroke_opacity=0.6) for tag in part_tags])
-        t_e = _m(r"\theta_{\mathrm{e}} = \text{−5}\,\mathrm{°C}", np.array([wx - 0.3, 0.3, 0.0]),
+        t_e = _m(r"\theta_{\mathrm{e}} = \text{−5}\,\mathrm{°C}", np.array([wx - 0.3, (w_lo + w_hi) / 2, 0.0]),
                  size=LABEL_FONT_SIZE, color=P_BLUE, edge="right")
-        t_i = _m(r"\theta_{\mathrm{i}} = 20\,\mathrm{°C},\; \varphi = 50\,\%", np.array([wx + 0.6, 1.1, 0.0]),
+        t_i = _m(r"\theta_{\mathrm{i}} = 20\,\mathrm{°C},\; \varphi = 50\,\%", np.array([wx + 0.6, floor_y + clear_h - 0.3, 0.0]),
                  size=LABEL_FONT_SIZE, color=P_RED, edge="left")
         w_foot = _m(tr(r"\theta_{\mathrm{si}} \approx 1\,\mathrm{°C} < \theta_{\mathrm{dew}} \approx 9\,\mathrm{°C}", r"\theta_{\mathrm{si}} \approx 1\,\mathrm{°C} < \theta_{\mathrm{Tau}} \approx 9\,\mathrm{°C}"),
                     np.array([-3.6, foot_y, 0.0]), size=LABEL_FONT_SIZE, color=P_CYAN)
         rng_w = np.random.default_rng(21)
         stick_ys = np.sort(rng_w.uniform(w_lo + 0.2, w_hi - 0.1, 7))
-        vapour_in = [smooth_path([np.array([rng_w.uniform(-2.5, -1.8), rng_w.uniform(-0.8, 0.8), 0.0]),
+        vapour_in = [smooth_path([np.array([rng_w.uniform(-2.6, -2.0), rng_w.uniform(-0.8, 0.8), 0.0]),
                                   np.array([rng_w.uniform(-3.6, -3.0), y + rng_w.uniform(-0.2, 0.2), 0.0]),
                                   np.array([face_x + 0.05, y, 0.0])]) for y in stick_ys]
         drops = VGroup(*[Ellipse(width=0.07, height=0.1, stroke_width=0, fill_color=P_CYAN, fill_opacity=0.9)
@@ -3281,7 +3342,7 @@ class Beat7_SensibelLatent(Scene):
         drain_drop = [Line(np.array([cx + 0.3, d_lo - 0.4, 0.0]), np.array([cx + 0.3, d_lo - 0.75, 0.0]))]
         cool = _gradient([(0.0, P_ORANGE), (0.47, P_ORANGE), (0.53, P_BLUE), (1.0, P_BLUE)])
 
-        self.play(FadeIn(w_head), FadeIn(wall_parts), FadeIn(window), FadeIn(wall_detail), FadeIn(part_tags), Create(part_leaders), run_time=1.6)
+        self.play(FadeIn(w_head), FadeIn(wall_parts), FadeIn(window), FadeIn(wall_detail), FadeIn(radiator), FadeIn(occupant), FadeIn(part_tags), Create(part_leaders), run_time=1.6)
         self.play(FadeIn(t_e), FadeIn(t_i), run_time=1.0)
         _paced_flow(self, [(vapour_in, P_BLUE, None, None, False)], run_time=4.5, waves=1, cycles=1.0, radius=0.05,
                     extra=[LaggedStart(*[FadeIn(d, scale=0.3) for d in drops], lag_ratio=0.4)])

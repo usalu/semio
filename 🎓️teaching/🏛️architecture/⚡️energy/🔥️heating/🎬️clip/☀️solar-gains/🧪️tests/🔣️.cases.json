@@ -33,16 +33,19 @@
   },
   "shadeWindow": {
     "sceneClass": "Beat5_Verschattung",
-    "paneCap": 0.16,
     "forbidden": [
       "facade_t = 0.5",
       "t = 0.16",
       "ceiling_y - t / 2"
+    ],
+    "fullWidthWalls": [
+      0.5,
+      0.18
     ]
   },
   "shadeRaffstore": {
     "required": [
-      "raffstore_glyph(glass_out - 0.22, wall_top + 0.04, wall_bottom - 0.02)",
+      "raffstore_glyph(glass_out - 0.22, wall_top + 0.04, wall_bottom - 0.02, metre=metre)",
       "Venetian blind"
     ],
     "forbidden": [
@@ -73,6 +76,67 @@
       "I_{s}",
       "A",
       "g_{\\perp}"
+    ]
+  },
+  "physics": {
+    "lossW": {
+      "roof": 356.0,
+      "wall": 1055.2,
+      "window": 660.0,
+      "floor": 240.0
+    },
+    "lossTotalW": 2311.2,
+    "phiTRounded": 2300,
+    "glass": {
+      "index": 1.5,
+      "incidenceSin": 0.3,
+      "refractedSin": 0.2,
+      "shares": [
+        0.2,
+        0.2,
+        0.1,
+        0.5
+      ],
+      "gPerp": 0.6
+    },
+    "frame": {
+      "windowW": 1.2,
+      "windowH": 1.6,
+      "ff": 0.7,
+      "glassAreaM2": 1.344
+    },
+    "canopy": {
+      "elevationDeg": 20.0,
+      "windowH": 1.6,
+      "fsWinter": 0.8,
+      "awningDepthM": 0.8791
+    },
+    "waterfall": {
+      "opening": 768.0,
+      "factors": [
+        0.6,
+        0.7,
+        0.9,
+        0.8,
+        1.0
+      ],
+      "levels": [
+        768.0,
+        460.8,
+        322.56,
+        290.304,
+        232.2432,
+        232.2432
+      ]
+    },
+    "sunTicks": 12,
+    "beats": [
+      "Beat1_VerlustZuGewinn",
+      "Beat2_BestrahlungUndFlaeche",
+      "Beat3_GWert",
+      "Beat4_SaisonaleWinkel",
+      "Beat5_Verschattung",
+      "Beat8_Hauptgleichung"
     ]
   }
 }

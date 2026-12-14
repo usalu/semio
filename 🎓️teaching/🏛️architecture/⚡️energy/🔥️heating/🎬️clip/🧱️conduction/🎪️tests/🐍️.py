@@ -47,16 +47,18 @@ class BridgeMethodLayoutTest(unittest.TestCase):
 
 class BridgePsiDiffPanelTest(unittest.TestCase):
     def test_psi_labels_clear_before_diff_panel(self):
+        """📐 Outer ψ fades before inner so formulas never stack on the chart or each other."""
         case = CASES["bridgePsiDiffPanel"]
         body = _scene_body(SOURCE.read_text(encoding="utf-8"), case["sceneClass"])
         for needle in case["required"]:
             self.assertIn(needle, body)
         for needle in case["forbidden"]:
             self.assertNotIn(needle, body)
-        # Manim panel edge buff lifts the formula above the default band.
+        inner_at = body.index(case["required"][0])
+        diff_fade_at = body.index(case["required"][1], inner_at)
+        self.assertLess(inner_at, diff_fade_at)
         visuals = __import__("importlib").import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🎨️visuals.🐍️")
         self.assertGreater(1.95, visuals.FORMULA_PANEL_EDGE_BUFF)
-
 
 if __name__ == "__main__":
     unittest.main()

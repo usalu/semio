@@ -7,7 +7,7 @@
   "goal": "ANIMATE",
   "prompt": "Improve the tutorial videos starting with Physikalische Grundlagen: the house cross-section windows need more detail in real shapes; in the kilowatt-hour scene the person should stand next to the house at true scale, with a thought bubble large enough to read and a sound text animation; give a screenshot to check.",
   "note": "Created manually: repo MCP unavailable.",
-  "summary": "Detailed shared window sections (rails, spacers, no protruding sill/handle), real-size Raffstore, catalog window and cooling coil in the sensible/latent scene, real-thickness Lüftung need room with four occupants doing things and breath only at the mouth. Tests added; screenshots in the ticket folder. Volume beat (Volumenstrom) now uses the same real-thickness room, four occupants with activities and mouth-only breath via shared room_shell, room_occupants and breath_paths. Windows now have chambered sash rails and a gas cavity that open with the sash; rooms draw built-up wall, floor and roof layers (plaster, masonry, insulation, screed, concrete, membrane) with real slab thicknesses; Stoßlüften/Kipplüftung rooms rebuilt. Layer lines only (no hatching) on every section built by room_section, house_section, the Lüftung example house and the Stoßlüften rooms; winter window section redrawn as a cut wall with break marks; cross-ventilation, limits and mechanical rooms rebuilt at real thicknesses. Heating video: shared houses and rooms, the shading room, the plant house and the envelope house now carry layer lines and real wall thicknesses. Heating wall-layer scenes draw real materials (brick courses, insulation fibre, plaster coats) via layer_texture.",
+  "summary": "Detailed shared window sections (rails, spacers, no protruding sill/handle), real-size Raffstore, catalog window and cooling coil in the sensible/latent scene, real-thickness Lüftung need room with four occupants doing things and breath only at the mouth. Tests added; screenshots in the ticket folder. Volume beat (Volumenstrom) now uses the same real-thickness room, four occupants with activities and mouth-only breath via shared room_shell, room_occupants and breath_paths. Windows now have chambered sash rails and a gas cavity that open with the sash; rooms draw built-up wall, floor and roof layers (plaster, masonry, insulation, screed, concrete, membrane) with real slab thicknesses; Stoßlüften/Kipplüftung rooms rebuilt. Layer lines only (no hatching) on every section built by room_section, house_section, the Lüftung example house and the Stoßlüften rooms; winter window section redrawn as a cut wall with break marks; cross-ventilation, limits and mechanical rooms rebuilt at real thicknesses. Heating video: shared houses and rooms, the shading room, the plant house and the envelope house now carry layer lines and real wall thicknesses. Heating wall-layer scenes draw real materials (brick courses, insulation fibre, plaster coats) via layer_texture. Cooling video: rooms use real wall thickness and layer lines; houses and windows carry the detailed sections. Energiebilanz video: regulations, system-losses and practice rooms carry real sections, layer lines and detailed windows; the heated-envelope outline follows the real slabs. Tests updated for the thicker sections.",
   "files": [
     "🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/🎨️visuals/🐍️.py",
     "🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/🎨️visuals/🧪️tests/🐍️.py",
@@ -34,7 +34,12 @@
     "🎓️teaching/🏛️architecture/⚡️energy/🔥️heating/🎬️clip/☀️solar-gains/🐍️.py",
     "🎓️teaching/🏛️architecture/⚡️energy/🔥️heating/🎬️clip/☀️solar-gains/🧪️tests/🔣️.cases.json",
     "🎓️teaching/🏛️architecture/⚡️energy/🔥️heating/🎬️clip/🧮️calculation/🐍️.py",
-    "🎓️teaching/🏛️architecture/⚡️energy/🔥️heating/🎬️clip/🧲️fundamentals/🐍️.py"
+    "🎓️teaching/🏛️architecture/⚡️energy/🔥️heating/🎬️clip/🧲️fundamentals/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/☀️solar-radiation/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/📐️system-sizing/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/⚖️regulations/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/♨️system-losses/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/📊️demand/🎬️clip/🧪️practice/🐍️.py"
   ],
   "closed": "2026-12-06T13:00:00.000000+0000",
   "reopened": "2026-12-06T12:00:00.000000+0000"

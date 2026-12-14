@@ -30,5 +30,18 @@
     "labelOffset": 0.32,
     "noteOffset": 0.66,
     "minNoteToFormulaGap": 0.25
+  },
+  "cubeLayout": {
+    "originY": -0.3,
+    "labelOffset": 0.62,
+    "minLabelToFormulaGap": 0.15
+  },
+  "wool": {
+    "forbid": [
+      "_clip_segment",
+      "fibre_opacity",
+      "fibres = VMobject",
+      "\"Faser\""
+    ]
   }
 }

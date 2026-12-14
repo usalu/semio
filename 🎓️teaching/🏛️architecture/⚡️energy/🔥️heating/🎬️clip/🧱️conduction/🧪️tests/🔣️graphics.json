@@ -1,0 +1,55 @@
+{
+  "brickPair": {
+    "description": "Two touching bricks at 40 and 0 degrees conduct with insulated ends; the cosine series drawn on screen equals an explicit finite-difference solution of the heat equation.",
+    "times": [0.02, 0.1, 0.3, 1.0],
+    "cells": 200,
+    "profileTolerance": 0.6,
+    "meanTolerance": 0.35,
+    "equilibriumTolerance": 0.3
+  },
+  "lattice": {
+    "description": "Atoms of the micro lattice sit at their grid point plus the sinusoidal vibration of their heat; a full second of motion moves no atom further per frame than the vibration speed allows.",
+    "xs": [-1.0, 0.0, 1.0, 2.0],
+    "ys": [0.5, -0.5],
+    "fps": 30,
+    "seconds": 2.0,
+    "heat": 1.0,
+    "maxStepPerFrame": 0.12
+  },
+  "walls": {
+    "description": "U-values and heat flows through the 25 m2 wall at 20 K as spoken in the narration.",
+    "u": [1.43, 0.24, 0.11],
+    "q": [715.0, 120.0, 55.0],
+    "area": 25.0,
+    "deltaTheta": 20.0
+  },
+  "envelope": {
+    "description": "The furnished envelope house stays inside the free band while it sits left of the table, and slides to the middle for the intro.",
+    "sumW": 2311.0,
+    "safeLeft": -6.8,
+    "safeRight": 6.8,
+    "soilBottomMin": -1.62,
+    "topMax": 2.58
+  },
+  "rGraph": {
+    "description": "R = d / lambda drawn as a line: the plotted points at one and two insulation thicknesses lie on R = 2.0 and 4.0 and the slope is 1 / lambda.",
+    "d": [0.07, 0.14],
+    "r": [2.0, 4.0],
+    "tolerance": 0.001
+  },
+  "slab": {
+    "description": "Layer strips of the U-value tile are as long along the depth as the layer is thick.",
+    "tolerance": 0.001
+  },
+  "layerDetail": {
+    "description": "A brick layer shows one mortar line per 7.5 cm course and staggered head joints; mineral wool is air pockets only.",
+    "perMetre": 4.0,
+    "height": 1.7,
+    "width": 1.46
+  },
+  "slide": {
+    "description": "The shared slide moves a group by exactly its delta in smooth steps, whatever the frame sequence, and never copies the running clips inside it.",
+    "delta": [-4.35, 0.0, 0.0],
+    "alphas": [0.0, 0.1, 0.37, 0.5, 0.9, 1.0]
+  }
+}

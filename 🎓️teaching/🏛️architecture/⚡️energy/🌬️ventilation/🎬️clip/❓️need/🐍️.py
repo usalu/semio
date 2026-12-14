@@ -102,12 +102,15 @@ PEOPLE = 4
 LATENT_PER_PERSON_W = 30.0
 THETA_WINTER = (20.0, 0.0)
 THETA_SUMMER = (26.0, 32.0)
-NEED_METRE = 0.72
+NEED_METRE = 0.85
 WALL_M, CEILING_M, FLOOR_M = _manim_module.ROOM_WALL_M, _manim_module.ROOM_CEILING_M, _manim_module.ROOM_FLOOR_M
 CLEAR_M = _manim_module.ROOM_CLEAR_M
 WINDOW_SILL_M, WINDOW_HEIGHT_M = 0.9, 1.4
 _room = _manim_module.room_shell
 _occupants = _manim_module.room_occupants
+_furnish_house = _manim_module.furnish_house
+house_ground = _manim_module.house_ground
+HOUSE_SCALE = 1.2
 _breath = _manim_module.breath_paths
 
 
@@ -233,7 +236,7 @@ class Beat1_Lueftungsbedarf(Scene):
         metre = NEED_METRE
         wall_t, floor_t, ceil_t = WALL_M * metre, FLOOR_M * metre, CEILING_M * metre
         clear_w, clear_h = CLEAR_M[0] * metre, CLEAR_M[1] * metre
-        room_c = np.array([-3.15, 1.2, 0.0])
+        room_c = np.array([-3.66, 0.55, 0.0])
         floor_top = float(room_c[1] - clear_h / 2)
         win_y = floor_top + (WINDOW_SILL_M + WINDOW_HEIGHT_M / 2) * metre
         shell = _room(room_c, clear_w, clear_h, wall=wall_t, slab=floor_t, ceiling=ceil_t, window_side="both", window_y=win_y,
@@ -331,12 +334,13 @@ class Beat1_Lueftungsbedarf(Scene):
 
         caption = swap_caption(self, caption, subtitle_text(N, "frisch"))
         lo, hi = left_win.get_center()[0], right_win.get_center()[0]
-        lane = [np.array([lo - 0.9, win_y + 0.28, 0.0]), np.array([lo + 0.3, win_y + 0.28, 0.0]),
-                np.array([room_c[0], win_y + 0.46, 0.0]), np.array([hi - 0.3, win_y + 0.3, 0.0]), np.array([hi + 0.9, win_y + 0.38, 0.0])]
+        lane = [np.array([lo - 0.55, win_y + 0.28, 0.0]), np.array([lo + 0.3, win_y + 0.28, 0.0]),
+                np.array([room_c[0], win_y + 0.46, 0.0]), np.array([hi - 0.3, win_y + 0.3, 0.0]), np.array([hi + 0.55, win_y + 0.38, 0.0])]
         fresh = [smooth_path([p + UP * dy for p in lane]) for dy in (0.0, 0.2)]
         fresh_guides = flow_guides(fresh, AIR_COLOR, opacity=0.3)
-        tag_in = body_text(tr("Supply air", "Zuluft"), font_size=LABEL_FONT_SIZE, color=AIR_COLOR).move_to(np.array([lo - 0.95, win_y - 0.75, 0.0]))
-        tag_exit = body_text(tr("Exhaust air", "Abluft"), font_size=LABEL_FONT_SIZE, color=AIR_COLOR).move_to(np.array([hi + 0.95, win_y - 0.75, 0.0]))
+        tag_y = floor_top - floor_t - 0.34
+        tag_in = body_text(tr("Supply air", "Zuluft"), font_size=LABEL_FONT_SIZE, color=AIR_COLOR).move_to(np.array([lo + 0.3, tag_y, 0.0]))
+        tag_exit = body_text(tr("Exhaust air", "Abluft"), font_size=LABEL_FONT_SIZE, color=AIR_COLOR).move_to(np.array([hi - 0.3, tag_y, 0.0]))
 
         def breeze(rt):
             return [_streams([(fresh, AIR_COLOR)], rt, speed=0.5, waves=4)]
@@ -359,7 +363,7 @@ class Beat1_Lueftungsbedarf(Scene):
         chip_h = probe.height + 2 * pad
         rate_y = room_floor - 0.28 - chip_h / 2
         blocks, texts = VGroup(), VGroup()
-        chip_xs = np.linspace(room_c[0] - clear_w / 2 + 0.6, room_c[0] + clear_w / 2 - 0.6, PEOPLE)
+        chip_xs = np.linspace(room_c[0] - clear_w / 2 + 1.0, room_c[0] + clear_w / 2 - 0.6, PEOPLE)
         for x in chip_xs:
             label = math_label(rf"{label_number(PER_PERSON_M3H)}\,\frac{{\mathrm{{m^{{3}}}}}}{{\mathrm{{h}}}}",
                                np.array([x, rate_y, 0.0]), size=LABEL_FONT_SIZE, color=AIR_COLOR)
@@ -488,11 +492,14 @@ class Beat2_Lueftungsweg(Scene):
         caption = caption_bar(subtitle_text(N, "intro"))
         self.play(FadeIn(caption), run_time=0.3)
 
-        hs = house_section(np.array([-1.0, -0.3, 0.0]), scale=1.05)
+        hs = house_section(np.array([-1.2, -0.45, 0.0]), scale=HOUSE_SCALE)
+        hs["group"].add(_furnish_house(hs)["group"])
+        ground = house_ground(hs, summer=False, snow=False, left=float(hs["bottom_left"][0]) - 1.2, right=float(hs["bottom_right"][0]) + 1.2)
         for w in hs["windows"]:
             emphasize_casement(w, color=P_CYAN)
         bl, br, tl = hs["bottom_left"], hs["bottom_right"], hs["top_left"]
         x_r, t = br[0], 0.1
+        f = HOUSE_SCALE / 1.05
         air = Polygon(bl + RIGHT * t + UP * 0.02, br + LEFT * t + UP * 0.02, hs["top_right"] + LEFT * t + DOWN * 0.06,
                       hs["roof_peak"] + DOWN * 0.16, tl + RIGHT * t + DOWN * 0.06,
                       stroke_width=0, fill_color=P_ORANGE, fill_opacity=0.0).set_z_index(-1)
@@ -500,11 +507,11 @@ class Beat2_Lueftungsweg(Scene):
         in_pts, out_pts = [], []
         for win, (yf, yc) in zip(hs["windows"], ((bl[1], y_mid), (y_mid, tl[1]))):
             x_w, sill, lintel = win["x"], win["sill"], win["lintel"]
-            for dy in (0.0, 0.11):
-                in_pts.append([(x_w - 1.5, sill - 0.08 + dy), (x_w - 0.5, sill + 0.08 + dy), (x_w + 0.35, sill + 0.02 + dy),
-                               (x_w + 1.1, yf + 0.2 + dy), (x_r - 0.9, yf + 0.18 + dy), (x_r - 0.3, yf + 0.6 + dy)])
-                out_pts.append([(x_r - 0.3, yf + 0.75 - dy), (x_r - 0.55, yc - 0.18 - dy), (x_w + 1.4, yc - 0.15 - dy),
-                                (x_w + 0.4, lintel - 0.06 - dy), (x_w - 0.4, lintel - 0.06 - dy), (x_w - 1.0, lintel + 0.28 - dy)])
+            for dy in (0.0, 0.11 * f):
+                in_pts.append([(x_w - 1.5 * f, sill - 0.08 * f + dy), (x_w - 0.5 * f, sill + 0.08 * f + dy), (x_w + 0.35 * f, sill + 0.02 * f + dy),
+                               (x_w + 1.1 * f, yf + 0.2 * f + dy), (x_r - 1.9 * f, yf + 0.3 * f + dy), (x_r - 1.55 * f, yf + 0.5 * f + dy)])
+                out_pts.append([(x_r - 0.35 * f, yf + 1.0 * f - dy), (x_r - 0.55 * f, yc - 0.18 * f - dy), (x_w + 1.4 * f, yc - 0.15 * f - dy),
+                                (x_w + 0.4 * f, lintel - 0.06 * f - dy), (x_w - 0.4 * f, lintel - 0.06 * f - dy), (x_w - 1.0 * f, lintel + 0.28 * f - dy)])
 
         def paths(point_lists, reverse: bool = False):
             return [smooth_path([np.array([x, y, 0.0]) for x, y in (pts[::-1] if reverse else pts)]) for pts in point_lists]
@@ -577,7 +584,7 @@ class Beat2_Lueftungsweg(Scene):
 
         q_winter, q_summer = q_arrow(-1.0, P_ORANGE), q_arrow(1.0, P_RED)
 
-        self.play(Create(hs["group"]), run_time=1.5)
+        self.play(Create(hs["group"]), FadeIn(ground), run_time=1.5)
         self.add(air)
         self.play(*[open_window(w) for w in hs["windows"]], FadeIn(guides_winter), run_time=0.9)
         self.play(*breeze(1.2), run_time=1.2)

@@ -3,6 +3,7 @@
 import ast
 import importlib
 import json
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -21,16 +22,21 @@ CASES = json.loads(Path(__file__).with_name("🔣️.cases.json").read_text(enco
 def helpers(chapter):
     """🔬 Load authored geometry without voice timing or scene side effects."""
     tree = ast.parse((CHAPTERS / chapter / "🐍️.py").read_text(encoding="utf-8"))
-    names = {"_room", "_stand", "_remember", "_level", "_house_section", "_pf_house", "_y_range", "_to_scene", "_poly", "_shoelace", "_vent_room", "_open_sash", "_clip_above", "_clip_below", "_scale_marks"}
-    constants = {"NEED_METRE", "WINDOW_SILL_M", "WINDOW_HEIGHT_M"}
+    names = {"_room", "_stand", "_remember", "_level", "_house_section", "_pf_house", "_y_range", "_to_scene", "_poly", "_shoelace", "_vent_room", "_open_sash", "_clip_above", "_clip_below", "_scale_marks", "_icon_living", "_room_lamp", "_furnish_pf_house", "_house"}
+    constants = {"NEED_METRE", "WINDOW_SILL_M", "WINDOW_HEIGHT_M", "CROSS_LIVING", "CROSS_METRE", "CROSS_FLOOR_Y", "WINDOW_LIVING"}
     tree.body = [n for n in tree.body if (isinstance(n, ast.FunctionDef) and n.name in names)
                  or (isinstance(n, ast.Assign) and any(isinstance(x, ast.Name) and x.id in constants for x in ast.walk(n.targets[0])))]
     scope = dict(globals())
     scope.update(vars(VISUALS))
+    scope["_manim_module"] = VISUALS
     scope["BODY_FONT_SIZE"] = 24
     scope["math_label"] = lambda text, size, color: Rectangle(width=0.2, height=0.1, color=color)
     exec(compile(ast.fix_missing_locations(tree), str(CHAPTERS / chapter / "🐍️.py"), "exec"), scope)
     return scope
+
+
+def _placeholder():
+    return Rectangle(width=0.1, height=0.1)
 
 
 class VentilationArchitecture(unittest.TestCase):
@@ -140,11 +146,11 @@ class VentilationArchitecture(unittest.TestCase):
         self.assertGreater(wall, floor)
         self.assertGreater(ceiling, floor)
 
-    def test_room_occupants_work_sit_and_talk_clear_of_the_open_windows_with_breath_at_the_mouth(self):
+    def test_four_figures_each_do_something_with_breath_at_the_mouth(self):
         case = CASES["need_room"]
         for k in (case["metre"], case["volume_metre"]):
             calls = []
-            record = lambda kind: (lambda cast, **kwargs: calls.append((kind, cast, kwargs)) or Rectangle(width=0.1, height=0.1))
+            record = lambda kind: (lambda cast, **kwargs: calls.append((kind, cast, kwargs)) or _placeholder())
             with patch.object(VISUALS, "staffage_motion", record("motion")), patch.object(VISUALS, "staffage", record("still")):
                 result = VISUALS.room_occupants(0.0, 0.0, k)
             self.assertEqual(len(calls), case["occupants"])
@@ -218,6 +224,247 @@ class VentilationArchitecture(unittest.TestCase):
         natural = next(CHAPTERS.glob("*natural*/🐍️.py")).read_text(encoding="utf-8")
         self.assertIn("inlet_arrow.set_opacity(0)", natural)
         self.assertIn("outlet_arrow.set_opacity(0)", natural)
+
+
+class VentilationStaffage(unittest.TestCase):
+    """🛋️ Rooms are inhabited at true metres: figures stand on the real floor, furniture is placed by its drawn bounds and stays clear of the air paths."""
+
+    @staticmethod
+    def catalog_asset(asset):
+        folder = next(CHAPTERS.parents[2].glob(f"🧍️staffage/🗂️catalog/*/{asset}"))
+        return json.loads((folder / "🔣️.json").read_text(encoding="utf-8"))["asset"]["dimensions"]
+
+    def test_outline_metre_and_floor_match_the_drawn_real_room(self):
+        case = CASES["outline"]
+        for chapter in case["chapters"]:
+            api = helpers(chapter)
+            for height in case["heights"]:
+                with self.subTest(chapter=chapter, height=height):
+                    center = np.array([0.0, case["centerY"], 0.0])
+                    room = api["_room"](center, 4.0, height, real=True)
+                    metre = VISUALS.outline_metre(height)
+                    floor_top = VISUALS.outline_floor_y(center[1], height)
+                    self.assertAlmostEqual(room[1].get_top()[1], floor_top, places=6)
+                    self.assertAlmostEqual(floor_top + (case["clearM"] + VISUALS.ROOM_CEILING_M) * metre, room.get_top()[1], places=6)
+                    self.assertAlmostEqual(room.height, height, places=6)
+
+    def test_standing_person_in_a_real_room_is_a_true_adult_on_the_floor(self):
+        case = CASES["outline"]
+        for chapter in case["chapters"]:
+            api = helpers(chapter)
+            for height in case["heights"]:
+                with self.subTest(chapter=chapter, height=height), patch.dict(api, {"staffage_motion": lambda cast, **kwargs: kwargs}):
+                    center = np.array([0.0, case["centerY"], 0.0])
+                    result = api["_stand"](center, height, 0.0, real=True)
+                    np.testing.assert_allclose(result["unit"], VISUALS.outline_metre(height))
+                    self.assertAlmostEqual(result["anchor"][1], VISUALS.outline_floor_y(center[1], height), places=6)
+                    low, high = case["personFractionOfClear"]
+                    self.assertTrue(low <= VISUALS.staffage_height(case["standingCast"]) / case["clearM"] <= high)
+
+    def test_furnish_places_pieces_by_their_drawn_bounds_at_catalog_size(self):
+        case = CASES["furnishing"]
+        for cast, expected in case["casts"].items():
+            dims = self.catalog_asset(expected["asset"])
+            for edge in ("left", "right"):
+                with self.subTest(cast=cast, edge=edge):
+                    piece = VISUALS.furnish(cast, case["metre"], case["floorY"], **{edge: case["edgeX"]})
+                    np.testing.assert_allclose([dims["heightM"], dims["widthM"]], [expected["heightM"], expected["widthM"]])
+                    drawn = np.array([[p[0], p[1]] for member in piece.family_members_with_points() for p in member.points])
+                    self.assertAlmostEqual(drawn[:, 0].min() if edge == "left" else drawn[:, 0].max(), case["edgeX"], delta=case["tolerance"])
+                    self.assertAlmostEqual(drawn[:, 1].max() - case["floorY"], expected["heightM"] * case["metre"], delta=case["tolerance"])
+                    self.assertAlmostEqual(drawn[:, 0].max() - drawn[:, 0].min(), expected["widthM"] * case["metre"], delta=case["tolerance"])
+                    self.assertAlmostEqual(drawn[:, 1].min(), case["floorY"], delta=case["tolerance"])
+
+    def test_house_occupants_sit_inside_their_storeys_at_the_house_metre(self):
+        case = CASES["furnishing"]
+        house = VISUALS.house_section(np.array(case["houseCenter"]), scale=case["houseScale"])
+        result = VISUALS.furnish_house(house)
+        metre = VISUALS.room_metre(house["storey_height"])
+        floors = (house["y_f"], float(house["level_1"].get_top()[1]))
+        low, high = case["seatedTopM"]
+        for (x0, x1, top), piece, floor in zip(result["boxes"], result["pieces"], floors):
+            with self.subTest(floor=floor):
+                self.assertGreaterEqual(x0, house["x_l"])
+                self.assertLessEqual(x1, house["x_r"])
+                self.assertTrue(low <= (top - floor) / metre <= high)
+                self.assertLess(top, floor + house["storey_height"])
+                self.assertAlmostEqual(piece.get_bottom()[1], floor, delta=0.03 * metre)
+
+    def test_cross_ventilation_furniture_stays_below_the_air_paths_and_inside_the_room(self):
+        case = CASES["crossRoom"]
+        api = helpers(case["chapter"])
+        self.assertAlmostEqual(api["CROSS_METRE"], case["metre"])
+        self.assertAlmostEqual(api["CROSS_FLOOR_Y"], case["floorY"])
+        for cast, x_m in api["CROSS_LIVING"]:
+            with self.subTest(cast=cast):
+                piece = VISUALS.furnish(cast, 1.0, 0.0, left=x_m)
+                self.assertLessEqual(piece.get_right()[0], case["clearWidthM"])
+                self.assertGreater(x_m, 0.0)
+                self.assertLess(piece.get_top()[1], min(case["rowsM"]))
+        living = sorted((VISUALS.furnish(cast, 1.0, 0.0, left=x_m) for cast, x_m in api["CROSS_LIVING"]), key=lambda piece: piece.get_left()[0])
+        for a, b in zip(living, living[1:]):
+            self.assertLess(a.get_right()[0], b.get_left()[0])
+        self.assertLess(case["seatedHeadM"], min(case["rowsM"]) + 0.01)
+
+    def test_volume_people_room_stays_inside_the_safe_left_limit(self):
+        case = CASES["volumeRoom"]
+        text = (CHAPTERS / case["chapter"] / "🐍️.py").read_text(encoding="utf-8")
+        self.assertIn(f"ROOM_METRE = {case['metre']}", text)
+        x = float(re.search(r"room_c = np\.array\(\[(-?[\d.]+),", text.split(f"class {case['beat']}")[1]).group(1))
+        outer = x - (VISUALS.ROOM_CLEAR_M[0] / 2 + VISUALS.ROOM_WALL_M) * case["metre"]
+        self.assertGreaterEqual(outer, VISUALS.SAFE_LEFT)
+
+    def test_need_room_fills_the_free_band_inside_the_safe_limits(self):
+        case = CASES["need_room"]
+        text = (CHAPTERS / case["chapter"] / "🐍️.py").read_text(encoding="utf-8")
+        x, y = (float(v) for v in re.search(r"room_c = np\.array\(\[(-?[\d.]+), (-?[\d.]+),", text).groups())
+        np.testing.assert_allclose([x, y], case["center"][:2])
+        k = case["metre"]
+        left = x - (case["clear_m"][0] / 2 + case["wall_m"]) * k
+        right = x + (case["clear_m"][0] / 2 + case["wall_m"]) * k
+        top = y + case["clear_m"][1] / 2 * k + case["ceiling_m"] * k
+        bottom = y - case["clear_m"][1] / 2 * k - case["floor_m"] * k
+        self.assertGreaterEqual(left, VISUALS.SAFE_LEFT)
+        self.assertLessEqual(top, VISUALS.SAFE_TOP)
+        self.assertGreater(right - left, 5.5)
+        self.assertGreaterEqual(bottom, VISUALS.SAFE_BOTTOM_FORMULA)
+
+    def test_beats_use_the_lived_in_building_blocks(self):
+        for chapter, needles in CASES["lifeLikeBeats"].items():
+            text = (CHAPTERS / chapter / "🐍️.py").read_text(encoding="utf-8")
+            for needle in needles:
+                with self.subTest(chapter=chapter, needle=needle):
+                    self.assertIn(needle, text)
+
+    def test_furnishing_casts_are_declared_in_the_staffage_manifest(self):
+        manifest = json.loads((CHAPTERS.parents[1] / "🏗️authoring" / "🎨️visuals" / "🧍️staffage" / "🔣️.json").read_text(encoding="utf-8"))["casts"]
+        for cast, expected in CASES["furnishing"]["casts"].items():
+            self.assertEqual(manifest[cast]["asset"], expected["asset"])
+            self.assertEqual(manifest[cast]["view"], "thermal")
+            self.assertEqual(manifest[cast]["thermalSpanK"], 25)
+
+
+class VentilationAdditions(unittest.TestCase):
+    """🧩 Furnishing and ground added to the volume, natural, mechanical and house beats: pieces sit inside their rooms at catalog size, clear of text and air, and houses stand on a soil band without hatching."""
+
+    @staticmethod
+    def bounds(piece):
+        points = np.array([[p[0], p[1]] for member in piece.family_members_with_points() for p in member.points])
+        return points[:, 0].min(), points[:, 0].max(), points[:, 1].min(), points[:, 1].max()
+
+    def test_volume_house_furniture_sits_on_both_floors_at_catalog_size_clear_of_the_formula_panel(self):
+        case = CASES["additions"]["volume"]
+        api = helpers(case["chapter"])
+        model, scale, origin = api["_house_section"](), case["scale"], np.array(case["origin"], dtype=float)
+        result = api["_furnish_pf_house"](model, origin, scale)
+        sofa, worker, shelf, reader = (self.bounds(piece) for piece in result["pieces"])
+        eg, og = origin[1] + model["slab"] * scale, origin[1] + model["pieces"]["decke"][2][1] * scale
+        inner = (origin[0] + model["wall"] * scale, origin[0] + (model["w"] - model["wall"]) * scale)
+        tol = case["tolerance"]
+        for name, box, floor in (("sofa", sofa, eg), ("worker", worker, eg), ("shelf", shelf, og), ("reader", reader, og)):
+            with self.subTest(piece=name):
+                height, width = case["sizes"][name]
+                self.assertAlmostEqual(box[2], floor, delta=tol)
+                self.assertAlmostEqual(box[3] - box[2], height * scale, delta=tol)
+                self.assertAlmostEqual(box[1] - box[0], width * scale, delta=tol)
+                self.assertGreaterEqual(box[0], inner[0] - 1e-6)
+                self.assertLessEqual(box[1], inner[1] + 1e-6)
+                self.assertLess(box[1], case["panelX"] - case["panelGap"])
+        self.assertLess(sofa[1], worker[0])
+        self.assertLess(shelf[1], reader[0])
+        self.assertLess(max(sofa[3], worker[3]), origin[1] + 3.0 * scale)
+
+    def test_volume_ground_is_a_soil_band_with_horizontal_layer_lines_only(self):
+        case = CASES["additions"]["volume"]
+        api = helpers(case["chapter"])
+        drawn = api["_pf_house"](api["_house_section"](), case["origin"], case["scale"])
+        soil, layers = drawn["ground"][1]
+        origin_y = case["origin"][1]
+        self.assertAlmostEqual(soil.get_top()[1], origin_y, delta=1e-6)
+        self.assertLess(soil.get_bottom()[1], origin_y)
+        for line in layers:
+            np.testing.assert_allclose(line.get_start()[1], line.get_end()[1])
+            self.assertLess(line.get_start()[1], origin_y)
+            self.assertGreater(line.get_start()[1], soil.get_bottom()[1])
+
+    def test_natural_rooms_hold_a_standing_person_clear_of_clock_readout_and_cold_air(self):
+        case = CASES["additions"]["natural2"]
+        api = helpers(case["chapter"])
+        k = case["units_per_m"]
+        room = api["_vent_room"](case["origin_x"], case["floor_y"], k, "test", VISUALS.P_CYAN)
+        self.assertIn(room["person"], room["group"].submobjects)
+        x0, x1, y0, y1 = self.bounds(room["person"])
+        self.assertAlmostEqual(y0, case["floor_y"], delta=case["tolerance"])
+        low, high = case["personFraction"]
+        self.assertTrue(low <= (y1 - y0) / (case["personHeightM"] * k) <= high)
+        self.assertLess(y1, room["ceil"])
+        self.assertGreater(x0, case["origin_x"] + 0.64 + case["clockHalfWidth"])
+        self.assertLess(x1, room["x_in"] - case["coldAirEndFromInnerWall"] - case["gap"])
+        sofa = self.bounds(room["sofa"])
+        self.assertLess(sofa[0], x0)
+        self.assertGreater(sofa[1], x0)
+
+    def test_night_icon_room_living_stays_above_the_fill_below_the_sill_and_clear_of_readout_and_sweep(self):
+        case = CASES["additions"]["natural5"]
+        api = helpers(case["chapter"])
+        centre, width, height = np.array(case["center"]), case["width"], case["height"]
+        metre = VISUALS.outline_metre(height)
+        floor = VISUALS.outline_floor_y(centre[1], height)
+        wall = VISUALS.ROOM_WALL_M * metre
+        right = centre[0] + width / 2 - wall
+        living = api["_icon_living"](metre, floor, right)
+        sofa, reader = (self.bounds(piece) for piece in living)
+        tol = case["tolerance"]
+        self.assertGreater(living.z_index, 0)
+        self.assertAlmostEqual(sofa[1], right, delta=tol)
+        for box in (sofa, reader):
+            self.assertAlmostEqual(box[2], floor, delta=tol)
+            self.assertGreater(box[0], centre[0] - width / 2 + wall)
+        self.assertLess(sofa[3], floor + case["windowSillM"] * metre)
+        self.assertGreater(reader[0], centre[0] + case["readoutHalfWidth"])
+        sweep = VISUALS.smooth_path([centre + np.array([-width / 2, case["sweepRise"], 0.0]), centre + np.array([0.0, -0.02, 0.0]),
+                                     centre + np.array([width / 2, case["sweepRise"], 0.0])])
+        samples = np.array([sweep.point_from_proportion(u) for u in np.linspace(0, 1, 200)])
+        under = samples[(samples[:, 0] >= reader[0]) & (samples[:, 0] <= reader[1])]
+        self.assertGreater(under[:, 1].min(), reader[3])
+
+    def test_mechanical_comparison_rooms_hang_a_catalog_lamp_from_the_ceiling_clear_of_the_person(self):
+        case = CASES["additions"]["mechanical3"]
+        api = helpers(case["chapter"])
+        metre = case["roomHeight"] / VISUALS.ROOM_CLEAR_M[1]
+        for px, dx in zip(case["panelCenters"], case["lampOffsets"]):
+            with self.subTest(panel=px):
+                room = VISUALS.room_section(np.array([px + 0.35, -0.85, 0.0]), w=case["roomWidth"], h=case["roomHeight"], wall=case["wall"], slab=case["wall"], window=(0.3, 0.75))
+                x = px + 0.35 + dx
+                x0, x1, y0, y1 = self.bounds(api["_room_lamp"](room, case["roomHeight"], x))
+                self.assertAlmostEqual(y1, room["y_c"], delta=case["tolerance"])
+                self.assertAlmostEqual(y1 - y0, case["lampHeightM"] * metre, delta=case["tolerance"])
+                self.assertAlmostEqual((x0 + x1) / 2, x, delta=case["tolerance"])
+                self.assertGreater(x0, room["x_l"])
+                self.assertLess(x1, room["x_r"])
+                self.assertLess(x1, px + case["personX"] - case["personHalfWidthM"] * metre)
+        source = (CHAPTERS / case["chapter"] / "🐍️.py").read_text(encoding="utf-8")
+        for dx in case["lampOffsets"]:
+            self.assertIn(f"{dx})", source)
+
+    def test_houses_stand_on_a_soil_band_wider_than_their_footprint(self):
+        case = CASES["additions"]["ground"]
+        api = helpers("🌡️heat-flow")
+        for season, snow, tint in ((None, False, VISUALS.PASTEL_GREY), ("winter", True, VISUALS.PASTEL_GREY), ("summer", False, VISUALS.P_ORANGE)):
+            with self.subTest(season=season):
+                house = api["_house"](np.array(case["houseCenter"]), case["houseScale"], season=season)
+                hs, ground = house["hs"], house["ground"]
+                soil = ground[0]
+                self.assertAlmostEqual(soil.get_top()[1], float(hs["floor"].get_bottom()[1]), delta=1e-6)
+                self.assertLessEqual(soil.get_left()[0], hs["x_l"] - case["margin"])
+                self.assertGreaterEqual(soil.get_right()[0], hs["x_r"] + case["margin"])
+                self.assertEqual(len(ground.submobjects) > 3, snow)
+                self.assertEqual(soil.get_fill_color().to_hex().lower(), tint.lower() if isinstance(tint, str) else tint.to_hex().lower())
+        for chapter in ("🌡️heat-flow", *case["chapters"]):
+            text = (CHAPTERS / chapter / "🐍️.py").read_text(encoding="utf-8")
+            with self.subTest(chapter=chapter):
+                self.assertIn("house_ground(", text)
+                self.assertRegex(text, r'FadeIn\((house\[|house_w\[|house_s\[)?"?ground')
 
 
 if __name__ == "__main__":

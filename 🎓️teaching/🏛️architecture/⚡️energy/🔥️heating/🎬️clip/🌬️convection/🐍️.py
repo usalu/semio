@@ -62,8 +62,11 @@ subtitle_text = _manim_module.subtitle_text
 tr = _manim_module.tr
 _references = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.📚️references.🐍️")
 house_section = _manim_module.house_section
+furnish_house = _manim_module.furnish_house
+room_metre = _manim_module.room_metre
 emphasize_casement = _manim_module.emphasize_casement
-open_window = _manim_module.open_window
+window_opening = _manim_module.window_opening
+slide_animation = _manim_module.slide_animation
 _morph = importlib.import_module("🎓️teaching.🏛️architecture.🔀️morph.🐍️")
 TRANSITIONS = Path(__file__).resolve().parent / "🔀️transitions" / "🔣️.json"
 
@@ -89,9 +92,37 @@ def _din_ref(text: str):
 
 
 #region Moving air
-def _streams(streams, rt: float, *, speed: float = 0.8, waves: int = 3):
+def _streams(streams, rt: float, *, speed: float = 0.8, waves: int = 3, radius: float = 0.065):
     """💨 Continuous particle streams for ``rt`` seconds at a steady ``speed`` in passes per second."""
-    return flow_animation([(list(p), *c) for p, *c in streams], waves=waves, cycles=speed * rt)
+    return flow_animation([(list(p), *c) for p, *c in streams], waves=waves, radius=radius, cycles=speed * rt)
+
+
+def _open_window(window, *, run_time: float = 1.0):
+    """🚪 Swing the sash of a house window open: every part of the sash interpolates from its closed to its open pose, so the casement visibly turns into the room.
+
+    https://docs.manim.community/en/stable/reference/manim.animation.updaters.update.UpdateFromAlphaFunc.html
+    """
+    sash, goal = window["sash"], window_opening(window)
+    closed = sash.copy()
+    sash.align_data(goal)
+    closed.align_data(goal)
+    return UpdateFromAlphaFunc(sash, lambda m, alpha: [part.interpolate(a, b, alpha) for part, a, b in zip(m.get_family(), closed.get_family(), goal.get_family())],
+                               run_time=run_time)
+
+
+def _window_loop(window, floor: float, ceiling: float, house, reach: float, dy: float):
+    """🪁 Single-sided winter ventilation of one storey through its open window: cold outside air enters low, sinks to the floor, warms, rises and leaves high, all within ``reach`` of the left wall so the furnished right side of the room stays clear.
+
+    https://www.detail.de/de_en/fenster
+    """
+    metre = room_metre(house["storey_height"])
+    sill, lintel, x_in = window["sill"], window["lintel"], float(house["x_l"])
+    x_out, span, run = x_in - float(house["wall"]), lintel - sill, 1.7 * metre * 2.0 * reach
+    points = [(x_out - 0.9, sill + 0.14 * span), (x_out - 0.1, sill + 0.1 * span), (x_in + 0.3, sill + 0.05 * span),
+              (x_in + 0.65, floor + 0.2), (x_in + 0.55 * run, floor + 0.07), (x_in + run, floor + 0.4),
+              (x_in + 0.95 * run, (floor + ceiling) / 2), (x_in + 0.65 * run, ceiling - 0.2), (x_in + 0.35, ceiling - 0.2),
+              (x_in + 0.2, lintel - 0.1 * span), (x_out - 0.1, lintel - 0.14 * span), (x_out - 0.9, lintel + 0.12 * span)]
+    return smooth_path([np.array([x, y + dy, 0.0]) for x, y in points])
 #endregion
 
 
@@ -176,37 +207,35 @@ class Beat1_LueftungImWinter(Scene):
         self.play(FadeIn(caption), run_time=0.3)
 
         #region winter house
-        hs = house_section(np.array([-3.9, -0.05, 0.0]), scale=0.9)
+        hs = house_section(np.array([-4.4, -0.05, 0.0]), scale=1.1)
+        furniture = furnish_house(hs, rate=1.0)["group"]
         for w in hs["windows"]:
             emphasize_casement(w, color=PASTEL_CYAN)
         bl, br, tl = hs["bottom_left"], hs["bottom_right"], hs["top_left"]
-        x_r, t = br[0], 0.08
+        t = 0.08
         air = Polygon(bl + RIGHT * t + UP * 0.02, br + LEFT * t + UP * 0.02, hs["top_right"] + LEFT * t + DOWN * 0.06,
                       hs["roof_peak"] + DOWN * 0.14, tl + RIGHT * t + DOWN * 0.06,
                       stroke_width=0, fill_color=PASTEL_ORANGE, fill_opacity=0.0).set_z_index(-1)
-        y_mid = hs["level_1"].get_center()[1]
         low, high = hs["windows"]
-        flow = []
-        for dy in (0.0, 0.1):
-            flow.append(smooth_path([np.array([x, y + dy, 0.0]) for x, y in (
-                (low["x"] - 1.0, low["sill"] - 0.06), (low["x"] - 0.4, low["sill"] + 0.06), (low["x"] + 0.3, low["sill"] + 0.02),
-                (low["x"] + 0.9, bl[1] + 0.2), (x_r - 0.8, bl[1] + 0.18), (x_r - 0.3, bl[1] + 0.55),
-                (x_r - 0.3, y_mid + 0.68), (x_r - 0.5, tl[1] - 0.16), (high["x"] + 1.2, tl[1] - 0.14),
-                (high["x"] + 0.35, high["lintel"] - 0.05), (high["x"] - 0.35, high["lintel"] - 0.05),
-                (high["x"] - 0.8, high["lintel"] + 0.22))]))
+        storeys = ((low, hs["y_f"], float(hs["level_1"].get_bottom()[1])), (high, float(hs["level_1"].get_top()[1]), hs["y_c"]))
+        flow = [_window_loop(w, floor, ceiling, hs, reach, dy) for w, floor, ceiling in storeys for reach, dy in ((1.0, 0.0), (0.82, 0.05))]
+        slide = 4.4
+        for path in flow:
+            path.set_stroke(opacity=0)
+        th_i = math_label(r"\theta_{\mathrm{i}} = 20\,°\mathrm{C}", np.array([-4.4, 1.82, 0.0]), size=LABEL_FONT_SIZE + 1,
+                          color=PASTEL_RED)
+        th_e = math_label(r"\theta_{\mathrm{e}} = 0\,°\mathrm{C}", np.array([-6.2, 2.3, 0.0]), size=LABEL_FONT_SIZE + 3,
+                          color=PASTEL_BLUE)
+        stage_group = VGroup(hs["group"], furniture, air, th_i, th_e, *flow)
+        stage_group.shift(RIGHT * slide)
         guides = VGroup(flow_guides(flow[::2], PASTEL_BLUE, opacity=0.22, visible=False))
 
-        def breeze(rt, waves=6):
-            return [_streams([(flow, PASTEL_BLUE, PASTEL_ORANGE)], rt, speed=0.45, waves=waves)]
-
-        th_i = math_label(r"\theta_{\mathrm{i}} = 20\,°\mathrm{C}", np.array([-3.9, 1.27, 0.0]), size=LABEL_FONT_SIZE + 1,
-                          color=PASTEL_RED)
-        th_e = math_label(r"\theta_{\mathrm{e}} = 0\,°\mathrm{C}", np.array([-6.05, 1.85, 0.0]), size=LABEL_FONT_SIZE + 3,
-                          color=PASTEL_BLUE)
+        def breeze(rt, waves=13):
+            return [_streams([(flow, PASTEL_BLUE, PASTEL_ORANGE)], rt, speed=0.35, waves=waves, radius=0.07)]
 
         self.play(Create(hs["group"]), run_time=1.4)
         self.add(air)
-        self.play(*[open_window(w) for w in hs["windows"]], FadeIn(guides), FadeIn(th_i), FadeIn(th_e),
+        self.play(FadeIn(furniture), *[_open_window(w) for w in hs["windows"]], FadeIn(guides), FadeIn(th_i), FadeIn(th_e),
                   air.animate.set_fill(PASTEL_ORANGE, opacity=0.12), *breeze(1.0), run_time=1.0)
         hold_for(self, N, "intro", used=0.3 + 1.4 + 1.0, during=breeze)
         #endregion
@@ -219,8 +248,8 @@ class Beat1_LueftungImWinter(Scene):
             ("c", r"c_{\mathrm{Luft}}", PASTEL_GREEN), (None, r"\cdot", None), ("dt", r"\Delta\theta", PASTEL_YELLOW),
         ]
         row, box, items = math_panel(parts)
-        self.play(FadeIn(row), Create(box), *breeze(0.8), run_time=0.8)
-        hold_for(self, N, "formula", during=breeze)
+        self.play(FadeIn(row), Create(box), slide_animation(stage_group, LEFT * slide), *breeze(1.2), run_time=1.2)
+        hold_for(self, N, "formula", used=1.2, during=breeze)
         #endregion
 
         #region factor cards
@@ -237,9 +266,9 @@ class Beat1_LueftungImWinter(Scene):
             frame = RoundedRectangle(width=card_w, height=1.62, corner_radius=0, color=color, stroke_width=_theme_module.CHROME_BORDER)
             frame.set_fill(P_DEEP_DARK, 0.82).move_to([x, cy, 0])
             head = math_label(sym, np.array([x, cy + 0.32, 0]), size=FORMULA_FONT_SIZE, color=color)
-            cap = body_text(name, font_size=LABEL_FONT_SIZE, color=PASTEL_WHITE).move_to([x, cy - 0.12, 0])
+            cap = body_text(name, font_size=LABEL_FONT_SIZE, color=PASTEL_WHITE).move_to([x, cy - 0.06, 0])
             val = math_readout(lambda key=key, digits=digits, unit=unit: rf"{label_number(trackers[key].get_value(), digits)}\,{unit}",
-                               np.array([x, cy - 0.55, 0]), size=BODY_FONT_SIZE, color=color, edge="center")
+                               np.array([x, cy - 0.6, 0]), size=BODY_FONT_SIZE, color=color, edge="center")
             link = _backlink(chapter).move_to([x, cy - 1.2, 0])
             cards[key] = (VGroup(frame, head, cap), val, link, value)
         #endregion
@@ -279,13 +308,13 @@ class Beat1_LueftungImWinter(Scene):
         unit, base_y, bar_x, col_x = 3.0 / (Q_T_W + Q_V_W), -1.2, -0.5, 0.35
         k_t, k_v, eta = ValueTracker(0.0), ValueTracker(0.0), ValueTracker(0.0)
         cut = lambda: Q_V_W * (1.0 - ETA_WRG * eta.get_value())
-        seg_t = _segment(bar_x, lambda: base_y, lambda: Q_T_W * unit * k_t.get_value(), PASTEL_CYAN)
+        seg_t = _segment(bar_x, lambda: base_y, lambda: Q_T_W * unit * k_t.get_value(), PASTEL_ORANGE)
         seg_v = _segment(bar_x, lambda: base_y + Q_T_W * unit * k_t.get_value(),
                          lambda: cut() * unit * k_v.get_value(), PASTEL_BLUE)
         t_mid = lambda: [col_x, base_y + 0.5 * Q_T_W * unit * k_t.get_value(), 0.0]
         v_mid = lambda: [col_x, base_y + Q_T_W * unit * k_t.get_value() + 0.5 * cut() * unit * k_v.get_value(), 0.0]
         t_read = math_readout(lambda: rf"\dot{{Q}}_{{\mathrm{{T}}}} \approx {label_number(round(Q_T_W * k_t.get_value(), -1))}\,\mathrm{{W}}",
-                              t_mid, size=BODY_FONT_SIZE, color=PASTEL_CYAN, edge="left")
+                              t_mid, size=BODY_FONT_SIZE, color=PASTEL_ORANGE, edge="left")
         v_read = math_readout(lambda: rf"\dot{{Q}}_{{\mathrm{{V}}}} \approx {label_number(round(cut() * k_v.get_value(), -1))}\,\mathrm{{W}}",
                               v_mid, size=BODY_FONT_SIZE, color=PASTEL_BLUE, edge="left")
         total = math_readout(
@@ -293,11 +322,11 @@ class Beat1_LueftungImWinter(Scene):
                     rf"{label_number(round(Q_T_W * k_t.get_value() + cut() * k_v.get_value(), -1))}\,\mathrm{{W}}",
             [bar_x, 2.12, 0.0],
             size=BODY_FONT_SIZE, color=PASTEL_WHITE, edge="center")
-        t_link = _backlink(tr("Module 2", "Modul 2"), color=PASTEL_CYAN)
+        t_link = _backlink(tr("Module 2", "Modul 2"), color=PASTEL_ORANGE)
         v_link = _backlink(tr("Vent. · Ch. 3", "Lüftung · Kap. 3"), r"\dot{Q}_{\mathrm{V,sens}}")
         sheet = Line(np.array([bar_x - 0.9, base_y, 0]), np.array([bar_x + 0.9, base_y, 0]), color=PASTEL_WHITE, stroke_width=2)
         wall_arrows = VGroup(*[Arrow(np.array([hs["bottom_right"][0] + 0.02, y, 0.0]), np.array([hs["bottom_right"][0] + 0.55, y, 0.0]),
-                                     color=PASTEL_CYAN, buff=0.0, stroke_width=3, max_tip_length_to_length_ratio=0.35)
+                                     color=PASTEL_ORANGE, buff=0.0, stroke_width=3, max_tip_length_to_length_ratio=0.35)
                                for y in (-0.7, 0.35)])
         self.add(seg_t, seg_v, t_read, total)
         self.play(Create(sheet), FadeIn(wall_arrows), k_t.animate.set_value(1.0), *breeze(1.2), run_time=1.2)

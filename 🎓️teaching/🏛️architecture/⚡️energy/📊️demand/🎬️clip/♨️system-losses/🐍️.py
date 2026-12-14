@@ -46,12 +46,13 @@ subtitle_text = _manim_module.subtitle_text
 tr = _manim_module.tr
 _references = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.📚️references.🐍️")
 load_vo_timing = _manim_module.load_vo_timing
-room_section = _manim_module.room_section
+room_section = _manim_module.real_room_section
 staffage = _manim_module.staffage
 staffage_motion = _manim_module.staffage_motion
 staffage_height = _manim_module.staffage_height
 staffage_width = _manim_module.staffage_width
 fitted_staffage = _manim_module.fitted_staffage
+furnish = _manim_module.furnish
 ripples = _manim_module.ripples
 droplets = _manim_module.droplets
 
@@ -477,6 +478,14 @@ def _tagged(word: str, tex: str, color: str, at, *, edge: str = "center"):
     return group.move_to(np.array(at, dtype=float), aligned_edge=LEFT if edge == "left" else ORIGIN)
 
 
+def _envelope_outline(P):
+    """⬚ Dashed outline of the heated envelope: from the underside of the floor slab to the top of the ceiling slab, a hand's breadth outside the walls."""
+    room = P["room"]
+    bottom, top = P["under_slab"] - 0.06, room["y_c"] + room["ceiling_t"] + 0.06
+    return DashedVMobject(Rectangle(width=ROOM_W + 2 * room["wall"] + 0.3, height=top - bottom, color=P_PRIMARY, stroke_width=2.4).move_to(
+        np.array([ROOM_C[0], (top + bottom) / 2, 0.0])), num_dashes=70)
+
+
 def _plant(*, with_person: bool = True):
     """🏠 The building section every beat of the chapter draws — room over cellar, plant parts and their streams.
 
@@ -495,7 +504,9 @@ def _plant(*, with_person: bool = True):
                   stroke_width=2.2)
     hatches = VGroup(*[Line(ground.point_from_proportion(u), ground.point_from_proportion(u) + np.array([-0.07, -0.1, 0.0]),
                             color=P_PRIMARY, stroke_width=1.1) for u in np.linspace(0.03, 0.97, 24)])
-    shell = VGroup(room["group"], cellar_air, cellar_walls, ground, hatches)
+    cellar_layers = VGroup(_manim_module.section_layers([cellar_walls[0]], _manim_module.WALL_LAYERS, "right"),
+                           _manim_module.section_layers([cellar_walls[1]], _manim_module.WALL_LAYERS, "left"))
+    shell = VGroup(room["group"], cellar_air, cellar_walls, cellar_layers, ground, hatches)
 
     metre = room_metre(room["h"])
     cast = "shared-radiator-thermostat-front"
@@ -511,6 +522,8 @@ def _plant(*, with_person: bool = True):
     rad_c = rad.get_center()
     rad_x = float(rad_c[0])
     person = _stand(room, PERSON_X, mirror=True) if with_person else None
+    sofa = furnish("ventilation-furnishing-sofa", metre, room["y_f"],
+                   right=float(person.get_left()[0]) - 0.12 if person is not None else float(room["x_r"]) - 0.1 * metre)
     tank = _tank(np.array([TANK_X, APPLIANCE_Y, 0.0]))
     boiler = _boiler(np.array([BOILER_X, APPLIANCE_Y, 0.0]))
     meter = fitted_staffage("shared-gas-meter-run", width=0.54, height=0.6, rate=1.0, loop=True).move_to(np.array([METER_X, PIPE_Y, 0.0]))
@@ -562,7 +575,7 @@ def _plant(*, with_person: bool = True):
             spots["person"] = ripples([person.get_top() + UP * 0.05], r_max=0.36, color=P_ORANGE, cycles=cyc)
         return spots[name]
 
-    return {"room": room, "shell": shell, "radiator": rad, "person": person, "tank": tank, "boiler": boiler,
+    return {"room": room, "shell": shell, "radiator": rad, "person": person, "sofa": sofa, "tank": tank, "boiler": boiler,
             "meter": meter, "chimney": chimney, "v": v, "target": target, "z0": z0, "z2": z2, "z3": z3, "z4": z4,
             "flue": flue, "env": env, "power_meter": power_meter,
             "streams": (z0, z2, z3, z4, flue, env), "heat": heat, "rad_c": rad_c, "under_slab": under_slab}
@@ -629,9 +642,7 @@ class Beat2_UebergabeVerteilungSpeicherung(Scene):
         def step(caption, key, *heat):
             return _swap(self, caption, subtitle_text(self.NARRATION, key), lambda rt: live(rt, *heat))
 
-        envelope = DashedVMobject(
-            Rectangle(width=ROOM_W + 0.64, height=ROOM_H + 0.26 + 0.12 + 0.26, color=P_PRIMARY, stroke_width=2.4).move_to(
-                np.array([ROOM_C[0], P["under_slab"] + (ROOM_H + 0.64) / 2, 0.0])), num_dashes=70)
+        envelope = _envelope_outline(P)
         shell_tag = body_text(tr("heated envelope", "beheizte Hülle"), font_size=LABEL_FONT_SIZE - 3, color=P_PRIMARY).move_to(
             np.array([0.45, 1.80, 0.0]), aligned_edge=LEFT)
         cellar_tag = body_text(tr("unheated basement", "unbeheizter Keller"), font_size=LABEL_FONT_SIZE - 3, color=P_WHITE).move_to(
@@ -659,7 +670,7 @@ class Beat2_UebergabeVerteilungSpeicherung(Scene):
             return [FadeOut(rows[key]["group"]), FadeOut(rows[key]["readout"])]
 
         self.play(Create(P["shell"]), run_time=1.5)
-        self.play(FadeIn(P["person"]), FadeIn(P["radiator"]),
+        self.play(FadeIn(P["person"]), FadeIn(P["sofa"]), FadeIn(P["radiator"]),
                   room["air"].animate.set_fill(P_ORANGE, opacity=0.10), *live(1.2, "person"), run_time=1.2)
         hold_for(self, self.NARRATION, "intro", used=BEAT_SUBTITLE_FADE + 0.3 + 1.5 + 1.2,
                  during=lambda rt: live(rt, "person"))
@@ -1081,7 +1092,7 @@ class Beat4_Anlagenaufwandszahl(Scene):
         self.add(P["z0"].ribbons, P["z2"].ribbons, P["z3"].ribbons, P["z4"].ribbons, P["flue"].ribbons,
                  P["tank"]["fill"], q_h, q_e)
         active.extend([P["z0"], P["z2"], P["z3"], P["z4"], P["flue"]])
-        self.play(FadeIn(P["person"]), FadeIn(P["radiator"]), FadeIn(P["tank"]["group"]), FadeIn(P["boiler"]),
+        self.play(FadeIn(P["person"]), FadeIn(P["sofa"]), FadeIn(P["radiator"]), FadeIn(P["tank"]["group"]), FadeIn(P["boiler"]),
                   FadeIn(P["meter"]), FadeIn(P["chimney"]),
                   room["air"].animate.set_fill(P_ORANGE, opacity=0.10), *live(0.8), run_time=0.8)
         self.play(*_grow(P, ["z0n", "z2n", "z2u", "z2v", "z3n", "z3u", "z3v", "z3s", "z4n", "z4u", "z4v", "z4s",

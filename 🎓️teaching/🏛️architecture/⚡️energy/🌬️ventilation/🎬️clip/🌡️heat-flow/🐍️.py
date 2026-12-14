@@ -70,6 +70,8 @@ tr = _manim_module.tr
 _references = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.📚️references.🐍️")
 load_vo_timing = _manim_module.load_vo_timing
 house_section = _manim_module.house_section
+furnish_house = _manim_module.furnish_house
+house_ground = _manim_module.house_ground
 open_window = _manim_module.open_window
 _morph = importlib.import_module("🎓️teaching.🏛️architecture.🔀️morph.🐍️")
 TRANSITIONS = _Path(__file__).resolve().parent / "🔀️transitions" / "🔣️.json"
@@ -150,12 +152,15 @@ def _cube_faces(center, size: float, color: str, *, warm: bool):
     )
 
 
-def _house(center, scale: float, reach: float = 1.2):
-    """🏠 Physical Fundamentals section house with both openings swung open; ``lo`` and ``up`` are its windows and
-    ``reach`` is how far the outside end of a stream track extends in front of the wall."""
+def _house(center, scale: float, reach: float = 1.2, season: str | None = None):
+    """🏠 Physical Fundamentals section house with both openings swung open and its two occupants at their desk and chair; ``lo`` and ``up`` are its windows,
+    ``reach`` is how far the outside end of a stream track extends in front of the wall and ``ground`` is the soil band under it (snow in ``winter``, warm soil in ``summer``, neutral grey without a season)."""
     hs = house_section(np.array(center, dtype=float), scale)
     lo, up = hs["windows"]
-    return {"hs": hs, "lo": lo, "up": up, "scale": scale, "reach": reach * scale, "group": hs["group"]}
+    hs["group"].add(furnish_house(hs)["group"])
+    span = (float(hs["bottom_left"][0]) - 0.6, float(hs["bottom_right"][0]) + 0.45)
+    ground = house_ground(hs, summer=season == "summer", snow=season == "winter", left=span[0], right=span[1])
+    return {"hs": hs, "lo": lo, "up": up, "scale": scale, "reach": reach * scale, "group": hs["group"], "ground": ground}
 
 
 def _open_both(house, run_time: float = 0.9):
@@ -501,7 +506,7 @@ class Beat2_SensibleWaerme(Scene):
         chip_w = _season_chip("winter")
         chip_w.move_to(np.array([-3.85, 2.3, 0.0]))
         guides = _guides([(house, "winter")])
-        self.play(Create(house["group"]), FadeIn(chip_w), run_time=1.5)
+        self.play(Create(house["group"]), FadeIn(house["ground"]), FadeIn(chip_w), run_time=1.5)
         self.play(*_open_both(house), Create(guides), run_time=0.9)
 
         def air(rt):
@@ -638,7 +643,7 @@ class Beat3_LatenteLast(Scene):
         sun = sun_glyph(np.array([-6.3, 1.65, 0.0])).scale(0.4)
         chip_s = _season_chip("summer")
         chip_s.move_to(np.array([-4.1, 2.3, 0.0]))
-        self.play(Create(house["group"]), FadeIn(sun), FadeIn(chip_s), run_time=1.4)
+        self.play(Create(house["group"]), FadeIn(house["ground"]), FadeIn(sun), FadeIn(chip_s), run_time=1.4)
         self.play(*_open_both(house), Create(_guides([(house, "summer")])), run_time=0.9)
 
         def air(rt):
@@ -795,8 +800,8 @@ class Beat4_WinterUndSommer(Scene):
 
         unit, y_base, bar_w = 1.9 / 1500.0, -0.95, 1.0
 
-        house_w = _house(np.array([-4.9, -0.17, 0.0]), 0.6, 0.95)
-        house_s = _house(np.array([2.3, -0.17, 0.0]), 0.6, 0.95)
+        house_w = _house(np.array([-4.9, -0.17, 0.0]), 0.6, 0.95, "winter")
+        house_s = _house(np.array([2.3, -0.17, 0.0]), 0.6, 0.95, "summer")
         chip_w, chip_s = _season_chip("winter"), _season_chip("summer")
         chip_w.move_to(np.array([-4.5, 2.35, 0.0]))
         chip_s.move_to(np.array([3.3, 2.35, 0.0]))
@@ -805,7 +810,7 @@ class Beat4_WinterUndSommer(Scene):
             ("s", r"\dot{Q}_{\mathrm{V,sens}}", SENS), (None, "+", P_WHITE), ("l", r"\dot{Q}_{\mathrm{V,lat}}", LATENT),
             (None, r"\;\text{in}\;\mathrm{W}", P_WHITE),
         ])
-        self.play(Create(house_w["group"]), Create(house_s["group"]), FadeIn(chip_w), FadeIn(chip_s), run_time=1.4)
+        self.play(Create(house_w["group"]), Create(house_s["group"]), FadeIn(house_w["ground"]), FadeIn(house_s["ground"]), FadeIn(chip_w), FadeIn(chip_s), run_time=1.4)
         self.play(*_open_both(house_w), *_open_both(house_s), Create(_guides([(house_w, "winter"), (house_s, "summer")])),
                   run_time=0.8)
 

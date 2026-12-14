@@ -78,6 +78,9 @@ window_glyph = _manim_module.window_glyph
 open_window = _manim_module.open_window
 window_opening = _manim_module.window_opening
 staffage = _manim_module.staffage
+furnish = _manim_module.furnish
+footprint = _manim_module.footprint
+PASTEL_GREY = _manim_module.PASTEL_GREY
 _morph = importlib.import_module("🎓️teaching.🏛️architecture.🔀️morph.🐍️")
 TRANSITIONS = _Path(__file__).resolve().parent / "🔀️transitions" / "🔣️.json"
 room_metre = _manim_module.room_metre
@@ -275,8 +278,11 @@ def _pf_house(house, origin, scale: float, *, eave_m: float = 0.5):
             right, top_y = _to_scene([(max(xs), max(ys))], o, s)[0][:2]
             construction.add(construction_layers((left, right, bottom, top_y), FLOOR_LAYERS, "top"))
     ground = Line(o + LEFT * 0.4, o + RIGHT * (w * s + 0.2), color=P_PRIMARY, stroke_width=2.2)
-    hatch = VGroup(*[Line(p, p + (DOWN * 0.27 + LEFT * 0.19) * s, color=P_PRIMARY, stroke_width=1.1)
-                     for p in [ground.point_from_proportion(u) for u in np.linspace(0.06, 0.94, 11)]])
+    soil = Rectangle(width=ground.get_length(), height=0.5 * s, stroke_width=0, fill_color=PASTEL_GREY, fill_opacity=0.12)
+    soil.move_to(ground.get_center() + DOWN * 0.25 * s)
+    soil_layers = VGroup(*[Line(ground.get_start() + DOWN * d * s, ground.get_end() + DOWN * d * s, color=PASTEL_GREY, stroke_width=1.1, stroke_opacity=0.4)
+                           for d in (0.16, 0.3)])
+    hatch = VGroup(soil, soil_layers)
     windows = []
     for inward, x_m in ((1, house["wall"] / 2), (-1, w - house["wall"] / 2)):
         for sill_m, lintel_m in openings:
@@ -288,6 +294,21 @@ def _pf_house(house, origin, scale: float, *, eave_m: float = 0.5):
     return {"outline": outline, "inner": inner, "eaves": eaves, "material": material,
             "ground": VGroup(ground, hatch), "windows": windows, "construction": construction, "group": group,
             "x_l": o[0], "x_r": o[0] + w * s}
+
+
+def _furnish_pf_house(house, origin, scale: float, *, inset_m: float = 0.1):
+    """🛋️ Furnishing of the ``_pf_house`` section at its own metre: a sofa and a worker at the desk on the ground floor, a bookshelf and a reader on a chair upstairs, each flush to a wall or inset from it; returns the pieces and their keep-out boxes.
+
+    @see ../../../../🏗️authoring/🎨️visuals/🐍️.py — ``furnish`` and ``footprint``
+    """
+    o, w, wall = np.array(origin, dtype=float), house["w"], house["wall"]
+    left, right = o[0] + (wall + inset_m) * scale, o[0] + (w - wall - inset_m) * scale
+    eg, og = o[1] + house["slab"] * scale, o[1] + house["pieces"]["decke"][2][1] * scale
+    pieces = [furnish("ventilation-furnishing-sofa", scale, eg, left=left),
+              furnish("heating-internal-gains-office-worker", scale, eg, right=right),
+              furnish("ventilation-furnishing-bookshelf", scale, og, left=left),
+              furnish("ventilation-need-reader-upright", scale, og, left=o[0] + 3.3 * scale, mirror=True)]
+    return {"group": VGroup(*pieces), "pieces": pieces, "boxes": [footprint(piece) for piece in pieces]}
 
 
 def _open_sash(window, *, run_time: float = 0.9, close: bool = False):
@@ -500,6 +521,7 @@ class Beat1_Innenvolumen(Scene):
         depth_vec = np.array([0.44, 0.32, 0.0])
         outer_pts = _to_scene(H["outer"], O, S)
         pf = _pf_house(H, O, S)
+        furniture = _furnish_pf_house(H, O, S)["group"]
         outline = pf["outline"]
         x_l, x_r = outer_pts[0][0], outer_pts[1][0]
         w_dim = dim_arrow([x_l, O[1] - 0.24, 0], [x_r, O[1] - 0.24, 0], color=P_YELLOW)
@@ -512,7 +534,7 @@ class Beat1_Innenvolumen(Scene):
         r_dim = dim_arrow([r_x, O[1], 0], [r_x, outer_pts[3][1], 0], color=P_YELLOW)
         r_lbl = math_label(rf"{label_number(H['ridge'], 1)}\,\mathrm{{m}}", size=LABEL_FONT_SIZE, color=P_YELLOW)
         r_lbl.next_to(r_dim, RIGHT, buff=0.1)
-        self.play(Create(pf["group"]), run_time=1.4)
+        self.play(Create(pf["group"]), FadeIn(furniture), run_time=1.4)
         self.play(GrowFromCenter(w_dim), FadeIn(w_lbl), GrowFromCenter(e_dim), FadeIn(e_lbl),
                   GrowFromCenter(r_dim), FadeIn(r_lbl), run_time=1.2)
         hold_for(self, N, "intro", used=2.6)
@@ -737,6 +759,7 @@ class Beat2_Luftwechselrate(Scene):
         S, O = 0.36, np.array([-6.3, -1.3, 0.0])
         outer = HOUSE["outer"]
         pf = _pf_house(HOUSE, O, S)
+        furniture = _furnish_pf_house(HOUSE, O, S)["group"]
         win_in, win_out = pf["windows"][0], pf["windows"][3]
         frac = ValueTracker(0.0)
 
@@ -750,7 +773,7 @@ class Beat2_Luftwechselrate(Scene):
         v_lbl = math_label(rf"V = {label_number(V_NET)}\,\mathrm{{m^{{3}}}}", np.array([O[0] + 5 * S, O[1] + 6.1 * S, 0]),
                            size=BODY_FONT_SIZE, color=P_WHITE)
         self.add(fresh)
-        self.play(Create(pf["group"]), FadeIn(warm), FadeIn(v_lbl), run_time=1.6)
+        self.play(Create(pf["group"]), FadeIn(furniture), FadeIn(warm), FadeIn(v_lbl), run_time=1.6)
         hold_for(self, N, "volume", used=1.6)
 
         caption = swap_caption(self, caption, subtitle_text(N, "rate"))
@@ -824,7 +847,7 @@ class Beat2_Luftwechselrate(Scene):
         self.remove(fresh)
         fresh_static = _poly(outer, O, S, stroke_width=0, fill_color=P_BLUE, fill_opacity=0.45)
         self.add(fresh_static)
-        self.play(*[FadeOut(m) for m in (fresh_read, pct_read, flow_read, full, t_read, n_lbl, guides, warm, clock["group"])],
+        self.play(*[FadeOut(m) for m in (fresh_read, pct_read, flow_read, full, t_read, n_lbl, guides, warm, clock["group"], furniture)],
                   run_time=0.6)
         scale = _n_scale(0.6, -0.62, 2.0, zero_drop=0.4)
         stage = np.array([-3.0, 0.4, 0.0])
@@ -1050,7 +1073,7 @@ class Beat3_Volumenstrom(Scene):
         metre = ROOM_METRE
         wall_t, floor_t, ceil_t = _manim_module.ROOM_WALL_M * metre, _manim_module.ROOM_FLOOR_M * metre, _manim_module.ROOM_CEILING_M * metre
         clear_w, clear_h = _manim_module.ROOM_CLEAR_M[0] * metre, _manim_module.ROOM_CLEAR_M[1] * metre
-        room_c = np.array([-4.15, 0.74, 0.0])
+        room_c = np.array([-3.95, 0.74, 0.0])
         floor_top = float(room_c[1] - clear_h / 2)
         room = _manim_module.room_shell(room_c, clear_w, clear_h, wall=wall_t, slab=floor_t, ceiling=ceil_t)
         occupants = _manim_module.room_occupants(floor_top, room_c[0] - clear_w / 2, metre, rate=0.0)

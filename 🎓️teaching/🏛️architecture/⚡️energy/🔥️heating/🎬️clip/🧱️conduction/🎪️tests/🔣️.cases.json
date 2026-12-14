@@ -16,16 +16,20 @@
     "minNoteFormulaGap": 0.25
   },
   "bridgePsiDiffPanel": {
-    "description": "ψ_e/ψ_i labels fade before the difference formula panel; panel lifted from caption.",
+    "description": "Only one ψ readout on screen (outer fades before inner); clear of tatsächlich/bars; inner fades before difference panel.",
     "sceneClass": "Beat6_Waermebruecken",
-    "psiIY": -1.35,
+    "psiY": -1.15,
     "required": [
-      "FadeOut(VGroup(psi_e, psi_i, cut_e, add_i))",
+      "FadeOut(VGroup(psi_e, cut_e))",
+      "FadeOut(VGroup(psi_i, add_i))",
       "edge_buff=1.95",
-      "np.array([x_name, -1.35, 0.0])"
+      "np.array([x_name, -1.15, 0.0])"
     ],
     "forbidden": [
-      "np.array([x_name, -1.95, 0.0])"
+      "np.array([x_name, -0.55, 0.0])",
+      "np.array([x_name, -1.35, 0.0])",
+      "np.array([x_name, -1.95, 0.0])",
+      "FadeOut(VGroup(psi_e, psi_i, cut_e, add_i))"
     ]
   }
 }

@@ -1,0 +1,16 @@
+{
+  "id": "2026/12/09/FIX-COOLING-OFFICE-DESK-FACE-CHAIR",
+  "title": "Fix Cooling Office Desk Face Chair",
+  "status": "closed",
+  "client": "cursor-chat",
+  "opened": "2026-12-09T13:30:00+00:00",
+  "goal": "ANIMATE",
+  "summary": "Office desks in Cooling Beat1_OfficeRoom use front viewpoint so monitors face the side-elevation chairs.",
+  "files": [
+    "🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/🎨️visuals/🧍️staffage/🔣️.json",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/👥️internal-gains/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/👥️internal-gains/🧪️tests/🐍️.py",
+    "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/🎬️clip/👥️internal-gains/🧪️tests/🔣️.cases.json"
+  ],
+  "closed": "2026-12-09T13:35:00+00:00"
+}

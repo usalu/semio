@@ -5,15 +5,15 @@
     "animation": null
   },
   "sources": {
-    "\ud83c\udf93\ufe0fteaching/\ud83c\udfdb\ufe0farchitecture/\u26a1\ufe0fenergy/\ud83c\udf2c\ufe0fventilation/\ud83c\udfac\ufe0fclip/\ud83e\ude9f\ufe0fnatural/\ud83d\udc0d\ufe0f.py": "130155396234d66e92eeddfe1fdad74f6c82cc00efd201aec663f2bb7426d702",
+    "\ud83c\udf93\ufe0fteaching/\ud83c\udfdb\ufe0farchitecture/\u26a1\ufe0fenergy/\ud83c\udf2c\ufe0fventilation/\ud83c\udfac\ufe0fclip/\ud83e\ude9f\ufe0fnatural/\ud83d\udc0d\ufe0f.py": "ee564df1376d473c6555a062a4de1c03147798251b6f28548bdd392940d12e9a",
     "\ud83c\udf93\ufe0fteaching/\ud83c\udfdb\ufe0farchitecture/\u26a1\ufe0fenergy/\ud83c\udf2c\ufe0fventilation/\ud83c\udfac\ufe0fclip/\ud83e\ude9f\ufe0fnatural/\ud83d\udd00\ufe0ftransitions/\ud83d\udd23\ufe0f.json": "3ad41b34e9fa91931bed24ffe06f82ef44d6af9e05b0becaf4aede8af12935c2",
     "\ud83c\udf93\ufe0fteaching/\ud83c\udfdb\ufe0farchitecture/\u26a1\ufe0fenergy/\ud83c\udfd7\ufe0fauthoring/\ud83c\udfa8\ufe0ftheme/\ud83d\udc0d\ufe0f.py": "a7367e0158b70f9d1807f45e1f6a29ca338370218e5e0698ddc49bcf14f346e9",
-    "\ud83c\udf93\ufe0fteaching/\ud83c\udfdb\ufe0farchitecture/\u26a1\ufe0fenergy/\ud83c\udfd7\ufe0fauthoring/\ud83c\udfa8\ufe0fvisuals/\ud83d\udc0d\ufe0f.py": "2c8b69d97b77412c5fcf1450ddbb18d8c7a06ebb5b594f1bb28ea9bd7676a1dd",
+    "\ud83c\udf93\ufe0fteaching/\ud83c\udfdb\ufe0farchitecture/\u26a1\ufe0fenergy/\ud83c\udfd7\ufe0fauthoring/\ud83c\udfa8\ufe0fvisuals/\ud83d\udc0d\ufe0f.py": "7b639d88ccd88c88ca73848403828a225556d0d6579f3d3ccb27992de2136252",
     "\ud83c\udf93\ufe0fteaching/\ud83c\udfdb\ufe0farchitecture/\u26a1\ufe0fenergy/\ud83c\udfd7\ufe0fauthoring/\ud83c\udfa8\ufe0fvisuals/\ud83d\udd23\ufe0f.json": "00fc2d2b3780fd2766a567726c06e13052e396f14f1f0e2223a7958b873a439f",
     "\ud83c\udf93\ufe0fteaching/\ud83c\udfdb\ufe0farchitecture/\u26a1\ufe0fenergy/\ud83c\udfd7\ufe0fauthoring/\ud83c\udfa8\ufe0fvisuals/\ud83d\udd23\ufe0ficons/\ud83d\udd23\ufe0f.json": "35e1eaf0ad3bafaf91bd95af96ac17e500e40fd5a6109246cc27f0278949de1c",
     "\ud83c\udf93\ufe0fteaching/\ud83c\udfdb\ufe0farchitecture/\u26a1\ufe0fenergy/\ud83c\udfd7\ufe0fauthoring/\ud83c\udfa8\ufe0fvisuals/\ud83d\udd23\ufe0ficons/\ud83e\uddec\ufe0fschema/\ud83d\udd23\ufe0f.schema.json": "3f09fe3fcfd0f4a740cfcb35653c4813c358630f56a12b901147a4d6710b55ba",
     "\ud83c\udf93\ufe0fteaching/\ud83c\udfdb\ufe0farchitecture/\u26a1\ufe0fenergy/\ud83c\udfd7\ufe0fauthoring/\ud83c\udfa8\ufe0fvisuals/\ud83e\uddcd\ufe0fstaffage/\ud83d\udc0d\ufe0f.py": "5bc1f6475e60cdee72a774816be783147dad5b05cfbebd48c02b2bdf4248acf6",
-    "\ud83c\udf93\ufe0fteaching/\ud83c\udfdb\ufe0farchitecture/\u26a1\ufe0fenergy/\ud83c\udfd7\ufe0fauthoring/\ud83c\udfa8\ufe0fvisuals/\ud83e\uddcd\ufe0fstaffage/\ud83d\udd23\ufe0f.json": "1fb97a9d0e8e6034ebacf6d356e23b0f382e38fe1d731ef2e9dcd37d6ce10c7d",
+    "\ud83c\udf93\ufe0fteaching/\ud83c\udfdb\ufe0farchitecture/\u26a1\ufe0fenergy/\ud83c\udfd7\ufe0fauthoring/\ud83c\udfa8\ufe0fvisuals/\ud83e\uddcd\ufe0fstaffage/\ud83d\udd23\ufe0f.json": "9320d0977e262c473009aac43979eaa0c571dcf4b7cf2077ffd02e943c66ab09",
     "\ud83c\udf93\ufe0fteaching/\ud83c\udfdb\ufe0farchitecture/\u26a1\ufe0fenergy/\ud83c\udfd7\ufe0fauthoring/\ud83c\udfa8\ufe0fvisuals/\ud83e\uddec\ufe0fschema/\ud83d\udd23\ufe0f.schema.json": "e5b8b7d3dfc9b54d3694e9d31f0df6cb2649b6d6e91ec3dc256f1ad01af44526",
     "\ud83c\udf93\ufe0fteaching/\ud83c\udfdb\ufe0farchitecture/\u26a1\ufe0fenergy/\ud83c\udfd7\ufe0fauthoring/\ud83c\udfac\ufe0fclip/\u2699\ufe0fruntime/\ud83d\udc0d\ufe0f.py": "70987277c891686022ac25134dd3400ce43ad32512cbe87d8cc8d5a59d42c066",
     "\ud83c\udf93\ufe0fteaching/\ud83c\udfdb\ufe0farchitecture/\u26a1\ufe0fenergy/\ud83c\udfd7\ufe0fauthoring/\ud83c\udfac\ufe0fclip/\ud83c\udf9a\ufe0fprofile/\ud83d\udc0d\ufe0f.py": "b0e6255465408194009b4026a6a418073af658490e86fa458bd6e210ff29234b",
@@ -75,5 +75,5 @@
     640,
     360
   ],
-  "sha256": "6b9fa8f4023566a0a84fc3333701ada4847633c44bf194e48cf62fee81f75916"
+  "sha256": "8e8afd9187c2a7e7b64d0e51f4a17839510b872efd68481e3e36cb2d2ad0022f"
 }

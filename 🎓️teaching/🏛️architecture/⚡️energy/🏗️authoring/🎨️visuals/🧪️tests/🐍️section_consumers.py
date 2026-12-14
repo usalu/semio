@@ -34,7 +34,7 @@ class SectionConsumersTest(unittest.TestCase):
 
     def assert_material(self, material):
         oracle = Rectangle(fill_color=self.shared.P_WHITE, **CASES["material"])
-        leaves = [part for part in material.family_members_with_points() if not part.submobjects]
+        leaves = [part for part in material.family_members_with_points() if not getattr(part, "_construction", False)]
         self.assertTrue(leaves)
         for part in leaves:
             self.assertEqual(part.get_fill_color(), oracle.get_fill_color())
@@ -48,9 +48,6 @@ class SectionConsumersTest(unittest.TestCase):
         for key in ("walls", "roof", "chimney", "material"):
             with self.subTest(key=key):
                 self.assert_material(house[key])
-        wall = module._window_wall(-1, 0)
-        self.assert_material(wall["group"][0])
-        self.assert_material(wall["group"][1])
         self.assert_material(module._house(np.zeros(3))["floor"])
 
     def test_heating_stage_material_has_no_masonry_seams(self):
@@ -89,7 +86,10 @@ class SectionConsumersTest(unittest.TestCase):
         for name in CASES["ventilation"]:
             module = importlib.import_module(BASE + "🌬️ventilation.🎬️clip." + name + ".🐍️")
             with self.subTest(module=name):
-                self.assert_material(module._room(np.zeros(3), 4, 3, color=self.shared.P_ORANGE))
+                if name in CASES["ventilation_shell"]:
+                    self.assert_material(self.shared.room_shell(np.zeros(3), 4, 3, wall=0.36, slab=0.3))
+                else:
+                    self.assert_material(module._room(np.zeros(3), 4, 3, color=self.shared.P_ORANGE))
         module = importlib.import_module(BASE + "🌬️ventilation.🎬️clip.📦️volume.🐍️")
         for scale in CASES["scales"]:
             with self.subTest(scale=scale):
@@ -132,8 +132,15 @@ class SectionConsumersTest(unittest.TestCase):
                 selected = [node for node in assignments if name in {item.id for target in node.targets for item in ast.walk(target) if isinstance(item, ast.Name)}]
                 self.assertEqual(len(selected), 1, (case["module"], name))
                 node = selected[0]
-                referenced = {item.id for item in ast.walk(node.value) if isinstance(item, ast.Name)}
-                dependencies = [candidate for candidate in assignments if candidate.lineno < node.lineno and any(isinstance(target, ast.Name) and target.id in referenced and target.id not in scope for target in candidate.targets)]
+                dependencies, referenced = [], {item.id for item in ast.walk(node.value) if isinstance(item, ast.Name)}
+                while True:
+                    found = [candidate for candidate in assignments if candidate.lineno < node.lineno and candidate not in dependencies
+                             and any(isinstance(item, ast.Name) and item.id in referenced and item.id not in scope for target in candidate.targets for item in ast.walk(target))]
+                    if not found:
+                        break
+                    dependencies += found
+                    referenced |= {item.id for candidate in found for item in ast.walk(candidate.value) if isinstance(item, ast.Name)}
+                dependencies.sort(key=lambda candidate: candidate.lineno)
                 exec(compile(ast.Module(body=dependencies + [node], type_ignores=[]), module.__file__, "exec"), scope)
             with self.subTest(module=case["module"]):
                 self.assert_material(scope[case["result"]])

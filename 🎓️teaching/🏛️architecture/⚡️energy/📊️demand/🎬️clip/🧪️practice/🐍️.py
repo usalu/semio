@@ -54,6 +54,7 @@ color_ramp = _manim_module.color_ramp
 house_section = _manim_module.house_section
 detail_house_windows = _manim_module.detail_house_windows
 staffage = _manim_module.staffage
+furnish = _manim_module.furnish
 staffage_motion = _manim_module.staffage_motion
 staffage_height = _manim_module.staffage_height
 fitted_staffage = _manim_module.fitted_staffage
@@ -173,18 +174,13 @@ def _heater(floor_y, room_h, x):
     return staffage("shared-radiator-front-winter", unit=room_metre(room_h), anchor=np.array([x, floor_y, 0.0]))
 
 
-def _stream(path, rate, *, color, color_end=None, count: int = 5, speed: float = 0.45, radius: float = 0.05,
-            streak: bool = False):
+def _stream(path, rate, *, color, color_end=None, count: int = 5, speed: float = 0.45, radius: float = 0.05):
     """💧 Particles that keep travelling along ``path`` at a speed set by the ``rate`` tracker.
 
-    Animating the tracker speeds the stream up, slows it down or stops it while the drops keep moving;
-    ``streak`` stretches each particle along the path so it reads as moving air instead of bouncing dots.
+    Animating the tracker speeds the stream up, slows it down or stops it while the drops keep moving.
     """
     start_c, end_c = ManimColor(color), ManimColor(color_end or color)
-    drops = VGroup(*[
-        Ellipse(width=radius * 3.0, height=radius * 1.2, stroke_width=0) if streak else Dot(radius=radius, stroke_width=0)
-        for _ in range(count)
-    ])
+    drops = VGroup(*[Dot(radius=radius, stroke_width=0) for _ in range(count)])
     phase = _clock.rate_integral(speed)
 
     def advance(group):
@@ -193,9 +189,6 @@ def _stream(path, rate, *, color, color_end=None, count: int = 5, speed: float =
         for i, drop in enumerate(group):
             t = (phase(value) + i / count) % 1.0
             drop.move_to(path.point_from_proportion(t))
-            if streak:
-                tangent = path.point_from_proportion(min(1.0, t + 0.02)) - path.point_from_proportion(max(0.0, t - 0.02))
-                drop.set_angle(float(np.arctan2(tangent[1], tangent[0])))
             drop.set_fill(interpolate_color(start_c, end_c, t), opacity=show * min(1.0, t / 0.10, (1.0 - t) / 0.12))
 
     advance(drops)
@@ -368,16 +361,6 @@ class Beat1_BerechnungVsAbrechnung(Scene):
         tap_stream = _stream(_polyline([(spout_x, spout_y - 0.12, 0), (spout_x, y_mid + 0.12, 0)]),
                              tap_flow, color=WATER_HOT, count=4, speed=0.9, radius=0.04)
         opening = ValueTracker(0.3)
-        air_rate = ValueTracker(0.0)
-        air_streams = VGroup()
-        for win in (lo_win, up_win):
-            x, y = win["outer"], float(win["center"][1])
-            air_in = smooth_path([(x - 0.50, y - 0.10, 0), (x + 0.15, y - 0.10, 0), (x + 0.85, y - 0.06, 0), (x + 1.45, y + 0.02, 0)])
-            air_out = smooth_path([(x + 1.45, y + 0.14, 0), (x + 0.85, y + 0.17, 0), (x + 0.15, y + 0.16, 0), (x - 0.50, y + 0.20, 0)])
-            air_streams.add(
-                _stream(air_in, air_rate, color=COLD_BLUE, color_end=P_ORANGE, count=4, speed=0.30, streak=True, radius=0.06),
-                _stream(air_out, air_rate, color=P_ORANGE, count=4, speed=0.30, streak=True, radius=0.06),
-            )
         for win in (lo_win, up_win):
             _drive_sash(win, opening)
 
@@ -473,14 +456,12 @@ class Beat1_BerechnungVsAbrechnung(Scene):
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "normen_luft"))
         self.play(FadeOut(legend[0]), run_time=0.3)
-        self.add(air_streams)
-        self.play(air_rate.animate.set_value(0.5), FadeIn(legend[1], shift=UP * 0.1),
+        self.play(FadeIn(legend[1], shift=UP * 0.1),
                   GrowFromEdge(calc_segs[1], LEFT), *heat(1.4), run_time=1.4)
         hold_for(self, self.NARRATION, "normen_luft", during=heat)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "normen_ww"))
-        self.play(FadeOut(legend[1]), air_rate.animate.set_value(0.0), run_time=0.5)
-        self.remove(air_streams)
+        self.play(FadeOut(legend[1]), run_time=0.5)
         self.add(tap_flow, tap_stream)
         self.play(FadeIn(spout), FadeIn(basin), tap_show.animate.set_value(1.0), FadeIn(legend[2], shift=UP * 0.1),
                   GrowFromEdge(calc_segs[2], LEFT), *heat(1.4), run_time=1.4)
@@ -503,14 +484,12 @@ class Beat1_BerechnungVsAbrechnung(Scene):
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "real_lueften"))
         self.play(FadeOut(legend[0]), run_time=0.3)
-        self.add(air_streams)
-        self.play(FadeIn(legend[1], shift=UP * 0.1), opening.animate.set_value(0.55), air_rate.animate.set_value(0.9),
+        self.play(FadeIn(legend[1], shift=UP * 0.1), opening.animate.set_value(0.55),
                   *heat(1.8), run_time=1.8)
         hold_for(self, self.NARRATION, "real_lueften", during=heat)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "real_leben"))
-        self.play(FadeOut(legend[1]), air_rate.animate.set_value(0.0), run_time=0.5)
-        self.remove(air_streams)
+        self.play(FadeOut(legend[1]), run_time=0.5)
         self.add(tap_stream)
         self.play(FadeIn(legend[2], shift=UP * 0.1), tap_show.animate.set_value(1.0), hot.animate.set_value(0.35),
                   *heat(1.8), run_time=1.8)
@@ -541,7 +520,7 @@ class Beat1_BerechnungVsAbrechnung(Scene):
         )
         meas_frozen = _segments(_measured_lengths(), BAR_Y_MEAS)
         scenery = VGroup(hs["group"], rad, person, th["group"], th["column"], th_tick, temp_read, spout, basin, sun, rays,
-                         cloud, legend[3], tap_stream, air_streams)
+                         cloud, legend[3], tap_stream)
         _freeze(scenery, calc_segs, meas_frozen)
         self.remove(meas_segs)
         self.add(meas_frozen)
@@ -661,8 +640,21 @@ def _room_row(x_left, width, count, cy, height, t=0.14):
     floor = section_material(Rectangle(width=total + t, height=t)).move_to(np.array([x_left + total / 2, cy - height / 2, 0.0]))
     walls = VGroup(*[section_material(Rectangle(width=t, height=height - t)).move_to(np.array([x_left + k * width, cy, 0.0]))
                      for k in range(count + 1)])
-    return {"shell": section_assembly(ceiling, walls, floor), "floor_top": cy - height / 2 + t / 2,
+    layers = VGroup(_manim_module.section_layers([ceiling], _manim_module.ROOF_LAYERS, "bottom"),
+                    _manim_module.section_layers([floor], _manim_module.FLOOR_LAYERS, "top"),
+                    _manim_module.section_layers(list(walls), _manim_module.PARTITION_LAYERS, "left"))
+    return {"shell": section_assembly(ceiling, walls, floor), "construction": layers, "floor_top": cy - height / 2 + t / 2,
             "ceil_bottom": cy + height / 2 - t / 2, "x_left": x_left, "width": width, "t": t}
+
+
+def _residents(xs, floor_top, clear_h):
+    """🛋️ Every room of a ``_room_row`` lived in at the room metre — a catalog bookshelf beside the radiator and an occupant (standing or talking) between it and the thermometer column."""
+    unit = room_metre(clear_h)
+    pieces = []
+    for k, x in enumerate(xs):
+        pieces.append(furnish("ventilation-furnishing-bookshelf", unit, floor_top, left=x - 0.18))
+        pieces.append((_stand if k % 2 == 0 else _talker)(floor_top, clear_h, x + 0.52))
+    return VGroup(*pieces)
 
 
 def _valve(center, opening):
@@ -742,6 +734,7 @@ class Beat2_HydraulischerAbgleich(Scene):
             for x in xs
         ])
         rads = VGroup(*[_heater(floor_top, clear_h, x - 0.62) for x in xs])
+        residents = _residents(xs, floor_top, clear_h)
         rad_bottom = float(rads[0].get_bottom()[1])
         rad_mid = float(rads[0].get_center()[1])
         levels = [ValueTracker(0.5) for _ in xs]
@@ -823,8 +816,8 @@ class Beat2_HydraulischerAbgleich(Scene):
         self.add(*flows, *sections, *halves, *opens, *sec_feed, *flow_feed, *sec_back, *flow_back, *readouts,
                  *[th["column"] for th in thermos], vl_th["column"])
 
-        self.play(Create(row["shell"]), FadeIn(washes), run_time=1.4)
-        self.play(FadeIn(rads), run_time=1.2)
+        self.play(Create(row["shell"]), FadeIn(row["construction"]), FadeIn(washes), run_time=1.4)
+        self.play(FadeIn(rads), FadeIn(residents), run_time=1.2)
         hold_for(self, self.NARRATION, "intro", used=BEAT_SUBTITLE_FADE + 0.3 + 1.4 + 1.2, during=heat)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "vorlauf"))
@@ -1108,11 +1101,6 @@ class Beat3_SerienAbschluss(Scene):
         beam_paths = [[s_, h_, l_] for s_, h_, l_ in zip(sun_beams["starts"], sun_beams["hits"], sun_beams["lands"])]
         heat_paths = [smooth_path([(xs[2] + 0.25, y, 0), (xs[2] + 0.65, y + 0.02, 0), (xs[2] + 1.05, y + 0.04, 0)])
                       for y in (0.50, 0.78, 1.06)]
-        vent_left = float(hs_vent["bottom_left"][0])
-        vent_in = [smooth_path([(vent_left - 0.42, y, 0), (vent_left, y, 0), (vent_left + 0.50, y, 0)])
-                   for y in (float(hs_vent["windows"][0]["center"][1]),)]
-        vent_out = [smooth_path([(vent_left + 0.50, y, 0), (vent_left, y, 0), (vent_left - 0.42, y, 0)])
-                    for y in (float(hs_vent["windows"][1]["center"][1]),)]
         tiles = VGroup(
             _tile(xs[0], tr("1 · Fundamentals", "1 · Grundlagen"), math_label(r"\Phi,\;Q,\;\Delta\theta", size=LABEL_FONT_SIZE, color=P_WHITE), P_YELLOW),
             _tile(xs[1], tr("2 · Ventilation", "2 · Lüftung"), math_label(r"\dot{V},\;\dot{Q}_{\mathrm{V}}", size=LABEL_FONT_SIZE, color=P_WHITE), VENT_BLUE),
@@ -1141,11 +1129,8 @@ class Beat3_SerienAbschluss(Scene):
         hold_for(self, self.NARRATION, "kette_grund", during=glow)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "kette_lueften"))
-        airflow = [(vent_in, VENT_BLUE), (vent_out, P_RED, P_ORANGE)]
         self.play(Create(hs_vent["group"]), tiles[1][0].animate.set_stroke(width=3.6), run_time=1.2)
-        self.play(flow_animation(airflow, waves=3, radius=0.05, cycles=2.0), run_time=1.8)
-        hold_for(self, self.NARRATION, "kette_lueften",
-                 during=lambda rt: [flow_animation(airflow, waves=3, radius=0.05, cycles=max(1.0, rt / 0.9))])
+        hold_for(self, self.NARRATION, "kette_lueften")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "kette_heizen"))
         leaving = [(heat_paths, P_RED, P_ORANGE)]

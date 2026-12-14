@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "tolerance": 1e-9,
+  "houseScales": [0.48, 0.75, 0.85, 0.9, 1.15],
+  "rooms": [
+    {"w": 2.3, "h": 1.5, "side": "left", "real": true},
+    {"w": 5.0, "h": 2.5, "side": "left", "real": false},
+    {"w": 5.0, "h": 2.5, "side": "right", "real": false},
+    {"w": 5.6, "h": 3.3, "side": "both", "real": false},
+    {"w": 7.0, "h": 3.2, "side": "left", "real": true}
+  ]
+}

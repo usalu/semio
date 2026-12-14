@@ -98,7 +98,7 @@
   },
   "need_room": {
     "chapter": "❓️need",
-    "metre": 0.72,
+    "metre": 0.85,
     "wall_m": 0.36,
     "ceiling_m": 0.42,
     "floor_m": 0.3,
@@ -112,8 +112,8 @@
     "occupants": 4,
     "breath_reach_m": 0.8,
     "center": [
-      -3.15,
-      1.2,
+      -3.66,
+      0.55,
       0
     ],
     "symbolic": {
@@ -127,5 +127,189 @@
       "❓️need",
       "📦️volume"
     ]
+  },
+  "outline": {
+    "heights": [
+      1.9,
+      2.2
+    ],
+    "centerY": 0.35,
+    "chapters": [
+      "⚙️mechanical",
+      "🪟️natural"
+    ],
+    "standingCast": "shared-person-pathlines",
+    "personFractionOfClear": [
+      0.6,
+      0.8
+    ],
+    "clearM": 2.5
+  },
+  "furnishing": {
+    "metre": 0.85,
+    "floorY": -0.45,
+    "edgeX": -3.0,
+    "tolerance": 0.02,
+    "casts": {
+      "ventilation-furnishing-bookshelf": {
+        "asset": "bookshelf",
+        "heightM": 1.8,
+        "widthM": 0.8
+      },
+      "ventilation-furnishing-sofa": {
+        "asset": "three-seat-sofa",
+        "heightM": 0.85,
+        "widthM": 2.0
+      },
+      "ventilation-furnishing-table": {
+        "asset": "dining-table",
+        "heightM": 0.75,
+        "widthM": 1.6
+      }
+    },
+    "houseScale": 1.2,
+    "houseCenter": [
+      0.0,
+      -0.45,
+      0.0
+    ],
+    "seatedTopM": [
+      1.2,
+      1.5
+    ]
+  },
+  "crossRoom": {
+    "chapter": "🪟️natural",
+    "rowsM": [
+      1.5,
+      1.8,
+      2.1
+    ],
+    "clearWidthM": 8.5,
+    "metre": 0.76,
+    "floorY": -0.45,
+    "seatedHeadM": 1.5
+  },
+  "lifeLikeBeats": {
+    "🌡️heat-flow": [
+      "furnish_house(hs)"
+    ],
+    "❓️need": [
+      "_furnish_house(hs)",
+      "HOUSE_SCALE",
+      "tag_y = floor_top - floor_t"
+    ],
+    "🤝️handoff": [
+      "furnish_house(hs)"
+    ],
+    "⚙️mechanical": [
+      "_furnish_room(c, self.ROOM_H)",
+      "real=True"
+    ],
+    "🪟️natural": [
+      "furnish(cast, metre, floor_top",
+      "furnish(\"ventilation-furnishing-sofa\", k, floor_y",
+      "shelf = furnish(",
+      "sofa = furnish("
+    ]
+  },
+  "volumeRoom": {
+    "chapter": "📦️volume",
+    "beat": "Beat3_Volumenstrom",
+    "metre": 0.8
+  },
+  "additions": {
+    "volume": {
+      "chapter": "📦️volume",
+      "origin": [
+        -5.75,
+        -0.7,
+        0
+      ],
+      "scale": 0.37,
+      "panelX": 0.25,
+      "panelGap": 0.3,
+      "tolerance": 0.02,
+      "sizes": {
+        "sofa": [
+          0.85,
+          2.0
+        ],
+        "worker": [
+          1.411,
+          1.291
+        ],
+        "shelf": [
+          1.8,
+          0.8
+        ],
+        "reader": [
+          1.34,
+          1.02
+        ]
+      }
+    },
+    "natural2": {
+      "chapter": "🪟️natural",
+      "origin_x": -5.9,
+      "floor_y": -0.55,
+      "units_per_m": 0.85,
+      "personHeightM": 1.69,
+      "clockHalfWidth": 0.5,
+      "coldAirEndFromInnerWall": 1.2,
+      "gap": 0.3,
+      "tolerance": 0.03,
+      "personFraction": [
+        0.95,
+        1.5
+      ]
+    },
+    "natural5": {
+      "chapter": "🪟️natural",
+      "center": [
+        4.95,
+        0.95,
+        0
+      ],
+      "width": 3.5,
+      "height": 2.0,
+      "windowSillM": 0.9,
+      "readoutHalfWidth": 0.5,
+      "sweepRise": 0.28,
+      "tolerance": 0.03
+    },
+    "mechanical3": {
+      "chapter": "⚙️mechanical",
+      "roomWidth": 2.3,
+      "roomHeight": 1.4,
+      "wall": 0.13,
+      "panelCenters": [
+        -4.4,
+        0.0,
+        4.4
+      ],
+      "lampOffsets": [
+        -0.25,
+        -0.9,
+        -0.15
+      ],
+      "personX": 0.95,
+      "personHalfWidthM": 0.2,
+      "lampHeightM": 0.8,
+      "tolerance": 0.03
+    },
+    "ground": {
+      "houseCenter": [
+        0.0,
+        -0.45,
+        0.0
+      ],
+      "houseScale": 0.85,
+      "margin": 0.4,
+      "chapters": [
+        "❓️need",
+        "🤝️handoff"
+      ]
+    }
   }
 }

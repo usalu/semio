@@ -43,7 +43,8 @@ class Scale(unittest.TestCase):
         def draw(cast, **kwargs):
             calls.append((cast, kwargs["unit"]))
             return Rectangle(width=0.2, height=0.2)
-        house = {"bottom_left": np.array([0.0, 0.0, 0.0]), "center": np.array([1.0, 0.0, 0.0]), "w_height": 1.8}
+        house = {"bottom_left": np.array([0.0, 0.0, 0.0]), "center": np.array([1.0, 0.0, 0.0]), "w_height": 1.8,
+                 "level_1": Rectangle(width=2.0, height=0.1).move_to(np.array([1.0, 0.9, 0.0])), "x_r": 2.0}
         with patch.object(SCENE, "staffage", side_effect=draw), patch.object(SCENE, "staffage_motion", side_effect=draw):
             SCENE._furnish(house, 0.75, -0.3, 0.3)
         self.assertEqual([cast for cast, _ in calls], ["shared-radiator-front-winter", "shared-person-winter"])
@@ -89,7 +90,8 @@ class Scale(unittest.TestCase):
         def draw(cast, **kwargs):
             calls.append((cast, kwargs["anchor"]))
             return Rectangle(width=0.2, height=0.2)
-        house = {"bottom_left": np.array([0.0, floor, 0.0]), "center": np.array([1.0, 0.0, 0.0]), "w_height": 2 * VECTORS["roomHeight"]}
+        house = {"bottom_left": np.array([0.0, floor, 0.0]), "center": np.array([1.0, 0.0, 0.0]), "w_height": 2 * VECTORS["roomHeight"],
+                 "level_1": Rectangle(width=2.0, height=0.1).move_to(np.array([1.0, floor + VECTORS["roomHeight"], 0.0])), "x_r": 2.0}
         with patch.object(SCENE, "staffage", side_effect=draw), patch.object(SCENE, "staffage_motion", side_effect=draw):
             SCENE._furnish(house, 0.75, -0.3, 0.3)
         oracle = Rectangle(width=unit, height=unit).move_to(np.array([0.0, floor + unit / 2, 0.0]))

@@ -54,6 +54,7 @@ staffage = _manim_module.staffage
 staffage_motion = _manim_module.staffage_motion
 staffage_height = _manim_module.staffage_height
 fitted_staffage = _manim_module.fitted_staffage
+furnish = _manim_module.furnish
 BOILER_RATE = 60.0
 BOILER_CLEARANCE_M = 0.7
 sun_glyph = _manim_module.sun_glyph
@@ -159,24 +160,29 @@ def _house(center_x, floor_y, s):
     return detail_house_windows(house_section(np.array([center_x, floor_y + 1.2 * s, 0.0]), scale=s))
 
 
+def _upstairs(hs):
+    """📚 Upper storey of a ``house_section`` lived in at the house metre — a catalog bookshelf against the right wall and a reader on a chair in front of it."""
+    unit = room_metre(hs["w_height"] / 2)
+    floor_y, edge = float(hs["level_1"].get_top()[1]), float(hs["x_r"]) - 0.1 * unit
+    shelf = furnish("ventilation-furnishing-bookshelf", unit, floor_y, right=edge)
+    reader = furnish("ventilation-need-reader-upright", unit, floor_y, right=float(shelf.get_left()[0]) - 0.5 * unit, mirror=True)
+    return VGroup(shelf, reader)
+
+
 def _furnish(hs, s, person_dx, rad_dx, *, person=True):
-    """🛋️ Ground-floor occupant and radiator inside a ``house_section`` — returns both and their warm spot."""
+    """🛋️ Occupant and radiator on the ground floor and a bookshelf with a reader upstairs of a ``house_section`` — returns the pieces and the radiator's warm spot."""
     floor_y, cx = float(hs["bottom_left"][1]), float(hs["center"][0])
     unit = room_metre(hs["w_height"] / 2)
     heater = staffage("shared-radiator-front-winter", unit=unit,
                       anchor=np.array([cx + rad_dx, floor_y, 0.0]))
     figure = _stand(floor_y, unit, cx + person_dx) if person else VGroup()
     return {"person": figure, "radiator": heater, "warm": heater.get_top() + UP * 0.03,
-            "group": VGroup(figure, heater)}
+            "group": VGroup(figure, heater, _upstairs(hs))}
 
 
-def _envelope(hs, s, off=0.09):
-    """🧥 Thick thermal-envelope outline hugging the house section — the building shell."""
-    bl, br, tl, tr, peak = hs["bottom_left"], hs["bottom_right"], hs["top_left"], hs["top_right"], hs["roof_peak"]
-    return VMobject(color=P_PRIMARY, stroke_width=6, stroke_opacity=0.85).set_points_as_corners([
-        bl + LEFT * off, tl + LEFT * off, tl + LEFT * (0.26 * s + off) + UP * 0.02, peak + UP * off,
-        tr + RIGHT * (0.26 * s + off) + UP * 0.02, tr + RIGHT * off, br + RIGHT * off,
-    ])
+def _envelope(hs, s, off=0.03):
+    """🧥 Thick thermal-envelope outline hugging the real house section — see ``envelope_points`` in the visuals module."""
+    return VMobject(color=P_PRIMARY, stroke_width=5, stroke_opacity=0.85).set_points_as_corners(_manim_module.envelope_points(hs, off))
 
 
 def _ground(x0, x1, y):
@@ -441,9 +447,9 @@ class Beat1_DreiBilanzgrenzen(Scene):
         )
         self.play(FadeIn(caption), FadeIn(revision_note), run_time=0.3)
 
-        G, S, HX = -0.95, 0.75, 0.45
+        G, S, HX = -1.15, 0.95, 0.75
         hs = _house(HX, G, S)
-        inside = _furnish(hs, S, -0.65, 0.45)
+        inside = _furnish(hs, S, -0.82, 0.57)
         peak = float(hs["roof_peak"][1])
         wall_r = HX + 1.8 * S
         annex_x = wall_r + 0.5
@@ -472,13 +478,13 @@ class Beat1_DreiBilanzgrenzen(Scene):
             for text, x in ((tr("Extraction", "Gewinnung"), -5.9), (tr("Conversion", "Umwandlung"), -4.3), ("Transport", -2.75))
         ]
         loss_name = body_text(tr("System losses", "Anlagenverluste"), font_size=LABEL_FONT_SIZE, color=P_ORANGE).move_to(
-            np.array([4.95, G + 0.45, 0.0]))
-        loss_arrow = Arrow(np.array([4.0, G + 0.45, 0.0]), np.array([annex_x + 0.4, G + 0.42, 0.0]), buff=0,
+            np.array([5.1, G + 0.45, 0.0]))
+        loss_arrow = Arrow(np.array([3.85, G + 0.45, 0.0]), np.array([annex_x + 0.4, G + 0.42, 0.0]), buff=0,
                            color=P_ORANGE, stroke_width=3, max_tip_length_to_length_ratio=0.25)
 
         path_up = smooth_path([(-5.9, y_pipe, 0.0), (-4.3, y_pipe, 0.0), (-2.75, y_pipe, 0.0), (-2.3, y_pipe, 0.0),
                                (-1.95, y_ground, 0.0), (meter_x, y_ground, 0.0)])
-        path_end = smooth_path([(meter_x, y_ground, 0.0), (HX + 0.4, y_ground, 0.0), (annex_x, y_ground, 0.0),
+        path_end = smooth_path([(meter_x, y_ground, 0.0), (HX + 0.5, y_ground, 0.0), (annex_x, y_ground, 0.0),
                                 tuple(boiler.get_bottom())])
         path_use = smooth_path([(annex_x + 0.3, G + 0.18, 0.0), (wall_r, G + 0.18, 0.0),
                                 (inside["radiator"].get_right()[0] + 0.05, G + 0.18, 0.0)])
@@ -832,7 +838,7 @@ class Beat2_Primaerenergiefaktor(Scene):
 
 #region Beat 3 – Ein Gebäude, zwei Anlagen
 
-G3, S3, U3 = -0.75, 0.55, 0.0100
+G3, S3, U3 = -0.75, 0.62, 0.0100
 
 
 def _plant_panel(px, kind):
@@ -842,15 +848,15 @@ def _plant_panel(px, kind):
     """
     gas = kind == "gas"
     xs = {"h": px + 2.85, "plant": px + 3.95, "e": px + 5.0, "q": px + 6.1}
-    hs = _house(px + 1.1, G3, S3)
+    hs = _house(px + 1.15, G3, S3)
     # Grade on the outer underside of the floor slab — not the inner floor line.
     ground_y = float(hs["floor"].get_bottom()[1])
     y_b = ground_y - 0.22
-    inside = _furnish(hs, S3, -0.55, 0.45)
+    inside = _furnish(hs, S3, -0.62, 0.5)
     rad_x = float(inside["radiator"].get_center()[0])
     colour = GAS_AMBER if gas else AMBIENT_GREEN
     head = body_text(tr("Gas boiler", "Gaskessel") if gas else tr("Heat pump", "Wärmepumpe"), font_size=BODY_FONT_SIZE, color=colour)
-    head.move_to(np.array([px + 1.1, 1.5, 0.0]))
+    head.move_to(np.array([px + 1.15, 1.75, 0.0]))
     fan = None
     if gas:
         plant = _boiler(np.array([xs["plant"], ground_y, 0.0]), room_metre(hs["w_height"] / 2))
@@ -864,7 +870,7 @@ def _plant_panel(px, kind):
     p_end = smooth_path([(xs["e"] - 0.14, y_b, 0.0), (connection_in[0], y_b, 0.0), tuple(connection_in)])
     p_use = smooth_path([tuple(connection_out), (connection_out[0], y_b, 0.0), (rad_x, y_b, 0.0),
                          (rad_x, G3 + 0.1, 0.0)])
-    p_air = Line(np.array([xs["plant"], 0.72, 0.0]), np.array([xs["plant"], G3 + 0.62, 0.0]))
+    p_ambient = Line(np.array([xs["plant"], 0.72, 0.0]), np.array([xs["plant"], G3 + 0.62, 0.0]))
     sun = None if gas else sun_glyph(np.array([xs["plant"], 1.0, 0.0])).scale(0.3)
     trackers = {k: ValueTracker(0.0) for k in ("h", "e", "q")}
     plain = [(Q_NUTZ, NUTZ_BLUE)]
@@ -908,7 +914,7 @@ def _plant_panel(px, kind):
     return {
         "kind": kind, "xs": xs, "y_b": y_b, "hs": hs, "inside": inside, "ground": _ground(px, px + 6.6, ground_y),
         "head": head, "plant": plant, "fan": fan, "meter": meter_glyph, "sun": sun,
-        "paths": {"up": p_up, "end": p_end, "use": p_use, "air": p_air}, "pipes": {"up": _pipes(p_up), "end": _pipes(p_end), "use": _pipes(p_use)},
+        "paths": {"up": p_up, "end": p_end, "use": p_use, "ambient": p_ambient}, "pipes": {"up": _pipes(p_up), "end": _pipes(p_end), "use": _pipes(p_use)},
         "trackers": trackers, "bars": bars, "reads": reads, "split": split, "plain": plain, "stacks": stacks,
         "gauge": gauge, "tick": tick, "share": share, "gauge_read": gauge_read, "colour": colour,
         "kinds": kinds, "static": {},
@@ -1025,7 +1031,7 @@ class Beat3_Rechenbeispiel(Scene):
 
         def ambient_streams(p):
             streams.append(lambda rt, p=p: [_flow(p["paths"]["use"], AMBIENT_GREEN, rt, v=1.3, per_unit=2.3)])
-            streams.append(lambda rt, p=p: [_flow(p["paths"]["air"], AMBIENT_GREEN, rt, v=0.9, per_unit=3.0)])
+            streams.append(lambda rt, p=p: [_flow(p["paths"]["ambient"], AMBIENT_GREEN, rt, v=0.9, per_unit=3.0)])
             streams.append(lambda rt, p=p: setattr(p["fan"], "rate", 1.0) or [])
 
         say("intro",
@@ -1166,7 +1172,8 @@ class Beat3_Rechenbeispiel(Scene):
 
 #region Beat 4 – Der Grenzwert: das Referenzgebäude
 
-G4, S4, U4 = -0.45, 0.62, 0.0125
+G4, S4, U4 = -0.9, 0.8, 0.0125
+XD, XR, SHIFT4 = -4.85, -1.1, 4.7
 
 
 class Beat4_Referenzgebaeude(Scene):
@@ -1214,10 +1221,10 @@ class Beat4_Referenzgebaeude(Scene):
         caption = caption_bar(subtitle_text(self.NARRATION, "intro"))
         self.play(FadeIn(caption), run_time=0.3)
 
-        design = _house(-5.25, G4, S4)
-        reference = _house(-1.95, G4, S4)
-        design_in = _furnish(design, S4, -0.55, 0.45)
-        reference_in = _furnish(reference, S4, -0.55, 0.45)
+        design = _house(XD, G4, S4)
+        reference = _house(XR, G4, S4)
+        design_in = _furnish(design, S4, -0.71, 0.58)
+        reference_in = _furnish(reference, S4, -0.71, 0.58)
         ground = _ground(-6.9, 6.7, float(design["floor"].get_bottom()[1]))
 
         def dims(hs):
@@ -1229,12 +1236,12 @@ class Beat4_Referenzgebaeude(Scene):
 
         dims_d, dims_r = dims(design), dims(reference)
         envelope_d, envelope_r = _envelope(design, S4), _envelope(reference, S4)
-        tag_d = body_text(tr("Your design", "Ihr Entwurf"), font_size=LABEL_FONT_SIZE, color=P_CYAN).move_to(np.array([-5.25, -0.95, 0.0]))
+        tag_d = body_text(tr("Your design", "Ihr Entwurf"), font_size=LABEL_FONT_SIZE, color=P_CYAN).move_to(np.array([XD, G4 - 0.5, 0.0]))
         tag_r = body_text(tr("Reference building", "Referenzgebäude"), font_size=LABEL_FONT_SIZE, color=P_PRIMARY).move_to(
-            np.array([-1.95, -0.95, 0.0]))
-        spec = chip(tr("Annex 1", "Anlage 1"), P_PRIMARY, font_size=LABEL_FONT_SIZE).move_to(np.array([-1.95, G4 + 1.1, 0.0]))
+            np.array([XR, G4 - 0.5, 0.0]))
+        spec = chip(tr("Annex 1", "Anlage 1"), P_PRIMARY, font_size=LABEL_FONT_SIZE).move_to(np.array([XR - 0.3, G4 + 1.8 * S4, 0.0]))
 
-        SHIFT, x_ref, x_wp, x_gas = 3.85, -3.4, -0.9, 1.6
+        SHIFT, x_ref, x_wp, x_gas = SHIFT4, -3.4, -0.9, 1.6
         ox = ValueTracker(SHIFT)
         t_ref, t_share, t_gas, t_wp = (ValueTracker(0.0) for _ in range(4))
         bar_ref = always_redraw(lambda: _bar_rects(t_ref.get_value(), [(Q_REF, PRIM_VIOLET)], x_ref + ox.get_value(),
@@ -1263,8 +1270,8 @@ class Beat4_Referenzgebaeude(Scene):
         bar_wp = _bar_mob(t_wp, [(Q_PRIM_WP, AMBIENT_GREEN)], x_wp, G4, width=1.0, unit=U4)
 
         def caption_under(name, colour, tracker, x):
-            label = body_text(name, font_size=LABEL_FONT_SIZE, color=colour).move_to(np.array([x - 0.3, -0.95, 0.0]))
-            number = _count(tracker, lambda: np.array([label.get_center()[0], -1.36, 0.0]), colour, edge="center",
+            label = body_text(name, font_size=LABEL_FONT_SIZE, color=colour).move_to(np.array([x - 0.3, G4 - 0.5, 0.0]))
+            number = _count(tracker, lambda: np.array([label.get_center()[0], G4 - 0.96, 0.0]), colour, edge="center",
                             suffix=rf"\,{UNIT}")
             return label, number
 
@@ -1350,7 +1357,7 @@ class Beat4_Referenzgebaeude(Scene):
         chart = (bar_ref, fill, limit_line, share_read, limit_card, limit_leader, bar_gas, bar_wp, name_ref, name_gas,
                  name_wp, num_ref, num_gas, num_wp, double_line, double_tag, verdict, axis_label)
         house_d = VGroup(design["group"], design_in["group"], envelope_d)
-        house_d.shift(RIGHT * 5.25)
+        house_d.shift(RIGHT * -XD)
         row, box, items = math_panel([
             ("ht", r"H_{T}", P_CYAN),
             ("ht_ref", tr(r"\text{per envelope area in}\;\frac{\mathrm{W}}{\mathrm{m^{2}\,K}}\;\text{at most that of the reference building (§ 16)}", r"\text{je Hüllfläche in}\;\frac{\mathrm{W}}{\mathrm{m^{2}\,K}}\;\text{höchstens wie beim Referenzgebäude (§ 16)}"), P_PRIMARY)])

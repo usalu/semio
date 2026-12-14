@@ -13,7 +13,8 @@
     "lamp_glyph",
     "SVGMobject",
     "_ACTIVITY_ROOT",
-    "_ACTIVITY\\b"
+    "_ACTIVITY\\b",
+    "raffstore_glyph"
   ],
   "thermal": [
     "standing",
@@ -25,7 +26,8 @@
     "laptop-closed",
     "server-rack",
     "lamp",
-    "lamp-dimmed"
+    "lamp-dimmed",
+    "desk"
   ],
   "activity_assets": {
     "sleep": "sleeping-person",
@@ -40,7 +42,7 @@
       "/ 2.5 * 1.6"
     ],
     "required": [
-      "room_metre(lroom[\"h\"])",
+      "room_metre(L[\"h\"])",
       "room_metre(rs[\"h\"])"
     ]
   },
@@ -60,5 +62,88 @@
       "Steckerlasten",
       "tr(\"Plug\", \"Stecker\")"
     ]
+  },
+  "workstation": {
+    "desk_cast": "cooling-internal-gains-desk",
+    "desk_viewpoint": "front",
+    "chair_cast": "cooling-internal-gains-office-chair",
+    "chair_viewpoint": "elevation",
+    "chair_dx_m": -0.55
+  },
+  "cumulative_no_blinds": {
+    "forbid": [
+      "raffstore_glyph",
+      "FadeIn(blinds)",
+      "blinds.next_to"
+    ]
+  },
+  "numbers": {
+    "workplaces": 10,
+    "personW": 120,
+    "deviceW": 60,
+    "usage": {
+      "office": [
+        7,
+        420
+      ],
+      "server": [
+        10,
+        600
+      ],
+      "meeting": [
+        3,
+        180
+      ]
+    },
+    "luminaireW": 40,
+    "people": 1200,
+    "devices": 420,
+    "lights": 400,
+    "total": 2020,
+    "sensible": 80,
+    "latent": 40,
+    "devicesInRoom": {
+      "notebook": 60,
+      "pc": 100,
+      "rack": 300,
+      "fN": 0.7,
+      "heat": 322
+    },
+    "lights2": {
+      "lamps": 2,
+      "fG": 0.5,
+      "heat": 40
+    },
+    "mitigation": {
+      "light": 0.3,
+      "devices": 0.4,
+      "after": 1488,
+      "saved": 532
+    },
+    "usageFactor": 0.7
+  },
+  "office": {
+    "standingMinM": 1.5,
+    "standingMaxM": 1.9,
+    "seatedMinM": 1.1,
+    "seatedMaxM": 1.5,
+    "gapM": 0.05,
+    "block": {
+      "storeys": 3,
+      "metreTolerance": 0.01
+    },
+    "screed": {
+      "top": 0.08,
+      "bottom": 0.28
+    }
+  },
+  "textGap": 0.04,
+  "outdoorPasserStill": {
+    "description": "Beat 1 street passer is a still staffage frame, not a motion loop.",
+    "helper": "_facade_walk",
+    "required": "return staffage(\"shared-person-fanning\"",
+    "forbidden": "return staffage_motion(\"shared-person-fanning\"",
+    "cast": "shared-person-fanning",
+    "stillUpdaterCount": 0
   }
 }

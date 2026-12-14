@@ -64,6 +64,7 @@ detail_house_windows = _manim_module.detail_house_windows
 window_glyph = _manim_module.window_glyph
 emphasize_casement = _manim_module.emphasize_casement
 staffage = _manim_module.staffage
+furnish = _manim_module.furnish
 staffage_motion = _manim_module.staffage_motion
 staffage_height = _manim_module.staffage_height
 sun_glyph = _manim_module.sun_glyph
@@ -194,6 +195,19 @@ CENTER_DX = -1.8
 
 
 #region Climate chart
+class BarPulse(Indicate):
+    """📶 ``Indicate`` for bars standing on an axis — the group swells upward from its own baseline, so no bar ever dips below the axis while it pulses.
+
+    @see https://docs.manim.community/en/stable/reference/manim.animation.indication.Indicate.html
+    """
+
+    def create_target(self):
+        target = self.mobject.copy()
+        target.scale(self.scale_factor, about_point=self.mobject.get_bottom())
+        target.set_color(self.color)
+        return target
+
+
 def _month_ticks(axes, *, color=P_WHITE, y_offset=-0.28):
     """🗓️ Twelve single-letter month labels under an axis, evenly spaced."""
     labels = VGroup()
@@ -399,6 +413,9 @@ def _north_window(hs):
     upper = section_material(Polygon(np.array([br[0] - t, lintel, 0.0]), np.array([br[0], lintel, 0.0]), outer_top, inner_top))
     pieces = VGroup(lower, upper)
     hs["wall_right"].become(pieces)
+    hs["construction"].submobjects[3] = VGroup(
+        _manim_module.construction_layers((br[0] - t, br[0], br[1], sill), _manim_module.WALL_LAYERS, "left"),
+        _manim_module.wall_polygon_layers(br[0] - t, br[0], lintel, float(inner_top[1]), float(outer_top[1]), _manim_module.WALL_LAYERS))
     glass = emphasize_casement(window_glyph(float(br[0] - t / 2), sill, lintel, depth=0.42 * HOUSE_S, wall=t, inward=-1),
                                color=P_CYAN)
     hs["windows"].append(glass)
@@ -422,6 +439,11 @@ def _stage(*, north=False, with_radiator=False):
 
     person = _stand(floor_y, hs["w_height"] / 2, x0 + 1.75)
     lamp = _lamp(np.array([x0 + 1.05, float(hs["level_1"].get_bottom()[1]), 0.0]), 0.26)
+    unit = room_metre(hs["w_height"] / 2)
+    edge = float(hs["x_r"]) - (0.42 * HOUSE_S + 0.1 if north else 0.1 * unit)
+    shelf = furnish("ventilation-furnishing-bookshelf", unit, float(hs["level_1"].get_top()[1]), right=edge)
+    reader = furnish("ventilation-need-reader-upright", unit, float(hs["level_1"].get_top()[1]), right=float(shelf.get_left()[0]) - 0.45 * unit, mirror=True)
+    upstairs = VGroup(shelf, reader)
     sun = sun_glyph(SUN_C).scale(0.42)
     therm = thermometer_glyph(np.array([THERMO_X, -0.80, 0.0]), height=1.30, color=P_BLUE, level=0.4)
     rays = [sun_rays(SUN_C, w["outer"], [w["center"][1] + dy for dy in (0.10, -0.10)], fy, gap=0.5)
@@ -449,15 +471,15 @@ def _stage(*, north=False, with_radiator=False):
         r["out"].add_updater(lambda g: [ln.set_stroke(opacity=0.95 * lvl["sun"].get_value()) for ln in g])
         r["in"].add_updater(lambda g: [ln.set_stroke(opacity=0.5 * lvl["sun"].get_value()) for ln in g])
 
-    stage = {"hs": hs, "person": person, "lamp": lamp, "sun": sun, "therm": therm, "rays": rays, "flows": flows,
+    stage = {"hs": hs, "person": person, "upstairs": upstairs, "lamp": lamp, "sun": sun, "therm": therm, "rays": rays, "flows": flows,
              "lvl": lvl, "warm": warm, "glass_n": glass_n, "x0": x0, "floor_y": floor_y, "level_y": level_y,
              "lo": lo, "up": up}
     if with_radiator:
         metre = room_metre(hs["w_height"] / 2)
-        rad = staffage("shared-radiator-winter", unit=metre, anchor=np.array([x0 + 0.62, floor_y, 0.0]))
-        rad.add(_manim_module.radiator_wall(np.array([x0 + 0.62, floor_y, 0.0]), metre))
-        rise = smooth_path([np.array([x0 + 0.62, rad.get_top()[1] + 0.02, 0.0]), np.array([x0 + 0.78, -0.10, 0.0]),
-                            np.array([x0 + 1.0, 0.08, 0.0])])
+        under_window = float(hs["x_l"]) + 0.03
+        rad = staffage("shared-radiator-winter", unit=metre, anchor=np.array([under_window, floor_y, 0.0]))
+        rise = smooth_path([np.array([under_window, rad.get_top()[1] + 0.02, 0.0]), np.array([under_window + 0.16, -0.10, 0.0]),
+                            np.array([under_window + 0.38, 0.08, 0.0])])
         flows.append(_level_flow([rise], P_RED, lambda: lvl["heat"].get_value(), waves=5, speed=0.4))
 
         stage["radiator"] = rad
@@ -467,7 +489,7 @@ def _stage(*, north=False, with_radiator=False):
 def _enter_house(scene, st, run_time=1.4, extra=()):
     """🏡 Draw the house section, then bring in its occupant, lamp and radiator; the loss streams idle at zero until ``k`` rises."""
     scene.play(Create(st["hs"]["group"]), *extra, run_time=run_time)
-    glyphs = [st["person"], st["lamp"]["group"], *([st["radiator"]] if "radiator" in st else [])]
+    glyphs = [st["person"], st["upstairs"], st["lamp"]["group"], *([st["radiator"]] if "radiator" in st else [])]
     scene.play(*[FadeIn(g) for g in glyphs], run_time=0.8)
     scene.add(*st["flows"])
 
@@ -493,7 +515,7 @@ def _leave_stage(scene, st, *extra, anims=(), run_time=1.0):
     """
     lvl, therm = st["lvl"], st["therm"]
     scene.remove(*st["flows"])
-    parts = [st["hs"]["group"], st["person"], st["lamp"]["group"], st["sun"], therm["group"], therm["column"],
+    parts = [st["hs"]["group"], st["person"], st["upstairs"], st["lamp"]["group"], st["sun"], therm["group"], therm["column"],
              *([st["radiator"]] if "radiator" in st else []),
              *[ray for r in st["rays"] for ray in (*r["out"], *r["in"])]]
     present = set(map(id, scene.get_mobject_family_members()))
@@ -793,11 +815,11 @@ class Beat2_Monatsbilanz(Scene):
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "winter"))
         self.remove(driver)
         cells = list(sink)
-        self.play(Indicate(VGroup(cells[11], cells[0], cells[1]), color=LOSS_BLUE, scale_factor=1.12), run_time=1.8, rate_func=smooth)
-        self.play(Indicate(VGroup(cells[5], cells[6], cells[7]), color=LOSS_BLUE, scale_factor=1.12),
+        self.play(BarPulse(VGroup(cells[11], cells[0], cells[1]), color=LOSS_BLUE, scale_factor=1.12), run_time=1.8)
+        self.play(BarPulse(VGroup(cells[5], cells[6], cells[7]), color=LOSS_BLUE, scale_factor=1.12),
                   lvl["loss"].animate.set_value(0.2), therm["level"].animate.set_value(_theta_norm(THETA_E[6])),
-                  run_time=2.0, rate_func=smooth)
-        self.play(lvl["loss"].animate.set_value(0.0), run_time=1.2, rate_func=smooth)
+                  run_time=2.0)
+        self.play(lvl["loss"].animate.set_value(0.0), run_time=1.2)
         lvl["k"].set_value(0.0)
         hold_for(self, self.NARRATION, "winter")
 
@@ -841,7 +863,7 @@ class Beat2_Monatsbilanz(Scene):
         _leave_stage(self, st, eta["track"], eta["fill"], eta["tag"], dial, hand,
                      anims=_slide(self, chart, [*frame, sink, src, use_src, use_snk], CENTER_DX), run_time=1.8)
         summer_pairs = VGroup(*[m[i] for m in (sink, use_snk) for i in range(4, 9)])
-        self.play(Indicate(summer_pairs, color=ETA_GREEN, scale_factor=1.06), run_time=2.0, rate_func=smooth)
+        self.play(BarPulse(summer_pairs, color=ETA_GREEN, scale_factor=1.06), run_time=2.0)
         hold_for(self, self.NARRATION, "deckt")
 
         base = month.get_value()
@@ -927,13 +949,13 @@ class Beat2_Monatsbilanz(Scene):
         ], size=FORMULA_FONT_SIZE - 3, buff=0.12)
         self.play(Create(box), FadeIn(row), run_time=1.8, rate_func=smooth)
         ring = highlight_param(items, "qh", color=P_ORANGE)
-        self.play(Create(ring), Indicate(bar["bars"], color=DEMAND_RED, scale_factor=1.04), run_time=1.5, rate_func=smooth)
+        self.play(Create(ring), BarPulse(bar["bars"], color=DEMAND_RED, scale_factor=1.04), run_time=1.5)
         ring2 = highlight_param(items, "sum", color=P_ORANGE)
-        self.play(stage.transition("demand.regulations.balance.ring-to-sum", source=ring, target=ring2), Indicate(bar["bars"], color=P_ORANGE), run_time=1.5)
+        self.play(stage.transition("demand.regulations.balance.ring-to-sum", source=ring, target=ring2), BarPulse(bar["bars"], color=P_ORANGE, scale_factor=1.04), run_time=1.5)
         ring3 = highlight_param(items, "sink", color=P_ORANGE)
-        self.play(stage.transition("demand.regulations.balance.ring-to-sink", source=ring2, target=ring3), Indicate(sink, color=LOSS_BLUE), run_time=1.5)
+        self.play(stage.transition("demand.regulations.balance.ring-to-sink", source=ring2, target=ring3), BarPulse(sink, color=LOSS_BLUE, scale_factor=1.08), run_time=1.5)
         ring4 = highlight_param(items, "eta", color=P_ORANGE)
-        self.play(stage.transition("demand.regulations.balance.ring-to-eta", source=ring3, target=ring4), Indicate(use_snk, color=ETA_GREEN), run_time=1.5)
+        self.play(stage.transition("demand.regulations.balance.ring-to-eta", source=ring3, target=ring4), BarPulse(use_snk, color=ETA_GREEN, scale_factor=1.08), run_time=1.5)
         hold_for(self, self.NARRATION, "formel")
 
         self.play(FadeOut(box), FadeOut(row), FadeOut(ring4), run_time=0.8, rate_func=smooth)

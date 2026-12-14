@@ -13,8 +13,8 @@ SOURCE = Path(__file__).resolve().parents[2] / "🐍️.py"
 
 
 class RadiatorsUnderWindowsTest(unittest.TestCase):
-    def test_heated_house_places_front_radiators_under_each_window(self):
-        """🪟 Source loops windows, uses the front cast, and anchors on the inner wall under the sill."""
+    def test_heated_house_places_side_view_radiators_under_each_window(self):
+        """🪟 Source loops windows, uses the side-view cast, and anchors on the inner wall under the sill."""
         case = CASES["under_sill"]
         heated = SOURCE.read_text(encoding="utf-8").split("def _heated_house")[1].split("def _stand")[0]
         self.assertIn(case["cast"], heated)
@@ -23,11 +23,12 @@ class RadiatorsUnderWindowsTest(unittest.TestCase):
         self.assertIn(case["innerWallX"], heated)
         self.assertIn(case["sillKey"], heated)
         self.assertNotIn("radiator_wall", heated)
+        self.assertNotIn("win_paths", heated)
         tree = ast.parse(SOURCE.read_text(encoding="utf-8"))
         self.assertTrue(any(isinstance(n, ast.FunctionDef) and n.name == "_heated_house" for n in tree.body))
 
     def test_physical_panel_fits_under_house_section_sill(self):
-        """📏 Third-party scale check: 0.65 m front panel under the DIN house_section sill clearance."""
+        """📏 Third-party scale check: 0.65 m panel under the DIN house_section sill clearance."""
         case = CASES["under_sill"]
         # house_section: storey = 2.4·s/2, openings at f·w_height ± window_height/2
         w_height_m = 2.4  # relative metres at scale 1 → storey 1.2 scene units = 2.5 m physical via room_metre

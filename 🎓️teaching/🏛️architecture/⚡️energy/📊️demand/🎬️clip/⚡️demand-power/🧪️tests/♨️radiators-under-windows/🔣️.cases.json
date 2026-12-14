@@ -1,7 +1,7 @@
 {
   "under_sill": {
-    "cast": "shared-radiator-front-winter",
-    "forbidElevationCast": "shared-radiator-winter",
+    "cast": "shared-radiator-winter",
+    "forbidElevationCast": "shared-radiator-front-winter",
     "windowLoop": "for w in hs[\"windows\"]",
     "innerWallX": "float(hs[\"x_l\"])",
     "sillKey": "w[\"sill\"]",

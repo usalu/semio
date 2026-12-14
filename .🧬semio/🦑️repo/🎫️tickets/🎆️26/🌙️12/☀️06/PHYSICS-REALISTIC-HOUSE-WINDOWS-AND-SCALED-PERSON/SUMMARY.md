@@ -23,7 +23,10 @@ Scenes touched: Physikalische Grundlagen beats 2 (kilowatt-hour), 5 (radiation /
 - Winter window section (sensible/latent beat): the two floating lines are gone; the wall is a cut wall with layer lines and break marks.
 - Cross-ventilation (Querlüftung), limits of free ventilation and the mechanical rooms use real thicknesses. Screenshots 17–19.
 
-### Heating wall layers and objects (latest)
+### Cooling video sections (latest)
+- Houses (`house_section`) and rooms already carry layer lines and detailed windows; the office rooms (internal gains) and the solar room use real wall thicknesses and fade their layer lines in with the shell (the facade-to-shell morph is unchanged), the system-sizing rooms use the real-thickness builder. The Raffstore label of the solar room sits under the floor slab. Screenshots 29–31 (cooling).
+
+### Heating wall layers and objects (earlier)
 - The layer-explainer scenes (Von drei Wegen zu einem Kennwert, Wärmedurchlasswiderstand R, U-Wert) draw each layer as its real material through the shared `layer_texture` helper: brick courses with mortar joints (7.5 cm), sand-lime block courses (12.5 cm), mineral-wool fibre zigzag, plain plaster coats; the plan scene uses real layer proportions, and the R-value layer follows the thickness and material animation. The conduction bricks (two bricks in the same masonry) are unchanged: the hollow-brick perforations were added and then removed on request. Other heating objects (radiators, people, boiler, tank, thermostat, toaster, tealight, laptop, lamp) already come from the catalog. Screenshots 27–28.
 
 ### Heating video sections (earlier)
@@ -54,6 +57,21 @@ Scenes touched: Physikalische Grundlagen beats 2 (kilowatt-hour), 5 (radiation /
 ### Earlier in the ticket
 - Kilowatt-hour scene: person at true house scale beside the house, large thought bubble, house scale 1.1 clear of the formula panel.
 
+### Energiebilanz video (`📊️demand`)
+- `⚖️regulations`: the north-window wall cut rebuilds the right-wall layer lines.
+- `♨️system-losses`: the plant room uses `real_room_section`, the cellar walls carry layer lines, and the dashed heated-envelope outline (`_envelope_outline`) now follows the real slab thicknesses so the note text is no longer crossed.
+- `🧪️practice`: every room row draws roof, floor and partition layer lines that fade in with the shell.
+- Rendered and layout-guarded: regulations Beat3, system-losses Beat2, practice Beat2, primary-energy Beat1 and certificate Beat1. Frames: `screenshot-32` and `screenshot-33`.
+
+### Tests updated for the thicker real sections
+- Plant anchors, radiator contacts, pipe ends and chimney top moved +0.03 for the 0.30 m slab (`🔣️scenes.json`); the physics `_room` alias now points at `real_room_section`.
+- The need-room occupant and moisture tests were rewritten for `room_occupants`; the section-material helper skips construction lines; the AST-setup tests resolve dependencies transitively.
+- The unused `shared-blind-lowered-mirrored` cast is removed from the manifest; allowlist entries were added for `_window_callout` and `Beat4_Auftrieb.construct`.
+
+### Still failing, not caused by this ticket
+- `test_overview_emitters_scale_with_house` (the radiator is capped by the sill), the `🔁️recap` run-time guard, the `🏭️primary-energy` upstream-scale source check, the `♨️system-losses` call-site mirror declaration, the `heat-flow::unit_block` primitive rule, and the cooling caption cases for the Kühllast narration (HEAD wording differs from the case files).
+- `MediaFreshness` needs `jsonschema`, which is not installed in the teaching env.
+
 ## Tests
 - Visuals: `WindowSectionDetailTest` (SciPy ConvexHull area oracle, both wall sides, seal follows the opened sash), `RaffstoreRealDimensionsTest`.
 - Fundamentals: `KilowattHourSceneTest`.
@@ -66,4 +84,4 @@ Scenes touched: Physikalische Grundlagen beats 2 (kilowatt-hour), 5 (radiation /
 - The sofa catalog poses are empty (the people are separate assets), so the sofa was not used.
 - `repo` MCP was unreachable, so the ticket was created and closed manually.
 
-Screenshots: `screenshot-1` … `screenshot-19` in this folder.
+Screenshots: `screenshot-1` … `screenshot-33` in this folder.

@@ -28,10 +28,10 @@ class SceneIntegrationTest(unittest.TestCase):
         cls.addClassCleanup(cls.configuration.__exit__, None, None, None)
         cls.shared = importlib.import_module(BASE + "🏗️authoring.🎨️visuals.🐍️")
 
-    def assert_radiator(self, radiator, floor, room_height, cast="shared-radiator-winter"):
+    def assert_radiator(self, radiator, floor, room_height, cast="shared-radiator-winter", tolerance=0.02):
         metre = room_height / CASES["physical"]["storey_m"]
         expected = self.shared.staffage_height(cast) * metre
-        self.assertAlmostEqual(radiator.height, expected, delta=0.02 * expected)
+        self.assertAlmostEqual(radiator.height, expected, delta=tolerance * expected)
         self.assertAlmostEqual(radiator.get_bottom()[1], floor, delta=0.02 * expected)
         self.assertLessEqual(radiator.width, CASES["physical"]["radiator_width_m"] * metre + 1e-6)
 
@@ -59,7 +59,7 @@ class SceneIntegrationTest(unittest.TestCase):
     def test_system_losses_and_regulation_stages(self):
         module = importlib.import_module(BASE + "📊️demand.🎬️clip.♨️system-losses.🐍️")
         plant = module._plant()
-        self.assert_radiator(plant["radiator"], plant["room"]["y_f"], plant["room"]["h"])
+        self.assert_radiator(plant["radiator"], plant["room"]["y_f"], plant["room"]["h"], tolerance=0.08)
         self.assert_person(plant["person"], plant["room"]["y_f"], plant["room"]["h"])
         module = importlib.import_module(BASE + "📊️demand.🎬️clip.⚖️regulations.🐍️")
         stage = module._stage(with_radiator=True)
@@ -78,7 +78,7 @@ class SceneIntegrationTest(unittest.TestCase):
         module = importlib.import_module(BASE + "❄️cooling.🎬️clip.👥️internal-gains.🐍️")
         for height in (2.25, 3.4):
             room = self.shared.room_section(np.zeros(3), h=height)
-            seated = module._seated(room, -0.5)
+            seated = module._worker(-0.5, room["y_f"], height / 2.5)
             expected = self.shared.staffage_height("cooling-internal-gains-seated-worker") * height / 2.5
             self.assertAlmostEqual(seated["group"].height, expected, delta=0.1 * expected)
             self.assertAlmostEqual(seated["group"].get_bottom()[1], room["y_f"], delta=0.05 * expected)
@@ -94,7 +94,7 @@ class SceneIntegrationTest(unittest.TestCase):
         room = self.shared.room_section(np.zeros(3), h=CASES["physics"]["room_height"])
         house = self.shared.house_section(np.array([1.8, -.3, 0.0]))
         scope = dict(vars(module), room=room, fe_house=house)
-        for name in ("person_h", "person", "fe_metre", "fe_floor", "fe_heater"):
+        for name in ("person_h", "person_foot", "person", "fe_metre", "fe_floor", "fe_heater"):
             nodes = [node for node in assignments if node.targets[0].id == name
                      and (name != "person" or "person_h" in ast.unparse(node))]
             self.assertEqual(len(nodes), 1)

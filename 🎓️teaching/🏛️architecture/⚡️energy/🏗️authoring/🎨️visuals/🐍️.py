@@ -913,6 +913,198 @@ def raffstore_glyph(x: float, y_top: float, y_bot: float, *, metre: float | None
             "metre": float(m)}
 
 
+RAFFSTORE_STANDOFF_M = 0.04
+RAFFSTORE_RAIL_DROP_M = 0.03
+
+
+def window_blind(window, metre: float):
+    """🪟 Raffstore hung on the outer face of a ``window_glyph``: the 140 mm head box sits on the lintel, the blind falls in front of the opening to just below the sill, and its axis keeps ``RAFFSTORE_STANDOFF_M`` clear of the outer drip sill; the lamellae, head box and rail keep their real size at ``metre`` (the house or room metre), so the blind is never stretched to the window.
+
+    Returns the ``raffstore_glyph`` dict. https://www.detail.de/de_en/sonnenschutz
+    """
+    outward = -float(window["inward"])
+    drip = window["sills"][1]
+    edge = float(drip.get_left()[0] if outward < 0 else drip.get_right()[0])
+    x = edge + outward * (RAFFSTORE_HEAD_M[0] / 2 + RAFFSTORE_STANDOFF_M) * metre
+    return raffstore_glyph(x, window["lintel"] + RAFFSTORE_HEAD_M[1] * metre, window["sill"] - RAFFSTORE_RAIL_DROP_M * metre, metre=metre)
+
+
+def blind_lowering(blind, fraction: float):
+    """🔽 Pose a ``window_blind`` part-way down: the head box stays on the lintel, the bottom rail has fallen ``fraction`` of its way to the sill, the cord follows it and only the lamellae above the rail exist, so the blind unrolls at its real size instead of stretching.
+
+    ``fraction`` 0 is a raised blind (head box and rail only), 1 the fully lowered blind of ``raffstore_glyph``. https://www.detail.de/de_en/sonnenschutz
+    """
+    group, rail, head = blind["group"], blind["rail"], blind["head"]
+    blind.setdefault("rail_rest", float(rail.get_center()[1]))
+    top = float(head.get_bottom()[1]) - rail.height / 2
+    rail_y = top + (blind["rail_rest"] - top) * float(np.clip(fraction, 0.0, 1.0))
+    x = float(rail.get_center()[0])
+    rail.move_to([x, rail_y, 0.0])
+    group[0].put_start_and_end_on([x, float(head.get_bottom()[1]), 0.0], [x, rail_y + rail.height / 2, 0.0])
+    for body, y in zip(list(group)[4:-1], blind["ys"]):
+        shown = float(y) >= rail_y - 1e-9
+        body.set_fill(opacity=0.92 if shown else 0.0)
+        body.set_stroke(opacity=1.0 if shown else 0.0)
+    return blind
+
+
+def lower_blinds(blinds, *, run_time: float = 1.6, raise_up: bool = False, **kwargs):
+    """⏬ Animation that lowers (or, with ``raise_up``, raises) every ``window_blind`` in ``blinds`` with a smooth ease; the blinds keep their real size throughout. https://docs.manim.community/en/stable/reference/manim.animation.updaters.update.UpdateFromAlphaFunc.html"""
+    from manim import UpdateFromAlphaFunc, VGroup, linear, smooth
+
+    for blind in blinds:
+        blind_lowering(blind, 1.0 if raise_up else 0.0)
+
+    def step(_group, alpha):
+        for blind in blinds:
+            blind_lowering(blind, smooth(1.0 - alpha if raise_up else alpha))
+
+    return UpdateFromAlphaFunc(VGroup(*[blind["group"] for blind in blinds]), step, run_time=run_time, rate_func=linear, **kwargs)
+
+
+def sun_corona(pos, *, color=None, scale: float = 0.42, ticks: int = 12):
+    """🌟 The solar disc with a soft three-ring corona and a ring of alternating long and short ray ticks; ``halo``, ``ticks`` and ``disc`` stay addressable on the returned group.
+
+    https://docs.manim.community/en/stable/reference/manim.mobject.geometry.arc.Circle.html
+    """
+    from manim import TAU, CapStyleType, Circle, Line, VGroup
+
+    color = P_YELLOW if color is None else color
+    pos = np.array(pos, dtype=float)
+    disc = sun_glyph(pos, P_YELLOW).scale(scale)
+    radius = disc.width / 2
+    halo = VGroup(*[Circle(radius=radius * k, stroke_width=0, fill_color=color, fill_opacity=o).move_to(pos)
+                    for k, o in ((1.45, 0.16), (1.95, 0.08), (2.6, 0.04))])
+    ring = VGroup(*[Line(pos + radius * 1.25 * np.array([np.cos(a), np.sin(a), 0.0]),
+                         pos + radius * (1.55 if i % 2 else 1.8) * np.array([np.cos(a), np.sin(a), 0.0]),
+                         color=color, stroke_width=2.4, stroke_opacity=0.8).set_cap_style(CapStyleType.ROUND)
+                    for i, a in enumerate(np.linspace(0, TAU, ticks, endpoint=False))])
+    sun = VGroup(halo, ring, disc)
+    sun.halo, sun.ticks, sun.disc = halo, ring, disc
+    return sun
+
+
+def sun_beams(house, elevation: float, *, per_window: int = 2, reach: float = 4.6, gap: float = 0.5, spread: float = 0.32, hot: bool = False):
+    """🌅 Parallel sun rays at ``elevation`` degrees aimed through both windows of a ``house_section``: the sun centre, the rays up to the outer window face, the rays on into the room until they land on the floor of their storey and the floor patch each window lights.
+
+    All rays share one direction, so a steep sun lands close to the window wall and a low one reaches deep into the room; ``reach`` is the sun's distance from the mean hit point, ``spread`` the share of the window height the rays cover. Returns the groups ``out``, ``in`` and ``patches`` plus ``paths`` (start, hit, landing) per ray, ``lands`` and ``hits`` per window and the direction ``dir``.
+    """
+    from manim import Line, VGroup
+
+    d = np.array([np.cos(np.radians(elevation)), -np.sin(np.radians(elevation)), 0.0])
+    floors = (float(house["y_f"]), float(house["level_1"].get_top()[1]))
+    hits = [[np.array([window["outer"], window["center"][1] + dy * (window["lintel"] - window["sill"]), 0.0]) for dy in np.linspace(spread, -spread, per_window)]
+            for window in house["windows"]]
+    sun_c = np.mean([h for row in hits for h in row], axis=0) - d * reach
+    out, inner, paths, patches, lands = VGroup(), VGroup(), [], VGroup(), []
+    for row, floor in zip(hits, floors):
+        row_lands = []
+        for hit in row:
+            start = hit - d * (float(np.dot(hit - sun_c, d)) - gap)
+            land = hit + d * ((floor - hit[1]) / d[1])
+            out.add(radiation_ray(start, hit, stroke_width=3.0 if hot else 2.4).set_stroke(opacity=[0.0, 0.9, 0.9]))
+            inner.add(radiation_ray(hit, land, stroke_width=2.0).set_stroke(opacity=0.55))
+            paths.append([start, hit, land])
+            row_lands.append(land)
+        lands.append(row_lands)
+        lo, hi = min(p[0] for p in row_lands), max(p[0] for p in row_lands)
+        patches.add(Line([lo, floor + 0.012, 0], [hi, floor + 0.012, 0], color=P_YELLOW, stroke_width=7, stroke_opacity=0.9),
+                    Line([lo, floor + 0.012, 0], [hi, floor + 0.012, 0], color=P_ORANGE if hot else P_YELLOW, stroke_width=15, stroke_opacity=0.2))
+    return {"sun_c": sun_c, "dir": d, "out": out, "in": inner, "paths": paths, "patches": patches, "lands": lands, "hits": hits, "floors": floors}
+
+
+def sun_beams_pulses(beams, run_time: float, *, every: float = 1.6, lead: float = 0.3):
+    """💫 Light pulses along every ray path of ``sun_beams`` for ``run_time`` seconds; each pulse starts ``lead`` of the way to the window, where the fading ray is already visible."""
+    trimmed = [[start + lead * (hit - start), hit, land] for start, hit, land in beams["paths"]]
+    return pulse_flashes(trimmed, P_YELLOW, repeats=max(1, int(run_time / every)), width=5.0)
+
+
+def sun_beams_stopped(beams, blinds):
+    """🛡️ The rays of ``sun_beams`` cut short at the blinds' axes: every ray ends where it meets the lowered ``window_blind`` of its window, so nothing reaches the room."""
+    d, k, stops = beams["dir"], 0, []
+    from manim import VGroup
+
+    for blind, row in zip(blinds, beams["hits"]):
+        blind_x = float(blind["head"].get_center()[0])
+        for _ in row:
+            start = beams["paths"][k][0]
+            stops.append(radiation_ray(start, start + d * ((blind_x - start[0]) / d[0]), stroke_width=2.4).set_stroke(opacity=[0.0, 0.9, 0.9]))
+            k += 1
+    return VGroup(*stops)
+
+
+def house_air(house, color=None):
+    """🌫️ The interior air of a ``house_section`` as one transparent polygon (floor to roof underside) that a scene tints from ``fill_opacity`` 0 as the house warms or cools; it sits behind everything else.
+
+    https://docs.manim.community/en/stable/reference/manim.mobject.geometry.polygram.Polygon.html
+    """
+    from manim import DOWN, LEFT, RIGHT, UP, Polygon
+
+    k = float(house["w_width"]) / 3.6
+    air = Polygon(house["bottom_left"] + RIGHT * 0.1 * k + UP * 0.02, house["bottom_right"] + LEFT * 0.1 * k + UP * 0.02,
+                  house["top_right"] + LEFT * 0.1 * k + DOWN * 0.06 * k, house["roof_peak"] + DOWN * 0.14 * k,
+                  house["top_left"] + RIGHT * 0.1 * k + DOWN * 0.06 * k,
+                  stroke_width=0, fill_color=P_RED if color is None else color, fill_opacity=0.0)
+    return air.set_z_index(-1)
+
+
+def house_ground(house, *, summer: bool, left: float = -6.8, right: float = 6.8, snow: bool | None = None):
+    """🌍 Ground section under a ``house_section``: a soil band with two layer lines below the grade line; winter adds a snow cover outside the footprint and a snow cap on the roof, summer a warm dry soil tint. ``snow`` overrides the season, so ``summer=False, snow=False`` is a neutral grey soil.
+
+    https://www.detail.de/de_en/baukonstruktion
+    """
+    from manim import Line, Polygon, Rectangle, UP, VGroup
+
+    grade, metre = float(house["floor"].get_bottom()[1]), room_metre(house["storey_height"])
+    depth = 0.2
+    soil = Rectangle(width=right - left, height=depth, stroke_width=0, fill_color=P_ORANGE if summer else PASTEL_GREY,
+                     fill_opacity=0.16 if summer else 0.12).move_to(np.array([(left + right) / 2, grade - depth / 2, 0.0]))
+    line = Line([left, grade, 0], [right, grade, 0], color=P_WHITE, stroke_width=2.2, stroke_opacity=0.65)
+    layers = VGroup(*[Line([left, grade - d * metre, 0], [right, grade - d * metre, 0], color=PASTEL_GREY, stroke_width=1.1, stroke_opacity=0.4) for d in (0.16, 0.3)])
+    group = VGroup(soil, line, layers)
+    if not summer if snow is None else snow:
+        thick = 0.14 * metre
+        for lo, hi in ((left, house["bottom_left"][0] - 0.02), (house["bottom_right"][0] + 0.02, right)):
+            xs = np.linspace(lo, hi, max(3, int((hi - lo) / 0.2) + 1))
+            crest = [np.array([x, grade + thick * (0.6 + 0.4 * np.sin(2.7 * x)), 0.0]) for x in xs]
+            group.add(Polygon(*crest, np.array([hi, grade, 0.0]), np.array([lo, grade, 0.0]), stroke_width=0, fill_color=P_WHITE, fill_opacity=0.8))
+        el, peak, er = house["eave_left"], house["roof_peak"], house["eave_right"]
+        group.add(Polygon(el, peak, er, er + UP * 0.075, peak + UP * 0.075, el + UP * 0.075, stroke_width=0, fill_color=P_WHITE, fill_opacity=0.9))
+    return group.set_z_index(-3)
+
+
+def heat_haze(house, *, ground: bool = True, roof: bool = True, left: float = -6.4, right: float = -1.6):
+    """🔥 Heat haze: thin wavy lines rising over hot ground (between ``left`` and ``right``) and along both roof slopes; the waves follow scene time, so they never restart between plays.
+
+    https://docs.manim.community/en/stable/reference/manim.mobject.mobject.Mobject.html#manim.mobject.mobject.Mobject.add_updater
+    """
+    from manim import PI, VGroup, VMobject
+
+    clock, lines = [0.0], []
+    if ground:
+        xs = np.linspace(left, right, 40)
+        for i, dy in enumerate((0.22, 0.42)):
+            lines.append((np.stack([xs, np.full_like(xs, float(house["floor"].get_bottom()[1]) + dy), np.zeros_like(xs)], axis=1), np.array([0.0, 1.0, 0.0]), 0.035 + 0.01 * i, 2.2))
+    if roof:
+        for eave, peak in ((house["eave_left"], house["roof_peak"]), (house["eave_right"], house["roof_peak"])):
+            along = (peak - eave) / np.linalg.norm(peak - eave)
+            normal = np.array([-along[1], along[0], 0.0])
+            normal = normal if normal[1] > 0 else -normal
+            for dy in (0.16, 0.3):
+                lines.append((np.array([eave + (peak - eave) * u for u in np.linspace(0.04, 0.96, 30)]) + normal * dy, normal, 0.03, 2.6))
+    group = VGroup(*[VMobject(color=P_ORANGE, stroke_width=1.6, stroke_opacity=0.35) for _ in lines])
+
+    def drift(g, dt):
+        clock[0] += dt
+        for mob, (base, normal, amp, freq) in zip(g, lines):
+            offset = amp * np.sin(2 * PI * (freq * np.linspace(0.0, 1.0, len(base)) - 0.45 * clock[0]))
+            mob.set_points_smoothly([p + normal * o for p, o in zip(base, offset)])
+
+    group.add_updater(drift)
+    drift(group, 0.0)
+    return group
+
+
 GLAZING_DEPTHS = (0.30, 0.55)
 GASKET_DEPTH = 0.09
 
@@ -1000,9 +1192,9 @@ def frame_rails(x_outer, sign, pane, sill, lintel, rail):
 
 def window_glyph(x: float, sill: float, lintel: float, *, depth: float = 0.42, color=P_CYAN,
                  wall: float = 0.18, inward: float = 1.0):
-    """🪟 Outer-leaf casement in wall section: sill/head rails and double glazing.
+    """🪟 Casement in wall section spanning the full wall thickness from outer to inner face: sill/head rails, double glazing, outer drip sill and inner sill board.
 
-    ``x`` is the wall centreline; the sash sits on the outer leaf and opens inward. The sash stays a three-part
+    ``x`` is the wall centreline; the frame fills the whole wall depth and the sash opens inward. The sash stays a three-part
     ``VGroup`` (frame, glazing, spacers and gaskets, chambered sash rails, gas cavity) so ``open_window`` can morph it; the chambered fixed-frame
     ``rails`` stay put. A building section shows glass as parallel
     vertical cuts — not an elevation muntin across the pane.
@@ -1014,8 +1206,7 @@ def window_glyph(x: float, sill: float, lintel: float, *, depth: float = 0.42, c
         raise ValueError("A window needs positive height, depth, wall and an inward direction")
     sign = 1.0 if inward > 0 else -1.0
     height = lintel - sill
-    # Outer-leaf sash is a shallow box on the exterior face — never most of a thick wall.
-    pane = min(wall * 0.85, 0.16)
+    pane = wall
     reveal_height = height * 0.07
     outer_x = x - sign * wall / 2
     hinge_x = outer_x
@@ -1047,11 +1238,19 @@ def window_glyph(x: float, sill: float, lintel: float, *, depth: float = 0.42, c
         Line([outer_x + sign * pane, sill, 0], [outer_x + sign * pane, lintel, 0], color=color, stroke_width=1.6),
     )
     reference = Polygon(*vertices, stroke_width=0, fill_opacity=0)
-    group = VGroup(reveal, sash, joinery, reference, rails)
+    inner_x, board, plate = outer_x + sign * wall, min(wall * 0.5, 0.14), min(0.03, height * 0.05)
+    sill_style = dict(stroke_color=P_WHITE, stroke_width=1.6, fill_color=P_WHITE, fill_opacity=0.25)
+    sills = VGroup(
+        Polygon([inner_x - sign * pane * 0.3, sill, 0], [inner_x + sign * board, sill, 0],
+                [inner_x + sign * board, sill + plate, 0], [inner_x - sign * pane * 0.3, sill + plate, 0], **sill_style),
+        Polygon([outer_x, sill, 0], [outer_x - sign * board, sill - plate * 0.4, 0],
+                [outer_x - sign * board, sill - plate * 1.2, 0], [outer_x, sill - plate * 1.2, 0], **sill_style),
+    )
+    group = VGroup(reveal, sash, joinery, reference, rails, sills)
     return {"x": x, "sill": sill, "lintel": lintel, "center": np.array([hinge_x + sign * pane / 2, mid, 0.0]),
             "hinge": np.array([hinge_x, mid, 0.0]), "outer": outer_x, "sash": sash, "reveal": reveal,
             "joinery": joinery, "depth": depth, "wall": wall, "inward": sign, "projection": "oblique",
-            "reference": reference, "projection_ratio": depth / pane, "rails": rails, "spacer_span": spacer_span, "rail_fraction": rail_fraction,
+            "reference": reference, "projection_ratio": depth / pane, "rails": rails, "sills": sills, "spacer_span": spacer_span, "rail_fraction": rail_fraction,
             "group": group}
 
 
@@ -1140,6 +1339,20 @@ def open_window(window, *, run_time: float = 0.9, fraction: float = 1.0, tilt: b
     return pose_animation(window["sash"], window_opening(window, fraction=0 if close else fraction, tilt=tilt), run_time=run_time)
 
 
+def slide_animation(group, delta, **kwargs):
+    """↔️ Move ``group`` by ``delta`` with a smooth ease while the staffage clips inside it keep playing — a plain ``.animate.shift`` would copy the running clips. The group may also hold unadded paths a stream follows; they travel with it. https://docs.manim.community/en/stable/reference/manim.animation.updaters.update.UpdateFromAlphaFunc.html"""
+    from manim import UpdateFromAlphaFunc, linear, smooth
+
+    done = {"alpha": 0.0}
+
+    def step(mobject, alpha):
+        eased = smooth(alpha)
+        mobject.shift(np.asarray(delta, dtype=float) * (eased - done["alpha"]))
+        done["alpha"] = eased
+
+    return UpdateFromAlphaFunc(group, step, rate_func=kwargs.pop("rate_func", linear), **kwargs)
+
+
 def house_section(center=None, scale: float = 1.0):
     """🏠 Two storeys of solid section material at a shared architectural scale."""
     from manim import ORIGIN, Polygon, VGroup
@@ -1219,6 +1432,29 @@ def house_section(center=None, scale: float = 1.0):
             "group": VGroup(material, window_group, construction)}
 
 
+def envelope_points(house, off: float = 0.03, *, floor: bool = False):
+    """🧥 Corner points of the thermal-envelope outline of a ``house_section``, each ``off`` outside the drawn material — outer wall faces, roof underside, eave ends and the roof's top surface to the ridge; ``floor`` closes it under the floor slab.
+
+    https://www.detail.de/de_en/baukonstruktion
+    """
+    bl, br, peak, el, er = house["bottom_left"], house["bottom_right"], house["roof_peak"], house["eave_left"], house["eave_right"]
+    thick, cx = 0.14 * house["w_width"] / 3.6, float(peak[0])
+    slope = (float(peak[1]) - float(el[1])) / abs(float(el[0]) - cx)
+    rise = off * (1 + slope ** 2) ** 0.5
+    low = float(house["floor"].get_bottom()[1]) - off if floor else float(bl[1])
+
+    def under(x):
+        return float(el[1]) - thick + slope * (abs(float(el[0]) - cx) - abs(x - cx))
+
+    def side(sign):
+        wall = float(bl[0] if sign < 0 else br[0]) + sign * off
+        eave = float(el[0] if sign < 0 else er[0]) + sign * off
+        return [np.array([wall, low, 0.0]), np.array([wall, under(wall), 0.0]),
+                np.array([eave, float(el[1]) - thick - off, 0.0]), np.array([eave, float(el[1]) - slope * off + rise, 0.0])]
+
+    return [*side(-1), np.array([cx, float(peak[1]) + rise, 0.0]), *side(1)[::-1]]
+
+
 def room_section(center, *, w: float = 5.0, h: float = 2.5, wall: float = 0.2, slab: float = 0.26,
                  window=(0.30, 0.88), window_side: str = "left", ceiling: float | None = None):
     """🏛️ Solid room section with optional apertures in either exterior wall; ``slab`` is the floor thickness and ``ceiling`` (default the same) the roof or ceiling slab."""
@@ -1276,7 +1512,7 @@ ROOF_LAYERS = (("plaster", 0.05), ("concrete", 0.48), ("insulation", 0.43), ("me
 PARTITION_LAYERS = (("plaster", 0.09), ("masonry", 0.82), ("plaster", 0.09))
 ROOM_CLEAR_M = (6.2, 2.5)
 ROOM_OCCUPANTS = (
-    ("ventilation-need-worker-typing", 1.35, False, (0.185, 1.24), True),
+    ("ventilation-need-reader-reclined", 1.35, False, (0.02, 1.13), False),
     ("ventilation-need-reader-upright", 3.0, False, (0.167, 1.12), False),
     ("ventilation-need-talker", 4.1, False, (0.089, 1.51), False),
     ("shared-person-neutral", 4.9, True, (0.093, 1.54), True),
@@ -1393,6 +1629,16 @@ def real_room_section(center, *, w, h, wall=None, slab=None, **kwargs):
                         slab=ROOM_FLOOR_M * metre if slab is None else slab, **kwargs)
 
 
+def outline_metre(height: float) -> float:
+    """📏 Manim units per real metre of a closed room whose outline, floor and ceiling slabs included, is ``height`` high — the metre every figure inside it must use."""
+    return height / (ROOM_CLEAR_M[1] + ROOM_FLOOR_M + ROOM_CEILING_M)
+
+
+def outline_floor_y(center_y: float, height: float) -> float:
+    """🧱 Top of the floor slab of a closed room with outline ``height`` centred on ``center_y`` — where feet stand."""
+    return center_y - height / 2 + ROOM_FLOOR_M * outline_metre(height)
+
+
 def room_shell(center, clear_w, clear_h, *, wall, slab, ceiling=None, window_side="none", window_y=None, window_h=1.0,
                layered: bool = True):
     """🏠 Closed room material around the clear interior ``center``, ``clear_w`` × ``clear_h``, with real wall, floor and ceiling thicknesses and declared openings."""
@@ -1410,9 +1656,9 @@ def room_shell(center, clear_w, clear_h, *, wall, slab, ceiling=None, window_sid
 
 
 def room_occupants(floor_y: float, left_x: float, metre: float, *, rate: float = 1.0):
-    """🫂 Four occupants doing something plausible in a ``ROOM_CLEAR_M`` room — a worker at a desk, a reader, two people talking — placed in metres from the left wall's inner face and clear of both open windows; returns the figures, their x positions and their mouths as (point, facing).
+    """🫂 Four occupants doing something plausible in a ``ROOM_CLEAR_M`` room — two women reading seated, two men talking to each other — placed in metres from the left wall's inner face and clear of both open windows; returns the figures, their x positions and their mouths as (point, facing).
 
-    @see ../../../../🧍️staffage/🗂️catalog/👤️humans — the seated-office-worker, seated-reader and standing-adult assets
+    @see ../../../../🧍️staffage/🗂️catalog/👤️humans — the seated-reader and standing-adult assets
     """
     from manim import VGroup
 
@@ -1431,6 +1677,44 @@ def breath_paths(mouths, metre: float):
     """🫁 One exhale path per mouth, leaving the way the face points."""
     return [smooth_path([m + np.array([d * k * metre, rise * metre, 0.0]) for k, rise in ((0.0, 0.0), (0.22, 0.02), (0.5, 0.07), (0.8, 0.16))])
             for m, d in mouths]
+
+
+def furnish(cast: str, metre: float, floor_y: float, *, left: float | None = None, right: float | None = None,
+            mirror: bool = False, rate: float | None = None):
+    """🛋️ Staffage ``cast`` at the room's ``metre`` standing on ``floor_y`` with its drawn left (``left``) or right (``right``) edge on that x — pieces are placed by their real bounds, so furniture touches a wall or a neighbour exactly; ``rate`` plays its clip.
+
+    @see ../../../../🧍️staffage/🗂️catalog — furniture, appliances and humans
+    """
+    probe = staffage(cast, unit=metre, anchor=np.array([0.0, floor_y, 0.0]), mirror=mirror)
+    x = left - float(probe.get_left()[0]) if left is not None else right - float(probe.get_right()[0])
+    anchor = np.array([x, floor_y, 0.0])
+    return staffage(cast, unit=metre, anchor=anchor, mirror=mirror) if rate is None else staffage_motion(cast, unit=metre, anchor=anchor, rate=rate, mirror=mirror)
+
+
+def footprint(piece):
+    """📐 Keep-out box ``(x0, x1, top)`` of a placed staffage piece — what flow paths and labels must clear."""
+    return float(piece.get_left()[0]), float(piece.get_right()[0]), float(piece.get_top()[1])
+
+
+HOUSE_OCCUPANTS = (("heating-internal-gains-office-worker", 0.0, False), ("ventilation-need-reader-upright", 1.0, True))
+
+
+HOUSE_OCCUPANTS_SUMMER = (("cooling-internal-gains-seated-worker", 0.0, False), ("ventilation-need-reader-upright", 1.0, True))
+
+
+def furnish_house(house, *, inset_m: float = 0.1, gap_m: float = 1.3, occupants=HOUSE_OCCUPANTS, rate: float | None = None):
+    """🏠 Occupants of a ``house_section`` at its own metre: an office worker at a desk on the ground floor and a reader on a chair upstairs (or the ``occupants`` given as (cast, level, mirror), e.g. ``HOUSE_OCCUPANTS_SUMMER`` in the warm summer environment), against the right wall and clear of the left-wall windows; returns the pieces and their keep-out boxes. ``rate`` plays each piece's clip (typing, breathing) through scene time; without it the pieces are still.
+
+    @see ./🧍️staffage/🔣️.json — the casts
+    """
+    from manim import VGroup
+
+    metre = room_metre(house["storey_height"])
+    edge = house["x_r"] - inset_m * metre
+    floors = (house["y_f"], float(house["level_1"].get_top()[1]))
+    pieces = [furnish(cast, metre, floor, right=edge - level * gap_m * metre, mirror=mirror, rate=rate)
+              for (cast, level, mirror), floor in zip(occupants, floors)]
+    return {"group": VGroup(*pieces), "pieces": pieces, "boxes": [footprint(piece) for piece in pieces]}
 #endregion
 
 

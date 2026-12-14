@@ -210,6 +210,7 @@
       "watt_anchor"
     ],
     "allowed": {
+      "⚡️energy/❄️cooling/🎬️clip/⚖️heating-comparison/🐍️.py::_room_thermometer": "chart: comfort band and limit line drawn on the scale of the catalog-style thermometer glyph, not a freestanding object",
       "⚡️energy/🔥️heating/🎬️clip/🧱️conduction/🐍️.py::_brick_block": "section-material study: two adjoining masonry wall regions with four mortar courses; temperature trackers recolour the control volumes before the microscopic heat-transfer lens, not a freestanding brick object",
       "⚡️energy/🔥️heating/🎬️clip/🧮️calculation/🐍️.py::_window_wall": "structure: wall opening of the building section",
       "⚡️energy/🔥️heating/🎬️clip/🧲️fundamentals/🐍️.py::_lattice": "diagram: bonded and free particles of the physics lens",
@@ -223,7 +224,8 @@
       "🦗️grasshopper/🎬️clip/🌳️trees/🐍️.py::present_trees": "data diagram: Grasshopper data trees",
       "🦗️grasshopper/🎬️clip/💊️capsule/🐍️.py::_table": "table: capsule parameters",
       "🦗️grasshopper/🎬️clip/🦴️anatomy/🐍️.py::_table": "table: component anatomy",
-      "🦗️grasshopper/🎬️clip/🧱️model/🐍️.py::window": "structure: CAD window geometry of the solid model"
+      "🦗️grasshopper/🎬️clip/🧱️model/🐍️.py::window": "structure: CAD window geometry of the solid model",
+      "⚡️energy/❄️cooling/🎬️clip/☀️solar-radiation/🐍️.py::stairs": "chart: running-product columns of the solar load cascade with the lost share as a translucent cap, data bars not an object"
     },
     "sources": {
       "def _hob(self):\n    return VGroup(Rectangle(), Circle())": [
@@ -361,8 +363,9 @@
       "coords_to_point"
     ],
     "allowed": {
+      "⚡️energy/❄️cooling/🎬️clip/💧️transmission-humidity/🐍️.py::_wall_strip": "section detail: layers of the example wall drawn as cut material with air pockets in the insulation, a build-up section not a catalog object",
       "⚡️energy/❄️cooling/🎬️clip/👥️internal-gains/🐍️.py::Beat2_HumanFactor.construct": "chart: activity scale with axis line, ticks and data dots",
-      "⚡️energy/❄️cooling/🎬️clip/📐️system-sizing/🐍️.py::Beat3_IsolateAirflow.construct": "diagram: abstract equality balance of two quantities, not a weighing device (the catalog has no balance asset)",
+      "⚡️energy/🌬️ventilation/🎬️clip/🪟️natural/🐍️.py::Beat4_Auftrieb.construct": "diagram: stack-effect schematic with a stairwell shaft, vent openings and pressure arrows; the room itself is the shared real section",
       "⚡️energy/📊️demand/🎬️clip/🏷️certificate/🐍️.py::_document": "diagram: certificate card with header band and ruled lines, a UI card not a paper object",
       "⚡️energy/🧲️physics/🎬️clip/🧲️fundamentals/🐍️.py::Beat7_SensibelLatent.construct": "diagram: fade-out group of the psychrometric chart parts, no new object",
       "🎯️optimization/🎬️clip/⚖️index/🐍️.py::Board._build": "chart: score rows and rank badges of the index board",
@@ -373,7 +376,8 @@
       "📊️excel/🎬️clip/🎨️visuals/📗️workbook/🐍️.py::Window._title_bar": "UI chrome: application title bar of the workbook window",
       "🦗️grasshopper/🎬️clip/💊️capsule/🐍️.py::Beat2_Capsule._icon": "glyph: legend icons drawn from the clip's own widgets",
       "🦗️grasshopper/🎬️clip/💊️capsule/🐍️.py::Beat2_Capsule._table": "table: capsule parameter table",
-      "🦗️grasshopper/🎬️clip/🦴️anatomy/🐍️.py::Beat1_Anatomy._eye": "UI glyph: preview eye above a Grasshopper component, struck through when off"
+      "🦗️grasshopper/🎬️clip/🦴️anatomy/🐍️.py::Beat1_Anatomy._eye": "UI glyph: preview eye above a Grasshopper component, struck through when off",
+      "⚡️energy/❄️cooling/🎬️clip/☀️solar-radiation/🐍️.py::irradiance_panel": "diagram: a 1 m² receiver square to the beam with its dimension and the beam tube, a measure of irradiance not a catalog object"
     },
     "sources": {
       "def f():\n    return VGroup(Rectangle(), Circle(), Line(a, b))": [
@@ -550,6 +554,7 @@
     ],
     "clips": {
       "⚡️energy/❄️cooling/🎬️clip/⚖️heating-comparison/🐍️.py": "vertical",
+      "⚡️energy/❄️cooling/🎬️clip/☀️solar-radiation/🐍️.py": "vertical",
       "⚡️energy/❄️cooling/🎬️clip/🌤️summer-strategy/🐍️.py": "vertical",
       "⚡️energy/❄️cooling/🎬️clip/👥️internal-gains/🐍️.py": "vertical",
       "⚡️energy/❄️cooling/🎬️clip/📐️system-sizing/🐍️.py": "vertical",
@@ -634,15 +639,21 @@
     "mirrored_assets": {
       "split-ac-indoor-unit": "wall-mounted unit with one display, one wall rest and one jet outlet: the cast hangs on the right-hand wall of the room section, so the figure is mirrored and the jet still leaves into the room",
       "panel-radiator": "valve head and supply pipe sit on one side: the cast stands against the opposite wall of the section, so the valve stays on the room side as for the unmirrored radiator",
-      "kitchen-extractor-hood": "the hood is mirrored to face the cooking zone of the section; its two sides carry no different parts",
-      "external-venetian-blind": "slat faces and light bounces are computed from the parts of the mirrored cast, so the sun-side cut-off is read from the drawn blind"
+      "kitchen-extractor-hood": "the hood is mirrored to face the cooking zone of the section; its two sides carry no different parts"
     },
     "mirrored_calls": {
+      "⚡️energy/❄️cooling/🎬️clip/👥️internal-gains/🐍️.py": {
+        "seated-office-worker": "typing posture is bilaterally symmetric; mirror only turns the second worker to face the window wall",
+        "standing-adult": "bilaterally symmetric adult; mirror only turns the colleague to face the seated workers, nothing held"
+      },
       "⚡️energy/🌬️ventilation/🎬️clip/❓️need/🐍️.py": {
         "standing-adult": "bilaterally symmetric adult; mirror only turns the occupant to face the other way, nothing held"
       },
       "⚡️energy/🌬️ventilation/🎬️clip/📦️volume/🐍️.py": {
         "seated-office-worker": "typing posture is bilaterally symmetric; mirror only turns the worker to face the other way"
+      },
+      "⚡️energy/🔥️heating/🎬️clip/🧲️fundamentals/🐍️.py": {
+        "standing-adult": "bilaterally symmetric adult in the snow outside; mirror only turns the passer-by to face the house, nothing held"
       },
       "⚡️energy/🔥️heating/🎬️clip/🧮️calculation/🐍️.py": {
         "panel-radiator": "second radiator stands against the opposite wall of the house section; the valve stays on the room side"
@@ -652,6 +663,15 @@
       },
       "⚡️energy/🧲️physics/🎬️clip/🧲️fundamentals/🐍️.py": {
         "standing-adult": "room window and sun are on the left; mirror turns the occupant to face the glass"
+      },
+      "⚡️energy/📊️demand/🎬️clip/⚖️regulations/🐍️.py": {
+        "seated-reader": "upright reader on a chair; the figure is bilaterally symmetric and mirror only turns the reader to face the bookshelf at the wall"
+      },
+      "⚡️energy/📊️demand/🎬️clip/⚡️demand-power/🐍️.py": {
+        "seated-reader": "upright reader on a chair; the figure is bilaterally symmetric and mirror only turns the reader to face the bookshelf at the wall"
+      },
+      "⚡️energy/📊️demand/🎬️clip/🏭️primary-energy/🐍️.py": {
+        "seated-reader": "upright reader on a chair; the figure is bilaterally symmetric and mirror only turns the reader to face the bookshelf at the wall"
       }
     },
     "mirror_call_sources": {

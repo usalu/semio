@@ -81,7 +81,7 @@ class ArchitectureTest(unittest.TestCase):
         near = np.linalg.norm(vertices[3] - vertices[0])
         far = np.linalg.norm(vertices[2] - vertices[1])
         self.assertTrue(case["far_edge_height_ratio"][0] <= far / near <= case["far_edge_height_ratio"][1])
-        self.assertGreater(target.width, window["sash"].width * 4)
+        self.assertGreater(target.width, window["sash"].width * 3)
         self.assertAlmostEqual(vertices[0][0], window["sash"][0].get_vertices()[0][0])
 
 
@@ -115,6 +115,42 @@ class ArchitectureTest(unittest.TestCase):
                 for line in window["joinery"]:
                     self.assertEqual(line.get_stroke_color(), sash_color)
 
+
+    def test_windows_span_the_full_wall_thickness_with_sills(self):
+        case = CASES["window_full_wall"]
+        house = VISUALS.house_section(scale=case["scale"])
+        room = VISUALS.room_section([0.0, 0.0, 0.0], w=4.0, h=2.5, wall=case["room_wall"], window=(0.3, 0.85))
+        for window in [*house["windows"], *room["windows"]]:
+            xs = [v[0] for v in window["sash"][0].get_vertices()]
+            self.assertAlmostEqual(max(xs) - min(xs), window["wall"], delta=case["tolerance"])
+            self.assertAlmostEqual(min(xs), window["outer"], delta=case["tolerance"])
+            outer_sill, inner_sill = window["sills"][1], window["sills"][0]
+            self.assertLess(outer_sill.get_left()[0] * window["inward"], window["outer"] * window["inward"])
+            self.assertGreater(inner_sill.get_right()[0] * window["inward"], (window["outer"] + window["inward"] * window["wall"]) * window["inward"])
+
+    def test_envelope_hugs_the_house_silhouette_at_the_requested_offset(self):
+        case = CASES["envelope"]
+        for scale in case["scales"]:
+            house = VISUALS.house_section(scale=scale)
+            outline = [np.array(p)[:2] for p in house["outer"]]
+            edges = list(zip(outline, outline[1:]))
+
+            def distance(point):
+                best = np.inf
+                for a, b in edges:
+                    d = b - a
+                    u = float(np.clip(np.dot(point - a, d) / np.dot(d, d), 0.0, 1.0))
+                    best = min(best, float(np.linalg.norm(point - (a + u * d))))
+                return best
+
+            for off in case["offsets"]:
+                points = VISUALS.envelope_points(house, off)
+                for index in case["checked"]:
+                    self.assertAlmostEqual(distance(points[index][:2]), off, delta=case["tolerance"] * scale)
+                closed = VISUALS.envelope_points(house, off, floor=True)
+                self.assertLess(closed[0][1], house["floor"].get_bottom()[1])
+                self.assertAlmostEqual(points[0][0], house["bottom_left"][0] - off)
+                self.assertAlmostEqual(points[-1][0], house["bottom_right"][0] + off)
 
     def test_room_windows_outer_leaf_cyan(self):
         room = VISUALS.room_section([0.0, 0.0, 0.0], w=4.0, h=2.5, wall=0.24, window=(0.3, 0.85))
@@ -168,7 +204,7 @@ class WindowSectionDetailTest(unittest.TestCase):
             case, window = self.window(inward)
             self.assertEqual(len(window["rails"]), case["rails_parts"])
             for part in window["group"].get_family():
-                if len(getattr(part, "points", [])) and part not in window["reveal"].get_family():
+                if len(getattr(part, "points", [])) and part not in window["reveal"].get_family() and part not in window["sills"].get_family():
                     depth = (np.array(part.get_all_points())[:, 0] - window["outer"]) * inward
                     self.assertGreaterEqual(depth.min(), -1e-9)
                     self.assertLessEqual(depth.max(), case["wall"] + 1e-9)
@@ -315,12 +351,101 @@ class RaffstoreRealDimensionsTest(unittest.TestCase):
         self.assertAlmostEqual(glyph["metre"], 1.0)
 
 
+class WindowBlindTest(unittest.TestCase):
+    """🪟 The blind hangs on the outer face at the house metre: real lamellae, head box on the lintel, within the opening."""
+
+    def _blinds(self, storey):
+        case = CASES["windowBlind"]
+        scale = storey / 1.2
+        house = VISUALS.detail_house_windows(VISUALS.house_section(np.array([0.0, case["centerY"], 0.0]), scale=scale))
+        metre = VISUALS.room_metre(house["storey_height"])
+        return house, metre, [VISUALS.window_blind(window, metre) for window in house["windows"]]
+
+    def test_lamella_pitch_and_chord_keep_their_real_size_at_every_house_scale(self):
+        case = CASES["windowBlind"]
+        for storey in case["storeys"]:
+            _, metre, blinds = self._blinds(storey)
+            for blind in blinds:
+                chords = [np.linalg.norm(inner - outer) for outer, inner in blind["slats"]]
+                np.testing.assert_allclose(chords, case["lamella_m"] * metre)
+                np.testing.assert_allclose(np.diff(blind["ys"]), -case["pitch_m"] * metre, atol=1e-9)
+                self.assertAlmostEqual(blind["metre"], metre)
+                self.assertGreaterEqual(len(blind["slats"]), case["minLamellae"])
+
+    def test_blind_spans_the_opening_plus_head_box_and_never_exceeds_it_by_more_than_the_rail_drop(self):
+        from scipy.spatial import ConvexHull
+
+        case = CASES["windowBlind"]
+        for storey in case["storeys"]:
+            _, metre, blinds = self._blinds(storey)
+            for window, blind in zip(self._blinds(storey)[0]["windows"], blinds):
+                points = np.vstack([np.asarray(part.points)[:, :2] for part in blind["group"].family_members_with_points()])
+                hull = points[ConvexHull(points).vertices]
+                self.assertAlmostEqual(hull[:, 1].max(), window["lintel"] + case["head_m"][1] * metre, places=6)
+                self.assertAlmostEqual(hull[:, 1].min(), window["sill"] - case["rail_drop_m"] * metre, places=6)
+                self.assertGreater(hull[:, 1].min(), window["sill"] - 2 * case["rail_drop_m"] * metre)
+
+    def test_blind_hangs_in_front_of_the_outer_face_and_clears_the_drip_sill(self):
+        case = CASES["windowBlind"]
+        for storey in case["storeys"]:
+            house, metre, blinds = self._blinds(storey)
+            for window, blind in zip(house["windows"], blinds):
+                reach = blind["group"].get_right()[0]
+                drip = window["sills"][1].get_left()[0]
+                self.assertLess(reach, drip - case["standoff_m"] * metre + 1e-9)
+                self.assertLess(reach, window["outer"])
+                self.assertAlmostEqual(blind["head"].get_right()[0], drip - case["standoff_m"] * metre, places=6)
+
+    def test_blind_height_is_the_window_not_a_stretch_of_a_fixed_blind(self):
+        case = CASES["windowBlind"]
+        for storey in case["storeys"]:
+            house, metre, blinds = self._blinds(storey)
+            for window, blind in zip(house["windows"], blinds):
+                height = (window["lintel"] - window["sill"]) / metre
+                self.assertAlmostEqual(blind["group"].height / metre, height + case["head_m"][1] + case["rail_drop_m"], places=6)
+                self.assertNotAlmostEqual(blind["metre"], blind["group"].height / 1.5, places=3)
+
+
 class WindowOuterLeafPaneTest(unittest.TestCase):
-    def test_pane_depth_caps_on_thick_walls(self):
+    def test_pane_depth_fills_thick_walls(self):
         case = CASES["window"]
         thick = VISUALS.window_glyph(case["x"], case["sill"], case["lintel"], depth=case["depth"], wall=case["thickWall"])
         span = abs(thick["sash"][0].get_right()[0] - thick["sash"][0].get_left()[0])
-        self.assertLessEqual(span, case["paneCap"] + 1e-9)
+        self.assertAlmostEqual(span, case["thickWall"], places=9)
+
+
+class FurnishingTest(unittest.TestCase):
+    """🛋️ Rooms are furnished at true metres: outline metre and floor, bounds-placed furniture, house occupants."""
+
+    def test_outline_metre_splits_the_outline_into_clear_height_and_slabs(self):
+        case = CASES["furnishing"]
+        for height in case["heights"]:
+            metre = VISUALS.outline_metre(height)
+            np.testing.assert_allclose(metre * (case["clearM"] + case["floorM"] + case["ceilingM"]), height)
+            self.assertAlmostEqual(VISUALS.outline_floor_y(case["centerY"], height), case["centerY"] - height / 2 + case["floorM"] * metre)
+
+    def test_furnish_puts_the_drawn_left_or_right_edge_on_the_requested_x(self):
+        case = CASES["furnishing"]["furnish"]
+        for side in ("left", "right"):
+            for edge in case["edges"]:
+                with self.subTest(side=side, edge=edge):
+                    piece = VISUALS.furnish(case["cast"], case["metre"], case["floorY"], **{side: edge})
+                    points = np.array([point[:2] for part in piece.family_members_with_points() for point in part.points])
+                    self.assertAlmostEqual(points[:, 0].min() if side == "left" else points[:, 0].max(), edge, delta=case["tolerance"])
+                    self.assertAlmostEqual(points[:, 1].max() - case["floorY"], case["heightM"] * case["metre"], delta=case["tolerance"])
+                    self.assertAlmostEqual(np.ptp(points[:, 0]), case["widthM"] * case["metre"], delta=case["tolerance"])
+
+    def test_furnished_house_seats_two_people_inside_their_storeys(self):
+        case = CASES["furnishing"]["house"]
+        house = VISUALS.house_section(np.array(case["center"]), scale=case["scale"])
+        furnished = VISUALS.furnish_house(house)
+        metre = VISUALS.room_metre(house["storey_height"])
+        floors = (house["y_f"], float(house["level_1"].get_top()[1]))
+        self.assertEqual(len(furnished["pieces"]), 2)
+        for (x0, x1, top), floor in zip(furnished["boxes"], floors):
+            self.assertGreaterEqual(x0, house["x_l"])
+            self.assertLessEqual(x1, house["x_r"])
+            self.assertTrue(case["seatedTopM"][0] <= (top - floor) / metre <= case["seatedTopM"][1])
 
 
 if __name__ == "__main__":

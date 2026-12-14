@@ -84,16 +84,16 @@ class ShadeWindowSectionTest(unittest.TestCase):
         self.assertAlmostEqual(ref["wall_lo"].get_bottom()[1], ref["y_f"], places=9)
         self.assertAlmostEqual(ref["floor"].get_top()[1], ref["y_f"], places=9)
 
-    def test_outer_leaf_sash_is_capped_for_thick_walls(self):
+    def test_outer_leaf_sash_spans_the_full_wall_thickness(self):
         visuals = __import__("importlib").import_module(
             "🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🎨️visuals.🐍️"
         )
-        thick = visuals.window_glyph(0.0, -1.0, 1.0, wall=0.5, depth=1.2, inward=1)
-        thin = visuals.window_glyph(0.0, -1.0, 1.0, wall=0.18, depth=1.2, inward=1)
-        thick_span = abs(thick["sash"][0].get_right()[0] - thick["sash"][0].get_left()[0])
-        thin_span = abs(thin["sash"][0].get_right()[0] - thin["sash"][0].get_left()[0])
-        self.assertLessEqual(thick_span, CASES["shadeWindow"]["paneCap"] + 1e-9)
-        self.assertAlmostEqual(thin_span, 0.18 * 0.85, places=6)
+        for wall in CASES["shadeWindow"]["fullWidthWalls"]:
+            with self.subTest(wall=wall):
+                window = visuals.window_glyph(0.0, -1.0, 1.0, wall=wall, depth=1.2, inward=1)
+                xs = [vertex[0] for vertex in window["sash"][0].get_vertices()]
+                self.assertAlmostEqual(max(xs) - min(xs), wall, places=6)
+                self.assertAlmostEqual(min(xs), -wall / 2, places=6)
 
     def test_raffstore_matches_fundamentals_glyph(self):
         """🪟 Verschattung drops the shared Raffstore — not the wall-inclusive staffage cast."""
@@ -172,6 +172,82 @@ class HauptOverlapTest(unittest.TestCase):
         self.assertTrue(all(op == case["wipeLeafOpacity"] for op in leaf_ops))
         self.assertEqual(ref_opacity, case["wipeLeafOpacity"])
         self.assertNotIn(glyphs, scene.mobjects)
+
+
+class SolarPhysicsTest(unittest.TestCase):
+    """🔬 Numbers the revised solar scenes draw, cross-checked with numpy."""
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib
+
+        cls.solar = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🔥️heating.🎬️clip.☀️solar-gains.🐍️")
+
+    def test_loss_arrows_follow_u_a_delta_theta(self):
+        import numpy as np
+
+        case = CASES["physics"]
+        for key, watts in case["lossW"].items():
+            self.assertAlmostEqual(self.solar.LOSS_W[key], watts, places=1)
+        self.assertAlmostEqual(float(np.sum(list(self.solar.LOSS_W.values()))), case["lossTotalW"], places=1)
+        self.assertEqual(round(case["lossTotalW"], -2), case["phiTRounded"])
+        radii = [self.solar._loss_radius(w) for w in self.solar.LOSS_W.values()]
+        order = np.argsort(list(self.solar.LOSS_W.values()))
+        self.assertTrue(np.all(np.diff(np.array(radii)[order]) > 0))
+
+    def test_glass_split_sums_to_one_and_gives_g(self):
+        case = CASES["physics"]["glass"]
+        shares = [self.solar.SHARE_R, self.solar.SHARE_OUT, self.solar.SHARE_IN, self.solar.SHARE_T]
+        self.assertEqual(shares, case["shares"])
+        self.assertAlmostEqual(sum(shares), 1.0)
+        self.assertAlmostEqual(self.solar.SHARE_T + self.solar.SHARE_IN, case["gPerp"])
+
+    def test_refraction_obeys_snells_law(self):
+        import numpy as np
+
+        case = CASES["physics"]["glass"]
+        incoming = np.array([np.sqrt(1 - case["incidenceSin"] ** 2), -case["incidenceSin"], 0.0])
+        bent = self.solar._refract(incoming, case["index"])
+        self.assertAlmostEqual(abs(bent[1]), case["incidenceSin"] / case["index"])
+        self.assertAlmostEqual(abs(bent[1]), case["refractedSin"], places=6)
+        self.assertAlmostEqual(float(np.linalg.norm(bent)), 1.0)
+        path = self.solar._glass_path(np.zeros(3), incoming, [0.2, 1.0, 1.2])
+        outgoing = path[-1] - path[-2]
+        self.assertAlmostEqual(float(outgoing[1] / outgoing[0]), float(bent[1] / bent[0]))
+        self.assertGreater(path[-1][0], path[0][0])
+
+    def test_frame_factor_gives_the_glass_area(self):
+        import numpy as np
+
+        case = CASES["physics"]["frame"]
+        glass = (case["windowW"] - 2 * self.solar.FRAME_FACE) * (case["windowH"] - 2 * self.solar.FRAME_FACE)
+        np.testing.assert_allclose(glass, case["glassAreaM2"], rtol=1e-3)
+        np.testing.assert_allclose(glass / (case["windowW"] * case["windowH"]), case["ff"], rtol=1e-3)
+
+    def test_canopy_depth_gives_the_winter_shading_factor(self):
+        import numpy as np
+
+        case = CASES["physics"]["canopy"]
+        np.testing.assert_allclose(self.solar.AWNING_DEPTH, case["awningDepthM"], rtol=1e-3)
+        lost = self.solar.AWNING_DEPTH * np.tan(np.radians(case["elevationDeg"]))
+        np.testing.assert_allclose(1 - lost / case["windowH"], case["fsWinter"], rtol=1e-3)
+
+    def test_waterfall_levels_are_the_running_product(self):
+        import numpy as np
+
+        case = CASES["physics"]["waterfall"]
+        levels = case["opening"] * np.concatenate([[1.0], np.cumprod(case["factors"])])
+        np.testing.assert_allclose(levels, case["levels"])
+        self.assertAlmostEqual(self.solar.PHI_SOLAR, case["levels"][-1], places=0)
+
+    def test_sun_has_corona_and_ray_ticks(self):
+        sun = self.solar._sun([0.0, 0.0, 0.0])
+        self.assertEqual(len(sun.ticks), CASES["physics"]["sunTicks"])
+        self.assertGreater(sun.halo.width, sun.disc.width)
+
+    def test_every_beat_is_defined(self):
+        for name in CASES["physics"]["beats"]:
+            self.assertTrue(hasattr(self.solar, name), name)
 
 
 if __name__ == "__main__":

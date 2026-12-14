@@ -63,6 +63,19 @@ class ConductionCaption(unittest.TestCase):
         self.assertGreaterEqual(note_bottom - formula_top, case["minNoteToFormulaGap"])
 
 
+    def test_wool_draws_air_pockets_without_fibre_lines(self):
+        source = (Path(__file__).parents[1] / "🐍️.py").read_text(encoding="utf-8")
+        for needle in CASES["wool"]["forbid"]:
+            self.assertNotIn(needle, source)
+
+    def test_cube_size_label_clears_formula_panel(self):
+        case = CASES["cubeLayout"]
+        source = (Path(__file__).parents[1] / "🐍️.py").read_text(encoding="utf-8")
+        self.assertIn(f"o = np.array([-1.3, {case['originY']}, 0.0])", source)
+        label_bottom = case["originY"] - case["labelOffset"] - 0.15
+        formula_top = VISUALS.math_panel([("u", "U", "#ffffff"), (None, "=", "#ffffff"), ("frac", r"\frac{1}{R}", "#ffffff")])[1].get_top()[1]
+        self.assertGreaterEqual(label_bottom - formula_top, case["minLabelToFormulaGap"])
+
 
 if __name__ == "__main__":
     unittest.main()

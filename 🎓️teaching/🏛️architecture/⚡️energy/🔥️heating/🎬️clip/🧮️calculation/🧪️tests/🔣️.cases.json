@@ -3,11 +3,6 @@
     "wallArg": "wall=wall",
     "forbid": "wall=max(wall, 0.28)"
   },
-  "htHvWindows": {
-    "windowWallDefault": "wall: float = 0.13",
-    "scene2Scale": "scale=0.48",
-    "emphasizeInHouse": "emphasize_casement(w, color=PASTEL_CYAN)"
-  },
   "plantOuter": {
     "outerL": "outer_l, outer_r = left_c - wall / 2, right_c + wall / 2",
     "slabOuter": "slab(outer_l, outer_r, -0.3, -0.15)",
@@ -22,23 +17,6 @@
     "scaleToBand": "if band_h > 0.4 and panel.height > band_h:",
     "parkOnce": "panel.move_to(np.array([0.0, 0.5 * (band_top + band_bottom), 0.0]))",
     "fadeQh": "FadeOut(VGroup(name_mobs[0], readouts[0], leaders[0]))"
-  },
-  "scene2ClimateBand": {
-    "sceneClass": "Scene2",
-    "required": [
-      "SAFE_BOTTOM + 0.55",
-      "read_y = min(wall_label.get_bottom()[1], window_label.get_bottom()[1]) - 0.62",
-      "wall_label.next_to(house[\"group\"], DOWN, buff=0.38)",
-      "scale=0.48",
-      "O = np.array([-5.7, -1.55, 0.0])"
-    ],
-    "forbidden": [
-      "initial_eq.move_to(UP * 1.35)",
-      "np.array([wall_icon.get_center()[0], -1.6, 0.0])",
-      "Jahresenergie nutzt",
-      "scale=0.7)",
-      "scale=0.55)"
-    ]
   },
   "degreeDayFill": {
     "sceneClass": "Scene2",
@@ -86,20 +64,185 @@
     "_BAR_H = 2.55",
     "rows_y = [-0.25, 0.19, 0.61, 1.02, 1.40, 1.74]"
   ],
-  "windowWallSection": {
-    "defaults": "height: float = 0.88, opening: float = 0.62, wall: float = 0.13",
-    "sashDepth": "sash_depth = min(0.20, 0.30 * (hi - lo))",
-    "reviewCall": "_window_wall(-5.25, -1.38)",
-    "partialOpen": "open_window(vent[\"window\"], fraction=0.55)"
-  },
-  "windowWallSectionForbidden": [
-    "height: float = 1.1, opening: float = 0.56, wall: float = 0.32",
-    "height: float = 0.98, opening: float = 0.70, wall: float = 0.15",
-    "depth=0.85 * (hi - lo)",
-    "_window_wall(-5.25, -1.72)"
-  ],
   "anlagenHouseLift": "_HOUSE_DY = 0.25",
-  "anlagenBarBase": "_BAR_BASE_Y = -0.75",
-  "anlagenBarH": "_BAR_H = 2.50",
-  "anlagenRowsY": "rows_y = [-0.45, 0.10, 0.65, 1.20, 1.75, 2.20]"
+  "anlagenBarBase": "_BAR_BASE_Y = -1.40",
+  "anlagenBarH": "_BAR_H = 3.30",
+  "anlagenRowsY": "rows_y = [-1.26, -0.54, 0.18, 0.90, 1.62, 2.34]",
+  "anlagenRows": {
+    "rowsY": [
+      -1.26,
+      -0.54,
+      0.18,
+      0.9,
+      1.62,
+      2.34
+    ],
+    "nameLift": 0.23,
+    "nameHalf": 0.07,
+    "formulaDrop": 0.15,
+    "formulaTop": 0.27,
+    "formulaBottom": 0.23,
+    "minGap": 0.03
+  },
+  "anlagenGeometry": {
+    "houseDy": 0.25,
+    "cellarLocalBottom": -1.72,
+    "roofLocalPeak": 2.4,
+    "barBase": -1.4,
+    "barH": 3.3,
+    "barX": 0.35,
+    "barWidth": 0.7,
+    "columnX": 1.55,
+    "leftEdge": -6.65,
+    "houseDx": 0.25
+  },
+  "envelope": {
+    "parts": {
+      "Dach": 356.0,
+      "Außenwand": 1003.2,
+      "Fenster": 660.0,
+      "Haustür": 52.0,
+      "Boden": 240.0
+    },
+    "phiT": 2300.0,
+    "tolerance": 15.0
+  },
+  "lossLanes": {
+    "scale": 1.0,
+    "center": [
+      -3.7,
+      -0.4
+    ],
+    "laneWatts": {
+      "Fenster": 330.0,
+      "Außenwand": 200.64,
+      "Dach": 178.0,
+      "Boden": 120.0
+    },
+    "strokeBase": 2.0,
+    "strokePerWatt": 0.018
+  },
+  "home": {
+    "scale": 1.05,
+    "center": [
+      -3.7,
+      -0.4
+    ],
+    "pieceMetres": {
+      "radiator": 0.71,
+      "shelf": 1.8,
+      "sofa": 0.85
+    },
+    "tolerance": 0.06
+  },
+  "winterSun": {
+    "roomCenter": [
+      0.5,
+      1.335
+    ],
+    "w": 3.1,
+    "h": 1.75,
+    "elevationDeg": [
+      20.0,
+      40.0
+    ]
+  },
+  "ground": {
+    "x0": -7.3,
+    "x1": 2.0,
+    "grade": -1.66,
+    "metre": 0.504,
+    "clear": [
+      -5.59,
+      -1.81
+    ],
+    "fade": [
+      0.0,
+      1.4
+    ]
+  },
+  "gtYear": {
+    "gt": 3500.0,
+    "toleranceKdPerA": 60.0,
+    "heatingLimitC": 15.0,
+    "roomC": 20.0
+  },
+  "utilisation": {
+    "light": 0.9,
+    "heavy": 0.97,
+    "tolerance": 0.006
+  },
+  "systemLosses": {
+    "qh": 11500.0,
+    "ce": 600.0,
+    "d": 900.0,
+    "s": 360.0,
+    "g": 703.0,
+    "e": 14100.0,
+    "pipeM": 30.0,
+    "pipeWPerM": 10.0,
+    "pipeH": 3000.0,
+    "storeKwhD": 1.8,
+    "storeDays": 200.0,
+    "etaG": 0.95,
+    "ceShare": 0.05,
+    "tolerance": 60.0
+  },
+  "balanceBars": {
+    "xa": 3.9,
+    "xb": 5.7,
+    "barWidth": 0.85,
+    "readoutHalf": 0.76,
+    "safeRight": 6.8,
+    "qLoss": 16000.0,
+    "qUse": 4500.0,
+    "qh": 11500.0,
+    "tolerance": 50.0
+  },
+  "scene2Layout": {
+    "required": [
+      "home = _home(np.array([-4.0, 0.15, 0.0]), 0.8)",
+      "other = _home(np.array([4.0, 0.15, 0.0]), 0.8)",
+      "O = np.array([-5.9, -2.0, 0.0])",
+      "XL, YL, T_LO, T_HI = 7.6, 3.5, -8.0, 26.0",
+      "read_y = max(min(wall_label.get_bottom()[1], window_label.get_bottom()[1]) - 0.55, SAFE_BOTTOM + 0.4)"
+    ],
+    "forbidden": [
+      "_window_wall",
+      "_vent_room",
+      "_envelope_paths",
+      "Jahresenergie nutzt"
+    ],
+    "chart": {
+      "originX": -5.9,
+      "originY": -2.0,
+      "xl": 7.6,
+      "yl": 3.5,
+      "columnX": 2.5,
+      "axisTip": 0.3,
+      "eqRowBottom": 2.45
+    }
+  },
+  "castManifest": {
+    "heating-calculation-sofa-winter": {
+      "asset": "three-seat-sofa",
+      "pose": "unoccupied"
+    },
+    "heating-calculation-bookshelf-winter": {
+      "asset": "bookshelf",
+      "pose": "loaded"
+    },
+    "heating-calculation-cat-winter": {
+      "asset": "domestic-cat",
+      "pose": "sitting-tail-wrapped"
+    }
+  },
+  "ventilationFlow": {
+    "scene": "ReviewingHeatLosses",
+    "required": [
+      "open_window(vent_window, fraction=0.55)",
+      "dropped.append(window_lanes[1])",
+      "_exchange_paths(vent_path"
+    ]
+  }
 }

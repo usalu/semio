@@ -116,16 +116,6 @@
       "thermalSpanK": 25,
       "scale": 50
     },
-    "shared-desk-winter": {
-      "asset": "height-adjustable-desk",
-      "pose": "seated-height",
-      "view": "thermal",
-      "environment": "indoor-heated-winter",
-      "viewpoint": "elevation",
-      "theme": "dark",
-      "thermalSpanK": 25,
-      "scale": 50
-    },
     "shared-desk-summer": {
       "asset": "height-adjustable-desk",
       "pose": "seated-height",
@@ -142,6 +132,16 @@
       "view": "thermal",
       "environment": "indoor-warm-summer",
       "viewpoint": "elevation",
+      "theme": "dark",
+      "thermalSpanK": 25,
+      "scale": 50
+    },
+    "cooling-internal-gains-desk": {
+      "asset": "height-adjustable-desk",
+      "pose": "seated-height",
+      "view": "thermal",
+      "environment": "indoor-warm-summer",
+      "viewpoint": "front",
       "theme": "dark",
       "thermalSpanK": 25,
       "scale": 50
@@ -548,15 +548,25 @@
       "thermalSpanK": 78,
       "scale": 50
     },
-    "shared-blind-lowered-mirrored": {
-      "asset": "external-venetian-blind",
-      "pose": "lowered-cut-off-45",
+    "physics-fundamentals-office-worker": {
+      "asset": "seated-office-worker",
+      "clip": "typing",
       "view": "thermal",
-      "environment": "summer-hot-sun",
-      "mirror": true,
+      "environment": "indoor-heated-winter",
       "viewpoint": "elevation",
       "theme": "dark",
-      "thermalSpanK": 25,
+      "thermalSpanK": 78,
+      "scale": 50,
+      "fps": 15
+    },
+    "physics-fundamentals-reader": {
+      "asset": "seated-reader",
+      "pose": "seated-upright",
+      "view": "thermal",
+      "environment": "office-neutral",
+      "viewpoint": "elevation",
+      "theme": "dark",
+      "thermalSpanK": 78,
       "scale": 50
     },
     "physics-fundamentals-hob": {
@@ -640,7 +650,17 @@
     },
     "ventilation-need-talker": {
       "asset": "standing-adult",
-      "pose": "pointing",
+      "pose": "relaxed",
+      "view": "thermal",
+      "environment": "office-neutral",
+      "viewpoint": "elevation",
+      "theme": "dark",
+      "thermalSpanK": 25,
+      "scale": 50
+    },
+    "ventilation-need-reader-reclined": {
+      "asset": "seated-reader",
+      "pose": "reclined-reading",
       "view": "thermal",
       "environment": "office-neutral",
       "viewpoint": "elevation",
@@ -794,28 +814,6 @@
       "theme": "dark",
       "thermalSpanK": 25,
       "scale": 50,
-      "fps": 15
-    },
-    "cooling-heating-comparison-laptop": {
-      "asset": "laptop",
-      "clip": "work-and-sleep",
-      "view": "thermal",
-      "environment": "indoor-heated-winter",
-      "viewpoint": "elevation",
-      "theme": "dark",
-      "thermalSpanK": 25,
-      "scale": 100,
-      "fps": 15
-    },
-    "cooling-heating-comparison-laptop-summer": {
-      "asset": "laptop",
-      "clip": "work-and-sleep",
-      "view": "thermal",
-      "environment": "indoor-warm-summer",
-      "viewpoint": "elevation",
-      "theme": "dark",
-      "thermalSpanK": 25,
-      "scale": 100,
       "fps": 15
     },
     "cooling-summer-strategy-blind": {
@@ -1025,6 +1023,36 @@
       "thermalSpanK": 25,
       "scale": 50
     },
+    "heating-calculation-sofa-winter": {
+      "asset": "three-seat-sofa",
+      "pose": "unoccupied",
+      "view": "thermal",
+      "environment": "indoor-heated-winter",
+      "viewpoint": "elevation",
+      "theme": "dark",
+      "thermalSpanK": 25,
+      "scale": 50
+    },
+    "heating-calculation-cat-winter": {
+      "asset": "domestic-cat",
+      "pose": "sitting-tail-wrapped",
+      "view": "thermal",
+      "environment": "indoor-heated-winter",
+      "viewpoint": "elevation",
+      "theme": "dark",
+      "thermalSpanK": 25,
+      "scale": 50
+    },
+    "heating-calculation-bookshelf-winter": {
+      "asset": "bookshelf",
+      "pose": "loaded",
+      "view": "thermal",
+      "environment": "indoor-heated-winter",
+      "viewpoint": "elevation",
+      "theme": "dark",
+      "thermalSpanK": 25,
+      "scale": 50
+    },
     "shared-heat-pump-heating-sweep": {
       "asset": "heat-pump-outdoor-unit",
       "clip": "heating-sweep",
@@ -1096,6 +1124,128 @@
       "viewpoint": "elevation",
       "theme": "dark",
       "scale": 100
+    },
+    "ventilation-furnishing-bookshelf": {
+      "asset": "bookshelf",
+      "pose": "loaded",
+      "view": "thermal",
+      "environment": "office-neutral",
+      "viewpoint": "elevation",
+      "theme": "dark",
+      "thermalSpanK": 25,
+      "scale": 50
+    },
+    "ventilation-furnishing-sofa": {
+      "asset": "three-seat-sofa",
+      "pose": "unoccupied",
+      "view": "thermal",
+      "environment": "office-neutral",
+      "viewpoint": "elevation",
+      "theme": "dark",
+      "thermalSpanK": 25,
+      "scale": 50
+    },
+    "ventilation-furnishing-table": {
+      "asset": "dining-table",
+      "pose": "closed",
+      "view": "thermal",
+      "environment": "office-neutral",
+      "viewpoint": "elevation",
+      "theme": "dark",
+      "thermalSpanK": 25,
+      "scale": 50
+    },
+    "heating-fundamentals-passer-by": {
+      "asset": "standing-adult",
+      "clip": "idle-breathing",
+      "view": "thermal",
+      "environment": "winter-clear-night",
+      "viewpoint": "elevation",
+      "theme": "dark",
+      "thermalSpanK": 25,
+      "scale": 50,
+      "fps": 15
+    },
+    "heating-internal-gains-passer-by-night": {
+      "asset": "standing-adult",
+      "clip": "shiver",
+      "view": "thermal",
+      "environment": "winter-clear-night",
+      "viewpoint": "elevation",
+      "theme": "dark",
+      "thermalSpanK": 25,
+      "scale": 50,
+      "fps": 15
+    },
+    "heating-internal-gains-bench-night": {
+      "asset": "park-bench",
+      "pose": "unloaded",
+      "view": "thermal",
+      "environment": "winter-clear-night",
+      "viewpoint": "elevation",
+      "theme": "dark",
+      "thermalSpanK": 25,
+      "scale": 50
+    },
+    "heating-internal-gains-car-parked": {
+      "asset": "city-car",
+      "pose": "parked",
+      "view": "thermal",
+      "environment": "winter-clear-night",
+      "viewpoint": "elevation",
+      "theme": "dark",
+      "thermalSpanK": 25,
+      "scale": 50
+    },
+    "heating-internal-gains-plan-worker": {
+      "asset": "seated-office-worker",
+      "pose": "typing",
+      "view": "thermal",
+      "environment": "indoor-heated-winter",
+      "viewpoint": "plan",
+      "theme": "dark",
+      "thermalSpanK": 25,
+      "scale": 50
+    },
+    "heating-internal-gains-plan-shelf": {
+      "asset": "bookshelf",
+      "pose": "loaded",
+      "view": "thermal",
+      "environment": "indoor-heated-winter",
+      "viewpoint": "plan",
+      "theme": "dark",
+      "thermalSpanK": 25,
+      "scale": 50
+    },
+    "heating-internal-gains-plan-server": {
+      "asset": "tower-server",
+      "pose": "typical",
+      "view": "thermal",
+      "environment": "indoor-heated-winter",
+      "viewpoint": "plan",
+      "theme": "dark",
+      "thermalSpanK": 25,
+      "scale": 50
+    },
+    "heating-internal-gains-plan-lamp": {
+      "asset": "pendant-lamp",
+      "pose": "on",
+      "view": "thermal",
+      "environment": "indoor-heated-winter",
+      "viewpoint": "plan",
+      "theme": "dark",
+      "thermalSpanK": 25,
+      "scale": 50
+    },
+    "cooling-internal-gains-bookshelf": {
+      "asset": "bookshelf",
+      "pose": "loaded",
+      "view": "thermal",
+      "environment": "indoor-warm-summer",
+      "viewpoint": "elevation",
+      "theme": "dark",
+      "thermalSpanK": 25,
+      "scale": 50
     }
   }
 }

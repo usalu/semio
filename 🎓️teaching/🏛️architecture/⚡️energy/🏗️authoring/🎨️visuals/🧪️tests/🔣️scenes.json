@@ -11,7 +11,7 @@
     "_window": "window_glyph",
     "_open_window": "open_window",
     "_build_cross_section_house": "house_section",
-    "_room": "room_section",
+    "_room": "real_room_section",
     "_build_sun": "sun_glyph",
     "_moon": "moon_glyph",
     "_energy_tank": "energy_tank"
@@ -44,44 +44,44 @@
     "thermostat_height_m": 0.09,
     "boiler_anchor": [
       -2.85,
-      -0.932,
+      -0.902,
       0
     ],
     "tank_anchor": [
       -4.9,
-      -1.38,
+      -1.35,
       0
     ],
     "thermostat_anchor": [
       -6.42,
-      0.07,
+      0.1,
       0
     ],
-    "chimney_top": 2.52,
+    "chimney_top": 2.55,
     "boiler_clearance_m": 0.7,
     "thermostat_center_height_m": 1.5,
     "radiator_support_height_m": 0.58,
     "radiator_contacts": [
       [
         -6.538,
-        0.4412,
+        0.4712,
         0
       ],
       [
         -1.462,
-        0.4412,
+        0.4712,
         0
       ]
     ],
     "radiator_pipe_ends": [
       [
         -6.538,
-        0.2324,
+        0.2624,
         0
       ],
       [
         -1.462,
-        0.2324,
+        0.2624,
         0
       ]
     ]
@@ -96,6 +96,7 @@
     "height": 2.5,
     "count": 4,
     "minimum_drawing_clearance": 0.1,
+    "minimum_spacing_m": 0.4,
     "moisture_offset_x": 0.4,
     "moisture_spread_x": 0.15
   },

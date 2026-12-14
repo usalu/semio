@@ -66,6 +66,8 @@ tr = _manim_module.tr
 _references = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.📚️references.🐍️")
 load_vo_timing = _manim_module.load_vo_timing
 house_section = _manim_module.house_section
+furnish_house = _manim_module.furnish_house
+house_ground = _manim_module.house_ground
 open_window = _manim_module.open_window
 _morph = importlib.import_module("🎓️teaching.🏛️architecture.🔀️morph.🐍️")
 TRANSITIONS = _Path(__file__).resolve().parent / "🔀️transitions" / "🔣️.json"
@@ -464,6 +466,8 @@ class Beat2_UebergabeHeizungKuehlung(Scene):
         self.play(FadeIn(caption), run_time=0.3)
 
         hs = house_section(HOUSE_AT, scale=HOUSE_SCALE)
+        hs["group"].add(furnish_house(hs)["group"])
+        ground = house_ground(hs, summer=False, snow=False, left=float(hs["bottom_left"][0]) - 1.0, right=float(hs["bottom_right"][0]) + 1.0)
         bl, br = hs["bottom_left"], hs["bottom_right"]
         base_y = float(bl[1])
         lo_win, up_win = hs["windows"]
@@ -472,7 +476,7 @@ class Beat2_UebergabeHeizungKuehlung(Scene):
         f = HOUSE_SCALE / 0.62
         circuit = [smooth_path([np.array([x, y + dy, 0.0]) for x, y in (
             (x_w - 0.50, y_lo), (x_w - 0.20, y_lo + 0.01), (x_w + 0.30 * f, y_lo), (x_w + 0.75 * f, y_lo + 0.05 * f),
-            (x_r - 0.42 * f, y_lo + 0.12 * f), (x_r - 0.28 * f, y_mid + 0.02), (x_r - 0.45 * f, y_up - 0.12 * f),
+            (x_r - 0.42 * f, y_lo + 0.12 * f), (x_r - 0.28 * f, y_mid + 0.02), (x_r - 0.45 * f, y_up + 0.08 * f),
             (x_w + 0.75 * f, y_up + 0.04 * f), (x_w + 0.30 * f, y_up), (x_w - 0.20, y_up - 0.01), (x_w - 0.50, y_up))])
             for dy in (-0.05, 0.05)]
         guides = flow_guides(circuit, VENT_BLUE, opacity=0.22)
@@ -521,7 +525,7 @@ class Beat2_UebergabeHeizungKuehlung(Scene):
         s_rec = live(lambda: tr(rf"\text{{with HRV:}}\;\dot{{Q}}_{{\mathrm{{V,sens}}}}={label_number(s0.get_value())}\,\mathrm{{W}}", rf"\text{{mit WRG:}}\;\dot{{Q}}_{{\mathrm{{V,sens}}}}={label_number(s0.get_value())}\,\mathrm{{W}}"),
                      ROW_Y[6], X_COL_S, COL_ETA)
 
-        self.play(Create(hs["group"]), run_time=1.2)
+        self.play(Create(hs["group"]), FadeIn(ground), run_time=1.2)
         self.play(*[open_window(w, run_time=0.8) for w in hs["windows"]], FadeIn(guides), run_time=0.8)
         self.play(*breeze("neutral")(1.0), run_time=1.0)
         hold_for(self, N, "intro", used=0.3 + 1.2 + 0.8 + 1.0, during=breeze("neutral"))

@@ -47,6 +47,7 @@ detail_house_windows = _manim_module.detail_house_windows
 staffage = _manim_module.staffage
 staffage_motion = _manim_module.staffage_motion
 staffage_height = _manim_module.staffage_height
+furnish = _manim_module.furnish
 sun_glyph = _manim_module.sun_glyph
 sun_rays = _manim_module.sun_rays
 shine = _manim_module.shine
@@ -231,16 +232,10 @@ def _roof(H, side: str, u: float):
     return p, np.array([-d[1], d[0], 0.0])
 
 
-def _envelope(H, off: float = 0.26, color=P_PRIMARY):
-    """⭕ Dashed thermal envelope hugging the house — the boundary every balance flow crosses."""
-    nl, nr = _roof(H, "l", 0.0)[1], _roof(H, "r", 0.0)[1]
-    bottom = H["floor_y"] - 0.22
-    corners = [
-        np.array([H["x_l"] - off, bottom, 0.0]), np.array([H["x_l"] - off, H["top_y"], 0.0]),
-        H["eave_l"] + nl * off, H["peak"] + UP * off * 1.15, H["eave_r"] + nr * off,
-        np.array([H["x_r"] + off, H["top_y"], 0.0]), np.array([H["x_r"] + off, bottom, 0.0]),
-    ]
-    return DashedVMobject(Polygon(*corners, color=color, stroke_width=2.6), num_dashes=70, dashed_ratio=0.55)
+def _envelope(H, off: float = 0.1, color=P_PRIMARY):
+    """⭕ Dashed thermal envelope following the house shape at a constant distance — the boundary every balance flow crosses."""
+    corners = _manim_module.envelope_points(H["hs"], off * H["scale"], floor=True)
+    return DashedVMobject(Polygon(*corners, color=color, stroke_width=2.6), num_dashes=90, dashed_ratio=0.55)
 
 
 def _metre(H) -> float:
@@ -258,8 +253,17 @@ def _heater(H):
     return staffage("shared-radiator-front-winter", unit=_metre(H), anchor=np.array([H["x_r"] - 0.8, H["floor_y"], 0.0]))
 
 
+def _residents(H):
+    """🛋️ Everyday life on the loss side — an occupant and the radiator downstairs, a catalog bookshelf and a reader upstairs left of where the heat-loss paths enter, all at the storey metre."""
+    unit = _metre(H)
+    upper = H["mid_y"]
+    shelf = furnish("ventilation-furnishing-bookshelf", unit, upper, left=H["hs"]["x_l"] + 0.95)
+    reader = furnish("ventilation-need-reader-upright", unit, upper, left=float(shelf.get_right()[0]) + 0.35)
+    return VGroup(_stand(H, H["cx"] + 0.05), _heater(H), shelf, reader)
+
+
 def _gains(H):
-    """💡 Occupant, pendant lamp, desk and laptop — the internal sources inside the house."""
+    """💡 The internal sources of both storeys — downstairs an occupant, desk with computer and pendant lamp, upstairs a reader on a chair with a pendant lamp under the roof — each with its warm point."""
     cx, fy, my = H["cx"], H["floor_y"], H["mid_y"]
     unit = _metre(H)
     person = _stand(H, cx + 0.05)
@@ -268,11 +272,17 @@ def _gains(H):
     desk_x = H["hs"]["x_l"] + 0.3 * unit
     desk = staffage("shared-desk", unit=unit, anchor=np.array([desk_x, fy, 0.0]))
     laptop = staffage("shared-laptop-winter", unit=unit, anchor=np.array([desk_x + 0.3 * unit, fy + 0.72 * unit, 0.0]))
+    upper = float(H["hs"]["level_1"].get_top()[1])
+    reader = furnish("ventilation-need-reader-upright", unit, upper, left=H["hs"]["x_l"] + 0.9 * unit)
+    upper_lamp = staffage("shared-lamp-winter", unit=unit)
+    upper_lamp.shift(np.array([cx + 0.45, H["peak"][1] - 0.2 * H["scale"], 0.0]) - upper_lamp.get_top())
     return {
-        "person": person, "lamp": lamp_group, "device": VGroup(desk, laptop),
-        "sources": VGroup(person, lamp_group, desk, laptop),
-        "warm": [person.get_center() + UP * 0.08, laptop.get_center()],
-        "bulbs": [lamp_group.get_bottom() + UP * 0.06],
+        "person": person, "lamp": lamp_group, "device": VGroup(desk, laptop), "reader": reader, "upper_lamp": upper_lamp,
+        "sources": VGroup(person, lamp_group, desk, laptop, reader, upper_lamp),
+        "warm": [person.get_center() + UP * 0.08, laptop.get_center(), reader.get_center() + UP * 0.08],
+        "bulbs": [lamp_group.get_bottom() + UP * 0.06, upper_lamp.get_bottom() + UP * 0.06],
+        "ground_sources": [person.get_center() + UP * 0.08, laptop.get_center(), lamp_group.get_bottom()],
+        "upper_sources": [reader.get_center() + UP * 0.08, upper_lamp.get_bottom()],
     }
 
 
@@ -293,16 +303,13 @@ def _paths(H, reach: float = 1.15):
     for u in (0.3, 0.72):
         p, n = _roof(H, "r", u)
         roofs.append(smooth_path([p - n * 0.6, p - n * 0.1, p + n * 0.4, p + n * 0.8]))
-    pl, nl = _roof(H, "l", 0.55)
     return {
         "trans": walls + roofs, "wall": walls, "roof": roofs,
         "win": [smooth_path(_pts((xl + 0.55, y), (xl, y + 0.02), (xl - reach * 0.5, y - 0.02), (xl - reach, y + 0.06)))
                 for y in (lo_y, up_y)],
         "floor": [smooth_path(_pts((x, fy + 0.4), (x, fy + 0.05), (x + 0.04, fy - 0.18), (x, fy - 0.38)))
                   for x in (H["cx"] - 0.5, H["cx"] + 0.5)],
-        "vent_in": [smooth_path(_pts((xl - reach, lo_y - 0.1), (xl - reach * 0.55, lo_y - 0.03), (xl, lo_y),
-                                     (xl + 0.5, lo_y - 0.12), (xl + 0.9, lo_y - 0.4)))],
-        "vent_out": [smooth_path([pl - nl * 0.85, pl - nl * 0.2, pl + nl * 0.4, pl + nl * 0.8])],
+        "vent_at": np.array([xl - reach, lo_y - 0.1, 0.0]),
         "supply": [smooth_path(_pts((xr + reach, fy + 0.2), (xr + reach * 0.5, fy + 0.2), (xr, fy + 0.2), (xr - 0.2, fy + 0.2)))],
     }
 
@@ -504,17 +511,12 @@ class Beat1_Bilanzgrenze(Scene):
         tag_s.move_to(S["sun"].get_center() + np.array([0.0, -0.75, 0.0]))
         tag_i.move_to(np.array([4.5, -0.5, 0.0]))
         trans_g = flow_guides(P["trans"], LOSS_BLUE, opacity=0.2)
-        vent_g = flow_guides(P["vent_in"] + P["vent_out"], VENT_BLUE, opacity=0.2)
         lead_t = _lead(tag_t, P["trans"][0].point_from_proportion(0.85), side="right", color=LOSS_BLUE)
-        lead_v = _lead(tag_v, P["vent_in"][0].point_from_proportion(0.1), side="left", color=VENT_BLUE)
+        lead_v = _lead(tag_v, np.array([H["x_l"] - 0.05, float(H["lo"]["center"][1]), 0.0]), side="left", color=VENT_BLUE)
         lead_i = _lead(tag_i, G["person"].get_center() + RIGHT * 0.12 + UP * 0.2, side="right", color=INT_ORANGE)
 
         def trans_flows(rt):
             return [_stream(P["trans"], LOSS_BLUE, rt, color_end=LOSS_BLUE)]
-
-        def vent_flows(rt):
-            return [_stream(P["vent_in"], VENT_BLUE, rt, color_end=P_ORANGE),
-                    _stream(P["vent_out"], P_ORANGE, rt, color_end=VENT_BLUE)]
 
         self.add(H["air"])
         self.play(Create(H["group"]), run_time=1.4)
@@ -542,12 +544,11 @@ class Beat1_Bilanzgrenze(Scene):
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "lueftung"))
         self.play(FadeOut(VGroup(trans_g, tag_t[0], lead_t)), tag_t[1].animate.move_to(legend["t"]),
                   run_time=0.6)
-        self.play(Create(vent_g), FadeIn(tag_v), Create(lead_v), open_window(H["lo"], run_time=0.8),
-                  *vent_flows(1.6), run_time=1.6)
-        hold_for(self, self.NARRATION, "lueftung", during=vent_flows)
+        self.play(FadeIn(tag_v), Create(lead_v), open_window(H["lo"], run_time=0.8), run_time=1.6)
+        hold_for(self, self.NARRATION, "lueftung")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "sonne"))
-        self.play(FadeOut(VGroup(vent_g, tag_v[0], lead_v)), tag_v[1].animate.move_to(legend["v"]), run_time=0.6)
+        self.play(FadeOut(VGroup(tag_v[0], lead_v)), tag_v[1].animate.move_to(legend["v"]), run_time=0.6)
         self.play(FadeIn(S["sun"], scale=0.7), _shine(S), FadeIn(tag_s), run_time=1.6)
         hold_for(self, self.NARRATION, "sonne", during=lambda rt: [_sunshine(S, rt)])
 
@@ -696,20 +697,17 @@ class Beat2_Verlustseite(Scene):
         ledger = DashedVMobject(Rectangle(width=1.0, height=3.0, color=P_WHITE, stroke_width=1.6, stroke_opacity=0.5)
                                 .move_to(np.array([1.35, -1.2 + 1.5, 0.0])), num_dashes=40)
         sym_t = _sym(r"Q_{T}", LOSS_BLUE).next_to(P["wall"][0].get_end(), RIGHT, buff=0.12)
-        sym_v = _sym(r"Q_{V}", VENT_BLUE).next_to(P["vent_in"][0].get_start(), LEFT, buff=0.1)
-
-        def vent_flows(rt):
-            return [_stream(P["vent_in"], VENT_BLUE, rt, color_end=P_ORANGE),
-                    _stream(P["vent_out"], P_ORANGE, rt, color_end=VENT_BLUE)]
+        sym_v = _sym(r"Q_{V}", VENT_BLUE).next_to(P["vent_at"], LEFT, buff=0.1)
 
         def loss_flows(rt):
-            return [_stream(P["trans"], LOSS_BLUE, rt), *vent_flows(rt)]
+            return [_stream(P["trans"], LOSS_BLUE, rt)]
 
         def on(name, rt):
             return [_stream(by_surface[name], colors[name], rt)]
 
+        residents = _residents(H)
         self.add(H["air"])
-        self.play(Create(H["group"]), run_time=1.2)
+        self.play(Create(H["group"]), FadeIn(residents), run_time=1.2)
         self.play(Create(envelope), H["air"].animate.set_fill(P_ORANGE, opacity=0.07),
                   open_window(H["lo"], run_time=0.8), FadeIn(sym_t), FadeIn(sym_v), *loss_flows(1.6), run_time=1.6)
         hold_for(self, self.NARRATION, "intro", used=BEAT_SUBTITLE_FADE + 0.3 + 1.2 + 1.6, during=loss_flows)
@@ -753,7 +751,7 @@ class Beat2_Verlustseite(Scene):
                                 lambda: np.array([th["x_mid"] + 1.15, (th["top"](th["in"]) + th["top"](th["out"])) / 2, 0.0]),
                                 size=LABEL_FONT_SIZE, color=P_BLUE, edge="left")
         ring_dt = highlight_param(it_t, "dt", color=P_BLUE)
-        self.play(FadeOut(VGroup(H["group"], H["air"], envelope, sym_t, hl["Außenwand"], ex["frame"], ex_head)),
+        self.play(FadeOut(VGroup(H["group"], residents, H["air"], envelope, sym_t, hl["Außenwand"], ex["frame"], ex_head)),
                   *[FadeOut(r) for r in ex["rows"]], stage.transition("demand.recap.loss.ring-a-to-dt", source=ring_a, target=ring_dt), run_time=0.8)
         self.add(th["in"]["column"], th["out"]["column"], dth_read, th["arrow"])
         self.play(FadeIn(th["static"]), *_terms(row_t, 7, 9),
@@ -785,8 +783,8 @@ class Beat2_Verlustseite(Scene):
         ])
         heads = [body_text(tr({"Außenwand": "Exterior wall", "Dach": "Roof", "Fenster": "Windows", "Boden": "Floor"}[n], n), font_size=LABEL_FONT_SIZE, color=c).move_to(card["head_at"]) for n, _a, _u, _d, c in SURFACES]
         self.add(*card["rows"])
-        self.play(FadeOut(VGroup(clk["group"], t_card["frame"], t_head, ring_t)), *[FadeOut(r) for r in t_card["rows"]],
-                  Create(H["group"]), Create(envelope), run_time=1.4)
+        self.play(FadeOut(VGroup(clk["group"], t_card["frame"], t_head, ring_t)), *[FadeOut(r) for r in t_card["rows"]], run_time=0.5)
+        self.play(Create(H["group"]), Create(envelope), FadeIn(residents), run_time=0.9)
         self.add(ledger)
         previous = None
         for k, (name, area, u, d_k, color) in enumerate(SURFACES):
@@ -867,40 +865,38 @@ class Beat2_Verlustseite(Scene):
         ring_rc = highlight_param(it_v, "rc", color=P_GREEN)
         self.add(_veil(row_v))
         self.play(FadeOut(VGroup(du_g["group"], du_unit, ring_u2, row_t2)), FadeOut(du_read),
-                  stage.transition("demand.recap.loss.formula-box-to-ventilation", source=box_t2, target=box_v), FadeIn(sym_v), *_terms(row_v, 0, 2), *vent_flows(1.6), run_time=1.6)
-        hold_for(self, self.NARRATION, "lueftung", during=vent_flows)
+                  stage.transition("demand.recap.loss.formula-box-to-ventilation", source=box_t2, target=box_v), FadeIn(sym_v), *_terms(row_v, 0, 2), run_time=1.6)
+        hold_for(self, self.NARRATION, "lueftung")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "luftwechsel"))
         self.add(v_card["rows"][0])
         self.play(FadeIn(VGroup(v_card["frame"], v_head)), Create(ring_n), *_terms(row_v, 2, 3),
-                  n_t.animate.set_value(N_AIR), *vent_flows(1.6), run_time=1.6)
-        hold_for(self, self.NARRATION, "luftwechsel", during=vent_flows)
+                  n_t.animate.set_value(N_AIR), run_time=1.6)
+        hold_for(self, self.NARRATION, "luftwechsel")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "volumen"))
         self.add(v_card["rows"][1])
         self.play(FadeIn(vol), stage.transition("demand.recap.loss.ring-n-to-v", source=ring_n, target=ring_v), *_terms(row_v, 3, 5),
-                  v_t.animate.set_value(V_NET), *vent_flows(1.6), run_time=1.6)
-        hold_for(self, self.NARRATION, "volumen", during=vent_flows)
+                  v_t.animate.set_value(V_NET), run_time=1.6)
+        hold_for(self, self.NARRATION, "volumen")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "waermekap"))
         self.add(v_card["rows"][2])
-        self.play(stage.transition("demand.recap.loss.ring-v-to-rc", source=ring_v, target=ring_rc), *_terms(row_v, 5, 7), rc_t.animate.set_value(RHO_C),
-                  *vent_flows(1.6), run_time=1.6)
-        hold_for(self, self.NARRATION, "waermekap", during=vent_flows)
+        self.play(stage.transition("demand.recap.loss.ring-v-to-rc", source=ring_v, target=ring_rc), *_terms(row_v, 5, 7), rc_t.animate.set_value(RHO_C), run_time=1.6)
+        hold_for(self, self.NARRATION, "waermekap")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "dichte"))
         rho_note = math_label(tr(r"\rho \approx 1.2\,\frac{\mathrm{kg}}{\mathrm{m^{3}}}\;\text{at}\;20\,^{\circ}\mathrm{C}",
                                  r"\rho \approx 1{,}2\,\frac{\mathrm{kg}}{\mathrm{m^{3}}}\ (20\,^{\circ}\mathrm{C})"),
                               np.array([5.65, -1.05, 0.0]), size=LABEL_FONT_SIZE, color=P_GREEN)
-        self.play(FadeIn(rho_note), *vent_flows(1.6), run_time=1.6)
-        hold_for(self, self.NARRATION, "dichte", during=vent_flows)
+        self.play(FadeIn(rho_note), run_time=1.6)
+        hold_for(self, self.NARRATION, "dichte")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "lueft_block"))
         self.add(v_card["rows"][3])
-        self.play(FadeOut(ring_rc), *_terms(row_v, 7, 12), *vent_flows(1.4), run_time=1.4)
-        self.play(stage.transition("demand.recap.loss.ventilation-volume-into-stack", source=vol, target=stack["bars"][5]), FadeIn(labels[5]), Create(leaders[5]),
-                  *vent_flows(1.4), run_time=1.4)
-        hold_for(self, self.NARRATION, "lueft_block", during=vent_flows)
+        self.play(FadeOut(ring_rc), *_terms(row_v, 7, 12), run_time=1.4)
+        self.play(stage.transition("demand.recap.loss.ventilation-volume-into-stack", source=vol, target=stack["bars"][5]), FadeIn(labels[5]), Create(leaders[5]), run_time=1.4)
+        hold_for(self, self.NARRATION, "lueft_block")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "senke_teile"))
         shift = LEFT * 1.4
@@ -918,7 +914,7 @@ class Beat2_Verlustseite(Scene):
             ("qv", r"Q_{V}", VENT_BLUE), (None, r"\quad Q\;\mathrm{in}\;\frac{\mathrm{kWh}}{\mathrm{a}}", P_PRIMARY),
         ])
         glue = [m for m in row_s if all(m is not v for v in it_s.values())]
-        self.play(FadeOut(VGroup(H["group"], H["air"], envelope, vol, sym_v, v_card["frame"], v_head, rho_note, row_v, box_v)),
+        self.play(FadeOut(VGroup(H["group"], residents, H["air"], envelope, vol, sym_v, v_card["frame"], v_head, rho_note, row_v, box_v)),
                   *[FadeOut(r) for r in v_card["rows"]],
                   scale_group.animate.shift(shift), run_time=1.4)
         self.play(GrowFromCenter(brace_t), GrowFromCenter(brace_v), FadeIn(lab_t), FadeIn(lab_v), run_time=1.4)
@@ -1031,9 +1027,7 @@ class Beat3_Gewinnseite(Scene):
         cap_gain = math_label(r"Q_{g}", np.array([x_gain, base_y - 0.38, 0.0]), size=BODY_FONT_SIZE, color=SOLAR_YELLOW)
 
         def loss_flows(rt):
-            return [_stream(P["trans"], LOSS_BLUE, rt),
-                    _stream(P["vent_in"], VENT_BLUE, rt, color_end=P_ORANGE),
-                    _stream(P["vent_out"], P_ORANGE, rt, color_end=VENT_BLUE)]
+            return [_stream(P["trans"], LOSS_BLUE, rt)]
 
         self.add(H["air"])
         self.play(Create(H["group"]), run_time=1.2)
@@ -1057,7 +1051,7 @@ class Beat3_Gewinnseite(Scene):
                               color=P_CYAN, stroke_width=7.5) for w in (H["lo"], H["up"])])
         patches = VGroup(*[Rectangle(width=0.55, height=0.07, stroke_width=0, fill_color=SOLAR_YELLOW, fill_opacity=0.9)
                            .move_to(np.array([float(np.mean([p[0] for p in r["lands"]])), y + 0.04, 0.0]))
-                           for r, y in zip(S["sets"], (H["mid_y"], H["floor_y"]))])
+                           for r, y in zip(S["sets"], (float(H["hs"]["level_1"].get_top()[1]), H["floor_y"]))])
         solar_block = block(x_gain, 0.0, Q_SOLAR, SOLAR_YELLOW)
         row_s, box_s, it_s = math_panel([
             ("qs", r"Q_{S}", SOLAR_YELLOW), (None, "=", P_WHITE),
@@ -1121,10 +1115,14 @@ class Beat3_Gewinnseite(Scene):
             (lambda: rf"t = {label_number(t_t.get_value())}\,\mathrm{{h}}", P_PRIMARY),
             (lambda: rf"Q_{{i}} = {label_number(qi_t.get_value())}\,\mathrm{{kWh}}", INT_ORANGE),
         ], top=1.85)
-        floors = VGroup(*[Line(np.array([H["x_l"] + 0.12, y + 0.04, 0.0]), np.array([H["x_r"] - 0.12, y + 0.04, 0.0]),
-                               color=P_CYAN, stroke_width=6) for y in (H["floor_y"], H["mid_y"])])
-        heat_pack = VGroup(*[Rectangle(width=0.5, height=0.07, stroke_width=0, fill_color=INT_ORANGE, fill_opacity=0.9)
-                             .move_to(np.array([G["person"].get_center()[0], y + 0.1, 0.0])) for y in (H["floor_y"], H["mid_y"])])
+        floor_tops = (H["floor_y"], float(H["hs"]["level_1"].get_top()[1]))
+        span_x0, span_x1 = float(H["hs"]["x_l"]), float(H["hs"]["x_r"])
+        band = lambda top, thick, color, opacity: Rectangle(width=span_x1 - span_x0, height=thick, stroke_width=0, fill_color=color,
+                                                            fill_opacity=opacity).move_to(np.array([(span_x0 + span_x1) / 2, top + thick / 2, 0.0]))
+        floors = VGroup(*[band(top, 0.05, P_CYAN, 0.9) for top in floor_tops])
+        heat_pack = VGroup(*[band(top + 0.05, 0.07, INT_ORANGE, 0.9) for top in floor_tops])
+        landings = [(src, np.array([src[0], top + 0.085, 0.0]) - src) for sources, top in zip((G["ground_sources"], G["upper_sources"]), floor_tops) for src in sources]
+        packets = VGroup(*[Dot(src, radius=0.05, color=INT_ORANGE) for src, _ in landings])
         intern_block = block(x_gain, 0.0, Q_INTERN, INT_ORANGE)
         row_i, box_i, it_i = math_panel([
             ("qi", r"Q_{i}", INT_ORANGE), (None, "=", P_WHITE),
@@ -1159,7 +1157,9 @@ class Beat3_Gewinnseite(Scene):
         self.play(stage.transition("demand.recap.gain.ring-an-to-t", source=ring_an, target=ring_t), FadeOut(floors), *_terms(row_i, 5, 8),
                   t_t.animate.set_value(T_MONTH), *_gain_heat(G, 1.6), run_time=1.6)
         self.add(i_card["rows"][3])
-        self.play(FadeOut(ring_t), FadeIn(heat_pack), run_time=0.6)
+        self.add(packets)
+        self.play(FadeOut(ring_t), FadeIn(heat_pack), LaggedStart(*[FadeOut(d, shift=drop, scale=0.4) for d, (_, drop) in zip(packets, landings)], lag_ratio=0.15),
+                  *_gain_heat(G, 1.2), run_time=1.2)
         self.play(stage.transition("demand.recap.gain.heat-pack-into-internal-block", source=heat_pack, target=intern_block), qi_t.animate.set_value(Q_INTERN),
                   solar_block.animate.move_to(np.array([x_gain, base_y + (Q_INTERN + Q_SOLAR / 2) * unit, 0.0])),
                   *_gain_heat(G, 1.6), run_time=1.6)
@@ -1436,7 +1436,7 @@ class Beat4_WinterUndSommer(Scene):
         hold_for(self, self.NARRATION, "beide")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "groessen"))
-        H = _home(np.array([-1.6, 0.0, 0.0]), 0.9)
+        H = _home(np.array([-1.4, -0.15, 0.0]), 1.05)
         envelope = _envelope(H)
         sign_h = chip(tr("Heating: annual demand", "Heizen: Jahresbedarf"), DEMAND_RED).move_to(np.array([4.4, 0.5, 0.0]))
         sign_k = chip(tr("Cooling: design load", "Kühlen: Auslegungslast"), P_CYAN).move_to(np.array([4.4, -0.3, 0.0]))
@@ -1444,12 +1444,13 @@ class Beat4_WinterUndSommer(Scene):
                                  gap_lab_k, ground)),
                   *[FadeOut(m) for m in (loss_col, gain_col, sun_live)], run_time=1.0)
         self.remove(gap_live)
+        residents = _residents(H)
         self.add(H["air"])
-        self.play(Create(H["group"]), Create(envelope), H["air"].animate.set_fill(P_ORANGE, opacity=0.07), run_time=1.4)
+        self.play(Create(H["group"]), Create(envelope), FadeIn(residents), H["air"].animate.set_fill(P_ORANGE, opacity=0.07), run_time=1.4)
         self.play(FadeIn(sign_h), FadeIn(sign_k), Indicate(envelope, color=P_PRIMARY, scale_factor=1.0), run_time=1.4)
         hold_for(self, self.NARRATION, "groessen")
 
-        self.play(FadeOut(VGroup(caption, sign_h, sign_k, envelope, H["group"], H["air"])), run_time=0.6)
+        self.play(FadeOut(VGroup(caption, sign_h, sign_k, envelope, H["group"], residents, H["air"])), run_time=0.6)
         self.wait(0.4)
 
 #endregion
