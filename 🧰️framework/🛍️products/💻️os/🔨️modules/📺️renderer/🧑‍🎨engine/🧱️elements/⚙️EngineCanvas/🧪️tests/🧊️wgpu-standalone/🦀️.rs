@@ -223,9 +223,9 @@ fn gpu_candidate_executes_reuse_publication_changed_tuple_rejection_and_metrics_
 #[cfg(test)]
 #[test]
 fn rendered_target_transfers_to_the_table_without_an_unused_second_target() {
-    let source = semio_renderer_wgpu_test_support::repo_text("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🦀️.rs");
-    let start = source.find("pub(crate) fn realize_step").unwrap_or(0);
-    let end = source[start..].find("pub(crate) fn close_active_candidate_step").map(|offset| start + offset).unwrap_or(source.len());
+    let source = semio_renderer_wgpu_test_support::repo_text("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/📦️prepared-engine-canvas/🦀️.rs");
+    let start = source.find("pub fn realize_step").unwrap_or(0);
+    let end = source[start..].find("pub fn close_active_candidate_step").map(|offset| start + offset).unwrap_or(source.len());
     let mounted = &source[start..end];
     assert!(mounted.contains("gpu.engine_raster_step(owner,&packet.scene,packet.clear,expected)"));
     assert!(mounted.contains("build.phase=owner.phase();build.gpu=Some(owner);"));
@@ -241,7 +241,7 @@ fn rendered_target_transfers_to_the_table_without_an_unused_second_target() {
 #[cfg(test)]
 #[test]
 fn child_and_outer_surface_retirements_require_explicit_field_witnesses() {
-    let source = semio_renderer_wgpu_test_support::repo_text("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🦀️.rs");
+    let source = semio_renderer_wgpu_test_support::repo_text("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🗂️engine-surface-registry/🧯️surface-retirement-ladder/🦀️.rs");
     let start = source.find("struct EngineSurfaceRetirement").unwrap_or(0);
     let end = source[start..].find("//#region 📦️PreparedEngineCanvas").map(|offset| start + offset).unwrap_or(source.len());
     let retirement = &source[start..end];
@@ -291,9 +291,9 @@ fn board_surface_close_freezes_registration_and_reaches_nonopaque_terminal() {
 }
 
 #[cfg(test)]
-fn drive_engine_surface_close(registry: &mut EngineSurfaceRegistry, token: EngineSurfaceToken, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> usize {
+fn drive_engine_surface_close(fuel: u64, registry: &mut EngineSurfaceRegistry, token: EngineSurfaceToken, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> usize {
     let mut turns = 0usize;
-    while !with_engine_close_context(1, |context| registry.close_step(token, context, input)) {
+    while !with_engine_close_context(fuel, |context| registry.close_step(token, context, input)) {
         turns += 1;
         assert!(turns < 262_144, "populated engine surface close reaches a fixed terminal witness");
     }
@@ -320,11 +320,15 @@ fn populated_graph_map_editor_surface_closes_one_fuel_turn_at_a_time() {
     assert!(registry.begin_close(token));
     let mut input = semio_ui_wgpu_input::InputState::<ActionDescriptor>::default();
     assert!(!with_engine_close_context(0, |context| registry.close_step(token, context, &mut input)));
-    let turns = drive_engine_surface_close(&mut registry, token, &mut input);
+    let turns = drive_engine_surface_close(1, &mut registry, token, &mut input);
     assert!((16..8_192).contains(&turns), "a populated surface closes owner by owner, a page per grant: {turns}");
     assert!(registry.terminal_nonopaque_is_empty(token));
     assert!(!registry.begin_close(token));
 }
+
+/// ⛽️ The Work one indivisible flow host close step is quoted at: a controlled retirement cursor is born for 4 units, so a turn funded with fewer never advances and the frontier faults on the repeated denial.
+#[cfg(test)]
+const FLOW_CLOSE_STEP_FUEL: u64 = 8;
 
 #[cfg(test)]
 #[test]
@@ -336,7 +340,7 @@ fn populated_flow_surface_closes_history_and_cache_before_slot_reuse() {
     assert!(registry.publish_reserved(token, surface).is_ok());
     assert!(registry.begin_close(token));
     let mut input = semio_ui_wgpu_input::InputState::<ActionDescriptor>::default();
-    assert!(drive_engine_surface_close(&mut registry, token, &mut input) > 1);
+    assert!(drive_engine_surface_close(FLOW_CLOSE_STEP_FUEL, &mut registry, token, &mut input) > 1);
     assert!(registry.terminal_nonopaque_is_empty(token));
     let next = registry.reserve("flow-cpu-owner").expect("terminal slot is reusable");
     assert_ne!(token.generation, next.generation);

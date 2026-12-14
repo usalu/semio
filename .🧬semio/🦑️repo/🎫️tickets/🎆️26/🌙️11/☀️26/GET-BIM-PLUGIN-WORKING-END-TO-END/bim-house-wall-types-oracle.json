@@ -1,0 +1,110 @@
+[
+  [
+    "Attic Knee Wall 34",
+    "wt-attic-34",
+    [
+      [
+        "Lime Gypsum Plaster",
+        0.016
+      ],
+      [
+        "Spruce Timber",
+        0.1
+      ],
+      [
+        "Mineral Wool",
+        0.2
+      ],
+      [
+        "Spruce Timber",
+        0.024
+      ]
+    ]
+  ],
+  [
+    "Basement Bearing Wall 25",
+    "wt-base-25",
+    [
+      [
+        "Reinforced Concrete",
+        0.25
+      ]
+    ]
+  ],
+  [
+    "Basement Wall 37",
+    "wt-base-37",
+    [
+      [
+        "Lime Gypsum Plaster",
+        0.02
+      ],
+      [
+        "Reinforced Concrete",
+        0.25
+      ],
+      [
+        "Mineral Wool",
+        0.1
+      ]
+    ]
+  ],
+  [
+    "Exterior Wall 37",
+    "wt-ext-37",
+    [
+      [
+        "Lime Gypsum Plaster",
+        0.015
+      ],
+      [
+        "Clay Block",
+        0.175
+      ],
+      [
+        "Mineral Wool",
+        0.16
+      ],
+      [
+        "Lime Gypsum Plaster",
+        0.02
+      ]
+    ]
+  ],
+  [
+    "Partition 14.5",
+    "wt-int-145",
+    [
+      [
+        "Lime Gypsum Plaster",
+        0.015
+      ],
+      [
+        "Clay Block",
+        0.115
+      ],
+      [
+        "Lime Gypsum Plaster",
+        0.015
+      ]
+    ]
+  ],
+  [
+    "Bearing Partition 20.5",
+    "wt-int-205",
+    [
+      [
+        "Lime Gypsum Plaster",
+        0.015
+      ],
+      [
+        "Clay Block",
+        0.175
+      ],
+      [
+        "Lime Gypsum Plaster",
+        0.015
+      ]
+    ]
+  ]
+]

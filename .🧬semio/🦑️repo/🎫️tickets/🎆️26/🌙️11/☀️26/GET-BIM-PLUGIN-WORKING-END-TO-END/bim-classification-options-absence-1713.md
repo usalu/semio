@@ -1,0 +1,9 @@
+# IFC4 classification options absence proof
+
+Warm options::emit registers every design option, option group and workset in the element-holder map after spaces, zones, grids and annotations. The existing contained, spatial, space, zone, area and void scans do not cover those groups. Warm emit_systems writes system rows but does not insert them into the holder map. Component and MEP type registrations remain outside the existing layered/frame type pair.
+
+The private stage bim-paid-empty-options-classification-proof-1713-delta has manifest SHA-256 9363d4619fddbe869623b2a7d88a3ccc4d48769f9f6613b24062d60438d5d167. It follows canonical 1713 SHA-256 773d3dd0eddb496abfbfdecaa1b358138172b4cfb68de2d97f65df0c8a3ba504 plus bim-paid-void-element-precedence-1712-delta. It adds a source inventory method for the three exact authored maps and a graph-bound, paid empty-options admission and replay. Nonempty or unavailable inventories fail closed. This proof is deliberately only an empty-family slice; it is not a census of nonempty options or an overall missing-holder proof.
+
+IfcOpenShell independently opens both pinned historical IFC4 exports with generated/ifc4-empty-options-oracle.py and finds no IfcGroup with ObjectType DesignOption, DesignOptionGroup or Workset. Capture hashes are 86eb1eb50f2bc316b46bbb7779b0a4770e77cd947856ef5d0950ad914d1b2025 and 086009f7b431d1599100a2f9360da21428ac8a69122a747503e6777c07043195. Oracle run 20261213T172433499Z-27001-dsrnt9 succeeded. Native source extension run 20261213T172452744Z-27073-rl0uc0 parsed the two sequential stages successfully. No Cargo typecheck, funded fixture execution, or global classification assembly was run.
+
+The sealed repo command used its previously promoted generation because the live shared-worktree boundary module and schema were inconsistent during the run; no live source was changed.

@@ -1,0 +1,5 @@
+# First Ceiling Source Seam
+
+House ce-g-kitchen is on st-ground with top elevation 2.8 and offset .45, so its top is 2.35. Type cet-acoustic-62 has plaster .0125 and insulation .05, giving depth .0625 and bottom/local z 2.2875. It has no slope or holes and its CCW boundary is (3.7,5.1), (9.8,5.1), (9.8,7.8), (3.7,7.8). Warm ceilings geometry computes top from own.top_elevation minus offset and sums layer thicknesses. Captured type #315, layers #316/#317 and set #318 are existing writer identities that need typed source verification.
+
+After final roof slab #2009, source proof and ground storey receipt lead to point/axis/local #2010–2012, four point-once rows #2013–2016, closed polyline #2017, profile #2018, default-origin/up extrusion #2019, body and definition #2020–2021, IFC covering CEILING #2022 and usage #2023 using layer set #318. Existing paid slab point, polyline, profile, extrusion, shape and usage donors are structural reuse candidates; bind them to ceiling source and use a typed covering product wrapper. Type, containment, material association and quantities remain deferred. No build was run.

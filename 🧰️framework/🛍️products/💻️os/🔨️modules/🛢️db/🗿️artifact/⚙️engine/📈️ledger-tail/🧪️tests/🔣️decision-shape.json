@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "document": "tenant/doc-a",
+  "cases": [
+    {
+      "name": "exact-one",
+      "bodies": [
+        "event"
+      ],
+      "decisionDocument": "tenant/doc-a",
+      "accepted": true
+    },
+    {
+      "name": "foreign-document",
+      "bodies": [
+        "event"
+      ],
+      "decisionDocument": "tenant/doc-b",
+      "accepted": false
+    },
+    {
+      "name": "duplicate-event",
+      "bodies": [
+        "event",
+        "event"
+      ],
+      "decisionDocument": "tenant/doc-a",
+      "accepted": false
+    },
+    {
+      "name": "event-plus-outbox",
+      "bodies": [
+        "event",
+        "outbox"
+      ],
+      "decisionDocument": "tenant/doc-a",
+      "accepted": false
+    },
+    {
+      "name": "event-plus-command",
+      "bodies": [
+        "command",
+        "event"
+      ],
+      "decisionDocument": "tenant/doc-a",
+      "accepted": false
+    }
+  ]
+}

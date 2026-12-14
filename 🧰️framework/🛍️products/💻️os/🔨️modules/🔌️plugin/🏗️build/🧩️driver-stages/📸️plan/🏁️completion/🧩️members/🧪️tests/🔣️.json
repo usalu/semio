@@ -1,0 +1,104 @@
+{
+  "publication": {
+    "version": 1,
+    "sourceCutDigest": "1111111111111111111111111111111111111111111111111111111111111111",
+    "plugin": "file-format",
+    "profile": "prototype",
+    "descriptorSha256": "2222222222222222222222222222222222222222222222222222222222222222",
+    "browserReceiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+    "members": [
+      {
+        "component": "format-editors",
+        "package": "format-editors-component",
+        "cratePath": "hub/format/editors",
+        "modelGeneration": "aaaaaaaaaaaaaaaaaaaaaaaa",
+        "componentReceiptSha256": "4444444444444444444444444444444444444444444444444444444444444444",
+        "transpileReceiptSha256": "5555555555555555555555555555555555555555555555555555555555555555"
+      },
+      {
+        "component": "format-viewers",
+        "package": "format-viewers-component",
+        "cratePath": "hub/format/viewers",
+        "modelGeneration": "bbbbbbbbbbbbbbbbbbbbbbbb",
+        "componentReceiptSha256": "6666666666666666666666666666666666666666666666666666666666666666",
+        "transpileReceiptSha256": "7777777777777777777777777777777777777777777777777777777777777777"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "exact",
+      "accept": true
+    },
+    {
+      "name": "missing",
+      "remove": 1,
+      "accept": false
+    },
+    {
+      "name": "duplicate-component",
+      "row": 1,
+      "key": "component",
+      "value": "format-editors",
+      "accept": false
+    },
+    {
+      "name": "duplicate-package",
+      "row": 1,
+      "key": "package",
+      "value": "format-editors-component",
+      "accept": false
+    },
+    {
+      "name": "duplicate-path",
+      "row": 1,
+      "key": "cratePath",
+      "value": "hub/format/editors",
+      "accept": false
+    },
+    {
+      "name": "factory-basename-alias",
+      "row": 1,
+      "key": "package",
+      "value": "format_editors_component",
+      "accept": false
+    },
+    {
+      "name": "unsafe-path",
+      "row": 1,
+      "key": "cratePath",
+      "value": "hub/../elsewhere",
+      "accept": false
+    },
+    {
+      "name": "wrong-cut",
+      "key": "sourceCutDigest",
+      "value": "9999999999999999999999999999999999999999999999999999999999999999",
+      "accept": false
+    },
+    {
+      "name": "wrong-browser-byte-receipt",
+      "key": "browserReceiptSha256",
+      "value": "8888888888888888888888888888888888888888888888888888888888888888",
+      "accept": false
+    },
+    {
+      "name": "wrong-mode",
+      "key": "profile",
+      "value": "release",
+      "accept": false
+    },
+    {
+      "name": "invalid-hash",
+      "row": 1,
+      "key": "componentReceiptSha256",
+      "value": "bad",
+      "accept": false
+    },
+    {
+      "name": "wrong-order",
+      "reverse": true,
+      "accept": false
+    }
+  ]
+}

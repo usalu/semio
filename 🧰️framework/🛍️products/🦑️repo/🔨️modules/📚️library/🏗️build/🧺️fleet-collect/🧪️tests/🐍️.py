@@ -4,6 +4,7 @@ schema = json.load(open(sys.argv[1], encoding="utf-8"))
 policy = schema["definitions"]["Policy"]["const"]
 leaked = policy["leakedImages"]
 processes = policy["leakedProcesses"]
+daemon = policy["staleDaemon"]
 work = json.load(sys.stdin)
 
 
@@ -29,6 +30,19 @@ def decide_process(f):
     if f["ageMs"] < processes["minimumAgeMilliseconds"]: return ("keep", "young")
     if f["kilobytes"] < processes["minimumKilobytes"]: return ("keep", "small")
     return ("remove", "owner-gone" if f["orphaned"] else "capacity-stranded")
+
+
+def decide_daemon(f):
+    if f.get("beat") is None or not f["alive"]: return ("keep", "daemon-absent")
+    if f["self"]: return ("keep", "daemon-self")
+    if f.get("startOf") is None or abs(f["startOf"] - f["beat"]["startMs"]) > daemon["identityToleranceMilliseconds"]: return ("keep", "daemon-identity-unknown")
+    if f["nowMs"] - f["beat"]["startMs"] < daemon["minimumUptimeMilliseconds"]: return ("keep", "daemon-young")
+    if not f["attest"]["known"]: return ("keep", "daemon-attest-unknown")
+    pending = f["attest"].get("pending")
+    if pending is None: return ("keep", "daemon-no-candidate")
+    if pending["ok"]: return ("remove", "daemon-candidate-ready")
+    if not pending["reason"].startswith(daemon["waitingPrefix"]): return ("keep", "daemon-candidate-fails")
+    return ("remove", "daemon-candidate-waiting")
 
 
 def orphaned(case):
@@ -82,6 +96,7 @@ print(json.dumps({
     "decisions": [dict(zip(("action", "reason"), decide(f))) for f in work.get("decisions", [])],
     "states": [state(c) for c in work.get("states", [])],
     "processes": [dict(zip(("action", "reason"), decide_process(f))) for f in work.get("processes", [])],
+    "daemons": [dict(zip(("action", "reason"), decide_daemon(f))) for f in work.get("daemons", [])],
     "orphans": [orphaned(c) for c in work.get("orphans", [])],
     "transitions": [legal(c) for c in work.get("transitions", [])],
     "plists": [plist(t) for t in work.get("plists", [])],

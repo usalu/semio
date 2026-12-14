@@ -7,22 +7,24 @@
     "Origin": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"},
     "Action": {"enum": ["resume-agents", "reap-zombies", "restart-replica", "adopt-code", "collect-disk", "wake", "direct-restart"]},
     "Policy": {
-      "description": "EN: `roundMilliseconds` between rounds (plus up to `jitterMilliseconds`), `assignees` healers per peer, `leaseMilliseconds` of one action, `maximumPerHour` actions of one healer, and per action whether it is allowed, its cool-down per peer and its threshold: a replica whose attestation is older than `attestStaleMilliseconds` is restarted; a daemon that runs other code than the pinned snapshot while its own upgrade has been stuck for `stuckMilliseconds` (or that attests no daemon digest at all) adopts the pinned snapshot; a disk with less than `floorBytes` free is collected; `minimum` zombies of one parent are reaped; an unreachable peer whose attestation is older than `attestStaleMilliseconds` is woken (wake-on-LAN). DE: Rundenabstand, Healer je Peer, Lease-Dauer, Aktionen je Stunde und je Aktion Erlaubnis, Abkühlzeit und Schwelle.",
+      "description": "EN: `roundMilliseconds` between rounds (plus up to `jitterMilliseconds`), `assignees` healers per peer, `leaseMilliseconds` of one action, `maximumPerHour` actions of one healer, and per action whether it is allowed, its cool-down per peer and its threshold: a replica whose attestation is older than `attestStaleMilliseconds` is restarted; a daemon that runs other code than the pinned snapshot adopts it when its own upgrade has been stuck (one of `stuckStates`, including a `waiting` one) for `stuckMilliseconds`, when it attests no daemon digest at all, or (`olderBootWithoutRecord`) when it has no upgrade record and the boot program it reports through the gate is older than the boot program of the pinned snapshot; a disk with less than `floorBytes` free is collected; `minimum` zombies of one parent are reaped; an unreachable peer whose attestation is older than `attestStaleMilliseconds` is woken (wake-on-LAN). DE: Rundenabstand, Healer je Peer, Lease-Dauer, Aktionen je Stunde und je Aktion Erlaubnis, Abkühlzeit und Schwelle.",
       "const": {
         "roundMilliseconds": 120000,
         "jitterMilliseconds": 30000,
         "assignees": 2,
+        "pinStableMilliseconds": 900000,
         "leaseMilliseconds": 1200000,
         "maximumPerHour": 12,
         "probeTimeoutSeconds": 20,
+        "probeRoundMaximumMilliseconds": 30000,
         "actions": {
           "resume-agents": {"enabled": true, "cooldownMilliseconds": 120000},
           "reap-zombies": {"enabled": true, "cooldownMilliseconds": 1800000, "minimum": 5},
           "restart-replica": {"enabled": true, "cooldownMilliseconds": 3600000, "attestStaleMilliseconds": 1200000},
-          "adopt-code": {"enabled": true, "cooldownMilliseconds": 10800000, "stuckMilliseconds": 3600000},
+          "adopt-code": {"enabled": true, "cooldownMilliseconds": 10800000, "stuckMilliseconds": 3600000, "stuckStates": ["exhausted", "recovering", "failed", "waiting"], "olderBootWithoutRecord": true},
           "collect-disk": {"enabled": true, "cooldownMilliseconds": 3600000, "floorBytes": 25769803776},
           "wake": {"enabled": true, "cooldownMilliseconds": 1800000, "attestStaleMilliseconds": 1200000},
-          "direct-restart": {"enabled": true, "cooldownMilliseconds": 3600000, "attestStaleMilliseconds": 1200000, "hlcStaleMilliseconds": 3600000, "entryStaleMilliseconds": 1800000, "drainMilliseconds": 5000}
+          "direct-restart": {"enabled": true, "cooldownMilliseconds": 3600000, "attestStaleMilliseconds": 1200000, "hlcStaleMilliseconds": 3600000, "entryStaleMilliseconds": 1800000, "rebaselineAfterMilliseconds": 86400000, "drainMilliseconds": 5000}
         }
       }
     },
@@ -61,11 +63,19 @@
         "heal.reap-zombies": {"en": "{peer}: {count} zombie processes; reaping them.", "de": "{peer}: {count} Zombieprozesse; sie werden eingesammelt."},
         "heal.restart-replica": {"en": "{peer}: the replica attested nothing for {minutes} min while the machine answers; restarting its replica service.", "de": "{peer}: die Replika hat {minutes} min nichts attestiert, obwohl die Maschine antwortet; ihr Replikadienst wird neu gestartet."},
         "heal.adopt-code": {"en": "{peer}: runs code {running} instead of the pinned {pinned}; delivering the pinned snapshot and restarting.", "de": "{peer}: läuft mit Code {running} statt dem festgelegten {pinned}; der festgelegte Stand wird geliefert und neu gestartet."},
+        "heal.adopt-boot": {"en": "{peer}: runs boot program {running} without any upgrade in progress, older than the pinned {pinned}; delivering the pinned snapshot and restarting.", "de": "{peer}: läuft mit Boot-Programm {running} ohne laufende Aktualisierung, älter als das festgelegte {pinned}; der festgelegte Stand wird geliefert und neu gestartet."},
+        "heal.wake-placeholder": {"en": "{peer}: wake-on-LAN refused, the roster address {mac} is the placeholder an operating system reports instead of the hardware address.", "de": "{peer}: Wake-on-LAN abgelehnt, die Adresse {mac} im Verzeichnis ist der Platzhalter, den ein Betriebssystem statt der Hardware-Adresse meldet."},
+        "heal.wake-zero": {"en": "{peer}: wake-on-LAN refused, the roster address {mac} is all zero.", "de": "{peer}: Wake-on-LAN abgelehnt, die Adresse {mac} im Verzeichnis ist null."},
+        "heal.wake-locally-administered": {"en": "{peer}: wake-on-LAN refused, the roster address {mac} is locally administered, not a hardware address.", "de": "{peer}: Wake-on-LAN abgelehnt, die Adresse {mac} im Verzeichnis ist lokal verwaltet, keine Hardware-Adresse."},
+        "heal.wake-multicast": {"en": "{peer}: wake-on-LAN refused, the roster address {mac} is a multicast address.", "de": "{peer}: Wake-on-LAN abgelehnt, die Adresse {mac} im Verzeichnis ist eine Multicast-Adresse."},
+        "heal.wake-malformed": {"en": "{peer}: wake-on-LAN refused, the roster address {mac} is not six hexadecimal pairs.", "de": "{peer}: Wake-on-LAN abgelehnt, die Adresse {mac} im Verzeichnis besteht nicht aus sechs Hexadezimalpaaren."},
         "heal.collect-disk": {"en": "{peer}: {free} GiB free, below the floor of {floor} GiB; collecting caches.", "de": "{peer}: {free} GiB frei, unter der Grenze von {floor} GiB; Caches werden eingesammelt."},
         "heal.wake": {"en": "{peer}: unreachable and silent for {minutes} min; sending wake-on-LAN.", "de": "{peer}: unerreichbar und seit {minutes} min still; Wake-on-LAN wird gesendet."},
+        "heal.direct-rebaseline": {"en": "{peer}: enrolled but not in the mesh ({why}) and without progress for {minutes} min, longer than its tree can be trusted; ordering a receive-only restart of its boot stage that re-reads the mesh tree and keeps its unpublished local changes under lost/ before it may publish again.", "de": "{peer}: eingeschrieben, aber nicht im Netz ({why}) und seit {minutes} min ohne Fortschritt, länger als sein Baum vertrauenswürdig ist; ein Neustart der Boot-Stufe nur im Empfangsmodus wird angewiesen, der den Netz-Baum neu liest und seine unveröffentlichten lokalen Änderungen unter lost/ ablegt, bevor er wieder veröffentlichen darf."},
         "heal.direct-restart": {"en": "{peer}: enrolled but not in the mesh ({why}) and without progress for {minutes} min; ordering a restart of its boot stage through the store.", "de": "{peer}: eingeschrieben, aber nicht im Netz ({why}) und seit {minutes} min ohne Fortschritt; ein Neustart der Boot-Stufe wird über den Store angewiesen."},
         "heal.done": {"en": "{peer}: {action} done.", "de": "{peer}: {action} erledigt."},
         "heal.failed": {"en": "{peer}: {action} failed: {error}", "de": "{peer}: {action} fehlgeschlagen: {error}"},
+        "heal.boot-fault": {"en": "{peer}: the boot program ended the same way {count} times in a row, last {minutes} min ago: {reason}", "de": "{peer}: das Boot-Programm endete {count} Mal hintereinander gleich, zuletzt vor {minutes} Min.: {reason}"},
         "heal.held": {"en": "{peer}: {action} skipped, {holder} holds the lease.", "de": "{peer}: {action} übersprungen, {holder} hält die Lease."},
         "heal.refused": {"en": "{peer}: {action} refused: {reason}", "de": "{peer}: {action} abgelehnt: {reason}"}
       }
@@ -76,11 +86,13 @@
       "required": ["origin", "attest", "newerCode", "reachable", "status", "macs"],
       "properties": {
         "origin": {"$ref": "#/definitions/Origin"},
-        "attest": {"oneOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["ageMs", "digest"], "properties": {"ageMs": {"type": "integer"}, "digest": {"type": "string"}}}]},
+        "attest": {"oneOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["ageMs", "digest"], "properties": {"ageMs": {"type": "integer"}, "kind": {"enum": ["script", "native", "unknown"]}, "digest": {"type": "string"}, "stalledMs": {"anyOf": [{"type": "null"}, {"type": "integer", "minimum": 0}]}}}]},
+        "activity": {"oneOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["ageMs", "stalledMs"], "properties": {"ageMs": {"type": "integer", "minimum": 0}, "stalledMs": {"type": "integer", "minimum": 0}}}], "description": "EN: The activity record of the machine: its age and how long its loop stood still. A machine whose record is younger than the restart limit and whose loop advances is never restarted or made to adopt. DE: Der Aktivitaetssatz der Maschine."},
         "newerCode": {"oneOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["state", "ageMs"], "properties": {"state": {"type": "string"}, "ageMs": {"type": "integer"}}}]},
         "reachable": {"type": "boolean"},
         "status": {"oneOf": [{"type": "null"}, {"type": "object"}]},
-        "macs": {"type": "array", "items": {"type": "string"}}
+        "macs": {"type": "array", "items": {"type": "string"}},
+        "retired": {"type": "boolean"}
       }
     },
     "Fixture": {
@@ -90,7 +102,7 @@
       "required": ["version", "plan", "lease", "assign"],
       "properties": {
         "version": {"const": 1},
-        "plan": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "nowMs", "pinned", "hourCount", "history", "targets", "expected"], "properties": {"name": {"type": "string"}, "nowMs": {"type": "integer"}, "pinned": {"type": ["string", "null"]}, "hourCount": {"type": "integer"}, "history": {"type": "object", "additionalProperties": {"type": "integer"}}, "targets": {"type": "array", "items": {"$ref": "#/definitions/Target"}}, "expected": {"type": "array"}}}},
+        "plan": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "nowMs", "pinned", "hourCount", "history", "targets", "expected"], "properties": {"name": {"type": "string"}, "nowMs": {"type": "integer"}, "pinned": {"type": ["string", "null"]}, "pinnedBootVersion": {"type": ["integer", "null"]}, "hourCount": {"type": "integer"}, "history": {"type": "object", "additionalProperties": {"type": "integer"}}, "targets": {"type": "array", "items": {"$ref": "#/definitions/Target"}}, "expected": {"type": "array"}}}},
         "lease": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["lease", "nowMs", "self", "expected"], "properties": {"lease": {}, "nowMs": {"type": "integer"}, "self": {"type": "string"}, "expected": {"enum": ["acquire", "renew", "held"]}}}},
         "assign": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["target", "healers", "count", "expected"], "properties": {"target": {"type": "string"}, "healers": {"type": "array", "items": {"type": "string"}}, "count": {"type": "integer"}, "expected": {"type": "array", "items": {"type": "string"}}}}}
       }

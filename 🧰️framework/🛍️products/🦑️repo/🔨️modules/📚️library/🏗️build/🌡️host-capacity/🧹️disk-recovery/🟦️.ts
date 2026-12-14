@@ -22,7 +22,7 @@ export function diskTextV1(key:string,language:DiskLanguageV1,values:Record<stri
 }
 
 /** 🗂️ One registered writer: who fills which root, how it is bounded, who collects it and in which order the gate frees it (`priority` ascending), whether freeing it returns bytes to the host volume at once (`relief`), and the exact command that frees it by hand; `floor` marks a derivable class outside the content stores that the volume floor frees, oldest first, before the cache store's free-space reserve is breached. */
-export type DiskWriterRowV1=Readonly<{id:string;priority:number;inodeRank?:number;floor?:true;backingFloor?:true;class:"derivable"|"recoverable"|"content"|"store"|"image";relief:"host"|"image"|"none";root:string;collector:"ledger"|"bun-cache"|"cas-lru"|"staging-sweep"|"image-sweep"|"age-prune"|"log-rotate"|"native-shards"|"image-reset"|"store-compaction"|"ticket-output"|"manual";command:string;bound:Readonly<{en:string;de:string}>}>;
+export type DiskWriterRowV1=Readonly<{id:string;priority:number;inodeRank?:number;floor?:true;backingFloor?:true;class:"derivable"|"recoverable"|"content"|"store"|"image";relief:"host"|"image"|"none";root:string;collector:"ledger"|"bun-cache"|"cas-lru"|"cas-volume"|"staging-sweep"|"image-sweep"|"age-prune"|"log-rotate"|"native-shards"|"image-reset"|"store-compaction"|"ticket-output"|"manual";command:string;bound:Readonly<{en:string;de:string}>}>;
 export const DISK_WRITERS_V1:readonly DiskWriterRowV1[]=Object.freeze(JSON.parse(JSON.stringify(schema.definitions.Writers.const)));
 
 /** 🔌️ A registered writer bound to its collector: what it holds now and how to free it; `collect` answers the bytes it claims to have freed (the recovery trusts the volume, not the claim). */

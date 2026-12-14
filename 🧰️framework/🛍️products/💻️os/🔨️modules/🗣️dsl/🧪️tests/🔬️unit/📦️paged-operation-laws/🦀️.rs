@@ -1,8 +1,16 @@
 /// 📦️ Paged operation laws: the paged DSL operation settle and take helpers and the 8194-byte header, frame policy, intrinsic bridge and metadata admission laws.
 
+fn paged_release_grant(items:usize,release_bytes:usize)->semio_framework_value::RetainedCloneGrant{semio_framework_value::RetainedCloneGrant{maximum_items:items,maximum_copy_bytes:4096,maximum_release_bytes:release_bytes,maximum_depth:64,..Default::default()}}
+trait CloseFunded{fn close_funded(&mut self,items:usize,release_bytes:usize)->protocol::io::binary::operation_bytes::OperationByteCloseStep;}
+impl CloseFunded for protocol::io::binary::operation_bytes::OwnedOperationBytes{
+ fn close_funded(&mut self,items:usize,release_bytes:usize)->protocol::io::binary::operation_bytes::OperationByteCloseStep{
+  let mut bank=semio_framework_value_testing_admission::stocked_bank();
+  match semio_framework_value_testing_admission::bank_run(&mut bank,paged_release_grant(items,release_bytes),1<<20,|effect|semio_framework_value::RetainedWorkPoll::Complete(self.close_one(effect))).0{semio_framework_value::RetainedWorkPoll::Complete(turn)=>turn.result.unwrap(),semio_framework_value::RetainedWorkPoll::Pending{..}=>panic!("funded operation close turn stayed pending")}
+ }
+}
 fn settle_paged_dsl_capsule<T:semio_framework_dsl_record::native_encoding::FieldProjectionSource>(capsule:&mut semio_os_kernel::os_pack::record::BorrowedProjectedPackOperation<T>){
- let backing=capsule.allocated_bytes();let(zero,requested,released)=semio_framework_trace_memory_testing::observe_backing(||capsule.retire_one(0,4096).unwrap());assert_eq!((zero,requested,released),((false,0,0),0,0));assert_eq!(capsule.allocated_bytes(),backing);
- let mut disposed=0;for _ in 0..32768{let(step,requested,released)=semio_framework_trace_memory_testing::observe_backing(||capsule.retire_one(1,4096).unwrap());assert_eq!(requested,0);assert_eq!(released,step.2);assert!(step.1<=1&&released<=4096);disposed+=released;if !step.0{break}}assert_eq!(disposed,backing);assert_eq!(capsule.allocated_bytes(),0);assert_eq!(capsule.variant_identity().unwrap_err().kind(),semio_framework_value::ValueRefusalKind::InvariantViolated);
+ let mut bank=semio_framework_value_testing_admission::stocked_bank();let backing=capsule.allocated_bytes();let(zero,requested,released)=semio_framework_trace_memory_testing::observe_backing(||semio_framework_value_testing_admission::bank_primitive(&mut bank,paged_release_grant(0,4096),|effect|capsule.retire_one(effect)).unwrap());assert_eq!((zero,requested,released),((false,0,0),0,0));assert_eq!(capsule.allocated_bytes(),backing);
+ let mut disposed=0;for _ in 0..32768{let(step,requested,released)=semio_framework_trace_memory_testing::observe_backing(||semio_framework_value_testing_admission::bank_primitive(&mut bank,paged_release_grant(1,4096),|effect|capsule.retire_one(effect)).unwrap());assert_eq!(requested,0);assert_eq!(released,step.2);assert!(step.1<=1&&released<=4096);disposed+=released;if !step.0{break}}assert_eq!(disposed,backing);assert_eq!(capsule.allocated_bytes(),0);assert_eq!(capsule.variant_identity().unwrap_err().kind(),semio_framework_value::ValueRefusalKind::InvariantViolated);
 }
 fn take_paged_dsl_decoded<T:DslVariants+semio_framework_dsl_record::BorrowedDslVariants>(owner:&mut Option<variants_binary::RetainedDecodedOperation<T>>)->Option<T>{
  let mut capsule=owner.take()?;settle_paged_dsl_capsule(&mut capsule);match capsule.take_settled_source(){Ok(source)=>Some(source),Err(retained)=>{*owner=Some(retained);panic!("decoded source cannot leave unsettled canonical scratch")}}
@@ -18,12 +26,12 @@ async fn paged_dsl_operation_keeps_exact_header_whole_8194_text_and_refused_pref
     expected.extend_from_slice(payload.as_bytes());
     assert_eq!(variants_binary::encode_op(&operation).unwrap(),expected);
     let close=|source:&mut OwnedOperationBytes|{
-        assert_ne!(source.close_one(0,4096).unwrap(),OperationByteCloseStep::Complete);
+        assert_ne!(source.close_funded(0,4096),OperationByteCloseStep::Complete);
         let retained=source.allocated_bytes();
-        source.close_one(1,0).unwrap();
+        source.close_funded(1,0);
         assert_eq!(source.allocated_bytes(),retained);
         for _ in 0..fixture["maximumCloseSteps"].as_u64().unwrap(){
-            if source.close_one(1,fixture["maximumPhysicalPageBytes"].as_u64().unwrap()as usize).unwrap()==OperationByteCloseStep::Complete{break;}
+            if source.close_funded(1,fixture["maximumPhysicalPageBytes"].as_u64().unwrap()as usize)==OperationByteCloseStep::Complete{break;}
         }
         assert!(source.terminal_is_empty());
         assert_eq!(source.allocated_bytes(),0);
@@ -69,7 +77,7 @@ async fn paged_dsl_operation_decodes_same_8194_source_and_checks_complete_canoni
     let mut expected:Vec<u8>=fixture["prefix"].as_array().unwrap().iter().map(|byte|byte.as_u64().unwrap()as u8).collect();
     expected.extend_from_slice(payload.as_bytes());
     let close=|source:&mut OwnedOperationBytes|{
-        for _ in 0..fixture["maximumCloseSteps"].as_u64().unwrap(){if source.close_one(1,4096).unwrap()==OperationByteCloseStep::Complete{break;}}
+        for _ in 0..fixture["maximumCloseSteps"].as_u64().unwrap(){if source.close_funded(1,4096)==OperationByteCloseStep::Complete{break;}}
         assert!(source.terminal_is_empty());
         assert_eq!(source.allocated_bytes(),0);
     };
@@ -151,7 +159,7 @@ async fn paged_dsl_operation_whole_frame_policy_includes_exact_header_and_admitt
             Some(result.map(|()|decoded.unwrap()))
         }else{None};
         settle_paged_dsl_capsule(&mut capsule);
-        for _ in 0..fixture["maximumCloseSteps"].as_u64().unwrap(){if source.close_one(1,4096).unwrap()==OperationByteCloseStep::Complete{break;}}
+        for _ in 0..fixture["maximumCloseSteps"].as_u64().unwrap(){if source.close_funded(1,4096)==OperationByteCloseStep::Complete{break;}}
         assert!(source.terminal_is_empty());assert_eq!(source.allocated_bytes(),0);
         assert!(exact);
         if maximum==expected.len(){result.unwrap();assert_eq!(length,expected.len());assert_eq!(decoded.unwrap().unwrap(),operation);}else{
@@ -172,7 +180,7 @@ async fn paged_dsl_operation_store_intrinsic_bridge_keeps_actual_field_and_sourc
     let value=semio_framework_value::DslValue::Bytes(payload.clone());
     let mut expected:Vec<u8>=case["prefix"].as_array().unwrap().iter().map(|byte|byte.as_u64().unwrap()as u8).collect();
     expected.extend_from_slice(&payload);
-    let close=|source:&mut OwnedOperationBytes|{for _ in 0..fixture["maximumCloseSteps"].as_u64().unwrap(){if source.close_one(1,4096).unwrap()==OperationByteCloseStep::Complete{break;}}assert!(source.terminal_is_empty());assert_eq!(source.allocated_bytes(),0);};
+    let close=|source:&mut OwnedOperationBytes|{for _ in 0..fixture["maximumCloseSteps"].as_u64().unwrap(){if source.close_funded(1,4096)==OperationByteCloseStep::Complete{break;}}assert!(source.terminal_is_empty());assert_eq!(source.allocated_bytes(),0);};
     let mut source=OwnedOperationBytes::try_new(16384,65536).unwrap();
     let mut options=semio_os_kernel::os_pack::record::EncodeOptions::default();options.limits.max_file_len=expected.len()as u64;
     let mut allow=|_|true;let mut encoding=semio_framework_value::NativeEncodeControl::new(131072,&mut allow);
@@ -226,6 +234,6 @@ async fn paged_dsl_operation_original_variant_borrows8194_payload_under512_metad
     let mut canonical_owner=None;
     assert_eq!(variants_binary::decode_op_span::<DerivedMutation>(semio_os_kernel::os_pack::ByteSpan::from_source(&source),&Default::default(),&options,&mut decoding,&mut canonical,&mut canonical_owner).unwrap(),());assert_eq!(take_paged_dsl_decoded(&mut canonical_owner).unwrap(),operation);
     settle_paged_dsl_capsule(&mut capsule);
-    for _ in 0..fixture["maximumCloseSteps"].as_u64().unwrap(){if source.close_one(1,4096).unwrap()==OperationByteCloseStep::Complete{break;}}
+    for _ in 0..fixture["maximumCloseSteps"].as_u64().unwrap(){if source.close_funded(1,4096)==OperationByteCloseStep::Complete{break;}}
     assert!(source.terminal_is_empty());assert_eq!(source.allocated_bytes(),0);
 }

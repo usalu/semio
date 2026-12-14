@@ -1,6 +1,6 @@
 /** 📸️ Contract: a tree is observed as ONE state: every file is consumed once, a second listing must agree to the byte of every stamp, an entry edited within the settle window is waited out, and a difference is a concurrent edit that runs the whole observation again as the churn policy declares; the values equal an independent Python hash of the tree. */
 import {afterAll,beforeAll,expect,test} from "bun:test";
-import {mkdirSync,mkdtempSync,readFileSync,realpathSync,renameSync,rmSync,truncateSync,writeFileSync,appendFileSync} from "node:fs";
+import {chmodSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,renameSync,rmSync,truncateSync,writeFileSync,appendFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {basename,dirname,join,relative} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -8,10 +8,10 @@ import Ajv from "ajv";
 import schema from "../../🧬️schema/📸️snapshot.json";
 import batchCases from "./consumer-completion.json";
 import {concurrentEditV1,ConcurrentEditErrorV1,churnProtocolV1} from "../../🟦️.ts";
-import {observeStableTreeV1,stableTreeProtocolV1,type StableTreeEventV1} from "../../📸️snapshot/🟦️.ts";
-import {requireTestToolV1} from "../../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+import {healDirectoryAccessV1,observeStableTreeV1,stableTreeProtocolV1,type StableTreeEventV1} from "../../📸️snapshot/🟦️.ts";
+import {testPythonV1} from "../../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 
-const python=requireTestToolV1("python"),protocol=stableTreeProtocolV1(),churn=churnProtocolV1();
+const python=testPythonV1(),protocol=stableTreeProtocolV1(),churn=churnProtocolV1();
 let sandbox="",saved:string|undefined;
 beforeAll(()=>{sandbox=realpathSync(mkdtempSync(join(tmpdir(),"snapshot-")));writeFileSync(join(sandbox,"AGENTS.md"),"x");writeFileSync(join(sandbox,"package.json"),"{}");saved=process.env.SEMIO_WORKSPACE_ROOT;process.env.SEMIO_WORKSPACE_ROOT=sandbox;});
 afterAll(()=>{if(saved===undefined)delete process.env.SEMIO_WORKSPACE_ROOT;else process.env.SEMIO_WORKSPACE_ROOT=saved;rmSync(sandbox,{recursive:true,force:true});});
@@ -113,4 +113,17 @@ test.each(batchCases)("snapshot drains outstanding consumers before $completion"
   expect(atCompletion).toBeUndefined();
  }finally{release.resolve();await result;}
  expect(atCompletion).toBe(row.outstanding);
+});
+
+test("a directory owned by this process that lost its owner read and search bits is healed once and the observation succeeds",async()=>{
+ if(process.platform==="win32"||process.getuid?.()===0)return;
+ const root=made("sealed",{"rust/Cargo.toml":"[package]","rust/src/lib.rs":"x","other/a.txt":"a"}),blocked=join(root,"rust");
+ try{
+  chmodSync(blocked,0o444);
+  expect(()=>lstatSync(join(blocked,"Cargo.toml"))).toThrow();
+  const seen=await observeStableTreeV1([root],reader,aged);
+  expect([...seen.files.keys()].map(path=>relative(root,path))).toEqual(["other/a.txt","rust/Cargo.toml","rust/src/lib.rs"]);
+  expect(lstatSync(blocked).mode&0o500).toBe(0o500);
+  expect(await healDirectoryAccessV1(join(blocked,"Cargo.toml"))).toBe(false);
+ }finally{chmodSync(blocked,0o755);}
 });

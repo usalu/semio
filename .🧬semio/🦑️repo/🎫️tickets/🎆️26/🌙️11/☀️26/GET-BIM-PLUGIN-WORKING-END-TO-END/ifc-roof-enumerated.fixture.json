@@ -1,0 +1,33 @@
+{
+  "template": "pt-roof",
+  "source": {
+    "name": "FireRating",
+    "kind": "Text",
+    "required": false,
+    "allowed": [
+      {
+        "Text": {
+          "value": "RF1"
+        }
+      },
+      {
+        "Text": {
+          "value": "RF2"
+        }
+      },
+      {
+        "Text": {
+          "value": "RF3"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "id": 30,
+    "guid": "3pY1bg$PSnN6xmpdtSBsdK",
+    "description": "required=false;",
+    "kind": "P_ENUMERATEDVALUE",
+    "measure": "IfcLabel",
+    "enumeration_ref": 29
+  }
+}

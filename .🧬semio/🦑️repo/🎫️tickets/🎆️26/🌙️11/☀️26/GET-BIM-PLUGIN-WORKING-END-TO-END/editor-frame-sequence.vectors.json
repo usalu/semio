@@ -1,0 +1,33 @@
+{
+  "frames": [
+    {
+      "product": 1864,
+      "kind": "IfcColumn",
+      "tag": "c-b-support",
+      "storey": "Basement",
+      "profile": 1858,
+      "profile_class": "IfcCircleProfileDef",
+      "dimensions": {
+        "Radius": 0.084
+      },
+      "depth": 2.06
+    },
+    {
+      "product": 1872,
+      "kind": "IfcBeam",
+      "tag": "bm-b-support",
+      "storey": "Basement",
+      "profile": 1865,
+      "profile_class": "IfcIShapeProfileDef",
+      "dimensions": {
+        "OverallWidth": 0.12,
+        "OverallDepth": 0.24,
+        "WebThickness": 0.0062,
+        "FlangeThickness": 0.0098
+      },
+      "depth": 6.4,
+      "area": 0.00371848,
+      "volume": 0.023798272
+    }
+  ]
+}

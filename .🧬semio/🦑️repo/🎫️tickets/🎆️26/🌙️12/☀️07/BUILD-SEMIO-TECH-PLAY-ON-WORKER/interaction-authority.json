@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "needle": "InteractionAuthority::Host",
+      "minimum": 2
+    },
+    {
+      "needle": "InteractionAuthority::Guest",
+      "minimum": 1
+    },
+    {
+      "needle": "validate_framework_reserved_commit(",
+      "minimum": 1
+    },
+    {
+      "needle": "dispatch_inline_host_interaction_action(",
+      "minimum": 1
+    }
+  ]
+}

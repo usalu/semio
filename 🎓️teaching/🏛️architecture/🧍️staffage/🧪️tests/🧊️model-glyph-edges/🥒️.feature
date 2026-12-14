@@ -21,5 +21,5 @@ Feature: The feature edges of glyphs follow their glyph
   @mode-differential
   Scenario: No hidden glyph has a visible outline
     Given the GLB of a pose of an asset with force arrows, moment arcs or flowing air
-    When, per variant, the primitives with a visible material are collected by their glyph solid
+    When the primitives with a visible material are collected by their glyph solid in every variant
     Then every visible glyph outline has its visible glyph surface in the same variant

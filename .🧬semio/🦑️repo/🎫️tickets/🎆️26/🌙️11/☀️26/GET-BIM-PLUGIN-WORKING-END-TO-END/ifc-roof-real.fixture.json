@@ -1,0 +1,19 @@
+{
+  "template": "pt-roof",
+  "source": {
+    "name": "ThermalTransmittance",
+    "kind": "Real",
+    "required": false,
+    "allowed": [],
+    "unit": "W/(m2.K)",
+    "minimum": 0,
+    "maximum": 5
+  },
+  "expected": {
+    "id": 28,
+    "guid": "0PemvcUwPx4lciCl30wjhr",
+    "description": "unit=W/(m2.K);required=false;minimum=0;maximum=5;",
+    "kind": "P_SINGLEVALUE",
+    "measure": "IfcReal"
+  }
+}

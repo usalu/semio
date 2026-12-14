@@ -190,4 +190,6 @@ impl semio_framework_value::retirement::RetireOwned for MeshClipJob {
     fn controlled_retirement_supported()->bool {true}
 }
 
-
+#[cfg(test)]
+#[path="🧪️tests/🦀️.rs"]
+mod tests;

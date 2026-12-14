@@ -58,7 +58,7 @@ def figure_height(ctx):
 
 def model_origin(ctx):
     xs, ys = figure_points(svg_of(ctx))
-    return Outcome({"xMm": round(min(xs) + (max(xs) - min(xs)) / 2, 3) + 0.0, "yMm": round(max(ys), 3) + 0.0, "mmPerMetre": round((max(ys) - min(ys)) / 1.8, 6) + 0.0})
+    return Outcome({"xMm": round(min(xs), 3) + 0.0, "yMm": round(max(ys), 3) + 0.0, "mmPerMetre": round((max(ys) - min(ys)) / 1.8, 6) + 0.0})
 
 
 def adapter() -> Adapter:

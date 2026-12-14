@@ -49,6 +49,7 @@ semio-s-artifact-vcs-vcs-inferences = { path = "../../💡️inferences/📦️p
 semio-s-artifact-vcs-vcs-mutations = { path = "../../🧬️mutations/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-s-artifact-vcs-vcs-inferences = { path = "../../💡️inferences/📦️packages/🦀️rust", features = ["test-support"] }
 semio-os-store-test-support = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
 serde.workspace = true
 serde_json.workspace = true

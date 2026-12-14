@@ -1,0 +1,7 @@
+# Unit Spool Pin Audit
+
+The `unit-spool-d7af401923b88298` holder hashes the workspace unit-cache root `.cache/b/r/m/u`. Read-only inspection found 2,570 queued JSON jobs, with queued timestamps between 2026-12-10 07:58 and 16:54 UTC; none exceeded the uploader's 24-hour age limit at inspection. The pin is therefore not established stale.
+
+The uploader in `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🟦️.ts` pins job digests while queued and renews the lease. It removes jobs on successful upload, a final refusal, or age expiry; its finish path also drops spilled entry objects. Those objects may be the only pending upload copy, so deleting the pin or spool would risk losing unsent data. An uploader whose client state is `down` pauses before processing jobs; expiry is not a guaranteed immediate cleanup while the client remains down.
+
+The worker supports `fleet-upload --root <root> --takeover` and `--once`; takeover replaces an old worker when cache identity changes, after its running uploads finish. The supported non-lossy approach is restore valid fleet credentials and have the uploader take over and drain, then use normal CAS collection for genuinely unreferenced objects. A successful drain need not free all pinned space if local cache references remain. No credentials were inspected and no pin, spool, object, or process was changed.

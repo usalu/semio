@@ -32,7 +32,7 @@ fn source() -> (SharedOriginalStorage<Root>, Arc<AtomicUsize>) {
 fn close<R: RetireOwned + Send + Sync + 'static, T: Copy>(cursor: &mut CopyCursor<R, T>, grant: usize) {
     cursor.begin_close();
     for _ in 0..200_000 {
-        let grant=paid(cursor,grant);let step=observe_step(cursor,grant).0;assert!(step.progress().fits(grant));if matches!(step,RetainedCloneStep::Complete(_)){break;}assert_ne!(step.progress().copied_items,0,"exact selected-copy close grant stalled");
+        let body=grant;let grant=paid(cursor,body);let step=observe_step(cursor,body,grant).0;assert!(step.progress().fits(grant));if cursor.terminal_is_empty(){break;}assert_ne!(step.progress(),RetainedCloneProgress::default(),"exact selected-copy close grant stalled");
     }
     assert!(cursor.terminal_is_empty());
 }
@@ -100,7 +100,7 @@ fn flow_selected_copy_cancellation_and_invalid_projection_preserve_root_until_cl
         cursor.begin_close();
         assert!(!cursor.complete());
         assert!(cursor.take().is_none());
-        let grant=paid(&cursor.cursor,1);assert_eq!(observe_step(&mut cursor.cursor,RetainedCloneGrant {maximum_items:0,..grant}).0.progress(),RetainedCloneProgress::default());
+        let grant=paid(&cursor.cursor,1);assert_eq!(observe_step(&mut cursor.cursor,1,RetainedCloneGrant {maximum_items:0,..grant}).0.progress(),RetainedCloneProgress::default());
         assert_eq!(cursor.cursor.owned.source.as_ref().unwrap().identity(),source_address);
         std::thread::spawn(move || close(&mut cursor.cursor, 1)).join().unwrap();
         assert_eq!(drops.load(Ordering::SeqCst), 1);
@@ -170,9 +170,9 @@ fn flow_selected_copy_close_refuses_subexact_capacity_and_release_without_false_
     for _ in 0..200_000 {
         if cursor.terminal_is_empty(){break;}
         let grant=paid(&cursor.cursor,1);
-        if grant.maximum_capacity_bytes>0 {saw_capacity=true;assert_eq!(observe_step(&mut cursor.cursor,RetainedCloneGrant {maximum_capacity_bytes:grant.maximum_capacity_bytes-1,..grant}).0.progress(),RetainedCloneProgress::default());}
-        if grant.maximum_release_bytes>0 {saw_release=true;assert_eq!(observe_step(&mut cursor.cursor,RetainedCloneGrant {maximum_release_bytes:grant.maximum_release_bytes-1,..grant}).0.progress(),RetainedCloneProgress::default());}
-        let progress=observe_step(&mut cursor.cursor,grant).0.progress();assert!(progress.fits(grant));assert_ne!(progress.copied_items,0);total=total.checked_add(progress).unwrap();
+        if grant.maximum_capacity_bytes>0 {saw_capacity=true;assert_eq!(observe_step(&mut cursor.cursor,1,RetainedCloneGrant {maximum_capacity_bytes:grant.maximum_capacity_bytes-1,..grant}).0.progress(),RetainedCloneProgress::default());}
+        if grant.maximum_release_bytes>0 {saw_release=true;assert_eq!(observe_step(&mut cursor.cursor,1,RetainedCloneGrant {maximum_release_bytes:grant.maximum_release_bytes-1,..grant}).0.progress(),RetainedCloneProgress::default());}
+        let progress=observe_step(&mut cursor.cursor,1,grant).0.progress();assert!(progress.fits(grant));assert_ne!(progress,RetainedCloneProgress::default());total=total.checked_add(progress).unwrap();
     }
     assert!(cursor.terminal_is_empty()&&saw_capacity&&saw_release);assert_eq!(drops.load(Ordering::SeqCst),1);
 }
@@ -187,9 +187,9 @@ fn flow_selected_copy_preserves_original_factory_through_erased_handoff(){
   for _ in 0..1_048_576{
    if cursor.terminal_is_empty(){break;}
    let grant=paid(&cursor,copy);let(stage,heap)=observe(||{let d=cursor.next_close_demands(copy).unwrap();(d.capacity_bytes,d.release_bytes,d.depth)});assert_eq!((heap.0,heap.1),(0,0));assert_eq!(stage,(grant.maximum_capacity_bytes,grant.maximum_release_bytes,grant.maximum_depth));
-   let(step,born,freed)=observe_step(&mut cursor,RetainedCloneGrant{maximum_items:0,..grant});assert_eq!(step.progress(),Default::default());assert_eq!((born,freed),(0,0));
-   let(step,born,freed)=observe_step(&mut cursor,grant);assert!(step.progress().fits(grant));assert_eq!((born,freed),(step.progress().retained_capacity_bytes,step.progress().released_bytes));
-   if cursor.owned.factory.is_some()&&cursor.owned.source.as_ref().map(|source|source.identity())==Some(source_address){assert!(fixture["factoryCustody"]["sameOriginalSource"].as_bool().unwrap());assert!(born>0,"the factory ticket is born under the paid close step");assert_eq!((born,freed),(step.progress().retained_capacity_bytes,step.progress().released_bytes));handoff=true;}
+   let(step,born,freed)=observe_step(&mut cursor,copy,RetainedCloneGrant{maximum_items:0,..grant});assert_eq!(step.progress(),Default::default());assert_eq!((born,freed),(0,0));
+   let was_source=cursor.owned.source.as_ref().map(|source|source.identity())==Some(source_address);let(step,born,freed)=observe_step(&mut cursor,copy,grant);assert!(step.progress().fits(grant));assert_eq!((born,freed),(step.progress().retained_capacity_bytes,step.progress().released_bytes));
+   if was_source&&cursor.owned.source.is_none()&&cursor.owned.active_root_retirement.is_some(){assert!(fixture["factoryCustody"]["sameOriginalSource"].as_bool().unwrap());assert!(born>0,"the factory ticket is born under the paid close step");assert_eq!((born,freed),(step.progress().retained_capacity_bytes,step.progress().released_bytes));handoff=true;}
   }
   assert!(handoff);assert!(cursor.terminal_is_empty());assert_eq!(drops.load(Ordering::SeqCst),1);let(_,heap)=observe(||drop(cursor));assert_eq!(heap.0,0);
  }
@@ -214,7 +214,7 @@ fn flow_selected_copy_normal_frames_and_cancel_match_physical_receipts(){
             let(result,heap)=observe(||cursor.advance([1;32],&mut cx));let result=result.unwrap();let p=cx.retained_progress();assert_eq!((heap.requested_bytes,heap.released_bytes),(p.retained_capacity_bytes,p.released_bytes));if d.copy_bytes>body{assert!(result.is_none());assert_eq!(p,Default::default());assert_eq!(cx.fuel_remaining(),1);break}assert!(result.is_some());assert_eq!(cx.fuel_remaining(),0);if cursor.complete(){break}
         }
         assert_eq!(cursor.complete(),body>=64);cursor.begin_close();
-        for _ in 0..200000{if cursor.terminal_is_empty(){break}let grant=paid(&cursor.cursor,body);let(step,born,freed)=observe_step(&mut cursor.cursor,grant);let p=step.progress();assert_eq!((born,freed),(p.retained_capacity_bytes,p.released_bytes));}
+        for _ in 0..200000{if cursor.terminal_is_empty(){break}let grant=paid(&cursor.cursor,body);let(step,born,freed)=observe_step(&mut cursor.cursor,body,grant);let p=step.progress();assert_eq!((born,freed),(p.retained_capacity_bytes,p.released_bytes));}
         assert!(cursor.terminal_is_empty());assert_eq!(drops.load(Ordering::SeqCst),1);assert_eq!(observe(||drop(cursor)).1.released_bytes,0);
         caller.close_step(RetainedCloneGrant{maximum_items:1,maximum_release_bytes:semio_framework_job::StepContextOwner::birth_bytes(),maximum_depth:1,..Default::default()});assert!(caller.terminal_is_empty());drop(caller);
     }
@@ -234,7 +234,7 @@ fn flow_original_snapshot_intake_contract_keeps_actual_source_through_close(){
   for _ in 0..200_000{
    if intake.terminal_is_empty(){break;}
    let demand=intake.next_close_demands(body).unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:body,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
-   let step=semio_framework_value_clone_source_testing::drive::drive(grant,1<<20,|effect|intake.close_step(body,effect)).result.unwrap_or_else(|failure|panic!("intake close refused: {}",failure.into_value_error()));assert!(step.progress().fits(grant));assert_ne!(step.progress().copied_items,0);
+   let step=semio_framework_value_clone_source_testing::drive::drive(grant,1<<20,|effect|intake.close_step(body,effect)).result.unwrap_or_else(|failure|panic!("intake close refused: {}",failure.into_value_error()));assert!(step.progress().fits(grant));assert_ne!(step.progress(),RetainedCloneProgress::default());
   }
   let terminal=intake.terminal_is_empty();let demand=intake.next_close_demands(body).unwrap();
   let concrete_body=demand.release_bytes==size_of::<FlowHostSnapshotCopy<Root>>()&&demand.depth==1;

@@ -1,6 +1,6 @@
 //! 🧮️ ISO 16757 projections of the handcrafted windows: pure functions of the catalogue snapshot that fix what each window lists; the windows only draw them and the language-agnostic fixture states the numbers.
 
-use semio_s_artifact_norm_iso16757_model::part_1::PropertyKind;
+use semio_s_artifact_norm_iso16757_model::part_1::{Product, ProductVariant, PropertyKind};
 use semio_s_artifact_norm_iso16757_model::{CatalogueValue, Iso16757Snapshot, Names};
 use semio_ui_locale::Locale;
 
@@ -159,6 +159,36 @@ pub fn focus(document: &Iso16757Snapshot, selected: &[String]) -> Focus {
 pub fn class_of(document: &Iso16757Snapshot, product_id: &str) -> Option<String> {
     let product = document.catalogue.products.iter().find(|product| product.id == product_id)?;
     document.catalogue.product_series.iter().find(|series| series.id == product.series_id).map(|series| series.class_id.clone())
+}
+
+const TYPE5_VARIANT_COLLECTION: &str = "type5-variants.";
+
+/// 🗂️ The interaction collection for one product's Type 5 variant targets.
+pub fn type5_variant_collection(product_id: &str) -> String {
+    format!("{TYPE5_VARIANT_COLLECTION}{product_id}")
+}
+
+/// 🎯️ Resolves the selected Type 5 variant together with its owning product.
+pub fn picked_type5_variant<'a>(document: &'a Iso16757Snapshot, picked: &[String]) -> Option<(&'a Product, &'a ProductVariant)> {
+    picked.iter().find_map(|address| {
+        let segments = semio_os_kernel::wire::decode_scoped_identity(address).ok().or_else(|| {
+            let (base, _) = address.split_once('#')?;
+            semio_os_kernel::wire::decode_scoped_identity(base).ok()
+        })?;
+        let [collection, variant_id] = segments.as_slice() else { return None };
+        let product_id = collection.strip_prefix(TYPE5_VARIANT_COLLECTION)?;
+        let product = document.catalogue.products.iter().find(|product| product.id == product_id)?;
+        let variant = product.variants.iter().find(|variant| variant.id == *variant_id)?;
+        Some((product, variant))
+    })
+}
+
+/// 🎛️ Keeps the selected variant's product in focus in the sheet, geometry and ports views.
+pub fn focus_from_picks(document: &Iso16757Snapshot, picked: &[String]) -> Focus {
+    if let Some((product, _)) = picked_type5_variant(document, picked) {
+        return Focus { class: class_of(document, &product.id), product: Some(product.id.clone()) };
+    }
+    focus(document, &semio_s_plugin_norm_app_surface::handcrafted_panels::picked_ids(picked))
 }
 //#endregion 🔖️Hierarchy
 

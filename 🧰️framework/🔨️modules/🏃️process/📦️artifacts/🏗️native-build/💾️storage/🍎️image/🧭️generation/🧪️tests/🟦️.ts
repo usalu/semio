@@ -107,7 +107,7 @@ test("integration: leftover image directories are surveyed with their bytes, an 
 
 test("the retirement verdict of every case equals the independent oracle and the recorded answer",()=>{
  const ours=corpus.retirements.map(row=>nativeImageGenerationRetireVerdictV1(row.input));
- expect(ours).toEqual(oracle.retirements);expect(ours).toEqual(corpus.retirements.map(row=>row.retire));
+ expect(ours as unknown).toEqual(oracle.retirements);expect(ours as unknown).toEqual(corpus.retirements.map(row=>row.retire));
 });
 test("integration: a drained generation is retired only when nothing holds it, the directory is removed, a held one is left untouched and is not reported as retired",async()=>{
  const base=realpathSync(mkdtempSync(join(testScratchRootV1("generation"),"retire-")));

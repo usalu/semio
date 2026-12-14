@@ -45,6 +45,8 @@ test("the live sample of g1-server: the ledger charges less than half of what th
  const reserved=grants.reduce((sum,grant)=>sum+grant.reservedMegabytes,0),committed=grants.reduce((sum,grant)=>sum+committedHostMegabytesV1(policy,grant,now),0);
  expect(reserved).toBeGreaterThan(23000);
  expect(committed,`${committed} of ${reserved}`).toBeLessThan(reserved*0.65);
- const admitted=evaluateHostCapacityV1(policy,host,grants,waiters,now).decisions.filter(row=>row.verdict==="admit");
+ const patientAfter=(buildPolicy.hostCapacity.wait.headOfLineMilliseconds as number)*6,sampled=readHostCapacityPolicyV1({...laneless,wait:{...laneless.wait,headOfLineMilliseconds:patientAfter}}),paged={...host,compressedMegabytes:0,swapUsedMegabytes:0};
+ const admitted=evaluateHostCapacityV1(sampled,paged,grants,waiters,now).decisions.filter(row=>row.verdict==="admit");
  expect(admitted.length).toBeGreaterThanOrEqual(1);
+ expect(evaluateHostCapacityV1(policy,host,grants,waiters,now).headroomMegabytes,"the shipped pressure charge takes the paged memory of the live sample out of the room").toBeLessThan(evaluateHostCapacityV1(sampled,paged,grants,waiters,now).headroomMegabytes);
 });

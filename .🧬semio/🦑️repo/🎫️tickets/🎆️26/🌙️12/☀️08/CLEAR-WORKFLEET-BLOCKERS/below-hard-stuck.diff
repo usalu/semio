@@ -1,0 +1,691 @@
+diff -ruN 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🎛️controller/🟦️.ts 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🎛️controller/🟦️.ts
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🎛️controller/🟦️.ts	2026-12-13 05:18:48
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🎛️controller/🟦️.ts	2026-12-13 06:07:05
+@@ -1,11 +1,11 @@
+ import {formatDiskBytesV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/💽️disk/🟦️.ts";
+-import {type DiskWatermarkRoleV1,DISK_WATERMARK_POLICY_V1,decideDiskImagesV1,diskFloorLookaheadBytesV1,decideDiskWatermarkV1,diskImageReclaimV1,diskImageReclaimableBytesV1,diskFactsInodeMarksV1,diskWatermarkReclaimV1,diskWatermarkTextV1,resolveDiskImageMarksV1,resolveDiskWatermarksV1,type DiskImageFactsV1,type DiskWatermarkFactsV1,type DiskWatermarkDriverV1,type DiskWatermarkLanguageV1,type DiskWatermarkLevelV1,type DiskWatermarkMarksV1,type DiskWatermarkMemoryV1,type DiskWatermarkOutcomeV1,type DiskWatermarkOverrideV1,type DiskWatermarkPolicyV1,type DiskWatermarkScopeV1,type DiskWatermarkStateV1} from "../🟦️.ts";
++import {type DiskWatermarkRoleV1,type DiskWatermarkStuckV1,DISK_WATERMARK_POLICY_V1,decideDiskImagesV1,diskFloorLookaheadBytesV1,decideDiskWatermarkV1,diskImageReclaimV1,diskImageReclaimableBytesV1,diskFactsInodeMarksV1,diskWatermarkReclaimV1,diskWatermarkTextV1,resolveDiskImageMarksV1,resolveDiskWatermarksV1,type DiskImageFactsV1,type DiskWatermarkFactsV1,type DiskWatermarkDriverV1,type DiskWatermarkLanguageV1,type DiskWatermarkLevelV1,type DiskWatermarkMarksV1,type DiskWatermarkMemoryV1,type DiskWatermarkOutcomeV1,type DiskWatermarkOverrideV1,type DiskWatermarkPolicyV1,type DiskWatermarkScopeV1,type DiskWatermarkStateV1} from "../🟦️.ts";
+ import {withDeadline} from "../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+ 
+ /** 🚚️ One reclaim the controller asks the host to run: the level and scope, the exact `repo` argument vector, the signal that cancels it and where its progress lines go. */
+ export type DiskWatermarkRunRequestV1=Readonly<{level:"soft"|"hard";scope:DiskWatermarkScopeV1;image?:string;arguments:readonly string[];environment?:Readonly<Record<string,string>>;signal:AbortSignal;spawned(pid:number):void;progress(line:string):void}>;
+ /** 🔌️ What the controller reaches the machine through, replaceable by tests: the free space of the host volume and of every cache image, the machine's replacements, the run of one reclaim, the host-wide lease (undefined: another controller holds it), whether an idle collector of the machine already runs (a compaction never starts a second one), the clock, the log line sink and the publication of the state. */
+-export type DiskWatermarkPortsV1=Readonly<{platform:string;pid:number;role?():DiskWatermarkRoleV1;facts():DiskWatermarkFactsV1|undefined;images?():readonly DiskImageFactsV1[];sparseImages?():readonly DiskImageFactsV1[];override():Readonly<{value?:DiskWatermarkOverrideV1;error?:string;source:"default"|"machine-file"}>;run(request:DiskWatermarkRunRequestV1):Promise<Readonly<{exitCode:number|null}>>;lease():(()=>void)|undefined;holdLease?(pid:number):void;idleCollectorAlive?():boolean;orphans?:Readonly<{intervalMilliseconds:number;sweep(signal:AbortSignal):Promise<readonly string[]>}>;unmanaged?(wanted:boolean):readonly Readonly<{path:string;bytes:number}>[];now():number;write(line:string):void;publish(state:DiskWatermarkStateV1,reliefScope?:string):void;relief?:Readonly<{scope(facts:DiskWatermarkFactsV1):string|undefined;pending(scope:string,facts:DiskWatermarkFactsV1,maximumTarget:number):number}>;policy?:DiskWatermarkPolicyV1;language?:DiskWatermarkLanguageV1}>;
++export type DiskWatermarkPortsV1=Readonly<{platform:string;pid:number;role?():DiskWatermarkRoleV1;facts():DiskWatermarkFactsV1|undefined;images?():readonly DiskImageFactsV1[];sparseImages?():readonly DiskImageFactsV1[];override():Readonly<{value?:DiskWatermarkOverrideV1;error?:string;source:"default"|"machine-file"}>;run(request:DiskWatermarkRunRequestV1):Promise<Readonly<{exitCode:number|null}>>;lease():(()=>void)|undefined;holdLease?(pid:number):void;idleCollectorAlive?():boolean;orphans?:Readonly<{intervalMilliseconds:number;sweep(signal:AbortSignal):Promise<readonly string[]>}>;collectable?(level:"soft"|"hard"):string|undefined;unmanaged?(wanted:boolean):readonly Readonly<{path:string;bytes:number}>[];now():number;write(line:string):void;publish(state:DiskWatermarkStateV1,reliefScope?:string):void;relief?:Readonly<{scope(facts:DiskWatermarkFactsV1):string|undefined;pending(scope:string,facts:DiskWatermarkFactsV1,maximumTarget:number):number}>;policy?:DiskWatermarkPolicyV1;language?:DiskWatermarkLanguageV1}>;
+ /** 🎛️ The controller of the disk reclaim. */
+ export type DiskWatermarkControllerV1=Readonly<{tick(mode:"observe"|"enforce",options?:Readonly<{memoryHold?:boolean}>):void;busy():boolean;stop(options?:Readonly<{detach?:boolean}>):Promise<void>;state():DiskWatermarkStateV1}>;
+ 
+@@ -18,9 +18,9 @@
+ /** 🧘️ Whether a soft reclaim waits: only discretionary soft work of a host that is not below its hard watermark, while the memory guard holds new work and no relief is pending. Hard, image, inode and floor work never waits. */
+ export function shouldDeferSoftReclaimV1(input:Readonly<{hold:boolean;hostLevel:DiskWatermarkLevelV1;workLevel:"soft"|"hard";pending:number}>):boolean{return input.hold&&input.hostLevel!=="hard"&&input.workLevel==="soft"&&input.pending===0;}
+ 
+-/** ⏳️ Bounds repeat scans while the measured host volume remains stable: a futile pass that left the free space where it was backs off exponentially above the hard mark, and also below it when the volume is `bound` (a sparse image whose free space the host bounds: macOS reports 0 B available inside a 104 GiB image while the host holds 45 GiB, so nothing a collection inside the volume deletes can raise it and a retry every `base` seconds only burns the volume's own work). A fall of the free space, an inode shortage or a pending relief request restarts at `base`. */
+-export function diskHostFutileUntilV1(input:Readonly<{passes:number;ended:number;free:number;baseline:number;hard:number;pending:number;inode:boolean;bound:boolean}>,base:number,maximum:number):number{
+- const stable=input.free>=input.baseline&&(input.free>=input.hard||input.bound)&&!input.inode&&input.pending===0;
++/** ⏳️ Bounds repeat scans while the measured host volume remains stable: a futile pass that left the free space where it was backs off exponentially above the hard mark, and also below it when the volume is `bound` (a sparse image whose free space the host bounds: macOS reports 0 B available inside a 104 GiB image while the host holds 45 GiB, so nothing a collection inside the volume deletes can raise it and a retry every `base` seconds only burns the volume's own work). A fall of the free space, an inode shortage or a pending relief request restarts at `base`. Below the hard mark the same back-off holds when the pass was `quiet`: nothing the product may remove (the fingerprint of the areas of the pass) changed since it ended, so a retry every `base` seconds only repeats a pass that found nothing; a new collectable item, a fall of the free space or a request ends the quiet. */
++export function diskHostFutileUntilV1(input:Readonly<{passes:number;ended:number;free:number;baseline:number;hard:number;pending:number;inode:boolean;bound:boolean;quiet?:boolean}>,base:number,maximum:number):number{
++ const stable=input.free>=input.baseline&&(input.free>=input.hard||input.bound||input.quiet===true)&&!input.inode&&input.pending===0;
+  return input.ended+(stable?Math.min(maximum,base*2**Math.min(10,Math.max(0,input.passes-1))):base);
+ }
+ 
+@@ -36,22 +36,31 @@
+  const compactFutile:Record<string,Readonly<{passes:number;image:DiskImageFactsV1;hostFree:number;files?:number}>>={};
+  const sameImage=(a:DiskImageFactsV1,b:DiskImageFactsV1)=>a.id===b.id&&a.partition===b.partition&&a.capacityBytes===b.capacityBytes&&a.freeBytes===b.freeBytes&&a.allocatedBytes===b.allocatedBytes;
+  const sweepAbort=new AbortController();let orphanNextMs=0,orphanSweep:Promise<void>|undefined;
+- let hostFutile:Readonly<{passes:number;partition:string;free:number;files?:number;level:"soft"|"hard"}>|undefined,deferring=false;
++ let hostFutile:Readonly<{passes:number;partition:string;free:number;files?:number;level:"soft"|"hard";collectable?:string;sinceMs:number}>|undefined,deferring=false;
+  let level:DiskWatermarkLevelV1="ok",driver:DiskWatermarkDriverV1="bytes",running:RunningV1|undefined,hostLast:DiskWatermarkStateV1["last"],last:DiskWatermarkStateV1["last"],view:ViewV1={mode:"enforce",enabled:true,source:"default",lookahead:0,images:[]},refused:string|undefined,observed:DiskWatermarkLevelV1|undefined;
+  const memory=():DiskWatermarkMemoryV1=>({level,...running===undefined?{}:{running:{level:running.level,scope:running.scope,startedMs:running.startedMs,startFreeBytes:running.startFreeBytes,reclaimBytes:running.reclaimBytes}},...hostLast===undefined?{}:{last:{level:hostLast.level,endedMs:hostLast.endedMs,freedBytes:hostLast.freedBytes,outcome:hostLast.outcome}}});
+- const hostAdditionalCooldown=(facts:DiskWatermarkFactsV1,marks:DiskWatermarkMarksV1,pending:number):number=>{
+-  if(hostLast?.outcome!=="futile"||hostFutile===undefined||facts.partition!==hostFutile.partition)return 0;
++ const hostBackoff=(facts:DiskWatermarkFactsV1,marks:DiskWatermarkMarksV1,pending:number):Readonly<{additional:number;stable:boolean;quiet:boolean}>=>{
++  if(hostLast?.outcome!=="futile"||hostFutile===undefined||facts.partition!==hostFutile.partition)return{additional:0,stable:false,quiet:false};
+   const inodeMarks=diskFactsInodeMarksV1(facts,policy),inode=inodeMarks!==undefined&&facts.freeFiles!<inodeMarks.hardFiles||facts.freeFiles!==hostFutile.files&&(facts.freeFiles===undefined||hostFutile.files===undefined||facts.freeFiles<hostFutile.files);
+-  const base=policy.levels[hostLast.level].cooldownMilliseconds,until=diskHostFutileUntilV1({passes:hostFutile.passes,ended:hostLast.endedMs,free:facts.freeBytes,baseline:hostFutile.free,hard:Math.max(marks.hardBytes,policy.admission.hostEmergencyBytes),pending,inode,bound:facts.hostBound===true},base,Math.max(base,policy.levels.soft.cooldownMilliseconds));
+-  return until-hostLast.endedMs-base;
++  const quiet=hostFutile.collectable!==undefined&&ports.collectable?.(hostLast.level)===hostFutile.collectable,hard=Math.max(marks.hardBytes,policy.admission.hostEmergencyBytes);
++  const base=policy.levels[hostLast.level].cooldownMilliseconds,input={passes:hostFutile.passes,ended:hostLast.endedMs,free:facts.freeBytes,baseline:hostFutile.free,hard,pending,inode,bound:facts.hostBound===true,quiet},until=diskHostFutileUntilV1(input,base,Math.max(base,policy.levels.soft.cooldownMilliseconds));
++  return{additional:until-hostLast.endedMs-base,stable:input.free>=input.baseline&&!inode&&pending===0&&(input.free>=hard||input.bound||quiet),quiet};
+  };
++ const hostAdditionalCooldown=(facts:DiskWatermarkFactsV1,marks:DiskWatermarkMarksV1,pending:number):number=>hostBackoff(facts,marks,pending).additional;
++ const stuckOf=(facts:DiskWatermarkFactsV1,marks:DiskWatermarkMarksV1,pending:number):DiskWatermarkStuckV1|undefined=>{
++  if(running!==undefined||level==="ok"||hostLast===undefined||hostFutile===undefined)return undefined;
++  const back=hostBackoff(facts,marks,pending);
++  if(!back.quiet||!back.stable)return undefined;
++  const base=policy.levels[hostLast.level].cooldownMilliseconds,builds=(ports.role?.()??"worker")==="worker"&&!policy.workerBuildCaches,held=view.images.reduce((sum,row)=>sum+(row.facts.allocatedBytes??Math.max(0,row.facts.capacityBytes-row.facts.freeBytes)),0);
++  return{level:level as "soft"|"hard",sinceMs:hostFutile.sinceMs,passes:hostFutile.passes,nextMs:hostLast.endedMs+base+back.additional,...builds&&held>=policy.usefulBytes?{help:{kind:"build-images" as const,bytes:held}}:{}};
++ };
+  const render=():DiskWatermarkStateV1=>{
+   const{facts,marks}=view,at=ports.now(),inodeMarks=facts===undefined?undefined:diskFactsInodeMarksV1(facts,policy);
+   const cooling=running===undefined&&facts!==undefined&&marks!==undefined&&view.enabled?decideDiskWatermarkV1({freeBytes:Math.max(0,facts.freeBytes-view.lookahead),marks:requestedMarksV1(marks,view.pending??0),memory:memory(),hostAdditionalCooldownMilliseconds:hostAdditionalCooldown(facts,marks,view.pending??0),nowMs:at,mode:view.mode,...inodesOf(facts,inodeMarks),policy}):undefined;
+   const gc:DiskWatermarkStateV1["gc"]=running!==undefined?{state:"running",level:running.level,scope:running.scope,...running.image===undefined?{}:{image:running.image},startedMs:running.startedMs,startFreeBytes:running.startFreeBytes,reclaimBytes:running.reclaimBytes,arguments:running.arguments,...running.progress===undefined?{}:{progress:running.progress}}:cooling?.action==="cool"?{state:"cooling",level:cooling.level as "soft"|"hard",scope:"host",nextMs:cooling.untilMs!}:{state:"idle"};
+-  const unmanaged=ports.unmanaged?.(level!=="ok")??[];
++  const unmanaged=ports.unmanaged?.(level!=="ok")??[],stuck=facts===undefined||marks===undefined||!view.enabled?undefined:stuckOf(facts,marks,view.pending??0);
+   const images=view.images.map(row=>({id:row.facts.id,...row.facts.partition===undefined?{}:{partition:row.facts.partition},capacityBytes:row.facts.capacityBytes,freeBytes:row.facts.freeBytes,...row.facts.allocatedBytes===undefined?{}:{allocatedBytes:row.facts.allocatedBytes,reclaimableBytes:diskImageReclaimableBytesV1(row.facts)},level:imageLevels[row.facts.id]??"ok" as DiskWatermarkLevelV1,softBytes:row.marks.softBytes,hardBytes:row.marks.hardBytes}));
+-  return Object.freeze({version:1 as const,atMs:at,pid:ports.pid,mode:view.mode,enabled:view.enabled,platform:ports.platform,source:view.source,level,driver,...facts===undefined?{}:{volume:{partition:facts.partition,totalBytes:facts.totalBytes,freeBytes:facts.freeBytes,...inodeMarks===undefined?{}:{totalFiles:facts.totalFiles!,freeFiles:facts.freeFiles!}}},...marks===undefined?{}:{thresholds:{softBytes:marks.softBytes,hardBytes:marks.hardBytes,targetBytes:marks.targetBytes,...inodeMarks===undefined?{}:{softFiles:inodeMarks.softFiles,hardFiles:inodeMarks.hardFiles}}},gc,...view.lookahead>0?{floor:{lookaheadBytes:view.lookahead}}:{},...last===undefined?{}:{last},...images.length>0?{images}:{},...unmanaged.length>0?{unmanaged}:{},counters:{...counters}});
++  return Object.freeze({version:1 as const,atMs:at,pid:ports.pid,mode:view.mode,enabled:view.enabled,platform:ports.platform,source:view.source,level,driver,...facts===undefined?{}:{volume:{partition:facts.partition,totalBytes:facts.totalBytes,freeBytes:facts.freeBytes,...inodeMarks===undefined?{}:{totalFiles:facts.totalFiles!,freeFiles:facts.freeFiles!}}},...marks===undefined?{}:{thresholds:{softBytes:marks.softBytes,hardBytes:marks.hardBytes,targetBytes:marks.targetBytes,...inodeMarks===undefined?{}:{softFiles:inodeMarks.softFiles,hardFiles:inodeMarks.hardFiles}}},gc,...view.lookahead>0?{floor:{lookaheadBytes:view.lookahead}}:{},...last===undefined?{}:{last},...stuck===undefined?{}:{stuck},...images.length>0?{images}:{},...unmanaged.length>0?{unmanaged}:{},counters:{...counters}});
+  };
+  const publish=():void=>{try{ports.publish(render(),view.reliefScope);}catch{}};
+  const clip=(line:string):string=>line.replace(/\p{Cc}/gu," ").trim().slice(0,policy.lineMaximumCharacters);
+@@ -75,7 +84,8 @@
+    const endedMs=ports.now(),ended={level:job.level,scope:job.scope,...job.image===undefined?{}:{image:job.image},startedMs,endedMs,outcome,exitCode,freedBytes,...freedFiles===undefined?{}:{freedFiles}};
+    last=ended;
+    if(job.scope==="host"){
+-    hostFutile=outcome==="futile"&&job.files===undefined&&afterFacts!==undefined&&afterFacts.partition===job.partition?{passes:hostFutile?.partition===afterFacts.partition&&hostFutile.level===job.level?hostFutile.passes+1:1,partition:afterFacts.partition,free:afterFacts.freeBytes,...afterFacts.freeFiles===undefined?{}:{files:afterFacts.freeFiles},level:job.level}:undefined;
++    const streak=hostFutile?.partition===afterFacts?.partition&&hostFutile?.level===job.level?hostFutile:undefined,collectable=ports.collectable?.(job.level);
++    hostFutile=outcome==="futile"&&job.files===undefined&&afterFacts!==undefined&&afterFacts.partition===job.partition?{passes:streak===undefined?1:streak.passes+1,partition:afterFacts.partition,free:afterFacts.freeBytes,...afterFacts.freeFiles===undefined?{}:{files:afterFacts.freeFiles},level:job.level,...collectable===undefined?{}:{collectable},sinceMs:streak?.sinceMs??endedMs}:undefined;
+     hostLast=ended;
+    }else{
+     imageLast[key]={endedMs,freedBytes,outcome};
+diff -ruN 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts	2026-12-13 05:18:48
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts	2026-12-13 06:13:33
+@@ -10,7 +10,7 @@
+ import {ownProcessIdentityV1,processPidExistsV1,processRecordAliveV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+ import {hostCapacityDirectoryV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
+ import {liveIdleCollectorV1} from "../../../🧹️cache-gc/🛌️idle/🔒️single/🟦️.ts";
+-import {cacheLedgerV1,cacheRootDirectoryV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
++import {cacheAreaDirectoryV1,cacheLedgerV1,cacheRootDirectoryV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
+ import {machinePolicyV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
+ import {graphCollectorEnvironmentV1} from "../../../🧹️cache-gc/🚀️launch/🟦️.ts";
+ import {repositoryCacheBudgetV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts";
+@@ -118,6 +118,24 @@
+  return rows;
+ }
+ 
++/** 🪸️ The fingerprint of what a host pass of one level may remove: for every area the pass is limited to (`levels.soft.areas` for a soft pass, `workerAreas` for the hard pass of a worker that collects no build cache) the modification time and the entry count of its directory, so a new collectable item changes it while nothing else does; an area whose directory does not exist counts as empty, an unreadable one and a pass that is not limited to areas (the hard pass of the coordinator) leave it unknown (`undefined`: unknown is never quiet). The files inside an existing entry are not read: their growth shows as a fall of the free space. @see ../🔣️.json */
++export function measureDiskCollectableV1(workspace:string,level:"soft"|"hard",role:DiskWatermarkRoleV1,policy:DiskWatermarkPolicyV1,ports:Readonly<{directory?:(workspace:string,id:string)=>string|null|undefined;stat?:(directory:string)=>Readonly<{mtimeMs:number;entries:number}>|null|undefined}>={}):string|undefined{
++ const ids=level==="soft"?policy.levels.soft.areas:role==="worker"&&!policy.workerBuildCaches?policy.workerAreas:undefined;
++ if(ids===undefined||ids.length===0)return undefined;
++ const ledger=cacheLedgerV1(),directoryOf=ports.directory??((root:string,id:string)=>{try{const area=ledger.areas.find(row=>row.id===id);return area===undefined?undefined:cacheAreaDirectoryV1(root,ledger,area);}catch{return undefined;}});
++ const statOf=ports.stat??((directory:string)=>{try{return{mtimeMs:statSync(directory).mtimeMs,entries:readdirSync(directory).length};}catch(error){return (error as NodeJS.ErrnoException).code==="ENOENT"?null:undefined;}});
++ const parts:string[]=[];
++ for(const id of ids){
++  const directory=directoryOf(workspace,id);
++  if(directory===undefined)return undefined;
++  if(directory===null){parts.push(id+":-");continue;}
++  const row=statOf(directory);
++  if(row===undefined)return undefined;
++  parts.push(row===null?id+":-":`${id}:${row.mtimeMs}:${row.entries}`);
++ }
++ return parts.join("|");
++}
++
+ /** 🧾️ The size at which the reclaim log is cut back to its newest part. */
+ const RECLAIM_LOG_MAXIMUM_BYTES_V1=1048576,RECLAIM_LOG_KEEP_BYTES_V1=262144;
+ 
+@@ -236,6 +254,7 @@
+    return rows.flatMap(row=>{const line=orphanStateRootLineV1(row,"both");return line===undefined?[]:[line];});
+   }},
+   unmanaged:createUnmanagedDirectoryCensusV1({home,policy,now}),
++  collectable:level=>measureDiskCollectableV1(input.workspace,level,diskWatermarkRoleV1(input.workspace),policy),
+   holdLease:pid=>{const self=ownProcessIdentityV1();writeFileSync(lease,JSON.stringify({pid:self.pid,startMs:self.startMs,childPid:pid}));},
+   write:input.write??(line=>{process.stderr.write(line+"\n");}),
+   relief:{scope:facts=>{
+diff -ruN 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🟦️.ts 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🟦️.ts
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🟦️.ts	2026-12-13 05:18:48
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🟦️.ts	2026-12-13 06:10:57
+@@ -53,8 +53,10 @@
+ /** 🔖 A live warden's birth time and the exact physical scope it offers to serve. */
+ export type DiskReliefAuthorityV1=Readonly<{version:1;scope:string;pid:number;birthMs:number;atMs:number;targetBytes:number}>;
+ 
++/** 🧱️ A machine whose disk is below a watermark while the last host pass found nothing the product may remove and nothing changed since: the level, when the streak began, the futile passes, when the next pass runs, and the one thing that could help (the build images with their allocated bytes: they are no cache a worker collects, so freeing them needs a decision by a person). */
++export type DiskWatermarkStuckV1=Readonly<{level:"soft"|"hard";sinceMs:number;passes:number;nextMs:number;help?:Readonly<{kind:"build-images";bytes:number}>}>;
+ /** 📋️ The state the warden publishes for `repo capacity status` and the heavy admissions (schema `State`). */
+-export type DiskWatermarkStateV1=Readonly<{version:1;atMs:number;pid:number;mode:"observe"|"enforce";enabled:boolean;platform:string;source:"default"|"machine-file";level:DiskWatermarkLevelV1;driver?:DiskWatermarkDriverV1;volume?:DiskWatermarkFactsV1;thresholds?:Readonly<{softBytes:number;hardBytes:number;targetBytes:number;softFiles?:number;hardFiles?:number}>;gc:Readonly<{state:"idle"|"running"|"cooling";level?:"soft"|"hard";scope?:DiskWatermarkScopeV1;image?:string;startedMs?:number;startFreeBytes?:number;reclaimBytes?:number;arguments?:readonly string[];progress?:string;nextMs?:number}>;last?:Readonly<{level:"soft"|"hard";scope?:DiskWatermarkScopeV1;image?:string;startedMs:number;endedMs:number;outcome:DiskWatermarkOutcomeV1;exitCode?:number|null;freedBytes:number;freedFiles?:number}>;images?:readonly Readonly<{id:string;partition?:string;capacityBytes:number;freeBytes:number;allocatedBytes?:number;reclaimableBytes?:number;level:DiskWatermarkLevelV1;softBytes?:number;hardBytes?:number}>[];unmanaged?:readonly Readonly<{path:string;bytes:number}>[];floor?:Readonly<{lookaheadBytes:number}>;counters:Readonly<{started:number;escalated:number;cancelled:number;failed:number;futile:number}>}>;
++export type DiskWatermarkStateV1=Readonly<{version:1;atMs:number;pid:number;mode:"observe"|"enforce";enabled:boolean;platform:string;source:"default"|"machine-file";level:DiskWatermarkLevelV1;driver?:DiskWatermarkDriverV1;volume?:DiskWatermarkFactsV1;thresholds?:Readonly<{softBytes:number;hardBytes:number;targetBytes:number;softFiles?:number;hardFiles?:number}>;gc:Readonly<{state:"idle"|"running"|"cooling";level?:"soft"|"hard";scope?:DiskWatermarkScopeV1;image?:string;startedMs?:number;startFreeBytes?:number;reclaimBytes?:number;arguments?:readonly string[];progress?:string;nextMs?:number}>;last?:Readonly<{level:"soft"|"hard";scope?:DiskWatermarkScopeV1;image?:string;startedMs:number;endedMs:number;outcome:DiskWatermarkOutcomeV1;exitCode?:number|null;freedBytes:number;freedFiles?:number}>;images?:readonly Readonly<{id:string;partition?:string;capacityBytes:number;freeBytes:number;allocatedBytes?:number;reclaimableBytes?:number;level:DiskWatermarkLevelV1;softBytes?:number;hardBytes?:number}>[];unmanaged?:readonly Readonly<{path:string;bytes:number}>[];floor?:Readonly<{lookaheadBytes:number}>;stuck?:DiskWatermarkStuckV1;counters:Readonly<{started:number;escalated:number;cancelled:number;failed:number;futile:number}>}>;
+ /** 🌐️ The language of a line: one of the two, or both for a log that whoever opens it reads. */
+ export type DiskWatermarkLanguageV1="en"|"de"|"both";
+ 
+@@ -83,6 +85,12 @@
+  return language==="both"?handleTextV1(MESSAGES,key,"en",values)+" / "+handleTextV1(MESSAGES,key,"de",values):handleTextV1(MESSAGES,key,language,values);
+ }
+ 
++/** 🧵️ One line about a stuck disk in the language asked for (both: English, then German): the values of the line and the help of the state, the build images with their bytes or the plain fact that no cache of this machine could free space. */
++export function diskWatermarkStuckTextV1(key:string,language:DiskWatermarkLanguageV1,stuck:DiskWatermarkStuckV1,values:Readonly<Record<string,string|number>>={}):string{
++ const one=(code:"en"|"de")=>handleTextV1(MESSAGES,key,code,{...values,help:handleTextV1(MESSAGES,stuck.help===undefined?"stuck.help.none":"stuck.help."+stuck.help.kind,code,{bytes:formatDiskBytesV1(stuck.help?.bytes??0)})});
++ return language==="both"?one("en")+" / "+one("de"):one(language);
++}
++
+ /** ✅️ Validates the policy: closed schema and, on every platform, a hard watermark strictly below the soft one in bytes and in percent. */
+ export function readDiskWatermarkPolicyV1(value:unknown):DiskWatermarkPolicyV1{
+  if(!valid(document,value))throw refuseBuildV1("invalid","host-capacity.disk-watermark-policy-invalid",{detail:JSON.stringify(validateJsonSchemaSubset(document as never,value,document as never)[0])});
+@@ -259,6 +267,7 @@
+  if(state.volume?.freeFiles!==undefined&&state.volume.totalFiles!==undefined&&state.thresholds?.softFiles!==undefined)lines.push(text("statusInodes",{free:state.volume.freeFiles,total:state.volume.totalFiles,partition:state.volume.partition,soft:state.thresholds.softFiles,hard:state.thresholds.hardFiles??0,level:text("level."+state.level)}));
+  if(state.gc.state==="running"&&state.gc.level!==undefined)lines.push(text("statusRunning",{level:text("level."+state.gc.level),seconds:seconds(state.gc.startedMs??nowMs),startFree:bytes(state.gc.startFreeBytes??0),reclaim:bytes(state.gc.reclaimBytes??0),progress:state.gc.progress??text("progress.starting")}));
+  if(state.gc.state==="cooling"&&state.gc.level!==undefined)lines.push(text("statusCooling",{level:text("level."+state.gc.level),seconds:Math.max(0,Math.round(((state.gc.nextMs??nowMs)-nowMs)/1000))}));
++ if(state.stuck!==undefined)lines.push(diskWatermarkStuckTextV1("statusStuck",language,state.stuck,{level:text("level."+state.stuck.level),passes:state.stuck.passes,seconds:Math.max(0,Math.round((state.stuck.nextMs-nowMs)/1000))}));
+  if(state.last!==undefined)lines.push(state.last.freedFiles===undefined?text("statusLast",{level:text("level."+state.last.level),seconds:seconds(state.last.endedMs),outcome:text("outcome."+state.last.outcome),freed:bytes(Math.max(0,state.last.freedBytes))}):text("statusLastInodes",{level:text("level."+state.last.level),seconds:seconds(state.last.endedMs),outcome:text("outcome."+state.last.outcome),freed:state.last.freedFiles}));
+  for(const image of state.images??[])lines.push(text("statusImage",{id:image.id,free:bytes(image.freeBytes),capacity:bytes(image.capacityBytes),soft:bytes(image.softBytes??0),hard:bytes(image.hardBytes??0),allocated:image.allocatedBytes===undefined?"?":bytes(image.allocatedBytes),reclaimable:bytes(image.reclaimableBytes??0),level:text("level."+image.level)}));
+  if((state.unmanaged??[]).length>0)lines.push(text("statusUnmanaged",{total:bytes(state.unmanaged!.reduce((sum,row)=>sum+row.bytes,0)),list:state.unmanaged!.map(row=>`${row.path} ${bytes(row.bytes)}`).join(", ")}));
+@@ -281,14 +290,19 @@
+  * @see ./🧪️tests/🐍️oracle/🐍️.py */
+ export function diskHostRequiredBytesV1(hardBytes:number,hostGrowthBytes:number,emergencyBytes:number,imageKnown:boolean=true):number{return hostGrowthBytes>0||!imageKnown?hardBytes+hostGrowthBytes:Math.min(hardBytes,emergencyBytes);}
+ 
++/** 🛑️ The refusal text of a heavy command that the wait turned away at once: the free bytes against the bytes it needs, the futile passes and the one thing that helps, in the language asked for (both: English, then German). */
++export function diskWatermarkRefusalTextV1(refused:Readonly<{stuck:DiskWatermarkStuckV1;free:number;required:number;partition:string}>,language:DiskWatermarkLanguageV1="both"):string{
++ return diskWatermarkStuckTextV1("refuseStuck",language,refused.stuck,{free:formatDiskBytesV1(refused.free),required:formatDiskBytesV1(refused.required),partition:refused.partition,passes:refused.stuck.passes});
++}
++
+ /** 🏁️ How the wait of a heavy admission ended: the volume had room at once (`clear`) or after the wait (`waited`), no controller publishes a state (`no-controller`), or the admission stopped waiting (`gave-up`, with the reason: `cooling`, `observe`, `idle` or `timeout`) and judges the volume itself. */
+-export type DiskWatermarkWaitV1=Readonly<{outcome:"clear"|"waited"|"no-controller"|"gave-up";reason?:"cooling"|"observe"|"idle"|"timeout"}>;
++export type DiskWatermarkWaitV1=Readonly<{outcome:"clear"|"waited"|"no-controller"|"gave-up";reason?:"cooling"|"observe"|"idle"|"timeout"}>|Readonly<{outcome:"refused";reason:"stuck";stuck:DiskWatermarkStuckV1;free:number;required:number;partition:string}>;
+ 
+ /** ⏳️ Lets a heavy admission wait for the disk reclaim instead of failing with no space left: while the volume has less than the hard watermark plus what the command needs, it polls the state of the warden and waits as long as a reclaim runs (or is about to start within `startGraceMilliseconds`), reports progress with the watermark and the reclaim's last line, stops on the signal, and keeps waiting while the volume is below the hard watermark whatever the reclaim does (running, about to start, cooling down after freeing too little, or only observed): a build started below it would fail with no space left, so it waits for space to appear (a reclaim, a build that ends, a person) and gives the volume back to the admission only when no controller answers or `maximumWaitMilliseconds` pass. The room it waits for is the hard watermark plus the need on the host volume and, when the image facts are given, inside the build image (`image`, the Rust image by default), where cargo failed with no space left while the host still had room. Never starts a reclaim itself: there is one at a time and the warden owns it. @see ./🧬️schema/🔣️.json */
+ export async function awaitDiskWatermarkV1(input:Readonly<{facts():DiskWatermarkFactsV1|undefined;marks(facts:DiskWatermarkFactsV1):DiskWatermarkMarksV1;state():DiskWatermarkStateV1|null;needBytes:number;needFiles?:number;images?():readonly DiskImageFactsV1[];imageMarks?(image:DiskImageFactsV1):DiskWatermarkMarksV1;image?:string;now():number;sleep(milliseconds:number,signal?:AbortSignal):Promise<void>;signal?:AbortSignal;report?(line:string):void;language?:DiskWatermarkLanguageV1;policy?:DiskWatermarkPolicyV1}>):Promise<DiskWatermarkWaitV1>{
+  const policy=input.policy??DISK_WATERMARK_POLICY_V1,rules=policy.admission,language=input.language??"both",say=input.report??(()=>undefined),began=input.now();
+  let lastSaid=Number.NEGATIVE_INFINITY,waited=false;
+- const gaveUp=(reason:NonNullable<DiskWatermarkWaitV1["reason"]>,facts:DiskWatermarkFactsV1):DiskWatermarkWaitV1=>{say(diskWatermarkTextV1("waitGaveUp",language,{reason:diskWatermarkTextV1("reason."+reason,language),free:formatDiskBytesV1(facts.freeBytes)}));return{outcome:"gave-up",reason};};
++ const gaveUp=(reason:"cooling"|"observe"|"idle"|"timeout",facts:DiskWatermarkFactsV1):DiskWatermarkWaitV1=>{say(diskWatermarkTextV1("waitGaveUp",language,{reason:diskWatermarkTextV1("reason."+reason,language),free:formatDiskBytesV1(facts.freeBytes)}));return{outcome:"gave-up",reason};};
+  for(;;){
+   input.signal?.throwIfAborted();
+   const facts=input.facts();
+@@ -301,7 +315,8 @@
+   }
+   const state=input.state();
+   if(state===null)return{outcome:"no-controller"};
+-  const elapsed=input.now()-began;
++  const elapsed=input.now()-began,hostRequired=diskHostRequiredBytesV1(marks.hardBytes,diskHostGrowthBytesV1(input.needBytes,image),rules.hostEmergencyBytes,image!==undefined);
++  if(state.stuck!==undefined&&state.enabled&&state.mode==="enforce"&&state.gc.state!=="running"&&facts.freeBytes<hostRequired){return{outcome:"refused",reason:"stuck",stuck:state.stuck,free:facts.freeBytes,required:hostRequired,partition:facts.partition};}
+   if(elapsed>=rules.maximumWaitMilliseconds)return gaveUp("timeout",facts);
+   waited=true;
+   if(input.now()-lastSaid>=rules.progressMilliseconds){
+diff -ruN 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🧊️below-hard-stuck.test.ts 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🧊️below-hard-stuck.test.ts
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🧊️below-hard-stuck.test.ts	1970-01-01 01:00:00
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🧊️below-hard-stuck.test.ts	2026-12-13 06:05:50
+@@ -0,0 +1,71 @@
++import {expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import Ajv from "ajv";
++import cases from "./🧫️fixtures/🧊️below-hard-stuck.json";
++import schema from "./🧬️schema/🧊️below-hard-stuck.json";
++import {createDiskWatermarkV1,diskHostFutileUntilV1} from "../🎛️controller/🟦️.ts";
++import {DISK_WATERMARK_POLICY_V1,awaitDiskWatermarkV1,formatDiskWatermarkStatusV1,isDiskWatermarkStateV1,type DiskWatermarkStateV1} from "../🟦️.ts";
++
++const G=1024**3,policy={...DISK_WATERMARK_POLICY_V1,reclaimMode:"enforce" as const,floor:{...DISK_WATERMARK_POLICY_V1.floor,compactBeforeEvict:false}};
++
++test("a futile pass below the hard mark backs off while nothing the product may remove changed, with an independent oracle",()=>{
++ expect(new Ajv().validate(schema,cases)).toBe(true);
++ const oracle=spawnSync("python3",["-I","-c",`import json,sys\nr=json.load(sys.stdin)\nprint(json.dumps([x["ended"]+(min(300000,15000*2**min(10,x["passes"]-1)) if x["free"]>=x["baseline"] and (x["free"]>=x["hard"] or x["bound"] or x["quiet"]) and not x["inode"] and x["pending"]==0 else 15000) for x in r]))`],{input:JSON.stringify(cases),encoding:"utf8"});
++ expect(oracle.status).toBe(0);
++ expect(JSON.parse(oracle.stdout)).toEqual(cases.map(row=>row.until));
++ expect(cases.map(row=>diskHostFutileUntilV1(row,15000,300000))).toEqual(cases.map(row=>row.until));
++});
++
++const worker=(state:{free:number;collectable:string|undefined;pending?:number;images?:boolean})=>{
++ let at=0,starts=0,published:DiskWatermarkStateV1|undefined;
++ const controller=createDiskWatermarkV1({policy,platform:"darwin",pid:1,role:()=>"worker",facts:()=>({partition:"/",totalBytes:228*G,freeBytes:state.free}),collectable:()=>state.collectable,images:()=>state.images===false?[]:[{id:"rust",capacityBytes:72*G,freeBytes:50*G,allocatedBytes:57*G},{id:"products",capacityBytes:8*G,freeBytes:6*G,allocatedBytes:2*G}],now:()=>at,override:()=>({source:"default"}),lease:()=>()=>undefined,write:()=>{},publish:value=>{published=value;},run:async request=>{if(request.scope==="host")starts++;return{exitCode:0};}});
++ const tick=async()=>{controller.tick("enforce");await new Promise<void>(resolve=>setImmediate(resolve));};
++ return{controller,tick,starts:()=>starts,at:(value:number)=>{at=value;},published:()=>published,state};
++};
++
++test("a worker below the hard mark with nothing new to collect doubles its pause up to five minutes; a new item, a fall and a request restart it at fifteen seconds",async()=>{
++ const run=worker({free:7*G,collectable:"a"});
++ for(let at=0;at<=600000;at+=1000){run.at(at);await run.tick();}
++ expect(run.starts()).toBeLessThanOrEqual(8);
++ const before=run.starts();
++ run.state.collectable="b";run.at(601000);await run.tick();run.at(616000);await run.tick();
++ expect(run.starts()).toBeGreaterThanOrEqual(before+1);
++ await run.controller.stop();
++ const unknown=worker({free:7*G,collectable:undefined});
++ for(let at=0;at<=300000;at+=1000){unknown.at(at);await unknown.tick();}
++ expect(unknown.starts()).toBeGreaterThanOrEqual(15);
++ await unknown.controller.stop();
++ const falling=worker({free:7*G,collectable:"a"});
++ for(let at=0;at<=300000;at+=1000){falling.at(at);falling.state.free=Math.max(1,7*G-at);await falling.tick();}
++ expect(falling.starts()).toBeGreaterThanOrEqual(15);
++ await falling.controller.stop();
++});
++
++test("the state names the stuck reason and the one thing that helps: the build images, their allocated bytes",async()=>{
++ const run=worker({free:7*G,collectable:"a"});
++ run.at(0);await run.tick();run.at(1);await run.tick();
++ const state=run.published()!;
++ expect(isDiskWatermarkStateV1(state)).toBe(true);
++ expect(state.stuck).toMatchObject({level:"hard",passes:1,help:{kind:"build-images",bytes:59*G}});
++ const english=formatDiskWatermarkStatusV1("en",state,1).join("\n"),german=formatDiskWatermarkStatusV1("de",state,1).join("\n");
++ expect(english).toContain("build images");expect(english).toContain("59 GiB");expect(english).toContain("decision");
++ expect(german).toContain("Build-Images");expect(german).toContain("59 GiB");expect(german).toContain("Entscheidung");
++ run.state.collectable="b";run.at(2);await run.tick();
++ expect(run.published()!.stuck).toBeUndefined();
++ await run.controller.stop();
++ const none=worker({free:7*G,collectable:"a",images:false});
++ none.at(0);await none.tick();none.at(1);await none.tick();
++ expect(none.published()!.stuck).toMatchObject({level:"hard"});
++ expect(none.published()!.stuck!.help).toBeUndefined();
++ await none.controller.stop();
++});
++
++test("a heavy build on a stuck machine is refused at once with the reason, a soft machine with room is not, and a machine that is not stuck waits as before",async()=>{
++ const stuck={level:"hard" as const,sinceMs:0,passes:3,nextMs:90000,help:{kind:"build-images" as const,bytes:59*G}};
++ const base={version:1 as const,atMs:0,pid:1,mode:"enforce" as const,enabled:true,platform:"darwin",source:"default" as const,level:"hard" as const,gc:{state:"cooling" as const,level:"hard" as const,scope:"host" as const,nextMs:90000},counters:{started:3,escalated:0,cancelled:0,failed:0,futile:3}};
++ const marks={softBytes:25*G,hardBytes:13.5*G,hysteresisBytes:4.5*G,targetBytes:30*G};
++ const wait=(free:number,state:DiskWatermarkStateV1|null,need=4*G)=>{let at=0;return awaitDiskWatermarkV1({facts:()=>({partition:"/",totalBytes:228*G,freeBytes:free}),marks:()=>marks,state:()=>state,needBytes:need,now:()=>at,sleep:async()=>{at+=1000000;},language:"en"});};
++ expect(await wait(7*G,{...base,stuck})).toMatchObject({outcome:"refused",reason:"stuck"});
++ expect(await wait(22.5*G,{...base,level:"soft",stuck:{...stuck,level:"soft"}})).toMatchObject({outcome:"clear"});
++ expect(await wait(7*G,base)).toMatchObject({outcome:"gave-up",reason:"timeout"});
++});
+diff -ruN 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🧊️collectable.test.ts 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🧊️collectable.test.ts
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🧊️collectable.test.ts	1970-01-01 01:00:00
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🧊️collectable.test.ts	2026-12-13 06:07:05
+@@ -0,0 +1,17 @@
++import {expect,test} from "bun:test";
++import {DISK_WATERMARK_POLICY_V1} from "../🟦️.ts";
++import {measureDiskCollectableV1} from "../🔌️real/🟦️.ts";
++
++const policy=DISK_WATERMARK_POLICY_V1;
++
++test("the fingerprint of a worker pass names its areas, changes with a new entry and is unknown where the pass is not limited to areas or a directory cannot be read",()=>{
++ const rows:Record<string,{mtimeMs:number;entries:number}|null|undefined>={scratch:{mtimeMs:1,entries:2},"nx-tmp":null,"rust-tmp":{mtimeMs:3,entries:0},"test-sandbox":{mtimeMs:4,entries:1}};
++ const ports=(table:typeof rows)=>({directory:(_root:string,id:string)=>id,stat:(directory:string)=>table[directory]});
++ const first=measureDiskCollectableV1("/w","hard","worker",policy,ports(rows));
++ expect(first).toBe("scratch:1:2|nx-tmp:-|rust-tmp:3:0|test-sandbox:4:1");
++ expect(measureDiskCollectableV1("/w","hard","worker",policy,ports(rows))).toBe(first);
++ expect(measureDiskCollectableV1("/w","hard","worker",policy,ports({...rows,scratch:{mtimeMs:1,entries:3}}))).not.toBe(first);
++ expect(measureDiskCollectableV1("/w","hard","worker",policy,ports({...rows,scratch:undefined}))).toBeUndefined();
++ expect(measureDiskCollectableV1("/w","hard","coordinator",policy,ports(rows))).toBeUndefined();
++ expect(measureDiskCollectableV1("/w","soft","coordinator",policy,ports(Object.fromEntries(policy.levels.soft.areas.map(id=>[id,{mtimeMs:5,entries:1}]))))).toBe(policy.levels.soft.areas.map(id=>`${id}:5:1`).join("|"));
++});
+diff -ruN 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🧫️fixtures/🧊️below-hard-stuck.json 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🧫️fixtures/🧊️below-hard-stuck.json
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🧫️fixtures/🧊️below-hard-stuck.json	1970-01-01 01:00:00
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🧫️fixtures/🧊️below-hard-stuck.json	2026-12-13 06:04:36
+@@ -0,0 +1,132 @@
++[
++  {
++    "name": "below hard, nothing changed, first futile pass",
++    "passes": 1,
++    "ended": 1000,
++    "free": 400,
++    "baseline": 400,
++    "hard": 500,
++    "pending": 0,
++    "inode": false,
++    "bound": false,
++    "quiet": true,
++    "until": 16000
++  },
++  {
++    "name": "below hard, nothing changed, third pass doubles",
++    "passes": 3,
++    "ended": 1000,
++    "free": 400,
++    "baseline": 400,
++    "hard": 500,
++    "pending": 0,
++    "inode": false,
++    "bound": false,
++    "quiet": true,
++    "until": 61000
++  },
++  {
++    "name": "below hard, nothing changed, ceiling five minutes",
++    "passes": 12,
++    "ended": 1000,
++    "free": 400,
++    "baseline": 400,
++    "hard": 500,
++    "pending": 0,
++    "inode": false,
++    "bound": false,
++    "quiet": true,
++    "until": 301000
++  },
++  {
++    "name": "below hard, a new collectable item restarts at fifteen seconds",
++    "passes": 8,
++    "ended": 1000,
++    "free": 400,
++    "baseline": 400,
++    "hard": 500,
++    "pending": 0,
++    "inode": false,
++    "bound": false,
++    "quiet": false,
++    "until": 16000
++  },
++  {
++    "name": "below hard, collectable unknown is never quiet",
++    "passes": 8,
++    "ended": 1000,
++    "free": 400,
++    "baseline": 400,
++    "hard": 500,
++    "pending": 0,
++    "inode": false,
++    "bound": false,
++    "quiet": false,
++    "until": 16000
++  },
++  {
++    "name": "below hard, the free space fell",
++    "passes": 8,
++    "ended": 1000,
++    "free": 399,
++    "baseline": 400,
++    "hard": 500,
++    "pending": 0,
++    "inode": false,
++    "bound": false,
++    "quiet": true,
++    "until": 16000
++  },
++  {
++    "name": "below hard, a request is pending",
++    "passes": 8,
++    "ended": 1000,
++    "free": 400,
++    "baseline": 400,
++    "hard": 500,
++    "pending": 1,
++    "inode": false,
++    "bound": false,
++    "quiet": true,
++    "until": 16000
++  },
++  {
++    "name": "below hard, an inode shortage",
++    "passes": 8,
++    "ended": 1000,
++    "free": 400,
++    "baseline": 400,
++    "hard": 500,
++    "pending": 0,
++    "inode": true,
++    "bound": false,
++    "quiet": true,
++    "until": 16000
++  },
++  {
++    "name": "above hard keeps its own rule without quiet",
++    "passes": 4,
++    "ended": 1000,
++    "free": 900,
++    "baseline": 900,
++    "hard": 500,
++    "pending": 0,
++    "inode": false,
++    "bound": false,
++    "quiet": false,
++    "until": 121000
++  },
++  {
++    "name": "host-bound below hard backs off without quiet",
++    "passes": 4,
++    "ended": 1000,
++    "free": 0,
++    "baseline": 0,
++    "hard": 500,
++    "pending": 0,
++    "inode": false,
++    "bound": true,
++    "quiet": false,
++    "until": 121000
++  }
++]
+\ No newline at end of file
+diff -ruN 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🧬️schema/🧊️below-hard-stuck.json 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🧬️schema/🧊️below-hard-stuck.json
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🧬️schema/🧊️below-hard-stuck.json	1970-01-01 01:00:00
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🧬️schema/🧊️below-hard-stuck.json	2026-12-13 06:04:36
+@@ -0,0 +1,65 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "type": "array",
++  "minItems": 1,
++  "items": {
++    "type": "object",
++    "additionalProperties": false,
++    "required": [
++      "name",
++      "passes",
++      "ended",
++      "free",
++      "baseline",
++      "hard",
++      "pending",
++      "inode",
++      "bound",
++      "quiet",
++      "until"
++    ],
++    "properties": {
++      "name": {
++        "type": "string",
++        "minLength": 1
++      },
++      "passes": {
++        "type": "integer",
++        "minimum": 0
++      },
++      "ended": {
++        "type": "integer",
++        "minimum": 0
++      },
++      "free": {
++        "type": "integer",
++        "minimum": 0
++      },
++      "baseline": {
++        "type": "integer",
++        "minimum": 0
++      },
++      "hard": {
++        "type": "integer",
++        "minimum": 0
++      },
++      "pending": {
++        "type": "integer",
++        "minimum": 0
++      },
++      "inode": {
++        "type": "boolean"
++      },
++      "bound": {
++        "type": "boolean"
++      },
++      "quiet": {
++        "type": "boolean"
++      },
++      "until": {
++        "type": "integer",
++        "minimum": 0
++      }
++    }
++  }
++}
+\ No newline at end of file
+diff -ruN 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧬️schema/🔣️.json 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧬️schema/🔣️.json
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧬️schema/🔣️.json	2026-12-13 03:12:42
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧬️schema/🔣️.json	2026-12-13 06:06:12
+@@ -906,6 +906,18 @@
+             }
+           }
+         },
++        "stuck": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": ["level", "sinceMs", "passes", "nextMs"],
++          "properties": {
++            "level": {"enum": ["soft", "hard"]},
++            "sinceMs": {"type": "integer", "minimum": 0},
++            "passes": {"type": "integer", "minimum": 1},
++            "nextMs": {"type": "integer", "minimum": 0},
++            "help": {"type": "object", "additionalProperties": false, "required": ["kind", "bytes"], "properties": {"kind": {"enum": ["build-images"]}, "bytes": {"type": "integer", "minimum": 0}}}
++          }
++        },
+         "counters": {
+           "type": "object",
+           "additionalProperties": false,
+@@ -1166,6 +1178,22 @@
+           "waitDone": {
+             "en": "[disk] the disk reclaim made room: {free} free on {partition}.",
+             "de": "[disk] die Plattenrückgewinnung hat Platz geschaffen: {free} frei auf {partition}."
++          },
++          "statusStuck": {
++            "en": "Disk below the {level} mark and stuck: nothing the product may remove is left ({passes} passes found nothing, next try in {seconds}s); {help}.",
++            "de": "Platte unter der Marke {level} und festgefahren: nichts, was das Produkt entfernen darf, ist übrig ({passes} Läufe fanden nichts, nächster Versuch in {seconds}s); {help}."
++          },
++          "refuseStuck": {
++            "en": "[disk] refused: {free} free on {partition}, this build needs {required}; the disk reclaim found nothing it may remove in {passes} passes; {help}.",
++            "de": "[disk] abgelehnt: {free} frei auf {partition}, dieser Build braucht {required}; die Plattenrückgewinnung fand in {passes} Läufen nichts, was sie entfernen darf; {help}."
++          },
++          "stuck.help.build-images": {
++            "en": "only the build images, {bytes}, could free space; that needs a decision by a person",
++            "de": "nur die Build-Images, {bytes}, könnten Platz schaffen; das braucht eine Entscheidung durch eine Person"
++          },
++          "stuck.help.none": {
++            "en": "no cache of this machine could free space; a person has to free space",
++            "de": "kein Cache dieser Maschine könnte Platz schaffen; eine Person muss Platz schaffen"
+           },
+           "waitGaveUp": {
+             "en": "[disk] the disk reclaim did not make room ({reason}): {free} free; the admission judges the volume itself.",
+diff -ruN 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/💽️disk/🟦️.ts 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/💽️disk/🟦️.ts
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/💽️disk/🟦️.ts	2026-12-08 03:00:01
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/💽️disk/🟦️.ts	2026-12-13 06:06:42
+@@ -11,7 +11,7 @@
+ import {realDiskWritersV1} from "../🧹️disk-recovery/🔌️real/🟦️.ts";
+ import {hostCapacityDirectoryV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
+ import {hostWardenDirectoryV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
+-import {awaitDiskWatermarkV1,readDiskWatermarkStateV1,resolveDiskImageMarksV1,resolveDiskWatermarksV1,type DiskImageFactsV1,type DiskWatermarkOverrideV1,type DiskWatermarkStateV1} from "../🧹️disk-watermark/🟦️.ts";
++import {awaitDiskWatermarkV1,diskWatermarkRefusalTextV1,readDiskWatermarkStateV1,resolveDiskImageMarksV1,resolveDiskWatermarksV1,type DiskImageFactsV1,type DiskWatermarkOverrideV1,type DiskWatermarkStateV1} from "../🧹️disk-watermark/🟦️.ts";
+ import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+ import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+ 
+@@ -52,7 +52,8 @@
+  const{createDiskWatermarkOverrideReaderV1,measureDiskImageFactsV1,measureDiskWatermarkFactsV1}=await import("../🧹️disk-watermark/🔌️real/🟦️.ts"),now=input.watermark?.now??Date.now;
+  const places=[input.root,...input.mount(input.workspace)===input.mount(input.root)?[]:[input.workspace]],override=input.watermark?.override??createDiskWatermarkOverrideReaderV1({workspace:input.workspace});
+  const state=input.watermark?.state??(()=>readDiskWatermarkStateV1(hostWardenDirectoryV1(hostCapacityDirectoryV1(input.environment)),now()));
+- await awaitDiskWatermarkV1({facts:()=>measureDiskWatermarkFactsV1(places,input.measure),marks:facts=>{const value=override().value;try{return resolveDiskWatermarksV1({platform:process.platform,totalBytes:facts.totalBytes,...value===undefined?{}:{override:value}});}catch{return resolveDiskWatermarksV1({platform:process.platform,totalBytes:facts.totalBytes});}},state,needBytes:input.need,...input.needFiles===undefined?{}:{needFiles:input.needFiles},images:input.watermark?.images??(()=>measureDiskImageFactsV1(input.workspace)),imageMarks:image=>{const value=override().value;try{return resolveDiskImageMarksV1({capacityBytes:image.capacityBytes,...value===undefined?{}:{override:value}});}catch{return resolveDiskImageMarksV1({capacityBytes:image.capacityBytes});}},now,sleep:input.watermark?.sleep??sleepUnlessAborted,...input.signal===undefined?{}:{signal:input.signal},report:input.write,language:input.language});
++ const waited=await awaitDiskWatermarkV1({facts:()=>measureDiskWatermarkFactsV1(places,input.measure),marks:facts=>{const value=override().value;try{return resolveDiskWatermarksV1({platform:process.platform,totalBytes:facts.totalBytes,...value===undefined?{}:{override:value}});}catch{return resolveDiskWatermarksV1({platform:process.platform,totalBytes:facts.totalBytes});}},state,needBytes:input.need,...input.needFiles===undefined?{}:{needFiles:input.needFiles},images:input.watermark?.images??(()=>measureDiskImageFactsV1(input.workspace)),imageMarks:image=>{const value=override().value;try{return resolveDiskImageMarksV1({capacityBytes:image.capacityBytes,...value===undefined?{}:{override:value}});}catch{return resolveDiskImageMarksV1({capacityBytes:image.capacityBytes});}},now,sleep:input.watermark?.sleep??sleepUnlessAborted,...input.signal===undefined?{}:{signal:input.signal},report:input.write,language:input.language});
++ if(waited.outcome==="refused")throw Error(diskWatermarkRefusalTextV1(waited));
+ }
+ 
+ /** 📸️ The wait of a source snapshot lane that is about to be cloned: the clone creates `files` new inodes (a lane of this checkout holds about 180,000), so it waits, with the inode progress line, while the volume has fewer free inodes than the hard inode watermark plus `files`, instead of exhausting the volume; with no warden state or no inode table it passes. @see ../🧹️disk-watermark/🟦️.ts */
+diff -ruN 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/💽️disk/🧪️tests/🛑️stuck-refusal.test.ts 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/💽️disk/🧪️tests/🛑️stuck-refusal.test.ts
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/💽️disk/🧪️tests/🛑️stuck-refusal.test.ts	1970-01-01 01:00:00
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/💽️disk/🧪️tests/🛑️stuck-refusal.test.ts	2026-12-13 06:06:35
+@@ -0,0 +1,22 @@
++import {expect,test} from "bun:test";
++import {mkdtempSync,rmSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {waitForHeavyCommandDiskV1} from "../🟦️.ts";
++import type {DiskWatermarkStateV1} from "../../🧹️disk-watermark/🟦️.ts";
++
++const G=1024**3;
++
++test("a heavy command on a machine whose disk reclaim is stuck is refused at once with the reason in both languages, not after thirty minutes",async()=>{
++ const folder=mkdtempSync(join(tmpdir(),"stuck-"));
++ try{
++  const state:DiskWatermarkStateV1={version:1,atMs:0,pid:1,mode:"enforce",enabled:true,platform:"darwin",source:"default",level:"hard",gc:{state:"cooling",level:"hard",scope:"host",nextMs:90000},counters:{started:3,escalated:0,cancelled:0,failed:0,futile:3},stuck:{level:"hard",sinceMs:0,passes:3,nextMs:90000,help:{kind:"build-images",bytes:59*G}}};
++  let slept=0;const lines:string[]=[];
++  const run=waitForHeavyCommandDiskV1({SEMIO_CAS_ROOT:join(folder,"cas"),LANG:"en"},["cargo","build"],{workspace:folder,expectedBytes:4*G,partition:()=>({partition:"/",totalBytes:228*G,freeBytes:7*G,usedFraction:0} as never),mount:()=>"/",write:line=>lines.push(line),watermark:{state:()=>state,override:()=>({}),images:()=>[],now:()=>0,sleep:async()=>{slept++;}}});
++  const error=await run.then(()=>undefined,reason=>reason as Error);
++  expect(error).toBeInstanceOf(Error);
++  expect(error!.message).toContain("only the build images, 59 GiB, could free space; that needs a decision by a person");
++  expect(error!.message).toContain("nur die Build-Images, 59 GiB, könnten Platz schaffen; das braucht eine Entscheidung durch eine Person");
++  expect(slept).toBe(0);
++ }finally{rmSync(folder,{recursive:true,force:true});}
++});
+diff -ruN 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs	2026-12-13 03:23:35
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs	2026-12-13 06:13:33
+@@ -569,7 +569,19 @@
+   held={atMs:nowMs,categories:meshDiskCensusV1(platform,environment,policy.statusMilliseconds)};
+   try{mkdirSync(directory,{recursive:true});writeFileSync(file,JSON.stringify(held));}catch{}
+  }
+- return {freeBytes:meshFreeBytesV1(environment),...meshVolumeV1(environment),floorBytes:policy.floorBytes,censusAgeMs:Math.max(0,nowMs-held.atMs),categories:held.categories};
++ const stuck=meshDiskStuckV1(platform,nowMs,environment);
++ return {freeBytes:meshFreeBytesV1(environment),...meshVolumeV1(environment),floorBytes:policy.floorBytes,censusAgeMs:Math.max(0,nowMs-held.atMs),categories:held.categories,...stuck===undefined?{}:{stuck}};
++}
++
++/** 🛖️ What the disk warden of this machine says about a disk that is stuck (`stuck` of its state file below the host capacity directory, no older than `wardenStaleMilliseconds`): the level, the futile passes and the one thing that helps, with a typed notice in both languages for whoever reads `status` or `fleet`; undefined when the warden reports nothing stuck, no state or a state that is not fresh or not readable. @see ../../../../📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧬️schema/🔣️.json */
++export function meshDiskStuckV1(platform=meshPlatformV1(),nowMs=Date.now(),environment=process.env){
++ const home=environment.HOME??environment.USERPROFILE??homedir(),base=environment.SEMIO_HOST_CAPACITY_DIRECTORY??join(platform==="macos"?join(home,"Library","Caches"):platform==="windows"?environment.LOCALAPPDATA??join(home,"AppData","Local"):environment.XDG_CACHE_HOME?.startsWith("/")?environment.XDG_CACHE_HOME:join(home,".cache"),"semio","host-capacity");
++ const state=readJson(join(base,"warden","disk-watermark.json")),stuck=state?.stuck;
++ if(state===undefined||state===null||typeof state.atMs!=="number"||nowMs-state.atMs>meshPolicyV1.disk.wardenStaleMilliseconds||stuck===undefined||stuck===null)return undefined;
++ const {level,sinceMs,passes,nextMs}=stuck,helpKind=stuck.help?.kind==="build-images"?"build-images":"none",helpBytes=helpKind==="none"?0:stuck.help.bytes;
++ if(!["soft","hard"].includes(level)||![sinceMs,passes,nextMs,helpBytes].every(value=>Number.isSafeInteger(value)&&value>=0)||passes<1)return undefined;
++ const size=`${Math.round(helpBytes/2**30*100)/100} GiB`,help=helpKind==="none"?meshNoticeV1("mesh.disk-help-none"):meshNoticeV1("mesh.disk-help-build-images",{size});
++ return {level,sinceMs,passes,nextMs,helpKind,helpBytes,notice:meshNoticeV1("mesh.disk-stuck",{level,passes,help})};
+ }
+ 
+ const meshRemoveV1=(path,deadline)=>{const size=meshTreeSizeV1(path,deadline);try{rmSync(path,{recursive:true,force:true});}catch{return {bytes:0,files:0};}return {bytes:size.bytes,files:size.files};};
+diff -ruN 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🟦️.ts 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🟦️.ts
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🟦️.ts	2026-12-13 03:23:35
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🟦️.ts	2026-12-13 06:07:50
+@@ -376,3 +376,21 @@
+   expect(validate("GateStatus",blocked)).toBe(true);expect(blocked.disk).toBeNull();expect(blocked.boot).not.toBeNull();expect(blocked.blocked).toMatchObject({step:"disk"});expect(blocked.blocked!.reason).toContain("no answer within 2 s");expect(blocked.blocked!.reason,"the reason names the last path the child touched").toMatch(/last path .*disk\.json/u);expect(blocked.blocked!.path).toContain("disk.json");expect(blocked.blocked!.kind).toBe("fifo");expect(fine.mounts!.some(row=>row.path==="/")).toBe(true);expect(validate("GateStatus",{...blocked,mounts:null})).toBe(true);
+  }finally{for(const key of Object.keys(process.env))if(!(key in saved))delete process.env[key];Object.assign(process.env,saved);}
+ });
++
++test("the disk block of status names a stuck disk with the one thing that helps in both languages while the warden's state is fresh, and nothing otherwise",()=>{
++ const home=temporary(),capacity=join(home,"capacity"),environment={...process.env,HOME:home,SEMIO_FLEET_ENTRY_DIR:join(home,"entry"),SEMIO_FLEET_MESH_DIR:join(home,"mesh"),XDG_DATA_HOME:join(home,"nowhere"),SEMIO_HOST_CAPACITY_DIRECTORY:capacity},G=1024**3,at=1_800_000_000_000;
++ const write=(value:unknown)=>{mkdirSync(join(capacity,"warden"),{recursive:true});writeFileSync(join(capacity,"warden","disk-watermark.json"),JSON.stringify(value));};
++ expect(meshDiskStatusV1(join(home,"mesh"),"macos",at,environment).stuck).toBeUndefined();
++ write({version:1,atMs:at-1000,stuck:{level:"hard",sinceMs:at-90_000,passes:4,nextMs:at+60_000,help:{kind:"build-images",bytes:59*G}}});
++ const status=meshDiskStatusV1(join(home,"mesh"),"macos",at,environment);
++ expect(validate("DiskStatus",status)).toBe(true);
++ expect(status.stuck).toMatchObject({level:"hard",passes:4,helpKind:"build-images",helpBytes:59*G});
++ expect(status.stuck!.notice.en).toBe("Disk below the hard mark and stuck: nothing the product may remove is left (4 passes found nothing); only the build images, 59 GiB, could free space; that needs a decision by a person.");
++ expect(status.stuck!.notice.de).toBe("Platte unter der Marke hard und festgefahren: nichts, was das Produkt entfernen darf, ist übrig (4 Läufe fanden nichts); nur die Build-Images, 59 GiB, könnten Platz schaffen; das braucht eine Entscheidung durch eine Person.");
++ write({version:1,atMs:at-1000,stuck:{level:"soft",sinceMs:at-90_000,passes:2,nextMs:at+60_000}});
++ expect(meshDiskStatusV1(join(home,"mesh"),"macos",at,environment).stuck).toMatchObject({helpKind:"none",helpBytes:0});
++ write({version:1,atMs:at-31_000,stuck:{level:"hard",sinceMs:0,passes:4,nextMs:0}});
++ expect(meshDiskStatusV1(join(home,"mesh"),"macos",at,environment).stuck).toBeUndefined();
++ write({version:1,atMs:at-1000});
++ expect(meshDiskStatusV1(join(home,"mesh"),"macos",at,environment).stuck).toBeUndefined();
++});
+diff -ruN 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json	2026-12-13 03:23:35
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json	2026-12-13 06:07:37
+@@ -182,7 +182,8 @@
+      "collectMilliseconds": 300000,
+      "partsMilliseconds": 25000,
+      "mountsMilliseconds": 5000,
+-     "kindMilliseconds": 3000
++     "kindMilliseconds": 3000,
++     "wardenStaleMilliseconds": 30000
+     }
+    }
+   },
+@@ -1289,6 +1290,18 @@
+      "en": "The fleet gate could not run {verb} for {peer}: {error}",
+      "de": "Das Flottentor konnte {verb} für {peer} nicht ausführen: {error}"
+     },
++    "mesh.disk-stuck": {
++     "en": "Disk below the {level} mark and stuck: nothing the product may remove is left ({passes} passes found nothing); {help}.",
++     "de": "Platte unter der Marke {level} und festgefahren: nichts, was das Produkt entfernen darf, ist übrig ({passes} Läufe fanden nichts); {help}."
++    },
++    "mesh.disk-help-build-images": {
++     "en": "only the build images, {size}, could free space; that needs a decision by a person",
++     "de": "nur die Build-Images, {size}, könnten Platz schaffen; das braucht eine Entscheidung durch eine Person"
++    },
++    "mesh.disk-help-none": {
++     "en": "no cache of this machine could free space; a person has to free space",
++     "de": "kein Cache dieser Maschine könnte Platz schaffen; eine Person muss Platz schaffen"
++    },
+     "mesh.mac-unusable": {
+      "en": "The hardware address {mac} of {origin} cannot wake the machine ({reason}); no wake-on-LAN address is published.",
+      "de": "Die Hardware-Adresse {mac} von {origin} kann die Maschine nicht wecken ({reason}); es wird keine Wake-on-LAN-Adresse veröffentlicht."
+@@ -1572,6 +1585,21 @@
+       "integer",
+       "null"
+      ]
++    },
++    "stuck": {
++     "type": "object",
++     "additionalProperties": false,
++     "required": ["level", "sinceMs", "passes", "nextMs", "helpKind", "helpBytes", "notice"],
++     "properties": {
++      "level": {"enum": ["soft", "hard"]},
++      "sinceMs": {"type": "integer", "minimum": 0},
++      "passes": {"type": "integer", "minimum": 1},
++      "nextMs": {"type": "integer", "minimum": 0},
++      "helpKind": {"enum": ["build-images", "none"]},
++      "helpBytes": {"type": "integer", "minimum": 0},
++      "notice": {"$ref": "#/definitions/Notice"}
++     },
++     "description": "EN: Present only while the disk warden of the machine reports that its last reclaim found nothing it may remove and nothing changed since; names the one thing that helps. DE: Nur vorhanden, solange der Platten-Wächter der Maschine meldet, dass seine letzte Rückgewinnung nichts fand, was er entfernen darf, und sich seither nichts änderte; nennt das eine, was hilft."
+     }
+    }
+   },

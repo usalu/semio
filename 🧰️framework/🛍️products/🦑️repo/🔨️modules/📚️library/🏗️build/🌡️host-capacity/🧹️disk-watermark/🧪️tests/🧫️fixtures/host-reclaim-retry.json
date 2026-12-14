@@ -1,0 +1,72 @@
+[
+  {
+    "name": "stable failed reclaim",
+    "ticks": [
+      {
+        "at": 0,
+        "collectable": "stable",
+        "starts": 1
+      },
+      {
+        "at": 15000,
+        "collectable": "stable",
+        "starts": 2
+      },
+      {
+        "at": 30000,
+        "collectable": "stable",
+        "starts": 2
+      },
+      {
+        "at": 45000,
+        "collectable": "stable",
+        "starts": 3
+      },
+      {
+        "at": 75000,
+        "collectable": "stable",
+        "starts": 3
+      },
+      {
+        "at": 105000,
+        "collectable": "stable",
+        "starts": 4
+      }
+    ]
+  },
+  {
+    "name": "new recovery inputs remove extra delay",
+    "ticks": [
+      {
+        "at": 0,
+        "collectable": "stable",
+        "starts": 1
+      },
+      {
+        "at": 15000,
+        "collectable": "stable",
+        "starts": 2
+      },
+      {
+        "at": 30000,
+        "collectable": "changed",
+        "starts": 3
+      },
+      {
+        "at": 45000,
+        "collectable": "changed",
+        "starts": 4
+      },
+      {
+        "at": 60000,
+        "collectable": "changed",
+        "starts": 4
+      },
+      {
+        "at": 75000,
+        "collectable": "changed",
+        "starts": 5
+      }
+    ]
+  }
+]

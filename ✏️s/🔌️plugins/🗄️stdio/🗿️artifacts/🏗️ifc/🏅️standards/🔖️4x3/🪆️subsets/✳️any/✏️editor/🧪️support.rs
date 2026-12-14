@@ -1,4 +1,5 @@
 pub use semio_s_artifact_stdio_ifc_4x3::{catalog, io, templates, validation};
+use crate::templates::application::APPLY_TEMPLATE_ACTION;
 
 #[path = "tree-probe-tests.rs"]
 mod tree_probe;

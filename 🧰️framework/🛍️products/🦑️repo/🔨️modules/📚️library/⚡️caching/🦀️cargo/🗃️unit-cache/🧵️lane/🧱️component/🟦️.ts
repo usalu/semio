@@ -10,7 +10,8 @@ import {agentSessionAddressV1,currentAgentSessionV1} from "../../../../../../../
 import {measureVolumeV1} from "../../🧹️gc/🟦️.ts";
 import {laneMessageV1,unitCacheCapacityBytesV1,unitCacheRootV1} from "../../🚪️launch/🟦️.ts";
 import {bindHostCapacityWaitMarkerV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
-import {mkdirSync,statfsSync} from "node:fs";
+import {mkdirSync} from "node:fs";
+import {nativeStatfsSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {type ResourceLeaseControl} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {requireNativeStorageReservationV1,readNativeStorageReservationPolicyV1,type NativeStorageReservationV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
 import {requireNativeStoragePathV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
@@ -25,7 +26,7 @@ type AgentLaneOptionsV1=Readonly<{storage:NativeStorageReservationV1;sharedBuild
 function imageUsedBytesV1(root:string):number|null{
  try{
   const volume=process.platform==="darwin"?headroomImageMountV1(root)?.mount:root;
-  return volume===undefined?null:nativeImageVolumeUsedBytesSyncV1(volume,statfsSync(volume))??null;
+  return volume===undefined?null:nativeImageVolumeUsedBytesSyncV1(volume,nativeStatfsSyncV1(volume))??null;
  }catch{return null;}
 }
 

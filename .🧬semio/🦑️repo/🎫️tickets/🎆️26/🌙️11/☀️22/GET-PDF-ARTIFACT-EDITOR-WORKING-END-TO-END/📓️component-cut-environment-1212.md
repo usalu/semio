@@ -1,0 +1,9 @@
+# Component Cut Environment Handoff
+
+The active component attempt 47b4f223608f694259776f2bcb3b71b088d8319f347b3d756bf8a22adc40d62c uses the retained checkout as Cargo cwd and manifest but its live Cargo and rustc-wrapper processes have no SEMIO_UNIT_CACHE_SNAPSHOT_ROOT, SEMIO_UNIT_CACHE_SNAPSHOT_ORIGIN, or SEMIO_UNIT_CACHE_SNAPSHOT_DIGEST. Its workspace-root and attempt variables are present. Sampled published entries have no cut identity; this is a missing environment handoff, not a different stored variant.
+
+The rooted component driver had verified and held the source but passed the compiler store environment unchanged into the driver and pre-admitted Cargo requests. It now obtains the existing retained-checkout environment from the receipt-verifying provider, requires its digest to equal the held driver proof and any component-source authority, and passes the same environment into both Cargo input admission and the build driver. Live-root execution explicitly clears the three names.
+
+The JSON-schema fixture and SQLite oracle cover live, matched, missing and differing digests; separate assertions reject wrong root and origin (2 tests, 13 assertions). A read-only check against retained cut 83646668d27269488526b02dcda1255ea57a1734435ab6e7755c21a4b0c4e61e verified that the provider emits the exact triplet accepted by the unit wrapper. TypeScript transpilation of changed production files reported no syntax diagnostics.
+
+No scheduler protocol source, policy, or digest was changed. The already-loaded active driver and run were not changed or restarted. This handoff applies to future runs; previously published untagged entries are not retroactively authenticated. Activating the wrapper’s existing snapshot-frame marker can change keys for framed workspace units relative to this unframed attempt; matching registry units can still be reused when other inputs agree.

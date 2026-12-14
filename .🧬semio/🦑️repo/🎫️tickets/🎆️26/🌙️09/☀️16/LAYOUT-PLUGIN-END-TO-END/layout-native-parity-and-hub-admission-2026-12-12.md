@@ -1,0 +1,11 @@
+# Layout Native Parity and Hub Admission
+
+The standalone Rust renderer comparison and the TypeScript continuation returned the same outcome, operations, and original line numbers for 17,693 pairs. Each complete TypeScript result also reconstructed both inputs. Cases include repeated lines, Unicode and CRLF, a 1,600-line common prefix, and oversized inputs. The Rust executable used the actual staged comparison source. Run `20261212T035839143Z-9787-v04q7c` recorded the result.
+
+The new composed WGPU candidate requires a matching presented component and current mounted scene for accessibility reads as well as writes. It adds checks for a stale component generation and presents the fixture's seeded scene before testing publication. All 43 source pairs passed digest and syntax verification before the final test setup adjustment. Full native WGPU compilation and mounted accessibility verification remain pending.
+
+The signed Hub target captured immutable source `sha256:a8d36d000e6b10f8619ba821d9e4610672d0d55d6a76bccb254a0f353812bfe6`. The graph refused the owner before running the test with `build.graph.exact-authored-wasm-compile-producer-required`. The documented direct Hub script independently stopped before execution because the budget owner lacks the exported retained CAD helper. A local candidate restores the schema-owned budget and borrows the child control through the existing process API. The existing retained-budget suite was relocated to the candidate and passed three tests and 18 assertions with its SQLite selection oracle, parent deadline preservation, and cancellation check in `20261212T040212190Z-11663-i3xqga`. This does not resolve the separate build graph refusal.
+
+The official repo installer exited 1 with an unowned Cargo compiler configuration flag before changing the installed launcher. The registered standalone Cargo route was admitted but the compiler itself refused the run without an authentic enforcing store. No bypass was used. Full typed parser and signed end-to-end verification remain pending.
+
+The g1-m17 worker was live. Its last observed health still had no shared-source verification. Thirty of the 32 archived files match the live checkout, and the originals of the two changed files remain archived. The WGPU and Hub candidates remain local.

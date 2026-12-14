@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "mutation": "wrong-cut",
+      "accepted": false
+    },
+    {
+      "mutation": "missing-model",
+      "accepted": false
+    },
+    {
+      "mutation": "changed-component",
+      "accepted": false
+    },
+    {
+      "mutation": "changed-transpile",
+      "accepted": false
+    },
+    {
+      "mutation": "changed-descriptor",
+      "accepted": false
+    },
+    {
+      "mutation": "changed-bridge",
+      "accepted": false
+    },
+    {
+      "mutation": "changed-byte-receipt",
+      "accepted": false
+    },
+    {
+      "mutation": "changed-completion",
+      "accepted": false
+    },
+    {
+      "mutation": "reordered",
+      "accepted": false
+    }
+  ]
+}

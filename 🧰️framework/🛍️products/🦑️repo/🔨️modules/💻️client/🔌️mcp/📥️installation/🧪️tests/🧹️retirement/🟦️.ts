@@ -21,7 +21,7 @@ test("SQLite replays every neutral retirement case with the same removals and re
     for (const row of fixture.cases) {
       database.run("delete from generation");
       database.run("delete from record");
-      for (const generation of row.generations) database.run("insert into generation values (?, ?, ?)", [generation.id, generation.ageSeconds, row.running.includes(generation.id) ? 1 : 0]);
+      for (const generation of row.generations) database.run("insert into generation values (?, ?, ?)", [generation.id, generation.ageSeconds, (row.running as string[]).includes(generation.id) ? 1 : 0]);
       for (const [key, id] of Object.entries(row.records)) database.run("insert into record values (?, ?, ?)", [key, rules.references.indexOf(key), id]);
       const verdicts = database.query(
         `select id,
@@ -35,7 +35,7 @@ test("SQLite replays every neutral retirement case with the same removals and re
       ).all(rules.graceSeconds) as { id: string; verdict: string }[];
       const removed = verdicts.filter((verdict) => verdict.verdict === "removed").map((verdict) => verdict.id);
       const kept = Object.fromEntries(verdicts.filter((verdict) => verdict.verdict !== "removed").map((verdict) => [verdict.id, verdict.verdict]));
-      expect({ name: row.name, removed, kept }).toEqual({ name: row.name, removed: row.expect.removed, kept: row.expect.kept });
+      expect({ name: row.name, removed, kept }).toEqual({ name: row.name, removed: row.expect.removed, kept: row.expect.kept as Record<string, string> });
     }
   } finally {
     database.close();

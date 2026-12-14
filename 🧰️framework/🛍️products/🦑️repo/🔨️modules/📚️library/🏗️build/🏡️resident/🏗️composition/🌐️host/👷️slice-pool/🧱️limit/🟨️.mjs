@@ -115,6 +115,20 @@ export function sliceClosureMegabytesV1({projects,baseMegabytes=0,megabytesPerPr
  return Number.isFinite(projects)&&projects>0&&megabytesPerProject>0?Math.max(floorMegabytes,Math.ceil(baseMegabytes+projects*megabytesPerProject)):fallbackMegabytes;
 }
 
+/** 📐️ What a load of a scope never measured and of unknown size books up front: the configured guess, or the share of the memory the host measurably has available beyond the plan reserve when that is larger, so a first read books what the machine can carry and is admitted with whatever of it is free (its minimum is the lean part) instead of starting at the guess and growing in stopped steps (seven growths and 419 s of silence on 18 GB free); unknown available memory books the guess.
+ * @see ../🟨️.mjs */
+export function sliceUnmeasuredShareV1({unmeasuredMegabytes,availableMegabytes,reserveMegabytes=0,shareBasisPoints=0}){
+ return Number.isFinite(availableMegabytes)?Math.max(unmeasuredMegabytes,Math.floor(Math.max(0,availableMegabytes-reserveMegabytes)*shareBasisPoints/10000)):unmeasuredMegabytes;
+}
+
+/** 🔒️ What a reservation is cut to while the plan runs: the cut the idle watch proposed, but during the prelude window of the load (`elapsedMilliseconds` below `preludeMilliseconds`) never below the peak this scope has been measured to need before, capped at `capMegabytes` (what the host can ever book a slice at: a stored peak above it never held a grant) so a long quiet prelude such as the tree inventory does not hand the memory back and make the owner phase wait to regrow it; after the prelude the learned peak no longer holds the grant (a load quiet for a long tail at 2.5 to 4 GB held 7546 MB for an hour and starved every cargo) and the cut goes down to what the watch proposed, the grow request regrows it; `undefined` when nothing worth giving back is left above the floor.
+ * @see ../🟨️.mjs `relieve`
+ * @see ../../../../../🧪️tests/🔒️shrink-keep/🟦️.ts */
+export function sliceShrinkKeepV1({keepMegabytes,learnedPeakMegabytes=0,grantedMegabytes,minimumGivenMegabytes=0,capMegabytes=Infinity,elapsedMilliseconds=0,preludeMilliseconds=Infinity}){
+ const peak=Number.isFinite(learnedPeakMegabytes)&&elapsedMilliseconds<preludeMilliseconds?Math.ceil(Math.min(learnedPeakMegabytes,capMegabytes)):0,keep=Math.max(keepMegabytes,peak);
+ return grantedMegabytes-keep>=Math.max(1,minimumGivenMegabytes)?keep:undefined;
+}
+
 /** 🔥 The scope under which the peaks of loads that started from a warm memo are learned: the plain scope and a suffix, so a warm peak never mixes with the cold one.
  * @see ../🟨️.mjs */
 export const SLICE_WARM_SCOPE_SUFFIX_V1="\u0000warm";

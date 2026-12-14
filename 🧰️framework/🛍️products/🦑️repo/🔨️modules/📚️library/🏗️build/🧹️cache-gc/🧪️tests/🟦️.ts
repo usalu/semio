@@ -265,6 +265,23 @@ test("sealed implementation pointers survive generic pressure collection",async(
  expect(output.out).toContain("Leaving implementation to sealed");
 });
 
+test("a stale charge refuses its areas before any census, the others still run, and a failed admission does not make the rest of its partition wait",async()=>{
+ reset();
+ const asked:string[]=[],early=lines(),charge={partition:"alpha",receipt:24692916224,policy:25768755200},only=new Set(["kept","inner","rest"]),first=await collectCacheV1(workspace,ledger,{dryRun:true,only},ports({charges:()=>[charge],delegate:async(owner,id)=>{asked.push(owner+":"+id);return undefined;}}),early,partitions);
+ expect(asked).toEqual(["test-evidence:kept"]);expect(early.out[0]).toContain("quotes 24692916224 bytes but the policy is 25768755200 bytes");expect(early.out[0]).toContain("cache-reset-alpha");
+ expect(first.failed.map(row=>row.target).sort()).toEqual(["inner","rest"]);expect(first.failed.every(row=>row.message===early.out[0])).toBe(true);
+ const second=lines(),calls:string[]=[],again=await collectCacheV1(workspace,ledger,{dryRun:true,only:new Set(["inner","rest"])},ports({delegate:async(owner,id)=>{calls.push(owner+":"+id);throw Error("invalid caching.storage.original-cache-charge-disagrees-with-global-policy {}");}}),second,partitions);
+ expect(calls.length).toBe(1);expect(again.failed.length).toBe(2);expect(again.failed[1]!.message).toBe(again.failed[0]!.message);
+ expect(Object.keys(again.seconds).sort()).toEqual(["inner","rest"]);expect(second.out.some(line=>/^inner took \d+\.\d s$/u.test(line))).toBe(true);
+});
+test("a whole-machine run that leaves areas out never touches them, also when the charge of their partition is repaired and their partition is selected",async()=>{
+ reset();
+ const asked:string[]=[],out=lines(),result=await collectCacheV1(workspace,ledger,{dryRun:true,except:new Set(["inner","rest"])},ports({delegate:async(owner,id)=>{asked.push(owner+":"+id);return undefined;}}),out,partitions);
+ expect(asked.some(row=>row.endsWith(":inner")||row.endsWith(":rest"))).toBe(false);expect(asked).toContain("test-evidence:kept");
+ expect(result.failed).toEqual([]);expect(out.out.join("\n")).not.toMatch(/\b(inner|rest)\b/u);
+ const parsed=cacheArgumentsV1(["gc","--reclaim=1G","--except=inner,rest"],ledger);expect([...parsed.except!]).toEqual(["inner","rest"]);expect(parsed.only).toBeUndefined();
+ expect(()=>cacheArgumentsV1(["gc","--area=inner","--except=rest"],ledger)).toThrow();expect(()=>cacheArgumentsV1(["gc","--except=nowhere"],ledger)).toThrow();expect(()=>cacheArgumentsV1(["status","--except=inner"],ledger)).toThrow();
+});
 test("managed areas are left to their owner and a delegate may report for them",async()=>{
  reset();
  const out=lines(),result=await collectCacheV1(workspace,ledger,{dryRun:true,only:new Set(["kept","inner"])},ports(),out,partitions);
@@ -574,4 +591,17 @@ test("collection rechecks snapshot custody before removal",async()=>{
  expect(result.removed).toEqual([]);
  expect(out.out.some(line=>line.includes("pid:"+process.pid))).toBe(true);
  expect(existsSync(join(workspace,"r/cache/snap/abcd/sp/p/source"))).toBe(true);
+});
+
+test("an elastic image inside its rule is no recreate pending while one outside it is",async()=>{
+ const{elasticImageSizeAdmittedV1}=await import("../🏃️runner/🟦️.ts"),GIB=1024**3,elastic={graph:{minimumBytes:6*GIB,maximumBytes:32*GIB}};
+ for(const[partition,bytes,expected]of[["graph",8*GIB,true],["graph",6*GIB,true],["graph",32*GIB,true],["graph",4*GIB,false],["graph",33*GIB,false],["graph",null,false],["tools",8*GIB,false]] as const)
+  expect(elasticImageSizeAdmittedV1(partition,bytes,elastic)).toBe(expected);
+ expect(elasticImageSizeAdmittedV1("graph",8*GIB)).toBe(true);
+});
+
+test("a bounded run takes its seconds, only for gc and never with a chosen area",()=>{
+ expect(cacheArgumentsV1(["gc","--reclaim=1G","--within=180"],ledger).within).toBe(180000);
+ expect(cacheArgumentsV1(["gc"],ledger).within).toBeUndefined();
+ for(const bad of[["gc","--within=0"],["gc","--within=x"],["gc","--within=-5"],["gc","--within=5","--area=inner"],["status","--within=5"]])expect(()=>cacheArgumentsV1(bad,ledger),bad.join(" ")).toThrow();
 });

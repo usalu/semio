@@ -1,0 +1,7 @@
+# Retained PDF Restart Audit
+
+The established request is `dev playground stdio-pdf-1-7 react prototype --source-cut=<digest>`. The live request schema had lost PDF from both fresh and retained source-cut variant lists; these entries are restored. Existing schema rules forbid combining `--serve-existing` with source cuts, and the retained cut child executes the captured schema, so no new flag was added. The existing JSON fixture passed against the request parser, Ajv, and a SQLite oracle via `pdf-cut-request-oracle.ts`.
+
+The retained replay reopens the exact digest and checks the snapshot, holds an owned cut and overlay, and creates a prepared cut proof. Its launch sequence currently executes the component closure and then stages the prepared activation. A reuse seam must still obtain a valid proof and run prepared activation: the failed replay had published the grouped browser product but had not completed activation. `withPreparedBrowserCompletionsV1` holds and validates the completion roster, models, descriptor, receipts, bridge, browser artifacts, exact source-cut digest, and rechecks them under custody. Missing or divergent members must refuse rather than trigger an unverified serve.
+
+The captured cut `72450b1587eb` includes the older inlined descriptor merge implementation. The verifier in the live parent must reload corrected code on restart; the held overlay child runs its captured script. A new request flag would also need child compatibility, which is why the existing exact digest request is retained.

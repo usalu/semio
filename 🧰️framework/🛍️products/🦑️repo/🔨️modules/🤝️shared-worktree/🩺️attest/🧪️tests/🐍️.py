@@ -293,5 +293,9 @@ def reflog_entries(text,limit):
         out.append(("%s %s %s %s"%(fields[0][:12],fields[1][:12],fields[-2],message))[:240])
     return out[-limit:]
 for case in FIXTURE["reflogs"]: check(reflog_entries(case["text"],case["limit"])==case["expect"],"reflog: "+case["name"])
+for case in FIXTURE["retirementAudits"]:
+    record=case["record"]
+    kind=("arm" if record.get("autoLift") is True else "retire") if record["retired"] else ("probation" if "probation" in record else "lift")
+    check(kind==case["kind"],"retirement audit: "+case["name"])
 print("%d vectors, %d mismatches"%(total,len(failures)))
 sys.exit(1 if failures else 0)

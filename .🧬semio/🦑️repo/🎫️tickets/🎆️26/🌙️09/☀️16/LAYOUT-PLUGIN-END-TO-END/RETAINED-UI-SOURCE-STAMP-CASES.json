@@ -1,0 +1,11 @@
+{
+  "schema": "semio.test.retained-ui-source-stamp/v1",
+  "cases": [
+    { "name": "exact", "tree": "4:9", "page": "4:9", "lease": "4:9", "synthetic": false, "changed": false, "visible": true, "match": true },
+    { "name": "foreign-page", "tree": "4:9", "page": "5:9", "lease": "4:9", "synthetic": false, "changed": false, "visible": true, "match": false },
+    { "name": "reused-slot", "tree": "4:9", "page": "4:9", "lease": "4:10", "synthetic": false, "changed": false, "visible": true, "match": false },
+    { "name": "synthetic", "tree": "4:9", "page": "4:9", "lease": "4:9", "synthetic": true, "changed": false, "visible": true, "match": false },
+    { "name": "mutated", "tree": "4:9", "page": "4:9", "lease": "4:9", "synthetic": false, "changed": true, "visible": true, "match": false },
+    { "name": "hidden", "tree": "4:9", "page": "4:9", "lease": "4:9", "synthetic": false, "changed": false, "visible": false, "match": false }
+  ]
+}

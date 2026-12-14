@@ -49,8 +49,8 @@ for(const row of fixture.cases.filter(item=>item.engines.includes("typescript"))
 test("every row of the classification table is decided as declared",()=>{
  for(const row of fixture.classes){
   const evidence=row.evidence??undefined,remote=row.remote??undefined,category=classifyV1((row.local??undefined) as never,remote as never,evidence as never);
-  expect(category??null,row.name).toBe(row.category);
-  expect(reasonV1(category,remote as never,evidence as never)??null,row.name).toBe(row.reason);
+  expect(category??null,row.name).toBe(row.category as never);
+  expect(reasonV1(category,remote as never,evidence as never)??null,row.name).toBe(row.reason as never);
  }
 });
 

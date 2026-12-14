@@ -1,0 +1,9 @@
+# State disk budget and ledger audit, 2026-12-12
+
+The partition budget and schema declare State at `.cache/b/s`. Before the concurrent policy repairs, the machine store policy omitted State and the existing authored policy/Ajv test failed before assertions with `partition state belongs to no store` (run 20261212T154332026Z-39264-ivr5lx). Separately, the existing cache ledger roster law failed because no State partition area existed (run 20261212T154411395Z-39975-van0ef). The pure classification probe returned `undeclared` for `native:b/s`; no collector was run.
+
+After the policy owner repaired the two declarations, focused registered Bun tests passed: machine authored schema/Ajv (12 assertions), machine semantic closure (13), ledger partition roster (14), and pure held/quiet custody planning (4). The same direct classification now returns `{kind:"area",id:"state"}`. Logs are in `🗑️generated/state-*-dec12.log`. These tests do not mount, collect, or modify any image.
+
+Other interface review: State is included in the authored budget partition schema and generic budget-derived partition path/types. The whole-image reset schema excludes State consistently with its persistent-state protection; that omission is not an established defect. No further missing State contract was proven in this scoped inspection.
+
+The repository README capacity table and German roster now match the declared partition capacities, including persistent State and its extra 1 MiB. The build guide records the settled 212.3 GiB default, actual image and loose-root capacities and recalculated weights in both languages. The existing documentation law now covers State. The complete model suite passed, 3 tests and 45 assertions, including its independent Python largest-remainder oracle (run 20261212T154823301Z-45249-wae3fa, `🗑️generated/state-disk-model-dec12.log`).

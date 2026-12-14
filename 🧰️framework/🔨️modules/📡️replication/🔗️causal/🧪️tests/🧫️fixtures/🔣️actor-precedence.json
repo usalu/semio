@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "metadata": "metadata-actor",
+      "operation": "operation-actor",
+      "edit": "edit-actor",
+      "expected": "metadata-actor"
+    },
+    {
+      "metadata": null,
+      "operation": "operation-actor",
+      "edit": "edit-actor",
+      "expected": "operation-actor"
+    },
+    {
+      "metadata": null,
+      "operation": null,
+      "edit": "edit-actor",
+      "expected": "edit-actor"
+    },
+    {
+      "metadata": null,
+      "operation": null,
+      "edit": null,
+      "expected": "unknown"
+    },
+    {
+      "metadata": "",
+      "operation": "operation-actor",
+      "edit": "edit-actor",
+      "expected": ""
+    }
+  ]
+}

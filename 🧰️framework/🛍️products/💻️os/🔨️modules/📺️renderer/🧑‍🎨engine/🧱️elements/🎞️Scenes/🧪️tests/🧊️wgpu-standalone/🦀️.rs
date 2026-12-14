@@ -308,7 +308,7 @@ pub fn handle_scene_pointer_move(scene: &UiComponentSceneNode, bounds: Rect, x: 
                         }
                     });
                 }
-                SceneDragMode::MapPan => {}
+                SceneDragMode::MapPan | SceneDragMode::MapTouch { .. } => {}
                 SceneDragMode::InkPan { start_x, start_y, camera_x, camera_y, zoom } => {
                     let dx = (x - start_x) as f64;
                     let dy = (y - start_y) as f64;

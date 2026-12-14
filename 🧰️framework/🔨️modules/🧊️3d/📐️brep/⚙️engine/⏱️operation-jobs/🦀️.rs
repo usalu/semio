@@ -640,5 +640,3 @@ impl Brep {
 }
 
 // #endregion 🔖️OneShot
-
-

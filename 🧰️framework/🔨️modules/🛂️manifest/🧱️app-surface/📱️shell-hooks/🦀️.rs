@@ -4,7 +4,9 @@ use super::*;
 use semio_ui_contract::{AccessibilityProjectionNode, BuiltNode, Buildable, HasBase, HasChildren, Label, UiText};
 use std::sync::Arc;
 
-
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;
 
 #[path = "🎯️grip-walk/🦀️.rs"]
 mod grip_walk;

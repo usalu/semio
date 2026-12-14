@@ -158,7 +158,7 @@ export { type Point, type Vector, type Plane, type Camera } from "@semio-tech/ui
 export { UiMobileProvider, useUiMobile } from "@semio-tech/ui/modules/ui-mobile-context";
 export { ESCAPE_RANK_PANEL_V1, ESCAPE_RANK_PANE_V1, escapeSurfaceClaimV1, registerEscapeSurfaceV1, type EscapeSurfaceV1, appPanelEdgeV1, appPanelEscapeTargetV1, appPanelSpanV1, appPanelsToCloseV1, spansOverlapV1, type AppPanelEdgeV1, type AppPanelSpanV1, type SpanPxV1 } from "@semio-tech/ui/modules/window-pane-exclusivity";
 export { UI_TERMINOLOGY_NATIVE, UI_CHROME_TERMINOLOGY_STORAGE_KEY, readStoredUiChromeTerminology, writeStoredUiChromeTerminology, resolveUiLocalizedText, useUiTerminology } from "@semio-tech/ui/modules/ui-terminology";
-export { interactionMergeFromModifiers, type PanelGhostValue, usePanelGhost, useInteractionCommands, shouldBeginAutomaticGhostInteraction, GhostProvider, GhostRegionShell, PanelGhostRoot } from "@semio-tech/ui/elements/PanelGhost";
+export { interactionMergeFromModifiers, type PanelGhostValue, usePanelGhost, usePanelGhostActive, useInteractionCommands, shouldBeginAutomaticGhostInteraction, GhostProvider, GhostRegionShell, PanelGhostRoot } from "@semio-tech/ui/elements/PanelGhost";
 export {
   Canvas,
   panelGhostSessionBridge,

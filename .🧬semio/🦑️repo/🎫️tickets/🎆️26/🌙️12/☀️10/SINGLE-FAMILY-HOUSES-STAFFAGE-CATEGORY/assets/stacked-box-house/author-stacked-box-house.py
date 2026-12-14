@@ -72,6 +72,7 @@ RAIL_GLASS_H = 0.85
 TINY = 0.50
 TINY_SILL = 1.50
 TINY_S = (7.3, 8.0, 8.7, 9.4, 10.5)
+TINY_GLASS_500 = 0.10
 LOGGIA_S = 9.85
 LOGGIA_T = (-3.1, 2.6)
 LOGGIA_MULLIONS = (-1.2, 0.7)
@@ -352,11 +353,11 @@ class Model:
         self.solids.append(sol)
         return sol
 
-    def prism(self, sid, fp, y0, y1, mat, cat="ext", region=None, layer=None, role="body", bone="house", holes=None, member=None, part="member", anchor=None, sheet=False, storey=None, tone=None):
+    def prism(self, sid, fp, y0, y1, mat, cat="ext", region=None, layer=None, role="body", bone="house", holes=None, member=None, part="member", anchor=None, sheet=False, storey=None, tone=None, run=None, through=False):
         fp = dedupe([(p[0], p[1]) for p in fp])
         if len(fp) < 3 or abs(area(fp)) < 1e-5 or y1 - y0 < 1e-6:
             return None
-        return self.add(dict(id=sid, kind="prism", fp=ccw(fp), holes=holes or [], y0=y0, y1=y1, mat=mat, cat=cat, region=region, layer=layer, role=role, bone=bone, member=member, part=part, anchor=anchor, sheet=sheet, storey=storey, tone=TONE[mat] if tone is None else tone))
+        return self.add(dict(id=sid, kind="prism", fp=ccw(fp), holes=holes or [], y0=y0, y1=y1, mat=mat, cat=cat, region=region, layer=layer, role=role, bone=bone, member=member, part=part, anchor=anchor, sheet=sheet, storey=storey, tone=TONE[mat] if tone is None else tone, run=run, through=through))
 
     def strip(self, sid, x0, x1, prof, mat, region, role="ground", bone="site", faces=None, cat="ext"):
         return self.add(dict(id=sid, kind="strip", x0=x0, x1=x1, prof=prof, mat=mat, cat=cat, region=region, layer=None, role=role, bone=bone, member=None, part="member", anchor=None, sheet=False, storey=None, tone=TONE[mat], faces=faces))
@@ -797,8 +798,15 @@ def build_box_massing(m, name):
         for a, b in zip(cuts[:-1], cuts[1:]):
             op = next((o for o in glazed if a >= o["q0"] - EPS and b <= o["q1"] + EPS), None)
             if op is None:
-                m.prism("%s-%s-wall-%d" % (name, side.lower(), n), bx.quad(side, a, b, 0, WALL_T), ffl, ceil, "render", region=region, member="house", storey=name)
-                n += 1
+                tiny = sorted((o for o in ops[side] if o["kind"] == "tiny" and a <= o["q0"] and o["q1"] <= b), key=lambda o: o["q0"])
+                run = "%s-%s-wall-%d" % (name, side.lower(), n) if tiny else None
+                sill, head = (ffl + tiny[0]["sill"], ffl + tiny[0]["head"]) if tiny else (ceil, ceil)
+                edges = [a] + [v for o in tiny for v in (o["q0"], o["q1"])] + [b]
+                for q0, q1, y0, y1 in [(a, b, ffl, sill), (a, b, head, ceil)] + [(q0, q1, sill, head) for q0, q1 in zip(edges[0::2], edges[1::2])]:
+                    if m.prism("%s-%s-wall-%d" % (name, side.lower(), n), bx.quad(side, q0, q1, 0, WALL_T), y0, y1, "render", region=region, member="house", storey=name, run=run):
+                        n += 1
+                for o in tiny:
+                    m.prism("%s-%s-opening-%d-glass" % (name, side.lower(), ops[side].index(o)), bx.quad(side, o["q0"], o["q1"], 0.0, TINY_GLASS_500, False), sill, head, "triple-glazing", region="glazing", role="glazing", storey=name, through=True)
             elif op["kind"] == "loggia":
                 continue
             elif op["kind"] == "slider":
@@ -986,7 +994,8 @@ def sol_centre(s):
         return (c[0], (s["y0"] + s["y1"]) / 2, c[1])
     if s["kind"] == "strip":
         c = centroid(s["prof"])
-        return ((s["x0"] + s["x1"]) / 2, c[0], c[1])
+        centre = ((s["x0"] + s["x1"]) / 2, c[0], c[1])
+        return centre if "turn" not in s else turned((centre[0], centre[2]), s["turn"])[:1] + (centre[1],) + turned((centre[0], centre[2]), s["turn"])[1:]
     n = len(s["pts"])
     return tuple(sum(p[k] for p in s["pts"]) / n for k in range(3))
 
@@ -995,6 +1004,9 @@ def sol_bounds(s):
     if s["kind"] == "prism":
         xs, zs = [p[0] for p in s["fp"]], [p[1] for p in s["fp"]]
         return (min(xs), max(xs), s["y0"], s["y1"], min(zs), max(zs))
+    if s["kind"] == "strip" and "turn" in s:
+        foot = strip_foot(s)
+        return (min(q[0] for q in foot), max(q[0] for q in foot), min(p[0] for p in s["prof"]), max(p[0] for p in s["prof"]), min(q[1] for q in foot), max(q[1] for q in foot))
     if s["kind"] == "strip":
         ys, zs = [p[0] for p in s["prof"]], [p[1] for p in s["prof"]]
         return (s["x0"], s["x1"], min(ys), max(ys), min(zs), max(zs))
@@ -1003,6 +1015,47 @@ def sol_bounds(s):
 
 
 # ---------------------------------------------------------------- 2D
+def turned(p, ang):
+    """🧭️ A plan point (x, z) in the frame of a view turned by `ang` degrees about the vertical axis through the origin: (along the cut, across it)."""
+    c, sn = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+    return (p[0] * c + p[1] * sn, -p[0] * sn + p[1] * c)
+
+
+def turned_solid(s, ang):
+    """🔄️ A solid as the turned view sees it: prisms and pipes in the turned frame (a pipe keeps its world points for the loft shape), a strip with the turn it is cut and projected by."""
+    if s["kind"] == "prism":
+        return dict(s, fp=[turned(q, ang) for q in s["fp"]], holes=[[turned(q, ang) for q in h] for h in s["holes"]])
+    if s["kind"] == "strip":
+        return dict(s, turn=ang)
+    return dict(s, world=s["pts"], pts=[turned((x, z), ang)[:1] + (y,) + turned((x, z), ang)[1:] for x, y, z in s["pts"]])
+
+
+def strip_foot(s):
+    """🟫️ The plan rectangle of a strip in the frame of its turn."""
+    zs = [q[1] for q in s["prof"]]
+    return [turned(q, s["turn"]) for q in ((s["x0"], min(zs)), (s["x1"], min(zs)), (s["x1"], max(zs)), (s["x0"], max(zs)))]
+
+
+def strip_beyond(s, plane):
+    """🏔️ What a turned view shows of a strip beyond its cut plane: the extent along the cut of the part of its plan rectangle behind the plane by the heights of its profile over that part."""
+    c, sn = math.cos(math.radians(s["turn"])), math.sin(math.radians(s["turn"]))
+    foot = strip_foot(s) if plane is None else clip(strip_foot(s), 0, -1, -plane)
+    if not foot:
+        return None
+    zs = [q[0] * sn + q[1] * c for q in foot]
+    prof = clip(clip(s["prof"], 0, 1, max(zs)), 0, -1, -min(zs))
+    if not prof:
+        return None
+    return rect(min(q[0] for q in foot), min(q[0] for q in prof), max(q[0] for q in foot), max(q[0] for q in prof))
+
+
+def strip_cut(s, plane):
+    """🔪️ The cut face of a strip in a turned view: its profile stretched along the cut line (z = plane cos + along sin), between the two ends of the strip."""
+    c, sn = math.cos(math.radians(s["turn"])), math.sin(math.radians(s["turn"]))
+    face = [((z - plane * c) / sn, y) for y, z in s["prof"]]
+    return clip(clip(face, 1, 0, (s["x1"] + plane * sn) / c), -1, 0, -(s["x0"] + plane * sn) / c)
+
+
 def shape(sid, sol, role, z, tone, geom, filled=True, cut=False, hatch=None, pen=None, region=True, bone=None):
     out = dict(id=sid, bone=bone or (sol["bone"] if sol else "house"), role=role, z=round(z, 3), filled=filled, tone=tone)
     if sol and region and sol["region"] and role != "detail":
@@ -1029,7 +1082,7 @@ def poly(pts, closed=True):
 
 def loft_geom(sol, elevation):
     ox, oy = BONE_ORIGIN.get(sol["bone"], (0.0, 0.0))
-    return dict(kind="loft", sections=[dict(at=[r4(x - ox), r4(y - oy), r4(z)], rx=r4(sol["r"]), ry=r4(sol["r"])) for x, y, z in sol["pts"]])
+    return dict(kind="loft", sections=[dict(at=[r4(x - ox), r4(y - oy), r4(z)], rx=r4(sol["r"]), ry=r4(sol["r"])) for x, y, z in sol.get("world", sol["pts"])])
 
 
 def min_feature(L):
@@ -1099,8 +1152,9 @@ def reveals(m, ax, depth_ix, near_sign, viewer):
     return out
 
 
-def view_shapes(m, view, reverse=False, cutplane=None, hatches=None, include_int=False, prefix=""):
-    """🖼️ The shapes of an elevation ("elevation": paper x = world x, "front": paper x = world z), painted far to near; with a cut plane the near half is removed and the cut faces are drawn on top."""
+def view_shapes(m, view, reverse=False, cutplane=None, hatches=None, include_int=False, prefix="", ang=0.0):
+    """🖼️ The shapes of an elevation ("elevation": paper x = world x, "front": paper x = world z), painted far to near; with a cut plane the near half is removed and the cut faces are drawn on top. `ang` turns the side elevation and its cut plane about the vertical axis: the solids are seen in the turned frame and the shapes are its paper coordinates."""
+    solids = m.solids if ang == 0.0 else [turned_solid(s, ang) for s in m.solids]
     ax = 0 if view == "elevation" else 2
     depth_ix = 2 if view == "elevation" else 0
     near_sign = 1 if (view == "elevation") != reverse else -1
@@ -1108,8 +1162,9 @@ def view_shapes(m, view, reverse=False, cutplane=None, hatches=None, include_int
         near_sign = -1 if not reverse else 1
     items, cuts = [], []
     viewer = {("elevation", False): (0.0, -1.0), ("elevation", True): (0.0, 1.0), ("front", False): (1.0, 0.0), ("front", True): (-1.0, 0.0)}[(view, reverse)]
+    seen_from = viewer if ang == 0.0 else (viewer[0] * math.cos(math.radians(ang)) - viewer[1] * math.sin(math.radians(ang)), viewer[0] * math.sin(math.radians(ang)) + viewer[1] * math.cos(math.radians(ang)))
     glass = {}
-    for s in m.solids:
+    for s in solids:
         if s["cat"] == "int" and not include_int:
             continue
         if s["cat"] == "pool" and cutplane is None:
@@ -1117,14 +1172,16 @@ def view_shapes(m, view, reverse=False, cutplane=None, hatches=None, include_int
         if not include_int and "-opening-" in s["id"] and s["id"].split("-")[0] in BX:
             bx = BX[s["id"].split("-")[0]]
             n = bx.side(s["id"].split("-")[1].upper())[2]
-            if -(n[0] * bx.c - n[1] * bx.sn) * viewer[0] - (n[0] * bx.sn + n[1] * bx.c) * viewer[1] < 0.25:
+            if -(n[0] * bx.c - n[1] * bx.sn) * seen_from[0] - (n[0] * bx.sn + n[1] * bx.c) * seen_from[1] < 0.25:
                 continue
         b = sol_bounds(s)
         dmin, dmax = (b[4], b[5]) if depth_ix == 2 else (b[0], b[1])
         cen = sol_centre(s)[depth_ix]
         if s["kind"] == "terrain":
             pass
-        key = cen * near_sign
+        key = cen * near_sign - (WALL_T if s.get("through") else 0.0)
+        if s.get("through") and max(abs(q[min(ax, 1)] - r[min(ax, 1)]) for q, r in zip(s["fp"], s["fp"][1:] + s["fp"][:1])) < min_feature(m.L):
+            continue
         if s["role"] == "ground" and s["kind"] == "strip":
             key = (dmax if near_sign > 0 else dmin) * near_sign if (dmax - dmin) > 12 and view == "elevation" and s["id"].startswith("terrain-back") else key
         geom, extra, tone = None, None, s["tone"]
@@ -1146,7 +1203,16 @@ def view_shapes(m, view, reverse=False, cutplane=None, hatches=None, include_int
                 if not fp:
                     continue
             vals = [p[0] if ax == 0 else p[1] for p in fp]
-            x0, y0 = local_xy(s, min(vals), s["y0"]) if view == "elevation" else (min(vals), s["y0"])
+            if straddle:
+                iv = crossings(s["fp"], 1 if depth_ix == 2 else 0, cutplane)
+                iv = subtract(iv, [h for hole in s["holes"] for h in crossings(hole, 1 if depth_ix == 2 else 0, cutplane)])
+                for a, b2 in iv if s["region"] != "railing-glass" else []:
+                    cuts.append((s, rect(a, s["y0"], b2, s["y1"])))
+                if iv and 0 < min(a for a, _ in iv) - min(vals) < min_feature(m.L):
+                    vals = [max(v, min(a for a, _ in iv)) for v in vals]
+                if iv and 0 < max(vals) - max(b2 for _, b2 in iv) < min_feature(m.L):
+                    vals = [min(v, max(b2 for _, b2 in iv)) for v in vals]
+            x0, y0 = local_xy(s, min(vals), s["y0"]) if view == "elevation" and ang == 0.0 else (min(vals), s["y0"])
             x1 = x0 + max(vals) - min(vals)
             if x1 - x0 < min_feature(m.L):
                 x0, x1 = (x0 + x1) / 2 - min_feature(m.L) / 2, (x0 + x1) / 2 + min_feature(m.L) / 2
@@ -1161,15 +1227,18 @@ def view_shapes(m, view, reverse=False, cutplane=None, hatches=None, include_int
                     geom = rect(faces[0][0] + off, y0, faces[0][1] + off, y0 + s["y1"] - s["y0"])
                     extra = (rect(faces[1][0] + off, y0, faces[1][1] + off, y0 + s["y1"] - s["y0"]), s["tone"] * (0.88 + 0.12 * faces[1][2]))
                     tone = s["tone"] * (0.88 + 0.12 * faces[0][2])
-            if s["region"] == "railing-glass":
-                g = glass.setdefault(s["id"].rsplit("-", 1)[0], [s, x0, x1, y0, y0 + s["y1"] - s["y0"], key])
+            if s["region"] == "railing-glass" or s.get("run"):
+                g = glass.setdefault(s.get("run") or s["id"].rsplit("-", 1)[0], [s, x0, x1, y0, y0 + s["y1"] - s["y0"], key, s["tone"] if s["region"] == "railing-glass" else tone])
                 g[1], g[2], g[5] = min(g[1], x0), max(g[2], x1), max(g[5], key)
+                g[3], g[4] = (min(g[3], y0), max(g[4], y0 + s["y1"] - s["y0"])) if s.get("run") else (g[3], g[4])
                 continue
-            if straddle:
-                iv = crossings(s["fp"], 1 if depth_ix == 2 else 0, cutplane)
-                iv = subtract(iv, [h for hole in s["holes"] for h in crossings(hole, 1 if depth_ix == 2 else 0, cutplane)])
-                for a, b2 in iv:
-                    cuts.append((s, rect(a, s["y0"], b2, s["y1"])))
+        elif s["kind"] == "strip" and "turn" in s:
+            geom = strip_beyond(s, cutplane)
+            if geom is None:
+                continue
+            face = strip_cut(s, cutplane) if straddle else []
+            if face:
+                cuts.append((s, poly(face)))
         elif s["kind"] == "strip":
             prof = s["prof"]
             if view == "elevation":
@@ -1194,8 +1263,8 @@ def view_shapes(m, view, reverse=False, cutplane=None, hatches=None, include_int
         items.append((key, s, geom, tone, s["id"]))
         if extra:
             items.append((key, s, extra[0], extra[1], s["id"] + "-f2"))
-    for carrier, gx0, gx1, gy0, gy1, key in glass.values():
-        items.append((key, carrier, rect(gx0, gy0, gx1, gy1), carrier["tone"], carrier["id"]))
+    for carrier, gx0, gx1, gy0, gy1, key, tone in glass.values():
+        items.append((key, carrier, rect(gx0, gy0, gx1, gy1), tone, carrier["id"]))
     if cutplane is None and m.L != 500:
         items += reveals(m, ax, depth_ix, near_sign, viewer)
     items.sort(key=lambda t: -t[0])
@@ -1538,8 +1607,17 @@ HATCHES = {
     200: [("soil", "Soil", "Erdreich", "lines", -45, 1.2, 0.1)],
     500: [],
 }
-SECTION_A_Z = 1.0
+SECTION_A_ANG = BOXES["middle"]["ang"]
+SECTION_A_T = (BOXES["middle"]["t"][0] + BOXES["middle"]["t"][1]) / 2
+SECTION_A_D = round(-math.sin(math.radians(SECTION_A_ANG)) * PIVOT[0] + math.cos(math.radians(SECTION_A_ANG)) * PIVOT[1] + SECTION_A_T, 4)
 SECTION_B_X = 0.3
+MARKER_MAX_L = 200
+
+
+def section_a_line(reach=60.0):
+    """✂️ Two points far out on the cut line of section A-A in the plan: the long axis of the middle box."""
+    c, sn = math.cos(math.radians(SECTION_A_ANG)), math.sin(math.radians(SECTION_A_ANG))
+    return (-sn * SECTION_A_D - c * reach, c * SECTION_A_D - sn * reach), (-sn * SECTION_A_D + c * reach, c * SECTION_A_D + sn * reach)
 STOREY_ID = {"cellar": "cellar", "ground": "ground-floor", "middle": "middle-floor", "top": "top-floor"}
 STOREY_TITLE = {"cellar": T("Cellar", "Keller"), "ground": T("Ground floor", "Erdgeschoss"), "middle": T("Middle floor", "Mittelgeschoss"), "top": T("Top floor", "Obergeschoss")}
 
@@ -1618,8 +1696,8 @@ class Scene:
     """🧹️ What a drawing already shows, so that lettering is set where it touches no line: the edges of every shape with their paint order, the filled shapes that hide the edges below them and the hatched cut faces."""
     CELL = 2.0
 
-    def __init__(self, geo, view):
-        self.view, self.segs, self.grid, self.fills, self.hatched, self.boxes = view, [], {}, [], [], []
+    def __init__(self, geo, view, ang=0.0):
+        self.view, self.ang, self.segs, self.grid, self.fills, self.hatched, self.boxes = view, ang, [], {}, [], [], []
         for sh in geo:
             self.shape(sh)
 
@@ -1637,7 +1715,7 @@ class Scene:
                 rings.append([(float(nums[i]), float(nums[i + 1])) for i in range(0, len(nums), 2)])
         elif kind == "loft":
             i, j = {"elevation": (0, 1), "front": (2, 1), "plan": (0, 2)}[self.view]
-            rings, closed, r = [[(s["at"][i], s["at"][j]) for s in sh["sections"]]], False, sh["sections"][0]["rx"]
+            rings, closed, r = [[(s["at"][i], s["at"][j]) if self.ang == 0.0 else (turned((s["at"][0], s["at"][2]), self.ang)[0], s["at"][1]) for s in sh["sections"]]], False, sh["sections"][0]["rx"]
         else:
             return
         for ring in rings:
@@ -2092,7 +2170,7 @@ def contours(prefix, step):
     return out
 
 
-def level_marks(m, view, scene, cutplane):
+def level_marks(m, view, scene, cutplane, ang=0.0):
     """📏️ The finished levels of a section as text over a mark that stands on the level it names: inside the cut storey where it touches no line, smaller where the storey is crowded, otherwise beside the house on a level line of its own; ±0.00 is the finished ground floor."""
     L = m.L
     mm = L / 1000.0
@@ -2101,7 +2179,7 @@ def level_marks(m, view, scene, cutplane):
     ui = 0 if view == "elevation" else 1
     out = []
     for name, y, bx in [(n, BX[n].ffl, BX[n]) for n in ORDER] + [("roof", BX["top"].top + PARAPET_H + CAP_T, BX["top"])]:
-        foot = bx.foot(WALL_T + 0.1)
+        foot = [turned(q, ang) for q in bx.foot(WALL_T + 0.1)]
         spans = crossings(foot, 1 - ui, cutplane) or [(min(p[ui] for p in foot), max(p[ui] for p in foot))]
         en, de = level_figure(y - zero)
         base = y + t + 0.6 * mm
@@ -2115,7 +2193,7 @@ def level_marks(m, view, scene, cutplane):
             if spot:
                 break
         if spot is None:
-            lo, hi = min(p[ui] for p in bx.foot(0)), max(p[ui] for p in bx.foot(0))
+            lo, hi = min(turned(p, ang)[ui] for p in bx.foot(0)), max(turned(p, ang)[ui] for p in bx.foot(0))
             outer = [v for k in range(4, 60) for v in (lo - 0.1 * k - w / 2, hi + 0.1 * k + w / 2)]
             spot = next(((u, True) for u in outer if scene.free((u - w / 2 - 0.3, y - 0.3 * mm, u + w / 2 + 0.3, base + 0.8 * h), pad)), None)
         if spot is None:
@@ -2147,18 +2225,19 @@ def drawings_json(m, hatches):
     def site_plan():
         geo = plan_shapes(m, deck=L == 50) + contours("", 0.5)
         scene = Scene(geo, "plan")
-        scene.seg((PLOT_X[0] - 5, SECTION_A_Z), (PLOT_X[1] + 5, SECTION_A_Z))
-        scene.seg((SECTION_B_X, PLOT_Z[0] - 5), (SECTION_B_X, PLOT_Z[1] + 5))
+        if L <= MARKER_MAX_L:
+            scene.seg(*section_a_line())
+            scene.seg((SECTION_B_X, PLOT_Z[0] - 5), (SECTION_B_X, PLOT_Z[1] + 5))
         geo += outdoor_labels(m, scene, L == 500) + north_mark("", scene, L)
         return geo + (deck_joints(geo, scene.boxes, L) if L == 50 else [])
 
-    def section(view, plane):
-        geo = view_shapes(m, view, False, plane, hatches, True)
-        scene = Scene(geo, view)
+    def section(view, plane, ang=0.0):
+        geo = view_shapes(m, view, False, plane, hatches, True, ang=ang)
+        scene = Scene(geo, view, ang)
         x0, x1 = min(min(g[0], g[2]) for g in scene.segs) - 0.032 * L, max(max(g[0], g[2]) for g in scene.segs) + 0.032 * L
         for name in ORDER if L != 500 else []:
             scene.seg((x0, BX[name].ffl + 1.0), (x1, BX[name].ffl + 1.0))
-        return geo + level_marks(m, view, scene, plane) + height_chain(m, view, scene, L != 500)
+        return geo + level_marks(m, view, scene, plane, ang) + height_chain(m, view, scene, L != 500)
 
     def elevation(view, reverse):
         geo = view_shapes(m, view, reverse)
@@ -2169,8 +2248,9 @@ def drawings_json(m, hatches):
         pre = ""
         geo = plan_shapes(m, cut, hatches, name, pre, deck=True)
         scene = Scene(geo, "plan")
-        scene.seg((PLOT_X[0] - 5, SECTION_A_Z), (PLOT_X[1] + 5, SECTION_A_Z))
-        scene.seg((SECTION_B_X, PLOT_Z[0] - 5), (SECTION_B_X, PLOT_Z[1] + 5))
+        if L <= MARKER_MAX_L:
+            scene.seg(*section_a_line())
+            scene.seg((SECTION_B_X, PLOT_Z[0] - 5), (SECTION_B_X, PLOT_Z[1] + 5))
         geo += plan_annotations(m, name, pre, scene)
         if L == 50:
             geo += deck_joints(geo, scene.boxes, L)
@@ -2180,7 +2260,7 @@ def drawings_json(m, hatches):
         drawing("site-plan", "site-plan", "Site plan", "Lageplan", "plan", "forward", site_plan())
     else:
         drawing("roof-plan", "roof-plan", "Roof plan", "Dachaufsicht", "plan", "forward", site_plan())
-    drawing("section-a", "section", "Longitudinal section A-A", "Längsschnitt A-A", "elevation", "forward", section("elevation", SECTION_A_Z), section=dict(plane=SECTION_A_Z, label=T("A-A", "A-A"), retained="far"))
+    drawing("section-a", "section", "Longitudinal section A-A", "Längsschnitt A-A", "elevation", "forward", section("elevation", SECTION_A_D, SECTION_A_ANG), section=dict(plane=SECTION_A_D, angleDeg=SECTION_A_ANG, label=T("A-A", "A-A"), retained="far"))
     drawing("section-b", "section", "Cross section B-B", "Querschnitt B-B", "front", "forward", section("front", SECTION_B_X), section=dict(plane=SECTION_B_X, label=T("B-B", "B-B"), retained="far"))
     drawing("elevation-south", "elevation", "South elevation (valley side)", "Ansicht Süd (Talseite)", "elevation", "forward", elevation("elevation", False))
     drawing("elevation-north", "elevation", "North elevation (hill side)", "Ansicht Nord (Bergseite)", "elevation", "reverse", elevation("elevation", True))

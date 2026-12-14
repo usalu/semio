@@ -63,9 +63,9 @@ async fn the_composed_child_triple_is_never_re_minted() {
     let emitted = produced();
     let diff = emitted.diff();
     assert!(diff.equation.is_some(), "change-coefficient fills the equation slot");
-    assert!(diff.notation.is_none() && diff.results.is_none() && diff.computed.is_none(), "change-coefficient must leave every composed-child slot of the diff empty");
+    assert!(diff.directed.is_none() && diff.algorithm.is_none() && diff.algorithm_seed.is_none() && diff.nodes.is_none() && diff.edges.is_none() && diff.points.is_none(), "change-coefficient must leave every graph and point slot of the diff empty, so apply re-derives no composed child");
     let encoded: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(diff)).expect("third-party diff decoder");
-    assert_eq!(encoded.as_object().unwrap().keys().map(String::as_str).collect::<std::collections::BTreeSet<_>>(), std::collections::BTreeSet::from(["graph", "geometry", "notation", "results", "computed", "equation"]));
+    assert_eq!(encoded.as_object().unwrap().keys().map(String::as_str).collect::<std::collections::BTreeSet<_>>(), std::collections::BTreeSet::from(["equation"]));
 }
 
 /// ↩️ The undo is reconstructed from BASE's own value at that label and collapses back to the

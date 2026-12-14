@@ -37,10 +37,22 @@ pub fn preview_tessellate_node_hash(handle: &str, tolerance_bits: u64) -> u64 {
     hasher.finish()
 }
 
-/// 🏠 Builds a host wired to `session`'s shared cache and converged baseline.
-pub fn flow_host_with_session(snapshot: FlowHostSnapshot, session: &FlowEvalSession, grant: RetainedCloneGrant) -> Result<(FlowHost, RetainedCloneProgress), (ValueError, FlowHost)> {
+/// 🏠 Builds a host wired to `session`'s shared cache and converged baseline, its history running under the Work of the turn `cx` that builds it; the turn owner ends the lend with [`FlowHost::settle_history_work`].
+pub fn flow_host_with_session(snapshot: FlowHostSnapshot, session: &FlowEvalSession, grant: RetainedCloneGrant, cx: &semio_framework_job::StepContext<'_>) -> Result<(FlowHost, RetainedCloneProgress), (ValueError, FlowHost)> {
     let mut host = FlowHost::from_host_snapshot_with_cache(snapshot, session.neural_cache())
         .with_history_store_factory(semio_framework_artifact_flow_flow::FLOW_HISTORY_STORE_FACTORY);
+    host.lend_history_work_of_turn(cx);
+    install_session_baseline(host,session,grant)
+}
+
+/// 🧊️ Builds a host like [`flow_host_with_session`] outside any funded turn: no history Work is lent, so an edit on it is refused honestly (`FlowCoreError::HistoryRefused`); for probe, layout and evaluation hosts that never record undoable edits.
+pub fn flow_host_with_session_cold(snapshot: FlowHostSnapshot, session: &FlowEvalSession, grant: RetainedCloneGrant) -> Result<(FlowHost, RetainedCloneProgress), (ValueError, FlowHost)> {
+    let host = FlowHost::from_host_snapshot_with_cache(snapshot, session.neural_cache())
+        .with_history_store_factory(semio_framework_artifact_flow_flow::FLOW_HISTORY_STORE_FACTORY);
+    install_session_baseline(host,session,grant)
+}
+
+fn install_session_baseline(mut host: FlowHost, session: &FlowEvalSession, grant: RetainedCloneGrant) -> Result<(FlowHost, RetainedCloneProgress), (ValueError, FlowHost)> {
     match session.install_baseline_into(&mut host,grant){
         Ok(progress)=>{if let Some(registry)=session.operator_registry.as_ref(){host.operator_registry=Some(registry.clone());}Ok((host,progress))},
         Err(error)=>Err((error,host)),

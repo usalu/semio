@@ -1,0 +1,5 @@
+# PDF playground source-cut admission
+
+The playground request schema now admits the PDF React prototype for fresh source cuts and exact retained SHA-256 cuts. Existing exclusions still reject other renderers, release mode, GIS component scope, serve-existing, fresh-lane and emitter pin combinations. Fresh playground capture already sets `omitGeneratedOutputLinks:true`; retained snapshots still require strict link verification. The existing 06d37 cut contains four absolute generated-output links and is not modified.
+
+The prepared renderer and descriptor-emitter selection schemas also include PDF, so their owners enter the prepared batch and build under the retained source cut. The language-neutral `pdf-cut.json` fixture is checked independently by SQLite and Ajv alongside the repository parser, with prepared owner assertions. The initial admission and owner checks failed before the respective changes. The focused PDF, CAD and retained-cut tests passed together: five tests, 118 assertions. No native build or full playground run was performed.

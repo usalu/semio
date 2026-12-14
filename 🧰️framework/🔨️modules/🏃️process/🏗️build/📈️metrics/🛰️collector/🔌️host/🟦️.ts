@@ -1,4 +1,5 @@
-import {readFileSync,readdirSync,statSync,statfsSync} from "node:fs";
+import {readFileSync,readdirSync,statSync} from "node:fs";
+import {nativeStatfsSyncV1} from "../../../../📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {availableParallelism,cpus,loadavg,totalmem} from "node:os";
 import {hostAvailableOrFreeBytesV1} from "../../../🌡️host-capacity/📡️sampling/🟦️.ts";
 import {join} from "node:path";
@@ -44,7 +45,7 @@ export function hostMetricsSourcesV1(input:Readonly<{volumes:()=>readonly string
   },
   volumes:()=>{
    const rows:{freeBytes:number;totalBytes:number}[]=[];
-   for(const path of input.volumes())try{const fact=statfsSync(path);rows.push({freeBytes:Number(fact.bavail)*Number(fact.bsize),totalBytes:Number(fact.blocks)*Number(fact.bsize)});}catch{}
+   for(const path of input.volumes())try{const fact=nativeStatfsSyncV1(path);rows.push({freeBytes:Number(fact.bavail)*Number(fact.bsize),totalBytes:Number(fact.blocks)*Number(fact.bsize)});}catch{}
    return rows;
   },
   queueDepth:()=>{try{return readdirSync(join(directory,"queue")).filter(name=>name.endsWith(".json")).length;}catch{return null;}},

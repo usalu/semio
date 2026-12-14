@@ -24,7 +24,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, ExitCode, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// 🧾️ The identity and graph facts of one rustc unit, read from its arguments and Cargo's environment.
 #[derive(Debug, Clone, PartialEq)]
@@ -448,6 +448,11 @@ struct Broker {
 const ADMISSION_SILENCE: Duration = Duration::from_millis(180_000);
 /// 🔁️ How many times one admission request is sent in total (a broker that restarted answers the second one); equals `Policy.bounds.attempts`.
 const ADMISSION_ATTEMPTS: u32 = 5;
+/// ⏱️ How long a wrapper waits in the broker queue while its Cargo holds unit locks before it exits `EX_TEMPFAIL`; equals `Policy.bounds.tempfailMilliseconds`.
+/// @see ./🧬️schema/🔣️.json
+const ADMISSION_TEMPFAIL: Duration = Duration::from_millis(120_000);
+/// 🏷️ The mark of such an exit on standard error; equals `Policy.bounds.tempfailTag`, `repo cargo` runs the invocation again when it sees it.
+const TEMPFAIL_TAG: &str = "[admission-tempfail] ";
 
 impl Broker {
     /// 🔌️ Sends the admission request. Unix keeps an EOF reader after admission, while Windows releases its synchronous reader before reporting RSS.
@@ -552,7 +557,7 @@ const PARENT_MEMORY_FINAL_TAG: &str = "[parent-memory-final] ";
 
 /// 🚦️ The exit status of a failed admission message: the final parent-memory refusal first, then the retryable one, else a plain failure.
 fn exit_status(message: &str) -> u8 {
-    if message.contains(PARENT_MEMORY_FINAL_TAG) { PARENT_MEMORY_FINAL_EXIT } else if message.contains(PARENT_MEMORY_TAG) { PARENT_MEMORY_EXIT } else { 1 }
+    if message.contains(PARENT_MEMORY_FINAL_TAG) { PARENT_MEMORY_FINAL_EXIT } else if message.contains(PARENT_MEMORY_TAG) || message.contains(TEMPFAIL_TAG) { PARENT_MEMORY_EXIT } else { 1 }
 }
 
 /// 🧾️ Interprets a queue reply or a terminal refusal from the owning compiler broker.
@@ -761,8 +766,10 @@ fn admit_with_retries<T>(mut attempt: impl FnMut() -> std::io::Result<T>, attemp
 /// thread reads every freed token to start or park for another unit, so a unit that handed its token back could not reacquire it while the
 /// units that took it wait for admission in turn (no rustc running, fifo empty). Holding it cannot starve admission: a broker with nothing
 /// running can admit a waiter within its parent grant, or refuse the job without starting rustc.
-fn await_admission(mut verdict: impl FnMut() -> std::io::Result<bool>) -> std::io::Result<()> {
-    while !verdict()? {}
+fn await_admission(mut verdict: impl FnMut() -> std::io::Result<bool>, bound: Duration, mut elapsed: impl FnMut() -> Duration) -> std::io::Result<()> {
+    while !verdict()? {
+        if elapsed() >= bound { return Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, format!("{TEMPFAIL_TAG}waited {} s in the compiler queue while Cargo holds its unit locks; Cargo ends to free them and `repo cargo` runs the build again, finished units are kept / {} s in der Compiler-Warteschlange gewartet, während Cargo seine Einheiten-Sperren hält; Cargo endet, um sie freizugeben, und `repo cargo` startet den Build erneut, fertige Einheiten bleiben erhalten", bound.as_secs(), bound.as_secs()))); }
+    }
     Ok(())
 }
 
@@ -843,7 +850,8 @@ mod terminal {
 fn scheduled(rustc: &OsString, args: &[OsString], unit: &Unit, endpoint: &str, pass: &str) -> Result<ExitCode, String> {
     let broker = admit_with_retries(|| {
         let broker = Arc::new(Broker::connect(endpoint, &admit_request(unit, pass, std::process::id()))?);
-        await_admission(|| broker.verdict(ADMISSION_SILENCE))?;
+        let began = Instant::now();
+        await_admission(|| broker.verdict(ADMISSION_SILENCE), ADMISSION_TEMPFAIL, || began.elapsed())?;
         Ok(broker)
     }, ADMISSION_ATTEMPTS, |attempt| Duration::from_secs((1u64 << attempt).min(15))).map_err(|error| unreachable_broker(&unit.crate_name, &unit.target, endpoint, &error))?;
     let terminal = terminal::Guard::new().map_err(|error| error.to_string())?;
@@ -1150,16 +1158,33 @@ mod tests {
         }
     }
 
+    /// ⏱️ A wrapper that waited the bound exits `EX_TEMPFAIL` with the tag, a refusal-free wait inside the bound stays a wait, and the bound is the one of the schema.
+    #[test]
+    fn a_wait_past_the_bound_is_a_tempfail() {
+        let schema = include_str!("🧬️schema/🔣️.json");
+        assert!(schema.contains(&format!("\"tempfailMilliseconds\": {},", ADMISSION_TEMPFAIL.as_millis())));
+        assert!(schema.contains(&format!("\"tempfailTag\": \"{TEMPFAIL_TAG}\"")));
+        let clock = std::cell::Cell::new(0u64);
+        let inside = await_admission(|| { clock.set(clock.get() + 30_000); Ok(clock.get() >= 90_000) }, ADMISSION_TEMPFAIL, || Duration::from_millis(clock.get()));
+        assert!(inside.is_ok());
+        clock.set(0);
+        let error = await_admission(|| { clock.set(clock.get() + 30_000); Ok(false) }, ADMISSION_TEMPFAIL, || Duration::from_millis(clock.get())).unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::PermissionDenied);
+        assert!(error.to_string().starts_with(TEMPFAIL_TAG) && error.to_string().contains(" / "));
+        assert_eq!(clock.get(), 120_000, "it stops at the first verdict past the bound");
+        assert_eq!(exit_status(&unreachable_broker("c", "host", "e", &error)), 75);
+    }
+
     /// ⏸️ Admission waits through any number of refusals without asking for or giving back a token, and reports a broker fault.
     #[test]
     fn waits_through_refusals() {
         for refusals in [0usize, 1, 7] {
             let mut calls = 0;
-            let result = await_admission(|| { calls += 1; Ok(calls > refusals) });
+            let result = await_admission(|| { calls += 1; Ok(calls > refusals) }, ADMISSION_TEMPFAIL, || Duration::ZERO);
             assert!(result.is_ok());
             assert_eq!(calls, refusals + 1);
         }
-        assert_eq!(await_admission(|| Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "broker closed"))).unwrap_err().to_string(), "broker closed");
+        assert_eq!(await_admission(|| Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "broker closed")), ADMISSION_TEMPFAIL, || Duration::ZERO).unwrap_err().to_string(), "broker closed");
     }
 
     /// 🔇️ A broker that never answers is reported after the silence bound, and the request is sent again until it is answered or the attempts are used up; a refusal is never repeated.
@@ -1187,7 +1212,7 @@ mod tests {
         let result = admit_with_retries(|| {
             attempts += 1;
             let broker = Broker::connect(&endpoint, "{\"v\":1,\"op\":\"admit\"}\n")?;
-            await_admission(|| broker.verdict(Duration::from_millis(300)))?;
+            await_admission(|| broker.verdict(Duration::from_millis(300)), ADMISSION_TEMPFAIL, || Duration::ZERO)?;
             Ok(())
         }, 5, |_| Duration::ZERO);
         assert!(result.is_ok());

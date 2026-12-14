@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "version",
+    "rows",
+    "parent",
+    "grant",
+    "total",
+    "expectedParent",
+    "expectedChild"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "rows": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "pid",
+          "parent",
+          "megabytes"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "pid": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "parent": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "megabytes": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "parent": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "grant": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "total": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "expectedParent": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "expectedChild": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

@@ -1,0 +1,7 @@
+# Stable Inference Executable Identity — 2026-12-13
+
+The real 6f36d component build reported E0599: inference service called the absent `ArtifactExecutableIdentity::from_function_pointer`. The canonical identity owner defines `named(&str)` as a stable explicit-id FNV-1a identity and states code addresses are not stable across profiles or processes. The real glTF executable catalog already authors `service.metadata().inference_schema` as the executable identity string. The service now passes that same authored schema id to the existing named constructor; no address API or identity representation was added.
+
+The inference registry still keys registrations by `(artifact_kind, inference_schema)` and checks complete metadata and executable kind as before. Equal schema IDs under distinct artifact kinds produce equal executable IDs, matching the existing executable catalog convention, while their registry keys remain distinct. The focused Rust law now covers equal IDs across different callables, different schema IDs, and equal schema IDs under distinct registry keys. It has not been compiled.
+
+The language-neutral ticket fixture and SQLite/source oracle passed 1 test / 8 assertions (run 20261213T005110224Z-33709-g1unlw). Production inference source passes scoped repo limits. A combined source/test limits invocation exposed a separate pre-existing missing host `guest-job-failure` test mount; it is not a production source limit verdict and no Rust compile was run. No other `from_function_pointer` call was found in the nearby plugin Rust census.

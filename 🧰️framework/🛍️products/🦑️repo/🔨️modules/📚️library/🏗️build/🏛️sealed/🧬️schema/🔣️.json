@@ -22,6 +22,8 @@
     "maximumCommandLineCharacters",
     "settleMilliseconds",
     "captureAttempts",
+    "moduleQuietMilliseconds",
+    "moduleCompanions",
     "blockedRetryMilliseconds",
     "startReportMilliseconds",
     "coalesceMilliseconds",
@@ -30,6 +32,7 @@
     "helpTokens",
     "leadingWords",
     "maximumBlockedRows",
+    "maximumBlockedDetailCharacters",
     "shownBlockedRows",
     "lock",
     "check",
@@ -143,6 +146,17 @@
       "minimum": 1,
       "maximum": 8
     },
+    "moduleQuietMilliseconds": {
+      "description": "How long every file of every module of the closure (its member directory and the companion directories) must have been unchanged before a candidate may be sealed.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600000
+    },
+    "moduleCompanions": {
+      "description": "The sub-directories of a member directory (schema, texts) that belong to its module.",
+      "type": "array",
+      "items": {"type": "string", "minLength": 1}
+    },
     "blockedRetryMilliseconds": {
       "type": "integer",
       "minimum": 0
@@ -189,9 +203,11 @@
       "additionalProperties": false,
       "required": [
         "rule",
+        "verdictKeep",
         "agedMilliseconds",
         "settleMilliseconds",
         "noticeMilliseconds",
+        "current",
         "verify"
       ],
       "properties": {
@@ -201,6 +217,7 @@
             "drift"
           ]
         },
+        "verdictKeep": {"description": "🧾️ How many green canary verdicts the workspace keeps (newest first).","type": "integer","minimum": 1},
         "agedMilliseconds": {
           "type": "integer",
           "minimum": 0
@@ -214,6 +231,19 @@
           "type": "integer",
           "minimum": 0
         },
+        "current": {
+          "description": "🔏️ The commands that run only an implementation sealed from the current live tree (the release-critical verbs, e.g. the install flight): each row is the leading words of a command line after the leading words (`repo`, `build`, `test`) and the options. Such a command promotes a drifted tree before it runs, however recent the last check and however quiet the tree, never starts the promotion in the background and never joins a promotion in flight: it waits for the store lock (progress notices, Ctrl-C cancels) and then re-checks the tree, so it never runs an older snapshot than the live tree it was started on; when no promotion succeeds it refuses with exit 75.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
         "verify": {
           "description": "🧪️ A promotion tests before it seals: it stages a candidate for every entry, runs the start that asked for it against the candidate when that start is one of these test operations (the suites it names), and moves the pointers only when they pass; any failure moves none. The promotion record of the entry says what was tested.",
           "type": "object",
@@ -221,7 +251,8 @@
           "required": [
             "operations",
             "maximumMilliseconds",
-            "restageAttempts"
+            "restageAttempts",
+            "stageParallel"
           ],
           "properties": {
             "operations": {
@@ -242,6 +273,12 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 8
+            },
+            "stageParallel": {
+              "description": "⚡️ How many entries of one verified promotion are staged (captured, parsed, booted) at the same time, further bounded by the cores and the free memory of the host; 1 stages them one after another.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
             }
           }
         }
@@ -268,6 +305,11 @@
       "type": "integer",
       "minimum": 1,
       "maximum": 500
+    },
+    "maximumBlockedDetailCharacters": {
+      "type": "integer",
+      "minimum": 300,
+      "maximum": 8192
     },
     "shownBlockedRows": {
       "type": "integer",
@@ -423,8 +465,16 @@
         "none",
         "promoting",
         "waiting",
+        "joined",
+        "current",
+        "currentRefused",
+        "currentCancelled",
+        "background",
         "promoted",
         "unstable",
+        "moduleInFlux",
+        "importUnresolved",
+        "schemaUnresolved",
         "treeInFlux",
         "partitionFallback",
         "mode",
@@ -540,6 +590,15 @@
         "blockedMore": {
           "$ref": "#/definitions/Text"
         },
+        "moduleInFlux": {
+          "$ref": "#/definitions/Text"
+        },
+        "importUnresolved": {
+          "$ref": "#/definitions/Text"
+        },
+        "schemaUnresolved": {
+          "$ref": "#/definitions/Text"
+        },
         "treeInFlux": {
           "$ref": "#/definitions/Text"
         },
@@ -553,6 +612,21 @@
           "$ref": "#/definitions/Text"
         },
         "waiting": {
+          "$ref": "#/definitions/Text"
+        },
+        "joined": {
+          "$ref": "#/definitions/Text"
+        },
+        "current": {
+          "$ref": "#/definitions/Text"
+        },
+        "currentRefused": {
+          "$ref": "#/definitions/Text"
+        },
+        "currentCancelled": {
+          "$ref": "#/definitions/Text"
+        },
+        "background": {
           "$ref": "#/definitions/Text"
         },
         "promoted": {
@@ -962,6 +1036,11 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 300
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8192
         }
       }
     },

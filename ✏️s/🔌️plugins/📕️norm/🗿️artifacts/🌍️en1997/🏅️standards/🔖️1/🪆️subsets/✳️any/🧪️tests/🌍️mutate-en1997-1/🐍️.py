@@ -19,6 +19,8 @@ from __future__ import annotations
 
 # region 🔖️Imports
 from importlib import import_module
+import json
+from pathlib import Path
 
 _vocabulary = import_module("🐍️")
 Subset = _vocabulary.Subset
@@ -83,6 +85,7 @@ KINDS = [
     "change-footing-length",
     "change-footing-base-incl-deg",
     "change-footing-settlement-limit",
+    "change-footing-interface",
     "change-load-case-design-situation",
     "change-load-case-vertical-perm",
     "change-load-case-vertical-var",
@@ -311,6 +314,7 @@ VECTORS = {
     "change-footing-length": ("🏛️change-footing-length", "✅apply"),
     "change-footing-base-incl-deg": ("🏛️change-footing-base-incl-deg", "✅apply"),
     "change-footing-settlement-limit": ("🏛️change-footing-settlement-limit", "✅apply"),
+    "change-footing-interface": ("🏛️change-footing-interface", "✅apply"),
     "change-load-case-design-situation": ("🏛️change-load-case-design-situation", "✅apply"),
     "change-load-case-vertical-perm": ("🏛️change-load-case-vertical-perm", "✅apply"),
     "change-load-case-vertical-var": ("🏛️change-load-case-vertical-var", "✅apply"),
@@ -480,5 +484,6 @@ def adapter():
     """🧭️ Registration is by FULL expanded scenario id, so this mirrors the feature's `Examples` tables
     exactly. Oracle role only: registering these handlers as subjects as well would make the reference
     its own subject and manufacture a guaranteed-green self-comparison."""
-    return build_adapter(Subset("EN 1997", KINDS, VECTORS, DSL_ASSET, ENVELOPE))
+    snapshot_schema = json.loads((Path(__file__).parents[2] / "🧬️schema/📸️snapshot/🔣️.json").read_text())
+    return build_adapter(Subset("EN 1997", KINDS, VECTORS, DSL_ASSET, ENVELOPE, snapshot_schema=snapshot_schema))
 # endregion 🔖️Registration

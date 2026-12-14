@@ -1,0 +1,9 @@
+# BIM basement bay closed profile
+
+The private candidate zzy-house-bcf-bay-profile-loans has SHA-256 87d136a8aaa5c93c1205ebe5b687a25b7670bec415696c02878f50438c030cad. Guarded inspection checked 136 paths and two guarded modules. The source audit parsed 121 Rust files with no unconditional method collisions. Runs 20261212T170455770Z-28667-cfbszb and 20261212T170455786Z-28668-e1ghgw.
+
+The source-issued bay inner trim #596 and segment #597 now feed the closing connector #598/#599 and the four-segment IFC contour #600. The closed AREA profile #601 replays the exact composite and profile in the same writer. The writer validates the directed shared endpoint IDs, inner and outer trim senses, and actual predecessor order. Staged fixtures check denial, single-item turns, same-writer replay and exact retirement. Rust compilation and runtime are still open. [Closed-profile source review](zzx-bay-closed-profile-review.md)
+
+IfcOpenShell checked both historical captures and rejected 38 mutations, including a rotated segment list and an altered self-intersection flag. Run 20261212T170239512Z-26910-q8kh0o. The actual profile and source depth and placement loans are staged for the local placement #602 and extrusion #603, followed by the authored axis. [Independent verifier](verify-ifc-house-roof-wall-representation.py)
+
+The 17:04:55 UTC fleet sample found zero ready, one working, seven silent, ten offline and one absent. The worker read timed out and no eligible current artifact was established. The retired local checkout had 1.63 GB available against the previously observed 14.50 GB build floor. No shared source or peer output was overwritten. Fresh hosted House and downloads, Office, Demo, BCF/IFC, Stdio, WGPU and complete cold House acceptance remain open. [Fleet observation](fleet-capacity-1705.md) [Full acceptance scope](bim-progress-and-development-speed-1600.md)

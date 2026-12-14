@@ -1,0 +1,15 @@
+{
+  "id": "DINA-12",
+  "action": "norm-cases.add.DINA-12",
+  "inputs": [
+    "variable_roof_figure",
+    "variable_roof_basis",
+    "variable_roof_report",
+    "variable_roof_wet_rh",
+    "variable_roof_wet_sd",
+    "variable_roof_dry_rh",
+    "variable_roof_dry_sd",
+    "variable_roof_room_r",
+    "variable_roof_total_r"
+  ]
+}

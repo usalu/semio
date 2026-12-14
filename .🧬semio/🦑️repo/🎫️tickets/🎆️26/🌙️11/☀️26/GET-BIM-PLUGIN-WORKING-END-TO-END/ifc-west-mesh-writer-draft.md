@@ -1,0 +1,7 @@
+# West mesh-wall writer draft
+
+Private `zzc-west-mesh-writer` and `zzd-west-mesh-east-preserve` target `zzb-house-bcf-both-swept-walls`. The point-list entry verifies the typed south attachment belongs to original wall ordinal 2 before appending. The existing paid face and placement writers are reused. The factored axis writer accepts original wall ordinal 0 or 3, retains the ordinal in its receipt, and validates west's authored wall/storey key. The shape writer checks that same ordinal, the actual ordered point receipts and the existing placement/face rows. The east entry points remain available and retain their prior source-trait requirements.
+
+For the pinned House source, west ordinal 3 is the line [(0,8),(0,0)] on st-attic. The historical IFC has south relation #564, west point list #565, face set #566, placement #567, axis #568 referencing already-issued #524 and #468, then Body #569, Axis #570 and definition #571. These numbers are oracle evidence only; the staged production code uses writer-issued receipts. The typed point-once call uses the original writer's bounded scan when its shared warm cache is empty.
+
+Optional `zze-west-mesh-shape-vectors` extends an existing one-item static-donor test with the historical #569–571 rows. The stages are uncompiled, untested and not mounted. The StagedExport carrier must retain the exact south receipt, source-owned west mesh, storey and writer, and must exercise wrong predecessor/source, denied grants, point reuse, east late replay and cancellation before acceptance.

@@ -1,0 +1,5 @@
+# Surface Raster Source Lease
+
+Release `20261213T035911448Z-41240-q2bwk5` reached node-graph WASM and failed E0277 collecting `RasterLease` into the `RasterStackInput` image vector, which now requires `RasterSourceLease`. The checked live and captured compositor base was `50290f15bf460a26d67d0cf3c83c21093ac9a43320b1a21b300a13d985e702a4`; restored exact server-authored `cb63d1fc16d3d842b8292bc618dec3d994b0de2fe9d08c3cefbf37b5bbb2f417`. The diff changes only the image-map value type and wraps the white fallback, mask and pixel leases in `RasterSourceLease::Contiguous`. Existing `Arc::clone` preserves the same underlying image and performs no pixel copy. The current pixels compositor and retirement owners define the matching input and enum.
+
+The focused package is `semio-framework-surface-paint` at `🗺️surface/🎨️paint/📦️packages/🦀️rust/Cargo.toml`. No Cargo check was launched: a previous shared narrow check unexpectedly triggered several global source generators and a cold lane, so it was not established to be cheap. The next node-graph WASM build can provide compiler proof; this restoration has not yet been compiled.

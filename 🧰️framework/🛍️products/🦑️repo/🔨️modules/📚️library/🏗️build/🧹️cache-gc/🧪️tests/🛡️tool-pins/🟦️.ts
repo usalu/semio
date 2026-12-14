@@ -4,8 +4,11 @@ import {afterAll,beforeAll,expect,test} from "bun:test";
 import {mkdirSync,mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {Database} from "bun:sqlite";
 import {selectToolRowsV1} from "../../../🧰️tool-setup/⌨️command/🟦️.ts";
-import {CACHE_GC_TOOL_PINS_V1,cacheGcPinsMissingV1,verifyToolsAfterGcV1,withSingleCacheGcV1} from "../../🛡️tool-pins/🟦️.ts";
+import {cacheSelectedImagesV1} from "../../⌨️command/🟦️.ts";
+import {cacheLedgerV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
+import {CACHE_GC_TOOL_PINS_V1,cacheGcPinsMissingV1,cacheGcToolSelectionV1,verifyToolsAfterGcV1,withSingleCacheGcV1} from "../../🛡️tool-pins/🟦️.ts";
 
 let base="";
 beforeAll(()=>{base=mkdtempSync(join(tmpdir(),"cgc-pins-"));});
@@ -35,7 +38,7 @@ test("a missing pinned path or a registry that fails verification is repaired th
   const state={missing:[...missing],registry,repairs:0,repairFixes:true},lines:string[]=[];
   expect(await verifyToolsAfterGcV1(readiness(state,lines))).toBe(true);
   expect(state.repairs).toBe(1);
-  expect(lines.join("\n")).toContain("repairing through `repo tools setup all`");expect(lines.at(-1)).toContain("Repaired");
+  expect(lines.join("\n")).toContain("repairing through `repo tools setup`");expect(lines.at(-1)).toContain("Repaired");
  }
 });
 
@@ -97,4 +100,41 @@ test("a repair that cannot fix a tool still names the skipped kinds in both lang
  expect(await verifyToolsAfterGcV1(readiness(state,lines))).toBe(false);
  expect(lines[0]).toMatch(/left out of the check.*\/.*Werkzeugarten/su);
  expect(lines.at(-1)).toMatch(/still incomplete.*\/.*noch unvollständig/su);
+});
+
+test("the selected Rust and snapshot areas verify every Cargo-owned tool without unrelated hooks",()=>{
+ const names=cacheGcToolSelectionV1(new Set(["unit-cache","cargo-store","source-snapshots"]));
+ const all=selectToolRowsV1([]);
+ const rust=all.filter(row=>row.id==="rustup"||row.id==="rust"||row.locate.some(location=>location.kind==="provisioned"&&location.family==="cargo")).map(row=>row.id);
+ expect([...names].sort()).toEqual(rust.sort());
+ const db=new Database(":memory:");
+ try{
+  db.exec("create table selected(id text primary key); create table owned(id text primary key)");
+  for(const id of names)db.query("insert into selected values(?)").run(id);
+  for(const id of rust)db.query("insert into owned values(?)").run(id);
+  expect(db.query("select id from selected except select id from owned").all()).toEqual([]);
+  expect(db.query("select id from owned except select id from selected").all()).toEqual([]);
+ }finally{db.close();}
+ expect(names).not.toContain("micromamba");expect(names).not.toContain("tectonic");expect(names).not.toContain("node-native-core");
+ expect(cacheGcToolSelectionV1(undefined)).toEqual(CACHE_GC_TOOL_PINS_V1.setupSelection);
+ expect(cacheGcToolSelectionV1(new Set(["unit-cache","nx-tooling"]))).toEqual(CACHE_GC_TOOL_PINS_V1.setupSelection);
+ expect(cacheGcToolSelectionV1(new Set())).toEqual(CACHE_GC_TOOL_PINS_V1.setupSelection);
+});
+
+test("graph-only collection verifies Cargo pins and selects only the graph image",()=>{
+ const names=cacheGcToolSelectionV1(new Set(["graph-inference"]));
+ expect(cacheSelectedImagesV1(cacheLedgerV1(),new Set(["graph-inference"]))).toEqual(["graph"]);
+ expect(names).toEqual(CACHE_GC_TOOL_PINS_V1.rustScopedTools);
+ expect(names).not.toContain("micromamba");expect(names).not.toContain("tectonic");expect(names).not.toContain("node-native-core");
+ expect(cacheGcToolSelectionV1(new Set(["graph-inference","nx-tooling"]))).toEqual(CACHE_GC_TOOL_PINS_V1.setupSelection);
+ expect(cacheGcToolSelectionV1(new Set(["graph-inference","unknown"]))).toEqual(CACHE_GC_TOOL_PINS_V1.setupSelection);
+});
+
+test("the hard Graph bundle stays inside its graph-owned image and keeps Cargo checks",()=>{
+ const ids=["graph-inference","graph-closures","graph-derived-nodes","graph-stat-index","graph-lock-closures","graph-generations"],ledger=cacheLedgerV1(),only=new Set(ids);
+ for(const id of ids)expect(ledger.areas.find(area=>area.id===id)).toMatchObject({partition:"graph",managed:{owner:"graph"}});
+ expect(cacheSelectedImagesV1(ledger,only)).toEqual(["graph"]);
+ expect(cacheGcToolSelectionV1(only)).toEqual(CACHE_GC_TOOL_PINS_V1.rustScopedTools);
+ expect(cacheGcToolSelectionV1(new Set([...ids,"nx-tooling"]))).toEqual(CACHE_GC_TOOL_PINS_V1.setupSelection);
+ expect(cacheGcToolSelectionV1(new Set([...ids,"unknown"]))).toEqual(CACHE_GC_TOOL_PINS_V1.setupSelection);
 });

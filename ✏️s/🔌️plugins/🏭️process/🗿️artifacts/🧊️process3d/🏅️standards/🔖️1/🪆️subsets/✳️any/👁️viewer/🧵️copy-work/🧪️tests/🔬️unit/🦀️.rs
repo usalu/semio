@@ -32,7 +32,7 @@ async fn original_copy_cancellation_retires_encoded_and_unpublished_states() {
             contract: semio_framework::ToolExecutionContract::resumable(8_192, 8_192, 64, 1_048_576, 7_500, 1, 1),
             app_instance_id: 1, ui_axes: None, parent_document_id: "copy-cancellation".into(),
             canonical_base_revision: [0; 32], authoring_seed: "copy-cancellation".into(), snapshot, snapshot_read,
-            config: Arc::new(NoConfig::default()), history: Arc::new(HistoryView::empty()), children: ChildContentView::EMPTY,
+            config: Arc::new(NoConfig::default()), window_config: None, history: Arc::new(HistoryView::empty()), children: ChildContentView::EMPTY,
             raw_wire: Vec::new(), input: Some(ArtifactReservedToolInput::Action { args: None, interaction }),
             completion: ArtifactToolCompletion::<App>::test_new(),
         })).expect("original copy request");

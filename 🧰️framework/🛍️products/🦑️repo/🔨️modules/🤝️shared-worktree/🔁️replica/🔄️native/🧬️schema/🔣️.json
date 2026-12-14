@@ -38,7 +38,7 @@
     },
     "Upgrade": {
       "const": {"none": "no record of this target within the maximum age", "current": "the installed binary is the newest record, has its source digest or is newer than it", "stage": "the newest record is newer than the installed binary"},
-      "description": "EN: The verdict of the upgrade rule (`UpgradeCase` of the fixture): of the records of this target not older than the maximum age the newest wins (publishedAtMs, then sha256 ascending); the installed binary is current when it has that sha256 or that source digest; else the baseline is the publication time of the record that names the installed sha256 (any record of the target), else the modification time of the installed file (a binary a human copied is never replaced by an older publication); a newest record not after the baseline is current, otherwise it is staged. DE: Das Urteil der Aktualisierungsregel (`UpgradeCase` der Fixture)."
+      "description": "EN: The verdict of the upgrade rule (`UpgradeCase` of the fixture): of the records of this target not older than the maximum age the newest wins (publishedAtMs, then sha256 ascending); the installed binary is current when it has that sha256; when it only has the source digest of that record it is staged when the record that names the installed sha256 comes from the same publisher for the same source digest and is older (a publisher that replaced its own build of unchanged sources), otherwise current (two publishers' builds of one source never swap); else the baseline is the publication time of the record that names the installed sha256 (any record of the target), else the modification time of the installed file (a binary a human copied is never replaced by an older publication); a newest record not after the baseline is current, otherwise it is staged. DE: Das Urteil der Aktualisierungsregel (`UpgradeCase` der Fixture)."
     },
     "UpgradeCase": {
       "type": "object",
@@ -48,7 +48,7 @@
         "target": {"type": "string"},
         "nowMs": {"type": "integer"},
         "installed": {"type": "object", "required": ["sha256", "mtimeMs", "sourceDigest"], "properties": {"sha256": {"type": ["string", "null"]}, "mtimeMs": {"type": ["integer", "null"]}, "sourceDigest": {"type": ["string", "null"]}}},
-        "records": {"type": "array", "items": {"type": "object", "required": ["target", "sha256", "sourceDigest", "publishedAtMs"]}},
+        "records": {"type": "array", "items": {"type": "object", "required": ["target", "sha256", "sourceDigest", "publishedAtMs"], "properties": {"publisher": {"type": "string"}}}},
         "expect": {"type": "object", "required": ["action", "sha256"], "properties": {"action": {"enum": ["none", "current", "stage"]}, "sha256": {"type": ["string", "null"]}}}
       }
     },

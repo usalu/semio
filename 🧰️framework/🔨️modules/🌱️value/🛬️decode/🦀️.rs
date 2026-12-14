@@ -19,7 +19,7 @@ pub use semio_framework_value_native_outcome::{OriginalConstructionAcceptedProof
 mod recipient;
 #[path="🧬️child/🦀️.rs"]
 mod child;
-pub use recipient::NativeDecodeRetirementRecipient;
+pub use recipient::{NativeDecodeRetirementRecipient,NativeDecodeRetirementFunding};
 #[path="🫴️recipient/🔁️continuation/🦀️.rs"]
 mod retirement_continuation;
 pub use retirement_continuation::{NativeRetirementDecodeContinuation,NativeDetachedRetirementDecodeContinuation,NativeDecodeFrame};
@@ -33,7 +33,7 @@ pub struct NativeDecodeProgress { pub completed:usize, pub total:usize, pub owne
 
 /// 🧵️ An opaque consuming receipt retains this operation's admission across callback lifetimes.
 #[derive(Debug)]
-pub struct NativeDecodeContinuation { work:work::WorkState, ledger:Option<semio_framework_value_native_encoding::native_receiving::NativeAllocationLedger>, receiving:bool, maximum_bytes:usize, completed:usize, total:usize, stage:u64 }
+pub struct NativeDecodeContinuation { pub work:work::WorkState, pub ledger:Option<semio_framework_value_native_encoding::native_receiving::NativeAllocationLedger>, receiving:bool, maximum_bytes:usize, pub completed:usize, pub total:usize, stage:u64 }
 
 impl NativeDecodeContinuation{
  /// 📏️ Observes the admission retained by this same receipt.
@@ -47,7 +47,7 @@ impl Drop for NativeDecodeContinuation{fn drop(&mut self){assert!(std::thread::p
 
 thread_local!{static TRANSITIONS:std::cell::Cell<u64>=const{std::cell::Cell::new(0)};}
 /// 🧮️ One caller-owned budget persists from input scanning through final typed construction.
-pub struct NativeDecodeControl<'a> { settling:bool, work:work::Work<'a>, ledger:Option<semio_framework_value_native_encoding::native_receiving::NativeAllocationLedger>, scope_maximum:Option<usize>, construction:Option<&'a mut OriginalConstructionLoan<'a>>, allocation:allocation::Binding<'a>, receiving:bool, retirement:Option<&'a mut NativeDecodeRetirementRecipient>, maximum_bytes:usize, completed:usize, total:usize, started:bool, stage:u64, depth:usize, callback:&'a mut dyn FnMut(NativeDecodeProgress)->bool, source:Option<semio_framework_value_control_contract::OriginalSourceTurnWitness<'a>> }
+pub struct NativeDecodeControl<'a> { settling:bool, pub work:work::Work<'a>, pub ledger:Option<semio_framework_value_native_encoding::native_receiving::NativeAllocationLedger>, scope_maximum:Option<usize>, construction:Option<&'a mut OriginalConstructionLoan<'a>>, pub allocation:allocation::Binding<'a>, pub receiving:bool, pub retirement:Option<&'a mut NativeDecodeRetirementRecipient>, pub maximum_bytes:usize, pub completed:usize, pub total:usize, started:bool, stage:u64, depth:usize, pub callback:&'a mut dyn FnMut(NativeDecodeProgress)->bool, source:Option<semio_framework_value_control_contract::OriginalSourceTurnWitness<'a>> }
 struct StageScope<'owner,'control>{control:&'owner mut NativeDecodeControl<'control>,parent:(usize,usize,bool,u64)}
 impl Drop for StageScope<'_, '_>{fn drop(&mut self){if self.control.stage!=self.parent.3{self.control.completed=self.parent.0;self.control.total=self.parent.1;self.control.started=self.parent.2;self.control.stage=self.parent.3;}}}
 
@@ -155,7 +155,7 @@ impl<'a> NativeDecodeControl<'a> {
         if receipt.ledger.is_none()||(receipt.total!=0&&receipt.completed>receipt.total){return Err((ValueError::literal(ValueRefusalKind::InvariantViolated,"native decode continuation has invalid cumulative accounting"),receipt));}
         Ok(Self::resume_validated(receipt,callback))
     }
-    fn resume_validated(mut receipt:NativeDecodeContinuation,callback:&'a mut dyn FnMut(NativeDecodeProgress)->bool)->Self{Self{settling:false,work:work::Work{state:receipt.work.take(),recipient:None},ledger:receipt.ledger.take(),scope_maximum:None,construction:None,allocation:allocation::Binding::Local,receiving:receipt.receiving,retirement:None,maximum_bytes:receipt.maximum_bytes,completed:receipt.completed,total:receipt.total,started:false,stage:receipt.stage,depth:0,callback,source:None}}
+    pub fn resume_validated(mut receipt:NativeDecodeContinuation,callback:&'a mut dyn FnMut(NativeDecodeProgress)->bool)->Self{Self{settling:false,work:work::Work{state:receipt.work.take(),recipient:None},ledger:receipt.ledger.take(),scope_maximum:None,construction:None,allocation:allocation::Binding::Local,receiving:receipt.receiving,retirement:None,maximum_bytes:receipt.maximum_bytes,completed:receipt.completed,total:receipt.total,started:false,stage:receipt.stage,depth:0,callback,source:None}}
 
     /// 🚦️ Binds the explicit allocation ceiling and cancellation callback.
     pub fn new(maximum_bytes:usize,callback:&'a mut dyn FnMut(NativeDecodeProgress)->bool)->Self { Self{settling:false,work:work::Work::empty(),ledger:Some(semio_framework_value_native_encoding::native_receiving::NativeAllocationLedger::new(0)),scope_maximum:None,construction:None,allocation:allocation::Binding::Local,receiving:false,retirement:None,maximum_bytes,completed:0,total:0,started:false,stage:0,depth:0,callback,source:None} }
@@ -195,7 +195,7 @@ impl<'a> NativeDecodeControl<'a> {
     /// 🔢️ Advances decoder work and publishes a checkpoint every256units.
     pub fn step(&mut self)->Result<(),ValueError> {self.advance(1)}
     /// 🎟️ Admits one request through the forwarded original port outside a quoted effect and reports whether the local ledger must record it; a local binding always records.
-    pub(crate) fn admit(&mut self,request:NativeAllocationRequest)->Result<bool,ValueError>{match &mut self.allocation{allocation::Binding::Forwarded(port)=>Ok(semio_framework_value_control_contract::NativeAllocationLoan::admit_unquoted(&mut **port,request)?&&self.ledger.is_some()),allocation::Binding::Local=>Ok(true)}}
+    pub fn admit(&mut self,request:NativeAllocationRequest)->Result<bool,ValueError>{match &mut self.allocation{allocation::Binding::Forwarded(port)=>Ok(semio_framework_value_control_contract::NativeAllocationLoan::admit_unquoted(&mut **port,request)?&&self.ledger.is_some()),allocation::Binding::Local=>Ok(true)}}
     /// 📦️ Admits cumulative storage before a caller copies or reserves it.
     pub fn charge(&mut self,bytes:usize)->Result<(),ValueError> { let prior=self.owned_bytes();let next=prior.checked_add(bytes).filter(|next|*next<=self.maximum_bytes).ok_or_else(|| ValueError::literal(ValueRefusalKind::OwnershipLimit, "native decoding ownership exceeds caller limit"))?;if !self.started||bytes>65536 {self.checkpoint()?;}let request=NativeAllocationRequest{bytes,owned_bytes:prior,next_owned_bytes:next,maximum_bytes:self.maximum_bytes};if !self.admit(request)?{return Ok(())}self.ledger.as_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original decode ledger absent"))?.commit(request)?;Ok(()) }
     /// 🪢️ Reports whether this decoder lends its allocation to a caller-quoted effect instead of charging its own ledger.

@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "scope": "part21-authenticated-scalar",
+  "cases": [
+    {
+      "raw": "$",
+      "kind": "unset"
+    },
+    {
+      "raw": "*",
+      "kind": "derived"
+    },
+    {
+      "raw": "#18446744073709551615",
+      "kind": "reference",
+      "value": "18446744073709551615"
+    },
+    {
+      "raw": "-9223372036854775808",
+      "kind": "integer",
+      "value": "-9223372036854775808"
+    },
+    {
+      "raw": "9223372036854775807",
+      "kind": "integer",
+      "value": "9223372036854775807"
+    },
+    {
+      "raw": "1.",
+      "kind": "real",
+      "negative": false,
+      "integer": [
+        0,
+        1
+      ],
+      "fraction": [
+        2,
+        2
+      ],
+      "exponent": null
+    },
+    {
+      "raw": "-2.5E+1",
+      "kind": "real",
+      "negative": true,
+      "integer": [
+        1,
+        2
+      ],
+      "fraction": [
+        3,
+        4
+      ],
+      "exponent": 1
+    },
+    {
+      "raw": ".NOTDEFINED.",
+      "kind": "enumeration",
+      "start": 1,
+      "end": 11
+    }
+  ],
+  "invalid": [
+    "#18446744073709551616",
+    "9223372036854775808",
+    "-9223372036854775809",
+    "1E5",
+    "1.2E+",
+    "1.2E2147483648"
+  ]
+}

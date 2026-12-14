@@ -1,0 +1,37 @@
+[
+  {
+    "pending": false,
+    "mounted": true,
+    "free": 6442450944,
+    "floor": 6442450944,
+    "defer": true
+  },
+  {
+    "pending": false,
+    "mounted": true,
+    "free": 6442450943,
+    "floor": 6442450944,
+    "defer": false
+  },
+  {
+    "pending": true,
+    "mounted": true,
+    "free": 20000000000,
+    "floor": 6442450944,
+    "defer": false
+  },
+  {
+    "pending": false,
+    "mounted": false,
+    "free": 20000000000,
+    "floor": 6442450944,
+    "defer": false
+  },
+  {
+    "pending": false,
+    "mounted": true,
+    "free": null,
+    "floor": 6442450944,
+    "defer": false
+  }
+]

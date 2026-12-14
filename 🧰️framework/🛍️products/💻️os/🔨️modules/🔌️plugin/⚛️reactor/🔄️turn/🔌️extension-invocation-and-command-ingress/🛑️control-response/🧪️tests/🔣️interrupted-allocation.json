@@ -1,0 +1,10 @@
+{
+  "clockSweep": 160,
+  "cancelled": true,
+  "unfundedClose": "pending",
+  "paidClose": "empty",
+  "newEffects": 0,
+  "constructorRunsAtMost": 1,
+  "mustWitnessBorn": true,
+  "candidateIdentity": "unchanged"
+}

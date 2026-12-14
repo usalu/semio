@@ -1,0 +1,27 @@
+# House IFC wall host inventory through the final upper wall
+
+Checkpoint at 18:17 UTC on 12 December 2026.
+
+The private candidate `house-bcf-all-wall-hosts` has inventory SHA-256 `656a4853970b5d2f27a7618750fbe55f37226df2617ab61b907c27f185f66827`. Guarded inspection checked 148 paths and two guarded modules. The method audit parsed 133 Rust files and found zero unconditional method collisions. Runs `20261212T181704683Z-82148-qqigjf` and `20261212T181704683Z-82150-qkvlrq`. The current Rust changes and fixtures still need compilation and execution.
+
+## Source and writer progress
+
+- The private Ground Bay owner now connects the original three-opening proof to the first circle, both arcs and connectors, composite #697, profile #698, Ground storey placement #699, extrusion #700, axis #701–702, representations, product #706 and layer usage #707. It lends the actual material receipt as the next straight wall's typed predecessor. The fixture checks individual stages, denied work, replay and exact retirement.
+- The same straight-wall owner now supports the consecutive Ground hosts and Upper Bathroom South and East. The first Ground Cross host requires actual Ground Bay material. Later straight hosts require the actual committed material receipt from the preceding ordinal. Their original shape and authored opening inventory stay bound to the same snapshot and storey. The fixture spans Ground Cross #708–723 through Upper Bathroom East #818–827. Reverse retirement closes the later straight hosts before Ground Bay, then the earlier basement straight hosts before Basement Bay.
+- A separate paid IFC4 opening-relationship row donor has been staged and its two historical West link vectors passed IfcOpenShell. It prepares the actual relation row payload. The original source index and typed same-writer opening and window or door product receipts still have to authorize publication, and the final-output owner must check that every deferred void/fill obligation has completed. [Opening relationship prerequisites](ifc-west-opening-link-prerequisites.md)
+
+## Independent checks
+
+- The pinned IfcOpenShell verifier checked Ground Bay #687–707 and its three authored openings on both historical captures. Run `20261212T175030466Z-62644-qnyxym`. [Ground Bay evidence](ground-bay-history-verification.md)
+- Both captures passed the Ground straight inventory verifier for source ordinals, exact axes, storey and body depth, products, material, and separate opening relations. It rejected a foreign void host, wrong storey placement and reversed axis in each capture. Run `20261212T180637533Z-74476-e6fw5p`. [Ground straight verifier](ground-straight-history-verification.md)
+- The Upper straight verifier passed for ordinals 20, 21 and 23–29 in both captures, including placement parent #492 and depth 2.7. It rejected three mutations in each capture. Run `20261212T181115285Z-77646-ea8emw`. The 23–29 staged same-writer fixture follows the curved Upper Bay and its separate three-opening inventory. [Upper straight verifier](upper-straight-history-verification.md)
+
+## Remaining route and admission
+
+The shared curved owner now handles Upper Bay #828–848 under its separate source and opening proof. It borrows the actual verified Basement Bay center and endpoints, emits the separate Upper profile and extrusion with placement under #492 and depth 2.7, and supplies the typed material receipt to the final straight cohort. The end-to-end wall-host fixture now spans all 30 wall ordinals through Upper West material #924. It samples denial and same-writer replay on each phase, and closes the upper straight cohort before the Upper Bay and earlier owners. The historical Upper Bay verification passed on both captures with foreign equal-coordinate point, wrong storey and reordered segment mutations rejected. Run `20261212T181249304Z-79150-mmx25h`. [Upper Bay verifier](upper-bay-history-verification.md)
+
+The first remaining authored product is Basement Spine's `o-b-door`. Historical rows #925–935 build the void geometry and relate opening #934 to host wall #675, and rows #936–962 build and fill the door. The separate source proof and typed geometry receiver are in progress. The rest of the original graph and its complete output and retirement still need coverage. [Opening family and source owners](after-wall-opening-map.md)
+
+The normal editor's original IFC4 route still refuses authored walls and openings, and its current staging entry does not drive these candidate owners. Mounting needs a funded carrier with a source-bound completeness check before producing a Part 21 download or a BCF graph. No partial graph has been mounted. [Editor route and completion gap](mounted-cold-carrier-gap.md)
+
+Fresh hosted House and its six downloads, Office, edited Demo persistence and camera, freshly paired BCF-to-actual-IFC GUID selection, registered Stdio, native WGPU House navigation and reopen, and complete funded cold House remain required. The 18:16 census reported zero ready workers, one working, nine silent, eight offline and one absent. Its worker reader timed out and scheduler returned HTTP 401. The 18:17 local sample had 5.19 GB free against a 14.50 GB build floor, and both retained source-cut holder records were checked under the live owned process. Run `20261212T181704683Z-82149-elyziy`. All changes remain in private stages and ticket verification inputs. [Full acceptance scope](bim-progress-and-development-speed-1732.md)

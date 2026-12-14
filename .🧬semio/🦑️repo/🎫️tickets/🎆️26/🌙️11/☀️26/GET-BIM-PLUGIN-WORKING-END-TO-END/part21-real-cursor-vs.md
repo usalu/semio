@@ -1,0 +1,7 @@
+# Part-21 real cursor VS
+
+VS extends the staged VP row cursor in `🗑️generated/vs/tree` at the single Part-21 writer source path. Its SHA-256 is `c1e69b3954d896aa0ca49bc5f0bf70c543872ff376e38b882b70ba64c41ef4d1`; the live base hash remains `86ed3d584964806c66ad2206f1e416bc5ab3d34d77d71da01366a38e035f45d7`.
+
+The cursor preflights a borrowed existing `Part21Decimal` with checked length arithmetic and a 384-byte cap, then uses its canonical `Display` implementation into a fixed stack buffer and emits one byte per cursor step. It refuses oversized or non-ASCII coefficients before any row bytes, so the existing ordinary writer fallback remains available. The stage does not change f64 construction or IFC normalization, output custody, cancellation, or the mounted cold export gate.
+
+`part21-real-vectors.json` and `part21-real-oracle.py` independently transcribe decimal formatting and check eight vectors with pinned IfcOpenShell 0.8.4.post1, including signed zero, exponents, finite extremes and subnormal values. The oracle also checks a Python transcription of the existing IFC nonfinite and overflow normalization; it does not execute Rust. Run `20261212T052924075Z-7365-jyowes` passed. Rustfmt run `20261212T052937242Z-7523-6qj6h4` passed. Authored Rust cursor tests include finite f64 extremes, signed zero, formatting parity and oversized preflight refusal, but were not compiled or executed under the current capacity constraint. No Cargo build was run. The independent oracle does not establish integration, allocation accounting or compiled Rust behavior.

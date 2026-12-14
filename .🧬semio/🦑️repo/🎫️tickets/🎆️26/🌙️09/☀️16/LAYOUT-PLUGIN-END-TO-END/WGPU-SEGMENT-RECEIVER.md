@@ -1,0 +1,11 @@
+# WGPU Segment Receiver
+
+The paged receiver now owns one active retained page cursor and one authenticated segment bank. Page admission requires the exact next page and resource. It funds a new cursor against the current UI document. Payload advances only on that exact document object and revision, including the final page acceptance step. A marker document change can drain the old partial page, open the fresh cursor against the same ordered resource, and keep pages that had already entered the bank. Segment handoff moves the verified page owners into a vacant slot.
+
+The retained-cursor neutral test now exercises that receiver, including denied birth/transfer grants, a reopened page on a greater UI revision, refusal of a different document with the same revision, funded partial closure, exact bytes and retirement of the resulting segment. This extends the previous passing cursor-to-bank test. The updated cursor and receiver passed in `20261212T170022413Z-66707-as1hqw`. The WGPU resource group reported 16 passed and one failed. The remaining failure is the mounted RasterSources range parser rejecting its whitespace fixture.
+
+The live manifest handoff now uses the same descriptor move quote for both preflight and receipt. It includes the full reader teardown and both descriptor custody movements, so the exact quoted grant can store a lane. The fixture checks that a short handoff grant also leaves the descriptors on the original reader.
+
+The paged receiver is not yet selected by the live scene resource driver. Final wiring needs the window request/acknowledgment loop to supply its authenticated markers, the verified carrier to own the resulting segments, and typed Layers and RasterSources to publish together. The older exact signed release cut continues to compile independently.
+
+The checkpoint also now attempts one funded contiguous UTF-8 prefix when a turn offers multiple byte items. It quotes the reserved leaf path plus exact byte copies and hash work, rounds the offered count down to a code point boundary, and retains the split-scalar path for narrow grants and leaf boundaries. The companion benchmark law requires at least an eightfold reduction in turns on the 4,114-byte neutral corpus. The block test passed in the same native resource run.

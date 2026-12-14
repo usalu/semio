@@ -19,5 +19,3 @@ impl Brep {
         registry_exchange::import_shape_mapped(&mut self.native, shape)
     }
 }
-
-

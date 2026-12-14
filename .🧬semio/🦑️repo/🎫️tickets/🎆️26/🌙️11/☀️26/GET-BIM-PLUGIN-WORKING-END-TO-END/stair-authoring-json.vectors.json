@@ -1,0 +1,20 @@
+[
+  {
+    "ordinal": 0,
+    "tag": "sr-cellar",
+    "product": 2056,
+    "text": "{\"storey\":\"st-basement\",\"start\":{\"x\":2.7,\"y\":7.75},\"direction\":-1.5707963267948966,\"width\":0.9,\"flight\":\"Straight\",\"top\":{\"StoreyTop\":{\"offset\":0.0}},\"max_riser\":0.2,\"min_tread\":0.22,\"stringer\":{\"kind\":\"Open\",\"width\":0.05,\"depth\":0.2},\"nosing\":0.02,\"tread_thickness\":0.05,\"riser\":\"Open\",\"landing_depth\":0.9,\"phase\":\"Existing\",\"name\":\"Cellar Stair\"}",
+    "label": 5370,
+    "property_set": 5371,
+    "relation": 5372
+  },
+  {
+    "ordinal": 1,
+    "tag": "sr-main",
+    "product": 2070,
+    "text": "{\"storey\":\"st-ground\",\"start\":{\"x\":1.65,\"y\":1.7},\"direction\":1.5707963267948966,\"width\":0.9,\"flight\":{\"UTurn\":{\"gap\":0.1}},\"top\":{\"StoreyTop\":{\"offset\":0.0}},\"max_riser\":0.19,\"min_tread\":0.26,\"stringer\":{\"kind\":\"Closed\",\"width\":0.04,\"depth\":0.26},\"nosing\":0.03,\"tread_thickness\":0.04,\"riser\":\"Closed\",\"landing_depth\":0.9,\"phase\":\"New\",\"name\":\"Main Stair\"}",
+    "label": 5373,
+    "property_set": 5374,
+    "relation": 5375
+  }
+]

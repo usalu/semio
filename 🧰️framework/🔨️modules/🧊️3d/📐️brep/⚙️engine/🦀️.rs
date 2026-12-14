@@ -115,14 +115,6 @@ use validation_gate_and_labels::all_edges;
 #[path = "🔌️brep-kernel-implementation/🦀️.rs"]
 mod brep_kernel_implementation;
 
-#[path = "💾️solid-exchange-codecs/🦀️.rs"]
-mod solid_exchange_codecs;
-pub use solid_exchange_codecs::{GlbSolidExporter, GlbSolidImporter, ObjSolidExporter, ObjSolidImporter, SolidExporter, SolidImporter, StlSolidExporter, StlSolidImporter};
-
-#[path="♻️retention/🦀️.rs"]
-mod retention;
-pub use retention::BrepRetentionJob;
-
 
 // #endregion 🔖️Types
 
@@ -145,17 +137,6 @@ mod analysis_session;
 
 
 
-//#region 🧪️TestSupport
-#[cfg(test)]
-pub(crate) use semio_framework_3d_testing_support as test_support;
-//#endregion 🧪️TestSupport
-
 pub use semio_framework_3d_brep_native_registry::{CompoundPublication, TopologyAlias, TopologyList, TopologySelection};
 
-#[path = "🧭️topology-reach/🦀️.rs"]
-mod topology_reach;
-pub use topology_reach::{NativeTopologyReach, PreviewReach, ReachedTopology};
 
-#[path = "🩺️validation-report/🦀️.rs"]
-mod validation_report;
-pub use validation_report::NativeValidationReport;

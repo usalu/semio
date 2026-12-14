@@ -28,6 +28,25 @@ pub fn lease_verdict(lease: &Value, now: i64, me: &str) -> &'static str {
 
 fn strings(pairs: &[(&str, String)]) -> Value { Value::Object(pairs.iter().map(|(key, value)| ((*key).to_owned(), json!(value))).collect::<Map<_, _>>()) }
 
+/// 📦️ Whether and why a peer adopts the pinned snapshot, as `healAdoptVerdictV1`: `stuck`, `boot` or `None`. It reads no retirement: a retired peer stays retired.
+pub fn adopt_verdict(target: &Value, pinned: &str, pinned_boot: Option<i64>, rule: &Value) -> Option<&'static str> {
+    let digest = target["attest"]["digest"].as_str()?;
+    if digest == pinned { return None; }
+    if digest.is_empty() { return Some("stuck"); }
+    if target["attest"]["kind"] == json!("native") {
+        let (Some(pinned_boot), Some(boot)) = (pinned_boot, target["status"]["bootVersion"].as_i64()) else { return None };
+        return if rule["olderBootWithoutRecord"] == json!(true) && boot < pinned_boot { Some("boot") } else { None };
+    }
+    let newer = &target["newerCode"];
+    if !newer.is_null() {
+        let state = newer["state"].as_str().unwrap_or("");
+        let stuck = rule["stuckStates"].as_array().into_iter().flatten().any(|row| row.as_str() == Some(state)) && newer["ageMs"].as_i64().unwrap_or(0) >= rule["stuckMilliseconds"].as_i64().unwrap_or(i64::MAX);
+        return if stuck { Some("stuck") } else { None };
+    }
+    let (Some(pinned_boot), Some(boot)) = (pinned_boot, target["status"]["bootVersion"].as_i64()) else { return None };
+    if rule["olderBootWithoutRecord"] == json!(true) && boot < pinned_boot { Some("boot") } else { None }
+}
+
 /// 🩺️ The plan of one round as `healPlanV1`: per peer the first applicable, allowed action out of its cool-down, within the hourly budget.
 pub fn plan(input: &Value, policy: &Value, mesh: &Value) -> Vec<Value> {
     let (now, rule) = (input["nowMs"].as_i64().unwrap_or(0), &policy["actions"]);
@@ -38,7 +57,9 @@ pub fn plan(input: &Value, policy: &Value, mesh: &Value) -> Vec<Value> {
         if budget <= 0 { break; }
         let origin = target["origin"].as_str().unwrap_or("").to_owned();
         let age = target["attest"]["ageMs"].as_i64();
-        let minutes = age.map_or_else(|| "unknown".to_owned(), |age| (age / 60_000).to_string());
+        let stalled = target["attest"]["stalledMs"].as_i64();
+        let alive = target["activity"].is_object() && target["activity"]["ageMs"].as_i64().is_some_and(|age| age < rule["restart-replica"]["attestStaleMilliseconds"].as_i64().unwrap_or(i64::MAX)) && target["activity"]["stalledMs"].as_i64().is_some_and(|stalled| stalled < rule["restart-replica"]["attestStaleMilliseconds"].as_i64().unwrap_or(i64::MAX));
+        let minutes = age.map_or_else(|| "unknown".to_owned(), |age| (age.max(stalled.unwrap_or(0)) / 60_000).to_string());
         let threshold = |action: &str, key: &str| rule[action][key].as_i64().unwrap_or(i64::MAX);
         let mut candidates: Vec<(&str, Value, &str, Value)> = Vec::new();
         if target["reachable"] != json!(true) {
@@ -56,11 +77,13 @@ pub fn plan(input: &Value, policy: &Value, mesh: &Value) -> Vec<Value> {
             let mut parents: BTreeMap<i64, i64> = BTreeMap::new();
             for row in &zombies { *parents.entry(row["ppid"].as_i64().unwrap_or(0)).or_default() += 1; }
             if parents.values().any(|count| *count >= threshold("reap-zombies", "minimum")) { candidates.push(("reap-zombies", json!([]), "heal.reap-zombies", strings(&[("peer", origin.clone()), ("count", zombies.len().to_string())]))); }
-            if age.is_none_or(|age| age >= threshold("restart-replica", "attestStaleMilliseconds")) { candidates.push(("restart-replica", json!([]), "heal.restart-replica", strings(&[("peer", origin.clone()), ("minutes", minutes.clone())]))); }
-            if let (Some(pinned), Some(digest)) = (input["pinned"].as_str(), target["attest"]["digest"].as_str()) {
-                let newer = &target["newerCode"];
-                let stuck = !newer.is_null() && ["exhausted", "recovering", "failed"].contains(&newer["state"].as_str().unwrap_or("")) && newer["ageMs"].as_i64().unwrap_or(0) >= threshold("adopt-code", "stuckMilliseconds");
-                if digest != pinned && (digest.is_empty() || stuck) { candidates.push(("adopt-code", json!([pinned]), "heal.adopt-code", strings(&[("peer", origin.clone()), ("running", if digest.is_empty() { "none".to_owned() } else { digest.chars().take(12).collect() }), ("pinned", pinned.chars().take(12).collect())]))); }
+            if !alive && (age.is_none_or(|age| age >= threshold("restart-replica", "attestStaleMilliseconds")) || stalled.is_some_and(|stalled| stalled >= threshold("restart-replica", "attestStaleMilliseconds"))) { candidates.push(("restart-replica", json!([]), "heal.restart-replica", strings(&[("peer", origin.clone()), ("minutes", minutes.clone())]))); }
+            if let (Some(pinned), Some(digest), false) = (input["pinned"].as_str(), target["attest"]["digest"].as_str(), alive) {
+                match adopt_verdict(target, pinned, input["pinnedBootVersion"].as_i64(), &rule["adopt-code"]) {
+                    Some("boot") => candidates.push(("adopt-code", json!([pinned]), "heal.adopt-boot", strings(&[("peer", origin.clone()), ("running", status["bootVersion"].as_i64().unwrap_or(0).to_string()), ("pinned", input["pinnedBootVersion"].as_i64().unwrap_or(0).to_string())]))),
+                    Some(_) => candidates.push(("adopt-code", json!([pinned]), "heal.adopt-code", strings(&[("peer", origin.clone()), ("running", if digest.is_empty() { "none".to_owned() } else { digest.chars().take(12).collect() }), ("pinned", pinned.chars().take(12).collect())]))),
+                    None => {}
+                }
             }
             if let Some(free) = status["diskFreeBytes"].as_i64() {
                 let floor = threshold("collect-disk", "floorBytes");

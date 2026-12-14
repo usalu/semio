@@ -1,0 +1,57 @@
+{
+  "selection": {
+    "version": 1,
+    "origin": "http://127.0.0.1:8787",
+    "userId": "user-a",
+    "sessionBindingSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "spaceId": "space-a",
+    "documentId": "artifact-a",
+    "pluginId": "layout",
+    "appId": "s.layout.layout@1/*#editor"
+  },
+  "cases": [
+    {
+      "name": "exact",
+      "field": null,
+      "value": null,
+      "accepted": true
+    },
+    {
+      "name": "foreign-user",
+      "field": "userId",
+      "value": "user-b",
+      "accepted": false
+    },
+    {
+      "name": "foreign-session",
+      "field": "sessionBindingSha256",
+      "value": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "accepted": false
+    },
+    {
+      "name": "foreign-origin",
+      "field": "origin",
+      "value": "http://127.0.0.1:8788",
+      "accepted": false
+    },
+    {
+      "name": "foreign-plugin",
+      "field": "pluginId",
+      "value": "other",
+      "accepted": false
+    },
+    {
+      "name": "foreign-app",
+      "field": "appId",
+      "value": "other",
+      "accepted": false
+    },
+    {
+      "name": "foreign-actor",
+      "field": null,
+      "value": null,
+      "accepted": false,
+      "actor": "user:foreign#shell"
+    }
+  ]
+}

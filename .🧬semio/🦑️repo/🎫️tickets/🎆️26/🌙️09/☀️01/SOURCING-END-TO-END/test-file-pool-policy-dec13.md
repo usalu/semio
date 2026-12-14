@@ -1,0 +1,7 @@
+# Repo test-file pool policy
+
+The public dry run for the mounted XLSX Store test exited 2 with `/pool is not allowed` before selecting a runner (run `20261213T064352673Z-97600-6tst71`). The declared pool was the only extra key in the checkout policy. The runner already reads its width, grace, watchdog tick and two environment variable names. The closed policy schema had no corresponding definition.
+
+The schema now requires the existing pool and rejects undeclared fields both at the pool level and under its environment bindings. It validates integer widths and timings before the runner can use them and accepts zero grace. Both the project validator and independent Ajv pass all 11 neutral vectors with 22 assertions. The red phase rejected the valid policy, accepted a missing pool and rejected a valid zero-grace pool.
+
+The real live TypeScript command entry, invoked through Repo Tools with its own checkout-policy reader, completed the mounted XLSX dry run and returned the native `cargo-test` route for crate `semio-s-artifact-stdio-xlsx-base`, target `mounted_store`. Two installed invocations immediately after the schema edit still returned the earlier refusal. Normal implementation promotion published `e72c62f48866` in 12.1 seconds. Installed Repo run `20261213T064618553Z-3309-hmq15s` then returned the same native Cargo plan and exit 0. Dry-run evidence covers runner selection. Rust compilation remains pending.

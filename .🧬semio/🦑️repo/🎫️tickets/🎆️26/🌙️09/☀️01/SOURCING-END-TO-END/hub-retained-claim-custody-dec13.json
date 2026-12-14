@@ -1,0 +1,21 @@
+{
+  "required": [
+    "authority.original.buildMode!==\"release\"",
+    "sameCallerCheckoutV1(authority.original,workspace)",
+    "checkSource(expected,workspace)",
+    "return withRetainedSourceCutPreparationOverlayV1",
+    "cut.sourceRoot!==expected.sourceRoot",
+    "componentSnapshotPlanV1",
+    "const claim=await withRepositoryCargoPreparationV1",
+    "const pending=await withPreparedNativeCargoBatchV1",
+    "(held,batch)=>prepareRetainedComponentClaimV1",
+    "return sealRetainedComponentClaimV1",
+    "return withRetainedComponentClaimV1"
+  ],
+  "retained": [
+    "checkoutSnapshotBaseOfV1(workspace,id)",
+    "requireRetainedPlaygroundPreparationOverlayV1",
+    "requireCompletedCargoPreparationBatchV1",
+    "withExistingCheckoutSnapshotV1"
+  ]
+}

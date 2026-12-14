@@ -1,0 +1,7 @@
+# Native 0025 Facade Diagnostic Audit — 2026-12-13
+
+The held f9d3731f Cargo JSONL has 142 facade diagnostics in three groups. First E0428 is the duplicate trait method advance_current at Layout 🔎️original-body/🦀️.rs:337–338. The declaration and default implementation have the same name in one trait and must be reconciled with the actual recipient contract.
+
+The missing direct library dependencies are semio-framework-job, semio-framework-value, semio-framework-value-native-owned, semio-plugin-guest-contract and semio-plugin-runtime-ops-document. They account for the E0432/E0433 diagnostics. The held facade manifest has none of them; the first three already have Layout workspace dependency entries, while the held graph records the last two under exactly these package and library names in plugin/🧬️guest-contract and plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document. These are missing direct externs, not confirmed package renames. First spans include pair-admission.rs:4–6 and :206, and query-factory.rs:7.
+
+Four E0425 diagnostics at 🔎️original-body/🦀️.rs:220–223 refer to receiving::OwnedClose. The held receiving facade publicly exposes its owned module but does not directly reexport OwnedClose; its owned contract does. The existing public type path is semio_framework_dsl_record::receiving::owned::OwnedClose. Rustc’s similar-name OwnedSlot suggestion is not equivalent. More type errors can emerge after these initial failures are repaired. No Cargo run or source edit was made.

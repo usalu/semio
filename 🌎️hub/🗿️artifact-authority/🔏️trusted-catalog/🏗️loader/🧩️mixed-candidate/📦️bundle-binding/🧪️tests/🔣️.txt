@@ -1,0 +1,5 @@
+exact|abc|abc|1
+substituted|abc|abd|0
+truncated|abc|ab|0
+extended|abc|abcd|0
+empty|~|~|0

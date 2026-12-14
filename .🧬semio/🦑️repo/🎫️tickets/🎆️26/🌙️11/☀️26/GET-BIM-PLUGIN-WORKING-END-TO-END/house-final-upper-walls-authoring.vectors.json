@@ -1,0 +1,100 @@
+[
+  [
+    5210,
+    863,
+    "05W2og7Ip7ae_SWUceDGq7",
+    "Bedroom Partition",
+    "Semio_Authoring",
+    [
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_WallCommon.ThermalTransmittance"
+      ]
+    ]
+  ],
+  [
+    5213,
+    873,
+    "1ObHY$Gx5xn$Y$bME43Nrr",
+    "Upper East South",
+    "Semio_Authoring",
+    [
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_WallCommon.ThermalTransmittance"
+      ]
+    ]
+  ],
+  [
+    5216,
+    883,
+    "1znibHAjRngfGJImXlayE_",
+    "Upper East North",
+    "Semio_Authoring",
+    [
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_WallCommon.ThermalTransmittance"
+      ]
+    ]
+  ],
+  [
+    5219,
+    893,
+    "2rAXXU09iCPWFGKXNUG6EW",
+    "Upper North",
+    "Semio_Authoring",
+    [
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_WallCommon.ThermalTransmittance"
+      ]
+    ]
+  ],
+  [
+    5222,
+    903,
+    "3XE2S3jJjrElDniCIQRM3N",
+    "Upper South",
+    "Semio_Authoring",
+    [
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_WallCommon.ThermalTransmittance"
+      ]
+    ]
+  ],
+  [
+    5225,
+    913,
+    "3h2WXDvlL_x5DQUIr18qcA",
+    "Upper Spine",
+    "Semio_Authoring",
+    [
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_WallCommon.ThermalTransmittance"
+      ]
+    ]
+  ],
+  [
+    5228,
+    923,
+    "2AMO591zfjqVZpy28FWuwN",
+    "Upper West",
+    "Semio_Authoring",
+    [
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_WallCommon.ThermalTransmittance"
+      ]
+    ]
+  ]
+]

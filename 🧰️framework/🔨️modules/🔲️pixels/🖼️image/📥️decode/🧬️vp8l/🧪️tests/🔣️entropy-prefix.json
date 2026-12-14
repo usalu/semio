@@ -1,0 +1,82 @@
+{
+  "cases": [
+    {
+      "name": "no-cache-single-group",
+      "hex": "00",
+      "start": 0,
+      "end": 2,
+      "cache": 0,
+      "meta": false,
+      "next": 2
+    },
+    {
+      "name": "no-cache-meta",
+      "hex": "02",
+      "start": 0,
+      "end": 2,
+      "cache": 0,
+      "meta": true,
+      "next": 2
+    },
+    {
+      "name": "two-bit-cache-meta",
+      "hex": "25",
+      "start": 0,
+      "end": 6,
+      "cache": 2,
+      "meta": true,
+      "next": 6
+    },
+    {
+      "name": "cache-min",
+      "hex": "03",
+      "start": 0,
+      "end": 6,
+      "cache": 1,
+      "meta": false,
+      "next": 6
+    },
+    {
+      "name": "cache-max",
+      "hex": "17",
+      "start": 0,
+      "end": 6,
+      "cache": 11,
+      "meta": false,
+      "next": 6
+    },
+    {
+      "name": "cache-zero",
+      "hex": "01",
+      "start": 0,
+      "end": 6,
+      "error": "cache",
+      "next": 5
+    },
+    {
+      "name": "cache-twelve",
+      "hex": "19",
+      "start": 0,
+      "end": 6,
+      "error": "cache",
+      "next": 5
+    },
+    {
+      "name": "truncated-cache",
+      "hex": "03",
+      "start": 0,
+      "end": 4,
+      "error": "truncated",
+      "next": 4
+    },
+    {
+      "name": "sharp-subtract-green",
+      "hex": "2f05000000054090f05fb75e74a8ff2900",
+      "start": 44,
+      "end": 136,
+      "cache": 0,
+      "meta": false,
+      "next": 46
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+# Issued House Slab Winding: WT
+
+WT extends the WM source-funded perimeter cursor with a scalar, completed winding certificate. Each already-funded point checks the same adjacent-distance predicate as the warm ring filter and adds the same ordered cross-product term used by warm orientation. At completion it checks the first/last pair and closes the sum. A certificate is available only for the same issued source and ordinal, after completion, with at least three finite points, no adjacent/closing point the warm deduplicator would remove, and a finite sum. It records count, signed double area and whether warm orientation reverses. Points needing deduplication do not receive this certificate.
+
+The warm mesh ring now calls the same small separation and cross-product functions; its algorithm and output order are otherwise unchanged. The staged House test compares the certificate's sum bit-for-bit with the previous warm expression and verifies that the 95-point House ring is not reversed. It also checks incomplete and wrong-ordinal access. Rust tests were not compiled or run.
+
+An independent JavaScript circular-arc reconstruction from the House snapshot gives tessellated area 81.57229153829715 m²; the analytic arc area is 81.57252225078692 m². This is a geometric check, not a Rust execution or a mesh-volume proof.
+
+The certificate does not prove simple topology, store the ring, or emit triangles. In particular warm `extrude` passes the deduplicated and oriented materialized ring to `triangulate`; an exact funded indexed ring/triangulation owner remains necessary, as do mesh-derived bounds and quantities. A reversed ring also requires bounded reverse access or paid storage. WT's slab sources build on WM/VT; its mesh source builds on WD's staged sweep changes. No Cargo or live-source edit was performed.

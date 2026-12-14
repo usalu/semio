@@ -1,0 +1,1 @@
+export default { test: { environment: "jsdom", include: ["🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/👆️pointer-lane/🟦️.test.ts"], maxWorkers: 1, fileParallelism: false } };

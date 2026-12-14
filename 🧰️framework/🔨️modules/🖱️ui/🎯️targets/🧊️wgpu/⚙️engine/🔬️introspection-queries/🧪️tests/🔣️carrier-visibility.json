@@ -1,0 +1,41 @@
+{
+  "schema": "semio.scene.carrier-visibility/v1",
+  "cases": [
+    {
+      "id": "declared-missing",
+      "count": 0,
+      "child": null,
+      "expected": "unresolved"
+    },
+    {
+      "id": "carrier-empty",
+      "count": 1,
+      "child": null,
+      "expected": "unresolved"
+    },
+    {
+      "id": "duplicate",
+      "count": 2,
+      "child": "inline",
+      "expected": "unresolved"
+    },
+    {
+      "id": "inline-text",
+      "count": 1,
+      "child": "text",
+      "expected": "inline"
+    },
+    {
+      "id": "inline-container",
+      "count": 1,
+      "child": "container",
+      "expected": "inline"
+    },
+    {
+      "id": "resource",
+      "count": 1,
+      "child": "marker",
+      "expected": "resource"
+    }
+  ]
+}

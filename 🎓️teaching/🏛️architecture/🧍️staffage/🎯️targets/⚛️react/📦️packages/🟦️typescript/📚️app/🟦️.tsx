@@ -14,7 +14,7 @@ import { createRoot } from "react-dom/client";
 import { DEFAULT_UI_DRIVER, Navbar, Surface, SurfaceScope, UI_AVAILABLE_HEIGHT, bootstrapElementsSurfaceChromeDocument, elementsSurfaceDeviceForMatches, navbarFillItem, useElementsSurfaceChrome, useMediaQuery, type NavbarItem } from "@semio-tech/ui-react/chrome";
 import { VIEWS } from "@teaching/staffage";
 import "../../../🎨️.css";
-import { ArchiveProvider, useArchive, useLocal } from "../../../🔨️modules/🧭️context/🟦️.tsx";
+import { ArchiveProvider, useArchive, useLocal, useRows } from "../../../🔨️modules/🧭️context/🟦️.tsx";
 import { LANGUAGE_NAMES, OFFERED, inEveryLanguage, resolveLanguage, translator } from "../../../🔨️modules/🌐️i18n/🟦️.ts";
 import { Bar, Button, ButtonLink, Segmented, SharedBorderRow, SharedBorderRowCell, asCells, cn } from "../../../🔨️modules/🪟️chrome/🟦️.tsx";
 import { useBreakpoint, type Breakpoint } from "../../../🔨️modules/🥞️levels/🟦️.tsx";
@@ -22,11 +22,10 @@ import { RootLevel } from "../../../🔨️modules/🏠️overview/🟦️.tsx";
 import { ArchiveStore, browserStorage, useArchiveState, type StorageArea, type Theme } from "../../../🔨️modules/💾️persistence/🟦️.ts";
 import { CatalogStore, bundledCatalog, type AssetCheck, type CatalogSource } from "../../../🔨️modules/📚️catalog/🟦️.ts";
 import { formatAddress, parentRoute, recallParams, routePath, useAddress } from "../../../🔨️modules/🗺️routing/🟦️.ts";
+import { pageTitle } from "../../../🔨️modules/🗺️routing/🏷️title/🟦️.ts";
 
 /** ⚙️ What a host may replace: storage (tests), the browser's language list, the catalog source and how the findings of an asset are found. */
 export type ArchiveOptions = { readonly storage?: StorageArea; readonly durable?: boolean; readonly languages?: readonly string[]; readonly catalog?: CatalogSource; readonly check?: AssetCheck };
-
-const ROUTE_TITLES = { overview: "nav.overview", all: "all.title", category: "nav.category", asset: "nav.asset", collections: "collections.title", compare: "compare.title", playground: "playground.title" } as const;
 
 function LanguageGate(props: { readonly onChoose: (language: (typeof OFFERED)[number]) => void }): ReactElement {
   return (
@@ -196,13 +195,14 @@ function Shell({ breakpoint }: { readonly breakpoint: Breakpoint }): ReactElemen
   const phone = breakpoint === "mobile";
   const { t, store, language, reducedMotion } = useArchive();
   const { route } = useAddress();
+  const { manifest } = useRows();
   const { preferences } = useLocal();
   const main = useRef<HTMLElement>(null);
   const path = routePath(route);
   const seen = useRef(path);
   useEffect(() => {
-    document.title = `${t(ROUTE_TITLES[route.page])} · ${t("brand.title")}`;
-  }, [route.page, t]);
+    document.title = pageTitle(route, manifest, language, t);
+  }, [route, manifest, language, t]);
   useEffect(() => {
     if (seen.current !== path) main.current?.focus({ preventScroll: true });
     seen.current = path;

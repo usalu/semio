@@ -91,7 +91,9 @@ impl SurfaceState {
         if self.component_world3d_retirement.is_none() {
             let Some(token)=self.world3d_states.token(&target.host_id) else {return Ok(RetainedCloneStep::Complete(RetainedCloneProgress::default()));};
             let Some(owner)=self.world3d_states.take_exact_to_retirement(token) else {return Err(WorldDynamicFault::StaleToken);};
-            self.component_world3d_retirement=Some(Box::new(owner));
+            let mut owner=Box::new(owner);
+            infinite_world::world::begin_world3d_dynamic_retirement(&mut owner.value.session,&mut owner.value.camera,&mut owner.value.retirement,&mut owner.value.scene,&mut owner.value.assets);
+            self.component_world3d_retirement=Some(owner);
             let _ = context.set_stage("componentWorldRetirement");
             context.consume_fuel(1);
             return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:0,retained_capacity_bytes:0,released_bytes:0}));
@@ -103,7 +105,14 @@ impl SurfaceState {
         match terrain.step {
             WorldTerrainMeshPublicationStep::Pending|WorldTerrainMeshPublicationStep::Complete=>Ok(RetainedCloneStep::Progress(terrain.ownership)),
             WorldTerrainMeshPublicationStep::Fault(fault)=>Err(fault),
-            WorldTerrainMeshPublicationStep::Idle=>Err(WorldDynamicFault::Ownership(ValueRefusalKind::UnsupportedOwner)),
+            WorldTerrainMeshPublicationStep::Idle=>{
+                if infinite_world::world::step_world3d_dynamic_retirement(&mut owner.value,context)&&infinite_world::world::world3d_dynamic_retirement_terminal_is_empty(&owner.value) {
+                    self.component_world3d_retirement=None;
+                    self.world3d_states.acknowledge_retired_owner();
+                    return Ok(RetainedCloneStep::Complete(RetainedCloneProgress::default()));
+                }
+                Ok(RetainedCloneStep::Progress(RetainedCloneProgress::default()))
+            }
         }
     }
 }

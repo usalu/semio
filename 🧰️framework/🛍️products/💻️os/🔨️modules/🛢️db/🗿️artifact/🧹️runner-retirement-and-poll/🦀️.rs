@@ -18,7 +18,7 @@ const ARTIFACT_RUNNER_RETIREMENT_POOLS: usize = 256;
 /// 🔑️ One pool's shared retirement hook: its row, the row's generation and the pool's maintenance ticket.
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Clone, Copy)]
-struct ArtifactRunnerRetirementHookKey {
+pub(super) struct ArtifactRunnerRetirementHookKey {
     pub row: usize,
     pub generation: u64,
     pub(super) ticket: semio_framework_async::WorkerMaintenanceTicket,
@@ -36,7 +36,7 @@ struct ArtifactRunnerRetirementHook {
 static ARTIFACT_RUNNER_RETIREMENT_HOOKS: std::sync::Mutex<[Option<ArtifactRunnerRetirementHook>; ARTIFACT_RUNNER_RETIREMENT_POOLS]> = std::sync::Mutex::new([const { None }; ARTIFACT_RUNNER_RETIREMENT_POOLS]);
 
 #[cfg(not(target_arch = "wasm32"))]
-struct ArtifactRunnerRetirementCursor {
+pub(super) struct ArtifactRunnerRetirementCursor {
     pub generation: u64,
     pub close: Arc<dyn Fn() -> bool + Send + Sync>,
     pub(super) handoff: Arc<ArtifactRunnerHandoff>,

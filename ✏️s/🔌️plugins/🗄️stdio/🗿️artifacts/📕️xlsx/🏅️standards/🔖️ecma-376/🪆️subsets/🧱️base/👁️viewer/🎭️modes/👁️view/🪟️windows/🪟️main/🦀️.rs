@@ -1,10 +1,7 @@
 //! 📊️ Sparse, windowed, read-only worksheet grids for the XLSX viewer.
 
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::column_letter;
-use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address::XLSX_MAX_COLUMN;
-use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address::XLSX_MAX_ROW;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxCell;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSheet;
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::PreparedWorksheet;
 use crate::viewer::xlsx::standards::v_ecma_376::subsets::base::render_xlsx_cell_value;
 use crate::viewer::xlsx::standards::v_ecma_376::subsets::base::xlsx_viewer_labels;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot;
@@ -23,28 +20,11 @@ pub fn definition() -> WindowKindDefinition {
     WindowKindDefinition { label: LocalizedLabel::native("Worksheet", "Arbeitsblatt"), icon_id: "table-2".into(), ..TableWindowKit::window_kind() }
 }
 
-fn grid_extent(sheet: &XlsxSheet) -> (usize, usize) {
-    let max_row = sheet.cells.iter().map(|cell| cell.row).max().unwrap_or(0);
-    let max_column = sheet.cells.iter().map(|cell| cell.col).max();
-    let rows = match max_row {
-        0 => 1,
-        XLSX_MAX_ROW => XLSX_MAX_ROW as usize,
-        row => row as usize + 1,
-    };
-    let columns = match max_column {
-        None => 1,
-        Some(XLSX_MAX_COLUMN) => XLSX_MAX_COLUMN as usize + 1,
-        Some(column) => column as usize + 2,
-    };
-    (rows, columns)
-}
-
-fn render_sheet_grid(sheet: &XlsxSheet, shared_strings: &[String], sheet_ordinal: usize, locale: Locale, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
-    let cells: BTreeMap<(u32, u32), &XlsxCell> = sheet.cells.iter().map(|cell| ((cell.row, cell.col), cell)).collect();
-    let (row_total, column_total) = grid_extent(sheet);
+fn render_sheet_grid(sheet: &PreparedWorksheet<'_>, sheet_ordinal: usize, locale: Locale, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+    let (row_total, column_total) = sheet.extent();
     let table_id = format!("xlsx-viewer-sheet-{sheet_ordinal}-grid");
     let labels = xlsx_viewer_labels(locale);
-    TableWindowKit::render_indexed_matrix_with_id(
+    TableWindowKit::render_indexed_matrix_picking_prepared_with_id(
         windows,
         &table_id,
         &sheet.name,
@@ -54,27 +34,32 @@ fn render_sheet_grid(sheet: &XlsxSheet, shared_strings: &[String], sheet_ordinal
         |column| UiLabel::try_from(column_letter(column as u32)).map_err(|_| PluginAssemblyError::new("xlsx.column-label", "column label exceeds the UI label bound")),
         None,
         row_total,
-        |row_ordinal, columns| {
+        |rows, columns| {
+            let cells = sheet.project_window(rows, columns).map_err(|error| PluginAssemblyError::new("xlsx.projection", error.to_string()))?;
+            Ok(cells.into_iter().map(|cell| ((cell.row, cell.col), cell)).collect::<BTreeMap<_, _>>())
+        },
+        |row_ordinal, columns, cells| {
             let row = row_ordinal as u32 + 1;
             let column_offset = columns.start;
             let projected = columns.map(|column_ordinal| {
                 let column = column_ordinal as u32;
                 let label = format!("{}{}", column_letter(column), row);
-                let value = cells.get(&(row, column)).map_or_else(String::new, |cell| render_xlsx_cell_value(&cell.value, shared_strings, locale));
+                let value = cells.get(&(row, column)).map_or_else(String::new, |cell| render_xlsx_cell_value(&cell.value, &sheet.shared_strings, locale));
                 WindowedEditableTableCell::read_only(value, label)
             });
             editable_table_window_row_at(&format!("xlsx-viewer-sheet-{sheet_ordinal}-row-{row}"), VIEWER_CONTROLLER_ID, locale, column_offset, projected, Vec::new(), None)
         },
+        None,
     )
 }
 
 pub fn render_indexed(document: &XlsxSnapshot, locale: Locale, windows: &TreeWindows<'_>, index: &[(String, String)], selected: Option<usize>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_selected_worksheet;
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::prepare_selected_worksheet;
     let ordinal = selected.filter(|ordinal| *ordinal < index.len()).unwrap_or(0);
     match index.get(ordinal) {
         Some((id, _)) => {
-            let (sheet, strings) = project_selected_worksheet(document, id).map_err(|error| PluginAssemblyError::new("xlsx.projection", error.to_string()))?;
-            render_sheet_grid(&sheet, &strings, ordinal, locale, windows)
+            let sheet = prepare_selected_worksheet(document, id).map_err(|error| PluginAssemblyError::new("xlsx.projection", error.to_string()))?;
+            render_sheet_grid(&sheet, ordinal, locale, windows)
         }
         None => semio_plugin::built_text_node(semio_ui_locale::Label::data(xlsx_viewer_labels(locale).sheets.as_str())).map_err(|_| PluginAssemblyError::new("xlsx.empty", "empty worksheet label exceeds the UI bound")),
     }

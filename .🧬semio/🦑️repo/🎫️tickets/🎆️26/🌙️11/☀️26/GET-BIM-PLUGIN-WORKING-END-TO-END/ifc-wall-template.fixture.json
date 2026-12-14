@@ -1,0 +1,42 @@
+{
+  "template": "pt-wall",
+  "name": "Pset_WallCommon",
+  "targets": [
+    "Wall",
+    "WallType"
+  ],
+  "enumeration": {
+    "id": 37,
+    "property": "FireRating",
+    "values": [
+      "REI 30",
+      "REI 60",
+      "REI 90",
+      "REI 120"
+    ]
+  },
+  "enumerated_property": {
+    "id": 38,
+    "guid": "3Lx$E8kDmKnriWQJqdjye9",
+    "enumeration_ref": 37
+  },
+  "real_property": {
+    "id": 39,
+    "guid": "34VPOSA3LpxsqAWT$nCs$V",
+    "unit": "W/(m2.K)",
+    "minimum": 0,
+    "maximum": 5
+  },
+  "set": {
+    "id": 40,
+    "guid": "2sVoPIDvRxJdw65AuCfdgz",
+    "type": "PSET_TYPEDRIVENOVERRIDE",
+    "applicable": "IfcWall,IfcWallType",
+    "property_refs": [
+      35,
+      36,
+      38,
+      39
+    ]
+  }
+}

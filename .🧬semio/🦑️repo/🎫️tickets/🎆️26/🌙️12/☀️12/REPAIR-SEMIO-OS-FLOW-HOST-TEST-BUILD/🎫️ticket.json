@@ -1,0 +1,33 @@
+{
+  "title": "Repair Semio Os Flow Host Test Build",
+  "emoji": "🩹",
+  "status": "closed",
+  "description": "`semio-os-flow-host` (Cargo.toml) no longer compiles its tests check at revision tree-20261212T1200: couldn't read `🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📦️packages/🦀️rust/../../🧪️tests/🔬️unit/🕸️node-graph-surface-and-dag-edges/../../../../📚️examples/🗣️.dsl.semio`: No such file or directory (os error 2) (🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📦️packages/🦀️rust/../../🧪️tests/🔬️unit/🕸️node-graph-surface-and-dag-edges/🦀️.rs:66). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-os-flow-host-read -p semio-os-flow-host -p semio-os-flow-host-core -p semio-os-flow-operators -p semio-framework-artifact-flow-flow-mutation-laws -p semio-framework-artifact-flow-flow -p semio-framework-artifact-flow-flow-snapshot-laws -p semio-framework-artifact-flow-flow-model -p semio-framework-artifact-flow-flow-copy -p semio-framework-artifact-flow-flow-document -p semio-os-flow-component -p semio-os-flow-extensions-laws -p semio-os-flow-extensions -p semio-os-vcs-history-page-stack -p semio-os-vcs -p semio-os-vcs-owned-apply -p semio-os-vcs-entity-identity -p semio-os-vcs-tests -p semio-os-pack-tools -p semio-os-pack -p semio-os-run -p semio-os-run-base -p semio-os-store-retirement -p semio-os-store-engine-checkpoint-graph`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "summary": "`semio-os-flow-host` compiles its tests check again at revision tree-20261213T1200 (fleet compile health).",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-12 19:33:00",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "31ba7e90684320522afaee3ec225964d62e76ccf",
+      "prompt": "`semio-os-flow-host` (Cargo.toml) no longer compiles its tests check at revision tree-20261212T1200: couldn't read `🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📦️packages/🦀️rust/../../🧪️tests/🔬️unit/🕸️node-graph-surface-and-dag-edges/../../../../📚️examples/🗣️.dsl.semio`: No such file or directory (os error 2) (🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📦️packages/🦀️rust/../../🧪️tests/🔬️unit/🕸️node-graph-surface-and-dag-edges/🦀️.rs:66). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-os-flow-host-read -p semio-os-flow-host -p semio-os-flow-host-core -p semio-os-flow-operators -p semio-framework-artifact-flow-flow-mutation-laws -p semio-framework-artifact-flow-flow -p semio-framework-artifact-flow-flow-snapshot-laws -p semio-framework-artifact-flow-flow-model -p semio-framework-artifact-flow-flow-copy -p semio-framework-artifact-flow-flow-document -p semio-os-flow-component -p semio-os-flow-extensions-laws -p semio-os-flow-extensions -p semio-os-vcs-history-page-stack -p semio-os-vcs -p semio-os-vcs-owned-apply -p semio-os-vcs-entity-identity -p semio-os-vcs-tests -p semio-os-pack-tools -p semio-os-pack -p semio-os-run -p semio-os-run-base -p semio-os-store-retirement -p semio-os-store-engine-checkpoint-graph`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-13 13:30:35",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "31ba7e90684320522afaee3ec225964d62e76ccf",
+      "summary": "`semio-os-flow-host` compiles its tests check again at revision tree-20261213T1200 (fleet compile health).",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️12/REPAIR-SEMIO-OS-FLOW-HOST-TEST-BUILD/compile-health.json"
+        }
+      ]
+    }
+  ]
+}

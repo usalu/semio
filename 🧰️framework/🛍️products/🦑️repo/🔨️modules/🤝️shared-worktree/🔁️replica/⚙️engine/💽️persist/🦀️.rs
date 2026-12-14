@@ -82,7 +82,7 @@ fn load_slot(paths: &StatePaths, previous: bool) -> Result<Option<Loaded>, Strin
 }
 
 /// 📸️ A copy of the state to save, owned so that the heavy part of the save (the tables and the write of the checkpoint) runs on another thread while the replica keeps serving.
-pub struct Snapshot { paths: StatePaths, good: Arc<AtomicBool>, refresh: bool, files: Vec<(String, StateEntry)>, queue: Vec<(String, StateEntry)>, clock: Clock, cursors: BTreeMap<String, Cursor>, memos: BTreeMap<String, Vec<u8>>, generation: u32 }
+pub struct Snapshot { paths: StatePaths, good: Arc<AtomicBool>, refresh: bool, files: Vec<(String, StateEntry)>, queue: Vec<(String, StateEntry)>, clock: Clock, cursors: BTreeMap<String, Cursor>, memos: BTreeMap<String, Vec<u8>>, generation: u32, basis: &'static str, uncounted: std::collections::HashSet<String> }
 
 /// 💾️ A save running on its own thread.
 pub struct Saving { handle: std::thread::JoinHandle<Result<u32, String>> }
@@ -106,6 +106,11 @@ impl Snapshot {
         let cursors: serde_json::Map<String, serde_json::Value> = self.cursors.iter().map(|(origin, cursor)| (origin.clone(), serde_json::json!({"segment": cursor.segment, "bytes": cursor.bytes}))).collect();
         memo.insert("cursors".into(), serde_json::Value::Object(cursors).to_string().into_bytes());
         for (name, bytes) in &self.memos { memo.insert(name.clone(), bytes.clone()); }
+        let queued: std::collections::HashSet<&str> = self.queue.iter().map(|(path, _)| path.as_str()).collect();
+        let live = |entry: &StateEntry| !matches!(entry.operation, StateOperation::Delete);
+        let live_paths = self.files.iter().filter(|(path, entry)| live(entry) && !queued.contains(path.as_str())).chain(self.queue.iter().filter(|(_, entry)| live(entry))).map(|(path, _)| path.as_str()).filter(|path| super::proof_row(path) && !self.uncounted.contains(*path));
+        let (rows, digest) = super::rows_proof(live_paths);
+        memo.insert(super::PROOF_MEMO.into(), serde_json::json!({"rows": rows, "digest": digest, "basis": self.basis}).to_string().into_bytes());
         let (paths, keep) = (&self.paths, self.good.load(Ordering::SeqCst));
         let directory = paths.checkpoint.parent().map(Path::to_owned).unwrap_or_default();
         let temporary = directory.join("tmp").join(format!("state-{}-{}", std::process::id(), self.generation));
@@ -137,10 +142,13 @@ impl Replica {
             match fs::rename(&paths.checkpoint, &paths.checkpoint_corrupt) { Err(error) if error.kind() != std::io::ErrorKind::NotFound => return Err(error.into()), _ => {} }
             let _ = fs::remove_file(&paths.log);
         }
+        self.heal_orphans();
         let files = self.files.iter().map(|(path, known)| (path.clone(), to_state(known))).collect();
-        let queue = self.queue.iter().filter_map(|path| self.manifest.get(path).map(|entry| (path.clone(), to_state(&Known { entry: entry.clone(), mtime_ms: 0.0, seen_ms: None })))).collect();
+        let held: Vec<&String> = self.queue.iter().chain(self.dropped.iter().filter(|(path, hlc)| !self.queue.contains(*path) && self.manifest.get(*path).is_some_and(|entry| entry.hlc == **hlc)).map(|(path, _)| path)).collect();
+        let queue = held.into_iter().filter_map(|path| self.manifest.get(path).map(|entry| (path.clone(), to_state(&Known { entry: entry.clone(), mtime_ms: 0.0, seen_ms: None })))).collect();
+        let uncounted: std::collections::HashSet<String> = { let rules = self.rules(); self.files.iter().filter(|(_, known)| !matches!(known.entry.operation, Operation::Delete)).map(|(path, _)| path).chain(self.queue.iter().filter(|path| self.manifest.get(*path).is_some_and(|entry| !matches!(entry.operation, Operation::Delete)))).filter(|path| !semio_framework_replica_boundary::policy::shared(path, false, &rules)).cloned().collect() };
         self.generation += 1;
-        Ok(Snapshot { paths, good: self.checkpoint_good.clone(), refresh, files, queue, clock: self.clock, cursors: self.cursors.clone(), memos: self.memos.clone(), generation: self.generation })
+        Ok(Snapshot { paths, good: self.checkpoint_good.clone(), refresh, files, queue, clock: self.clock, cursors: self.cursors.clone(), memos: self.memos.clone(), generation: self.generation, basis: self.manifest_basis(), uncounted })
     }
 
     /// 💾️ Saves the state on a thread of its own; the replica goes on while the checkpoint is built and written.

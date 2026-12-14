@@ -1,0 +1,14 @@
+[
+ {
+  "name": "nested booking",
+  "patch": {
+   "nestedIn": "parent-grant"
+  },
+  "accepted": false
+ },
+ {
+  "name": "independent booking",
+  "patch": {},
+  "accepted": true
+ }
+]

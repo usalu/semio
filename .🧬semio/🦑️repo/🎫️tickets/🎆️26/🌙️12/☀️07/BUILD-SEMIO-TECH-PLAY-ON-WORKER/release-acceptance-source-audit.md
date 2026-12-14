@@ -1,0 +1,9 @@
+# Play acceptance source audit
+
+The active release is reported as using the verified `22389d8a40b9` snapshot and installed frontend `f367b29d342f`. At this audit the retained `source-bf30dda1` lane and live source matched byte-for-byte for the Play project manifest (`06e1c19d047e`), site script (`15a603562f97`), build/verify owner (`ff55de9c2cae`) and CDN export owner (`750e9cd1ceff`). This is a bounded comparison of these files, not proof that every source or every future reused lane is identical.
+
+After the real release command and its native receipt report success, `release-verify` executes the site verify owner against its own `repoRoot`, compares the generated catalog with descriptors and checks the published managed pages; its target also depends on plugin-registry generation. Keep the verify invocation on the same authenticated source and frontend, and verify its actual resolved source and exit status; a different live tree can make the generated-catalog comparison describe a different cut.
+
+The `release-export` owner reads the held release cohort and verifies member manifests and bytes. Its default output is relative to that invocation's `repoRoot`; when run in a captured source this may be inside the disposable snapshot. Choose an explicit intended absolute destination and check the actual output location. The export refuses a nonempty destination and replaces an empty destination only after staging and verification. The existing `verify-cdn.py` independently checks release mode, cohort and page digests, exact four-family inventory and byte counts; it does not establish that the exported cohort was produced by a particular source or frontend, so retain the native release, verify, export and cohort evidence together.
+
+No acceptance, export, build or source change was run in this audit.

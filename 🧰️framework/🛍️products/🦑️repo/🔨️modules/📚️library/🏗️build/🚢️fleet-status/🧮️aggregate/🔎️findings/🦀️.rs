@@ -171,6 +171,10 @@ pub fn findings(facts: &Json, language: &str, images: &[Json], sealed: &[Json], 
                 "largest" => if largest.is_null() { "-".to_owned() } else { format!("{} {}", largest.at("name").text(), disk_bytes(largest.at("bytes").num())) },
             });
         }
+        let refused: f64 = ["cache.refused.unauthorized", "cache.refused.forbidden"].iter().map(|id| facts.at("rates").at("origins").at(origin).at(id).list().first().map_or(0.0, Q::num)).sum();
+        if refused >= policy(&["workerCacheRefusedMinimum"]) {
+            out.say("worker-cache-refused", "warn", origin, obj! {"origin" => origin, "refused" => n(refused), "window" => duration(language, facts.at("rates").at("windowsSeconds").list().first().map_or(0.0, Q::num))});
+        }
         let host_name = worker.at("hostName");
         if worker.has("hostName") && matches!(host_name.at("state").text(), "duplicate" | "named-as") {
             let others: Vec<&str> = host_name.at("others").list().iter().map(Q::text).collect();

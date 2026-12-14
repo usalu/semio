@@ -1,0 +1,7 @@
+# Issued Wall Sweep Run and Completion Proofs
+
+Stage `uj` supersedes the two inference files from `ud`. A run is a sealed, non-cloneable record of the current read, revision, generation, Original parent, operation, authored sweep, host, admitted host height and consecutive run number. Proof creation pays for the fixed returned value. The completion record certifies the run count and can be issued once, after reaching the final trimmed endpoint. Neither proof carries IFC output geometry or owns the source read.
+
+A writer must derive host ordinal and height from the same authorized wall and storey level records, validate both proofs against its expected ordinals and retain a pending run across any denied writer grant. Closing the scalar cursor requires the original lease, owner and operation even when the source's current commit authority changes. Its closure uses the retirement-specific charge. The existing per-run writer uses a separate owner crate and is not yet attached to these proofs.
+
+The authored issued-read regression now checks wrong sweep, run, host, height and count, alongside the existing warm run equality and invalid-operation coverage. Postimage SHA-256 values are `4c5559c08875b2331185bb197c9caf47ec368231571f0fc73fd9b4bc337045de` for inference and `355433255b5c1c534df8164808659f104e8602dbf69a954239729925e341cbd5` for the regression. No Cargo test has been launched on this source stage.

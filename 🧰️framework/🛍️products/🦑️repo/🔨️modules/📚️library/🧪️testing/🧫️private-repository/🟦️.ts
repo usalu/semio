@@ -7,7 +7,8 @@ import {afterAll} from "bun:test";
 import {MACHINE_STATE_PROTOCOL_V1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {withNativeStorageGeometryV1} from "../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/📋️contract/🟦️.ts";
 import {mountedImageGeometryV1} from "../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🍎️mounted-image/📐️geometry/🟦️.ts";
-import {lstatSync,readdirSync,statfsSync} from "node:fs";
+import {lstatSync,readdirSync} from "node:fs";
+import {nativeStatfsSyncV1} from "../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {withBuildTestInvocationV1} from "../../../../../../🔨️modules/🏃️process/🧪️testing/📥️invocation/🟦️.ts";
 import {withRepositoryCompilerRuntimeEntriesV1} from "../../🏗️build/📥️source/🔏️closure/🚪️command/🔌️runtime/🟦️.ts";
 import {releaseSandboxRootV1,sweepSandboxParentsV1,writeSandboxOwnerV1} from "../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧹️image-sweep/🟦️.ts";
@@ -79,7 +80,7 @@ export function withPrivateRepositoryBuildTestInvocationV1<T>(body:(original:Scr
 function treeAllocatedBytesV1(path:string):number{const row=lstatSync(path);let bytes=row.blocks*512;if(row.isDirectory())for(const name of readdirSync(path))bytes+=treeAllocatedBytesV1(join(path,name));return bytes;}
 /** 📐️ A mounted image measured by its own books: the declared envelope minus what its tree occupies, never the free blocks the volume reports, which also move with its journal and metadata. */
 const accountedMountedImageGeometryV1={...mountedImageGeometryV1,freshSpace:async(root:string,declared:number,signal:AbortSignal)=>{signal.throwIfAborted();return accountedSpaceV1(root,declared);},space:(root:string,declared:number)=>accountedSpaceV1(root,declared)};
-function accountedSpaceV1(root:string,declared:number):Readonly<{bsize:number;bavail:number}>{const bsize=statfsSync(root).bsize;return Object.freeze({bsize,bavail:Math.max(0,Math.floor((declared-treeAllocatedBytesV1(root))/bsize))});}
+function accountedSpaceV1(root:string,declared:number):Readonly<{bsize:number;bavail:number}>{const bsize=nativeStatfsSyncV1(root).bsize;return Object.freeze({bsize,bavail:Math.max(0,Math.floor((declared-treeAllocatedBytesV1(root))/bsize))});}
 /** 🤫️ Like the build test invocation, but a mounted native image answers its free space from its own accounting, so a test that funds a floor from the measured free space is deterministic whatever else writes to the host volume. @see ../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/📋️contract/🟦️.ts */
 export function withQuietPrivateRepositoryBuildTestInvocationV1<T>(body:(original:ScriptInvocation)=>Promise<T>):Promise<T>{
  return withNativeStorageGeometryV1("mounted-image",accountedMountedImageGeometryV1,()=>withPrivateRepositoryBuildTestInvocationV1(body));

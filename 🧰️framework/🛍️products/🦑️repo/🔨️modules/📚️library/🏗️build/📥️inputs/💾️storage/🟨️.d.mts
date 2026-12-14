@@ -1,6 +1,6 @@
 import type {ResourceLeaseControl} from "@semio-tech/process/leases";
 /** 🗂️ Names closed graph fact namespaces in the authored fixed partition. */
-export function repositoryBuildGraphDataDirectoryV1(workspace:string,namespace:"build-input-closures"|"build-lock-closures"|"inference"|"admission"):string;
+export function repositoryBuildGraphDataDirectoryV1(workspace:string,namespace:"build-input-closures"|"build-lock-closures"|"inference"|"admission",shared?:boolean):string;
 import type {ScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import type {RepositoryCacheNativeVerificationObserversV1,RepositoryCacheStoreV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
 /** 🎟️ Runs producers within original fixed-volume custody. */
@@ -12,7 +12,7 @@ export function withRepositoryBuildGraphSelectionV1<T>(workspace:string,invocati
 /** 🔒️ Checks live writer custody before synchronous publication. */
 export function requireRepositoryBuildGraphWriterV1(workspace:string):void;
 /** 📁️ Admits one closed directory on the original writer device. */
-export function repositoryBuildGraphWriterDirectoryV1(workspace:string,namespace:"build-input-closures"|"build-lock-closures"|"inference"|"admission"):string;
+export function repositoryBuildGraphWriterDirectoryV1(workspace:string,namespace:"build-input-closures"|"build-lock-closures"|"inference"|"admission",shared?:boolean):string;
 
 /** 🧬️ Declares the sole logical Source root admitted to one bounded dataset. */
 export interface BuildInferenceDatasetV1{readonly version:1;readonly identity:string;readonly sourceRoot:string}
@@ -91,3 +91,7 @@ export function withRepositoryBuildGraphPublicationFixtureV1<T>(workspace:string
 export function buildGraphProjectSourceViewV1():Readonly<{workspace:string;sourceRoot:string}>|undefined;
 export function withBuildGraphProjectSourceV1<T>(workspace:string,sourceRoot:string,body:()=>Promise<T>):Promise<T>;
 export function projectSourcePathV1(path:string):string;
+/** 🤝️ Whether a path is a record of an owner (`np/<key>.json`, its `.records` packs, the `np/ob` blocks): one shared set for every selection. */
+export function isBuildGraphOwnerRecordPathV1(path:string):boolean;
+/** 🗂️ The directory of an inference leaf below the namespace root: the namespace itself for a shared leaf and without a live scope, the live selection or context otherwise. */
+export function buildGraphInferenceDirectoryV1(namespace:string,scope:Readonly<{selection?:string;dataset?:string}>,shared?:boolean):string;

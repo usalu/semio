@@ -1,0 +1,7 @@
+# House Opening Flow Map
+
+The shipped House snapshot has 35 openings: nine Door/Line/StoreyTop, nineteen Window/Line/StoreyTop, six Window/Arc/StoreyTop on Ground and Upper Bay, and one unfilled Void/Line/StoreyTop. It has no roof-hosted openings.
+
+After first void #935 the historical first door fill #936–962 introduces direction #936 and placement #937/#938. First window #963–997 introduces anchor #963, reuses up #522, direction #936, host placement #641 and profile axis #929, then introduces fill frame points and directions #972–993. The next window #998–1017 uses a new anchor while reusing #522/#936, #929, fill placement axis #974, points #976–984 and #951/#989/#992. IDs are historical acceptance evidence.
+
+A generalized forward cursor must preserve authored opening order, typed same-writer host and placement authority, separate void then optional fill, source type and dimensions, and cancellation and outstanding obligation custody. Direction-once must bounded-scan or reborrow canonical actual same-writer identities and preserve chronology; it cannot always require a new direction. OriginalWallOpeningIndex and OriginalFlatOpeningCuts are bounded host ordinal and cut sources. OriginalIfcDoorOpeningProof covers straight doors only, not a generic window, unfilled void or arc frame, and not a paid IFC row/fill producer. Full-host geometry precedes separately emitted void/fill. No build was run.

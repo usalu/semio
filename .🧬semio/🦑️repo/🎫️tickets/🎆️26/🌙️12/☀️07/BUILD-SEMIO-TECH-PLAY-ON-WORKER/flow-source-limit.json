@@ -1,0 +1,19 @@
+{
+  "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🎞️session/📦️packages/🦀️rust/Cargo.toml",
+  "packageName": "semio-os-flow-host-session",
+  "target": "semio_os_flow_host_session",
+  "cases": [
+    {
+      "kind": "library",
+      "bytes": 270336
+    },
+    {
+      "kind": "test",
+      "bytes": 262144
+    },
+    {
+      "kind": "bin",
+      "bytes": 262144
+    }
+  ]
+}

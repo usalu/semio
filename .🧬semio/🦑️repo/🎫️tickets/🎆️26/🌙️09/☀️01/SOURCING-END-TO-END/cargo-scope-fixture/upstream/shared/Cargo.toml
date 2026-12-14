@@ -1,0 +1,5 @@
+[package]
+name = "scope-shared"
+workspace = ".."
+version.workspace = true
+edition = "2021"

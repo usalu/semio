@@ -1,0 +1,21 @@
+[
+  [
+    5195,
+    792,
+    "0a7j5lubq_HWsNRul4b$Sb",
+    "WC Partition",
+    "Semio_Authoring",
+    [
+      [
+        "Phase",
+        "IfcLabel",
+        "Demolished"
+      ],
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_WallCommon.ThermalTransmittance"
+      ]
+    ]
+  ]
+]

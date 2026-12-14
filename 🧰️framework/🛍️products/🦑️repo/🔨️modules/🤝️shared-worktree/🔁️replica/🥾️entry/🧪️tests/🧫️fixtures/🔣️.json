@@ -187,5 +187,36 @@
   {"name": "wrong worker receipt", "pid": "different", "token": "matching"},
   {"name": "stale token", "pid": "matching", "token": "different"},
   {"name": "ordinary zero exit", "pid": "matching", "token": "absent"}
+ ],
+ "channel": [
+  {"name": "no pin", "pinned": null, "complete": true, "snapshotBoot": 26, "installedBoot": 25, "stateDigest": null, "attempts": 0, "nextMs": 0, "nowMs": 1000, "expected": {"action": "idle", "reason": "channel.pin-missing"}},
+  {"name": "incomplete snapshot", "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "complete": false, "snapshotBoot": 26, "installedBoot": 25, "stateDigest": null, "attempts": 0, "nextMs": 0, "nowMs": 1000, "expected": {"action": "idle", "reason": "channel.incomplete"}},
+  {"name": "snapshot without boot", "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "complete": true, "snapshotBoot": null, "installedBoot": 25, "stateDigest": null, "attempts": 0, "nextMs": 0, "nowMs": 1000, "expected": {"action": "idle", "reason": "channel.no-boot"}},
+  {"name": "same version", "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "complete": true, "snapshotBoot": 25, "installedBoot": 25, "stateDigest": null, "attempts": 0, "nextMs": 0, "nowMs": 1000, "expected": {"action": "idle", "reason": "channel.not-newer"}},
+  {"name": "older version is never installed", "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "complete": true, "snapshotBoot": 24, "installedBoot": 25, "stateDigest": null, "attempts": 0, "nextMs": 0, "nowMs": 1000, "expected": {"action": "idle", "reason": "channel.not-newer"}},
+  {"name": "newer version installs", "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "complete": true, "snapshotBoot": 26, "installedBoot": 25, "stateDigest": null, "attempts": 0, "nextMs": 0, "nowMs": 1000, "expected": {"action": "install", "reason": "channel.install"}},
+  {"name": "newer version installs after a pin change", "pinned": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "complete": true, "snapshotBoot": 26, "installedBoot": 25, "stateDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "attempts": 5, "nextMs": 9000, "nowMs": 1000, "expected": {"action": "install", "reason": "channel.install"}},
+  {"name": "failed attempt waits for its backoff", "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "complete": true, "snapshotBoot": 26, "installedBoot": 25, "stateDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "attempts": 1, "nextMs": 5000, "nowMs": 1000, "expected": {"action": "wait", "reason": "channel.backoff"}},
+  {"name": "backoff elapsed installs again", "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "complete": true, "snapshotBoot": 26, "installedBoot": 25, "stateDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "attempts": 2, "nextMs": 5000, "nowMs": 5000, "expected": {"action": "install", "reason": "channel.install"}},
+  {"name": "exhausted attempts stop for the snapshot", "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "complete": true, "snapshotBoot": 26, "installedBoot": 25, "stateDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "attempts": 5, "nextMs": 0, "nowMs": 9999999, "expected": {"action": "stop", "reason": "channel.exhausted"}},
+  {"name": "not newer wins over exhausted", "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "complete": true, "snapshotBoot": 25, "installedBoot": 25, "stateDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "attempts": 5, "nextMs": 0, "nowMs": 9999999, "expected": {"action": "idle", "reason": "channel.not-newer"}}
+ ],
+ "channelPick": [
+  {"name": "first complete pin wins", "pins": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"], "snapshots": [{"digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "createdMs": 1, "complete": true}, {"digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "createdMs": 9, "complete": true}], "expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+  {"name": "dangling pin without a closed seal is skipped for the newest complete snapshot", "pins": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "snapshots": [{"digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "createdMs": 0, "complete": false}, {"digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "createdMs": 5, "complete": true}, {"digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "createdMs": 7, "complete": true}], "expected": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},
+  {"name": "second pin when the first is dangling", "pins": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"], "snapshots": [{"digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "createdMs": 0, "complete": false}, {"digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "createdMs": 2, "complete": true}, {"digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "createdMs": 9, "complete": true}], "expected": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+  {"name": "no pins takes the newest complete snapshot", "pins": [], "snapshots": [{"digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "createdMs": 5, "complete": true}, {"digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "createdMs": 7, "complete": true}], "expected": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},
+  {"name": "equal creation time takes the lower digest", "pins": [], "snapshots": [{"digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "createdMs": 7, "complete": true}, {"digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "createdMs": 7, "complete": true}], "expected": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+  {"name": "nothing complete", "pins": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "snapshots": [{"digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "createdMs": 0, "complete": false}], "expected": null}
+ ],
+ "channelBackoff": [
+  {"attempts": 1, "expectedMs": 60000},
+  {"attempts": 2, "expectedMs": 120000},
+  {"attempts": 3, "expectedMs": 240000},
+  {"attempts": 4, "expectedMs": 480000},
+  {"attempts": 5, "expectedMs": 960000},
+  {"attempts": 6, "expectedMs": 1920000},
+  {"attempts": 7, "expectedMs": 3600000},
+  {"attempts": 40, "expectedMs": 3600000}
  ]
 }

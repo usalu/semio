@@ -1,0 +1,18 @@
+# Managed PDF proof and local replica recovery
+
+13 December 2026, 21:17 UTC.
+
+## Managed launch evidence
+
+- The prepared prototype now routes every selected factory through its browser stages and issues grouped completion after rechecking the full roster. Live routing tests passed 3 tests with 27 assertions in `20261213T211206227Z-61099-k8vhys`. A managed invocation first paired the updated test with the old driver and failed. Explicitly naming the driver as an input copied it into managed snapshot `1a4d26908427`. That invocation encountered an unrelated CAD Vitest config during file routing, so only its snapshot capture is evidence. The following managed run on the same snapshot passed the routing, consumer and factory layout suites in `20261213T211356980Z-65798-g6crao`.
+- The PDF 1.7 source-cut admission test passed all 21 assertions in managed run `20261213T211445995Z-69053-0ypr6r`, snapshot `ab36bb2ec205`. The combined managed run `20261213T211607456Z-72718-u3sqnz` passed seven tests across the source-cut admission, group routing, group consumer and factory layout suites on the same root snapshot `ab36bb2ec205`. This gate does not launch the official product.
+- The independent proof understands the actual published group's dedicated PDF 1.7 editor factory and binds the cut, group and Product receipts before comparing the staged Rust outputs. All three focused Python tests passed. The retained physical group has 0 of 21 candidate files, with 9 missing and 12 different. See [official source custody](OFFICIAL-PDF-SOURCE-CUSTODY.md).
+- An inbound Products schema update changed Windows command identities and replaced the recent request schema. The repair re-added only `PublicationRequoteRequest` on top of the incoming bytes. Native admission and Ajv independently agreed on one accepted and four refused cases, and the real Products journal replay still planned the existing 32,209,108,992-byte charge without an append. See [publication schema recovery](publication-requote-schema-recovery.md).
+
+## Local preservation and remaining checks
+
+The live replica daemon reports that `g1-m12` is retired by `g1-server` for stale-base publishing. The store is reachable and the machine continues to receive changes. The prior convergence record does not attest that current modified files reached the group. Actual adoption may publish local changes and modify Git or worktree state. The installed public command has no verified no-publish readoption or retirement-lift route. No such operation was attempted.
+
+The exact current 46-path work, nested stage and Products backup archives, and verification files were saved to `~/.local/share/semio/replica-recovery/pdf-official-local-recovery-20261213-2113.zip`. Every blob was reopened and hash-checked. Archive SHA-256 `821ea95cc033558a5669ad6d3ae403895e520936a03f4ee15a23a0c75b8d14d7`. The later Products schema merge and its evidence are in `pdf-official-local-recovery-20261213-2115-supplement.zip` at the same local recovery destination, SHA-256 `b42b9579040bc9ec4aa8b7f2c88c7686b62c15a976a36a42d1f92b8adc4b6ab6`. These preserve exact contents for later comparison, with no claim of integration into the group.
+
+The exact single-job Wasm capture `20261213T205621679Z-10221-u4v70e` and its browser watcher `20261213T205625882Z-10297-s6r5au` are live. The build remains in the framework dependency graph, and the fresh browser has not started. The existing user preview returned HTTP 200 in `20261213T211427319Z-67730-wo1xvc`. The standard launch still needs a current official source cut and end-to-end publication and browser proof.

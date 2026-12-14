@@ -1,0 +1,221 @@
+{
+  "snapshotSha256": "739888a95a3e846ebf2c05f64c93d4daf098527bfcff26eb01f72a4d69c15a7b",
+  "counts": {
+    "Door/Line": 9,
+    "Window/Line": 19,
+    "Window/Arc": 6,
+    "Void/Line": 1
+  },
+  "openings": [
+    {
+      "key": "o-b-door",
+      "opening": 934,
+      "placement": 928,
+      "axis": 927
+    },
+    {
+      "key": "o-b-light-n1",
+      "opening": 970,
+      "placement": 965,
+      "axis": 964
+    },
+    {
+      "key": "o-b-light-n2",
+      "opening": 1005,
+      "placement": 1000,
+      "axis": 999
+    },
+    {
+      "key": "o-b-light-s1",
+      "opening": 1025,
+      "placement": 1020,
+      "axis": 1019
+    },
+    {
+      "key": "o-b-light-s2",
+      "opening": 1045,
+      "placement": 1040,
+      "axis": 1039
+    },
+    {
+      "key": "o-b-light-w",
+      "opening": 1065,
+      "placement": 1060,
+      "axis": 1059
+    },
+    {
+      "key": "o-g-bay-1",
+      "opening": 1086,
+      "placement": 1081,
+      "axis": 1080
+    },
+    {
+      "key": "o-g-bay-2",
+      "opening": 1113,
+      "placement": 1108,
+      "axis": 1107
+    },
+    {
+      "key": "o-g-bay-3",
+      "opening": 1134,
+      "placement": 1129,
+      "axis": 1128
+    },
+    {
+      "key": "o-g-cellar-door",
+      "opening": 1154,
+      "placement": 1149,
+      "axis": 1148
+    },
+    {
+      "key": "o-g-cellar-north",
+      "opening": 1180,
+      "placement": 1175,
+      "axis": 1174
+    },
+    {
+      "key": "o-g-entry",
+      "opening": 1210,
+      "placement": 1205,
+      "axis": 1204
+    },
+    {
+      "key": "o-g-hall-west",
+      "opening": 1240,
+      "placement": 1235,
+      "axis": 1234
+    },
+    {
+      "key": "o-g-kitchen-east",
+      "opening": 1266,
+      "placement": 1261,
+      "axis": 1260
+    },
+    {
+      "key": "o-g-kitchen-north",
+      "opening": 1294,
+      "placement": 1289,
+      "axis": 1288
+    },
+    {
+      "key": "o-g-kitchen-void",
+      "opening": 1322,
+      "placement": 1317,
+      "axis": 1316
+    },
+    {
+      "key": "o-g-living",
+      "opening": 1331,
+      "placement": 1326,
+      "axis": 1325
+    },
+    {
+      "key": "o-g-living-door",
+      "opening": 1363,
+      "placement": 1358,
+      "axis": 1357
+    },
+    {
+      "key": "o-g-patio",
+      "opening": 1383,
+      "placement": 1378,
+      "axis": 1377
+    },
+    {
+      "key": "o-g-wc-door",
+      "opening": 1413,
+      "placement": 1408,
+      "axis": 1407
+    },
+    {
+      "key": "o-g-wc-north",
+      "opening": 1437,
+      "placement": 1432,
+      "axis": 1431
+    },
+    {
+      "key": "o-u-bath-door",
+      "opening": 1457,
+      "placement": 1452,
+      "axis": 1451
+    },
+    {
+      "key": "o-u-bath-north",
+      "opening": 1475,
+      "placement": 1470,
+      "axis": 1431
+    },
+    {
+      "key": "o-u-bay-1",
+      "opening": 1493,
+      "placement": 1488,
+      "axis": 1080
+    },
+    {
+      "key": "o-u-bay-2",
+      "opening": 1511,
+      "placement": 1506,
+      "axis": 1107
+    },
+    {
+      "key": "o-u-bay-3",
+      "opening": 1529,
+      "placement": 1524,
+      "axis": 1128
+    },
+    {
+      "key": "o-u-child-door",
+      "opening": 1549,
+      "placement": 1544,
+      "axis": 1543
+    },
+    {
+      "key": "o-u-child-east",
+      "opening": 1567,
+      "placement": 1562,
+      "axis": 1260
+    },
+    {
+      "key": "o-u-child-north-1",
+      "opening": 1585,
+      "placement": 1580,
+      "axis": 1288
+    },
+    {
+      "key": "o-u-child-north-2",
+      "opening": 1605,
+      "placement": 1600,
+      "axis": 1599
+    },
+    {
+      "key": "o-u-landing-north",
+      "opening": 1625,
+      "placement": 1620,
+      "axis": 1619
+    },
+    {
+      "key": "o-u-landing-south",
+      "opening": 1649,
+      "placement": 1644,
+      "axis": 1643
+    },
+    {
+      "key": "o-u-landing-west",
+      "opening": 1669,
+      "placement": 1664,
+      "axis": 1663
+    },
+    {
+      "key": "o-u-master",
+      "opening": 1689,
+      "placement": 1684,
+      "axis": 1683
+    },
+    {
+      "key": "o-u-master-door",
+      "opening": 1709,
+      "placement": 1704,
+      "axis": 1703
+    }
+  ]
+}

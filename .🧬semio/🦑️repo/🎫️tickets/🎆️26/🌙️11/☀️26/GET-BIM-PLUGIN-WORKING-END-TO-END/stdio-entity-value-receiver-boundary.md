@@ -1,0 +1,7 @@
+# IFC4 Entity Value Receiver Boundary
+
+The installed schema binds `IfcEntity` via ordinary `FromValue` over owned `DslValue`. The staged Part 21 semantic replay instead authenticates lexical events. The staged SQL complex receiver authenticates SQL catalog, entity, argument, class and issued component receipts; it cannot certify arbitrary semantic value slots. `PagedList::FromValue` is a synchronous value conversion and is not a caller-resumable paid field receiver.
+
+A correct generic receiver needs an original source lease for the entity object, a bounded scan that binds the exact id, name, args and optional complex fields and rejects ambiguous keys, then source-scoped owned value/component receipts. The primary component must be reserved and appended before the remaining components; checked construction returns rejected pages to the owner, and all child and page state needs controlled cancellation retirement. Nested aggregate and typed values still need their own resumable receiver. Treating an arbitrary caller-provided `Option<Ifc4PagedEntityComponent>` as source-authenticated would be unsound.
+
+The SQL-specific funded implementation remains in `house-ifc4-sqlite-complex-row-delta`. The checked constructor candidate is `house-ifc4-checked-paged-row-construction-delta` manifest `a3074ba4cac3d50e4fd5ca9e47b05761f2bd928d3aa00de099e93e407d9e5833`. No generic receiver was staged or tested. No Cargo or live source changes.

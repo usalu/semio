@@ -61,7 +61,7 @@
       }
     },
     "ImageReclaimSkipReason": {
-      "enum": ["platform", "retirement-pending", "not-due", "recovery-profile", "backing-unavailable", "measurement-unavailable", "recovery-device-mismatch", "recovery-pressure-unconfirmed", "recovery-slack-insufficient", "inspection-failed", "lease-timeout", "lease-failed", "lease-release-failed", "reclaim-failed", "compiler-active", "serving-store"]
+      "enum": ["platform", "retirement-pending", "not-due", "recovery-profile", "backing-unavailable", "measurement-unavailable", "recovery-device-mismatch", "recovery-pressure-unconfirmed", "recovery-slack-insufficient", "inspection-failed", "lease-timeout", "lease-failed", "lease-release-failed", "reclaim-failed", "compiler-active", "kick-oversize", "kick-backoff", "kick-ineffective", "kick-unavailable", "serving-store"]
     },
     "ImageReclaimReceipt": {
       "type": "object",

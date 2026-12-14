@@ -38,7 +38,12 @@ const toSegment = (a: Point, p: Point, q: Point): number => {
   return Math.hypot(a[0] - (p[0] + t * dx), a[1] - (p[1] + t * dy));
 };
 const orient = (a: Point, b: Point, c: Point): number => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-const crosses = (a: Point, b: Point, c: Point, d: Point): boolean => orient(a, b, c) * orient(a, b, d) <= 0 && orient(c, d, a) * orient(c, d, b) <= 0;
+const within = (a: Point, b: Point, c: Point): boolean => Math.min(a[0], b[0]) <= c[0] && c[0] <= Math.max(a[0], b[0]) && Math.min(a[1], b[1]) <= c[1] && c[1] <= Math.max(a[1], b[1]);
+const crosses = (a: Point, b: Point, c: Point, d: Point): boolean => {
+  const [o1, o2, o3, o4] = [orient(a, b, c), orient(a, b, d), orient(c, d, a), orient(c, d, b)];
+  if (o1 * o2 < 0 && o3 * o4 < 0) return true;
+  return (o1 === 0 && within(a, b, c)) || (o2 === 0 && within(a, b, d)) || (o3 === 0 && within(c, d, a)) || (o4 === 0 && within(c, d, b));
+};
 
 function clearance(entry: Case): { intersects: boolean; distance: number } {
   const [x0, y0, x1, y1] = entry.box;

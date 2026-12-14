@@ -1,0 +1,42 @@
+[
+  {
+    "name": "zero",
+    "source": "0.",
+    "canonical": "0."
+  },
+  {
+    "name": "negative-zero",
+    "source": "-0.",
+    "canonical": "-0."
+  },
+  {
+    "name": "trailing",
+    "source": "-42.500",
+    "canonical": "-42.500"
+  },
+  {
+    "name": "exponent",
+    "source": "1.25E-7",
+    "canonical": "1.25E-7"
+  },
+  {
+    "name": "positive-exponent",
+    "source": "1.25E+7",
+    "canonical": "1.25E7"
+  },
+  {
+    "name": "maximum-finite",
+    "source": "1.7976931348623157E308",
+    "canonical": "1.7976931348623157E308"
+  },
+  {
+    "name": "minimum-positive",
+    "source": "2.2250738585072014E-308",
+    "canonical": "2.2250738585072014E-308"
+  },
+  {
+    "name": "subnormal",
+    "source": "5.E-324",
+    "canonical": "5.E-324"
+  }
+]

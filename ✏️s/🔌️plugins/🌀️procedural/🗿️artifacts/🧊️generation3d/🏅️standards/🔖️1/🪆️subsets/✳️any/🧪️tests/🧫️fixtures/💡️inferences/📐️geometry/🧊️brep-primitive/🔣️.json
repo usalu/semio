@@ -1,5 +1,5 @@
 {
-  "description": "Language-agnostic laws of the seed brep.primitive widgets (box, sphere). A shape output is checked by its kind, volume and surface area. TypeScript recomputes the analytic values and measures three's BoxGeometry and SphereGeometry as independent oracles; Rust checks the kernel's exported shape with the kernel's own measures.",
+  "description": "Language-agnostic laws of the seed brep.primitive widgets (box, sphere, cylinder, cone, torus, convex hull). A shape output is checked by its kind, volume and surface area. TypeScript recomputes the analytic values and measures three's BoxGeometry and SphereGeometry as independent oracles; Rust checks the kernel's exported shape with the kernel's own measures.",
   "tolerance": 1e-9,
   "cases": [
     { "name": "box 2 x 3 x 4", "kind": "brep.primitive.box", "inputs": { "width": 2, "depth": 3, "height": 4 }, "outputs": { "shape": { "kind": "solid", "volume": 24, "area": 52 } } },
@@ -8,6 +8,14 @@
     { "name": "box without volume", "kind": "brep.primitive.box", "inputs": { "width": 0, "depth": 3, "height": 4 }, "fault": { "code": "generation3d.geometry.kernel" } },
     { "name": "sphere r 1.5", "kind": "brep.primitive.sphere", "inputs": { "radius": 1.5 }, "outputs": { "shape": { "kind": "solid", "volume": 14.137166941154069, "area": 28.274333882308138 } }, "tolerance": 1e-6 },
     { "name": "sphere r 1", "kind": "brep.primitive.sphere", "inputs": { "radius": 1 }, "outputs": { "shape": { "kind": "solid", "volume": 4.1887902047863905, "area": 12.566370614359172 } }, "tolerance": 1e-6 },
-    { "name": "sphere without radius", "kind": "brep.primitive.sphere", "inputs": { "radius": -2 }, "fault": { "code": "generation3d.geometry.kernel" } }
+    { "name": "sphere without radius", "kind": "brep.primitive.sphere", "inputs": { "radius": -2 }, "fault": { "code": "generation3d.geometry.kernel" } },
+    { "name": "cylinder r 1 h 2", "kind": "brep.primitive.cylinder", "inputs": { "radius": 1, "height": 2 }, "outputs": { "shape": { "kind": "solid", "volume": 6.283185307179586, "area": 18.84955592153876 } }, "tolerance": 1e-6 },
+    { "name": "cylinder without height", "kind": "brep.primitive.cylinder", "inputs": { "radius": 1, "height": 0 }, "fault": { "code": "generation3d.geometry.kernel" } },
+    { "name": "cone r 1 h 3", "kind": "brep.primitive.cone", "inputs": { "radius": 1, "height": 3 }, "outputs": { "shape": { "kind": "solid", "volume": 3.141592653589793, "area": 13.076180919385896 } }, "tolerance": 1e-6 },
+    { "name": "cone without radius", "kind": "brep.primitive.cone", "inputs": { "radius": 0, "height": 3 }, "fault": { "code": "generation3d.geometry.kernel" } },
+    { "name": "torus R 2 r 0.5", "kind": "brep.primitive.torus", "inputs": { "major": 2, "minor": 0.5 }, "outputs": { "shape": { "kind": "solid", "volume": 9.869604401089358, "area": 39.47841760435743 } }, "tolerance": 1e-6 },
+    { "name": "torus with a tube wider than its ring", "kind": "brep.primitive.torus", "inputs": { "major": 0.5, "minor": 2 }, "fault": { "code": "generation3d.geometry.kernel" } },
+    { "name": "convex hull of a tetrahedron", "kind": "brep.primitive.convexHull", "inputs": { "points": [[0,0,0],[1,0,0],[0,1,0],[0,0,1]] }, "outputs": { "shape": { "kind": "solid", "volume": 0.16666666666666666, "area": 2.3660254037844384 } }, "tolerance": 1e-6 },
+    { "name": "convex hull of coplanar points", "kind": "brep.primitive.convexHull", "inputs": { "points": [[0,0,0],[1,0,0],[0,1,0],[1,1,0]] }, "fault": { "code": "generation3d.geometry.kernel" } }
   ]
 }

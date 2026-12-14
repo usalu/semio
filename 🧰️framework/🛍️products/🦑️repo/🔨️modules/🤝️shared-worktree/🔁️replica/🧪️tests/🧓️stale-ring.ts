@@ -80,7 +80,7 @@ test("after a snapshot jump a file written before the jump is never published wh
  }finally{await closeReplicaV1(b);}
 },120_000);
 
-test("after a snapshot jump a file written before the jump whose bytes nobody published is an edit and publishes",async()=>{
+test("after a snapshot jump a file written before the jump whose bytes nobody published is a stale copy and does not publish",async()=>{
  const {tree,put,open,events}=await world();
  const b=await open();
  try{
@@ -89,8 +89,8 @@ test("after a snapshot jump a file written before the jump whose bytes nobody pu
   jumps.set(b,Date.now()+1_000_000);
   writeFileSync(join(tree,path),"work of the evening before, never published\n");
   const old=new Date(Date.now()-3_600_000);utimesSync(join(tree,path),old,old);
-  expect((await publishOnceV1(b)).published).toBe(1);
-  expect(events.some(event=>event.event==="stale-base-write"&&event.path===path)).toBe(false);
+  expect((await publishOnceV1(b)).published).toBe(0);
+  expect(events.some(event=>event.event==="stale-base-write"&&event.path===path)).toBe(true);
  }finally{await closeReplicaV1(b);}
 },120_000);
 

@@ -13,7 +13,7 @@ export type TestFileRemoteInputV1=Readonly<{language:TestFileLanguageV1;notice:(
 export type TestFileRemoteV1=((file:string,budgetMs:number,input:TestFileRemoteInputV1)=>Promise<TestFileRemoteOutcomeV1>)&Readonly<{parallel?:number;measure?:(file:string,seconds:number)=>Promise<void>}>;
 
 /** 🔌️ The seams of the remote port; tests replace them. Replacing `host` replaces the CPU load signal too (it is read only when neither is given). */
-export type TestFileRemotePortsV1=Readonly<{memoRoot?:string;host?:()=>Promise<"admit"|"wait">;load?:(file:string)=>Promise<"offload"|"keep">;idle?:()=>Promise<number|null>;offload?:typeof import("../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🔌️client/🟦️.ts")["offloadCheckoutTestV1"]}>;
+export type TestFileRemotePortsV1=Readonly<{placementMilliseconds?:number;reportMilliseconds?:number;memoRoot?:string;host?:()=>Promise<"admit"|"wait">;load?:(file:string)=>Promise<"offload"|"keep">;idle?:()=>Promise<number|null>;offload?:typeof import("../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🔌️client/🟦️.ts")["offloadCheckoutTestV1"]}>;
 
 /** 🧠️ Remembers the answer of an asynchronous question for a short time, so a run of many files asks the host once per window. */
 function rememberV1<T>(question:()=>Promise<T>,milliseconds:number):()=>Promise<T>{
@@ -47,10 +47,14 @@ export async function createTestFileRemoteV1(root:string,environment:Readonly<Re
   process.once("SIGINT",abort);process.once("SIGTERM",abort);
   const declared=testFileNeedV1(file),needs=declared===undefined?undefined:{...declared.managed===undefined?{}:{managed:declared.managed},...declared.system===undefined?{}:{system:declared.system},...declared.conditions===undefined?{}:{conditions:declared.conditions}};
   const table=await import("../../../../../../../🔨️modules/🏃️process/🧪️testing/👷️workers/📏️file-budgets/🟦️.ts"),need=table.testFileNeedMegabytesV1(table.readTestFileBudgetsV1(),[file]);
-  let outcome;
+  let outcome,placed=false,expired=false;
+  const wait={placementMilliseconds:ports.placementMilliseconds??CHECKOUT_TEST_POLICY_V1.wait.placementMilliseconds,reportMilliseconds:ports.reportMilliseconds??CHECKOUT_TEST_POLICY_V1.wait.reportMilliseconds},began=Date.now(),limit=Math.max(1,Math.round(wait.placementMilliseconds/1000));
+  const report=setInterval(()=>{if(!placed&&!controller.signal.aborted)input.notice(checkoutTestTextV1(input.language,"wait.placement",{file,seconds:Math.round((Date.now()-began)/1000),limit}));},wait.reportMilliseconds);
+  const bound=setTimeout(()=>{if(!placed){expired=true;controller.abort();}},wait.placementMilliseconds);
   try{
-   outcome=await offload({root,memoRoot,environment:snapshot,file,...need===undefined?{}:{needMegabytes:need},budgetSeconds:Math.max(1,Math.ceil(budgetMs/1000)),language:input.language,stretchBasisPoints:(await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts")).launchStretchBasisPointsV1(),signal:controller.signal,claim,...needs===undefined?{}:{needs},...input.output===undefined?{}:{onOutput:(text:string,origin:string)=>{const lines=prefixer.push(origin,text);if(lines!=="")input.output!(lines);}},onStage:stage=>{if(stage==="QUEUED"||stage==="EXECUTING")input.notice(checkoutTestTextV1(input.language,stage==="QUEUED"?"stage.queued":"stage.executing",{file}));}});
-  }finally{process.off("SIGINT",abort);process.off("SIGTERM",abort);}
+   outcome=await offload({root,memoRoot,environment:snapshot,file,...need===undefined?{}:{needMegabytes:need},budgetSeconds:Math.max(1,Math.ceil(budgetMs/1000)),language:input.language,stretchBasisPoints:(await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts")).launchStretchBasisPointsV1(),signal:controller.signal,claim,...needs===undefined?{}:{needs},...input.output===undefined?{}:{onOutput:(text:string,origin:string)=>{const lines=prefixer.push(origin,text);if(lines!=="")input.output!(lines);}},onStage:stage=>{if(stage==="EXECUTING"){placed=true;clearTimeout(bound);}if(stage==="QUEUED"||stage==="EXECUTING")input.notice(checkoutTestTextV1(input.language,stage==="QUEUED"?"stage.queued":"stage.executing",{file}));}});
+  }finally{clearInterval(report);clearTimeout(bound);process.off("SIGINT",abort);process.off("SIGTERM",abort);}
+  if(expired&&!placed){input.notice(checkoutTestTextV1(input.language,"wait.local",{file,seconds:limit}));return{kind:"local",reason:"queue-timeout",detail:"",attempted:true};}
   if(outcome.kind==="local"&&outcome.reason==="infrastructure"&&refusal.fleetStoreRefusalV1(outcome.detail))return{kind:"local",reason:refusal.FLEET_STORE_FULL_REASON_V1,detail:"",attempted:true};
   if(outcome.kind==="unmet")return{kind:"local",reason:"no-capable-worker",detail:outcome.detail,attempted:true};
   if(outcome.kind==="local"&&outcome.reason==="no-idle-machine")gates.recordCheckoutTestSaturationV1(memoRoot);

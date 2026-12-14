@@ -17,6 +17,10 @@
    "en": "Another daemon (process {pid}) holds the lock of this worktree.",
    "de": "Ein anderer Daemon (Prozess {pid}) hält die Sperre dieses Arbeitsbaums."
   },
+  "daemon.unsealed": {
+   "en": "This binary is not a sealed one of the store (pinned, sealed or green): the daemon only receives and publishes nothing.",
+   "de": "Diese Binärdatei ist keine versiegelte des Stores (festgelegt, versiegelt oder grün): der Daemon empfängt nur und veröffentlicht nichts."
+  },
   "daemon.taken": {
    "en": "The origin {origin} belongs to another machine.",
    "de": "Der Ursprung {origin} gehört einer anderen Maschine."
@@ -49,6 +53,10 @@
    "en": "Walked {files} paths in {milliseconds} ms: {published} published, {deleted} deleted.",
    "de": "{files} Pfade in {milliseconds} ms durchlaufen: {published} veröffentlicht, {deleted} gelöscht."
   },
+  "daemon.pack-check.progress": {
+   "en": "Checking the pack {path} before publishing it: {done} of {total} bytes.",
+   "de": "Das Pack {path} wird vor der Veröffentlichung geprüft: {done} von {total} Bytes."
+  },
   "daemon.walk.progress": {
    "en": "Walking the tree: {done} of {total} paths.",
    "de": "Baum wird durchlaufen: {done} von {total} Pfaden."
@@ -60,6 +68,10 @@
   "daemon.published": {
    "en": "Published {published} change(s), {deleted} delete(s) after {waited} ms.",
    "de": "{published} Änderung(en) und {deleted} Löschung(en) nach {waited} ms veröffentlicht."
+  },
+  "daemon.follow.progress": {
+   "en": "Applying the incoming queue: {queued} path(s) still waiting.",
+   "de": "Eingehende Warteschlange wird angewendet: {queued} Pfad(e) warten noch."
   },
   "daemon.applied": {
    "en": "Applied {applied} change(s), dropped {dropped}.",

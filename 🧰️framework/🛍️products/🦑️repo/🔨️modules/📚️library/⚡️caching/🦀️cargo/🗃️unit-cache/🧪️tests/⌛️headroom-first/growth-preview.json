@@ -1,0 +1,30 @@
+{
+  "valid": {
+    "v": 1,
+    "op": "headroom",
+    "wait": true,
+    "growthRequired": true,
+    "predictedBytes": 2290089984
+  },
+  "invalid": [
+    {
+      "v": 1,
+      "op": "headroom",
+      "wait": false,
+      "growthRequired": true
+    },
+    {
+      "v": 1,
+      "op": "headroom",
+      "wait": true,
+      "fleetOnly": true,
+      "growthRequired": true
+    },
+    {
+      "v": 1,
+      "op": "headroom",
+      "wait": true,
+      "growthRequired": false
+    }
+  ]
+}

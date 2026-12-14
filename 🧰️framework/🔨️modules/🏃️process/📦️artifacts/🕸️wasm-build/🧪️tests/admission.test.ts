@@ -48,5 +48,5 @@ test("shared Wasm admission uses the issued lane and pinned tools",async()=>{
  const {prepareRepositoryWasmAdmissionV1}=await import("../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🕸️wasm/🔣️policy/🟦️.ts");
  const lane={root:"/owned",buildDirectory:"/owned/build"},invocation={},control={},seen:unknown[]=[];
  const admission=await prepareRepositoryWasmAdmissionV1(invocation as never,control as never,"/workspace",lane as never,"/cut",{searchPath:"/tools",bindgen:{command:"/bindgen"}} as never,{scheduler:async(...args:unknown[])=>{seen.push(args);return "/scheduler";},which:(name:string)=>name==="wasm-opt"?"/opt":null} as never);
- expect(seen).toEqual([[invocation,control,"/workspace",lane,"/cut"]]);expect(admission).toEqual({scheduler:"/scheduler",historyRoot:"/owned/components",shimDirectory:"/owned/build/post-link-tools",tools:{"wasm-bindgen":"/bindgen","wasm-opt":"/opt"}});
+ expect(seen).toEqual([[invocation,control,"/workspace",lane,"/cut"]]);expect(admission as unknown).toEqual({scheduler:"/scheduler",historyRoot:"/owned/components",shimDirectory:"/owned/build/post-link-tools",tools:{"wasm-bindgen":"/bindgen","wasm-opt":"/opt"}});
 });

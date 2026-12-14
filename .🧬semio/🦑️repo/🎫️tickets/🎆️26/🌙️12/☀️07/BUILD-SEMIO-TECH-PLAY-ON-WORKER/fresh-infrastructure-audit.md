@@ -1,0 +1,9 @@
+# Fresh infrastructure audit
+
+On 2026-12-13, all 19 files recorded in the verified `cut-infra-291bbb.zip` manifest byte-matched the current live source. This includes the graph-free dependency bootstrap owners and schema, host capacity, implementation promotion and trampoline, scoped cache GC, and the static TOML dependency and its test. The durable machine policy remains SHA-256 `39d1e046920378ccf115eb356a9261d631960abe5f2e48bea28bf83684b163b3`, with the separate state store (47 basis points, 268435456-byte floor) and diagnostics at 48 basis points.
+
+The live Products reservation owner is SHA-256 `b4670411523168fe4b65b4d6fe9455ab46f25ea4eb61071af689ca7266d77caa`: it derives the normal Products reservation from the current global partition declaration. The dedicated-State layout owner is SHA-256 `2da2909ad3174908edbbfc9d07638e9a726d3a3df7a970983e8918e9102d80c6`. These agree with the reported successful re-quote to 25,768,755,200 bytes. This check compares source and reported outcome; it does not inspect or change the receipt.
+
+The existing sealed implementation `f4f42a1b35aea802/a7861159299a3e008e7d7ea104d316196311cc25bc298fb00fb47155c013cb61.json` contains reservation owner `0ce92bf5461b3d2eb9a5aafba34fe1ec594d0d2e5e77dcd96925bbba1ef24c18`, which retains the older disjoint Products reserve. Its machine policy and state layout match live, as do the archived promotion, trampoline, bootstrap source and TOML rows present in that particular seal. Other archive rows were not present in this seal and are not assumed covered by it.
+
+A new source capture must be paired with an authenticated implementation containing the current reservation owner wherever the task uses that implementation. A source capture alone does not change the already sealed bytes. No live source, cache receipt, seal, process or guard was changed in this audit; no broad claim is made about unrelated source files or other sealed groups.

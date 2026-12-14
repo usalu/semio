@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "crate": "semio-os-kernel-db-engine-catalog-bootstrap",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261213T0000",
+ "origin": "g1-server",
+ "atMs": 1797142994155,
+ "digest": "4f1279351a9d5f99",
+ "firstError": {
+  "target": "lib:db_engine_catalog_bootstrap",
+  "message": "type `DatabaseCatalogBootstrapRejectedCloseOwner` is private",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/⚙️engine/🥾️catalog-bootstrap/📦️packages/🦀️rust/../../🧪️tests/🔬️unit/🦀️.rs",
+  "line": 165
+ }
+}

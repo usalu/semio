@@ -1,13 +1,16 @@
 import {bootstrapRepoCommandV1,type RepoExecutableV1} from "../../📥️caller/🚪️command/🟦️.ts";
 import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import {writeDiagnosticLineV1,writeResultLineV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
-import {isRepoErrorV1,renderRepoErrorV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
+import {isRepoErrorV1,renderRepoErrorV1,type RepoErrorV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {planTypecheckV1,renderTypecheckPlanV1,renderTypecheckResultV1,resolveTypecheckPathsV1,runTypecheckV1,typecheckArgumentsV1,typecheckCacheDirectoryV1,typecheckSetFlagsV1,validateTypecheckDocumentV1,type TypecheckPortsV1,type TypecheckRanV1,type TypecheckResultV1,type TypecheckTouchedV1} from "../🟦️.ts";
 import {fleetRanLineV1,fleetRouteV1,readFleetRunPolicyV1,typecheckViaFleetV1} from "../../🛰️fleet-run/🟦️.ts";
 import {refuseTypecheckV1,type TypecheckLanguageV1} from "../📖️texts/🟦️.ts";
-import {realpathSync} from "node:fs";
+import {readdirSync,realpathSync} from "node:fs";
+import {join} from "node:path";
 import {spawn} from "node:child_process";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+import {failedProducerOwnersV1,planProducerBatchesV1,readProjectTargetsV1,type ProjectTargetsV1} from "../🏭️generated-inputs/📦️batches/🟦️.ts";
+import policyV1 from "../🔣️.json" with {type:"json"};
 
 /** 🩹️ Restores the compiler through the owner of `repo dependencies ensure` (one run per process, progress lines on stderr in the help language, cancellation ends its process tree). */
 async function ensureTypecheckCompilerV1(root:string,environment:NodeJS.ProcessEnv,signal:AbortSignal=new AbortController().signal):Promise<void>{
@@ -15,8 +18,23 @@ async function ensureTypecheckCompilerV1(root:string,environment:NodeJS.ProcessE
  await ensureRootDependenciesV1(root,rootCommandRegistryV1(),"typecheck",signal,environment);
 }
 
-/** 🏭️ Produces the generated inputs a compile misses through their owners, one `repo run <target>` after the other in this checkout (from the live checkout and without the snapshot of the run; their output is progress, the signal ends the running one); a target that fails ends the production with its exit status. */
-export async function produceTypecheckInputsV1(root:string,environment:NodeJS.ProcessEnv,targets:readonly string[],signal?:AbortSignal,settled?:(target:string)=>void,command?:RepoExecutableV1,snapshot?:string):Promise<void>{
+/** 🔎️ The first line of a child's own output that names its failure (a refusal, an error or a failure), or its last non-empty line when none does; empty when the child said nothing. */
+export function firstChildFailureLineV1(output:string):string{
+ const lines=output.split(/\r?\n/).map(line=>line.trim()).filter(line=>line.length>0);
+ return lines.find(line=>/\b(error|failed|refus\w*|required|erforderlich|fehler\w*)\b/i.test(line)&&!line.startsWith("[script]"))??lines.at(-1)??"";
+}
+
+/** 📂️ The run folder a child process left under `.cache/f/runs` (named by its pid), or its parent when the child recorded none. */
+export function childRunFolderV1(root:string,pid:number|undefined):string{
+ const runs=join(root,".cache","f","runs");
+ try{const found=pid===undefined?undefined:readdirSync(runs).filter(name=>name.includes(`-${pid}-`)).sort().at(-1);return found===undefined?runs:join(runs,found);}
+ catch{return runs;}
+}
+
+/** 🏭️ Produces the generated inputs a compile misses through their owners: the owner a verifier settles is settled without a run, the others are asked in as few `repo` children as the targets allow (one `repo run-many` for all of them when its product asks exactly these owners, so the graph slice is read and the build tool starts once and independent generators run side by side; a lone owner by `repo run <target>`), from the live checkout and without the snapshot of the run; their output is progress, the signal ends the running child. A red owner does not hide the others: every batch runs, the owners that did not fail are settled, and the first failure ends the production naming the failed owners, the first failure line of the child and its run folder.
+ * @see ../🏭️generated-inputs/📦️batches/🟦️.ts the grouping */
+export async function produceTypecheckInputsV1(root:string,environment:NodeJS.ProcessEnv,targets:readonly string[],signal?:AbortSignal,settled?:(target:string)=>void,command?:RepoExecutableV1,snapshot?:string,manifests?:(owners:readonly string[])=>ProjectTargetsV1):Promise<void>{
+ const asked:string[]=[];
  for(const target of targets){
   signal?.throwIfAborted();
   if(snapshot!==undefined){
@@ -26,17 +44,30 @@ export async function produceTypecheckInputsV1(root:string,environment:NodeJS.Pr
     if(row){let verified=false;try{verified=await checkTypecheckOwnerV1(row,root,snapshot,environment,signal);}catch{signal?.throwIfAborted();}if(verified){process.stderr.write(`[typecheck-owner-verified] ${target}\n`);settled?.(target);continue;}}
    }
   }
+  asked.push(target);
+ }
+ if(asked.length===0)return;
+ const known=(manifests??(owners=>readProjectTargetsV1(root,policyV1.producerRoots,policyV1.skipDirectories,new Set(owners.flatMap(owner=>{const at=owner.lastIndexOf(":");return at<1?[]:[owner.slice(0,at)];})))))(asked);
+ let failure:RepoErrorV1|undefined;
+ for(const batch of planProducerBatchesV1(asked,known)){
+  signal?.throwIfAborted();
+  let output="",pid:number|undefined;
   const status=await new Promise<number|null>((accept,reject)=>{
-   let failure:Error|undefined;
-   const [executable,args,childEnvironment]=bootstrapRepoCommandV1(root,["run",target],environment,command);
-   const child=spawn(executable,args,{cwd:root,env:Object.fromEntries(Object.entries(childEnvironment).filter(([name])=>!name.startsWith("SEMIO_SOURCE_SNAPSHOT"))),stdio:["ignore",process.stderr,process.stderr],windowsHide:true,...signal===undefined?{}:{signal}});
-   child.once("error",error=>{failure=error;});
-   child.once("close",status=>{if(failure)reject(failure);else accept(status);});
+   let broken:Error|undefined;
+   const [executable,args,childEnvironment]=bootstrapRepoCommandV1(root,[...batch.arguments],environment,command);
+   const child=spawn(executable,args,{cwd:root,env:Object.fromEntries(Object.entries(childEnvironment).filter(([name])=>!name.startsWith("SEMIO_SOURCE_SNAPSHOT"))),stdio:["ignore","pipe","pipe"],windowsHide:true,...signal===undefined?{}:{signal}});
+   pid=child.pid;
+   for(const stream of [child.stdout,child.stderr])stream?.on("data",(chunk:Buffer)=>{process.stderr.write(chunk);if(output.length<262144)output+=chunk.toString("utf8");});
+   child.once("error",error=>{broken=error;});
+   child.once("close",code=>{if(broken)reject(broken);else accept(code);});
   });
   signal?.throwIfAborted();
-  if(status!==0)throw refuseBuildV1("failed","typecheck.repo-run-ended-with-status",{target:String(target),String:String(status)});
-  settled?.(target);
+  const failed=status===0?[]:failedProducerOwnersV1(output,batch.owners);
+  for(const owner of batch.owners)if(!failed.includes(owner)){process.stderr.write(`[typecheck-owner-done] ${owner}\n`);settled?.(owner);}
+  signal?.throwIfAborted();
+  if(failed.length)failure??=refuseBuildV1("failed","typecheck.repo-run-ended-with-status",{target:failed.join(", "),String:String(status),first:firstChildFailureLineV1(output),folder:childRunFolderV1(root,pid)});
  }
+ if(failure)throw failure;
 }
 
 /** 🚧️ The refusal of a call the parser rejects, rendered in the language of the call, or nothing when the call is valid; the front door asks it before it captures a source snapshot, so a bad call never waits for one. */

@@ -1,0 +1,5 @@
+# IFC4 Semantic Paged Rows
+
+Private delta `house-ifc4-semantic-paged-rows-delta` manifest `2cb78590b39fd03fbe266c95f22373d72158acbb6b5595bd7fe3f189dd98dce9` adds a transparent `IfcSemanticRows` owner over the existing `PagedList<IfcEntity>`, with no stored derived index. Its value and canonical JSON derives target the existing ordered entity-array representation. A source test decodes and re-encodes the existing complex mutation snapshot entity array and compares its exact JSON value. Test-only serde_json is supplied by successor `house-ifc4-semantic-paged-rows-test-deps-delta` manifest `52cff25f6c8bd321d3bd991d9bd7fdd372c6502a9aa77917b487a45d324e60be`.
+
+The referenced fixture path and array schema were checked independently with Bun. The Rust fixture is uncompiled and has not run. This owner pages complete existing entities; nested argument vectors and the separate staged `Ifc4PagedEntityRow` bridge still require migration. The installed snapshot field remains unchanged. No Cargo or live source changes.

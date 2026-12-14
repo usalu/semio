@@ -39,7 +39,7 @@ impl ArtifactActor {
             self.folder_bootstrapped = true;
             self.folder_write_failures = 0;
             self.folder_retry_at = None;
-            #[cfg(test)]
+            #[cfg(any(test, feature = "testing"))]
             {
                 self.folder_writes += 1;
             }

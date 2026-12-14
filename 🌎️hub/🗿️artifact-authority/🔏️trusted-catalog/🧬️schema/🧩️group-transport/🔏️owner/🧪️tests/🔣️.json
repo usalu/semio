@@ -1,0 +1,19 @@
+{"vectors":[
+ {"mutation":"none","bytes":2727,"sha256":"cb042e71a048a0fcd9d995afb69d3ad73960925a516a16e5a661dda0b719eeb6"},
+ {"mutation":"reorder","bytes":2727,"sha256":"3010bef02e85b53a1aa16412067bccf72681842f62e4e27417b67c831a3f6366"},
+ {"mutation":"source","bytes":2727,"sha256":"823504037cec3bca0702544ef873fbb5cb908341abc158914c7794d1c552d2be"},
+ {"mutation":"merged-path","bytes":2723,"sha256":"3cee75cf86609a89b17ae0c0268d3391538710ca0fa64b3653c4d33d54914f26"},
+ {"mutation":"actor","bytes":2727,"sha256":"5a8f8b45527be6529a3375108615536f6ca7515c07c3e8887869f34efc2e40fa"},
+ {"mutation":"blake3","bytes":2727,"sha256":"71a44c1e105e3ce7891849a6c6f4f05133fe6e64c3a8f8270289b722ff421d25"},
+ {"mutation":"receipt","bytes":2727,"sha256":"a5cec1c3e3e0aef55f5a1f8c173a972ca7f52ce217022cfb0fc85172a07f2fbf"},
+ {"mutation":"app","bytes":2730,"sha256":"864484ca50246597895c272a7c85ca499d11976dd10ffc3c313e89a7a833c791"},
+ {"mutation":"unicode-app","bytes":2725,"sha256":"62288a4ce6494bec9f66a0376b2f555202107dfa989e943fb116da5d6b78aba2"},
+ {"mutation":"emoji-app","bytes":2725,"sha256":"12b691db85ebd88e3cd0e30d74327c2ab949d244bed3ea86f498f0a0ee560790"},
+ {"mutation":"two-apps","bytes":2748,"sha256":"0a475d2db0ac6e0e556c6771591e152dd96cf23492b7a8c3ab9719969046c9ed"},
+ {"mutation":"interfaces","bytes":2756,"sha256":"16898527c14eb191cb4661d57ee47b9389bfc6106ce2863307cf307bb6249b43"},
+ {"mutation":"codec","bytes":2727,"sha256":"aea76f6f3506ca929f5aa4dba5654e8c91d7bb4e6d83c4b8b1e72ab3fa9c4d4b"},
+ {"mutation":"component-size","bytes":2727,"sha256":"f027b7bdb00a840c9a25deb5569947dc8a507c5bcee5f2723616a7d1a8da5606"},
+ {"mutation":"component-sha","bytes":2727,"sha256":"b7c1ee56df3dd0362d753187c08995fe6a4eb167ddc6dff240b9a8c63e59e2a9"},
+ {"mutation":"descriptor-sha","bytes":2727,"sha256":"4b8e0c8455bf2861a94a79bd20e18d0ad27f9cb0a05e07d6201820c458b2d061"},
+ {"mutation":"actor-policy","bytes":2727,"sha256":"30e0cb5fab3c6425380e8d4787af9d93537d84921432f33c8cbd6ed6822c8482"}
+]}

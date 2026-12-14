@@ -1,0 +1,44 @@
+[
+  {
+    "jobs": "1",
+    "preferred": 5,
+    "minimum": 3,
+    "expectedPreferred": 1,
+    "expectedMinimum": 1
+  },
+  {
+    "jobs": "2",
+    "preferred": 5,
+    "minimum": 3,
+    "expectedPreferred": 2,
+    "expectedMinimum": 2
+  },
+  {
+    "jobs": "9",
+    "preferred": 5,
+    "minimum": 3,
+    "expectedPreferred": 5,
+    "expectedMinimum": 3
+  },
+  {
+    "jobs": "0",
+    "preferred": 5,
+    "minimum": 3,
+    "expectedPreferred": 5,
+    "expectedMinimum": 3
+  },
+  {
+    "jobs": "junk",
+    "preferred": 5,
+    "minimum": 3,
+    "expectedPreferred": 5,
+    "expectedMinimum": 3
+  },
+  {
+    "jobs": null,
+    "preferred": 5,
+    "minimum": 3,
+    "expectedPreferred": 5,
+    "expectedMinimum": 3
+  }
+]

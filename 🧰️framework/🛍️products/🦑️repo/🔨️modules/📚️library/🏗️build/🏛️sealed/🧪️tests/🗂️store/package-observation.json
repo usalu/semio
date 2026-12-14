@@ -1,0 +1,6 @@
+{
+  "specifier": "seal-observation-fixture",
+  "entry": "index.js",
+  "contents": "module.exports = 7;",
+  "manifest": "{\"name\":\"seal-observation-fixture\",\"version\":\"1.0.0\",\"main\":\"index.js\"}"
+}

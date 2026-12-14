@@ -25,3 +25,6 @@ path = "../../🦀️.rs"
 semio-framework-hash.workspace = true
 semio-framework-process-identity = { path = "../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
 serde_json = { workspace = true }
+
+[dev-dependencies]
+semio-framework-schema-validator.workspace = true

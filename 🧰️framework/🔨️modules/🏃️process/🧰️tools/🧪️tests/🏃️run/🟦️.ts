@@ -39,12 +39,12 @@ test("command capacity distinguishes format and inspection while retaining admis
         and (exists(select 1 from head where value='--frozen')
           or exists(select 1 from head where value='--locked') and exists(select 1 from head where value='--offline')) then 'tool-query'
       when ?1 in ('gofmt','rustfmt') or (?1='go' and ?2='fmt') then 'tool-format'
-      when (?1='go' and ?2 in ('version','env')) or (?1 in ('cargo','rustc') and ?2 in ('--version','-V','-vV')) then 'tool-query'
+      when (?1='go' and ?2 in ('version','env')) or (?1 in ('cargo','rustc') and ?2 in ('--version','-V','-vV')) or (?1='cargo' and ?2 in ('metadata','locate-project','pkgid')) then 'tool-query'
       when ?1 in ('cargo','rustc') then 'cargo'
       else 'command' end operation`).get(row.command,row.arguments[0]??"",JSON.stringify(row.arguments))as{operation:string};
    expect(oracle.operation).toBe(row.operation);
-   const exempt=db.query("select (?1 in ('cargo','rustc') and ?2 in ('--version','-V','-vV')) as exempt").get(row.command,row.arguments[0]??"")as{exempt:number};
-   expect(exempt.exempt===1,"the registry marks exactly the compiler identity queries light-exempt").toBe(row.lightExempt===true);
+   const exempt=db.query("select ((?1 in ('cargo','rustc') and ?2 in ('--version','-V','-vV')) or (?1='cargo' and ?2 in ('metadata','locate-project','pkgid'))) as exempt").get(row.command,row.arguments[0]??"")as{exempt:number};
+   expect(exempt.exempt===1,"the registry marks exactly the compiler identity and workspace description queries light-exempt").toBe(row.lightExempt===true);
    let admissions=0;
    const admission:ToolAdmissionV1=async(ask,body)=>{
     admissions++;
@@ -55,7 +55,7 @@ test("command capacity distinguishes format and inspection while retaining admis
    const result=await runToolV1(owner.id,row.arguments,{registry:selected,command:row.command,trusted:true,root:process.cwd(),env:environment,capture:true,heavy:false,admission});
    expect(result.status).toBe(0);
    expect(JSON.parse(result.stdout)).toEqual(row.arguments);
-   expect(admissions,"a light identity query takes no admission, every other run takes one").toBe(row.lightExempt===true?0:1);
+   expect(admissions,"a light read-only query takes no admission, every other run takes one").toBe(row.lightExempt===true?0:1);
    if(row.lightExempt===true){
     const heavy=await runToolV1(owner.id,row.arguments,{registry:selected,command:row.command,trusted:true,root:process.cwd(),env:environment,capture:true,heavy:true,admission});
     expect(heavy.status).toBe(0);

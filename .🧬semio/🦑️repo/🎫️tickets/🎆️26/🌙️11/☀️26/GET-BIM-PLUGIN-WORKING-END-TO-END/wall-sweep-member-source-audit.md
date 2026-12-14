@@ -1,0 +1,5 @@
+# Wall Sweep Member Source Audit
+
+Exact house-bcf-first-wall-sweep-member inventory adf98e469cdf07ff8058c2f991603981d9c29679d1dbf20f372d32f0eee8fe99 was inspected without a build. The writer child module is declared and its public member receipt re-exported; sibling member_inputs is pub(super). No concrete fatal type error was found in the reviewed source. The fixture uses maximum_items=1 but gives 1<<20 work, so it does not demonstrate mounted 64-work progress.
+
+Member precommit spends 6 + host key length + 32, then up to eight byte comparisons and one retained-item work unit: 56 for House w-g-cross before caller overhead. Longer keys can exceed 64 atomically. Placement replay spends 9 plus both storey-key lengths, at least 27 for st-ground, before shape-definition checks and caller overhead. A complete actual caller quote is needed before claiming 64-work progress. Committed member replay checks label and tag lengths after initial byte validation and relies on immutable same-writer graph custody.

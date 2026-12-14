@@ -122414,14 +122414,14 @@
         },
         "durationS": 4,
         "fps": 30,
-        "loop": false,
+        "loop": true,
         "rootMotion": "none",
         "advanceM": 17.090264035528477,
         "keys": [
           {
             "t": 0,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.4902,
@@ -122516,7 +122516,7 @@
           {
             "t": 0.025,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.7722,
@@ -122611,7 +122611,7 @@
           {
             "t": 0.05,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.1644,
@@ -122706,7 +122706,7 @@
           {
             "t": 0.075,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.6409,
@@ -122801,7 +122801,7 @@
           {
             "t": 0.1,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 21.165,
@@ -122896,7 +122896,7 @@
           {
             "t": 0.125,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 21.6883,
@@ -122991,7 +122991,7 @@
           {
             "t": 0.15,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.1523,
@@ -123086,7 +123086,7 @@
           {
             "t": 0.175,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.4947,
@@ -123181,7 +123181,7 @@
           {
             "t": 0.2,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.6628,
@@ -123276,7 +123276,7 @@
           {
             "t": 0.225,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.6286,
@@ -123371,7 +123371,7 @@
           {
             "t": 0.25,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.3976,
@@ -123466,7 +123466,7 @@
           {
             "t": 0.275,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.0082,
@@ -123561,7 +123561,7 @@
           {
             "t": 0.3,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 21.5174,
@@ -123656,7 +123656,7 @@
           {
             "t": 0.325,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.9877,
@@ -123751,7 +123751,7 @@
           {
             "t": 0.35,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.4747,
@@ -123846,7 +123846,7 @@
           {
             "t": 0.375,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.0229,
@@ -123941,7 +123941,7 @@
           {
             "t": 0.4,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.6651,
@@ -124036,7 +124036,7 @@
           {
             "t": 0.425,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.4234,
@@ -124131,7 +124131,7 @@
           {
             "t": 0.45,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.311,
@@ -124226,7 +124226,7 @@
           {
             "t": 0.475,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.3336,
@@ -124321,7 +124321,7 @@
           {
             "t": 0.5,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.4902,
@@ -124416,7 +124416,7 @@
           {
             "t": 0.525,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.7722,
@@ -124511,7 +124511,7 @@
           {
             "t": 0.55,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.1644,
@@ -124606,7 +124606,7 @@
           {
             "t": 0.575,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.6409,
@@ -124701,7 +124701,7 @@
           {
             "t": 0.6,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 21.165,
@@ -124796,7 +124796,7 @@
           {
             "t": 0.625,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 21.6883,
@@ -124891,7 +124891,7 @@
           {
             "t": 0.65,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.1523,
@@ -124986,7 +124986,7 @@
           {
             "t": 0.675,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.4947,
@@ -125081,7 +125081,7 @@
           {
             "t": 0.7,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.6628,
@@ -125176,7 +125176,7 @@
           {
             "t": 0.725,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.6286,
@@ -125271,7 +125271,7 @@
           {
             "t": 0.75,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.3976,
@@ -125366,7 +125366,7 @@
           {
             "t": 0.775,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.0082,
@@ -125461,7 +125461,7 @@
           {
             "t": 0.8,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 21.5174,
@@ -125556,7 +125556,7 @@
           {
             "t": 0.825,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.9877,
@@ -125651,7 +125651,7 @@
           {
             "t": 0.85,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.4747,
@@ -125746,7 +125746,7 @@
           {
             "t": 0.875,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.0229,
@@ -125841,7 +125841,7 @@
           {
             "t": 0.9,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.6651,
@@ -125936,7 +125936,7 @@
           {
             "t": 0.925,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.4234,
@@ -126031,7 +126031,7 @@
           {
             "t": 0.95,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.311,
@@ -126126,7 +126126,7 @@
           {
             "t": 0.975,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.3336,
@@ -126221,7 +126221,7 @@
           {
             "t": 1,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.4902,
@@ -126316,7 +126316,7 @@
           {
             "t": 1.025,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.7722,
@@ -126411,7 +126411,7 @@
           {
             "t": 1.05,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.1644,
@@ -126506,7 +126506,7 @@
           {
             "t": 1.075,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.6409,
@@ -126601,7 +126601,7 @@
           {
             "t": 1.1,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 21.165,
@@ -126696,7 +126696,7 @@
           {
             "t": 1.125,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 21.6883,
@@ -126791,7 +126791,7 @@
           {
             "t": 1.15,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.1523,
@@ -126886,7 +126886,7 @@
           {
             "t": 1.175,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.4947,
@@ -126981,7 +126981,7 @@
           {
             "t": 1.2,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.6628,
@@ -127076,7 +127076,7 @@
           {
             "t": 1.225,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.6286,
@@ -127171,7 +127171,7 @@
           {
             "t": 1.25,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.3976,
@@ -127266,7 +127266,7 @@
           {
             "t": 1.275,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.0082,
@@ -127361,7 +127361,7 @@
           {
             "t": 1.3,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 21.5174,
@@ -127456,7 +127456,7 @@
           {
             "t": 1.325,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.9877,
@@ -127551,7 +127551,7 @@
           {
             "t": 1.35,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.4747,
@@ -127646,7 +127646,7 @@
           {
             "t": 1.375,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.0229,
@@ -127741,7 +127741,7 @@
           {
             "t": 1.4,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.6651,
@@ -127836,7 +127836,7 @@
           {
             "t": 1.425,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.4234,
@@ -127931,7 +127931,7 @@
           {
             "t": 1.45,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.311,
@@ -128026,7 +128026,7 @@
           {
             "t": 1.475,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.3336,
@@ -128121,7 +128121,7 @@
           {
             "t": 1.5,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.4902,
@@ -128216,7 +128216,7 @@
           {
             "t": 1.525,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.7722,
@@ -128311,7 +128311,7 @@
           {
             "t": 1.55,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.1644,
@@ -128406,7 +128406,7 @@
           {
             "t": 1.575,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.6409,
@@ -128501,7 +128501,7 @@
           {
             "t": 1.6,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 21.165,
@@ -128596,7 +128596,7 @@
           {
             "t": 1.625,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 21.6883,
@@ -128691,7 +128691,7 @@
           {
             "t": 1.65,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.1523,
@@ -128786,7 +128786,7 @@
           {
             "t": 1.675,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.4947,
@@ -128881,7 +128881,7 @@
           {
             "t": 1.7,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.6628,
@@ -128976,7 +128976,7 @@
           {
             "t": 1.725,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.6286,
@@ -129071,7 +129071,7 @@
           {
             "t": 1.75,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.3976,
@@ -129166,7 +129166,7 @@
           {
             "t": 1.775,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.0082,
@@ -129261,7 +129261,7 @@
           {
             "t": 1.8,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 21.5174,
@@ -129356,7 +129356,7 @@
           {
             "t": 1.825,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.9877,
@@ -129451,7 +129451,7 @@
           {
             "t": 1.85,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.4747,
@@ -129546,7 +129546,7 @@
           {
             "t": 1.875,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.0229,
@@ -129641,7 +129641,7 @@
           {
             "t": 1.9,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.6651,
@@ -129736,7 +129736,7 @@
           {
             "t": 1.925,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.4234,
@@ -129831,7 +129831,7 @@
           {
             "t": 1.95,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.311,
@@ -129926,7 +129926,7 @@
           {
             "t": 1.975,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.3336,
@@ -130021,7 +130021,7 @@
           {
             "t": 2,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.4902,
@@ -130116,7 +130116,7 @@
           {
             "t": 2.025,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.7722,
@@ -130211,7 +130211,7 @@
           {
             "t": 2.05,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.1644,
@@ -130306,7 +130306,7 @@
           {
             "t": 2.075,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.6409,
@@ -130401,7 +130401,7 @@
           {
             "t": 2.1,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 21.165,
@@ -130496,7 +130496,7 @@
           {
             "t": 2.125,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 21.6883,
@@ -130591,7 +130591,7 @@
           {
             "t": 2.15,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.1523,
@@ -130686,7 +130686,7 @@
           {
             "t": 2.175,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.4947,
@@ -130781,7 +130781,7 @@
           {
             "t": 2.2,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.6628,
@@ -130876,7 +130876,7 @@
           {
             "t": 2.225,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.6286,
@@ -130971,7 +130971,7 @@
           {
             "t": 2.25,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.3976,
@@ -131066,7 +131066,7 @@
           {
             "t": 2.275,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.0082,
@@ -131161,7 +131161,7 @@
           {
             "t": 2.3,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 21.5174,
@@ -131256,7 +131256,7 @@
           {
             "t": 2.325,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.9877,
@@ -131351,7 +131351,7 @@
           {
             "t": 2.35,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.4747,
@@ -131446,7 +131446,7 @@
           {
             "t": 2.375,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.0229,
@@ -131541,7 +131541,7 @@
           {
             "t": 2.4,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.6651,
@@ -131636,7 +131636,7 @@
           {
             "t": 2.425,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.4234,
@@ -131731,7 +131731,7 @@
           {
             "t": 2.45,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.311,
@@ -131826,7 +131826,7 @@
           {
             "t": 2.475,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.3336,
@@ -131921,7 +131921,7 @@
           {
             "t": 2.5,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.4902,
@@ -132016,7 +132016,7 @@
           {
             "t": 2.525,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.7722,
@@ -132111,7 +132111,7 @@
           {
             "t": 2.55,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.1644,
@@ -132206,7 +132206,7 @@
           {
             "t": 2.575,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.6409,
@@ -132301,7 +132301,7 @@
           {
             "t": 2.6,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 21.165,
@@ -132396,7 +132396,7 @@
           {
             "t": 2.625,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 21.6883,
@@ -132491,7 +132491,7 @@
           {
             "t": 2.65,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.1523,
@@ -132586,7 +132586,7 @@
           {
             "t": 2.675,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.4947,
@@ -132681,7 +132681,7 @@
           {
             "t": 2.7,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.6628,
@@ -132776,7 +132776,7 @@
           {
             "t": 2.725,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.6286,
@@ -132871,7 +132871,7 @@
           {
             "t": 2.75,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.3976,
@@ -132966,7 +132966,7 @@
           {
             "t": 2.775,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.0082,
@@ -133061,7 +133061,7 @@
           {
             "t": 2.8,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 21.5174,
@@ -133156,7 +133156,7 @@
           {
             "t": 2.825,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.9877,
@@ -133251,7 +133251,7 @@
           {
             "t": 2.85,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.4747,
@@ -133346,7 +133346,7 @@
           {
             "t": 2.875,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.0229,
@@ -133441,7 +133441,7 @@
           {
             "t": 2.9,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.6651,
@@ -133536,7 +133536,7 @@
           {
             "t": 2.925,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.4234,
@@ -133631,7 +133631,7 @@
           {
             "t": 2.95,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.311,
@@ -133726,7 +133726,7 @@
           {
             "t": 2.975,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.3336,
@@ -133821,7 +133821,7 @@
           {
             "t": 3,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.4902,
@@ -133916,7 +133916,7 @@
           {
             "t": 3.025,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.7722,
@@ -134011,7 +134011,7 @@
           {
             "t": 3.05,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.1644,
@@ -134106,7 +134106,7 @@
           {
             "t": 3.075,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.6409,
@@ -134201,7 +134201,7 @@
           {
             "t": 3.1,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 21.165,
@@ -134296,7 +134296,7 @@
           {
             "t": 3.125,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 21.6883,
@@ -134391,7 +134391,7 @@
           {
             "t": 3.15,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.1523,
@@ -134486,7 +134486,7 @@
           {
             "t": 3.175,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.4947,
@@ -134581,7 +134581,7 @@
           {
             "t": 3.2,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.6628,
@@ -134676,7 +134676,7 @@
           {
             "t": 3.225,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.6286,
@@ -134771,7 +134771,7 @@
           {
             "t": 3.25,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.3976,
@@ -134866,7 +134866,7 @@
           {
             "t": 3.275,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.0082,
@@ -134961,7 +134961,7 @@
           {
             "t": 3.3,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 21.5174,
@@ -135056,7 +135056,7 @@
           {
             "t": 3.325,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.9877,
@@ -135151,7 +135151,7 @@
           {
             "t": 3.35,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.4747,
@@ -135246,7 +135246,7 @@
           {
             "t": 3.375,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.0229,
@@ -135341,7 +135341,7 @@
           {
             "t": 3.4,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.6651,
@@ -135436,7 +135436,7 @@
           {
             "t": 3.425,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.4234,
@@ -135531,7 +135531,7 @@
           {
             "t": 3.45,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.311,
@@ -135626,7 +135626,7 @@
           {
             "t": 3.475,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.3336,
@@ -135721,7 +135721,7 @@
           {
             "t": 3.5,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.4902,
@@ -135816,7 +135816,7 @@
           {
             "t": 3.525,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.7722,
@@ -135911,7 +135911,7 @@
           {
             "t": 3.55,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.1644,
@@ -136006,7 +136006,7 @@
           {
             "t": 3.575,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.6409,
@@ -136101,7 +136101,7 @@
           {
             "t": 3.6,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 21.165,
@@ -136196,7 +136196,7 @@
           {
             "t": 3.625,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 21.6883,
@@ -136291,7 +136291,7 @@
           {
             "t": 3.65,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.1523,
@@ -136386,7 +136386,7 @@
           {
             "t": 3.675,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.4947,
@@ -136481,7 +136481,7 @@
           {
             "t": 3.7,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.6628,
@@ -136576,7 +136576,7 @@
           {
             "t": 3.725,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.6286,
@@ -136671,7 +136671,7 @@
           {
             "t": 3.75,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.3976,
@@ -136766,7 +136766,7 @@
           {
             "t": 3.775,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 22.0082,
@@ -136861,7 +136861,7 @@
           {
             "t": 3.8,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 21.5174,
@@ -136956,7 +136956,7 @@
           {
             "t": 3.825,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.9877,
@@ -137051,7 +137051,7 @@
           {
             "t": 3.85,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.4747,
@@ -137146,7 +137146,7 @@
           {
             "t": 3.875,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.0229,
@@ -137241,7 +137241,7 @@
           {
             "t": 3.9,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.6651,
@@ -137336,7 +137336,7 @@
           {
             "t": 3.925,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.4234,
@@ -137431,7 +137431,7 @@
           {
             "t": 3.95,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.311,
@@ -137526,7 +137526,7 @@
           {
             "t": 3.975,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.3336,
@@ -137621,7 +137621,7 @@
           {
             "t": 4,
             "pose": "riding-upright",
-            "ease": "linear",
+            "ease": "smooth",
             "bones": {
               "arm-l": {
                 "angleDeg": 19.4902,
@@ -137864,8 +137864,8 @@
           "de": "Abbremsen bis zum Stillstand"
         },
         "description": {
-          "en": "The cyclist stops pedalling and brakes to rest in 1.6 s. The bicycle rolls 3.42 m as both tyres slow together. The rider leans forward and the cranks settle near four o’clock.",
-          "de": "Der Radfahrer tritt nicht mehr und bremst in 1,6 s bis zum Stillstand. Das Fahrrad rollt 3,42 m, während beide Reifen gemeinsam langsamer werden. Der Fahrer lehnt sich vor und die Kurbeln bleiben etwa in Vier-Uhr-Stellung stehen."
+          "en": "The cyclist stops pedalling, rolls on for 0.2 s at cruising speed and brakes to rest at 1.6 s. The bicycle rolls 3.85 m as both tyres slow together. The rider leans forward and the cranks settle near four o’clock.",
+          "de": "Der Radfahrer tritt nicht mehr, rollt 0,2 s in Reisegeschwindigkeit weiter und bremst bis 1,6 s zum Stillstand. Das Fahrrad rollt 3,85 m, während beide Reifen gemeinsam langsamer werden. Der Fahrer lehnt sich vor und die Kurbeln bleiben etwa in Vier-Uhr-Stellung stehen."
         },
         "durationS": 1.6,
         "fps": 30,
@@ -137875,7 +137875,7 @@
           {
             "t": 0,
             "pose": "riding-upright",
-            "ease": "smooth",
+            "ease": "linear",
             "bones": {
               "arm-l": {
                 "angleDeg": 20.8124,
@@ -138058,13 +138058,13 @@
                 "angleDeg": -41.3647
               },
               "rear-wheel": {
-                "angleDeg": -69.7081
+                "angleDeg": -72
               },
               "front-wheel": {
-                "angleDeg": -69.7081
+                "angleDeg": -72
               },
               "bicycle-travel": {
-                "dx": 0.4136561925052162
+                "dx": 0.4272566008882119
               }
             }
           },
@@ -138156,13 +138156,13 @@
                 "angleDeg": -30.5885
               },
               "rear-wheel": {
-                "angleDeg": -134.9189
+                "angleDeg": -144
               },
               "front-wheel": {
-                "angleDeg": -134.9189
+                "angleDeg": -144
               },
               "bicycle-travel": {
-                "dx": 0.8006248695774525
+                "dx": 0.8545132017764238
               }
             }
           },
@@ -138254,13 +138254,13 @@
                 "angleDeg": -12.2583
               },
               "rear-wheel": {
-                "angleDeg": -195.6324
+                "angleDeg": -213.4286
               },
               "front-wheel": {
-                "angleDeg": -195.6324
+                "angleDeg": -213.4286
               },
               "bicycle-travel": {
-                "dx": 1.1609060312167085
+                "dx": 1.2665108078934697
               }
             }
           },
@@ -138352,13 +138352,13 @@
                 "angleDeg": 13.2431
               },
               "rear-wheel": {
-                "angleDeg": -251.8487
+                "angleDeg": -277.7143
               },
               "front-wheel": {
-                "angleDeg": -251.8487
+                "angleDeg": -277.7143
               },
               "bicycle-travel": {
-                "dx": 1.4945002708349306
+                "dx": 1.647989831056238
               }
             }
           },
@@ -138450,13 +138450,13 @@
                 "angleDeg": 36.6645
               },
               "rear-wheel": {
-                "angleDeg": -303.5676
+                "angleDeg": -336.8571
               },
               "front-wheel": {
-                "angleDeg": -303.5676
+                "angleDeg": -336.8571
               },
               "bicycle-travel": {
-                "dx": 1.8014064016082272
+                "dx": 1.998950271264729
               }
             }
           },
@@ -138548,13 +138548,13 @@
                 "angleDeg": 62.5975
               },
               "rear-wheel": {
-                "angleDeg": -350.7892
+                "angleDeg": -390.8571
               },
               "front-wheel": {
-                "angleDeg": -350.7892
+                "angleDeg": -390.8571
               },
               "bicycle-travel": {
-                "dx": 2.0816250169485437
+                "dx": 2.3193927219308876
               }
             }
           },
@@ -138646,13 +138646,13 @@
                 "angleDeg": 90.7365
               },
               "rear-wheel": {
-                "angleDeg": -393.5135
+                "angleDeg": -439.7143
               },
               "front-wheel": {
-                "angleDeg": -393.5135
+                "angleDeg": -439.7143
               },
               "bicycle-travel": {
-                "dx": 2.3351561168558805
+                "dx": 2.609317183054715
               }
             }
           },
@@ -138744,13 +138744,13 @@
                 "angleDeg": 120
               },
               "rear-wheel": {
-                "angleDeg": -431.7406
+                "angleDeg": -483.4286
               },
               "front-wheel": {
-                "angleDeg": -431.7406
+                "angleDeg": -483.4286
               },
               "bicycle-travel": {
-                "dx": 2.5620002947421825
+                "dx": 2.868723061224265
               }
             }
           },
@@ -138842,13 +138842,13 @@
                 "angleDeg": 149.2635
               },
               "rear-wheel": {
-                "angleDeg": -465.4703
+                "angleDeg": -522
               },
               "front-wheel": {
-                "angleDeg": -465.4703
+                "angleDeg": -522
               },
               "bicycle-travel": {
-                "dx": 2.762156363783559
+                "dx": 3.097610356439536
               }
             }
           },
@@ -138940,13 +138940,13 @@
                 "angleDeg": 177.4025
               },
               "rear-wheel": {
-                "angleDeg": -494.7027
+                "angleDeg": -555.4286
               },
               "front-wheel": {
-                "angleDeg": -494.7027
+                "angleDeg": -555.4286
               },
               "bicycle-travel": {
-                "dx": 2.935624917391956
+                "dx": 3.295979662112476
               }
             }
           },
@@ -139038,13 +139038,13 @@
                 "angleDeg": 203.3355
               },
               "rear-wheel": {
-                "angleDeg": -519.4378
+                "angleDeg": -583.7143
               },
               "front-wheel": {
-                "angleDeg": -519.4378
+                "angleDeg": -583.7143
               },
               "bicycle-travel": {
-                "dx": 3.082405955567373
+                "dx": 3.4638303848311387
               }
             }
           },
@@ -139136,13 +139136,13 @@
                 "angleDeg": 226.066
               },
               "rear-wheel": {
-                "angleDeg": -539.6757
+                "angleDeg": -606.8571
               },
               "front-wheel": {
-                "angleDeg": -539.6757
+                "angleDeg": -606.8571
               },
               "bicycle-travel": {
-                "dx": 3.2025000717217553
+                "dx": 3.6011625245955234
               }
             }
           },
@@ -139234,13 +139234,13 @@
                 "angleDeg": 242.8763
               },
               "rear-wheel": {
-                "angleDeg": -555.4162
+                "angleDeg": -624.8571
               },
               "front-wheel": {
-                "angleDeg": -555.4162
+                "angleDeg": -624.8571
               },
               "bicycle-travel": {
-                "dx": 3.295906079031212
+                "dx": 3.707976674817576
               }
             }
           },
@@ -139332,13 +139332,13 @@
                 "angleDeg": 250.708
               },
               "rear-wheel": {
-                "angleDeg": -566.6595
+                "angleDeg": -637.7143
               },
               "front-wheel": {
-                "angleDeg": -566.6595
+                "angleDeg": -637.7143
               },
               "bicycle-travel": {
-                "dx": 3.3626251643196343
+                "dx": 3.7842728354972976
               }
             }
           },
@@ -139430,13 +139430,13 @@
                 "angleDeg": 256.1866
               },
               "rear-wheel": {
-                "angleDeg": -573.4054
+                "angleDeg": -645.4286
               },
               "front-wheel": {
-                "angleDeg": -573.4054
+                "angleDeg": -645.4286
               },
               "bicycle-travel": {
-                "dx": 3.402656140763132
+                "dx": 3.830050413222741
               }
             }
           },
@@ -139528,13 +139528,13 @@
                 "angleDeg": 258.1548
               },
               "rear-wheel": {
-                "angleDeg": -575.6541
+                "angleDeg": -648
               },
               "front-wheel": {
-                "angleDeg": -575.6541
+                "angleDeg": -648
               },
               "bicycle-travel": {
-                "dx": 3.4160001951855943
+                "dx": 3.845309407993907
               }
             }
           }

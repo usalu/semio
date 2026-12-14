@@ -1,0 +1,5 @@
+{
+  "navigator": { "x": 0, "y": 0, "zoom": 0.5, "width": 200, "height": 200 },
+  "composite": { "x": 0, "y": 0, "zoom": 1, "width": 400, "height": 300 },
+  "rect": [0, 25, 200, 150]
+}

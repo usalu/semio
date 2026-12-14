@@ -1,0 +1,42 @@
+[
+  {
+    "cancelled": true,
+    "outcome": "ok",
+    "expected": "closed"
+  },
+  {
+    "cancelled": true,
+    "outcome": "missing",
+    "expected": "closed"
+  },
+  {
+    "cancelled": true,
+    "outcome": "cancelled",
+    "expected": "closed"
+  },
+  {
+    "cancelled": true,
+    "outcome": "close-failure",
+    "expected": "unavailable"
+  },
+  {
+    "cancelled": false,
+    "outcome": "missing",
+    "expected": "missing"
+  },
+  {
+    "cancelled": false,
+    "outcome": "cancelled",
+    "expected": "canceled"
+  },
+  {
+    "cancelled": false,
+    "outcome": "stale",
+    "expected": "stale"
+  },
+  {
+    "cancelled": false,
+    "outcome": "corrupt",
+    "expected": "corrupt"
+  }
+]

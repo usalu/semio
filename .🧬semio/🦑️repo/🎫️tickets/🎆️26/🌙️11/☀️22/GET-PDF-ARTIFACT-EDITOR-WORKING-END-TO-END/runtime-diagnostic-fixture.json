@@ -1,0 +1,1 @@
+[{"enabled":"1","count":0,"expected":true,"clear":false},{"enabled":"1","count":128,"expected":true,"clear":true},{"enabled":"0","count":0,"expected":false,"clear":false},{"enabled":null,"count":128,"expected":false,"clear":false}]

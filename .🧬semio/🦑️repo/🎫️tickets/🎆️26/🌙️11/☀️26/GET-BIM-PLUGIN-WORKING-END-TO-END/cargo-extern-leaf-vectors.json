@@ -1,0 +1,32 @@
+{
+  "schema": "semio.test.cargo-extern-leaf/v1",
+  "roots": {
+    "repository": "/work",
+    "build": "/work/target",
+    "cargoHome": "/cargo",
+    "home": "/home"
+  },
+  "externs": [
+    {
+      "name": "derive",
+      "path": "/work/target/host/libderive.so",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "name": "alias",
+      "path": "/work/target/host/libderive.so",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "name": "derive",
+      "path": "/work/target/host/libderive.so",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ],
+  "expected": {
+    "missing": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "empty": "b0812c535abb5a0021e6380ce8032abc46b39988a144b37427018235c38c15d6",
+    "ordered": "e90fd02b962e1b470459dea06e44e714862690d8b7de6e72a9928e6e023c21d7",
+    "reordered": "0224437dedb8e5b336b977f2611a7e23b2e04236d6e7ec67ebc0f5466bbcb962"
+  }
+}

@@ -1,0 +1,7 @@
+# React Overlay Cache Schema — 2026-12-13
+
+Cut `db391642c2a6a48b803b30e2038cf6a2aedcf22ea7eeed4ec81b8f40a8ab51e7` linked all four components and sealed compiler provenance, but its owner exited 1 during dependency binding after the overlay copy and proof. The actual exception was `TypeError` reading `GeneratedDependencyCache.enum.includes` from a schema that only contained a `.vite` const; the displayed 256-character guard was source context, not a path-length refusal. No serving receipt or browser journey was produced.
+
+The established neutral fixture and prior authored policy include `.vite` and `.vite-temp` as private generated caches. Restored that two-value enum in the owner schema and made the land binder consume it, matching both cut guard readers. The package pin checks and 256-character limits remain intact. The expanded fixture exercises both caches, ordinary package and `.bin` links, pin escape refusal, and bounded preflight. It reproduced the exact TypeError before the repair. Focused binding tests then passed 3 tests and 24 assertions, including a real overlong-path refusal; source limits reported nothing near or over (fleet memory records unavailable).
+
+React `--serve-existing` cannot provide the requested exact-cut proof: the ordinary parser rejects it paired with `--source-cut`. The authorized exact retained retry uses the full digest, standard freshness, dual state scope, cache-off and the owner-bound keeper gate. No receipt or source was fabricated.

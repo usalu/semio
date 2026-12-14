@@ -1,0 +1,18 @@
+[
+  {
+    "package": "alpha",
+    "manifest": "a/Cargo.toml",
+    "component": "alpha",
+    "apps": [
+      "held#alpha"
+    ]
+  },
+  {
+    "package": "beta",
+    "manifest": "b/Cargo.toml",
+    "component": "beta",
+    "apps": [
+      "held#beta"
+    ]
+  }
+]

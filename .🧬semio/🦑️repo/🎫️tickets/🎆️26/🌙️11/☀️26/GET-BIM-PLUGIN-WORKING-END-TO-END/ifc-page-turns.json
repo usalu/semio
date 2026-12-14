@@ -1,0 +1,24 @@
+{
+  "source": "IFC",
+  "page_size": 2,
+  "steps": [
+    "select",
+    "deny_capacity",
+    "allocate",
+    "deny_copy",
+    "place",
+    "select",
+    "place",
+    "deny_push",
+    "push",
+    "select",
+    "allocate",
+    "place",
+    "push",
+    "seal"
+  ],
+  "expected_chunks": [
+    "IF",
+    "C"
+  ]
+}

@@ -6,7 +6,7 @@ import fixture from "./🔣️.json" with {type:"json"};
 
 test("scheduler proof classifies the neutral corpus",()=>{
  const valid=new Ajv({strict:true,allowUnionTypes:true}).compile(fixture.schema),expected="a".repeat(64),other="b".repeat(64),expand=(value:string)=>value==="same"?expected:value==="other"?other:value==="none"?null:value;
- for(const row of fixture.cases){expect(valid(row),row.name).toBe(true);const result=schedulerProofResultV1(expected,row.source==="same"?expected:other,{status:row.status,stdout:expand(row.stdout)??"",error:row.error===null?undefined:{code:row.error}});expect(result.reason,row.name).toBe(row.reason);expect(result.observed,row.name).toBe(expand(row.observed));expect(JSON.stringify(result),row.name).not.toContain("secret content");}
+ for(const row of fixture.cases){expect(valid(row),row.name).toBe(true);const result=schedulerProofResultV1(expected,row.source==="same"?expected:other,{status:row.status,stdout:expand(row.stdout)??"",error:row.error===null?undefined:{code:row.error}});expect(result.reason as unknown,row.name).toBe(row.reason);expect(result.observed,row.name).toBe(expand(row.observed));expect(JSON.stringify(result),row.name).not.toContain("secret content");}
 });
 
 test("the owner refuses changed source and missing executables with safe facts",async()=>{

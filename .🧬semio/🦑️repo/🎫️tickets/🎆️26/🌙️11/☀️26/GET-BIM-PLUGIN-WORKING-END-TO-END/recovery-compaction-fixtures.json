@@ -1,0 +1,24 @@
+[
+  {
+    "name": "observed dependency image cannot clear hard floor",
+    "host": 7714803712,
+    "total": 245107195904,
+    "capacity": 31623020544,
+    "used": 20116467712,
+    "allocated": 25995247616,
+    "hard": 14495514624,
+    "hysteresis": 4831838208,
+    "want": "host"
+  },
+  {
+    "name": "physical compaction can clear hard floor",
+    "host": 5368709120,
+    "total": 244813135872,
+    "capacity": 34359738368,
+    "used": 12884901888,
+    "allocated": 30064771072,
+    "hard": 14495514624,
+    "hysteresis": 4831838208,
+    "want": "compact"
+  }
+]

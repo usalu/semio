@@ -4,9 +4,10 @@ use std::collections::BTreeSet;
 use semio_s_artifact_norm_vdi3805_model::{all_conforming_blatt_examples, conforming_blatt_dataset, conforming_valve_dataset, nonconforming_blatt_dataset, nonconforming_valve_dataset, AccessoryLink, CompositionLink, EditionProfileChoice, GenericAttributes, RadiatorAttributes, RecordFamilyId, SheetAttributes, SheetId, Vdi3805Snapshot, ASSESSED_BLATT_SHEETS};
 
 #[semio_framework_async_macros::async_test]
-async fn evaluate_conforming_dataset_complies() {
+async fn evaluate_valve_dataset_passes_the_implemented_checks() {
     let report = evaluate(&conforming_valve_dataset());
-    assert!(report.complies(), "conforming dataset must have no Fail checks");
+    assert_eq!(report.failing().count(), 0);
+    assert!(report.unverified().any(|check| check.id.starts_with("vdi3805.2.recordSchema.")));
     assert!(report.checks.iter().any(|c| c.id.starts_with("vdi3805.1.structure") && c.status == CheckStatus::Pass));
     assert!(report.checks.iter().any(|c| c.id.contains("vdi3805.2.kvs") && c.status == CheckStatus::Pass));
     assert!(!report.checks.iter().any(|c| c.clause.part == "io" || c.clause.part == "registry" || c.clause.part == "catalog"));
@@ -570,4 +571,24 @@ fn check_sources_contain_no_fingerprint_gaming_patterns() {
         .filter(|p| inf.contains(p))
         .collect();
     assert!(hits.is_empty(), "perturbation gaming patterns must not fold string fingerprints into computed/limit (CORRECTION 14:37): {hits:?}");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn technical_700_records_do_not_create_title_or_blank_field_checks() {
+    for sheet in [2, 27, 29] {
+        let mut doc = if sheet == 2 { conforming_valve_dataset() } else { conforming_blatt_dataset(sheet) };
+        let product = &mut doc.catalog.products[0];
+        let article = product.identity.article_number.clone();
+        let index = product.records.iter().position(|record| record.family.0 == "700").unwrap();
+        let fields = &mut product.records[index].fields;
+        fields.resize(match sheet { 2 => 42, 27 => 18, _ => 14 }, String::new());
+        fields[0] = "700".into();
+        fields[1] = "1".into();
+        if sheet == 2 { fields[35] = "2".into(); fields[41] = "45".into(); }
+        else if sheet == 27 { fields[17] = "125".into(); }
+        else { fields[12] = "1.5".into(); fields[13] = "technical text".into(); }
+        let report = evaluate(&doc);
+        assert!(!report.checks.iter().any(|check| check.id.starts_with(&format!("vdi3805.1.title.700.{article}."))));
+        assert!(!report.checks.iter().any(|check| check.id.starts_with(&format!("vdi3805.1.records.field.{article}.{index}."))));
+    }
 }

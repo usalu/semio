@@ -12,13 +12,10 @@ import fixture from "./🧫️fixtures/🔣️.json";
 const policyWith=(maximumQuiet:number)=>readHostCapacityPolicyV1({...decisionFixture.policy,memory:{...decisionFixture.policy.memory,maximumQuiet}});
 const policy=policyWith(4),forecastPolicy=readHostCapacityPolicyV1({...decisionFixture.policy,memory:{...decisionFixture.policy.memory,maximumQuiet:4,rampMilliseconds:60000}});
 
-/** 🧹️ The decision without its `trace`, which has its own vectors: the Python oracles of these worlds decide the verdict, the reason and the megabytes. */
-const bare=<T,>(value:T):T=>JSON.parse(JSON.stringify(value,(key,each)=>key==="trace"?undefined:each)) as T;
-
 function step1(){
  for(const item of fixture.decisions){
   const got=evaluateHostCapacityV1(policyWith(item.policy.maximumQuiet),item.host as HostSampleV1,item.ledger as HostGrantV1[],item.queue as HostWaiterV1[],item.nowMs);
-  expect(bare(JSON.parse(JSON.stringify(got))),item.name).toEqual(item.expect);
+  expect(JSON.parse(JSON.stringify(got)),item.name).toEqual(item.expect);
  }
  for(const needed of ["quietPassedBarrier","quietBlockedByLimit","upgradeAdmit","upgradeWait"])expect(fixture.coverage[needed as keyof typeof fixture.coverage],`vectors reach ${needed}`).toBeGreaterThan(0);
 }
@@ -32,8 +29,8 @@ function step2(){
    const request=item.request as HostRequestV1;
    expect(upgraded.verdict,`${item.name}: the upgrade of the only live grant is never refused for memory`).toBe("admit");expect(upgraded.reason).toBe("override");expect(upgraded.jobs).toBeGreaterThanOrEqual(1);expect(upgraded.jobs).toBeLessThanOrEqual(request.preferredJobs);
    expect(upgraded.reservedMegabytes).toBeGreaterThanOrEqual(grant.reservedMegabytes);expect(upgraded.reservedMegabytes).toBeLessThan(request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes);
-  }else expect(bare(upgraded),item.name).toEqual(bare(fresh));
-  expect(bare(upgraded),item.name).toEqual(item.expect as typeof upgraded);
+  }else expect(upgraded,item.name).toEqual(fresh);
+  expect(upgraded,item.name).toEqual(item.expect as typeof upgraded);
  }
  expect(fixture.coverage.equivalenceAdmit).toBeGreaterThan(0);expect(fixture.coverage.equivalencePartial).toBeGreaterThan(0);
 }

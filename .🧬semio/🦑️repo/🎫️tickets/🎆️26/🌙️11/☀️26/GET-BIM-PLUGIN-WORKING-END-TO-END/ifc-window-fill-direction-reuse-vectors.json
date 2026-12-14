@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "opening": "o-b-light-n1",
+      "void": 971,
+      "placement": 975,
+      "parent": 965,
+      "axis": 974,
+      "axisDirection": 972,
+      "refDirection": 973
+    },
+    {
+      "opening": "o-b-light-n2",
+      "void": 1006,
+      "placement": 1007,
+      "parent": 1000,
+      "axis": 974,
+      "axisDirection": 972,
+      "refDirection": 973
+    },
+    {
+      "opening": "o-b-light-s1",
+      "void": 1026,
+      "placement": 1027,
+      "parent": 1020,
+      "axis": 974,
+      "axisDirection": 972,
+      "refDirection": 973
+    },
+    {
+      "opening": "o-b-light-s2",
+      "void": 1046,
+      "placement": 1047,
+      "parent": 1040,
+      "axis": 974,
+      "axisDirection": 972,
+      "refDirection": 973
+    }
+  ]
+}

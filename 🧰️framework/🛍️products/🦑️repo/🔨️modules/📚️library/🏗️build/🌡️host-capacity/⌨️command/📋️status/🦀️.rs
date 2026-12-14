@@ -30,8 +30,9 @@ pub(super) fn model(observation:host_capacity::Observation,directory:&Path,works
     let unit_waits=sections::unit_waits(directory,now,cancelled)?;
     let all=|name:&str|snapshot[name].as_array().cloned().unwrap_or_default();
     let queue=host_capacity::wait_reports(policy,&snapshot["host"],&all("grants"),&all("waiters"),&snapshot["evaluation"],now as f64);
+    let deadlocks=host_capacity::wait_for_cycles(policy,&all("grants"),&all("waiters"),now);
     snapshot["queue"]=json!(queue);
-    snapshot["deadlocks"]=json!(host_capacity::wait_for_cycles(policy,&all("grants"),&all("waiters"),now));
+    snapshot["deadlocks"]=json!(deadlocks);
     snapshot["idleGrants"]=json!(idle);
     snapshot["warden"]=observation.warden.unwrap_or(Value::Null);
     snapshot["disk"]=disk::state(&host_capacity::warden_directory(directory),now).unwrap_or(Value::Null);

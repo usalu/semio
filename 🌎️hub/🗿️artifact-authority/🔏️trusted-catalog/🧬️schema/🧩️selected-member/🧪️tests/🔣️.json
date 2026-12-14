@@ -1,0 +1,103 @@
+{
+  "proof": {
+    "version": 1,
+    "groupOwnerSha256": "eeacb8935e83ab536580d25a93d90e59dd53a69dee9833abcdcec32a59c61128",
+    "groupDescriptor": {
+      "path": "packages/example/descriptor.semio",
+      "byteLength": 100,
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "selectedApp": "example#viewer",
+    "member": {
+      "component": "viewers",
+      "package": "viewers-component",
+      "apps": [
+        "example#viewer"
+      ],
+      "componentFile": {
+        "path": "packages/example/viewers/component.wasm",
+        "byteLength": 8,
+        "sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "blake3": "8888888888888888888888888888888888888888888888888888888888888888"
+      },
+      "descriptorFile": {
+        "path": "packages/example/viewers/descriptor.semio",
+        "byteLength": 100,
+        "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      },
+      "receipt": {
+        "schema": "semio.plugin.component-receipt/v1",
+        "pluginId": "example",
+        "packageId": "semio:example",
+        "profile": "release",
+        "target": "wasm32-wasip2",
+        "wasmSha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "wasmBytes": 8,
+        "semanticDescriptorSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "toolchain": "rustc 1.99.0-nightly (9f36de775bc636c8e88c31a173c2bcb6995956a0)",
+        "sourceTreeDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "provenanceSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "browserActor": {
+        "kind": "closed-browser-actor",
+        "schema": "semio.os.closed-browser-actor.v1",
+        "codegenPolicy": "semio.os.browser-jco-1.39.0-jspi.v1",
+        "path": "packages/example/viewers/actor.mjs",
+        "byteLength": 10,
+        "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+        "sourceComponentSha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "sourceDescriptorByteSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "policySha256": "4444444444444444444444444444444444444444444444444444444444444444",
+        "importInterfaces": []
+      }
+    },
+    "groupEvidenceSha256": "cb042e71a048a0fcd9d995afb69d3ad73960925a516a16e5a661dda0b719eeb6"
+  },
+  "cases": [
+    {
+      "name": "none",
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "name": "group",
+      "mutation": "group",
+      "accepted": false
+    },
+    {
+      "name": "descriptor",
+      "mutation": "descriptor",
+      "accepted": false
+    },
+    {
+      "name": "app",
+      "mutation": "app",
+      "accepted": false
+    },
+    {
+      "name": "wrong-member",
+      "mutation": "wrong-member",
+      "accepted": false
+    },
+    {
+      "name": "component",
+      "mutation": "component",
+      "accepted": false
+    },
+    {
+      "name": "actor",
+      "mutation": "actor",
+      "accepted": false
+    },
+    {
+      "name": "extra",
+      "mutation": "extra",
+      "accepted": false
+    },
+    {
+      "name": "evidence",
+      "mutation": "evidence",
+      "accepted": false
+    }
+  ]
+}

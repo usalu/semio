@@ -189,6 +189,14 @@ impl WidgetInputs {
         }
     }
 
+    /// 📍️ The items of a list port as points.
+    pub fn points(&self, port: &str) -> Result<Vec<[f64; 3]>, WidgetFault> {
+        self.list(port)?.iter().map(|item| match item {
+            GeometryValue::Point(value) => Ok(*value),
+            _ => Err(self.mismatch(port, ("list of points", "Liste von Punkten"))),
+        }).collect()
+    }
+
     /// 📋️ The items of a list port as real numbers.
     pub fn numbers(&self, port: &str) -> Result<Vec<f64>, WidgetFault> {
         self.list(port)?.iter().map(|item| match item {
@@ -314,7 +322,8 @@ fn decode_literal(port: &Port, literal: &NeuralValue, selection: Option<Selectio
 //#endregion 🔖️Decode
 
 //#region 🔖️Check
-fn type_names(port_type: PortType) -> (&'static str, &'static str) {
+/// 🏷️ The English and German names of a port type.
+pub fn type_names(port_type: PortType) -> (&'static str, &'static str) {
     match port_type {
         PortType::Number => ("number", "Zahl"),
         PortType::Integer => ("whole number", "Ganzzahl"),

@@ -1,0 +1,109 @@
+{
+  "representations": [
+    [
+      "Axis",
+      "Curve2D"
+    ],
+    [
+      "Body",
+      "SweptSolid"
+    ]
+  ],
+  "walls": [
+    {
+      "tag": "w-g-bay",
+      "id": 706,
+      "material": 707
+    },
+    {
+      "tag": "w-g-cross",
+      "id": 722,
+      "material": 723
+    },
+    {
+      "tag": "w-g-east-1",
+      "id": 732,
+      "material": 733
+    },
+    {
+      "tag": "w-g-east-2",
+      "id": 742,
+      "material": 743
+    },
+    {
+      "tag": "w-g-north",
+      "id": 752,
+      "material": 753
+    },
+    {
+      "tag": "w-g-south",
+      "id": 762,
+      "material": 763
+    },
+    {
+      "tag": "w-g-spine",
+      "id": 776,
+      "material": 777
+    },
+    {
+      "tag": "w-g-wc",
+      "id": 792,
+      "material": 793
+    },
+    {
+      "tag": "w-g-west",
+      "id": 802,
+      "material": 803
+    },
+    {
+      "tag": "w-u-bath",
+      "id": 816,
+      "material": 817
+    },
+    {
+      "tag": "w-u-bath-east",
+      "id": 826,
+      "material": 827
+    },
+    {
+      "tag": "w-u-bay",
+      "id": 847,
+      "material": 848
+    },
+    {
+      "tag": "w-u-bedrooms",
+      "id": 863,
+      "material": 864
+    },
+    {
+      "tag": "w-u-east-1",
+      "id": 873,
+      "material": 874
+    },
+    {
+      "tag": "w-u-east-2",
+      "id": 883,
+      "material": 884
+    },
+    {
+      "tag": "w-u-north",
+      "id": 893,
+      "material": 894
+    },
+    {
+      "tag": "w-u-south",
+      "id": 903,
+      "material": 904
+    },
+    {
+      "tag": "w-u-spine",
+      "id": 913,
+      "material": 914
+    },
+    {
+      "tag": "w-u-west",
+      "id": 923,
+      "material": 924
+    }
+  ]
+}

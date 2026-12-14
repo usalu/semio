@@ -9,7 +9,6 @@ pub use semio_os_flow_host_session::*;
 pub mod pending_dispatch;
 pub use pending_dispatch::{FlowPendingDispatchWork,FlowPendingDispatchStep,FlowOriginLookupWork,FlowOriginLookupOutcome};
 
-#[cfg(test)] use semio_os_flow_vcs::history_identity;
 #[cfg(test)] use semio_os_infinite::board::schema::dag_input::DagSelectionDomains;
 #[cfg(test)] use semio_os_infinite::board::ports::directed_dag as dag;
 #[cfg(test)] use semio_framework_canvas as canvas;

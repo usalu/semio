@@ -18,7 +18,7 @@ function image(){
  const parent=process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir();mkdirSync(parent,{recursive:true});
  const root=mkdtempSync(join(realpathSync(parent),"supersede-"));roots.push(root);
  const group=join(root,"inference","selections",hex("1")),np=join(group,"np");mkdirSync(join(np,"ob"),{recursive:true});
- for(const[name,blocks]of[["a".repeat(24),[hex("2"),hex("3")]],["b".repeat(24),[hex("3"),hex("4")]]]as const)
+ for(const[name,blocks]of[["a".repeat(24)+"-"+"a".repeat(12),[hex("2"),hex("3")]],["b".repeat(24)+"-"+"b".repeat(12),[hex("3"),hex("4")]]]as const)
   writeFileSync(join(np,name+".json"),brotliCompressSync(Buffer.from(JSON.stringify({digest:hex("a"),resultSha256:hex("b"),authorityObservations:[],blocks,observations:[]})+"\n{}")));
  for(const digit of["2","3","4","5","6"]){const path=join(np,"ob",hex(digit)+".br");writeFileSync(path,"x");utimesSync(path,old,old);}
  return{root,np};
@@ -61,7 +61,7 @@ function closureImage(){
  const root=mkdtempSync(join(realpathSync(parent),"closures-"));roots.push(root);
  const np=join(root,"inference","selections",hex("1"),"np");mkdirSync(np,{recursive:true});
  const record=(name:string,refs:string[])=>writeFileSync(join(np,name+".json"),JSON.stringify({refs}));
- record("a".repeat(24),["source:"+hex("a"),"lock:"+hex("d")]);record("b".repeat(24),["source:"+hex("b")]);
+ record("a".repeat(24)+"-"+"a".repeat(12),["source:"+hex("a"),"lock:"+hex("d")]);record("b".repeat(24)+"-"+"a".repeat(12),["source:"+hex("b")]);
  for(const[namespace,digit,age]of[["build-input-closures","a",2],["build-input-closures","b",2],["build-input-closures","c",2],["build-input-closures","e",0],["build-lock-closures","d",2],["build-lock-closures","f",2]]as const){
   const path=join(root,namespace,hex(digit)+".json");mkdirSync(join(root,namespace),{recursive:true});writeFileSync(path,"{}");const time=(Date.now()-age*3600000)/1000;utimesSync(path,time,time);
  }
@@ -116,7 +116,7 @@ test("nothing is removed while a leaf's references are unproven or a group write
 
 test("an inventory a writer starts naming while the sweep takes the group leases survives",async()=>{
  const{root,record}=closureImage();let named=false;
- const report=await scan.supersedeBuildGraphClosuresV1(root,{lease:async()=>{if(!named){named=true;record("c".repeat(24),["source:"+hex("c")]);}return{release(){}};},read:closureRead()},control(),{graceMilliseconds:3600000});
+ const report=await scan.supersedeBuildGraphClosuresV1(root,{lease:async()=>{if(!named){named=true;record("c".repeat(24)+"-"+"a".repeat(12),["source:"+hex("c")]);}return{release(){}};},read:closureRead()},control(),{graceMilliseconds:3600000});
  expect(report.removed).toBe(1);expect(closureNames(root)).toContain("build-input-closures/"+hex("c")+".json");expect(closureNames(root)).not.toContain("build-lock-closures/"+hex("f")+".json");
 });
 
@@ -135,15 +135,15 @@ test("first generation publication changes the closure census cut",async()=>{
 });
 
 test("a leaf whose observation blocks are gone names nothing, any other refusal keeps every inventory",async()=>{
- const{root,np,record}=closureImage();record("d".repeat(24),["source:"+hex("c")]);const aged=(Date.now()-2*3600000)/1000;
- const youngRoot=closureImage();youngRoot.record("d".repeat(24),["source:"+hex("c")]);
- utimesSync(join(np,"d".repeat(24)+".json"),aged,aged);
- const deadRead:ReadPortV1=async(requests,accept)=>{for(const file of requests){if(file.path.endsWith("d".repeat(24)+".json"))throw Object.assign(Error("Original closure read child refused"),{closureReadFailure:{worker:{failure:{message:"Authenticated observation closure block required"}}}});await closureRead()([file],accept);}};
+ const{root,np,record}=closureImage();record("d".repeat(24)+"-"+"a".repeat(12),["source:"+hex("c")]);const aged=(Date.now()-2*3600000)/1000;
+ const youngRoot=closureImage();youngRoot.record("d".repeat(24)+"-"+"a".repeat(12),["source:"+hex("c")]);
+ utimesSync(join(np,"d".repeat(24)+"-"+"a".repeat(12)+".json"),aged,aged);
+ const deadRead:ReadPortV1=async(requests,accept)=>{for(const file of requests){if(file.path.endsWith("d".repeat(24)+"-"+"a".repeat(12)+".json"))throw Object.assign(Error("Original closure read child refused"),{closureReadFailure:{worker:{failure:{message:"Authenticated observation closure block required"}}}});await closureRead()([file],accept);}};
  const report=await scan.supersedeBuildGraphClosuresV1(root,{lease:async()=>({release(){}}),read:deadRead},control(),{graceMilliseconds:3600000});
  expect(report).toMatchObject({unvouched:0,removed:2});expect(closureNames(root)).not.toContain("build-input-closures/"+hex("c")+".json");
  expect(await scan.supersedeBuildGraphClosuresV1(youngRoot.root,{lease:async()=>({release(){}}),read:deadRead},control(),{graceMilliseconds:3600000})).toMatchObject({unvouched:1,removed:0});
- const other=closureImage();other.record("d".repeat(24),["source:"+hex("c")]);
- const otherRead:ReadPortV1=async(requests,accept)=>{for(const file of requests){if(file.path.endsWith("d".repeat(24)+".json"))throw Object.assign(Error("Original closure read child refused"),{closureReadFailure:{worker:{failure:{message:"Bounded closure index required"}}}});await closureRead()([file],accept);}};
+ const other=closureImage();other.record("d".repeat(24)+"-"+"a".repeat(12),["source:"+hex("c")]);
+ const otherRead:ReadPortV1=async(requests,accept)=>{for(const file of requests){if(file.path.endsWith("d".repeat(24)+"-"+"a".repeat(12)+".json"))throw Object.assign(Error("Original closure read child refused"),{closureReadFailure:{worker:{failure:{message:"Bounded closure index required"}}}});await closureRead()([file],accept);}};
  expect(await scan.supersedeBuildGraphClosuresV1(other.root,{lease:async()=>({release(){}}),read:otherRead},control(),{graceMilliseconds:3600000})).toMatchObject({unvouched:1,removed:0});expect(closureNames(other.root).length).toBe(6);
 });
 
@@ -151,8 +151,8 @@ test("a leaf whose observation blocks are gone names nothing, any other refusal 
 test("a known reference-bearing leaf outside the physical read policy keeps every inventory",async()=>{
  for(const invalidity of ["hardlink","directory"]){
   const{root,np,record}=closureImage();
-  const path=join(np,"e".repeat(24)+".json");
-  if(invalidity==="hardlink"){record("e".repeat(24),["source:"+hex("c")]);linkSync(path,join(root,"external-alias"));}
+  const path=join(np,"e".repeat(24)+"-"+"a".repeat(12)+".json");
+  if(invalidity==="hardlink"){record("e".repeat(24)+"-"+"a".repeat(12),["source:"+hex("c")]);linkSync(path,join(root,"external-alias"));}
   else mkdirSync(path);
   const report=await scan.supersedeBuildGraphClosuresV1(root,{lease:async()=>{throw Error("A read-only preview does not hold a writer lease");},read:closureRead()},control(),{dryRun:true});
   expect(report,invalidity).toMatchObject({unvouched:1,candidates:0,removed:0});
@@ -162,29 +162,29 @@ test("a known reference-bearing leaf outside the physical read policy keeps ever
 
 
 test("unresolved essential proof stops a preview while indexing keeps its later partial results",async()=>{
- const{root,record}=closureImage(),b="b".repeat(24)+".json",later="c".repeat(24)+".json",requested:string[]=[];
- record("c".repeat(24),["source:"+hex("c")]);
+ const{root,record}=closureImage(),b="b".repeat(24)+"-"+"a".repeat(12)+".json",later="c".repeat(24)+"-"+"a".repeat(12)+".json",requested:string[]=[];
+ record("c".repeat(24)+"-"+"a".repeat(12),["source:"+hex("c")]);
  const read:ReadPortV1=async(requests,accept)=>{
   for(const file of requests){
-   const name=file.path.slice(-29);requested.push(name);
+   const name=file.path.slice(-42);requested.push(name);
    if(name===b)throw Error("Essential closure proof unavailable");
    await closureRead()([file],accept);
   }
  };
  const ports={lease:async()=>({release(){}}),read};
  expect(await scan.supersedeBuildGraphClosuresV1(root,ports,control(),{dryRun:true})).toMatchObject({unvouched:1,candidates:0,removed:0});
- expect(requested).toEqual(["a".repeat(24)+".json",b,b]);
+ expect(requested).toEqual(["a".repeat(24)+"-"+"a".repeat(12)+".json",b,b]);
  requested.length=0;
  const partial=await scan.indexBuildGraphMembersV1(root,ports,control());
  expect(partial).toMatchObject({refused:1,indexed:2});
- expect(requested).toEqual(["a".repeat(24)+".json",b,b,later]);
+ expect(requested).toEqual(["a".repeat(24)+"-"+"a".repeat(12)+".json",b,b,later]);
 });
 
 const closureWorkerV1=fileURLToPath(new URL("../../../👷️closure-read-worker/🟨️.mjs",import.meta.url));
 /** 🔬️ Asks the REAL closure read child about one leaf and turns its failure packet into the refusal the child port throws. */
 const realRefusalV1=(root:string,file:{path:string;stamp:string;kind:string;bytes:number}):Error=>{
  const input=JSON.stringify({version:1,maximumReplyBytes:16764800})+"\n"+JSON.stringify({files:[file],imageRoot:root,remainingBytes:1<<30,root:process.cwd()})+"\nnull\n";
- const run=spawnSync("node",["--input-type=module","-e","const module=await import(process.argv[1]);await module.runCapturedBuildSourceV1();",pathToFileURL(closureWorkerV1).href],{input,cwd:root,encoding:"utf8"});
+ const run=spawnSync("node",["--experimental-transform-types","--no-warnings","--input-type=module","-e","const module=await import(process.argv[1]);await module.runCapturedBuildSourceV1();",pathToFileURL(closureWorkerV1).href],{input,cwd:root,encoding:"utf8"});
  return Object.assign(Error("Original closure read child refused"),{closureReadFailure:{version:1,worker:JSON.parse(run.stdout.split("\n").find(Boolean)!),terminal:{status:run.status,signal:null}}});
 };
 /** 🧮️ The independent oracle: Python's zlib says whether the bytes are a complete gzip or zlib stream at all. */
@@ -194,10 +194,10 @@ const pythonInflatesV1=(path:string):boolean=>{
 };
 
 test("a settled leaf the real closure read child cannot inflate names nothing, a young one and any other refusal keep every inventory",async()=>{
- const build=(age:number)=>{const image=closureImage(),np=join(image.root,"inference","np"),leaf=join(np,"e".repeat(24)+".json");mkdirSync(np);writeFileSync(leaf,Buffer.from([0]));const time=(Date.now()-age*3600000)/1000;utimesSync(leaf,time,time);return{...image,leaf};};
+ const build=(age:number)=>{const image=closureImage(),np=join(image.root,"inference","np"),leaf=join(np,"e".repeat(24)+"-"+"a".repeat(12)+".json");mkdirSync(np);writeFileSync(leaf,Buffer.from([0]));const time=(Date.now()-age*3600000)/1000;utimesSync(leaf,time,time);return{...image,leaf};};
  const{root,leaf}=build(2);expect(pythonInflatesV1(leaf),"the independent decoder agrees that the leaf is no complete stream").toBe(false);
- const refusing=(error:()=>Error|undefined):ReadPortV1=>async(requests,accept)=>{for(const file of requests){if(file.path.endsWith("e".repeat(24)+".json")){const refusal=error();if(refusal)throw refusal;}await closureRead()([file],accept);}};
- const real=(image:{root:string}):ReadPortV1=>async(requests,accept)=>{for(const file of requests){if(file.path.endsWith("e".repeat(24)+".json"))throw realRefusalV1(image.root,file as never);await closureRead()([file],accept);}};
+ const refusing=(error:()=>Error|undefined):ReadPortV1=>async(requests,accept)=>{for(const file of requests){if(file.path.endsWith("e".repeat(24)+"-"+"a".repeat(12)+".json")){const refusal=error();if(refusal)throw refusal;}await closureRead()([file],accept);}};
+ const real=(image:{root:string}):ReadPortV1=>async(requests,accept)=>{for(const file of requests){if(file.path.endsWith("e".repeat(24)+"-"+"a".repeat(12)+".json"))throw realRefusalV1(image.root,file as never);await closureRead()([file],accept);}};
  const dry=await scan.supersedeBuildGraphClosuresV1(root,{lease:async()=>({release(){}}),read:real({root})},control(),{dryRun:true,graceMilliseconds:3600000});
  expect(dry,"the settled undecodable leaf does not stall the sweep").toMatchObject({unvouched:0,candidates:2,removed:2});expect(closureNames(root).length).toBe(6);
  const report=await scan.supersedeBuildGraphClosuresV1(root,{lease:async()=>({release(){}}),read:real({root})},control(),{graceMilliseconds:3600000});
@@ -211,14 +211,14 @@ test("a settled leaf the real closure read child cannot inflate names nothing, a
 });
 
 test("an observation block is never read on its own, its record header carries the references",async()=>{
- const{root}=closureImage(),np=join(root,"inference","selections",hex("1"),"np"),ob=join(np,"ob");mkdirSync(ob,{recursive:true});for(const name of["a","b"])rmSync(join(np,name.repeat(24)+".json"));
- writeFileSync(join(np,"c".repeat(24)+".json"),brotliCompressSync(Buffer.from(JSON.stringify({digest:hex("a"),resultSha256:hex("b"),authorityObservations:[],blocks:[hex("7")],observations:[]})+"\n{}")));
+ const{root}=closureImage(),np=join(root,"inference","selections",hex("1"),"np"),ob=join(np,"ob");mkdirSync(ob,{recursive:true});for(const name of["a","b"])rmSync(join(np,name.repeat(24)+"-"+"a".repeat(12)+".json"));
+ writeFileSync(join(np,"c".repeat(24)+"-"+"a".repeat(12)+".json"),brotliCompressSync(Buffer.from(JSON.stringify({digest:hex("a"),resultSha256:hex("b"),authorityObservations:[],blocks:[hex("7")],observations:[]})+"\n{}")));
  const aged=(Date.now()-2*3600000)/1000;for(const digit of["7","8"]){const path=join(ob,hex(digit)+".br");writeFileSync(path,"x");utimesSync(path,aged,aged);}
- utimesSync(join(np,"c".repeat(24)+".json"),aged,aged);
- const requested:string[]=[],read:ReadPortV1=async(requests,accept)=>{for(const file of requests){requested.push(file.path);if(file.path.endsWith(".br")||file.path.endsWith("c".repeat(24)+".json")){accept(file,{version:1,rows:[{path:file.path,hash:"0".repeat(64),expandedBytes:1,publicationGraph:null}],references:file.path.endsWith("c".repeat(24)+".json")?["source:"+hex("c")]:[],links:[]});continue;}await closureRead()([file],accept);}};
+ utimesSync(join(np,"c".repeat(24)+"-"+"a".repeat(12)+".json"),aged,aged);
+ const requested:string[]=[],read:ReadPortV1=async(requests,accept)=>{for(const file of requests){requested.push(file.path);if(file.path.endsWith(".br")||file.path.endsWith("c".repeat(24)+"-"+"a".repeat(12)+".json")){accept(file,{version:1,rows:[{path:file.path,hash:"0".repeat(64),expandedBytes:1,publicationGraph:null}],references:file.path.endsWith("c".repeat(24)+"-"+"a".repeat(12)+".json")?["source:"+hex("c")]:[],links:[]});continue;}await closureRead()([file],accept);}};
  const report=await scan.supersedeBuildGraphClosuresV1(root,{lease:async()=>({release(){}}),read},control(),{graceMilliseconds:3600000});
  expect(report).toMatchObject({unvouched:0,cancelled:false});
- expect(requested.some(path=>path.endsWith(".br"))).toBe(false);expect(requested.some(path=>path.endsWith("c".repeat(24)+".json"))).toBe(true);
+ expect(requested.some(path=>path.endsWith(".br"))).toBe(false);expect(requested.some(path=>path.endsWith("c".repeat(24)+"-"+"a".repeat(12)+".json"))).toBe(true);
  expect(closureNames(root)).toContain("build-input-closures/"+hex("c")+".json");
 });
 

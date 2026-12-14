@@ -1,0 +1,75 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Control Event Combined Preflight",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "title",
+    "cases"
+  ],
+  "properties": {
+    "title": {
+      "const": "Control Event Combined Preflight"
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "items",
+          "copy",
+          "depth",
+          "fuel",
+          "needItems",
+          "needCopy",
+          "needDepth",
+          "needFuel",
+          "take"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "copy": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "depth": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "fuel": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "needItems": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "needCopy": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "needDepth": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "needFuel": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "take": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

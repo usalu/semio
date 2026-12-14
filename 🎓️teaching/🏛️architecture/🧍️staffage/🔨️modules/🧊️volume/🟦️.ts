@@ -165,6 +165,22 @@ async function developedFlowOf(asset: Asset, at: EvaluationQuery, state: Evaluat
 
 /** ⏱️ Evaluates and analyses every instant the models share (static state, poses, clip frames) and develops the air flow of the static instant: the thermal analyses are solved once whatever the number of scales and modes; the structural result (4.5 MB per instant of a 587-bone rig) is solved where it is read and never kept, so a clip holds its states and not its member diagrams. */
 async function instantsOf(asset: Asset, request: Resolved, options: SharedModelOptions, wants: { readonly thermal: boolean; readonly structure: boolean }, operation: Operation): Promise<Instants> {
+  const known = instantsCache.get(asset) ?? new Map<string, Promise<Instants>>();
+  instantsCache.set(asset, known);
+  const key = JSON.stringify([request, options.clipFps, options.clipSpace, options.environment, options.flowGeometry, wants]);
+  const cached = known.get(key);
+  if (cached !== undefined) return cached.then((instants) => instants, () => instantsBuilt(asset, request, options, wants, operation));
+  const pending = instantsBuilt(asset, request, options, wants, operation);
+  if (known.size >= INSTANTS_KEPT) known.delete(known.keys().next().value!);
+  known.set(key, pending);
+  pending.catch(() => known.delete(key));
+  return pending;
+}
+
+const INSTANTS_KEPT = 8;
+const instantsCache = new WeakMap<Asset, Map<string, Promise<Instants>>>();
+
+async function instantsBuilt(asset: Asset, request: Resolved, options: SharedModelOptions, wants: { readonly thermal: boolean; readonly structure: boolean }, operation: Operation): Promise<Instants> {
   const session = thermalSession();
   const flowing = wants.thermal && options.flowGeometry !== false && asset.thermal.emitters.length > 0;
   const total = (flowing ? FLOW_STEPS : 0) + 1 + request.poseIds.length + request.clipIds.reduce((n, id) => n + frameTimes(asset.clips.find((c) => c.id === id)!, options.clipFps).length, 0);
@@ -179,7 +195,10 @@ async function instantsOf(asset: Asset, request: Resolved, options: SharedModelO
   const analyse = (query: EvaluationQuery, state: EvaluatedState): Instant => {
     const analytic: Analytic = {};
     if (wants.thermal) analytic.thermal = solveThermalAt(asset, query, options.environment, { session });
-    if (wants.structure) Object.defineProperty(analytic, "structure", { enumerable: true, get: () => solveStructure(state) });
+    if (wants.structure) {
+      let solved: ReturnType<typeof solveStructure> | undefined;
+      Object.defineProperty(analytic, "structure", { enumerable: true, get: () => (solved ??= solveStructure(state)) });
+    }
     return { query, state, analytic };
   };
   await step();

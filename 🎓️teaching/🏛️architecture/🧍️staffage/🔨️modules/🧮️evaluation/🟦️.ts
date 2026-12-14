@@ -497,6 +497,15 @@ export function loftRings(loft: { readonly sections: readonly LoftSection[] }): 
   });
 }
 
+const LOFT_RINGS = new WeakMap<readonly LoftSection[], readonly (readonly Vec3[])[]>();
+
+/** 🗃️ {@link loftRings} of a loft, computed once per authored sections array: the rings do not depend on the pose, the view or the scale of the state that draws the loft, so every state of an asset shares them (read only). */
+function loftRingsOf(loft: { readonly sections: readonly LoftSection[] }): readonly (readonly Vec3[])[] {
+  let rings = LOFT_RINGS.get(loft.sections);
+  if (rings === undefined) LOFT_RINGS.set(loft.sections, (rings = loftRings(loft)));
+  return rings;
+}
+
 /** 🪢️ How a bone-local point (u, v, w) of a shape reaches the world: by the current frame of its bone, or, with skin weights, by the weighted blend of the point carried from the rest frame to the current frame of every weighted bone. */
 function placing(kin: Chain3, bone: Slug, weights: readonly { readonly bone: Slug; readonly weight: number }[] | undefined): (a: number, b: number, c: number) => Vec3 {
   const now = kin.now[bone]!.frame;
@@ -519,7 +528,7 @@ function placing(kin: Chain3, bone: Slug, weights: readonly { readonly bone: Slu
 /** 🧷️ A `loft` shape placed by the full 3D frame of its bone and projected to the view as ONE outline: the union of the convex hulls of every two consecutive section rings ({@link loftRings}), the body between two superelliptic sections. A pair that projects to a line (its sections seen edge-on along their common plane) has no area and is left out. */
 function loft3(loft: LoftShape, kin: Chain3, viewpoint: PlanarViewpoint): Point[][] {
   const place = placing(kin, loft.bone, loft.weights);
-  const rings = loftRings(loft).map((ring) => ring.map((p) => projected(viewpoint, place(p[0], p[1], p[2]))));
+  const rings = loftRingsOf(loft).map((ring) => ring.map((p) => projected(viewpoint, place(p[0], p[1], p[2]))));
   const bodies: Point[][] = [];
   for (let i = 0; i + 1 < rings.length; i++) {
     const body = hull([...rings[i]!, ...rings[i + 1]!]);
@@ -913,7 +922,7 @@ function shapeDepthIn(asset: Asset, frameOf: (id: Slug) => Frame3, shape: Exclud
     const [start, end] = memberSections(shape, frameOf);
     return Math.max(...[...start, ...end].map((q) => nearness(viewpoint, vec3(q))));
   }
-  if (shape.kind === "loft") return Math.max(...loftRings(shape).flat().map((p) => nearness(viewpoint, { x: now.o[0] + p[0] * now.u[0] + p[1] * now.v[0] + p[2] * now.w[0], y: now.o[1] + p[0] * now.u[1] + p[1] * now.v[1] + p[2] * now.w[1], z: now.o[2] + p[0] * now.u[2] + p[1] * now.v[2] + p[2] * now.w[2] })));
+  if (shape.kind === "loft") return Math.max(...loftRingsOf(shape).flat().map((p) => nearness(viewpoint, { x: now.o[0] + p[0] * now.u[0] + p[1] * now.v[0] + p[2] * now.w[0], y: now.o[1] + p[0] * now.u[1] + p[1] * now.v[1] + p[2] * now.w[1], z: now.o[2] + p[0] * now.u[2] + p[1] * now.v[2] + p[2] * now.w[2] })));
   const rest = restOf(asset)[shape.bone];
   if (rest === undefined) return 0;
   const points = flattenGeometry(shape).rings.flat();

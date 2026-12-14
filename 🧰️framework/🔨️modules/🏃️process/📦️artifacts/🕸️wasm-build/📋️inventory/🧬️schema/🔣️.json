@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/process/wasm-package-inventory/v1",
+  "description": "Descriptive package output inventory; it is not evidence that the source or compiler is current.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "files"],
+  "properties": {
+    "version": {"const": 1},
+    "files": {
+      "type": "array", "minItems": 1, "maxItems": 16384,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["name", "sha256", "bytes"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1, "maxLength": 256, "pattern": "^(?!\\.semio-artifact\\.json(?:/|$))(?!/)(?![\\s\\S]*(?:[\\\\:\\u0000-\\u001f\\u007f]|//))(?![\\s\\S]*(?:^|/)\\.{1,2}(?:/|$))[^/]+(?:/[^/]+)*$"},
+          "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "bytes": {"type": "integer", "minimum": 0, "maximum": 8589934592}
+        }
+      }
+    }
+  }
+}

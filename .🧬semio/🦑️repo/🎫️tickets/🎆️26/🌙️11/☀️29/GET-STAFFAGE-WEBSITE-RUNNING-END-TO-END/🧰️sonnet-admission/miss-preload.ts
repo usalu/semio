@@ -1,0 +1,2 @@
+import {plugin} from "bun";
+plugin({name:"log-misses",setup(b){b.onLoad({filter:/🔏️authorizers\/🟦️\.ts$/},async a=>{const t=await Bun.file(a.path).text();const o="misses.push({path,specifier,dynamic:row.dynamic,error:refusal});";if(!t.includes(o))return;return{contents:t.replace(o,"console.error('MISS',path,specifier,row.dynamic,String(error?.message??error).slice(0,400));"+o),loader:"ts"};});}});

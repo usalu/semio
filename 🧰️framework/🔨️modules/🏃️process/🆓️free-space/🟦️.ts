@@ -1,5 +1,6 @@
 import { refuseProcessV1 } from "../📖️texts/🟦️.ts";
-import{lstatSync,statfsSync}from"node:fs";
+import{lstatSync}from"node:fs";
+import{readStatfsSyncV1}from"./📖️statfs-reader/🟨️.mjs";
 import{dirname,resolve}from"node:path";
 import{nativeWindowsSystemHostPortV1}from"../📦️artifacts/🏗️native-build/💾️storage/📁️directory/🪟️host/🟦️.ts";
 
@@ -55,7 +56,7 @@ export function readFreeSpaceV1(path:string,options?:FreeSpaceOptionsV1):FreeSpa
     const bytes=typeof observed==="number"?observed:observed.availableBytes,total=typeof observed==="number"?undefined:observed.totalBytes;
     return Number.isFinite(bytes)&&bytes>=0?Object.freeze({known:true as const,availableBytes:bytes,totalBytes:totalFor(bytes,total),freeInodes:null,source:"win32-host" as const}):unknown("host-call",`answered ${String(bytes)}`);
    }
-   const value=(options?.read??((target:string):FreeSpaceRowV1=>statfsSync(target)))(current);
+   const value=(options?.read??((target:string):FreeSpaceRowV1=>readStatfsSyncV1(target)))(current);
    if("availableBytes" in value){const bytes=value.availableBytes;return Number.isFinite(bytes)&&bytes>=0?Object.freeze({known:true as const,availableBytes:bytes,totalBytes:value.totalBytes,freeInodes:null,source:"reader" as const}):unknown("incoherent-row",`availableBytes ${String(bytes)}`);}
    return judgeFreeSpaceRowV1(value);
   }catch(error){return unknown(windows?"host-call":"unreadable",String((error as Error)?.message??error).slice(0,200));}

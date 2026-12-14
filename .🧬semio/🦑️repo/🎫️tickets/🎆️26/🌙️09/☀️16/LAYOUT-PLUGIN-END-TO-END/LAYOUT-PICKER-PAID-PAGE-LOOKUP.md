@@ -1,0 +1,9 @@
+# Funded Layout Picker Page Lookup
+
+The issue-time page lookup compares up to 64 identifier bytes per funded editor turn. It limits each span to the current work grant, preserves the exact byte offset between yields, and charges only the state it changed. A short or cancelled turn leaves the cursor unchanged. The issue-time snapshot and the ordinal authenticated in the picker intent are the same placement authority as before.
+
+The neutral fixture compares two 196-byte UTF-8 identifiers of equal length whose only difference is in the final scalar. The independent Node Buffer oracle confirmed the distinct identifiers and the nine-turn bound in `20261212T172622885Z-97599-v6xk0r`. Rustfmt parsed the edited source in `20261212T172622867Z-97600-869hso`. The current native editor check is running under the actual editor package in `20261212T172632708Z-97010-lkmc4d`. The latest scan change follows the active signed release cut and still needs exact runtime verification.
+
+The new scoped RasterSources test passed in `20261212T172716415Z-99092-kr16g1`. Low-budget escaped string retries return the exact pending work and copy demand, and no retained progress when a turn is denied. The shared renderer scene-state Cargo check and fresh signed descriptor emitter are still live. The active WGPU presentation audit also confirmed that resource marker existence and an unselected driver can bypass candidate readiness. The repair is being implemented against the actual scene references and presenter hold.
+
+The first native renderer scene-state check (`20261212T172539864Z-95091-ukftat`) stopped in the Store Sync dependency. Four uses of the canonical wire `OriginalErrorCode` reached the SPR facade, which already exposed `ServerFrame` without explicitly reexporting its error-code type. The facade now exposes that existing wire type. The renderer recheck is live at handle 43734.

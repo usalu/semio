@@ -142,7 +142,7 @@ fn generation2d_window_camera_ownership_runtime_isolates_routes_renders_and_reop
                     let envelope = store::create_config_envelope::<O::State, O::Mutation>(O::SCHEMA, &envelope_id, state, None).await;
                     let files = store::os_store::text_format::print_document_pack(&envelope).await.map_err(|error| format!("{error:?}"))?;
                     drop(envelope.into_owners());
-                    app.load_window_config_pack(WindowConfigPack { window_id: window_id.into(), window_kind_id: O::WINDOW_KIND_ID.into(), files }).await.map_err(|error| format!("{error:?}"))
+                    semio_plugin::restore_fixture_window_config(&mut app.0, WindowConfigPack { window_id: window_id.into(), window_kind_id: O::WINDOW_KIND_ID.into(), source: semio_plugin::plugin_app_close_prelude::semio_plugin_window_config::WindowConfigPackSource::Pair(files) }, app.1.cx()).await.map_err(|error| format!("{error:?}"))
                 }
 
                 async fn dispatch(app: &mut TestApp, view: Option<&ViewModel>, command: Generation2dCommand) -> Result<artifact_app_laws::TypedOperationFixtureReceipt, String> {
@@ -274,7 +274,7 @@ fn generation2d_window_camera_ownership_runtime_isolates_routes_renders_and_reop
 
                     let packs = app.window_config_packs().await.map_err(|error| format!("{error:?}"))?;
                     if packs.len() != 6 { return Err(format!("expected six exact Generation2d packs, got {}", packs.len())); }
-                    let expected: std::collections::BTreeMap<_, _> = packs.iter().map(|pack| ((pack.window_id.clone(), pack.window_kind_id.clone()), (pack.files.pack.clone(), pack.files.spr.clone()))).collect();
+                    let expected: std::collections::BTreeMap<_, _> = packs.iter().map(|pack| ((pack.window_id.clone(), pack.window_kind_id.clone()), { let pair = pack.source.pair().expect("Generation2d window pack source"); (pair.0.to_vec(), pair.1.to_vec()) })).collect();
                     let mut reopened = Box::new(TestApp(artifact_app_laws::new_app_with_registry::<EditorApp<Generation2dPlayApp>>(manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await, semio_plugin::artifact_app_laws::OriginalFixtureScope::admit()));
                     reopened.bind_instance_id(71).await;
                     semio_plugin::artifact_app_laws::load_document(&mut reopened.0, &document_after, &mut semio_plugin::artifact_app_laws::fixture_identity(), reopened.1.cx()).await.map_err(|error| format!("{error:?}"))?;
@@ -283,9 +283,9 @@ fn generation2d_window_camera_ownership_runtime_isolates_routes_renders_and_reop
                     drop(app_before);
                     drop(document_after);
                     drop(app_after);
-                    for pack in packs { reopened.load_window_config_pack(pack).await.map_err(|error| format!("{error:?}"))?; }
+                    for pack in packs { semio_plugin::restore_fixture_window_config(&mut reopened.0, pack, reopened.1.cx()).await.map_err(|error| format!("{error:?}"))?; }
                     let restored = reopened.window_config_packs().await.map_err(|error| format!("{error:?}"))?;
-                    let restored: std::collections::BTreeMap<_, _> = restored.into_iter().map(|pack| ((pack.window_id, pack.window_kind_id), (pack.files.pack, pack.files.spr))).collect();
+                    let restored: std::collections::BTreeMap<_, _> = restored.into_iter().map(|pack| ((pack.window_id, pack.window_kind_id), { let pair = pack.source.pair().expect("Generation2d restored window pack source"); (pair.0.to_vec(), pair.1.to_vec()) })).collect();
                     if restored != expected { return Err("Generation2d exact window Pack or SPR bytes changed during reopen".into()); }
                     let reopened_left = main_scene(&mut reopened, &main_left).await?.viewport.ok_or("reopened main-left viewport missing")?;
                     let reopened_edit = canvas_scene(&mut reopened, edit_preview::GENERATION2D_PLAY_BODY_PREVIEW, &edit_right).await?;

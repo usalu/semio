@@ -30,6 +30,12 @@ test("the shipped policy is the policy of the language-agnostic cases",()=>{
  expect(buildPolicy.hostCapacity.memory.idle).toEqual(fixture.idle);
 });
 
+test("the release threshold is the break-even of the keep margin, so no grant that a shrink would relieve stays outside the idle rule",()=>{
+ const {releaseBasisPoints,keepBasisPoints,observedBasisPoints}=fixture.idle;
+ expect(releaseBasisPoints*keepBasisPoints).toBeGreaterThanOrEqual(10000*10000);
+ expect(observedBasisPoints).toBeLessThan(releaseBasisPoints);
+});
+
 test("every case of the snapshot is charged as the hand-written answer and the independent Python oracle say",()=>{
  expect(oracle.length).toBe(fixture.cases.length);
  for(const [at,row] of fixture.cases.entries()){
@@ -87,7 +93,7 @@ test("the holder writes the clocks of a low grant beside its row and clears them
  const live=readHostCapacityPolicyV1({...decisionFixture.policy,memory:{...decisionFixture.policy.memory,idle:rules},wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0,lockStaleMilliseconds:2000,staleMilliseconds:60000}});
  const directory=mkdtempSync(join(tmpdir(),"hcid-"));roots.push(directory);
  let level=100,kids:readonly number[]=[];
- const options:HostCapacityOptionsV1={directory,policy:live,request:{id:newHostCapacityIdV1(),operation:"command",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:4000,perJobMegabytes:0,cpuPerJob:1,retainReservation:true},control,environment:{LANG:"en_US.UTF-8"},write:()=>undefined,sample:async()=>({host:{...host(20000),totalMegabytes:32768,atMs:Date.now()},swappedOutMegabytes:0}),observe:async()=>level,children:()=>kids};
+ const options:HostCapacityOptionsV1={directory,policy:live,request:{id:newHostCapacityIdV1(),operation:"command",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:4000,perJobMegabytes:0,cpuPerJob:1,retainReservation:true},control,environment:{LANG:"en_US.UTF-8"},write:()=>undefined,sample:async()=>({host:{...host(20000),totalMegabytes:32768,atMs:Date.now()},swappedOutMegabytes:0}),observe:async()=>level,children:()=>kids,cpuMicroseconds:()=>performance.now()*900};
  await withHostCapacityV1(options,async handle=>{
   const row=join(directory,"grants",`${handle.id}.json`),stats=join(directory,"grants",`${handle.id}.stats`);
   await sleep(1400);
@@ -121,7 +127,7 @@ test("the lane uses the same idle memory charge as the global budget and retains
 test("an idle holder releases lane memory to a real waiting command",async()=>{
  const shared=readHostCapacityPolicyV1({...decisionFixture.policy,memory:{...decisionFixture.policy.memory,idle:{...fixture.idle,afterMilliseconds:1000,childlessAfterMilliseconds:1000}},wait:{...decisionFixture.policy.wait,pollMilliseconds:10,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0,lockStaleMilliseconds:2000,staleMilliseconds:60000}});
  const directory=mkdtempSync(join(tmpdir(),"idle-lane-"));roots.push(directory);
- const options=(memory:number):HostCapacityOptionsV1=>({directory,policy:shared,request:{id:newHostCapacityIdV1(),operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:memory,perJobMegabytes:0,cpuPerJob:1,minimumMegabytes:memory,retainReservation:true},control:{...control,signal:AbortSignal.timeout(15000)},environment:{LANG:"en_US.UTF-8"},write:()=>undefined,sample:async()=>({host:{...host(laneCase.availableMegabytes),totalMegabytes:laneCase.totalMegabytes,atMs:Date.now()},swappedOutMegabytes:0}),observe:async()=>laneCase.observedMegabytes,children:()=>[]});
+ const options=(memory:number):HostCapacityOptionsV1=>({directory,policy:shared,request:{id:newHostCapacityIdV1(),operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:memory,perJobMegabytes:0,cpuPerJob:1,minimumMegabytes:memory,retainReservation:true},control:{...control,signal:AbortSignal.timeout(15000)},environment:{LANG:"en_US.UTF-8"},write:()=>undefined,sample:async()=>({host:{...host(laneCase.availableMegabytes),totalMegabytes:laneCase.totalMegabytes,atMs:Date.now()},swappedOutMegabytes:0}),observe:async()=>laneCase.observedMegabytes,children:()=>[],cpuMicroseconds:()=>performance.now()*900});
  await withHostCapacityV1(options(laneCase.holderMegabytes),async holder=>{
   const row=join(directory,"grants",holder.id+".json"),stats=join(directory,"grants",holder.id+".stats");
   const limit=Date.now()+6000;

@@ -1,0 +1,23 @@
+# BIM IFC2X3 provider and IFC point publication checkpoint
+
+## Preserved source and coordinator state
+
+The local replica g1-m15 is fenced by the coordinator for stale base. The previous supervisor handover did not lift the fence. Two original source cuts remain under the local read-only lease `20261212T070805035Z-80678-fjvz6f`. The current checkpoint changed only isolated ticket candidates. The guarded checks verified the live preimages and pinned two capacity interfaces. No product file was promoted over peer work and no daemon restart was requested.
+
+The 08:06 UTC fleet worker sample reported zero ready workers, two working, zero idle, nine silent, seven offline, and one with no record. Workspace disk was recently in the hard reclaim band at about 22.5 GiB free. The local warning sample had about 10.37 GiB swap and negative effective spare memory. The most recent recorded normal BIM Cargo attempt reached the gateway, reduced to its 1,664 MiB minimum, and timed out before rustc. This checkpoint used only guarded light commands. The current warning sample does not identify a single responsible process. The historical Claude Code pause is separately attributed to an owned recursive Cargo/UI-contract build tree in [the incident report](codex-fleet-memory-incident.md).
+
+## Verified ticket candidates
+
+- The source-bound Stdio IFC2X3 frontier now enforces warm-equivalent validation work and depth ceilings before releasing a plain cursor over its original frozen document. It preserves canonical CRLF options, keeps the original available for ordinary validation when appropriate, and has no EDM path. The earlier independent SI-unit fixture was accepted by IfcOpenShell 0.8.4.post1. See [the frontier receipt](ifc2x3-plain-provider-ready.md).
+- The BIM codec provider exposes the frontier through an object-safe stream interface. Provider lookup precedes taking the source. It quotes the concrete boxed frame size, transfers the original cursor exclusively after Ready, and can return the original source for ordinary fallback. The provider test covers byte parity against the ordinary codec, frame size, and unordered-input recovery. A separate source review found no concrete loss or race and confirmed the candidate must include the staged Stdio reexports. The frame still requires admission and controlled retirement by a mounted caller.
+- The combined point candidate adds the first source-checked local IFC slab point append on the suspended writer. The writer reserves row and lookup-index backing, moves the existing point donor to an assigned ordered row, and allows later ordinary point reuse. Existing graph bootstrap and spare capacity have separate funding and custody work. The caller must persist the resulting ID and retire the graph and index. No slab product or IFC export is completed by this change. See [the point-publication receipt](ifc-point-publication-zal.md).
+
+`zab-ifc2x3-provider` contains 91 verified paths at `1078ff5a883bf7e980d013f5a55dcab4879df6bef68dcd9dd455083461590b1e`. Composition was run `20261212T080620347Z-29191-r9omj4`, guarded inventory was `20261212T080626850Z-29337-jety2a`, Stdio tree-sitter was `20261212T080626873Z-29336-4655dt`, and the four changed Rust sources parsed through rustfmt under `20261212T080634606Z-29457-sw0x7f`.
+
+`zam-provider-point` contains 91 verified paths at `f13eacc68a7cdf7927beedcabf91e25585253736ccf530015f23ffcc4f663fde`. The three agent preimages and postimages were checked against the parent and live source under `20261212T080723376Z-30355-u7et8w`. Composition was `20261212T080732539Z-30513-hpadne`, guarded inventory was `20261212T080739112Z-30612-9syzwh`, and the three point sources parsed through rustfmt under `20261212T080739149Z-30613-b1s2k1`. The provider and point Rust regressions remain uncompiled.
+
+## Remaining acceptance and schedule
+
+Next substantive steps are mounting an admitted IFC2X3 output route, continuing the source-funded cold IFC graph, and running the exact held build on an admitted host. Exact-current acceptance still includes hosted/WASM House and all six exports, Office, edited Demo/camera/archive, same-cut real IFC–BCF GUIDs, registered Stdio file worker, and native WGPU House views and reopen. A defensible finish time depends on an admitted build and the first exact-current acceptance result.
+
+The fastest evidenced long-term paths are narrowing target selection, cutting real dependency fan-out, and extending validated compiler-unit cache reuse across the fleet. See [incremental verification evidence](incremental-verification-evidence-0807.md) for graph sizes, cache evidence, and limits.

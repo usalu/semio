@@ -1,0 +1,41 @@
+{
+  "receipt": {
+    "version": 1,
+    "filesystemBytes": 4096,
+    "maximumPhysicalBytes": 8192,
+    "dev": 1,
+    "ino": 2,
+    "size": 4096,
+    "mountDirectory": {
+      "dev": "1",
+      "ino": "3",
+      "mode": 16832
+    },
+    "bootSession": "00000000-0000-0000-0000-000000000000",
+    "ancestry": [
+      "1"
+    ]
+  },
+  "cases": [
+    {
+      "id": "absent",
+      "initial": "absent",
+      "accepted": true
+    },
+    {
+      "id": "partial",
+      "initial": "prefix",
+      "accepted": true
+    },
+    {
+      "id": "complete",
+      "initial": "complete",
+      "accepted": true
+    },
+    {
+      "id": "foreign",
+      "initial": "foreign",
+      "accepted": false
+    }
+  ]
+}

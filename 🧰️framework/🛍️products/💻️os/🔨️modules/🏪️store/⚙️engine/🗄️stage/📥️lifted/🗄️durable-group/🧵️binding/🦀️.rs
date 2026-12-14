@@ -257,7 +257,7 @@ impl<P:Send+Sync+'static,M:Send+'static> DurableStorePreparedOwnerV1<P,M>{
         if !empty||receipt!=Default::default(){return Ok(false);}
         if let Some(owner)=self.original_retirement.as_mut(){
             if owner.terminal_is_empty(){let release=size_of::<ArtifactStorePreparedRetirement<P,M>>();if permits(grant,size_of::<Option<Box<ArtifactStorePreparedRetirement<P,M>>>>(),0,release)&&effect.performed(1).map_err(error)?{self.original_retirement=None;self.retirement_progress=RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Option<Box<ArtifactStorePreparedRetirement<P,M>>>>(),released_bytes:release,..Default::default()};}}
-            else{let demand=owner.next_demand(grant.maximum_copy_bytes).map_err(error)?;if demand.depth<=grant.maximum_depth&&permits(grant,demand.copy_bytes,demand.capacity_bytes,demand.release_bytes){self.retirement_progress=settled(owner.close_step(effect.grant().maximum_copy_bytes,effect)).map_err(error)?;}}
+            else{let demand=owner.next_demand(grant.maximum_copy_bytes).map_err(error)?;if demand.depth<=grant.maximum_depth&&permits(grant,demand.copy_bytes,demand.capacity_bytes,demand.release_bytes){self.retirement_progress=settled(semio_framework_value::close_factory_ticket(&mut self.original_retirement,grant.maximum_copy_bytes,effect)).map_err(error)?;}}
             return Ok(false);
         }
         if let Some(owner)=self.issuer_retirement.as_mut(){

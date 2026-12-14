@@ -1,0 +1,11 @@
+[
+  {
+    "ordinal": 0,
+    "tag": "rp-entry",
+    "product": 2126,
+    "text": "{\"storey\":\"st-ground\",\"path\":[{\"point\":{\"x\":8.9,\"y\":-5.2},\"bulge\":0.0},{\"point\":{\"x\":2.9,\"y\":-5.2},\"bulge\":0.0},{\"point\":{\"x\":2.9,\"y\":-0.2},\"bulge\":0.0}],\"width\":1.2,\"landing_start\":1.5,\"landing_end\":1.5,\"landing_turn\":1.5,\"max_slope\":0.08333333333333333,\"thickness\":0.2,\"material\":\"m-concrete\",\"base_offset\":-0.5,\"top\":{\"Unconnected\":{\"height\":0.5}},\"railing_left\":false,\"railing_right\":false,\"name\":\"Entrance Ramp\"}",
+    "label": 5388,
+    "property_set": 5389,
+    "relation": 5390
+  }
+]

@@ -249,7 +249,7 @@ fn the_fold_fixture_equals_the_python_oracle_and_the_listing() {
             (format!("{INDEX_PREFIX}{}", register["path"].as_str().unwrap()), plumbing::Register { hlc: register["hlc"].as_str().unwrap().to_owned(), operation })
         }).collect();
         let base = plumbing::Register { hlc: fold["baseHlc"].as_str().unwrap().to_owned(), operation: plumbing::Operation::Link(format!("tree {base_tree}")) };
-        let tree = plumbing::fold_registers(&Process, &root, &base, &registers, &no).expect("fold tree");
+        let tree = plumbing::fold_registers(&Process, &root, &base, &registers, plumbing::Observer::Write, &no).expect("fold tree");
         if let Some(oracle) = &oracle { assert_eq!(tree, oracle["trees"][index].as_str().unwrap(), "{}", fold["name"]); }
         let listed: Vec<String> = plumbing::diff_tree(&Process, &root, None, &tree, &no).unwrap().iter().map(|change| format!("{} {} {}", change.mode, change.oid, change.path)).collect();
         let wanted: Vec<String> = fold["expect"].as_array().unwrap().iter().map(|entry| format!("{} {} {}", entry["mode"].as_str().unwrap(), blobs[entry["file"].as_str().unwrap()], entry["path"].as_str().unwrap())).collect();

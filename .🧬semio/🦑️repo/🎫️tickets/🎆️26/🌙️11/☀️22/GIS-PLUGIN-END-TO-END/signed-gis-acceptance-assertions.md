@@ -1,0 +1,9 @@
+# Signed GIS Acceptance Assertions
+
+The established Terrain ticket shell acceptance script now authors Map coordinates 7.375 and 50.625 on every Map flow, verifies the exact generated position ID, label and coordinates before export and again after reload and redo, and requires the signed Map Viewer catalogue row with Viewer label and draggable status. The canonical signed component descriptor declares the Viewer. Terrain raster archive and brush proofs remain separate.
+
+Registered light Node syntax validation passed in run `20261213T134834630Z-73397-mvwihr`. Existing Map and Terrain archive fixture tests passed 14/14 in run `20261213T134830523Z-73199-crq0nq`. These fixtures validate existing archive behavior, not a live signed browser run; no build or browser was launched.
+
+Imported document ID assertions remain unresolved. The shell import path creates and loads a new app instance and focuses it, without registering a kept document scope. Panel hosting publishes `data-surface-document-id` only for a registered document scope. Thus the new session is verifiable but asserting a surface ID, or distinctness from the original seeded ID, would assume a contract the import path does not provide. A real guest identity probe or explicit Keep flow is needed to verify document identity and its relation to the original.
+
+The established shell and both archive helpers do not invoke a Keep or local-catalog persistence action or expose a stable semantic selector for one. The production natural-file save path may keep or reattach an instance, but it is a separate file operation with its own prerequisites and may detect an identity already held by another instance. The existing harness therefore cannot establish a distinct persistent ID merely from the new session; no speculative Keep step or identity assertion was added.

@@ -1,4 +1,5 @@
 import {createBoundedCacheV1} from "../../../🧊️bounded/🟨️.mjs";
+import {walkDirectoryIndexV1} from "../📇️directory-index/🟨️.mjs";
 import {ROSTER_RULES_V1} from "../../🧭️roster/🟨️.mjs";
 import {assertNotReadParentV1} from "../../../👁️observation/🚧️read-parent/🟨️.mjs";
 import {wasmCompileOutputIndexV1,wasmCompileOutputV1} from "./🕸️wasm-outputs/🟦️.ts";
@@ -94,8 +95,26 @@ export function walkCargoToml(workspaceRoot) {
   return found.sort();
 }
 
+/** 📇️ Whether the manifest scope enters a directory (or lists a file) of that name and path: never a link, an opaque source path, a generated directory, the compose folders or the `.🧬semio` folder. The one rule of the directory index of the manifest scope.
+ * @see ../📇️directory-index/🟨️.mjs */
+export function manifestScopeDescendsV1(path, name) {
+  return !(isOpaqueSourcePathV1(path) || path === "compose" || path === "temp/compose" || name === ".🧬semio" || POLICY.generatedDirectories.includes(name));
+}
+
+/** 📇️ The manifests of the scope read from a shared directory index instead of a walk of the tree: the same paths, in the same order, as {@link walkCargoToml}. */
+export function walkCargoTomlIndexedV1(index) {
+  const found = [];
+  walkDirectoryIndexV1(index, (path, kind, name) => {
+    if (kind === "l" || !manifestScopeDescendsV1(path, name)) return false;
+    if (kind === "f" && name === "Cargo.toml") found.push(path);
+    return undefined;
+  });
+  return found.sort();
+}
+
 /** 🧠️ Discovers the same complete canonical manifest scope through the caller's bounded continuation. */
-export async function walkCargoTomlControlledV1(workspaceRoot, control) {
+export async function walkCargoTomlControlledV1(workspaceRoot, control, index) {
+  if (index !== undefined) { control.check(); await control.advance("manifest-discovery:indexed"); return walkCargoTomlIndexedV1(index); }
   const found = [], directories = [""];let visited=0;
   while(directories.length){
     control.check();if(visited%128===0)await control.advance("manifest-discovery");

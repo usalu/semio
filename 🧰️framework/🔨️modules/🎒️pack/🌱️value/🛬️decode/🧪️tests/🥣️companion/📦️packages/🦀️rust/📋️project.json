@@ -1,7 +1,0 @@
-{
-  "name": "@semio-tech/pack-record-retained-tests-rs",
-  "tags": [
-    "scope:framework",
-    "language:rust"
-  ]
-}

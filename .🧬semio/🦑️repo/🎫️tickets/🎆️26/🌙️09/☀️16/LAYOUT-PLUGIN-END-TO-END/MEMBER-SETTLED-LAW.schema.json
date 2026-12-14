@@ -1,0 +1,85 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Neutral settled member decision law, not a wire or capability",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "mutation",
+          "expected",
+          "trace"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "mutation": {
+            "enum": [
+              "none",
+              "foreign-parent",
+              "foreign-child",
+              "foreign-actor",
+              "foreign-transaction",
+              "foreign-tool",
+              "stale-checkpoint",
+              "foreign-page",
+              "unissued-child",
+              "changed-parent-bytes",
+              "changed-child-bytes",
+              "duplicate-role",
+              "missing-decision",
+              "append-unknown",
+              "no-fsync",
+              "replay-changed-bytes",
+              "retired",
+              "edge-before-checkpoint",
+              "genesis-before-edge",
+              "fsync-before-append",
+              "missing-fsync",
+              "missing-replay"
+            ]
+          },
+          "expected": {
+            "enum": [
+              "settled",
+              "preflight-refused",
+              "durability-unknown",
+              "replay-refused"
+            ]
+          },
+          "trace": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "checkpoint",
+                "edge",
+                "genesis",
+                "decision",
+                "append",
+                "fsync",
+                "replay"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

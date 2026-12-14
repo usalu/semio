@@ -4,7 +4,7 @@
  */
 
 import { shellDialogOriginIsCurrentV1, shellDialogSessionIsCurrentV1 } from "../🗨️dialog-origin/🟦️.ts";
-import { useCallback } from "../../⚛️react-port/🟦️.ts";
+import { useCallback, useRef } from "../../⚛️react-port/🟦️.ts";
 import { applyOnDemandRequestEffect } from "./🧭️on-demand-request/🟦️.ts";
 import { type Effect, resolveUiDirtyScope, type UiDirtyScope } from "@semio-tech/framework";
 import type { EffectInvocationSink } from "../../🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
@@ -59,6 +59,8 @@ import type { ShellCoreAfterSpawnedSession } from "../🛫️spawned-session/�
 import { reportDroppedHostEffectsV1 } from "../📣️dropped-host-effects/🟦️.ts";
 import { applyOpenDialogEffect, applySetActiveToolEffect, applySetActiveUtilityEffect } from "./🎛️view-state-effects/🟦️.ts";
 import { applyLoadDocumentEffect, applyRequestFileOpenEffect } from "./📥️document-load-effects/🟦️.ts";
+import { SelectedFileRegistryV1 } from "./🎟️selected-file-operations/🟦️.ts";
+import type { OpenDocumentSession } from "../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
 import { applyDownloadMediaExportEffect, applyIconRenderExportEffect, applyVideoRenderExportEffect } from "./📤️export-effects/🟦️.ts";
 import { applyDispatchActionEffect, applyInvokeExtensionEffect, applyRequestMediaFramesEffect } from "./🔁️dispatch-media-and-extension-effects/🟦️.ts";
 import { applyReplayShellCommandEffect } from "./🎯️replay-shell-command-effect/🟦️.ts";
@@ -85,6 +87,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
     writeToolRegister, activeWindowIdRef, shellStateRef, resolvedTargetViewState,
     applyHostEffectsRef, refreshUi, refreshSpawnedUi, ensureSpawnedPlugin, requestServiceOperation, hostPorts
   } = core;
+  const selectedFileOperations = useRef(new SelectedFileRegistryV1<OpenDocumentSession["plugin"], OpenDocumentSession>()).current;
   const applyHostEffects = useCallback(
     async (effects: readonly Effect[], baseSession: ActiveSession, uiScope: UiDirtyScope | undefined, effectOwner: ReturnType<typeof captureEffectOwner>, windowViewInputBody?: string) => {
       const effectOrigin = effectOwner.presentation;
@@ -132,7 +135,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
         if ("loadDocument" in effect) {
           const origin = effect.operationOrigin;
           const operation = origin === undefined ? undefined : { instanceId: origin.receiver, operation: origin.operation, generation: origin.generation };
-          const loaded = await applyLoadDocumentEffect({ loadedPlugins, uiTerminologyRef, uiLocaleRef, historyStore, loadDocumentPair, isCurrentEffectOwner, refreshHistorySnapshot, baseSession, effect, core, effectOwner, ...(operation === undefined ? {} : { operation }) });
+          const loaded = await applyLoadDocumentEffect({ loadedPlugins, uiTerminologyRef, uiLocaleRef, historyStore, loadDocumentPair, isCurrentEffectOwner, refreshHistorySnapshot, baseSession, effect, core, effectOwner, selectedFileOperations, ...(operation === undefined ? {} : { operation }) });
           if (!loaded) break;
           continue;
         }
@@ -153,7 +156,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
           continue;
         }
         if ("requestFileOpen" in effect) {
-          await applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner });
+          await applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations });
           continue;
         }
         if ("dispatchAction" in effect) {

@@ -128,11 +128,18 @@
       "capacityBytes": 25769803776,
       "maximumLogicalBytes": 25768755200
     },
+    "state": {
+      "directory": ".cache/b/s",
+      "capacityBytes": 2148532224,
+      "maximumArtifactBytes": 1071644672,
+      "maximumLogicalBytes": 2147483648,
+      "hostSharePercent": 1
+    },
     "diagnostics": {
       "directory": ".cache/b/o",
       "capacityBytes": 2147483648,
       "maximumLogicalBytes": 2146435072,
-      "hostSharePercent": 2
+      "hostSharePercent": 1
     },
     "nx": {
       "directory": ".cache/b/n",

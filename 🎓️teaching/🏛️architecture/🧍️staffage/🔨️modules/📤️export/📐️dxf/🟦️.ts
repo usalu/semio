@@ -154,7 +154,7 @@ export function writeDxf(scene: ModelScene, note = ""): string {
     }
     for (const text of layer.texts) {
       if (!(text.heightM > 0)) throw new Error(`Layer ${layer.name}: text height must be positive`);
-      owned("TEXT", fresh(), h.recordModel, "AcDbEntity"); g(8, layer.name); g(100, "AcDbText"); pt(10, text.at.x, text.at.y); r(40, text.heightM); g(1, escapeText(text.text)); g(7, "Standard"); g(100, "AcDbText");
+      owned("TEXT", fresh(), h.recordModel, "AcDbEntity"); g(8, layer.name); g(100, "AcDbText"); pt(10, text.at.x, text.at.y); r(40, text.heightM); g(1, escapeText(text.text)); if (text.rotationDeg) r(50, text.rotationDeg); g(7, "Standard"); g(100, "AcDbText");
     }
   }
   end();

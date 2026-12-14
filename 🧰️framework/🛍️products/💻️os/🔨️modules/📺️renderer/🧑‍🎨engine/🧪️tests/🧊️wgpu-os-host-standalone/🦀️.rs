@@ -53,6 +53,11 @@ fn terminal_os_host_retirement_state() -> OsHostRetirementState {
     }
 }
 
+#[cfg(all(test, not(target_arch = "wasm32")))]
+fn retained_fetch_page_bytes(fetch: &semio_renderer_wgpu_asset_authority::RendererAssetFetchOwner) -> usize {
+    fetch.owner().pages.iter().flatten().map(|page| page.bytes().len()).sum()
+}
+
 #[cfg(test)]
 #[test]
 fn interrupted_host_retirement_is_rediscovered_and_fixed_registry_refuses_max_plus_one() {
@@ -61,8 +66,9 @@ fn interrupted_host_retirement_is_rediscovered_and_fixed_registry_refuses_max_pl
     assert!(!release_os_host_retirement_abandonment(stale));
     drop(OsHostRetirement { state: Some(Box::new(terminal_os_host_retirement_state())), abandonment: Some(token) });
     assert_eq!(OS_HOST_RETIREMENT_ABANDONMENT_OCCUPIED.load(Ordering::Acquire), 1);
+    let mut original = crate::os_host::fixtures::fixture_original_turn::FixtureTurnV1::new(crate::frame_authority::FRAME_BOOTSTRAP_ROOT_GRANT);
     let mut turns = 0usize;
-    while !OsHostRetirement::close_abandoned_step() {
+    while !original.turn(|cx| OsHostRetirement::close_abandoned_step(cx)).expect("the abandoned host closes under an original turn") {
         turns += 1;
         assert!(turns <= OS_HOST_RETIREMENT_ABANDONMENT_CAPACITY);
     }
@@ -303,7 +309,7 @@ fn a_component_world_close_begins_with_its_exact_checked_out_asset_before_world_
     assert_eq!(phase_while_checked_out, "Asset", "World transfer waits while World A's exact asset owner is checked out");
     assert!(a_live_while_checked_out, "the checked-out asset keeps its exact World reachable for handback");
     assert!(b_unchanged_while_a_closes && b_survived && fetched_b_exactly, "World B keeps its token, request, and owner while World A closes");
-    assert!(close_turns < 262_144 && close.terminal_is_empty() && a_retired, "World A reaches exact terminal retirement after its asset owner returns");
+    assert!(close_turns < 262_144 && close.terminal_is_empty() && a_retired, "World A reaches exact terminal retirement after its asset owner returns: turns={close_turns} phase={:?} faulted={} world_fault={:?} terminal_empty={} a_retired={a_retired}", close.phase, close.faulted, close.world_fault, close.terminal_is_empty());
 }
 
 /// 📬️ A busy seal or handback retains the exact native response until its World authority returns.
@@ -552,6 +558,7 @@ fn a_withheld_native_component_head_is_cancelled_before_its_sibling_enters_the_s
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn a_cancelled_local_component_page_is_retained_for_bounded_handback_without_response_publication() {
+    let _source = semio_renderer_wgpu_host_plumbing::native_io::original_native_source_test_guard();
     let mut original = crate::os_host::fixtures::fixture_original_turn::FixtureTurnV1::new(crate::frame_authority::FRAME_BOOTSTRAP_ROOT_GRANT);
     let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📄️native-asset-response/🔣️.json")).expect("native asset contract");
     let local = &law["localPageCancellation"];
@@ -589,17 +596,17 @@ fn a_cancelled_local_component_page_is_retained_for_bounded_handback_without_res
         .lock()
         .expect("local page handback owner")
         .as_ref()
-        .map(|handoff| (handoff.fetch.as_ref().expect("local page request owner").owner().received_bytes(), handoff.payload.as_ref().map_or(0, semio_framework_job_payload::RetainedJobPayload::len), handoff.seal))
+        .map(|handoff| (handoff.fetch.as_ref().expect("local page request owner").owner().received_bytes(), handoff.fetch.as_ref().map_or(0, retained_fetch_page_bytes), handoff.seal))
         .unwrap_or((0, 0, false));
     *runtime.0.native_asset_page_barrier.lock().expect("clear local page test barrier") = None;
     let mut page_retirement_turns = 0usize;
     for _ in 0..16 {
-        let payload_before = runtime.0.native_asset_handoff.lock().expect("local page payload before close").as_ref().is_some_and(|handoff| handoff.payload.is_some());
+        let payload_before = runtime.0.native_asset_handoff.lock().expect("local page payload before close").as_ref().is_some_and(|handoff| handoff.fetch.as_ref().is_some_and(|fetch| retained_fetch_page_bytes(fetch) != 0));
         if runtime.0.native_asset_handoff.lock().expect("local page handoff terminal probe").is_none() {
             break;
         }
         let _ = runtime.pump_native_asset_handoff_step(true);
-        let payload_after = runtime.0.native_asset_handoff.lock().expect("local page payload after close").as_ref().is_some_and(|handoff| handoff.payload.is_some());
+        let payload_after = runtime.0.native_asset_handoff.lock().expect("local page payload after close").as_ref().is_some_and(|handoff| handoff.fetch.as_ref().is_some_and(|fetch| retained_fetch_page_bytes(fetch) != 0));
         page_retirement_turns += usize::from(payload_before && !payload_after);
     }
     let mut close_terminal = false;

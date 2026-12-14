@@ -1,0 +1,57 @@
+[
+  {
+    "id": "same-cut-exact",
+    "fault": "none",
+    "accepted": true
+  },
+  {
+    "id": "foreign-cut",
+    "fault": "wrong-cut",
+    "accepted": false
+  },
+  {
+    "id": "foreign-target",
+    "fault": "foreign-owner",
+    "accepted": false
+  },
+  {
+    "id": "changed-snapshot",
+    "fault": "changed-descriptor",
+    "accepted": false
+  },
+  {
+    "id": "denied-import",
+    "fault": "denied-import",
+    "accepted": false
+  },
+  {
+    "id": "missing-products",
+    "fault": "missing-model",
+    "accepted": false
+  },
+  {
+    "id": "different-model",
+    "fault": "different-model",
+    "accepted": false
+  },
+  {
+    "id": "different-version",
+    "fault": "different-version",
+    "accepted": false
+  },
+  {
+    "id": "wrong-original",
+    "fault": "wrong-original",
+    "accepted": false
+  },
+  {
+    "id": "cancelled",
+    "fault": "cancelled",
+    "accepted": false
+  },
+  {
+    "id": "changed-held-model",
+    "fault": "changed-held-model",
+    "accepted": false
+  }
+]

@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "owner": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏷️change-case-label-en",
+  "owner": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏷️change-case-label-en",
   "semanticKind": "change-case-label-en",
   "displayName": "Change Case Label En",
   "emoji": "🏷️",
   "aggregateVariant": "ChangeCaseLabelEn",
   "payloadSchema": "🧬️schema/🔣️.json",
   "textOpcode": null,
-  "binaryTag": 149,
+  "binaryTag": 701,
   "invertibility": "explicit-mutation",
   "diffParticipation": "detect",
   "outcomeClasses": [

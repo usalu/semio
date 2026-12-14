@@ -135,10 +135,13 @@ pub struct IoEntry {
     pub run: fn(&IoPayload, &mut IoRunControl<'_, '_>) -> IoResult<IoPayload>,
 }
 
-/// 🪪 Entry identity is the explicit hop (`from`, `into`, fidelity, direction), the sniff capability and the serializer id, never a function address, which differs per codegen unit in optimized builds.
 fn same_io_entry(left: &IoEntry, right: &IoEntry) -> bool {
-    let same_sniff = left.sniff.is_some() == right.sniff.is_some();
-    ArtifactDialect::from(left.from) == ArtifactDialect::from(right.from) && ArtifactDialect::from(left.into) == ArtifactDialect::from(right.into) && left.fidelity == right.fidelity && left.direction == right.direction && same_sniff && same_owned_serializer(left.owned_serializer,right.owned_serializer)
+    let same_sniff = match (left.sniff, right.sniff) {
+        (Some(a), Some(b)) => std::ptr::fn_addr_eq(a, b),
+        (None, None) => true,
+        _ => false,
+    };
+    ArtifactDialect::from(left.from) == ArtifactDialect::from(right.from) && ArtifactDialect::from(left.into) == ArtifactDialect::from(right.into) && left.fidelity == right.fidelity && left.direction == right.direction && same_sniff && std::ptr::fn_addr_eq(left.run, right.run) && same_owned_serializer(left.owned_serializer,right.owned_serializer)
 }
 
 fn descriptor_of(entry: &IoEntry) -> IoEntryDescriptor {

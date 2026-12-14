@@ -1,0 +1,49 @@
+{
+  "source": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🏡️house/📸️snapshot.json",
+  "sha256": "739888a95a3e846ebf2c05f64c93d4daf098527bfcff26eb01f72a4d69c15a7b",
+  "curveSegments": 45,
+  "maximumBoundsError": 4e-7,
+  "maximumVolumeError": 0.00006,
+  "trianglesPerLayer": 396,
+  "slabs": [
+    {
+      "id": "sl-g",
+      "maximum": [
+        10.75,
+        8,
+        0
+      ],
+      "minimum": [
+        0,
+        0,
+        -0.3
+      ],
+      "layerThicknesses": [
+        0.07,
+        0.03,
+        0.2
+      ],
+      "netArea": 79.15152225078691
+    },
+    {
+      "id": "sl-u",
+      "maximum": [
+        10.75,
+        8,
+        2.8
+      ],
+      "minimum": [
+        0,
+        0,
+        2.5
+      ],
+      "layerThicknesses": [
+        0.07,
+        0.03,
+        0.2
+      ],
+      "netArea": 76.25252225078692
+    }
+  ],
+  "eulerCharacteristic": 0
+}

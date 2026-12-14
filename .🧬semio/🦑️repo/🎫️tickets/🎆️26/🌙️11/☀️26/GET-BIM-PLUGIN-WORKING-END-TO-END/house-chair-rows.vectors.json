@@ -1,0 +1,40 @@
+{
+  "schema": "house-chair-rows-v1",
+  "captures": [
+    "\ud83d\uddd1\ufe0fgenerated/acceptance-1796803866284-2d4b3063/Family-House.ifc",
+    "\ud83d\uddd1\ufe0fgenerated/house-content-preview/ifc-flight-without-body.ifc"
+  ],
+  "rows": [
+    {
+      "id": 2207,
+      "name": "Dining Chair 1",
+      "type_id": 2199,
+      "mesh_id": 2201,
+      "vertices": 42,
+      "triangles": 72
+    },
+    {
+      "id": 2218,
+      "name": "Dining Chair 2",
+      "type_id": 2199,
+      "mesh_id": 2212,
+      "vertices": 42,
+      "triangles": 72
+    },
+    {
+      "id": 2210,
+      "class": "IfcRelDefinesByProperties",
+      "related": [
+        2207
+      ],
+      "property_set_id": 2209,
+      "property_set_name": "Semio_ComponentOverrides",
+      "properties": [
+        [
+          "seat_height",
+          "0.47 m"
+        ]
+      ]
+    }
+  ]
+}

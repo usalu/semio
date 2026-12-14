@@ -5,7 +5,7 @@ import {expect,test} from "bun:test";
 import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {machinePathV1} from "../../🟦️.ts";
+import {machinePathV1,requireMachineImageMountedBelowV1,type MachineImagePortsV1} from "../../🟦️.ts";
 import vectors from "./🔣️.json";
 
 test("every vector: a path below an unmounted cache image mount point is refused with a bilingual coded error",()=>{
@@ -25,4 +25,34 @@ test("every vector: a path below an unmounted cache image mount point is refused
    }finally{rmSync(root,{recursive:true,force:true});}
   }
  }finally{if(saved!==undefined)process.env.SEMIO_MACHINE_STATE_DIRECTORY=saved;}
+});
+
+test("an unmounted cache image is attached on demand before the path is used: the opener runs once for its partition, a lasting failure still refuses, and the mount point itself, moved state and other paths never attach",()=>{
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"semio-machine-"));
+ try{
+  const directory=join(root,".cache","b","l");mkdirSync(join(directory,"m"),{recursive:true});writeFileSync(join(directory,"fixed.dmg"),"");
+  const calls:string[]=[],ports=(attaches:boolean):MachineImagePortsV1=>{let mounted=false;return{mounted:()=>mounted,attach:(at,partition)=>{calls.push(at+"|"+partition);mounted=attaches;return attaches;}};};
+  const target=join(directory,"m","data");
+  requireMachineImageMountedBelowV1(target,[".cache","b","l","m","data"],ports(true));
+  expect(calls).toEqual([root+"|l"]);
+  let caught:(Error&{code?:string})|undefined;try{requireMachineImageMountedBelowV1(target,[".cache","b","l","m","data"],ports(false));}catch(error){caught=error as Error;}
+  expect(caught?.code).toBe("image-not-mounted");expect(calls.length).toBe(2);
+  requireMachineImageMountedBelowV1(join(directory,"m"),[".cache","b","l","m"],ports(false));requireMachineImageMountedBelowV1(join(root,".cache","f","x"),[".cache","f","x"],ports(false));
+  expect(calls.length).toBe(2);
+  const moved=join(root,"state","b","l");mkdirSync(join(moved,"m"),{recursive:true});writeFileSync(join(moved,"fixed.dmg"),"");
+  expect(()=>requireMachineImageMountedBelowV1(join(moved,"m","data"),[".cache","b","l","m","data"],ports(true))).toThrow("Refusing");
+  expect(calls.length).toBe(2);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("a mounted but read-only cache image is handed to the opener once per mount point; a writable one and a state that is not the checkout's own never are",()=>{
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"semio-machine-"));
+ try{
+  const directory=join(root,".cache","b","r");mkdirSync(join(directory,"m"),{recursive:true});writeFileSync(join(directory,"fixed.dmg"),"");
+  const calls:string[]=[],ports=(writable:boolean):MachineImagePortsV1=>({mounted:()=>true,writable:()=>writable,attach:(at,partition)=>{calls.push(at+"|"+partition);return true;}});
+  const target=join(directory,"m","data"),segments=[".cache","b","r","m","data"];
+  requireMachineImageMountedBelowV1(target,segments,ports(true));expect(calls).toEqual([]);
+  requireMachineImageMountedBelowV1(target,segments,ports(false));expect(calls).toEqual([root+"|r"]);
+  requireMachineImageMountedBelowV1(target,segments,ports(false));expect(calls.length).toBe(1);
+ }finally{rmSync(root,{recursive:true,force:true});}
 });

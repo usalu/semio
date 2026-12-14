@@ -1,0 +1,9 @@
+# Surface Light Browser Seam
+
+The established independent Chrome harness can exercise real GIS3D Surface behavior once an owned playground is already serving. The previous ordinary owner served the exact Surface WASM SHA-256 `d3af8281c554d62a65e4968882d100081a545502d24ae18e4b810327640330be`; the terrain brush acceptance then verified the imported 1,089-sample raster, click and drag edits, Escape cancellation and exact-byte Undo and Redo. Those are historical results and do not establish the identity or behavior of a later publication.
+
+A registered light Node loopback probe, run `20261212T235137404Z-65566-f6eix6`, found no server listening on the standard GIS2D, GIS3D or shell ports 6040, 6083 and 6070. The previously documented GIS3D ephemeral port 62244 also refused connection in run `20261212T235145614Z-65615-2mudkf`. No browser was started and no ownership lease was acquired in these probes.
+
+The concrete next action is to wait for an existing managed GIS3D owner, or deliberately start the ordinary owner when builds are permitted, then verify its announced URL and held Surface package, independently hash its served WASM against the current owned publication, and run the existing terrain brush browser acceptance against that same URL. Repeat with a fresh page after a source edit and owned rebuild to test the new startup observation. The saved browser result alone is insufficient to prove that a new source edit was adopted. Starting a new playground may trigger component or renderer production, so it was not attempted under the no-heavy-work constraint.
+
+References: [Surface publication and served package trace](surface-named-target-refresh-2026-12-12.md), [terrain brush browser evidence](terrain-brush-viewport-input-2026-12-12.md), and [browser acceptance plan](browser-acceptance-plan.md).

@@ -1,0 +1,5 @@
+# Paged JSON String Token Receiver
+
+The framework decode module now contains a bounded string-token cursor over a transient JsonReadSource. It reuses the existing JSON character, escape, Unicode, and UTF-8 validation and writes decoded bytes to a caller-provided slice. Source lookup work is charged through the supplied retained effect; partial work, output, and copy requirements are reported. The immutable source must remain in caller custody and the enclosing parser remains responsible for complete-document limits, grammar, and duplicate members.
+
+This primitive is not yet a WGPU receiver: the grammar needs a streaming value handoff and a retained source identity owner. It has not been compiled or exercised through native tests under current capacity; do not wire it until those are verified. The managed nightly rustfmt parsed the new module. The independent JavaScript JSON.parse oracle checked the four neutral valid fixtures and rejected the malformed fixtures (including explicit Unicode well-formedness checking for an unpaired surrogate).

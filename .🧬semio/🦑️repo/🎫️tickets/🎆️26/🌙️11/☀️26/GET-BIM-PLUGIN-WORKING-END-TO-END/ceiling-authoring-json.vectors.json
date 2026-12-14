@@ -1,0 +1,5 @@
+{
+  "ordinal": 3,
+  "id": 5366,
+  "text": "{\"storey\":\"st-upper\",\"ceiling_type\":\"cet-board-125\",\"boundary\":[{\"point\":{\"x\":3.7,\"y\":0.2},\"bulge\":0.0},{\"point\":{\"x\":9.8,\"y\":0.2},\"bulge\":0.0},{\"point\":{\"x\":9.8,\"y\":4.4},\"bulge\":0.0},{\"point\":{\"x\":3.7,\"y\":4.4},\"bulge\":0.0}],\"holes\":[],\"offset\":0.35,\"slope\":{\"direction\":1.5707963267948966,\"angle\":0.04},\"name\":\"Master Bedroom Raked Ceiling\"}"
+}

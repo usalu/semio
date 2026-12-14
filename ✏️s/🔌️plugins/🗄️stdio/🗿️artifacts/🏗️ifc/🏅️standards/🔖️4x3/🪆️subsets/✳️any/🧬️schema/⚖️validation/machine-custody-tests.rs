@@ -1,6 +1,6 @@
 //! 🧪 Terminal, diagnostic and population owners remain under the initiating original receipt until controlled close.
 use super::*;
-use semio_plugin::app_testing::OriginalWorkFixture;
+use semio_plugin::artifact_app_laws::OriginalWorkFixture;
 
 const INTEGER: ExpressExpression = ExpressExpression { kind: ExpressExpressionKind::Integer, offset: 0, text: Some("1"), operator: None, name: None, operands: &[], entries: &[] };
 static BROKEN_SCALAR: ExpressExpression = ExpressExpression { kind: ExpressExpressionKind::Binary, operator: Some("+"), operands: &[INTEGER], ..INTEGER };
@@ -49,22 +49,21 @@ fn close(machine: &mut RetainedMachine, receiver: &mut PopulationReceiver, overl
         let demand = machine.close_demands(4096).unwrap();
         if demand.release_bytes > 0 {
             let denied = RetainedCloneGrant { maximum_release_bytes: demand.release_bytes - 1, ..grant() };
-            caller.turn(denied, |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_step(cx, demand, |_| panic!("underfunded retirement entered the machine"))))).unwrap();
+            caller.turn(denied, |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_effect_step(cx, demand, |_| -> Result<semio_framework_value::RetainedCloneStep, semio_framework_value::ValueError> { panic!("underfunded retirement entered the machine") })))).unwrap();
             assert!(!machine.terminal_is_empty());
         }
-        caller.turn(grant(), |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_step(cx, demand, |loan| machine.close_step(loan))))).unwrap();
+        caller.turn(grant(), |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_effect_step(cx, demand, |loan| machine.close_step(loan))))).unwrap();
         assert!(turn < 99_999);
     }
     assert!(machine.terminal_is_empty());
     receiver.begin_close();
     while !receiver.terminal_is_empty() {
-        caller.turn(grant(), |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_step(cx, receiver.close_demands(4096)?, |loan| receiver.close_step(loan))))).unwrap();
+        caller.turn(grant(), |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_effect_step(cx, receiver.close_demands(4096)?, |loan| receiver.close_step(loan))))).unwrap();
     }
     overlay.begin_close();
     while !overlay.terminal_is_empty() {
-        caller.turn(grant(), |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_step(cx, overlay.close_demands(4096)?, |loan| overlay.close_step(loan))))).unwrap();
+        caller.turn(grant(), |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_effect_step(cx, overlay.close_demands(4096)?, |loan| overlay.close_step(loan))))).unwrap();
     }
-    caller.finish();
 }
 #[test]
 fn failed_population_initialization_is_terminal_and_keeps_its_single_borrowed_diagnostic() {
@@ -228,7 +227,7 @@ fn canonical_completed_population_pins_the_original_mutation_owner_and_never_red
     receive(&source, &mutations, &mut overlay, &mut receiver, &mut caller);
     let env = MachineEnvironment { source: Some(&source), overlay: Some(&overlay), receiver: Some(&receiver), mutations: &mutations };
     let other = MachineEnvironment { mutations: &foreign, ..env };
-    let mut machine = RetainedMachine::default();
+    let mut machine = RetainedMachine::new(ifc4x3_express_program());
     assert!(caller.work_turn(grant(), 1, |cx| measured(cx, |cx| machine.start_population(cx))).unwrap());
     let mut finished = false;
     for turn in 0..100_000 {

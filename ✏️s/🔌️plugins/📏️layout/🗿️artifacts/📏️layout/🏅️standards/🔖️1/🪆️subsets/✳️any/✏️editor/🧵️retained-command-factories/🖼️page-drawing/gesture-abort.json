@@ -1,0 +1,12 @@
+[
+  {
+    "kind": "move",
+    "pointer": 7,
+    "scope": "none"
+  },
+  {
+    "kind": "release",
+    "pointer": 7,
+    "scope": "none"
+  }
+]

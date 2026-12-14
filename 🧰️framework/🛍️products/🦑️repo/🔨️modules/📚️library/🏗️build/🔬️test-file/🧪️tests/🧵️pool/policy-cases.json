@@ -1,0 +1,47 @@
+{
+  "cases": [
+    {
+      "id": "actual",
+      "change": {},
+      "valid": true
+    },
+    {
+      "id": "zero-width",
+      "change": {
+        "concurrency": 0
+      },
+      "valid": false
+    },
+    {
+      "id": "excess-width",
+      "change": {
+        "maximumConcurrency": 33
+      },
+      "valid": false
+    },
+    {
+      "id": "zero-tick",
+      "change": {
+        "tickMs": 0
+      },
+      "valid": false
+    },
+    {
+      "id": "foreign-field",
+      "change": {
+        "foreign": 1
+      },
+      "valid": false
+    },
+    {
+      "id": "invalid-variable",
+      "change": {
+        "variables": {
+          "jobs": "bad name",
+          "progress": "SEMIO_TEST_FILE_PROGRESS"
+        }
+      },
+      "valid": false
+    }
+  ]
+}

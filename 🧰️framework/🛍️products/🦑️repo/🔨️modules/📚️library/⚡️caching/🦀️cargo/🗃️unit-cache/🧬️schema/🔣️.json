@@ -305,10 +305,12 @@
           "temporaryMilliseconds": 3600000
         },
         "laneUnits": {
-          "description": "The bound of the build units a lane keeps (`<profile>/build/<crate>/<hash>`). Peers edit sources constantly, so a crate collects several hash directories of one unit (same crate, same kind of target) and nothing else removes the ones no build uses any more while their lane is the lane of every build. The lane records when each of its last `recordedBuilds` builds started (`layout.builds`); a unit counts as referenced when a build since the start of the `referenceBuilds`-th most recent one used it (Cargo touches the fingerprint of every unit it plans, `-Z mtime-on-use`) or when anything used it within `graceMilliseconds`. A referenced unit of the same crate and kind that replaced it makes an unreferenced one superseded; before a build enters a lane that is at least `fillPercent` full, its superseded units are removed (oldest first), never those of a lane a build holds and never one a compiler locks or a build touched meanwhile. A build that did not end on its own (its process died, the host killed its pass; `LaneBuilds.interruptedMs`) counts for no reference build, and a lane with a restart hold is not pruned, so the units a killed pass finished stay for the retry. A lane without `referenceBuilds` counted builds is not pruned, and a unit nothing replaced is never pruned here (it may be needed again). / Die Begrenzung der Build-Units einer Lane (`<Profil>/build/<Crate>/<Hash>`). Peers ändern Quellen laufend, daher sammelt ein Crate mehrere Hash-Verzeichnisse derselben Unit (gleiches Crate, gleiche Zielart), und nichts entfernt die, die kein Build mehr nutzt, solange ihre Lane die Lane jedes Builds ist. Die Lane vermerkt, wann ihre letzten `recordedBuilds` Builds begannen (`layout.builds`); eine Unit gilt als referenziert, wenn ein Build seit dem Beginn des `referenceBuilds`-letzten Builds sie nutzte (Cargo berührt den Fingerprint jeder geplanten Unit, `-Z mtime-on-use`) oder sie innerhalb von `graceMilliseconds` benutzt wurde. Eine referenzierte Unit desselben Crates und derselben Art, die sie ersetzt hat, macht eine unreferenzierte überholt; bevor ein Build eine Lane mit mindestens `fillPercent` Füllung betritt, werden ihre überholten Units entfernt (älteste zuerst), nie die einer Lane, die ein Build hält, und nie eine, die ein Compiler sperrt oder die ein Build zwischenzeitlich berührte. Ein Build, der nicht von selbst endete (sein Prozess starb, der Host beendete seinen Durchlauf; `LaneBuilds.interruptedMs`), zählt für keinen Referenzbuild, und eine Lane mit Neustart-Haltung wird nicht bereinigt, damit die von einem beendeten Durchlauf fertiggestellten Units für den Wiederholungsversuch bleiben. Eine Lane mit weniger als `referenceBuilds` gezählten Builds wird nicht bereinigt, und eine Unit, die nichts ersetzt hat, wird hier nie entfernt (sie kann wieder gebraucht werden).",
+          "description": "The bound of the build units a lane keeps (`<profile>/build/<crate>/<hash>`). Peers edit sources constantly, so a crate collects several hash directories of one unit (same crate, same kind of target) and nothing else removes the ones no build uses any more while their lane is the lane of every build. The lane records when each of its last `recordedBuilds` builds started (`layout.builds`); a unit counts as referenced when a build since the start of the `referenceBuilds`-th most recent one used it (Cargo touches the fingerprint of every unit it plans, `-Z mtime-on-use`) or when anything used it within `graceMilliseconds`. A referenced unit of the same crate and kind that replaced it makes an unreferenced one superseded; before a build enters a lane that is at least `fillPercent` full, its superseded units are removed (oldest first), never those of a lane a build holds and never one a compiler locks or a build touched meanwhile. A build that did not end on its own (its process died, the host killed its pass; `LaneBuilds.interruptedMs`) counts for no reference build, and a lane with a restart hold is not pruned, so the units a killed pass finished stay for the retry. A lane without `referenceBuilds` counted builds is not pruned, and a unit nothing replaced is never pruned here (it may be needed again). Under pressure, once the lane is at least `pressureFillPercent` full, the supersession rule is dropped: every unit that no build since the start of the `min(referenceBuilds, recorded)`-th most recent build used (and nothing used within `graceMilliseconds`) is removed, oldest first, until the lane is below `pressureTargetPercent` full or nothing unreferenced is left, because a lane that fills up to its image fails the next build with `No space left on device` long before a superseding variant exists. / Die Begrenzung der Build-Units einer Lane (`<Profil>/build/<Crate>/<Hash>`). Peers ändern Quellen laufend, daher sammelt ein Crate mehrere Hash-Verzeichnisse derselben Unit (gleiches Crate, gleiche Zielart), und nichts entfernt die, die kein Build mehr nutzt, solange ihre Lane die Lane jedes Builds ist. Die Lane vermerkt, wann ihre letzten `recordedBuilds` Builds begannen (`layout.builds`); eine Unit gilt als referenziert, wenn ein Build seit dem Beginn des `referenceBuilds`-letzten Builds sie nutzte (Cargo berührt den Fingerprint jeder geplanten Unit, `-Z mtime-on-use`) oder sie innerhalb von `graceMilliseconds` benutzt wurde. Eine referenzierte Unit desselben Crates und derselben Art, die sie ersetzt hat, macht eine unreferenzierte überholt; bevor ein Build eine Lane mit mindestens `fillPercent` Füllung betritt, werden ihre überholten Units entfernt (älteste zuerst), nie die einer Lane, die ein Build hält, und nie eine, die ein Compiler sperrt oder die ein Build zwischenzeitlich berührte. Ein Build, der nicht von selbst endete (sein Prozess starb, der Host beendete seinen Durchlauf; `LaneBuilds.interruptedMs`), zählt für keinen Referenzbuild, und eine Lane mit Neustart-Haltung wird nicht bereinigt, damit die von einem beendeten Durchlauf fertiggestellten Units für den Wiederholungsversuch bleiben. Eine Lane mit weniger als `referenceBuilds` gezählten Builds wird nicht bereinigt, und eine Unit, die nichts ersetzt hat, wird hier nie entfernt (sie kann wieder gebraucht werden). Unter Druck, sobald die Lane zu mindestens `pressureFillPercent` gefüllt ist, entfällt die Ersetzungsregel: jede Unit, die kein Build seit dem Beginn des `min(referenceBuilds, vermerkt)`-letzten Builds nutzte (und die innerhalb von `graceMilliseconds` niemand nutzte), wird entfernt, älteste zuerst, bis die Lane unter `pressureTargetPercent` gefüllt ist oder nichts Unreferenziertes mehr übrig ist, denn eine Lane, die bis an die Grenze ihres Images füllt, lässt den nächsten Build mit `No space left on device` scheitern, lange bevor eine ersetzende Variante existiert.",
           "recordedBuilds": 32,
           "referenceBuilds": 4,
           "fillPercent": 60,
+          "pressureFillPercent": 85,
+          "pressureTargetPercent": 70,
           "graceMilliseconds": 900000
         },
         "threads": {
@@ -363,6 +365,7 @@
             "idleMilliseconds": 7200000
           },
           "maximumLanesPerWorkspace": 4,
+          "estimate": {"percentileBasisPoints": 9500, "floorBytes": 4294967296, "freeFloorBytes": 2147483648, "smallSampleCount": 10, "smallSampleRankBasisPoints": 5000},
           "catalogClaim": "pool-catalog"
         },
         "incremental": {
@@ -385,7 +388,17 @@
           "marginBasisPoints": 2500,
           "reclaimRounds": 4,
           "reclaimWaitMilliseconds": 120000,
-          "reclaimPollMilliseconds": 500
+          "reclaimPollMilliseconds": 500,
+          "reservation": {
+            "directory": "growth-reservations",
+            "rampMilliseconds": 600000,
+            "abandonedMilliseconds": 3600000,
+            "claim": "growth-reservation",
+            "claimAttempts": 50,
+            "claimPollMilliseconds": 100,
+            "maximumRows": 256,
+            "description": "EN: An admitted lane reserves the growth it was admitted for in the host-wide ledger below the host capacity directory, the way a memory grant reserves memory: every later admission counts what the reservations of its peers still hold as taken (a reservation shrinks linearly to nothing over `rampMilliseconds`, as the lane writes its files and free space shows them; one that was not released ends after `abandonedMilliseconds` or when its process is gone). A peer on the same image always counts; a peer on another image counts only when both growths draw on the host volume (a sparse image whose backing file still grows). Read, decision and write happen under the cross-process claim `claim`. DE: Eine zugelassene Lane reserviert das Wachstum, für das sie zugelassen wurde, im hostweiten Verzeichnis unter dem Host-Kapazitätsverzeichnis, wie eine Speicherzusage Speicher reserviert: jede spätere Zulassung zählt, was die Reservierungen ihrer Nachbarn noch halten, als belegt (eine Reservierung schrumpft linear über `rampMilliseconds` auf null, während die Lane ihre Dateien schreibt und der freie Platz sie zeigt; eine nicht freigegebene endet nach `abandonedMilliseconds` oder wenn ihr Prozess fort ist). Ein Nachbar im selben Image zählt immer; ein Nachbar in einem anderen Image nur, wenn beide Zuwächse am Host-Volume zehren. Lesen, Entscheiden und Schreiben geschehen unter dem prozessübergreifenden Claim `claim`."
+          }
         },
         "retention": {
           "ledger": "semio-cargo-provenance",
@@ -486,6 +499,10 @@
           "en": "[repo cargo] the background unit cache collector could not be started: {reason}",
           "de": "[repo cargo] Der Unit-Cache-Sammler im Hintergrund konnte nicht gestartet werden: {reason}"
         },
+        "tempfail": {
+          "en": "[admission-tempfail] [unit-cache] {crate}: waited {seconds} s (limit {bound} s) for local admission while Cargo holds its unit locks; ending with a temporary failure so Cargo frees them and repo cargo runs the build again",
+          "de": "[admission-tempfail] [unit-cache] {crate}: {seconds} s (Grenze {bound} s) auf die lokale Zulassung gewartet, während Cargo seine Einheiten-Sperren hält; Ende mit vorübergehendem Fehler, damit Cargo sie freigibt und repo cargo den Build erneut startet"
+        },
         "slotTimeout": {
           "en": "[unit-cache] {crate}: the compile slot stayed taken for {seconds} s (limit {bound} s); compiling without it, the memory broker still admits the unit",
           "de": "[unit-cache] {crate}: der Compile-Slot blieb {seconds} s belegt (Grenze {bound} s); es wird ohne ihn kompiliert, der Speicher-Broker lässt die Einheit weiterhin zu"
@@ -534,6 +551,10 @@
           "en": "[repo cargo] lane {lane} is full: its image holds {usedGib} GiB of {capacityGib} GiB and nothing in it was reclaimable; the observed peak is recorded and the image grows to {targetGib} GiB when no build holds it, so run the command again",
           "de": "[repo cargo] Lane {lane} ist voll: ihr Image belegt {usedGib} GiB von {capacityGib} GiB und nichts darin war freigebbar; der beobachtete Höchststand ist vermerkt und das Image wächst auf {targetGib} GiB, sobald kein Build es hält, den Befehl daher erneut starten"
         },
+        "laneUnitsReclaimed": {
+          "en": "[repo cargo] lane {lane} is {fillPercent} % full, near its image capacity: removed {units} build unit(s) of {kept} that no build since the last {builds} builds uses (oldest first, not only superseded ones) until the lane was {targetPercent} % full, {freedGib} GiB freed",
+          "de": "[repo cargo] Lane {lane} ist zu {fillPercent} % gefüllt, nahe an der Kapazität ihres Images: {units} Build-Unit(s) von {kept} entfernt, die seit den letzten {builds} Builds kein Build mehr nutzt (älteste zuerst, nicht nur überholte), bis die Lane zu {targetPercent} % gefüllt war, {freedGib} GiB frei"
+        },
         "laneUnitsPruned": {
           "en": "[repo cargo] lane {lane} is {fillPercent} % full: removed {units} build unit(s) of {kept} that no build since the last {builds} builds uses (superseded by a newer variant), {freedGib} GiB freed",
           "de": "[repo cargo] Lane {lane} ist zu {fillPercent} % gefüllt: {units} Build-Unit(s) von {kept} entfernt, die seit den letzten {builds} Builds kein Build mehr nutzt (von einer neueren Variante ersetzt), {freedGib} GiB frei"
@@ -543,8 +564,12 @@
           "de": "[repo cargo] Lane {lane} ist voll und kann nicht wachsen ({reason}): ihr Image belegt {usedGib} GiB von {capacityGib} GiB und nichts darin war freigebbar; die Lane bleibt mit ihren kompilierten Einheiten erhalten, die Crate-Menge verkleinern oder den Rust-Anteil des Maschinenbudgets erhöhen"
         },
         "laneGrowthRefused": {
-          "en": "[repo cargo] lane {lane} was not started: its crate set grew to about {projectedGib} GiB in earlier runs (incremental compilation: {incremental}), it holds {laneGib} GiB now and needs about {growthGib} GiB more (the {marginPercent}% safety margin on the remaining growth included), but image {image} has only {freeGib} GiB free of {volumeGib} GiB (floor {floorGib} GiB) and {shortfallGib} GiB are still missing after reclaiming from idle lanes, stale incremental sets and targets; wait for the running lanes, narrow the crate set or raise the rust partition in the budget policy",
-          "de": "[repo cargo] Lane {lane} wurde nicht gestartet: ihre Crate-Menge wuchs in früheren Läufen auf etwa {projectedGib} GiB (inkrementelle Kompilierung: {incremental}), sie belegt jetzt {laneGib} GiB und braucht etwa {growthGib} GiB mehr (die Sicherheitsreserve von {marginPercent}% auf das verbleibende Wachstum eingerechnet), aber das Image {image} hat nur {freeGib} GiB frei von {volumeGib} GiB (Untergrenze {floorGib} GiB) und {shortfallGib} GiB fehlen weiterhin nach dem Freigeben untätiger Lanes, veralteter Inkrementsätze und Targets; auf die laufenden Lanes warten, die Crate-Menge verkleinern oder die Rust-Partition in der Budget-Richtlinie vergrößern"
+          "en": "[repo cargo] lane {lane} was not started: its crate set grew to about {projectedGib} GiB in earlier runs (incremental compilation: {incremental}), it holds {laneGib} GiB now and needs about {growthGib} GiB more (the {marginPercent}% safety margin on the remaining growth included), but image {image} has only {freeGib} GiB free of {volumeGib} GiB (floor {floorGib} GiB, {reservedGib} GiB reserved by running lanes) and {shortfallGib} GiB are still missing after reclaiming from idle lanes, stale incremental sets and targets; wait for the running lanes, narrow the crate set or raise the rust partition in the budget policy",
+          "de": "[repo cargo] Lane {lane} wurde nicht gestartet: ihre Crate-Menge wuchs in früheren Läufen auf etwa {projectedGib} GiB (inkrementelle Kompilierung: {incremental}), sie belegt jetzt {laneGib} GiB und braucht etwa {growthGib} GiB mehr (die Sicherheitsreserve von {marginPercent}% auf das verbleibende Wachstum eingerechnet), aber das Image {image} hat nur {freeGib} GiB frei von {volumeGib} GiB (Untergrenze {floorGib} GiB, {reservedGib} GiB von laufenden Lanes reserviert) und {shortfallGib} GiB fehlen weiterhin nach dem Freigeben untätiger Lanes, veralteter Inkrementsätze und Targets; auf die laufenden Lanes warten, die Crate-Menge verkleinern oder die Rust-Partition in der Budget-Richtlinie vergrößern"
+        },
+        "laneGrowthReserved": {
+          "en": "[repo cargo] lane {lane} reserved {growthGib} GiB of growth on image {image} ({freeGib} GiB free, {reservedGib} GiB held by the reservations of {peers} other lanes): admitted lanes cannot be starved by later ones",
+          "de": "[repo cargo] Lane {lane} hat {growthGib} GiB Wachstum im Image {image} reserviert ({freeGib} GiB frei, {reservedGib} GiB von den Reservierungen von {peers} anderen Lanes gehalten): zugelassene Lanes können von späteren nicht ausgehungert werden"
         },
         "laneGrowthReclaimed": {
           "en": "[repo cargo] lane {lane} needs about {growthGib} GiB more but image {image} has {freeGib} GiB free of {volumeGib} GiB: dropped {droppedGib} GiB of its own incremental state (incremental compilation: {incremental}) and reclaimed {reclaimedGib} GiB from idle lanes before compiling",
@@ -1658,6 +1683,41 @@
         "activeDescendants": {"type": "integer", "minimum": 0}
       }
     },
+    "GrowthReservationRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "image", "lane", "bytes", "hostBound", "atMs", "owner"],
+      "properties": {
+        "version": {"const": 1},
+        "image": {"type": "string", "minLength": 1},
+        "lane": {"type": "string", "minLength": 1},
+        "bytes": {"type": "integer", "minimum": 1},
+        "hostBound": {"type": "boolean", "description": "Whether the growth draws on the host volume (the free bytes the lane was judged on were capped by the host)."},
+        "atMs": {"type": "integer", "minimum": 0},
+        "owner": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pid", "startMs"],
+          "properties": {"pid": {"type": "integer", "minimum": 1}, "startMs": {"type": "integer", "minimum": 0}}
+        }
+      }
+    },
+    "ReservationVector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "image", "lane", "hostBound", "nowMs", "rampMilliseconds", "rows", "reservedBytes", "peers"],
+      "properties": {
+        "name": {"type": "string"},
+        "image": {"type": "string"},
+        "lane": {"type": "string"},
+        "hostBound": {"type": "boolean"},
+        "nowMs": {"type": "integer", "minimum": 0},
+        "rampMilliseconds": {"type": "integer", "minimum": 1},
+        "rows": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["image", "lane", "bytes", "hostBound", "atMs"], "properties": {"image": {"type": "string"}, "lane": {"type": "string"}, "bytes": {"type": "integer", "minimum": 1}, "hostBound": {"type": "boolean"}, "atMs": {"type": "integer", "minimum": 0}}}},
+        "reservedBytes": {"type": "integer", "minimum": 0},
+        "peers": {"type": "integer", "minimum": 0}
+      }
+    },
     "LaneGrowthVector": {
       "type": "object",
       "additionalProperties": false,
@@ -1680,6 +1740,7 @@
             "volumeBytes",
             "freeBytes",
             "floorBytes",
+            "reservedBytes",
             "laneBytes",
             "laneIncrementalBytes",
             "incremental",
@@ -1696,6 +1757,10 @@
               "minimum": 0
             },
             "floorBytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "reservedBytes": {
               "type": "integer",
               "minimum": 0
             },

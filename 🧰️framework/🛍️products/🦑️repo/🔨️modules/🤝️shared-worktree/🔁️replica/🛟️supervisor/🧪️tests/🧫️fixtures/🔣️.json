@@ -628,6 +628,18 @@
    "expected": "stop"
   },
   {
+   "code": 74,
+   "ranSeconds": 1,
+   "stopping": false,
+   "expected": "wait"
+  },
+  {
+   "code": 74,
+   "ranSeconds": 1,
+   "stopping": true,
+   "expected": "stop"
+  },
+  {
    "code": 1,
    "ranSeconds": 1,
    "stopping": false,
@@ -663,5 +675,53 @@
    "stopping": true,
    "expected": "stop"
   }
+ ],
+ "directive": [
+  {"name": "no file", "present": false, "originId": "g1-m18", "handled": 0, "expected": "idle"},
+  {"name": "a due order", "present": true, "content": {"version": 1, "originId": "g1-m18", "by": "g1-server", "sequence": 3, "wallMs": 1, "reason": "store guard latched"}, "originId": "g1-m18", "handled": 2, "expected": "due"},
+  {"name": "with a drain bound", "present": true, "content": {"version": 1, "originId": "g1-m18", "by": "g1-server", "sequence": 3, "wallMs": 1, "reason": "store guard latched", "drainMs": 5000}, "originId": "g1-m18", "handled": 0, "expected": "due"},
+  {"name": "the handled sequence", "present": true, "content": {"version": 1, "originId": "g1-m18", "by": "g1-server", "sequence": 3, "wallMs": 1, "reason": "store guard latched"}, "originId": "g1-m18", "handled": 3, "expected": "idle"},
+  {"name": "an older sequence", "present": true, "content": {"version": 1, "originId": "g1-m18", "by": "g1-server", "sequence": 3, "wallMs": 1, "reason": "store guard latched"}, "originId": "g1-m18", "handled": 4, "expected": "idle"},
+  {"name": "another origin", "present": true, "content": {"version": 1, "originId": "g1-m02", "by": "g1-server", "sequence": 3, "wallMs": 1, "reason": "store guard latched"}, "originId": "g1-m18", "handled": 0, "expected": "refused-origin"},
+  {"name": "not an object", "present": true, "content": [1], "originId": "g1-m18", "handled": 0, "expected": "refused-shape"},
+  {"name": "null", "present": true, "content": null, "originId": "g1-m18", "handled": 0, "expected": "refused-shape"},
+  {"name": "an unknown key", "present": true, "content": {"version": 1, "originId": "g1-m18", "by": "g1-server", "sequence": 3, "wallMs": 1, "reason": "store guard latched", "extra": 1}, "originId": "g1-m18", "handled": 0, "expected": "refused-shape"},
+  {"name": "a wrong version", "present": true, "content": {"version": 2, "originId": "g1-m18", "by": "g1-server", "sequence": 3, "wallMs": 1, "reason": "store guard latched"}, "originId": "g1-m18", "handled": 0, "expected": "refused-shape"},
+  {"name": "sequence zero", "present": true, "content": {"version": 1, "originId": "g1-m18", "by": "g1-server", "sequence": 0, "wallMs": 1, "reason": "store guard latched"}, "originId": "g1-m18", "handled": 0, "expected": "refused-shape"},
+  {"name": "a fractional sequence", "present": true, "content": {"version": 1, "originId": "g1-m18", "by": "g1-server", "sequence": 1.5, "wallMs": 1, "reason": "store guard latched"}, "originId": "g1-m18", "handled": 0, "expected": "refused-shape"},
+  {"name": "a by with a space", "present": true, "content": {"version": 1, "originId": "g1-m18", "by": "g1 server", "sequence": 3, "wallMs": 1, "reason": "store guard latched"}, "originId": "g1-m18", "handled": 0, "expected": "refused-shape"},
+  {"name": "a reason of 501 characters", "present": true, "content": {"version": 1, "originId": "g1-m18", "by": "g1-server", "sequence": 3, "wallMs": 1, "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}, "originId": "g1-m18", "handled": 0, "expected": "refused-shape"},
+  {"name": "a drain below one second", "present": true, "content": {"version": 1, "originId": "g1-m18", "by": "g1-server", "sequence": 3, "wallMs": 1, "reason": "store guard latched", "drainMs": 999}, "originId": "g1-m18", "handled": 0, "expected": "refused-shape"},
+  {"name": "a rebaseline order", "present": true, "content": {"version": 1, "originId": "g1-m18", "by": "heal-g1-server", "sequence": 3, "wallMs": 1, "reason": "out of the mesh for days", "mode": "rebaseline"}, "originId": "g1-m18", "handled": 0, "expected": "due"},
+  {"name": "a plain restart mode", "present": true, "content": {"version": 1, "originId": "g1-m18", "by": "heal-g1-server", "sequence": 3, "wallMs": 1, "reason": "stuck", "mode": "restart"}, "originId": "g1-m18", "handled": 0, "expected": "due"},
+  {"name": "an unknown mode", "present": true, "content": {"version": 1, "originId": "g1-m18", "by": "heal-g1-server", "sequence": 3, "wallMs": 1, "reason": "stuck", "mode": "wipe"}, "originId": "g1-m18", "handled": 0, "expected": "refused-shape"},
+  {"name": "a missing reason", "present": true, "content": {"version": 1, "originId": "g1-m18", "by": "g1-server", "sequence": 3, "wallMs": 1}, "originId": "g1-m18", "handled": 0, "expected": "refused-shape"}
+ ],
+ "codeSource": [
+  {"name": "a lagging machine on old local code takes the pinned store generation sealed after it", "locals": [{"digest": "old1", "createdMs": 100}], "offers": [{"digest": "gen1", "createdMs": 200, "healthy": 0, "pinned": true}], "expected": ["store:gen1", "snapshot:old1"]},
+  {"name": "a local snapshot at least as new as the green generation stays first", "locals": [{"digest": "loc1", "createdMs": 300}], "offers": [{"digest": "gen1", "createdMs": 200, "healthy": 0, "pinned": true}], "expected": ["snapshot:loc1", "store:gen1"]},
+  {"name": "a generation sealed in the same millisecond as the newest local snapshot is not newer", "locals": [{"digest": "loc1", "createdMs": 200}], "offers": [{"digest": "gen1", "createdMs": 200, "healthy": 5, "pinned": true}], "expected": ["snapshot:loc1", "store:gen1"]},
+  {"name": "attested by two origins is green without a pin, one attestation is not", "locals": [{"digest": "old1", "createdMs": 100}], "offers": [{"digest": "att2", "createdMs": 250, "healthy": 2, "pinned": false}, {"digest": "att1", "createdMs": 260, "healthy": 1, "pinned": false}], "expected": ["store:att2", "snapshot:old1", "store:att1"]},
+  {"name": "the pinned generation goes before a newer attested one, then attestations, then newer", "locals": [{"digest": "old1", "createdMs": 100}], "offers": [{"digest": "att3", "createdMs": 300, "healthy": 3, "pinned": false}, {"digest": "pin1", "createdMs": 200, "healthy": 0, "pinned": true}, {"digest": "att2", "createdMs": 400, "healthy": 2, "pinned": false}], "expected": ["store:pin1", "store:att3", "store:att2", "snapshot:old1"]},
+  {"name": "equal attestations and age order by digest", "locals": [], "offers": [{"digest": "bbb", "createdMs": 10, "healthy": 2, "pinned": false}, {"digest": "aaa", "createdMs": 10, "healthy": 2, "pinned": false}], "expected": ["store:aaa", "store:bbb"]},
+  {"name": "without local snapshots every offer follows green first, then attestations and age", "locals": [], "offers": [{"digest": "late", "createdMs": 9, "healthy": 0, "pinned": false}, {"digest": "green", "createdMs": 5, "healthy": 2, "pinned": false}, {"digest": "mid", "createdMs": 7, "healthy": 1, "pinned": false}], "expected": ["store:green", "store:mid", "store:late"]},
+  {"name": "local snapshots are ordered newest first and a green generation between them goes first only if it beats the newest", "locals": [{"digest": "l1", "createdMs": 100}, {"digest": "l2", "createdMs": 300}], "offers": [{"digest": "gen", "createdMs": 200, "healthy": 0, "pinned": true}], "expected": ["snapshot:l2", "snapshot:l1", "store:gen"]},
+  {"name": "nothing to try", "locals": [], "offers": [], "expected": []}
+ ],
+ "upgradeBaseline": [
+  {"name": "a daemon on its worktree code ignores a snapshot sealed before it started", "source": "worktree", "startedMs": 1000, "runningDigest": "run1", "runningCreatedMs": null, "candidates": [{"digest": "snap1", "createdMs": 900}], "expected": null},
+  {"name": "a daemon on its worktree code moves to a snapshot sealed after it started", "source": "worktree", "startedMs": 1000, "runningDigest": "run1", "runningCreatedMs": null, "candidates": [{"digest": "snap1", "createdMs": 1100}], "expected": "snap1"},
+  {"name": "a daemon on its worktree code ignores the sealed time of its own digest", "source": "worktree", "startedMs": 1000, "runningDigest": "run1", "runningCreatedMs": 50, "candidates": [{"digest": "snap1", "createdMs": 900}], "expected": null},
+  {"name": "a daemon on an old sealed snapshot moves to a generation sealed before it started", "source": "snapshot", "startedMs": 1000, "runningDigest": "run1", "runningCreatedMs": 100, "candidates": [{"digest": "gen1", "createdMs": 500}], "expected": "gen1"},
+  {"name": "a daemon on a store snapshot behaves like one on a local snapshot", "source": "store", "startedMs": 1000, "runningDigest": "run1", "runningCreatedMs": 100, "candidates": [{"digest": "gen1", "createdMs": 500}], "expected": "gen1"},
+  {"name": "a sealed snapshot of unknown age falls back to the start of the daemon", "source": "snapshot", "startedMs": 1000, "runningDigest": "run1", "runningCreatedMs": null, "candidates": [{"digest": "gen1", "createdMs": 500}], "expected": null},
+  {"name": "the running digest and equal or older candidates are skipped, the first newer one wins in list order", "source": "snapshot", "startedMs": 1000, "runningDigest": "run1", "runningCreatedMs": 100, "candidates": [{"digest": "run1", "createdMs": 900}, {"digest": "old", "createdMs": 100}, {"digest": "older", "createdMs": 50}, {"digest": "gen2", "createdMs": 101}, {"digest": "gen3", "createdMs": 900}], "expected": "gen2"}
+ ],
+ "upgradeTimer": [
+  {"lastMs": null, "nowMs": 0, "intervalMs": 300000, "expected": true},
+  {"lastMs": 0, "nowMs": 299999, "intervalMs": 300000, "expected": false},
+  {"lastMs": 0, "nowMs": 300000, "intervalMs": 300000, "expected": true},
+  {"lastMs": 1000, "nowMs": 1000, "intervalMs": 0, "expected": true},
+  {"lastMs": 5000, "nowMs": 4000, "intervalMs": 300000, "expected": false}
  ]
 }

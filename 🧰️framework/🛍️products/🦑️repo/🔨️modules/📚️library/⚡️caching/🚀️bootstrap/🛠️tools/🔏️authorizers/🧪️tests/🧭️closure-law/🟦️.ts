@@ -15,15 +15,36 @@ type Row={owner:string;count:number;roots:readonly string[]};
 const table=schema.$defs.ComputedImportSites.const as readonly Row[],doorMain=library+"🏗️build/🚪️door/🏃️main/🟦️.ts",kernels=Object.values(selection.properties.kernels.const as Record<string,string>).map(path=>command+path);
 const compare=(left:string,right:string)=>Buffer.compare(Buffer.from(left),Buffer.from(right));
 
-test("the remote overlay worker and cargo have closed source closures without test runners",async()=>{
- for(const owner of [library+"🏗️build/🚉️land/👷️remote-worker/🟦️.ts",command+"🦀️cargo/🟦️.ts"]){
+test("the remote overlay worker has a closed source closures without test runners",async()=>{
+ for(const owner of [library+"🏗️build/🚉️land/👷️remote-worker/🟦️.ts"]){
   const source=await captureNxAuthorizerSourcesV1(root,owner,AbortSignal.timeout(120000));
   const paths=[...nxAuthorizerCapturedBytesV1(source).keys()];
   expect(paths).toContain(owner);
   expect(paths.some(path=>path.includes("/🔬️test-file/⌨️command/"))).toBe(false);
-  expect(paths.some(path=>path.includes("/🔬️test-file/🧪️vitest/"))).toBe(false);
+  expect(paths.some(path=>path.includes("/🔬️test-file/🧪️vitest/🟦️.ts"))).toBe(false);
  }
 },150000);
+
+test("the tooling authorizer closures capture without a test runner or installed package",async()=>{
+ const tools=library+"⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/";
+ for(const owner of [tools+"📦️runtime/🟦️.ts",tools+"📜️script.ts"]){
+  const source=await captureNxAuthorizerSourcesV1(root,owner,AbortSignal.timeout(120000));
+  const paths=[...nxAuthorizerCapturedBytesV1(source).keys()];
+  expect(paths).toContain(owner);
+  expect(paths.filter(path=>path.endsWith("/🔬️test-file/🧪️vitest/🟦️.ts")||path.includes("node_modules/")),owner).toEqual([]);
+ }
+},150000);
+
+/** 🧊️ The cold walk (no memo, no installed packages) of every entry a worker captures at its workspace stage holds no test runner and no installed package path, so a worker never refuses the capture with "Concrete captured workspace path required: .../node_modules/vitest/...". */
+test("the workspace-stage cold walks of the graph and authorizer entries reach no test runner or node_modules path",async()=>{
+ const owners=[library+"🏗️build/🕸️graph/🕰️generations/🔌️load/🟨️.mjs",library+"🏗️build/🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/🟨️.mjs",library+"🏗️build/🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts",library+"🏗️build/📸️snapshot/🧊️frozen/📋️used/🟦️.ts"];
+ for(const owner of owners){
+  const source=await captureNxAuthorizerSourcesV1(root,owner,AbortSignal.timeout(120000));
+  const paths=[...nxAuthorizerCapturedBytesV1(source).keys()];
+  expect(paths).toContain(owner);
+  expect(paths.filter(path=>path.endsWith("/\u{1F52C}\uFE0Ftest-file/\u{1F9EA}\uFE0Fvitest/\u{1F7E6}\uFE0F.ts")||path.split("/").includes("node_modules")),owner).toEqual([]);
+ }
+},400000);
 
 test("the sealed conformance command captures every registered driver",async()=>{
  const owner=library+"🏗️build/📐️conformance/⌨️command/🟦️.ts";

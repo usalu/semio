@@ -1,0 +1,37 @@
+{
+  "sweepLink": 1857,
+  "member": 1864,
+  "tag": "c-b-support",
+  "guid": "2YuqQY7LDGK1sKFYzLVfUn",
+  "profile": [
+    1858,
+    929,
+    468,
+    0.084
+  ],
+  "position": [
+    1859,
+    1315,
+    [
+      6.8,
+      5,
+      0
+    ]
+  ],
+  "placement": [
+    1860,
+    486
+  ],
+  "solid": [
+    1861,
+    2,
+    522,
+    2.06
+  ],
+  "shape": [
+    1862,
+    1863,
+    5
+  ],
+  "next": 1865
+}

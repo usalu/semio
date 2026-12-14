@@ -1,0 +1,5 @@
+# Upper Straight Historical Verification
+
+Independent IfcOpenShell verifier verify-upper-straight-history.py passed vector SHA-256 170287dc837bf5eb2ddd80c60546e75b36f5d0946cae8dc16bc7f7b17c5165d1 against both pinned historical captures. It checks nine source ordinals, axes, storey and top, opening keys and typed void/fill links, wall placement, body/depth and material, and rejects three in-memory wrong-host, wrong-storey and reversed-axis mutations per capture. Run 20261212T181115285Z-77646-ea8emw exited 0 using the existing locked workspace Python.
+
+Both captures agree on placement/body/profile/axis(points)/product/material: 20: 810/811/809/812(716,786)/816/817; 21: 820/821/819/822(786,787)/826/827; 23: 855/856/854/859(857,858)/863/864; 24: 867/868/866/869(497,604)/873/874; 25: 877/878/876/879(605,498)/883/884; 26: 887/888/886/889(498,524)/893/894; 27: 897/898/896/899(468,497)/903/904; 28: 907/908/906/909(669,670)/913/914; 29: 917/918/916/919(524,468)/923/924. All use parent #492 and depth 2.7. Ordinal 22 is curved and intentionally outside this straight-wall vector. Historical oracle verification is not staged runtime acceptance.

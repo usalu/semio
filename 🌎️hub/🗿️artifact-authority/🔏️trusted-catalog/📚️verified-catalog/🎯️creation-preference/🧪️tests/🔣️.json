@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "matching",
+      "target": {
+        "app": "editor-a",
+        "kind": "document",
+        "schema": "v1"
+      },
+      "candidates": [
+        {
+          "app": "editor-a",
+          "kind": "document",
+          "schema": "v1",
+          "role": "editor",
+          "standard": "standard-a"
+        },
+        {
+          "app": "editor-b",
+          "kind": "document",
+          "schema": "v1",
+          "role": "editor",
+          "standard": "standard-b"
+        }
+      ],
+      "expected": 0
+    },
+    {
+      "id": "other-app",
+      "target": {
+        "app": "absent",
+        "kind": "document",
+        "schema": "v1"
+      },
+      "candidates": [
+        {
+          "app": "editor-a",
+          "kind": "document",
+          "schema": "v1",
+          "role": "editor",
+          "standard": "standard-a"
+        },
+        {
+          "app": "editor-b",
+          "kind": "document",
+          "schema": "v1",
+          "role": "editor",
+          "standard": "standard-b"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "id": "wrong-schema",
+      "target": {
+        "app": "editor-a",
+        "kind": "document",
+        "schema": "v2"
+      },
+      "candidates": [
+        {
+          "app": "editor-a",
+          "kind": "document",
+          "schema": "v1",
+          "role": "editor",
+          "standard": "standard-a"
+        },
+        {
+          "app": "editor-b",
+          "kind": "document",
+          "schema": "v1",
+          "role": "editor",
+          "standard": "standard-b"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "id": "wrong-kind",
+      "target": {
+        "app": "editor-a",
+        "kind": "image",
+        "schema": "v1"
+      },
+      "candidates": [
+        {
+          "app": "editor-a",
+          "kind": "document",
+          "schema": "v1",
+          "role": "editor",
+          "standard": "standard-a"
+        },
+        {
+          "app": "editor-b",
+          "kind": "document",
+          "schema": "v1",
+          "role": "editor",
+          "standard": "standard-b"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "id": "duplicate-surface",
+      "target": {
+        "app": "editor-a",
+        "kind": "document",
+        "schema": "v1"
+      },
+      "candidates": [
+        {
+          "app": "editor-a",
+          "kind": "document",
+          "schema": "v1",
+          "role": "editor",
+          "standard": "standard-a"
+        },
+        {
+          "app": "editor-a",
+          "kind": "document",
+          "schema": "v1",
+          "role": "editor",
+          "standard": "standard-a"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "id": "viewer-not-creation",
+      "target": {
+        "app": "editor-a",
+        "kind": "document",
+        "schema": "v1"
+      },
+      "candidates": [
+        {
+          "app": "editor-a",
+          "kind": "document",
+          "schema": "v1",
+          "role": "viewer",
+          "standard": "standard-a"
+        }
+      ],
+      "expected": null
+    }
+  ]
+}

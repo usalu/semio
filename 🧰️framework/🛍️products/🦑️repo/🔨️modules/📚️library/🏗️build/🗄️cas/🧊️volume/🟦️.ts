@@ -1,12 +1,14 @@
 import {requireNativeImageMountPointBareV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📂️mount/🟦️.ts";
 import {execFile} from "node:child_process";
-import {lstatSync,mkdirSync,readdirSync,statfsSync,statSync} from "node:fs";
+import {lstatSync,mkdirSync,readdirSync,statSync} from "node:fs";
+import {nativeStatfsSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {rm} from "node:fs/promises";
 import {dirname} from "node:path";
 import imageSchema from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️.json" with {type:"json"};
 import {applyNativeImageVolumeSilenceV1,createNativeImageVolumeSilenceSeedV1,nativeImageSeededCreateArgumentsV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤫️silence/🟦️.ts";
 import {nativeImageGrowRetryV1,nativeImageSparseGrowArgumentsV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪶️sparse/🟦️.ts";
 import {nativeImageHdiutilProgramV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🛠️hdiutil/🟦️.ts";
+import {casVolumeSizedBytesV1} from "./📐️sizing/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 const protocol=schema.definitions.Protocol.const,texts=schema.definitions.Texts.const,image=imageSchema.definitions.ImageProtocol.const;
@@ -67,7 +69,7 @@ export async function ensureCasVolumeV1(root:string,ports:CasVolumePortsV1,optio
   if(action==="remove-root"){ports.say(casVolumeTextV1("resetting",{root}));await rm(root,{recursive:true,force:true});}
   if(action==="create-image"){
    mkdirSync(dirname(backing),{recursive:true});
-   const free=statfsSync(dirname(backing)),capacity=Math.floor(Math.min(options.capacityBytes??protocol.capacityBytes,free.bavail*free.bsize/2)/image.unitBytes)*image.unitBytes;
+   const free=nativeStatfsSyncV1(dirname(backing)),hostFreeBytes=free.bavail*free.bsize,capacity=Math.floor((options.capacityBytes===undefined?casVolumeSizedBytesV1({usedBytes:0,hostFreeBytes}):Math.min(options.capacityBytes,hostFreeBytes/2))/image.unitBytes)*image.unitBytes;
    if(capacity<image.minimumFilesystemBytes)throw Error(casVolumeTextV1("no-room",{image:backing}));
    ports.say(casVolumeTextV1("creating",{image:backing,gib:Math.round(capacity/1073741824*10)/10}));
    const seed=createNativeImageVolumeSilenceSeedV1();

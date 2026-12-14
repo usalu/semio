@@ -1,0 +1,44 @@
+{
+  "original": [
+    "a",
+    "b",
+    "c"
+  ],
+  "refreshes": [
+    {
+      "id": "current",
+      "segments": [
+        "a",
+        "b",
+        "c"
+      ],
+      "matches": true
+    },
+    {
+      "id": "same-last-new-first",
+      "segments": [
+        "q",
+        "b",
+        "c"
+      ],
+      "matches": false
+    },
+    {
+      "id": "earlier-order",
+      "segments": [
+        "b",
+        "a",
+        "c"
+      ],
+      "matches": false
+    },
+    {
+      "id": "truncated",
+      "segments": [
+        "a",
+        "b"
+      ],
+      "matches": false
+    }
+  ]
+}

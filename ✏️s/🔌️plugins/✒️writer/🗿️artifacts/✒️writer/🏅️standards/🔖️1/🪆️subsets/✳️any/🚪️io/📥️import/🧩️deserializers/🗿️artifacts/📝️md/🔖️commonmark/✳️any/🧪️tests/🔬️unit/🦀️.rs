@@ -12,7 +12,7 @@ use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::md
 
 #[semio_framework_async_macros::async_test]
 async fn md_into_writer_uses_the_markdown_text_as_document_text() {
-    let outcome = MdIntoWriter::deserialize(&IoPayload::Text(pack::snapshot::ArtifactDsl::print_dsl(&MdSnapshot::from_text("hello world")))).await.expect("deserialize");
+    let outcome = semio_framework_test_original_snapshot_owners::with_decoding(|owner| semio_framework_async::poll::resolve_ready(MdIntoWriter::deserialize(&IoPayload::Text(pack::snapshot::ArtifactDsl::print_dsl(&MdSnapshot::from_text("hello world"))), &mut semio_os_kernel::io::io_mechanism::IoRunControl::decoding(owner.native(), semio_framework_test_original_snapshot_owners::original_grant())))).expect("deserialize");
     assert_eq!(crate::writer_text(&outcome.value), "hello world");
     assert_eq!(outcome.value.language_id, "plain");
 }

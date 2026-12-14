@@ -1,5 +1,6 @@
 {
   "norm": "din18599",
+  "transparentRatio": { "en": "Transparent-area ratio (0–1)", "de": "Anteil transparenter Fläche (0–1)", "unsetEn": "Not set", "clearEn": "Clear transparent-area ratio", "setEn": "Set transparent-area ratio to 0" },
   "defaultMode": "zones",
   "devices": ["desktop", "tablet", "mobile"],
   "windowKindPattern": "norm-din18599-<role>",

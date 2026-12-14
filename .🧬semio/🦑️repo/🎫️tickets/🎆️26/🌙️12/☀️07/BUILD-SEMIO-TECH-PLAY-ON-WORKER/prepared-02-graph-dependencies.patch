@@ -1,0 +1,217 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
+@@ -16,6 +16,18 @@
+ /** 🛂️ Whether an inherited candidate partition may stand in for the live promotion: the pin token named a readable group whose door is this entry and its digest, and the group covers every kernel the command needs; any missing proof refuses.
+  * @see ./🧪️tests/custody.json */
+ export const inheritedPartitionValidV1=(token:boolean,group:boolean,door:boolean,digest:boolean,coverage:boolean):boolean=>token&&group&&door&&digest&&coverage;
++
++/** 🧩️ Selects the exact command kernels and the utility kernel needed by a graph task's host.
++ * @see ../🧪️tests/🔀️partition/📌️retention.ts */
++export function trampolineKernelEntriesV1(argv:readonly string[],environment:NodeJS.ProcessEnv,mode:ImplementationModeV1,customEntry:boolean):string[]{
++ if(customEntry)return[];
++ const entries=kernelSchema.properties.kernels.const,key=(path:string)=>repositoryCommandKernelKeyV1(fileURLToPath(new URL("../../⌨️command/"+path,import.meta.url))),all=Object.values(entries).map(key);
++ if(mode==="promote")return all;
++ const args=argv[0]==="repo"?argv.slice(1):argv,kernel=repositoryCommandKernelV1(args,environment),selected=repositoryCommandKernelKeyV1(kernel.entry),host=args[0]==="service"&&args[1]==="host"&&args[2]==="run";
++ if(host)return[selected];
++ if(kernel.kind==="task")return[selected,key(entries.utility)];
++ return kernel.kind==="utility"||argv[0]==="test"||argv[0]==="build"?all:[selected];
++}
+ 
+ /** 🏷️ The role argument that makes the sealed entry run the front door (the same literal the entry module exports; a law compares the two). */
+ const doorRoleV1="--semio-role=door";
+@@ -64,7 +76,7 @@
+  try{mode=implementationModeV1(environment,policy);}catch(error){process.stderr.write((error as Error).message+"\n");process.exitCode=2;return;}
+  const entry=options.entry??repositoryCommandKernelKeyV1(fileURLToPath(new URL("../🚪️entry/🟦️.ts",import.meta.url))),pinRoot=environment.SEMIO_SEALED_PARTITION_PIN?environment.SEMIO_SEALED_PARTITION_ROOT??root:root,store=sealedEntryOfV1(pinRoot,entry,policy),languages=sealedLanguagesV1(environment),promote=options.promote??promoteLiveV1,say=(text:string)=>{try{process.stderr.write(text);}catch{}};
+  try{for(const line of fixedImagesNoticesV1(attachFixedImagesV1(root,{say:line=>say(line+"\n")})))say(line+"\n");}catch{}
+- const kernelArgs=argv[0]==="repo"?argv.slice(1):argv,everyKernel=Object.values(kernelSchema.properties.kernels.const).map(path=>repositoryCommandKernelKeyV1(fileURLToPath(new URL("../../⌨️command/"+path,import.meta.url)))),kernel=options.entry||mode==="promote"?undefined:repositoryCommandKernelV1(kernelArgs,environment),kernelEntry=kernel&&repositoryCommandKernelKeyV1(kernel.entry),allKernels=options.entry?[]:mode==="promote"?everyKernel:kernelEntry&&(kernel?.kind==="utility"||argv[0]==="test"||argv[0]==="build")?everyKernel:kernelEntry?[kernelEntry]:[];
++ const kernelArgs=argv[0]==="repo"?argv.slice(1):argv,allKernels=trampolineKernelEntriesV1(argv,environment,mode,!!options.entry);
+  if(mode==="promote"){
+   try{for(const retired of retireOrphanedSealedEntriesV1(root,[entry,...allKernels],policy))say(sealedTextV1(languages,"retired",{entry:retired.split("/").slice(-2).join("/")},policy)+"\n");}catch{}
+   try{process.exitCode=await(await import("../✅️verification/🏃️promote/🟦️.ts")).promoteVerifiedV1({root,door:entry,kernels:allKernels,argv,environment,say,policy,stage:(path,generation)=>promote(root,path,environment,say,true,generation) as never,commit:(path,staged,tested)=>(options.commit??commitLiveV1)(root,path,staged as never,environment,say,tested) as never,discard:(path,staged)=>(options.discard??discardLiveV1)(root,path,staged as never)});}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧬️schema/🔣️.json
+@@ -15,6 +15,7 @@
+           "mode": "release"
+         },
+         "nativeDependencies": {"project": "workspace", "target": "deps-cargo", "kind": "cargo"},
++        "javascriptDependencies": {"project": "workspace", "target": "deps-javascript"},
+         "terminalHooks": {
+           "project": "workspace",
+           "targets": {
+@@ -166,6 +167,7 @@
+     "FrontendMode": {
+       "enum": ["prototype", "release"]
+     },
++    "JavascriptDependenciesTarget": {"const": {"executor":"repo:script","cache":false,"outputs":[],"options":{"command":"repo \"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/📜️script.ts\" sync"},"metadata":{"semio":{"cache":{"version":1,"class":"side-effecting","reason":"mutates-host-store"}}},"inputs":["rootFiles"]}},
+     "NativeDependenciesTarget": {"type":"object","additionalProperties":false,"required":["executor","cache","outputs","options","metadata","inputs"],"properties":{"executor":{"const":"repo:script"},"cache":{"const":false},"dependsOn":{"const":[]},"outputs":{"const":[]},"options":{"type":"object","additionalProperties":false,"required":["command"],"properties":{"command":{"const":"repo \"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/📜️script.ts\" sync cargo"}}},"metadata":{"const":{"semio":{"execution":{"version":1,"kind":"orchestration"},"cache":{"version":1,"class":"side-effecting","reason":"mutates-host-store"}}}},"inputs":{"const":["rootFiles"]}}},
+     "TerminalHookTarget": {
+       "type": "object",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🟦️.ts
+@@ -17,14 +17,20 @@
+ const protocol=schema.$defs.Protocol.const;
+ type ElasticImageProfileV1="graph"|"rust"|"products";
+ type NativeImageRecoveryTargetV1=Readonly<{operation:"reclaim";profile:RepositoryCachePartitionIdV1}>|Readonly<{operation:"reclaim-wait";profile:"rust"}>|Readonly<{operation:"grow";profile:"rust"}>|Readonly<{operation:"regrow";profile:ElasticImageProfileV1}>;
+-export type NativeRepoRecoveryPlanV1=Readonly<{kind:"native-dependencies";target:"cargo";owner:string}>|Readonly<{kind:"frontend";target:"build"|"install";owner:string;mode?:"prototype"|"release"}>|Readonly<{kind:"terminal-hook";target:"start"|"attach";owner:string}>|Readonly<{kind:"maintenance";target:"preview"|"retire";owner:string}>|Readonly<{kind:"cache-reset";target:"graph"|"nx"|"rust"|"products";owner:string}>|Readonly<{kind:"cache-image";target:NativeImageRecoveryTargetV1;owner:string}>;
++export type NativeRepoRecoveryPlanV1=Readonly<{kind:"javascript-dependencies";target:"javascript";owner:string}>|Readonly<{kind:"native-dependencies";target:"cargo";owner:string}>|Readonly<{kind:"frontend";target:"build"|"install";owner:string;mode?:"prototype"|"release"}>|Readonly<{kind:"terminal-hook";target:"start"|"attach";owner:string}>|Readonly<{kind:"maintenance";target:"preview"|"retire";owner:string}>|Readonly<{kind:"cache-reset";target:"graph"|"nx"|"rust"|"products";owner:string}>|Readonly<{kind:"cache-image";target:NativeImageRecoveryTargetV1;owner:string}>;
+ export type NativeRepoRecoveryContextV1=Readonly<{root:string;repoRoot:string;invocation:ScriptInvocation;control:ResourceLeaseControl}>;
+-export type NativeRepoRecoveryPortsV1=Readonly<{nativeDependencies?:(context:NativeRepoRecoveryContextV1,target:"cargo")=>Promise<void>;build?:(context:NativeRepoRecoveryContextV1)=>Promise<void>;install?:(context:NativeRepoRecoveryContextV1)=>Promise<void>;child?:(root:string,args:readonly string[],original:ScriptInvocation,phase:ResourceLeaseControl)=>Promise<void>;terminalHook?:(context:NativeRepoRecoveryContextV1,target:"start"|"attach")=>Promise<void>;maintenance?:(context:NativeRepoRecoveryContextV1,operation:"preview"|"retire")=>Promise<void>;reset?:(context:NativeRepoRecoveryContextV1,profile:"graph"|"nx"|"rust"|"products")=>Promise<void>;image?:(context:NativeRepoRecoveryContextV1,operation:NativeImageRecoveryTargetV1)=>Promise<void>}>;
++export type NativeRepoRecoveryPortsV1=Readonly<{javascriptDependencies?:(context:NativeRepoRecoveryContextV1)=>Promise<void>;nativeDependencies?:(context:NativeRepoRecoveryContextV1,target:"cargo")=>Promise<void>;build?:(context:NativeRepoRecoveryContextV1)=>Promise<void>;install?:(context:NativeRepoRecoveryContextV1)=>Promise<void>;child?:(root:string,args:readonly string[],original:ScriptInvocation,phase:ResourceLeaseControl)=>Promise<void>;terminalHook?:(context:NativeRepoRecoveryContextV1,target:"start"|"attach")=>Promise<void>;maintenance?:(context:NativeRepoRecoveryContextV1,operation:"preview"|"retire")=>Promise<void>;reset?:(context:NativeRepoRecoveryContextV1,profile:"graph"|"nx"|"rust"|"products")=>Promise<void>;image?:(context:NativeRepoRecoveryContextV1,operation:NativeImageRecoveryTargetV1)=>Promise<void>}>;
+ 
+ /** 🎯️ Selects only fixed authored recovery commands, retaining ordinary graph semantics otherwise; the owner manifests are read through the lane a snapshot run executes in, because the implementation image of such a run admits only the lane's own files and refuses a read of the live tree.
+  * @see ../../📸️snapshot/🧲️lane-bound/🟨️.mjs */
+ export function readNativeRepoRecoveryPlanV1(root:string,args:readonly string[]):NativeRepoRecoveryPlanV1|undefined {
+  if(args[0]!=="run")return undefined;const target=args[1]?.split(":");if(!target||target.length<2||target.length>3)return undefined;
++ const javascript=protocol.javascriptDependencies;
++ if(target.length===2&&target[0]===javascript.project&&target[1]===javascript.target&&args.length===3&&["--exclude-dependencies","--exclude-dependencies=true"].includes(args[2]!)){
++  const observed=captureWorkspaceProjectRevisionV1(laneBoundPathV1(root)),project=JSON.parse(observed.text!) as {name?:unknown;targets?:Record<string,unknown>};
++  if(project.name!==javascript.project||validateJsonSchemaSubset(schema.$defs.JavascriptDependenciesTarget,project.targets?.[javascript.target]).length)throw Error("Exact authored JavaScript dependencies target required");
++  return Object.freeze({kind:"javascript-dependencies",target:"javascript",owner:root});
++ }
+  const dependencies=protocol.nativeDependencies;
+  if(target.length===2&&target[0]===dependencies.project&&target[1]===dependencies.target&&args.length===3&&["--exclude-dependencies","--exclude-dependencies=true"].includes(args[2]!)){
+   const observed=captureWorkspaceProjectRevisionV1(laneBoundPathV1(root)),project=JSON.parse(observed.text!) as {name?:unknown;targets?:Record<string,unknown>};
+@@ -106,11 +112,11 @@
+  if(plan.kind==="frontend"&&plan.mode!==undefined&&plan.mode!==(original.capabilities as {buildMode?:string}|undefined)?.buildMode)throw Error("Original native recovery build mode required");
+  const ports=typeof source==="function"?await source(plan):source;
+  checkResourceLeaseControl(phase);const context=Object.freeze({root:plan.owner,repoRoot:root,invocation:original,control:phase});
+- if(plan.kind==="native-dependencies"){
++ if(plan.kind==="native-dependencies"||plan.kind==="javascript-dependencies"){
+   const {readOwnedBuildInvocationV1}=await import("../../📥️caller/🪪️owned/🟦️.ts"),authority=readOwnedBuildInvocationV1(root,original,args);
+   if(authority.workspaceRoot!==root||authority.originalRoot!==undefined&&authority.originalRoot!==root)throw Error("Original native dependencies checkout required");
+-  if(!ports.nativeDependencies)throw Error("Exact native dependencies owner port required");
+-  await ports.nativeDependencies(context,plan.target);
++  if(plan.kind==="javascript-dependencies"){if(!ports.javascriptDependencies)throw Error("Exact JavaScript dependencies owner port required");await ports.javascriptDependencies(context);}
++  else {if(!ports.nativeDependencies)throw Error("Exact native dependencies owner port required");await ports.nativeDependencies(context,plan.target);}
+  }
+  else if(plan.kind==="cache-reset"){if(!ports.reset)throw refuseBuildV1("invalid","bootstrap.exact-inactive-repository-cache-reset-owner-port");await ports.reset(context,plan.target);}
+  else if(plan.kind==="terminal-hook"){
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🔌️ports/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🔌️ports/🟦️.ts
+@@ -2,6 +2,7 @@
+ 
+ /** 🔌️ Composes the fixed owners of one native recovery plan; this composition root is the only place that imports the layers which run above the recovery frontend. */
+ export async function nativeRepoRecoveryPortsV1(plan:NativeRepoRecoveryPlanV1):Promise<NativeRepoRecoveryPortsV1> {
++ if(plan.kind==="javascript-dependencies")return{javascriptDependencies:async(context)=>{const {SyncScript}=await import("../../../../⚡️caching/🚀️bootstrap/📦️dependencies/⌨️commands/🟦️.ts");await new SyncScript(context.repoRoot,context.repoRoot,context.invocation).runWithControl([],context.control);}};
+  if(plan.kind==="native-dependencies")return{nativeDependencies:async(context,target)=>{const {NativeDependenciesScript}=await import("../../../../⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🟦️.ts");await new NativeDependenciesScript(context.repoRoot,context.repoRoot,context.invocation).runWithControl([target],context.control);}};
+  if(plan.kind==="terminal-hook")return{terminalHook:async({repoRoot,control},step)=>{
+   const {runDevcontainerHookV1}=await import("../../../../⚡️caching/📦️artifacts/🐳️containers/🔁️lifecycle/🟦️.ts");
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts
+@@ -399,7 +399,7 @@
+   const root=ports.repositoryRoot,recovery=await import("../🚀️bootstrap/⌨️cli/🟦️.ts"),plan=recovery.readNativeRepoRecoveryPlanV1(root,stripped);
+   nativeFrontendRecovery=plan?.kind==="frontend";
+   terminalHook=plan?.kind==="terminal-hook";
+-  if(plan?.kind==="native-dependencies")ask={operation:"dependencies",preferredJobs:1,kinds:[],targets:[],lineage:hostEstimateLineageV1("dependencies",stripped[1])};
++  if(plan?.kind==="native-dependencies"||plan?.kind==="javascript-dependencies")ask={operation:"dependencies",preferredJobs:1,kinds:[],targets:[],lineage:hostEstimateLineageV1("dependencies",stripped[1])};
+   if(terminalHook)ask={operation:"command",preferredJobs:1,kinds:[],targets:[],lineage:hostEstimateLineageV1("command",stripped[1])};
+   if(process.platform==="darwin"&&plan?.kind==="cache-image"){
+    nativeImageRecovery=recovery.admitsNativeImageDiskRecoveryV1(root,plan,environment);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🦀️dependency-recovery/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🦀️dependency-recovery/🟦️.ts
+@@ -25,3 +25,19 @@
+  const {withBuildCapacityV1,BUILD_HOST_CAPACITY_POLICY_V1}=await import("../../../../🌡️host-capacity/🟦️.ts"),{invocationPlanRequestV1}=await import("../../../../🧭️invocation/🛰️plan/🟦️.ts"),root=process.cwd(),directory=mkdtempSync(join(tmpdir(),"cargo-capacity-")),args=["run","workspace:deps-cargo","--exclude-dependencies"],environment={SEMIO_HOST_CAPACITY_DIRECTORY:directory,SEMIO_BUILD_TOOL:"semio",SEMIO_LANGUAGE:"en"},policy=BUILD_HOST_CAPACITY_POLICY_V1,sample=async()=>({host:{version:1,atMs:Date.now(),platform:process.platform,cores:10,totalMegabytes:32768,availableMegabytes:30000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:2000,openFilesMaximum:245760,attachedImages:0},swappedOutMegabytes:0});
+  try{expect(await invocationPlanRequestV1(root,args,environment)).toBeUndefined();const declared=policy.operations.find(row=>row.name==="dependencies")!;expect(declared.minimumMegabytes).toBe(2304);await withBuildCapacityV1(args,environment,async granted=>{expect(granted.handle!.reservedMegabytes).toBe(declared.fixedMegabytes);expect(granted.handle!.reservedMegabytes).toBeGreaterThanOrEqual(declared.minimumMegabytes!);},{repositoryRoot:root,directory,policy,sample,observe:async()=>160,write:()=>{},disk:{partition:()=>undefined}});}finally{rmSync(directory,{recursive:true,force:true});}
+ });
++
++
++test("only the exact authored JavaScript dependency recovery is admitted",()=>{
++ const root=mkdtempSync(join(tmpdir(),"javascript-recovery-")),project=JSON.parse(readFileSync(join(process.cwd(),"📋️project.json"),"utf8")),target=project.targets["deps-javascript"],validate=new Ajv({strict:true}).compile(schema.$defs.JavascriptDependenciesTarget),db=new Database(":memory:");
++ try{expect(validate(target)).toBe(true);writeFileSync(join(root,"📋️project.json"),JSON.stringify({name:"workspace",targets:{"deps-javascript":target}}));
++  for(const args of [["run","workspace:deps-javascript","--exclude-dependencies"],["run","workspace:deps-javascript","--exclude-dependencies=true"],["run","workspace:deps-javascript"],["run","workspace:deps-js-lock","--exclude-dependencies"],["run","workspace:deps-javascript","--exclude-dependencies","--skip-cache"]]){const oracle=db.query("SELECT ?1='run' AND ?2='workspace:deps-javascript' AND ?3 IN ('--exclude-dependencies','--exclude-dependencies=true') AND ?4=3 admitted").get(args[0],args[1]??null,args[2]??null,args.length) as {admitted:number};expect(readNativeRepoRecoveryPlanV1(root,args)?.kind==="javascript-dependencies").toBe(Boolean(oracle.admitted));}
++  for(const altered of [{...target,dependsOn:["foreign"]},{...target,options:{command:"bun install"}}]){expect(validate(altered)).toBe(false);writeFileSync(join(root,"📋️project.json"),JSON.stringify({name:"workspace",targets:{"deps-javascript":altered}}));expect(()=>readNativeRepoRecoveryPlanV1(root,["run","workspace:deps-javascript","--exclude-dependencies"])).toThrow();}
++ }finally{db.close();rmSync(root,{recursive:true,force:true});}
++});
++
++
++test("JavaScript recovery carries the Original and phase to its managed producer",async()=>{
++ const {createBuildBootstrapCapabilitiesV1}=await import("../../../../📥️caller/📤️child/🟦️.ts"),routing=await import("../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"),{runNativeRepoRecoveryV1}=await import("../../🟦️.ts"),root=process.cwd(),args=["run","workspace:deps-javascript","--exclude-dependencies"];
++ const capabilities=await createBuildBootstrapCapabilitiesV1(root,["repo",...args],{SEMIO_BUILD_MODE:"prototype",SEMIO_BUILD_TOOL:"nx"});
++ await routing.withScriptProcessEnvelope(routing.createScriptProcessEnvelope({version:1,owner:"test:javascript-recovery",maximumElapsedMilliseconds:10000},capabilities,Date.now()),async original=>{const control=routing.createIssuedResourceControlV1(original,"javascript-recovery-test",5000);let calls=0;expect(await runNativeRepoRecoveryV1(root,args,original,control,{javascriptDependencies:async context=>{calls++;expect(context.invocation).toBe(original);expect(context.control).toBe(control);}})).toBe(true);expect(calls).toBe(1);const stop=new AbortController();stop.abort();const cancelled=routing.createRequestedIssuedResourceControlV1(control,0,stop.signal);await expect(runNativeRepoRecoveryV1(root,args,original,cancelled,{javascriptDependencies:async()=>{throw Error("cancelled route ran");}})).rejects.toThrow();});
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/🟦️.ts
+@@ -1,6 +1,5 @@
+-import declaration from "./🌱️sources/🔣️.json" with {type:"json"};
+-import {bootstrapUiAxes} from "./🎚️ui-axes/🟦️.ts";
+-import {bootstrapFlowCorePackage} from "../../../../../💻️os/📦️packages/🟦️typescript/🔨️modules/🌊️flow/🕸️wasm/🌐️browser/📦️publication/🌱️bootstrap/🟦️.ts";
++import {publishBuildBootstrapSourcesV1} from "./🌱️sources/🟦️.ts";
++export {publishBuildBootstrapSourcesV1} from "./🌱️sources/🟦️.ts";
+ import{requireIssuedResourceControlInvocationV1}from"../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+ import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+ import {readFileSync,lstatSync,realpathSync,readdirSync} from "node:fs";
+@@ -17,12 +16,6 @@
+ import parserSchema from "./📦️parsers/🧬️schema/🔣️.json" with {type:"json"};
+ import {checkScriptInvocation,type ScriptInvocation} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+ import {profileMarkV1,profilePhaseV1} from "../⏱️profile/🟨️.mjs";
+-
+-/** 🌱️ Publishes system-only source prerequisites before any graph or application import. */
+-export function publishBuildBootstrapSourcesV1(root:string):void {
+-  const publishers={bootstrapUiAxes,bootstrapFlowCorePackage};
+-  for(const source of declaration.sources){if(!Object.hasOwn(publishers,source.export))throw new Error("Declared captured bootstrap publisher required");publishers[source.export as keyof typeof publishers](root);}
+-}
+ 
+ /** 🔨️ Supplies the only dependency preparation operation before build inference can run. */
+ export type BuildEnvironmentInstallerV1=(root:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,recheck?:BuildEnvironmentRecheckV1)=>Promise<void>;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/🧪️tests/🟦️.ts
+@@ -35,8 +35,8 @@
+ 
+ /** 🌱️ Checks real compiler edges and callable dispatch against closed publisher DATA and SQLite. */
+ test("bootstrap publishers remain executable captured Source with closed DATA",()=>withBuildTestInvocationV1(async original=>{
+- const root=process.cwd(),origin=physicalSourceOriginV1(import.meta.url,(import.meta as ImportMeta&{semioPhysicalSourceURL?:string}).semioPhysicalSourceURL),entry=relative(root,fileURLToPath(new URL("../🟦️.ts",origin))).replaceAll("\\","/"),control=createIssuedResourceControlV1(original,"test:bootstrap-source-admission",50000),captured=await captureNxAuthorizerSourcesV1(root,entry,control.signal),bytes=nxAuthorizerCapturedBytesV1(captured),imports=nxAuthorizerCapturedImportsV1(root,captured).get(entry)!;
+- const declarationPath=imports["./🌱️sources/🔣️.json"];expect(declarationPath).toBeDefined();expect(bytes.has(declarationPath!)).toBe(true);const declaration=JSON.parse(Buffer.from(bytes.get(declarationPath!)!).toString("utf8")),ajv=new Ajv({strict:true}),tree=ts.createSourceFile("bootstrap.ts",Buffer.from(bytes.get(entry)!).toString("utf8"),ts.ScriptTarget.Latest,true),imported=tree.statements.filter(ts.isImportDeclaration),db=new Database(":memory:");
++ const root=process.cwd(),origin=physicalSourceOriginV1(import.meta.url,(import.meta as ImportMeta&{semioPhysicalSourceURL?:string}).semioPhysicalSourceURL),entry=relative(root,fileURLToPath(new URL("../🌱️sources/🟦️.ts",origin))).replaceAll("\\","/"),control=createIssuedResourceControlV1(original,"test:bootstrap-source-admission",50000),captured=await captureNxAuthorizerSourcesV1(root,entry,control.signal),bytes=nxAuthorizerCapturedBytesV1(captured),imports=nxAuthorizerCapturedImportsV1(root,captured).get(entry)!;
++ const declarationPath=imports["./🔣️.json"];expect(declarationPath).toBeDefined();expect(bytes.has(declarationPath!)).toBe(true);const declaration=JSON.parse(Buffer.from(bytes.get(declarationPath!)!).toString("utf8")),ajv=new Ajv({strict:true}),tree=ts.createSourceFile("bootstrap.ts",Buffer.from(bytes.get(entry)!).toString("utf8"),ts.ScriptTarget.Latest,true),imported=tree.statements.filter(ts.isImportDeclaration),db=new Database(":memory:");
+  try{expect(ajv.validate(schema,fixture)).toBe(true);expect(ajv.validate(declarationSchema,declaration)).toBe(true);for(const row of declaration.sources)expect(ajv.validate(declarationSchema,{sources:[row,{...row,requiredBy:row.requiredBy+" duplicate"}]}),row.id).toBe(false);const projected=db.query("select json_extract(value,'$.id') id,json_extract(value,'$.module') module,json_extract(value,'$.export') export from json_each(?1,'$.sources') order by id").all(JSON.stringify(declaration));expect(projected).toEqual([...fixture.publishers].sort((a,b)=>a.id.localeCompare(b.id)));const allImports=nxAuthorizerCapturedImportsV1(root,captured),reexports=(path:string|undefined,name:string,target:string)=>{if(!path||!bytes.has(path))return false;const facade=ts.createSourceFile("facade.ts",Buffer.from(bytes.get(path)!).toString("utf8"),ts.ScriptTarget.Latest,true);return facade.statements.some(node=>ts.isExportDeclaration(node)&&node.moduleSpecifier!==undefined&&ts.isStringLiteral(node.moduleSpecifier)&&allImports.get(path)?.[node.moduleSpecifier.text]===target&&node.exportClause!==undefined&&ts.isNamedExports(node.exportClause)&&node.exportClause.elements.some(element=>(element.propertyName??element.name).text===name&&element.name.text===name));};for(const row of fixture.publishers){const edge=imported.find(node=>ts.isStringLiteral(node.moduleSpecifier)&&(imports[node.moduleSpecifier.text]===row.module||reexports(imports[node.moduleSpecifier.text],row.export,row.module))),bindings=edge?.importClause?.namedBindings;expect(bindings&&ts.isNamedImports(bindings)&&bindings.elements.some(node=>(node.propertyName??node.name).text===row.export&&node.name.text===row.export),row.id).toBe(true);expect(captured.manifest.sources.some(node=>node.path===row.module),row.id).toBe(true);}
+  const catalog=fixture.catalog;expect(compilerSchema.$defs.RuntimeDataCompanions.const.find(row=>row.owner===catalog.owner)?.paths).toContain(catalog.path);expect(captured.manifest.sources.some(node=>node.path===catalog.owner)).toBe(true);expect(captured.manifest.sources.some(node=>node.path===catalog.path)).toBe(true);expect(bytes.has(catalog.path)).toBe(true);const reader=ts.createSourceFile("ui-source.ts",Buffer.from(bytes.get(catalog.owner)!).toString("utf8"),ts.ScriptTarget.Latest,true),read=reader.statements.find((node):node is ts.FunctionDeclaration=>ts.isFunctionDeclaration(node)&&node.name?.text==="readUiAxes");if(!read)throw Error("Actual captured UI catalog reader required");const catalogReads:ts.CallExpression[]=[];const inspect=(node:ts.Node):void=>{if(ts.isCallExpression(node)&&ts.isIdentifier(node.expression)&&node.expression.text==="readFileSync")catalogReads.push(node);ts.forEachChild(node,inspect);};inspect(read);expect(catalogReads).toHaveLength(1);const catalogPath=catalogReads[0]!.arguments[0];expect(catalogPath&&ts.isCallExpression(catalogPath)&&catalogPath.expression.getText(reader)==="join"&&catalogPath.arguments[0]?.getText(reader)==="repoRoot"&&catalogPath.arguments[1]&&ts.isStringLiteral(catalogPath.arguments[1])&&catalogPath.arguments[1].text===catalog.path).toBe(true);expect(catalogReads[0]!.arguments[1]?.getText(reader)).toBe('"utf8"');
+  const program=tree.statements.find((node):node is ts.FunctionDeclaration=>ts.isFunctionDeclaration(node)&&node.name?.text==="publishBuildBootstrapSourcesV1");expect(program).toBeDefined();const variables:ts.VariableDeclaration[]=[],calls:ts.CallExpression[]=[];const visit=(node:ts.Node):void=>{if(ts.isVariableDeclaration(node))variables.push(node);if(ts.isCallExpression(node))calls.push(node);ts.forEachChild(node,visit);};visit(program!);const registry=variables.find(node=>ts.isIdentifier(node.name)&&node.name.text==="publishers")?.initializer;expect(registry&&ts.isObjectLiteralExpression(registry)).toBe(true);if(!registry||!ts.isObjectLiteralExpression(registry))throw Error("Actual callable bootstrap publisher registry required");expect(registry.properties.map(node=>{if(!ts.isShorthandPropertyAssignment(node))throw Error("Imported bootstrap callable required");return node.name.text;}).sort()).toEqual(fixture.publishers.map(row=>row.export).sort());expect(calls.some(node=>node.expression.getText(tree)==="Object.hasOwn"&&node.arguments.map(argument=>argument.getText(tree)).join("|")==="publishers|source.export")).toBe(true);const dispatch=calls.filter(node=>ts.isElementAccessExpression(node.expression)&&node.expression.expression.getText(tree)==="publishers");expect(dispatch).toHaveLength(1);expect(dispatch[0]!.expression.getText(tree)).toBe("publishers[source.export as keyof typeof publishers]");expect(dispatch[0]!.arguments.map(node=>node.getText(tree))).toEqual(["root"]);expect(calls.some(node=>ts.isIdentifier(node.expression)&&node.expression.text==="createRequire")).toBe(false);expect(program!.getText(tree)).toContain("declaration.sources");
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧪️tests/🕸️graph/🚀️dependency-bootstrap/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧪️tests/🕸️graph/🚀️dependency-bootstrap/🟦️.ts
+@@ -23,7 +23,7 @@
+   const row=fixture.bootstrap.moduleReceiving,library=resolve(import.meta.dir,"../../../.."),owner=join(library,row.owner),router=join(library,row.router),parser=require("typescript"),body=readFileSync(owner,"utf8"),commands=readFileSync(router,"utf8"),syntax=parser.createSourceFile(owner,body,parser.ScriptTarget.Latest,true),commandSyntax=parser.createSourceFile(router,commands,parser.ScriptTarget.Latest,true),functions=(source:any)=>source.statements.filter((node:any)=>parser.isFunctionDeclaration(node)&&node.modifiers?.some((modifier:any)=>modifier.kind===parser.SyntaxKind.ExportKeyword)).map((node:any)=>node.name.text),imports=new Map<string,string>();
+   expect(new Ajv({strict:true}).compile(commandOwnerSchema)(row)).toBe(true);expect(commands.split("\n")[0]).toBe(row.scriptHeader);expect(body.startsWith("#!")).toBe(false);expect(syntax.parseDiagnostics).toEqual([]);expect(commandSyntax.parseDiagnostics).toEqual([]);for(const name of row.operationExports)expect(functions(syntax).filter((value:string)=>value===name)).toHaveLength(1);expect(functions(commandSyntax)).toEqual([]);expect(commandSyntax.statements.filter((node:any)=>parser.isClassDeclaration(node)).map((node:any)=>node.name.text)).toEqual([]);
+   for(const node of commandSyntax.statements)if(parser.isImportDeclaration(node)&&parser.isStringLiteral(node.moduleSpecifier)&&node.importClause?.namedBindings&&parser.isNamedImports(node.importClause.namedBindings))for(const item of node.importClause.namedBindings.elements)imports.set(item.name.text,resolve(dirname(router),node.moduleSpecifier.text));
+-  const all:string[]=[];for(const scoped of row.commandOwners){const module=join(library,scoped.module),tree=parser.createSourceFile(module,readFileSync(module,"utf8"),parser.ScriptTarget.Latest,true),classes=tree.statements.filter((node:any)=>parser.isClassDeclaration(node)&&node.modifiers?.some((modifier:any)=>modifier.kind===parser.SyntaxKind.ExportKeyword)).map((node:any)=>node.name.text);expect(tree.parseDiagnostics).toEqual([]);expect(classes).toEqual(scoped.commands);if(scoped.production){expect(classes).toEqual(productionCommandSchema.definitions.Commands.const.map(command=>command.export));for(const input of parser.preProcessFile(tree.text,true,true).importedFiles)expect(input.fileName).not.toContain("🧪️tests");}else expect(classes).toEqual(["ContractCheckScript"]);for(const name of classes){expect(imports.get(name)).toBe(module);expect(commands).toContain(name);all.push(name);}}
++  const all:string[]=[];for(const scoped of row.commandOwners){const module=join(library,scoped.module),tree=parser.createSourceFile(module,readFileSync(module,"utf8"),parser.ScriptTarget.Latest,true),classes=tree.statements.filter((node:any)=>parser.isClassDeclaration(node)&&node.modifiers?.some((modifier:any)=>modifier.kind===parser.SyntaxKind.ExportKeyword)).map((node:any)=>node.name.text);expect(tree.parseDiagnostics).toEqual([]);expect(classes).toEqual(scoped.commands);if(scoped.production){expect(classes).toEqual(productionCommandSchema.definitions.Commands.const.map(command=>command.export));for(const input of parser.preProcessFile(tree.text,true,true).importedFiles)expect(input.fileName).not.toContain("🧪️tests");}else expect(classes).toEqual(["ContractCheckScript"]);for(const name of classes){if(scoped.production)expect(imports.get(name)).toBe(module);else { expect(imports.has(name)).toBe(false); expect(commands).toContain(".registerLazy(\"contract-check\""); expect(commands).toContain(scoped.module.split("/").slice(-3).join("/")); }expect(commands).toContain(name);all.push(name);}}
+   expect(new Set(all).size).toBe(3);expect(all).toEqual(["SyncScript","RefreshLockScript","ContractCheckScript"]);
+   const bootstrap=readFileSync(resolve(import.meta.dir,"../../../🚀️bootstrap/🟦️.ts"),"utf8"),bootstrapImports=parser.preProcessFile(bootstrap,true,true).importedFiles.map((value:any)=>value.fileName);expect(bootstrapImports).toContain("../../"+row.owner);expect(bootstrapImports).not.toContain("../../"+row.router);
+   const oracle=await build({stdin:{contents:body,sourcefile:owner,resolveDir:dirname(owner),loader:"ts"},bundle:false,write:false,format:"esm",platform:"node",logLevel:"silent"});expect(oracle.errors).toEqual([]);expect(oracle.outputFiles![0]!.text.startsWith("#!")).toBe(false);expect(new Bun.Transpiler({loader:"ts"}).transformSync(body).startsWith("#!")).toBe(false);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/⌨️commands/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/⌨️commands/🟦️.ts
+@@ -1,5 +1,6 @@
+ import {withJavascriptDependencyStorageV1,prepareJavascriptDependencies} from "../💾️storage/🟦️.ts";
+ import {Script,checkScriptInvocation,createIssuedResourceControlV1,findWorkspaceRoot} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
++import {type ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+ import {getWorkspaceRoot} from "../../../../🗂️workspaces/🟦️.ts";
+ import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
+ 
+@@ -7,13 +8,15 @@
+ export class SyncScript extends Script {
+   protected readonly mode: "sync" | "lock" = "sync";
+   async run(args: string[]): Promise<void> {
++    return this.runWithControl(args,createIssuedResourceControlV1(this.invocation,"bun:dependency-storage",0));
++  }
++  async runWithControl(args: string[],phaseControl:ResourceLeaseControl): Promise<void> {
+     const owners=args.length>=2&&args.length%2===0&&args.every((value,index)=>index%2===0?value==="--scope":value.length>0)?args.filter((_,index)=>index%2===1):[];
+     if (args.length && !(args.length===1 && args[0]==="--all") && !owners.length) throw new Error("Dependency synchronization accepts --all or one or more --scope <owner>");
+     if (owners.length>1 && this.mode==="lock") throw refuseCachingV1("failed","bootstrap.dependency-lock-accepts-all-or-one-scope");
+     checkScriptInvocation(this.invocation);
+     const selection=args[0]==="--all"||!args.length?{kind:"all" as const}:owners.length>1?{kind:"scopes" as const,owners:[...new Set(owners)]}:{kind:"scope" as const,owner:owners[0]!};
+-    (await import("../../../../🏗️build/🚀️bootstrap/🟦️.ts")).publishBuildBootstrapSourcesV1(findWorkspaceRoot(getWorkspaceRoot()));
+-    const phaseControl=createIssuedResourceControlV1(this.invocation,"bun:dependency-storage",0);
++    (await import("../../../../🏗️build/🚀️bootstrap/🌱️sources/🟦️.ts")).publishBuildBootstrapSourcesV1(findWorkspaceRoot(getWorkspaceRoot()));
+     await withJavascriptDependencyStorageV1(findWorkspaceRoot(getWorkspaceRoot()),this.invocation,phaseControl,(store,control)=>prepareJavascriptDependencies(this.mode,findWorkspaceRoot(getWorkspaceRoot()),store,control,selection));
+   }
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/📜️script.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/📜️script.ts
+@@ -1,8 +1,7 @@
+ #!/usr/bin/env repo
+ import { ScriptRouter, receiveScriptProcessInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+ import {SyncScript,RefreshLockScript} from "./⌨️commands/🟦️.ts";
+-import {ContractCheckScript} from "./🧪️tests/🔬️script-commands/🟦️.ts";
+ import { isMainModuleV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏁️main/🟦️.ts";
+ 
+ 
+-if (isMainModuleV1(import.meta.url)) await receiveScriptProcessInvocation(process.env, original => (new ScriptRouter(import.meta.dirname).register("sync", SyncScript).register("lock", RefreshLockScript).register("contract-check", ContractCheckScript)).run(process.argv.slice(2), original));+if (isMainModuleV1(import.meta.url)) await receiveScriptProcessInvocation(process.env, original => (new ScriptRouter(import.meta.dirname).register("sync", SyncScript).register("lock", RefreshLockScript).registerLazy("contract-check", async () => (await import("./🧪️tests/🔬️script-commands/🟦️.ts")).ContractCheckScript)).run(process.argv.slice(2), original));

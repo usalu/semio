@@ -1,0 +1,14 @@
+[
+  {"kind":1,"metadata":0,"negotiated":false,"accepted":true,"witness":false},
+  {"kind":1,"metadata":0,"negotiated":true,"accepted":true,"witness":false},
+  {"kind":1,"metadata":1,"negotiated":false,"accepted":false,"witness":false},
+  {"kind":1,"metadata":1,"negotiated":true,"accepted":true,"witness":true},
+  {"kind":1,"metadata":2,"negotiated":true,"accepted":false,"witness":false},
+  {"kind":1,"metadata":3,"negotiated":true,"accepted":false,"witness":false},
+  {"kind":0,"metadata":0,"negotiated":true,"accepted":true,"witness":false},
+  {"kind":0,"metadata":1,"negotiated":true,"accepted":false,"witness":false},
+  {"kind":4,"metadata":1,"negotiated":true,"accepted":false,"witness":false},
+  {"kind":28,"metadata":1,"negotiated":true,"accepted":false,"witness":false},
+  {"kind":240,"metadata":1,"negotiated":true,"accepted":false,"witness":false},
+  {"kind":241,"metadata":1,"negotiated":true,"accepted":false,"witness":false}
+]

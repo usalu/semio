@@ -260,7 +260,7 @@ framework_reserved_job!(FrameworkPasteJob, FrameworkPasteJobFactory, "paste", 9,
 // and admits its exact wire against it, so without this registration EVERY app's `import_media`
 // answers `interactive-job.missing-factory` (restored: it was dropped in 860e015bf6 while all
 // four of its call sites stayed — ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
-framework_reserved_job!(FrameworkImportMediaJob, FrameworkImportMediaJobFactory, "import-media", 10, 8_388_608, 8_192, 4_096, 8_388_608, lanes: [Artifact, Child]);
+framework_reserved_job!(FrameworkImportMediaJob, FrameworkImportMediaJobFactory, "import-media", 10, 8_388_608, 8_192, 4_096, 8_388_608, lanes: [Artifact, Child, Interaction]);
 
 framework_reserved_job!(FrameworkNoteShellCommandJob, FrameworkNoteShellCommandJobFactory, "noteShellCommand", 11, 65_536, 64, 4_096, 65_536, lanes: [HostOnly]);
 
@@ -420,6 +420,7 @@ pub struct FrameworkConfigurationBinaryJob<A: ArtifactApp> {
     pub decoded: ManuallyDrop<Option<ConfigurationDecodeCompletion<A::ConfigMutation>>>,
     pub decoded_close: Option<ConfigurationDecodeRetirement<A::ConfigMutation>>,
     pub receiving:ManuallyDrop<Option<store::os_store::command_format::receiving::RetainedArtifactCommandReceiving<A::ConfigMutation>>>,
+    pub receiving_close:store::os_store::command_format::receiving::CommandCloseFrame,
     pub native:semio_framework_job_native_decode::OriginalNativeDecodeSource,
     pub failure:ManuallyDrop<Option<OriginalConfigurationFailure>>,
     pub place:ManuallyDrop<Option<semio_framework_job::OriginalDomainReservation<OriginalConfigurationFailure>>>,
@@ -466,13 +467,13 @@ impl<A: ArtifactApp> semio_framework_job::InteractiveJob for FrameworkConfigurat
         if !cx.should_yield()&&remaining.maximum_items>0&&remaining.maximum_depth<demand.depth{return Err(semio_framework_job::OriginalTurnFailure::from(ValueError::literal(ValueRefusalKind::DepthLimit,"original configuration close exceeds caller depth")))}
         if self.outcomes.terminal_is_empty(){
             if self.failure.is_some()||self.place.is_some(){if let Some(failure)=self.admit_failure(cx)?{return Err(failure)}return Ok(Step::Pending{progress:Default::default()})}
-            if let Some(owner)=self.receiving.as_mut(){if !owner.terminal_is_empty(){if let Some(outcome)=owner.close_on_original(cx,&mut self.native)?{let progress=outcome.progress;let receiving=outcome.receiving_refusal.map(|ticket|self.native.take_receiving_refusal(ticket));match(outcome.value,receiving){(Err(producer),Some(receiving))=>*self.failure=Some(OriginalConfigurationFailure::Native{producer:semio_framework_job::OriginalTurnFailure::from(semio_framework_job::OriginalTurnPrimary::Receiving(producer)),receiving}),(Err(producer),None)=>return Err(semio_framework_job::OriginalTurnFailure::from(semio_framework_job::OriginalTurnPrimary::Receiving(producer))),(Ok(_),Some(receiving))=>return Err(receiving),(Ok(_),None)=>{}}return Ok(Step::Pending{progress})}return Ok(Step::Pending{progress:Default::default()})}}
+            if let Some(owner)=self.receiving.as_mut(){if !owner.terminal_is_empty(){if let Some(outcome)=owner.close_on_original(&mut self.receiving_close,cx,&mut self.native)?{let progress=outcome.progress;let receiving=outcome.receiving_refusal.map(|ticket|self.native.take_receiving_refusal(ticket));match(outcome.value,receiving){(Err(producer),Some(receiving))=>*self.failure=Some(OriginalConfigurationFailure::Native{producer:semio_framework_job::OriginalTurnFailure::from(semio_framework_job::OriginalTurnPrimary::Receiving(producer)),receiving}),(Err(producer),None)=>return Err(semio_framework_job::OriginalTurnFailure::from(semio_framework_job::OriginalTurnPrimary::Receiving(producer))),(Ok(_),Some(receiving))=>return Err(receiving),(Ok(_),None)=>{}}return Ok(Step::Pending{progress})}return Ok(Step::Pending{progress:Default::default()})}}
             if self.receiving.is_none()&&!self.native.terminal_is_empty(){let step=self.native.close_step(cx)?;return Ok(Step::Pending{progress:step.progress()})}
         }
         let step=crate::original_steps::retired_poll(cx,demand,|effect|{
             self.pending=None;if !self.outcomes.terminal_is_empty(){let r=self.outcomes.close_step(effect);return settle(effect,r)}
             let result=(||->Result<RetainedCloneStep,ValueError>{
-            if self.receiving.as_ref().is_some_and(|owner|owner.terminal_is_empty()){self.receiving.take();return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()}))}
+            if self.receiving.as_ref().is_some_and(|owner|owner.terminal_is_empty()&&self.receiving_close.is_empty()){self.receiving.take();return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()}))}
             if self.raw.capacity()!=0{let released_bytes=self.raw.capacity();drop(std::mem::take(&mut self.raw));return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:0,released_bytes,..Default::default()}))}
             if let Some(owner)=self.decoded_close.as_mut(){if !owner.terminal_is_empty(){return owner.step(effect)}drop(self.decoded_close.take());return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))}
             if let Some(original)=self.decoded.take(){self.decoded_close=Some(ConfigurationDecodeRetirement{original:ManuallyDrop::new(Some(original)),payload:None});return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))}

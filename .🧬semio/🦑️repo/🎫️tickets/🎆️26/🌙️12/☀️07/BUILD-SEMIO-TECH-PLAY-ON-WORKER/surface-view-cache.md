@@ -1,0 +1,5 @@
+# Surface View Cache
+
+Puzzle WASM job `wTHrIXf` reported missing `SurfaceContexts::take_view_cache` and `put_view_cache`. Restored `⚛️reactor/🪟️surfaces/🦀️.rs` from m05 segment 75 published SHA `75dec2b0dfc3a77469c59259cc8c58619978f3cca8f4468316ad295d5ca18347`, guarded against exact live base `90c1c364c2ace220c5084fcda41b9465fd9e919c4f220ce539f8a945718ba928` that m13 had republished over it. The entire authored delta adds a keyed shared view cache, take/put and replacement handling, initialization, and retirement-seed transfer to funded displaced retirement; existing capture and surface slots remain unchanged.
+
+The existing `🪟️surface-context-lifecycle/🦀️.rs` test `view_cache_hands_back_only_the_accepted_entry_under_its_digest_and_displaces_the_rest` uses a language-neutral fixture and covers cache hits, wrong keys, refusal, replacement and retirement. It was inspected but not run, and no Cargo build was launched. The separately failing `ViewModel::is_bound_to` is owned by another agent and was not edited.

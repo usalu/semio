@@ -77,3 +77,19 @@ test("the command with a reachable fleet store runs and with no machine record r
  expect(await runHealthCliV1(empty,["schedule","--watch"],{SEMIO_LANGUAGE:"en"},line=>refused.push(line),{signal:control.signal})).toBe(1);
  expect(refused).toContain(healthTextV1("en","machine.missing"));
 }));
+
+test("a job that fails with the same fault again and again is paused, then blocked and skipped by the round, and a changed source clears it",scratch(async()=>{
+ const store:HealthRecordV1[]=[],ran:HealthRunRequestV1[]=[],notices:string[]=[];let at=1_000_000;
+ const cause2="Cargo runs only through the native repo binary repository:command failed with exit code 1",rows=(source:string)=>({...world(store,ran,notices,cause2),now:()=>at,source:()=>(crate:string)=>crates.find(row=>row.name===crate)!.source+source});
+ for(let attempt=0;attempt<3;attempt++){await healthRoundV1({root:"/live",origin:"g1-m01",store:"s"},rows(""),policy as never);at+=3_600_000;}
+ expect(store[0]!.jobs.map(job=>job.state)).toEqual(["blocked","blocked","blocked","blocked"]);
+ expect(notices.some(line=>line.includes("BLOCKED")),notices.join("\n")).toBe(true);
+ const german:string[]=[],gstore:HealthRecordV1[]=[];let gt=1_000_000;
+ for(let attempt=0;attempt<3;attempt++){await healthRoundV1({root:"/live",origin:"g1-m01",store:"s"},{...world(gstore,[],german,cause2),languages:["de"],now:()=>gt},policy as never);gt+=3_600_000;}
+ expect(german.some(line=>line.includes("BLOCKIERT")),german.join("\n")).toBe(true);
+ const before=ran.length;await healthRoundV1({root:"/live",origin:"g1-m01",store:"s"},rows(""),policy as never);
+ expect(ran.length).toBe(before);
+ expect(healthSectionV1(store,at)!.jobs).toMatchObject({done:0,failed:4});
+ await healthRoundV1({root:"/live",origin:"g1-m01",store:"s"},rows("//changed"),policy as never);
+ expect(ran.length).toBe(before+4);
+}));

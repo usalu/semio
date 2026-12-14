@@ -142,7 +142,8 @@ pub use derived_composition::*;
 use semio_s_artifact_process_process3d_model::{snapshot::Pose, snapshot::Process3dSnapshot, snapshot::ProcessWorkingScene, snapshot::Stock, snapshot::WorkingSolid};
 use semio_framework::DslValue;
 use semio_framework::mesh_io::{MeshExporter, MeshImporter};
-use semio_framework_3d_brep_engine::{Brep, BrepError, GeometryHandle, GlbSolidImporter, ObjSolidExporter, ObjSolidImporter, SolidExporter, SolidImporter, StlSolidExporter, StlSolidImporter};
+use semio_framework_3d_brep_engine::{Brep, BrepError, GeometryHandle};
+use semio_framework_3d_brep_engine_solid_exchange::{GlbSolidImporter, ObjSolidExporter, ObjSolidImporter, SolidExporter, SolidImporter, StlSolidExporter, StlSolidImporter};
 
 /// 📤️ A pending native-geometry export ready to become a `Effect::DownloadMediaExport`.
 pub struct Process3dModelExport {

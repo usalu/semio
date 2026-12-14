@@ -1,0 +1,66 @@
+{
+  "cases": [
+    {
+      "id": "bootstrap-fresh-authority",
+      "scope": "bootstrap",
+      "required": [
+        "trustedBootstrapPreflightSelectionV1",
+        "trustedBootstrapPreflightDescriptorsV1",
+        "buildAdmittedCargoArtifactsV1",
+        "withMaterializedTrustedCatalogBundleV1",
+        "validateAndPublishTrustedStdioGisCandidate"
+      ],
+      "forbidden": [
+        "trustedBootstrapPreflightComponentsV1"
+      ]
+    },
+    {
+      "id": "preflight-managed-cut",
+      "scope": "preflight",
+      "required": [
+        "trustedCatalogPreflightArgumentsV1",
+        "withRetainedPreflightModelsV1",
+        "compiler packet qualification remain separate"
+      ],
+      "forbidden": [
+        "trustedBootstrapPreflightComponentsV1"
+      ]
+    },
+    {
+      "id": "preflight-held-authority",
+      "scope": "retained",
+      "required": [
+        "withExistingCheckoutSnapshotV1",
+        "withPreparedRetainedComponentClaimV1",
+        "withComponentModelV1",
+        "readCheckoutSnapshotRowsV1",
+        "browserActorImportAdmissionV1",
+        "await model.recheck()"
+      ],
+      "forbidden": [
+        "trustedBootstrapPreflightComponentsV1"
+      ]
+    },
+    {
+      "id": "materializer-packet-authority",
+      "scope": "materializer",
+      "required": [
+        "produceFreshComponentV1",
+        "withRetainedHubFreshComponentV1",
+        "Complete original compiler packet required",
+        "One actual bound component and emitter completion required"
+      ],
+      "forbidden": []
+    },
+    {
+      "id": "producer-model-authority",
+      "scope": "producer",
+      "required": [
+        "withComponentModelV1",
+        "Actual successful fresh compiler observation required",
+        "Exactly one actual compiler output must bind the selected model"
+      ],
+      "forbidden": []
+    }
+  ]
+}

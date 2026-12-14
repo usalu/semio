@@ -1,0 +1,9 @@
+[
+  {"op": "loft", "scale": "500", "solid": "sleeve-upper-l", "id": "upper-arm-l"},
+  {"op": "loft", "scale": "500", "solid": "sleeve-upper-r", "id": "upper-arm-r"},
+  {"op": "loft", "scale": "500", "solid": "sleeve-lower-l", "id": "forearm-l"},
+  {"op": "loft", "scale": "500", "solid": "sleeve-lower-r", "id": "forearm-r"},
+  {"op": "loft", "scale": "500", "solid": "jacket-body", "id": "torso", "views": ["elevation", "plan"]},
+  {"op": "loft", "scale": "500", "solid": "jacket-body", "id": "jacket-body", "views": ["front"]},
+  {"op": "note", "scale": "500", "key": "silhouette", "en": "The jacket and both sleeves, upper and lower, are drawn as the lofts of their body solids, one definition for the three views: the bodies of revolution that stood for the sleeves were slimmer than the sleeves, and what the jacket left visible of an upper arm in the front view while checking the child and tilting at the kerb was thinner than the smallest printable feature.", "de": "Die Jacke und beide Ärmel, oben und unten, sind als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: die Rotationskörper, die für die Ärmel standen, waren schlanker als die Ärmel, und was die Jacke in der Vorderansicht beim Blick zum Kind und beim Kippen am Bordstein von einem Oberarm sichtbar liess, war dünner als das kleinste druckbare Merkmal."}
+]

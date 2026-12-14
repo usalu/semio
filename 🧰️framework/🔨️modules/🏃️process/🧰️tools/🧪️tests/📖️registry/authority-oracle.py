@@ -41,6 +41,8 @@ def authority(db,wire):
     for description in descriptions:
         if set(description) != {"en","de"} or not all(isinstance(text,str) and text for text in description.values()):
             return None
+    for tool in doc["tools"]:
+        tool["capacity"].pop("rules",None)
     return db.execute("select fullkey,type,atom from json_tree(?) order by fullkey",
                       (json.dumps(doc),)).fetchall()
 

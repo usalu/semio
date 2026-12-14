@@ -35,7 +35,7 @@ test("verified publication covers every file with the observed digest",async()=>
  try{
   for(const [name,bytes] of Object.entries(vectors.files)){
    const path=join(root,name);writeFileSync(path,bytes);files.set(name,path);
-   expect(new Bun.CryptoHasher("sha256").update(bytes).digest("hex")).toBe(digests.get(name));
+   expect(new Bun.CryptoHasher("sha256").update(bytes).digest("hex") as unknown).toBe(digests.get(name));
   }
   for(const row of vectors.cases){
    const expected=new Map(row.expected.map(name=>[name,digests.get(name)??"0".repeat(64)]));

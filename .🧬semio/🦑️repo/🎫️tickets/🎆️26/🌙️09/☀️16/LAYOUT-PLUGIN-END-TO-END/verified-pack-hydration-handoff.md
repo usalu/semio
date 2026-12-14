@@ -1,0 +1,5 @@
+# Verified Pack Hydration Handoff
+
+Editor run `20261212T102051639Z-51487-t99bk5` reached instance-docs-envelope and reported one missing constructor. The paged receiver already verifies and decodes the original Pack and computes its digest; hydration has an existing `from_decoded_pack` constructor accepting those actual owners. The handoff waits for the decoded owner before moving it and the original paged Pack into that constructor, preserving the digest, identity checks and retirement path.
+
+Focused `repo cargo --store=shared --configuration=prototype --parallelism=1 -- check --locked -p semio-plugin-instance-docs-envelope --lib` passed (exit 0; run `20261212T102244340Z-53136-bbovnq`). The existing `semio-os-store-tests-02` test `persisted_document_hydration_release_tests::persisted_hydration_release_store_entry_refuses_foreign_target_without_consuming_original_owners` covers the constructor and retention upon refusal, but it does not exercise this paged staged maintenance handoff. No directly reusable stage-level test was found; no runtime test was run for this change.

@@ -1,0 +1,14 @@
+{
+  "private": [
+    ".git/HEAD",
+    "nested/.GIT/config",
+    "mixed/.Git/refs/heads/main",
+    ".git/objects/pack/pack-0.pack",
+    "pkg/worktree/.git"
+  ],
+  "public": [
+    "data.git/keep",
+    ".github/meta.yml",
+    "notes/git"
+  ]
+}

@@ -1,0 +1,5 @@
+# House Analytical Slabs
+
+Both retained IFC4 captures are compared by verify-house-analytical-slabs.py, with portable evidence in house-analytical-slabs.vectors.json. Four structural slab members follow the analytical column. The staged owner retains each source and member and lends the final pair to the wall-member sequence. It requires the caller to provide each matching paid scoped preparation and storey lookup; the existing slab geometry owner retains preparations but currently exposes neither those nor the matching lookups. Source syntax and overlay preimages passed against canonical 1835. Rust type checking, funding and runtime execution remain outstanding.
+
+The private continuation now owns each separately paid storey lookup; a checked loan exposes the four already-retained completed slab preparations from the issued slab owner, avoiding duplicate geometry. The three-stage suffix passed syntax and preimage verification against canonical 1840. Runtime and type checks remain outstanding.

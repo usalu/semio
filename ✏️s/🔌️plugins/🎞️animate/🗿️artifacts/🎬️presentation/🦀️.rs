@@ -6,13 +6,6 @@
 // variant types). Never resolved by `+ Send` on the trait method or by making the method sync.
 #![allow(async_fn_in_trait)]
 
-extern crate semio_os_kernel as dsl;
-extern crate semio_os_kernel as protocol;
-extern crate semio_os_kernel as store;
-extern crate semio_os_kernel as vcs;
-extern crate semio_framework_schema as schema;
-extern crate semio_framework_value_derive as value_derive;
-
 pub use crate::standards::v1::subsets::any::schema::mutations::PresentationMutation;
 
 pub use crate::standards::v1::subsets::any::schema::diff::PresentationDiff;
@@ -201,14 +194,12 @@ pub mod standards {
                 pub mod io {
                     pub use semio_s_artifact_animate_presentation_mutations::standards::v1::subsets::any::io::*;
 pub mod binary {
-    pub use semio_s_artifact_animate_presentation_tile_grid::standards::v1::subsets::any::io::binary::*;
     pub use semio_s_artifact_animate_presentation_inferences::standards::v1::subsets::any::io::binary::diff;
     pub use semio_s_artifact_animate_presentation_examples::standards::v1::subsets::any::io::binary::inferences;
     pub use semio_s_artifact_animate_presentation_mutations::standards::v1::subsets::any::io::binary::mutations;
     pub use semio_s_artifact_animate_presentation_inferences::standards::v1::subsets::any::io::binary::snapshot;
 }
 pub mod sqlite {
-    pub use semio_s_artifact_animate_presentation_examples::standards::v1::subsets::any::io::sqlite::*;
     pub use semio_s_artifact_animate_presentation_inferences::standards::v1::subsets::any::io::sqlite::snapshot;
 }
 
@@ -288,13 +279,10 @@ pub use semio_s_artifact_animate_presentation_examples::editor::animate::demo_se
         pub mod config {
             pub use semio_s_artifact_animate_presentation_tile_grid::editor::animate::config::*;
 pub mod io {
-    pub use semio_s_artifact_animate_presentation_examples::editor::animate::config::io::*;
     pub mod binary {
-        pub use semio_s_artifact_animate_presentation_viewer::editor::animate::config::io::binary::*;
         pub use semio_s_artifact_animate_presentation_tile_grid::editor::animate::config::io::binary::mutations;
     }
     pub mod text {
-        pub use semio_s_artifact_animate_presentation_viewer::editor::animate::config::io::text::*;
         pub use semio_s_artifact_animate_presentation_tile_grid::editor::animate::config::io::text::mutations;
     }
 }
@@ -306,13 +294,10 @@ pub mod io {
         pub mod presence {
             pub use semio_s_artifact_animate_presentation_viewer::editor::animate::presence::*;
 pub mod io {
-    pub use semio_s_artifact_animate_presentation_examples::editor::animate::presence::io::*;
     pub mod binary {
-        pub use semio_s_artifact_animate_presentation_tile_grid::editor::animate::presence::io::binary::*;
         pub use semio_s_artifact_animate_presentation_viewer::editor::animate::presence::io::binary::mutations;
     }
     pub mod text {
-        pub use semio_s_artifact_animate_presentation_tile_grid::editor::animate::presence::io::text::*;
         pub use semio_s_artifact_animate_presentation_viewer::editor::animate::presence::io::text::mutations;
     }
 }

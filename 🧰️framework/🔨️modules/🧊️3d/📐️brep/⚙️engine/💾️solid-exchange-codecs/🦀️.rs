@@ -1,6 +1,6 @@
-//! 💾️ Solid exchange codecs: the solid exporter and importer traits with their STL, OBJ and GLB implementations. See [`super`].
+//! 💾️ Solid exchange codecs: the solid exporter and importer traits with their STL, OBJ and GLB implementations. See [`semio_framework_3d_brep_engine::Brep`].
 
-use super::*;
+use semio_framework_3d_brep_engine::{Brep, BrepError, GeometryHandle};
 
 // #region 🔌️Codecs
 /// 🔌️ Format-keyed solid export codec.

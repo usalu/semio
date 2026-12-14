@@ -1,0 +1,7 @@
+# Slab Point Cancellation Audit
+
+In the exact `ziu-house-bcf-first-swept-material` tree, `admit_flat_slab_point_issued` has no staged-tree callers beyond its definition. `OriginalFlatSlabFirstPoint::close_slot` is nevertheless used by the ring, wall-point, curved-point and wall-axis owners without lending the writer; schema4 fixtures also retire points independently while keeping a writer. Thus point retirement cannot currently clear the writer-owned active point scan.
+
+The point close verifies the original lease, operation, generation and parent without requiring the still-live mesh proof. The ordinary proof `values` path calls `slab_source`, which rejects a canceled context. `charge_work_units` also honors the ordinary deadline, while `charge_retirement_retained_item` bypasses it under the original retirement loan but pays only one work unit. A full multi-byte key comparison therefore cannot honestly be performed in a single such retirement step.
+
+A safe independent abandon needs an unforgeable association between the active scan and the owner, or a retirement-funded bounded comparison cursor that also keeps the exact donor immutable and locks the scan against concurrent adoption. Equal coordinate keys alone do not identify a unique source claimant. The owner and writer must remain retained until that operation completes, after which point retirement can continue. No new cancellation implementation was staged; dropping or clearing a potentially foreign active scan would hide this ownership gap.

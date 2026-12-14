@@ -6,6 +6,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Asset } from "../../🧬️schema/🟦️.ts";
 import type { DrawingScene, ModelScene } from "../../🔨️modules/🔗️contracts/🟦️.ts";
+import { digestPath, sourceDigest } from "../../🔨️modules/📤️export/🖊️dwg/📦️packages/🦀️rust/🔏️digest/🟦️.ts";
 import { DWG_WASM_URL } from "../../🔨️modules/📤️export/🖊️dwg/🟦️.ts";
 
 /** 📂️ The staffage root. */
@@ -113,17 +114,10 @@ export const pixel = (image: Ppm, x: number, y: number): readonly [number, numbe
 
 const DWG_CRATE = join(STAFFAGE_ROOT, "🔨️modules/📤️export/🖊️dwg/📦️packages/🦀️rust");
 
-const newestSource = (directory: string): number =>
-  readdirSync(directory, { withFileTypes: true }).reduce((newest, entry) => {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) return entry.name === "target" ? newest : Math.max(newest, newestSource(path));
-    return /\.(rs|toml)$/u.test(entry.name) ? Math.max(newest, statSync(path).mtimeMs) : newest;
-  }, 0);
-
 const DWG_LOCK = join(tmpdir(), "staffage-dwg-wasm.lock");
 const BUILD_LIMIT_MS = 20 * 60_000;
 
-const upToDate = (wasm: string): boolean => existsSync(wasm) && statSync(wasm).mtimeMs >= newestSource(DWG_CRATE);
+export const upToDate = (wasm: string, crate: string = DWG_CRATE): boolean => existsSync(wasm) && existsSync(digestPath(wasm)) && readFileSync(digestPath(wasm), "utf8").trim() === sourceDigest(crate);
 
 /** 🔒️ Holds the build lock of the module while `body` runs: test files run in parallel workers, and two `repo cargo` runs on one lane refuse each other, so the second waits for the first and then finds the module built. A lock older than the build limit is taken over. */
 function whileBuilding<T>(body: () => T): T {

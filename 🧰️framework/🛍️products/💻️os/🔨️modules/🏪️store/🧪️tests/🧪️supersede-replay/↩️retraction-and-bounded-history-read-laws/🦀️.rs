@@ -79,16 +79,18 @@ async fn bounded_history_read_cursors_obey_the_neutral_law() {
     hot_path_census::take();
     let mut preview = Some(store.begin_derived_history_preview(target.clone(), accepted.clone()).unwrap());
     assert_eq!(hot_path_census::take(), hot_path_census::HotPathCensus::default(), "starting does not scan/hash/fold history");
+    let mut receiving=semio_os_store_testing_prelude::FixtureStoreReceiving::new(semio_framework_value::testing::physical_test_close_grant());
     let mut pending_steps = 0;
     loop {
         let mut work = 0;
         let grant=fixture_planning_policy();
-        let step = semio_os_store_testing_prelude::FixtureStoreReceiving::new(semio_framework_value::testing::physical_test_close_grant()).receive(|control| store.step_derived_history_preview(preview.as_mut().unwrap(), grant, control, 64, &mut || { work += 1; true })).unwrap();
+        let step = receiving.receive_with_work(|control| store.step_derived_history_preview(preview.as_mut().unwrap(), grant, control, 64, &mut || { work += 1; false })).unwrap();
         assert!(work <= law["maximumWorkPerStep"].as_u64().unwrap() as usize);
         assert_eq!(hot_path_census::take().digested, 0, "trusted prefixes need no history digest scan");
         assert_eq!(store.snapshot_ref().n, head);
         if matches!(step, ReplayStep::Finished(_)) { break; }
         pending_steps += 1;
+        assert!(pending_steps < 100_000, "history preview made no progress in {pending_steps} steps; last step {step:?} spent {work} work under grant {grant:?}");
     }
     assert!(pending_steps > 2, "planning and same-edit prefix operations yield separately");
     let before = store.finish_derived_history_preview(&mut preview).unwrap();
@@ -102,14 +104,16 @@ async fn bounded_history_read_cursors_obey_the_neutral_law() {
     let mut changed = accepted.clone();
     changed.insert(target.clone(), draft(Some(replacement)));
     let mut replay = Some(store.begin_derived_report_replay(changed, Some(target.clone())).unwrap());
+    let mut receiving=semio_os_store_testing_prelude::FixtureStoreReceiving::new(semio_framework_value::testing::physical_test_close_grant());
     let mut slices = 0;
     loop {
         let mut work = 0;
         let grant=fixture_planning_policy();
-        let step = semio_os_store_testing_prelude::FixtureStoreReceiving::new(semio_framework_value::testing::physical_test_close_grant()).receive(|control| store.step_derived_report_replay(replay.as_mut().unwrap(), grant, control, 64, &mut || { work += 1; true })).unwrap();
+        let step = receiving.receive_with_work(|control| store.step_derived_report_replay(replay.as_mut().unwrap(), grant, control, 64, &mut || { work += 1; false })).unwrap();
         assert!(work <= 1);
         assert_eq!(store.snapshot_ref().n, head);
         slices += 1;
+        assert!(slices < 100_000, "report replay made no progress in {slices} slices");
         if matches!(step, ReplayStep::Finished(_)) { break; }
     }
     assert!(slices > 5, "the planner and replay are both sliced");
@@ -137,7 +141,7 @@ async fn bounded_history_read_cursors_obey_the_neutral_law() {
         let grant = fixture_retirement_policy(close_items, release_bytes);
         assert!(physical_demand <= grant.maximum_release_bytes, "explicit physical release grant admits the exact original owner extent: demand {physical_demand} against {grant:?}");
         if let Some(head) = held_head.as_ref() { assert_eq!(Arc::as_ptr(head.snapshot_owner()), head_identity); assert_eq!(head.snapshot().n, head_value); }
-        match retirement.close_step(grant).result.unwrap() {
+        match semio_os_store_testing_doubles::close_driven(&mut *retirement,grant) {
             semio_framework_value::retained_clone::RetainedCloneStep::Complete(progress) => { assert!(progress.fits(grant)); assert!(retirement.terminal_is_empty()); break; }
             semio_framework_value::retained_clone::RetainedCloneStep::Progress(progress) => { physical_releases.insert(progress.released_bytes); assert!(progress.fits(grant)); }
         }
@@ -151,9 +155,10 @@ async fn bounded_history_read_cursors_obey_the_neutral_law() {
     drive_retirement_terminal(admit_demo_alias_retirement(&store,held_head.into_snapshot_owner()));
     for stop in law["cancelAfterSteps"].as_array().unwrap() {
         let mut cancelled = Some(store.begin_derived_history_preview(target.clone(), accepted.clone()).unwrap());
+        let mut receiving=semio_os_store_testing_prelude::FixtureStoreReceiving::new(semio_framework_value::testing::physical_test_close_grant());
         for _ in 0..stop.as_u64().unwrap() {
             let grant=fixture_planning_policy();
-            if matches!(semio_os_store_testing_prelude::FixtureStoreReceiving::new(semio_framework_value::testing::physical_test_close_grant()).receive(|control| store.step_derived_history_preview(cancelled.as_mut().unwrap(), grant, control, 64, &mut || true)).unwrap(), ReplayStep::Finished(_)) { break; }
+            if matches!(receiving.receive_with_work(|control| store.step_derived_history_preview(cancelled.as_mut().unwrap(), grant, control, 64, &mut || false)).unwrap(), ReplayStep::Finished(_)) { break; }
         }
         let grant=physical_test_close_grant();
         let(mut retirement,birth)={let mut wallet=semio_framework_value::AuthoringWallet::new(grant,64);wallet.run(grant,64,|effect|store.retire_derived_history_preview(&mut cancelled,effect)).unwrap().unwrap().output}.unwrap().unwrap();assert!(birth.fits(grant));
@@ -163,7 +168,7 @@ async fn bounded_history_read_cursors_obey_the_neutral_law() {
             turns += 1;
             assert!(turns < 100_000);
             let grant = fixture_retirement_policy(close_items, release_bytes);
-            match retirement.close_step(grant).result.unwrap() {
+            match semio_os_store_testing_doubles::close_driven(&mut *retirement,grant) {
                 semio_framework_value::retained_clone::RetainedCloneStep::Complete(progress) => { assert!(progress.fits(grant)); assert!(retirement.terminal_is_empty()); break; }
                 semio_framework_value::retained_clone::RetainedCloneStep::Progress(progress) if progress == RetainedCloneProgress::default() => panic!("unpublished preview owns no outstanding reads; stalled at turn {turns} under {grant:?} quoting copy {:?} capacity {:?} release {:?} depth {:?}", retirement.next_copy_byte_demand(), retirement.next_capacity_byte_demand(0), retirement.next_release_byte_demand(), retirement.next_depth_demand()),
                 semio_framework_value::retained_clone::RetainedCloneStep::Progress(progress) => assert!(progress.fits(grant)),
@@ -172,9 +177,10 @@ async fn bounded_history_read_cursors_obey_the_neutral_law() {
         }
         assert!(turns > 1 && law["expected"]["cancelRetirementCompletes"].as_bool().unwrap());
         let mut cancelled = Some(store.begin_derived_report_replay(accepted.clone(), Some(target.clone())).unwrap());
+        let mut receiving=semio_os_store_testing_prelude::FixtureStoreReceiving::new(semio_framework_value::testing::physical_test_close_grant());
         for _ in 0..stop.as_u64().unwrap() {
             let grant=fixture_planning_policy();
-            if matches!(semio_os_store_testing_prelude::FixtureStoreReceiving::new(semio_framework_value::testing::physical_test_close_grant()).receive(|control| store.step_derived_report_replay(cancelled.as_mut().unwrap(), grant, control, 64, &mut || true)).unwrap(), ReplayStep::Finished(_)) { break; }
+            if matches!(receiving.receive_with_work(|control| store.step_derived_report_replay(cancelled.as_mut().unwrap(), grant, control, 64, &mut || false)).unwrap(), ReplayStep::Finished(_)) { break; }
         }
         let grant=physical_test_close_grant();
         let(mut retirement,birth)={let mut wallet=semio_framework_value::AuthoringWallet::new(grant,64);wallet.run(grant,64,|effect|store.retire_derived_report_replay(&mut cancelled,effect)).unwrap().unwrap().output}.unwrap().unwrap();assert!(birth.fits(grant));
@@ -184,7 +190,7 @@ async fn bounded_history_read_cursors_obey_the_neutral_law() {
             turns += 1;
             assert!(turns < 100_000);
             let grant = fixture_retirement_policy(close_items, release_bytes);
-            match retirement.close_step(grant).result.unwrap() {
+            match semio_os_store_testing_doubles::close_driven(&mut *retirement,grant) {
                 semio_framework_value::retained_clone::RetainedCloneStep::Complete(progress) => { assert!(progress.fits(grant)); assert!(retirement.terminal_is_empty()); break; }
                 semio_framework_value::retained_clone::RetainedCloneStep::Progress(progress) if progress == RetainedCloneProgress::default() => panic!("unpublished replay owns no outstanding reads"),
                 semio_framework_value::retained_clone::RetainedCloneStep::Progress(progress) => assert!(progress.fits(grant)),
@@ -197,7 +203,8 @@ async fn bounded_history_read_cursors_obey_the_neutral_law() {
     let mut stale = store.begin_derived_history_preview(target, accepted).unwrap();
     apply(&mut store, vec![add(1)]).await;
     let grant=fixture_planning_policy();
-    assert!(semio_os_store_testing_prelude::FixtureStoreReceiving::new(semio_framework_value::testing::physical_test_close_grant()).receive(|control| store.step_derived_history_preview(&mut stale, grant, control, 64, &mut || true)).is_err());
+    let mut receiving=semio_os_store_testing_prelude::FixtureStoreReceiving::new(semio_framework_value::testing::physical_test_close_grant());
+    assert!(receiving.receive_with_work(|control| store.step_derived_history_preview(&mut stale, grant, control, 64, &mut || true)).is_err());
     let tail = operation_ids(&store).last().unwrap().clone();
     assert_eq!(store.mutation_position(&tail).unwrap(), (2, 0));
     fixture_author(&mut store, ArtifactCommand::Undo).await.unwrap();

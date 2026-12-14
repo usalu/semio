@@ -1,7 +1,8 @@
 import { refuseNativeBuildV1 } from "../../../📖️texts/🟦️.ts";
 import{requireNativeStorageRootCapabilityV1}from"../../🛂️root-capability/🟦️.ts";
 import{createHash}from"node:crypto";
-import{appendFileSync,closeSync,fsyncSync,lstatSync,mkdirSync,openSync,readdirSync,readFileSync,rmSync,rmdirSync,statfsSync,writeFileSync}from"node:fs";
+import{appendFileSync,closeSync,fsyncSync,lstatSync,mkdirSync,openSync,readdirSync,readFileSync,rmSync,rmdirSync,writeFileSync}from"node:fs";
+import {nativeStatfsSyncV1} from "../../🌐️platform/📋️contract/📐️statfs/🟦️.ts";
 import{basename,dirname,join,posix,win32}from"node:path";
 import schema from"./🧬️schema/🔣️.json" with { type: "json" };
 import{validateJsonSchemaSubset}from"../../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -9,6 +10,7 @@ import{kickNativeImageV1,nativeImageKickDueV1,type NativeImageKickHooksV1,type N
 import type{NativeImageReclaimRuleV1}from"../♻️reclaim/🟦️.ts";
 import{nativeImageVolumeUsedBytesSyncV1}from"../⚖️availability/🟦️.ts";
 import{applyNativeImageVolumeSilenceV1}from"../🤫️silence/🟦️.ts";
+import{nativeImageProgramV1}from"../🛠️hdiutil/🟦️.ts";
 import{attachNativeImageV1}from"../🔗️attach/🟦️.ts";
 import{nativeImageGrowRetryV1,nativeImageSparseInitialBytesV1}from"../🪶️sparse/🟦️.ts";
 import{detachNativeImageWithRetryV1,createNativeImageDetachPortV1,nativeImageDetachSleepV1,nativeImageDetachBusyV1}from"../🔁️detach/🟦️.ts";
@@ -33,7 +35,7 @@ export type NativeImageShardGrownEventV1=Readonly<{type:"grown";id:string;capaci
 export type NativeImageShardShrunkEventV1=Readonly<{type:"shrunk";id:string;capacityBytes:number;atMs:number}>;
 /** 📜️ One event of the shard log. */
 export type NativeImageShardEventV1=NativeImageShardBornEventV1|NativeImageShardGrownEventV1|NativeImageShardShrunkEventV1|Readonly<{type:"retired";id:string;atMs:number}>;
-const platformKey=(platform:string):"darwin"|"linux"|"windows"|undefined=>platform==="win32"?"windows":platform==="darwin"||platform==="linux"?platform:undefined;
+const platformKey=(platform:string):"darwin"|undefined=>platform==="darwin"?platform:undefined;
 const alignUp=(value:number,unit:number)=>Math.ceil(value/unit)*unit,alignDown=(value:number,unit:number)=>Math.floor(value/unit)*unit;
 const segmentsOf=(path:string):string[]|undefined=>{const parts=path===""?[]:path.split("/");return parts.some(part=>part===""||part==="."||part===".."||/[\\\0]/u.test(part))?undefined:parts;};
 /** 📏️ One size that scales with the volume: a share of it in basis points, clamped to an absolute minimum and maximum. */
@@ -51,14 +53,14 @@ export function nativeImageBudgetBytesV1(volumeBytes?:number,ramBytes?:number):n
 /** 🪫️ The bytes all images may allocate together right now: the budget of the volume, lowered to what the volume still holds beside the images already allocated (their bytes plus the free bytes, less the host floor and the swap reserve), never below the declared minimum. A volume below its soft watermark thereby shrinks the budget and the images over it are retired whole, largest first, without waiting for the volume to fill. Pure and language-agnostic. */
 export function nativeImageBudgetNowBytesV1(volumeBytes:number|undefined,facts:Readonly<{ramBytes?:number;allocatedBytes:number;hostFreeBytes:number}>):number{
  const budget=nativeImageBudgetBytesV1(volumeBytes,facts.ramBytes);
- return volumeBytes===undefined||!(volumeBytes>0)?budget:Math.max(protocol.volume.imageBudget.minimumBytes,Math.min(budget,facts.allocatedBytes+facts.hostFreeBytes-nativeImageHostFloorBytesV1(volumeBytes)-nativeImageSwapReserveBytesV1(facts.ramBytes)));
+ return volumeBytes!==undefined&&!(volumeBytes>0)?budget:Math.max(protocol.volume.imageBudget.minimumBytes,Math.min(budget,facts.allocatedBytes+facts.hostFreeBytes-nativeImageHostFloorBytesV1(volumeBytes)-nativeImageSwapReserveBytesV1(facts.ramBytes)));
 }
 /** 🧭️ The most bytes one image of a partition may have on a platform: the platform maximum, lowered by the partition's own `maximumImageBytes` and by the share of the volume the rule carries (`volumeBytes`); 0 for a platform without images. */
 export function nativeImageShardCapBytesV1(platform:string,rule?:Pick<NativeImageShardRuleV1,"maximumImageBytes"|"volumeBytes">):number{const key=platformKey(platform);return key===undefined?0:Math.min(protocol.maximumImageBytes[key],rule?.maximumImageBytes??Infinity,rule?.volumeBytes===undefined?Infinity:nativeImageVolumeScaledBytesV1(protocol.volume.imageMaximum,rule.volumeBytes));}
 /** 💽️ The total bytes of the volume that holds a path (undefined when it cannot be read). */
-export function nativeImageVolumeBytesV1(path:string):number|undefined{try{const row=statfsSync(path);return row.blocks*row.bsize;}catch{return undefined;}}
+export function nativeImageVolumeBytesV1(path:string):number|undefined{try{const row=nativeStatfsSyncV1(path);return row.blocks*row.bsize;}catch{return undefined;}}
 /** 🧭️ Whether the platform can create, mount and retire shards (`hdiutil` and `diskutil` on macOS); elsewhere the partition stays one image. */
-export function nativeImageShardSupportedV1(platform:string):boolean{const key=platformKey(platform);return key!==undefined&&protocol.lifecycle[key].kind!=="unsupported";}
+export function nativeImageShardSupportedV1(platform:string):boolean{return platformKey(platform)!==undefined;}
 /** 🛑️ Refuses a rule whose roots overlap (a mount point could be claimed twice; a root below another is fine while the other's pattern does not match the segment that leads to it), whose patterns are not anchored regular expressions or that does not match its schema. */
 export function requireNativeImageShardRuleV1(value:unknown):NativeImageShardRuleV1{
  if(validateJsonSchemaSubset(schema.definitions.Rule,value,schema).length)throw refuseNativeBuildV1("invalid","storage.closed-image-shard-rule-required");
@@ -250,13 +252,13 @@ export async function reclaimNativeImageShardsV1(input:Readonly<{layouts:readonl
 /** 🪟️ The facts of a mounted image read from the host: capacity of its filesystem and the bytes its volume really uses (`diskutil`, because `statfs` free bytes are clamped by the host volume), the host blocks of its backing, the free bytes of the host volume that holds the backing and that volume's id. */
 export function measureNativeImageShardV1(layout:NativeImageShardLayoutV1):NativeImageShardMeasureV1|undefined{
  try{
-  const mount=statfsSync(layout.mountPoint),backing=lstatSync(layout.image),host=statfsSync(dirname(layout.image));
+  const mount=nativeStatfsSyncV1(layout.mountPoint),backing=lstatSync(layout.image),host=nativeStatfsSyncV1(dirname(layout.image));
   return Object.freeze({id:layout.id,volume:String(backing.dev),capacityBytes:mount.blocks*mount.bsize,usedBytes:nativeImageVolumeUsedBytesSyncV1(layout.mountPoint,mount)??(mount.blocks-mount.bfree)*mount.bsize,allocatedBytes:backing.blocks*512,hostFreeBytes:Number(host.bavail)*host.bsize});
  }catch{return undefined;}
 }
 /** 🪟️ The cheap facts of a mounted image for pressure decisions: its capacity and free bytes by `statfs` (already capped by the host volume) without asking `diskutil`. */
 export function measureNativeImageShardFreeV1(layout:NativeImageShardLayoutV1):NativeImageShardMeasureV1|undefined{
- try{const mount=statfsSync(layout.mountPoint),backing=lstatSync(layout.image),host=statfsSync(dirname(layout.image)),capacityBytes=mount.blocks*mount.bsize;return Object.freeze({id:layout.id,volume:String(backing.dev),capacityBytes,usedBytes:Math.max(0,capacityBytes-Number(mount.bavail)*mount.bsize),allocatedBytes:backing.blocks*512,hostFreeBytes:Number(host.bavail)*host.bsize});}catch{return undefined;}
+ try{const mount=nativeStatfsSyncV1(layout.mountPoint),backing=lstatSync(layout.image),host=nativeStatfsSyncV1(dirname(layout.image)),capacityBytes=mount.blocks*mount.bsize;return Object.freeze({id:layout.id,volume:String(backing.dev),capacityBytes,usedBytes:Math.max(0,capacityBytes-Number(mount.bavail)*mount.bsize),allocatedBytes:backing.blocks*512,hostFreeBytes:Number(host.bavail)*host.bsize});}catch{return undefined;}
 }
 /** 🧭️ The sharded partition a path lives in: the first ancestor named `m` whose parent holds a shard log; `undefined` for a path that is not inside a sharded partition. */
 export function nativeImageShardPartitionOfV1(path:string):string|undefined{
@@ -289,7 +291,7 @@ export function createNativeImageShardDarwinLifecycleV1(given:Readonly<{run:Comm
   if(!nativeImageShardMountedV1(layout.mountPoint))return;
   const inner=given.check??(()=>{});let stopped=false;const check=()=>{try{inner();}catch(error){stopped=true;throw error;}};
   try{await detachNativeImageWithRetryV1({port:createNativeImageDetachPortV1({cwd:layout.directory,run:given.run,sleep:given.sleep??nativeImageDetachSleepV1(check)}),mountPoint:layout.mountPoint,say:given.say??(line=>{console.error(line);}),check,ready:()=>!nativeImageShardMountedV1(layout.mountPoint)});}
-  catch(error){if(stopped||nativeImageDetachBusyV1(error))throw error;await given.run(mechanism.detachProgram,fill(mechanism.forceDetachArguments,{mountPoint:layout.mountPoint})).catch(()=>{throw error;});}
+  catch(error){if(stopped||nativeImageDetachBusyV1(error))throw error;await given.run(nativeImageProgramV1(mechanism.detachProgram),fill(mechanism.forceDetachArguments,{mountPoint:layout.mountPoint})).catch(()=>{throw error;});}
   if(nativeImageShardMountedV1(layout.mountPoint))throw Error("Shard "+layout.id+" is still mounted at "+layout.mountPoint);
  };
  const attach=async(layout:NativeImageShardLayoutV1,home:NativeImageShardLayoutV1):Promise<void>=>{
@@ -303,12 +305,12 @@ export function createNativeImageShardDarwinLifecycleV1(given:Readonly<{run:Comm
   async create(layout:NativeImageShardLayoutV1,capacityBytes:number):Promise<void>{
    if(capacityBytes%1048576!==0)throw refuseNativeBuildV1("invalid","storage.whole-mebibytes-required");
    const check=given.check??(()=>{}),seed=join(layout.directory,protocol.seedDirectory);
-   const initialBytes=nativeImageSparseInitialBytesV1(capacityBytes),stretch=()=>given.run(mechanism.resizeProgram,fill(mechanism.resizeArguments,{megabytes:String(capacityBytes/1048576),image:layout.image})).then(()=>undefined);
+   const initialBytes=nativeImageSparseInitialBytesV1(capacityBytes),stretch=()=>given.run(nativeImageProgramV1(mechanism.resizeProgram),fill(mechanism.resizeArguments,{megabytes:String(capacityBytes/1048576),image:layout.image})).then(()=>undefined);
    check();rmSync(layout.directory,{recursive:true,force:true});
    try{
     mkdirSync(seed,{recursive:true});
     await applyNativeImageVolumeSilenceV1(seed,"attach",{check});
-    await given.run(mechanism.createProgram,fill(mechanism.createArguments,{megabytes:String(initialBytes/1048576),volumeName:protocol.volumeName,seed,image:layout.image}));
+    await given.run(nativeImageProgramV1(mechanism.createProgram),fill(mechanism.createArguments,{megabytes:String(initialBytes/1048576),volumeName:protocol.volumeName,seed,image:layout.image}));
    }finally{rmSync(seed,{recursive:true,force:true});}
    if(initialBytes!==capacityBytes)await nativeImageGrowRetryV1(stretch);
    writeFileSync(layout.receipt,JSON.stringify({version:1,id:layout.id,key:layout.key,capacityBytes})+"\n");
@@ -318,7 +320,7 @@ export function createNativeImageShardDarwinLifecycleV1(given:Readonly<{run:Comm
   async resize(layout:NativeImageShardLayoutV1,capacityBytes:number,home:NativeImageShardLayoutV1):Promise<void>{
    if(capacityBytes%1048576!==0)throw refuseNativeBuildV1("invalid","storage.whole-mebibytes-required");
    await detach(layout);
-   try{await given.run(mechanism.resizeProgram,fill(mechanism.resizeArguments,{megabytes:String(capacityBytes/1048576),image:layout.image}));writeFileSync(layout.receipt,JSON.stringify({version:1,id:layout.id,key:layout.key,capacityBytes})+"\n");}
+   try{await given.run(nativeImageProgramV1(mechanism.resizeProgram),fill(mechanism.resizeArguments,{megabytes:String(capacityBytes/1048576),image:layout.image}));writeFileSync(layout.receipt,JSON.stringify({version:1,id:layout.id,key:layout.key,capacityBytes})+"\n");}
    finally{await attach(layout,home);}
   },
   async retire(layout:NativeImageShardLayoutV1):Promise<void>{

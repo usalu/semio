@@ -1,0 +1,15 @@
+{
+  "spaceId": "space-1",
+  "documentId": "parent-1",
+  "dbDocumentId": "scoped-parent-1",
+  "actor": "actor-1",
+  "operationId": "operation-1",
+  "authorityGeneration": 0,
+  "headSeq": 0,
+  "commitSeq": 0,
+  "chainHash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "epoch": 0,
+  "headEditId": null,
+  "packSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "sprSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+}

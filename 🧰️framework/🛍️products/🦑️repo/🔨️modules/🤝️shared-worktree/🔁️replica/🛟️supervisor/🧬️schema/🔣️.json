@@ -27,7 +27,11 @@
         "historyLimit": 64,
         "codeKeep": 4,
         "sealAfterMilliseconds": 60000,
-        "publishAfterMilliseconds": 600000
+        "publishAfterMilliseconds": 600000,
+        "directivePollMs": 5000,
+        "provenOrigins": 2,
+        "shareAfterMilliseconds": 120000,
+        "shareEveryMilliseconds": 300000
       }
     },
     "LimitsCase": {
@@ -122,7 +126,8 @@
         "expected": {
           "enum": [
             "stop",
-            "retry"
+            "retry",
+            "wait"
           ]
         }
       }
@@ -252,7 +257,11 @@
         "stall",
         "stamp",
         "exits",
-        "restart"
+        "restart",
+        "directive",
+        "codeSource",
+        "upgradeBaseline",
+        "upgradeTimer"
       ],
       "properties": {
         "version": {
@@ -287,6 +296,388 @@
           "items": {
             "$ref": "#/definitions/RestartCase"
           }
+        },
+        "directive": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DirectiveCase"
+          }
+        },
+        "codeSource": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CodeSourceCase"
+          }
+        },
+        "upgradeBaseline": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/UpgradeBaselineCase"
+          }
+        },
+        "upgradeTimer": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/UpgradeTimerCase"
+          }
+        }
+      }
+    },
+    "Messages": {
+      "description": "EN: the bilingual words of the outcome of a directed restart; `{sequence}` and `{by}` are filled in. DE: Die zweisprachigen Worte des Ergebnisses eines angewiesenen Neustarts.",
+      "const": {
+        "stopping": {
+          "en": "The boot stage stopped the daemon on the directed restart {sequence} of {by} and exits for its respawn (not a watchdog kill)",
+          "de": "Die Boot-Stufe hat den Daemon auf den angewiesenen Neustart {sequence} von {by} beendet und beendet sich für den Neustart (kein Wächter-Abschuss)"
+        },
+        "restarted": {
+          "en": "The boot stage restarted after the directed restart {sequence} of {by}",
+          "de": "Die Boot-Stufe wurde nach dem angewiesenen Neustart {sequence} von {by} neu gestartet"
+        }
+      }
+    },
+    "SupervisorDirective": {
+      "description": "EN: one order to the boot stage of one origin to stop its daemon gracefully (SIGTERM, `drainMs` before the kill, default `graceMs`) and respawn it from the code of the worktree. The file `supervisor-restart.json` of the origin folder in the store holds at most one. The stage reads only this file, with its own plain file read (never through the store guard, the attester or the daemon), polls it every `directivePollMs`, runs a `sequence` once (it records the sequence in `.cache/f/boot/directed-handled.json` before it stops the daemon), ignores every sequence it handled and refuses a file of another origin or of another shape with an outcome. The stage ends with exit code 75, which is no watchdog kill: no `loop-blocked-restart.json` is written and no code digest is refused. DE: Ein Auftrag an die Boot-Stufe eines Ursprungs, ihren Daemon geordnet zu beenden (SIGTERM, `drainMs` vor dem Abschuss, Standard `graceMs`) und aus dem Code des Arbeitsverzeichnisses neu zu starten. Die Datei `supervisor-restart.json` im Ursprungsverzeichnis des Stores enthält höchstens einen. Die Stufe liest nur diese Datei, mit eigenem einfachem Dateilesen (nie über den Store-Wächter, den Bezeuger oder den Daemon), fragt sie alle `directivePollMs` ab, führt eine `sequence` einmal aus (sie hält sie in `.cache/f/boot/directed-handled.json` fest, bevor sie den Daemon beendet), ignoriert jede behandelte Sequenz und weist eine Datei eines anderen Ursprungs oder anderer Form mit einem Ergebnis zurück. Die Stufe endet mit Exit-Code 75; das ist kein Wächter-Abschuss: es wird kein `loop-blocked-restart.json` geschrieben und kein Code-Digest abgelehnt.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "originId",
+        "by",
+        "sequence",
+        "wallMs",
+        "reason"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "originId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+        },
+        "by": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,64}$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "wallMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "drainMs": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 300000
+        },
+        "mode": {
+          "description": "EN: `rebaseline` orders a receive-only restart: before it stops the daemon the stage writes `.cache/f/boot/rebaseline.json` (version, sequence, by, atMs) and the respawned replica publishes nothing until it has caught up with the mesh and kept every local file that differs from the mesh head under `lost/`; absent or `restart` is the plain restart. DE: `rebaseline` ordnet einen Neustart nur im Empfangsmodus an; die Boot-Stufe schreibt vor dem Beenden des Daemons `.cache/f/boot/rebaseline.json`, und die neu gestartete Replik veröffentlicht nichts, bis sie das Netz eingeholt und jede lokal abweichende Datei unter `lost/` abgelegt hat.",
+          "enum": ["restart", "rebaseline"]
+        }
+      }
+    },
+    "DirectedOutcome": {
+      "description": "EN: the outcome of one order, local in `.cache/f/boot/directed-restart.json` and published as `supervisor-outcome.json` in the origin folder: `stopping` (the daemon ended, `exitCode` is its own, `forced` when it was killed after the drain), `restarted` (the new stage process is up) or `refused` (the file was not an order for this origin, `reason` is `shape` or `origin`). `classification` is `directed-restart`, never a watchdog kill. DE: Das Ergebnis eines Auftrags, lokal in `.cache/f/boot/directed-restart.json` und als `supervisor-outcome.json` im Ursprungsverzeichnis veröffentlicht.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "originId",
+        "sequence",
+        "by",
+        "state",
+        "classification",
+        "pid",
+        "atMs",
+        "exitCode",
+        "forced",
+        "reason",
+        "message"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "originId": {
+          "type": "string"
+        },
+        "sequence": {
+          "$ref": "#/definitions/Count"
+        },
+        "by": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "stopping",
+            "restarted",
+            "refused"
+          ]
+        },
+        "classification": {
+          "enum": [
+            "directed-restart",
+            "refused-directive"
+          ]
+        },
+        "pid": {
+          "$ref": "#/definitions/Count"
+        },
+        "atMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "exitCode": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "forced": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "message": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "en",
+            "de"
+          ],
+          "properties": {
+            "en": {
+              "type": "string"
+            },
+            "de": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "DirectiveCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "present",
+        "originId",
+        "handled",
+        "expected"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "present": {
+          "type": "boolean"
+        },
+        "content": {},
+        "originId": {
+          "type": "string"
+        },
+        "handled": {
+          "$ref": "#/definitions/Count"
+        },
+        "expected": {
+          "enum": [
+            "idle",
+            "due",
+            "refused-shape",
+            "refused-origin"
+          ]
+        }
+      }
+    },
+    "CodeSourceLocal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "digest",
+        "createdMs"
+      ],
+      "properties": {
+        "digest": {
+          "type": "string",
+          "pattern": "^[a-z0-9]{1,64}$"
+        },
+        "createdMs": {
+          "$ref": "#/definitions/Count"
+        }
+      }
+    },
+    "CodeSourceOffer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "digest",
+        "createdMs",
+        "healthy",
+        "pinned"
+      ],
+      "properties": {
+        "digest": {
+          "type": "string",
+          "pattern": "^[a-z0-9]{1,64}$"
+        },
+        "createdMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "healthy": {
+          "$ref": "#/definitions/Count"
+        },
+        "pinned": {
+          "type": "boolean"
+        }
+      }
+    },
+    "CodeSourceCase": {
+      "description": "EN: the order in which a boot stage whose worktree code fails its self-check tries code: (1) the green store generations (pinned by the event pins or attested by at least `provenOrigins` origins) sealed after the newest local snapshot, pinned first, then more attestations, then newer; (2) the intact local snapshots, newest first; (3) every other store offer by attestations, then newer. A lagging machine therefore moves to the newest green generation instead of the old code it ran before. DE: die Reihenfolge, in der eine Boot-Stufe, deren Arbeitsverzeichnis-Code den Selbsttest nicht besteht, Code versucht: (1) die gruenen Store-Generationen (durch die Ereignis-Pins festgehalten oder von mindestens `provenOrigins` Urspruengen bestaetigt), die nach dem neuesten lokalen Snapshot versiegelt wurden, zuerst die festgehaltene, dann mehr Bestaetigungen, dann neuere; (2) die intakten lokalen Snapshots, neueste zuerst; (3) jedes andere Angebot des Stores nach Bestaetigungen, dann neuer. Eine zurueckliegende Maschine wechselt so auf die neueste gruene Generation statt auf den alten Code, der zuvor lief.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "locals",
+        "offers",
+        "expected"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "locals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CodeSourceLocal"
+          }
+        },
+        "offers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CodeSourceOffer"
+          }
+        },
+        "expected": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(store|snapshot):[a-z0-9]{1,64}$"
+          }
+        }
+      }
+    },
+    "UpgradeBaselineCase": {
+      "description": "EN: which snapshot of the store a running daemon moves to. A daemon that runs the code of its worktree only moves to a snapshot sealed after it started; a daemon that runs a sealed snapshot (a lagging machine on old code) moves to any snapshot sealed after the snapshot it runs, whenever its own daemon started. DE: auf welchen Snapshot des Stores ein laufender Daemon wechselt. Ein Daemon mit dem Code seines Arbeitsverzeichnisses wechselt nur auf einen Snapshot, der nach seinem Start versiegelt wurde; ein Daemon mit einem versiegelten Snapshot (eine zurueckliegende Maschine auf altem Code) wechselt auf jeden Snapshot, der nach dem von ihm laufenden versiegelt wurde, egal wann sein Daemon startete.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "source",
+        "startedMs",
+        "runningDigest",
+        "runningCreatedMs",
+        "candidates",
+        "expected"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "worktree",
+            "snapshot",
+            "store"
+          ]
+        },
+        "startedMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "runningDigest": {
+          "type": "string",
+          "pattern": "^[a-z0-9]{1,64}$"
+        },
+        "runningCreatedMs": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Count"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "digest",
+              "createdMs"
+            ],
+            "properties": {
+              "digest": {
+                "type": "string",
+                "pattern": "^[a-z0-9]{1,64}$"
+              },
+              "createdMs": {
+                "$ref": "#/definitions/Count"
+              }
+            }
+          }
+        },
+        "expected": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z0-9]{1,64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "UpgradeTimerCase": {
+      "description": "EN: the upgrade check of a daemon runs on a timer of its own, never inside the follow loop, and at most once per `intervalMs`: due when it never ran or `intervalMs` passed. DE: die Upgrade-Pruefung eines Daemons laeuft auf einem eigenen Zeitgeber, nie in der Folge-Schleife, und hoechstens einmal je `intervalMs`: faellig, wenn sie nie lief oder `intervalMs` verstrichen ist.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lastMs",
+        "nowMs",
+        "intervalMs",
+        "expected"
+      ],
+      "properties": {
+        "lastMs": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Count"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nowMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "intervalMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "expected": {
+          "type": "boolean"
         }
       }
     }

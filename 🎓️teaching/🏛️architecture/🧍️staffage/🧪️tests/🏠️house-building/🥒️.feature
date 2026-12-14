@@ -5,7 +5,7 @@ Feature: A single-family house has a building block and an architectural drawing
   The category `houses` has an asset block `building` (site, storeys, cantilevers, pipes, features, the roof court) and every authored representation carries `drawings`: a floor plan
   per storey, a roof plan, a longitudinal and a cross section and four elevations at 1:50, 1:100 and 1:200, a site plan and four elevations at 1:500. `building` is forbidden in every
   other category. The semantic validator reports the codes building-forbidden, house-building-required, house-tag-missing, house-storeys, house-storey-unknown, house-cantilever-span,
-  house-roof-flat, house-court, house-feature-unknown, house-terrain-solid-unknown, house-drawings, drawing-section-plane-outside, drawing-storey-unknown and drawing-facing-invalid
+  house-roof-flat, house-court, house-feature-unknown, house-terrain-solid-unknown, house-drawings, drawing-section-plane-outside, drawing-section-angle, drawing-storey-unknown and drawing-facing-invalid
   with a path and an English and German message.
 
   THE REFERENCE is python-jsonschema, a JSON Schema validator that shares no code with ajv or with the owned validator. It applies the patches of the vectors of
@@ -26,7 +26,7 @@ Feature: A single-family house has a building block and an architectural drawing
   Scenario: Every house code is exercised by a vector
     Given the vectors of the house fixture
     When the codes of all vectors are united and compared with the codes of the owned house validator
-    Then they are the same fourteen codes
+    Then they are the same fifteen codes
 
   @id-schema-structure
   @level-quick

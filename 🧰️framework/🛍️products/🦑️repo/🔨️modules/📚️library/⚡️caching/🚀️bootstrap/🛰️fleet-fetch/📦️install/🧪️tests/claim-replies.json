@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "claim": "stored",
+      "status": 200,
+      "awaitState": "stored",
+      "decision": "restore"
+    },
+    {
+      "claim": "held",
+      "status": 409,
+      "awaitState": "stored",
+      "decision": "wait"
+    },
+    {
+      "claim": "surprise",
+      "status": 200,
+      "awaitState": "nonsense",
+      "decision": "local"
+    },
+    {
+      "claim": "granted",
+      "status": 403,
+      "awaitState": "nonsense",
+      "decision": "local"
+    }
+  ]
+}

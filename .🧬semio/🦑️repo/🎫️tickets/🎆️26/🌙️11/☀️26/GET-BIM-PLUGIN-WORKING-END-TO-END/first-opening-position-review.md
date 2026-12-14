@@ -1,0 +1,5 @@
+# First Opening Position Review
+
+Bounded source review of inventory f65637c607aaf4c1d27edc1d5d9ca97190a1376b9c2b096f561c0803e9cd935e found no concrete API, host/read custody, same-writer point frontier/replay or close-order defect. Opening 0 uses host 9 and final-wall 29 typed receipts. Original index, cuts and proof validate matching source and authored door type, then the point donor verifies actual host and final material frontier before point-once admission; replay checks the canonical 3D row. Type-key search and cut/index transitions are paid across turns. One retained item still requires adequate cumulative work fuel. Close selector and action agree on point, proof and cuts and use issuing lease/operation/generation/parent rather than current revision. Fixture uncompiled.
+
+At 18:30:11 UTC the worker census reported 0 ready, 1 working, 9 silent, 8 offline and 1 absent; workers timed out and scheduler returned 401. Free space was 3,692,929,024 bytes against 14,495,514,624 guard; statfs reported 3,692,916,736. Managed run 20261212T183011922Z-92651-b70lxl. No build was run.

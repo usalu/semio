@@ -1,0 +1,9 @@
+# Disk and Snapshot Custody, December 12
+
+The read-only capacity sample reported 24,641,499,136 bytes (22.95 GiB) physically free and a 14,495,514,624-byte (13.5 GiB) hard floor, leaving approximately 9.45 GiB of current headroom. It classified host pressure as soft. The latest soft managed GC exited 0 after reclaiming zero observed bytes and entered cooldown. The preceding hard attempt reported 1,102,262,272 bytes freed and a failed outcome. Future build growth and actual clone sharing are not predicted by this sample.
+
+At the sample, the checkout snapshot directory contained the failed WGPU cut `2d215c37c3c3`, the prior installer cut `40ad93ba71fe`, the React cut `8c8aeb089d9a`, and an active temporary capture. The lease report showed the React cut held by its source keeper. No lease for `2d215c37c3c3` appeared in the reported holders. The reported snapshot area has about 0.85 GiB recorded use in total, so retiring one cut is not a demonstrated large physical reclaim. Snapshot files may share APFS blocks.
+
+If a fresh capacity observation requires recovery, the narrow managed operation is `retireCheckoutSnapshotV1({workspace: process.cwd(), id: "2d215c37c3c3"})` exported by `🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts`, invoked through `repo tools exec --light bun`. It takes the exact generation's exclusive lease without waiting, rechecks live holders, atomically renames an eligible generation and removes only its renamed tree. Recheck the failed owner, current holder and disk sample immediately beforehand. Preserve the active installer source, the held React cut and every other generation. The existing `disk-recovery.ts` hardcodes different old IDs and is not the invocation for this candidate.
+
+No cleanup, signal, extra GC, image operation or deletion was performed by this audit.

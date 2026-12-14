@@ -7,6 +7,7 @@ import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir,uptime} from "node:os";
 import {join} from "node:path";
 import {ADMISSION_POLICY_V1,parentCompilerMemoryAllowanceBytesV1,startAdmissionBrokerV1,unitKeyV1,type AdmitRequestV1,type CachedRequestV1,type UnitObservationV1} from "../../🟦️.ts";
+import {ownProcessIdentityV1} from "../../../../../🔖️identity/🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import requests from "../🧫️fixtures/🔣️.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
@@ -36,7 +37,7 @@ test("live parent reservation is authoritative in the actual inherited environme
    const environment:Record<string,string>={SEMIO_HOST_CAPACITY_DIRECTORY:scope};
    if(row.carriedMiB!==null)environment.SEMIO_HOST_CAPACITY_PLAN=JSON.stringify({version:1,id,jobs:4,cpu:4,memoryMegabytes:row.carriedMiB,fixedMegabytes:256,floorMegabytes:2048});
    if(row.claim!=="none")environment.SEMIO_HOST_CAPACITY_GRANT=row.claim==="matching"?id:"native_parent_002";
-   if(row.reservedMiB!==null)writeFileSync(join(scope,"grants",id+".json"),JSON.stringify({id,operation:"run",jobs:2,cpu:2,reservedMegabytes:row.reservedMiB,admittedAtMs:Date.now(),observedMegabytes:null,pid:process.pid,bootAtMs:Math.round((Date.now()-uptime()*1000)/1000)*1000,...row.state==="quiet"?{quiet:true}:row.state==="lent"?{lentSinceMs:Date.now()}:{} }));
+   if(row.reservedMiB!==null)writeFileSync(join(scope,"grants",id+".json"),JSON.stringify({id,operation:"run",jobs:2,cpu:2,reservedMegabytes:row.reservedMiB,admittedAtMs:Date.now(),observedMegabytes:null,pid:process.pid,startMs:ownProcessIdentityV1().startMs,bootAtMs:Math.round((Date.now()-uptime()*1000)/1000)*1000,...row.state==="quiet"?{quiet:true}:row.state==="lent"?{lentSinceMs:Date.now()}:{} }));
    const oracle=db.query("select case when ?1='none' then null when ?1='matching' and ?2='live' then ?3 else 0 end as allowance").get(row.claim,row.state,row.reservedMiB) as {allowance:number|null};
    expect(oracle.allowance,row.name).toBe(row.expectedMiB);
    expect(parentCompilerMemoryAllowanceBytesV1(environment),row.name).toBe(oracle.allowance===null?undefined:oracle.allowance*MiB);

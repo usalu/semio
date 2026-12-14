@@ -1,4 +1,4 @@
-//! 🧷️ The sidecars of the replica daemon: the children a machine runs next to the daemon as the topology declares them. This file holds the rules (restart back-off, the wanted set, the record and lease files of the adoption protocol, the peer count); `🚀️slots` supervises the processes. Byte-compatible with the TypeScript daemon, so a Rust and a TS daemon adopt each other's children.
+//! 🧷️ The sidecars of the replica daemon: the children a machine runs next to the daemon as the topology declares them. This file holds the rules (restart back-off, the wanted set, the record and lease files of the adoption protocol, the peer count); `🚀️slots` supervises the processes; `🕸️mesh` and `🚑️healer` are the twins of the pure rules of the fleet mesh and healer sidecar. Byte-compatible with the TypeScript daemon, so a Rust and a TS daemon adopt each other's children.
 //! @see ./🧬️schema/🔣️.json
 
 use semio_framework_hash::sha256_hex;
@@ -8,6 +8,12 @@ use std::{fs, io, path::{Path, PathBuf}, sync::{mpsc, LazyLock}, thread, time::D
 
 #[path = "🚀️slots/🦀️.rs"]
 pub mod slots;
+
+#[path = "🕸️mesh/🦀️.rs"]
+pub mod mesh;
+
+#[path = "🚑️healer/🦀️.rs"]
+pub mod healer;
 
 const SCHEMA: &str = include_str!("🧬️schema/🔣️.json");
 
@@ -22,9 +28,9 @@ fn validator(definition: &str) -> OwnedJsonSchemaValidator {
     OwnedJsonSchemaValidator::compile(&root.to_string()).expect("sidecars definition")
 }
 
-/// 🧷️ One child as the topology declares it.
+/// 🧷️ One child as the topology declares it; `root` says where `script` resolves (`worktree` or `code`, the tree of the code the daemon runs: for the native daemon that is the worktree it was built from); `on_retired` says whether it starts while the origin is retired (`stop` or `run`).
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Child { pub name: String, pub script: String, pub arguments: Vec<String>, pub roles: Vec<String>, pub requires: String, pub enabled: bool }
+pub struct Child { pub name: String, pub script: String, pub arguments: Vec<String>, pub roles: Vec<String>, pub requires: String, pub enabled: bool, pub root: String, pub on_retired: String }
 
 /// ⏱️ The restart back-off: first delay, ceiling and the run time after which the failure count starts again.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -40,7 +46,7 @@ impl Settings {
         let number = |item: &Value, key: &str| item[key].as_u64().ok_or_else(|| format!("sidecars: {key} is not a count"));
         let text = |item: &Value, key: &str| item[key].as_str().map(str::to_owned).ok_or_else(|| format!("sidecars: {key} is not text"));
         let list = |item: &Value, key: &str| item[key].as_array().map(|rows| rows.iter().filter_map(|row| row.as_str().map(str::to_owned)).collect::<Vec<_>>()).ok_or_else(|| format!("sidecars: {key} is not a list"));
-        let children = value["children"].as_array().ok_or("sidecars: children is not a list")?.iter().map(|item| Ok(Child { name: text(item, "name")?, script: text(item, "script")?, arguments: list(item, "arguments")?, roles: list(item, "roles")?, requires: text(item, "requires")?, enabled: item["enabled"].as_bool().ok_or("sidecars: enabled is not a flag")? })).collect::<Result<Vec<_>, String>>()?;
+        let children = value["children"].as_array().ok_or("sidecars: children is not a list")?.iter().map(|item| Ok(Child { name: text(item, "name")?, script: text(item, "script")?, arguments: list(item, "arguments")?, roles: list(item, "roles")?, requires: text(item, "requires")?, enabled: item["enabled"].as_bool().ok_or("sidecars: enabled is not a flag")?, root: text(item, "root")?, on_retired: text(item, "onRetired")? })).collect::<Result<Vec<_>, String>>()?;
         let restart = &value["restart"];
         Ok(Self { enabled: value["enabled"].as_bool().ok_or("sidecars: enabled is not a flag")?, start_after_seconds: number(value, "startAfterSeconds")?, restart: Restart { initial: number(restart, "initialMilliseconds")?, maximum: number(restart, "maximumMilliseconds")?, stable: number(restart, "stableMilliseconds")? }, grace_seconds: number(value, "graceSeconds")?, children })
     }

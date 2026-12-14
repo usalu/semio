@@ -8,7 +8,7 @@ import{requireMaterializedPathV1,resourceLeasePathV1}from"./../../../../../../..
 import{nativeImageBackingAllocatedBytesV1}from"./../../../../🪶️extent/🟦️.ts";
 import{readNativeImageAncestryV1}from"./../../../../🌐️platform/🥾️boot/🟦️.ts";
 import{nativeImageInformationV1}from"./../../../../🍎️image/📥️information/🟦️.ts";
-import{nativeImageHdiutilCommandV1}from"./../../../../🍎️image/🛠️hdiutil/🟦️.ts";
+import{nativeImageHdiutilCommandV1}from"./../../../../🍎️image/🛠️hdiutil/🧾️command/🟦️.ts";
 import{validateJsonSchemaSubset}from"./../../../../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import publicationSchema from"./../../../🧬️schema/🔣️.json"with{type:"json"};
 import receiptSchema from"./../../../../🧬️schema/🔣️.json"with{type:"json"};

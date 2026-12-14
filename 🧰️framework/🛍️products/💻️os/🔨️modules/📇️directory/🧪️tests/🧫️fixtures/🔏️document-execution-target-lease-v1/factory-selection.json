@@ -1,0 +1,27 @@
+{
+  "ownerSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "mergedDescriptorSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "componentId": "pdf-editors",
+  "cases": [
+    {
+      "id": "exact",
+      "accept": true
+    },
+    {
+      "id": "foreign-app",
+      "accept": false
+    },
+    {
+      "id": "unknown-field",
+      "accept": false
+    },
+    {
+      "id": "invalid-owner",
+      "accept": false
+    },
+    {
+      "id": "invalid-descriptor",
+      "accept": false
+    }
+  ]
+}

@@ -9,7 +9,7 @@ Feature: The batch export of the 3D models
   THE REFERENCES are node:crypto SHA-256, fflate for the ZIP and the single exports of the library, which the batch must equal byte for byte. The subject names the checks it claims; the oracle runs the batch and judges its files with the references.
 
   @id-set-and-manifest
-  @level-quick
+  @level-long
   @mode-differential
   Scenario: The set and its manifest
     Given two assets
@@ -17,7 +17,7 @@ Feature: The batch export of the 3D models
     Then every planned file exists once, the manifest lists exactly those files with their bytes and hashes, every path is at most 256 characters and the ZIP holds each file once
 
   @id-single-exports-equal
-  @level-quick
+  @level-long
   @mode-differential
   Scenario: A pose and a clip of one id stay apart
     Given an asset whose pose and clip share an id
@@ -25,21 +25,21 @@ Feature: The batch export of the 3D models
     Then both model documents exist under different names and every file equals the single export
 
   @id-scales-never-deleted
-  @level-quick
+  @level-long
   @mode-differential
   Scenario: A run never deletes the files of another scale
     Given a run with scale 50 and then a run with scale 100 into the same directory
     Then the 1:50 files survive byte for byte, the manifest lists both scales, a full run adds the missing scales, and a changed asset rewrites only the selected scales
 
   @id-deterministic-bytes
-  @level-quick
+  @level-long
   @mode-differential
   Scenario: The bytes are deterministic
     Given two runs into two directories
     Then the manifests and every file are identical
 
   @id-resume
-  @level-quick
+  @level-long
   @mode-differential
   Scenario: A run resumes
     Given a finished run
@@ -47,7 +47,7 @@ Feature: The batch export of the 3D models
     Then nothing is rewritten, only the damaged file is rewritten, only the ZIP is rewritten, everything is rewritten
 
   @id-resume-by-producer
-  @level-quick
+  @level-long
   @mode-differential
   Scenario: A run resumes only files of the same producing code
     Given a manifest with stale keys and a source tree
@@ -62,7 +62,7 @@ Feature: The batch export of the 3D models
     Then the run lists it as not exported and naming it is refused
 
   @id-cancellation
-  @level-quick
+  @level-long
   @mode-differential
   Scenario: A run is cancellable
     Given a running batch

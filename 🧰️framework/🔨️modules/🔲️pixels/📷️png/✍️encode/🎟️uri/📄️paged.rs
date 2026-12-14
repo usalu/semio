@@ -10,7 +10,7 @@ fn fault(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind:
 struct UriData{source:Bytes,output:Bytes}
 #[derive(semio_framework_value::RetireOwned)]
 pub struct PagedPngDataUri{bytes:Bytes}
-impl PagedPngDataUri{pub fn bytes(&self)->&Bytes{&self.bytes}}
+impl PagedPngDataUri{pub fn bytes(&self)->&Bytes{&self.bytes}pub fn len(&self)->usize{self.bytes.len()}pub fn is_empty(&self)->bool{self.bytes.len()==0}}
 pub struct PagedPngUriWork{data:ManuallyDrop<Option<UriData>>,close:RetainedCloneClose,extent:usize,at:usize,closing:bool,failed:bool,taken:bool}
 impl PagedPngUriWork{
  pub fn new(source:Bytes,maximum:usize)->Result<Self,(ValueError,Bytes)>{let extent=source.len().checked_add(2).and_then(|n|n.checked_div(3)).and_then(|n|n.checked_mul(4)).and_then(|n|n.checked_add(PREFIX.len()));let Some(extent)=extent else{return Err((fault("png.paged-uri-extent-overflow"),source))};if extent>maximum{return Err((fault("png.paged-uri-output-limit"),source))}Ok(Self{data:ManuallyDrop::new(Some(UriData{source,output:Bytes::default()})),close:Default::default(),extent,at:0,closing:false,failed:false,taken:false})}

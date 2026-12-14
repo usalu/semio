@@ -1,0 +1,9 @@
+# Compiler Unit Spool and CAS Pin, December 12
+
+The reported holder `unit-spool-d7af401923b88298` is the SHA-256-derived uploader pin for the shared compiler unit-cache root `.cache/b/r/m/u`. It is shared by builds using that root and cannot be attributed to one retired owner. A read-only CAS status sample reported 7,827 objects and 4,324,001,080 bytes pinned by this holder, with zero unreferenced bytes. Physical free space was approximately 22.8 GiB and the hard host floor was 13.5 GiB at the adjacent capacity observation.
+
+The registered spool had 2,266 queued jobs at the bounded sample, compared with the earlier reported 2,132. The uploader lock named live PID 63629 and its heartbeat was two seconds old. Six bounded job samples ranged from newly queued to about 2 hours and 7 minutes old. Deferred examples had been rewritten seconds before the sample. The configured maximum job age is 24 hours. These samples do not classify every job or prove a physical block belongs to a particular application.
+
+The existing uploader `drainUploadsV1` holds one machine-scoped lock, retries deferred jobs, removes jobs after successful or final settlement or after the maximum age, and refreshes the CAS pin from still-queued entries. The sidecar starts the uploader again for a registered, nonempty spool when the cache identity and upload authority match. The ongoing uploader already owns this operation. `repo cache cas gc --unreferenced` excludes pinned objects and cannot reclaim this pin. The internal `dropSpooledJobsV1` operation accepts local keys whose entries have already been retired. No evidence here identifies such keys, and queued local keys are protected by the unit-cache retention path.
+
+No inactive-only operator drain or eligible stale subset was established. No spool, pin, process, policy or cache object was changed in this audit.

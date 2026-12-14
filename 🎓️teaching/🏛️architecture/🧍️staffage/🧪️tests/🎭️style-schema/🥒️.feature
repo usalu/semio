@@ -27,12 +27,12 @@ Feature: Styles are a schema-first dimension of the archive
   @level-quick
   @mode-differential
   Scenario: A vector is judged alike by every validator
-    Given a base document with the patch of the vector applied, every style document and every rendition file of the catalog
+    Given a base document with the patch of the vector applied and every style document of the catalog
     When python-jsonschema, or ajv and the owned validator, judge each document
     Then both schema validators give the verdict of the vector and the owned validator reports exactly its codes
 
   @id-catalog-documents
-  @level-quick
+  @level-long
   @mode-differential
   Scenario: Every style document and rendition file of the catalog conforms
     Given the style registry and the rendition files under the asset folders

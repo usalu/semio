@@ -1,0 +1,24 @@
+{
+  "schema": "house-kitchen-casework-v1",
+  "captures": [
+    "\ud83d\uddd1\ufe0fgenerated/acceptance-1796803866284-2d4b3063/Family-House.ifc",
+    "\ud83d\uddd1\ufe0fgenerated/house-content-preview/ifc-flight-without-body.ifc"
+  ],
+  "row": {
+    "id": 2250,
+    "class": "IfcBuildingElementProxy",
+    "name": "Kitchen Unit",
+    "type_id": 2242,
+    "mesh_id": 2244,
+    "vertices": 14,
+    "triangles": 24,
+    "override_relation": 2253,
+    "property_set": "Semio_ComponentOverrides",
+    "properties": [
+      [
+        "width",
+        "2.1 m"
+      ]
+    ]
+  }
+}

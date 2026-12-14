@@ -1,5 +1,5 @@
-/** 🌳 Typifies the crown of a coarse scale from the next finer one, the way a cartographer generalises: the foliage masses of the finer scale are kept where they are, neighbours on the same limb whose common convex envelope stays within the tolerance of the scale are merged into that envelope, and every mass is faceted anew with fewer corner points (its outline corners in the three views first). The drawing of the scale shows these masses as `body` shapes (one per limb and material), so drawing and body are one definition; leaf strokes that would lie outside the new crown are left out. Wood stays as the scale models it; with `--twigs <regex>` the twig solids of the scale are replaced by the twigs of the finer scale that are at least as thick as the thinnest twig the scale had (one per mass; a mass that would touch nothing else keeps its twig at that thickness) and the wood of each limb is drawn from its solids too; with `--wood <regex>` the wood solids of the finer scale that the scale left out and that are at least one smallest feature thick are carried with their thermal reference and drawn (limbs under a crown that would hang free of its trunk).
- * What follows from the new crown is settled in the same pass: a mass that hangs free of the rest within the tolerance is drawn out on the side that faces its nearest neighbour until the two touch; a transpiration outlet whose centre lies outside the crown is set onto the nearest crown mass; a thermal region that only the replaced outlines named is named by the first crown outline; the arcs and leaf strokes of a foliage bone that would lie outside the crown are left out.
+/** 🌳 Typifies the crown of a coarse scale from the next finer one, the way a cartographer generalises: the foliage masses of the finer scale are kept where they are, neighbours on the same limb whose common convex envelope stays within the tolerance of the scale are merged into that envelope, and every mass is faceted anew with fewer corner points (its outline corners in the three views first). The drawing of the scale shows these masses as `body` shapes (one per limb and material), so drawing and body are one definition; where the finer scale is typified too, every outline takes its place in the depth order of the view and its tone from the outline of the same limb and material there, so the coarser drawings are painted like the finer one (a scale that drew its whole crown as one outline would else paint every mass at one depth and in one tone, the shade core over the sun masses in front of it); leaf strokes that would lie outside the new crown are left out. Wood stays as the scale models it; with `--twigs <regex>` the twig solids of the scale are replaced by the twigs of the finer scale, one per mass, each ring of a twig widened about its own centre to 1.2 smallest features across its flats where it is thinner (the bark surface of the scale then stays that of the finer one, as `volumes-thermal-coverage` asks) and the wood of each limb that carried or carries a twig is drawn from its solids too (a limb that lost its twig would otherwise keep the twig on paper); with `--wood <regex>` the wood solids of the finer scale that the scale left out and that are at least one smallest feature thick (a loft at its thickest section, as `volumes-feature` judges a tapering limb) are carried with their thermal reference and drawn (limbs under a crown that would hang free of its trunk). With `--plan-wood` the wood of every bone that the plan of the scale does not draw is drawn there from its solids under the crown, so a limb that reaches out of the generalised crown is on paper where the body has it.
+ * What follows from the new crown is settled in the same pass: a mass that hangs free of the rest within the tolerance is drawn out on the side that faces its nearest neighbour until the two touch (a mass that hangs farther off, because what joined it was left out, is drawn out up to four tolerances, where the mass that was left out stood); a transpiration outlet whose centre lies outside the crown is set onto the nearest crown mass; a thermal region that only the replaced outlines named is named by the first crown outline; the arcs and leaf strokes of a foliage bone that would lie outside the crown are left out.
  *
  * Usage: bun typify.ts <slug> --scales 100,200,500 --out <json> [--in <json>] [--tol <features, default 5>] [--twigs <regex>] [--wood <regex>] [--keep <regex of soft ids left as they are>]
  * @see ./lib.ts
@@ -90,6 +90,7 @@ const faceted = (points: readonly V3[], frame: { o: V3; u: V3; v: V3; w: V3 }, c
   throw new Error("no valid faceting");
 };
 
+const stout = (s: Json): number => (s.kind === "loft" ? 2 * Math.max(...s.sections.map((x: Json) => Math.min(x.rx, x.ry))) : thin(s));
 const thin = (s: Json): number => { if (s.kind === "loft") return 2 * Math.min(...s.sections.map((x: Json) => Math.min(x.rx, x.ry))); const e = [0, 1, 2].map((k) => Math.max(...s.vertices.map((p: V3) => p[k])) - Math.min(...s.vertices.map((p: V3) => p[k]))).sort((a, b) => a - b); return e[0]!; };
 const report: string[] = [];
 for (const d of scales) {
@@ -99,7 +100,7 @@ for (const d of scales) {
   const feature = (0.15 * d) / 1000;
   const tol = tolFeatures * feature;
   const { worlds: fineWorlds } = worldOf(asset, fineD);
-  const { worlds: oldWorlds, frames } = worldOf(asset, d);
+  const { frames } = worldOf(asset, d);
   const [softFine, softOld] = [softIdsOf(asset, fineD), softIdsOf(asset, d)];
   const fineById = new Map((fineVolume.body as Json[]).map((s) => [s.id as string, s]));
   const refOf = new Map((fineVolume.thermal as Json[]).filter((s) => s.of !== undefined).map((s) => [s.of as string, s]));
@@ -176,7 +177,7 @@ for (const d of scales) {
   const timber: Json[] = [];
   const facetedIds = new Set<string>();
   if (wood !== undefined) for (const s of fineVolume.body as Json[]) {
-    if (!wood.test(s.id) || softFine.has(s.id) || body.some((b) => b.id === s.id) || (s.kind !== "loft" && s.kind !== "polyhedron") || thin(s) < feature) continue;
+    if (!wood.test(s.id) || softFine.has(s.id) || body.some((b) => b.id === s.id) || (s.kind !== "loft" && s.kind !== "polyhedron") || stout(s) < feature) continue;
     const copy = JSON.parse(JSON.stringify(s)) as Json;
     body.push(copy);
     timber.push(copy);
@@ -203,35 +204,17 @@ for (const d of scales) {
   }
   let carried = 0;
   let leastM = 0;
+  const twigged = new Set<string>(twigs === undefined ? [] : (volume.body as Json[]).filter((b) => twigs.test(b.id)).map((b) => `${b.bone}|${b.material}`));
   if (twigs !== undefined) {
     const oldTwigs = (volume.body as Json[]).filter((s) => twigs.test(s.id));
-    const least = Math.max(1.2 * feature, oldTwigs.length === 0 ? 0 : Math.min(...oldTwigs.map(thin)));
+    const least = 1.2 * feature;
     leastM = least;
     const twigRef = oldTwigs.length === 0 ? undefined : (volume.thermal as Json[]).find((s) => s.of === oldTwigs[0]!.id);
     const fineTwigs = fineWorlds.filter((w) => twigs.test(w.id));
     const centre = (pts: V3[]): V3 => [0, 1, 2].map((k) => pts.reduce((s, p) => s + p[k]!, 0) / pts.length) as V3;
-    const firstMassOf = new Map<string, number>();
-    fresh.forEach((f, k) => firstMassOf.set(f.solid.id, k));
     const fineMasses = masses.map((m) => ({ id: m.ids[0]!, c: centre(m.points) }));
     const groupOf = new Map<string, string>();
     for (const groups of byKey.values()) for (const group of groups) for (const m of group) groupOf.set(m.ids[0]!, group[0]!.ids[0]!);
-    const groupsFlat = [...byKey.values()].flat();
-    const inside = (g: Mass[], q: V3): boolean => g.some((m) => outside(m, q, 1e-9) <= 0);
-    const gBoxes = groupsFlat.map((g) => boxOf(g.flatMap((m) => m.points)));
-    const parent = groupsFlat.map((_, i) => i);
-    const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i]!)));
-    for (let i = 0; i < groupsFlat.length; i++) for (let j = i + 1; j < groupsFlat.length; j++) {
-      if ([0, 1, 2].some((k) => gBoxes[i]![0][k]! > gBoxes[j]![1][k]! || gBoxes[j]![0][k]! > gBoxes[i]![1][k]!)) continue;
-      if (groupsFlat[i]!.some((m) => m.points.some((q) => inside(groupsFlat[j]!, q))) || groupsFlat[j]!.some((m) => m.points.some((q) => inside(groupsFlat[i]!, q)))) parent[find(i)] = find(j);
-    }
-    const grounded = new Set<number>();
-    for (const w of oldWorlds) {
-      if (softOld.has(w.id) || twigs.test(w.id)) continue;
-      const pts = pointsOf(w);
-      const wb = boxOf(pts);
-      groupsFlat.forEach((g, i) => { if (!grounded.has(find(i)) && ![0, 1, 2].some((k) => gBoxes[i]![0][k]! > wb[1][k]! || wb[0][k]! > gBoxes[i]![1][k]!) && pts.some((q) => inside(g, q))) grounded.add(find(i)); });
-    }
-    const loose = new Set(groupsFlat.filter((_, i) => !grounded.has(find(i))).map((g) => g[0]!.ids[0]!));
     const done = new Set<string>();
     for (const w of fineTwigs) {
       const pts = pointsOf(w);
@@ -245,7 +228,6 @@ for (const d of scales) {
       const source = fineById.get(w.id)!;
       if (source.kind === "loft") {
         const have = thin(source);
-        if (have < least && !loose.has(group)) continue;
         done.add(group);
         body.push(have >= least ? JSON.parse(JSON.stringify(source)) : { ...source, sections: source.sections.map((x: Json) => ({ ...x, rx: Math.max(x.rx, r5(least / 2)), ry: Math.max(x.ry, r5(least / 2)) })) });
         const ref = (fineVolume.thermal as Json[]).find((s) => s.of === w.id) ?? twigRef;
@@ -254,16 +236,15 @@ for (const d of scales) {
         continue;
       }
       const local = (source.vertices as V3[]).map((p) => [...p] as V3);
-      const lc = centre(local);
-      let axis: V3 = [1, 0, 0], long = 0;
-      for (const p of local) for (const q of local) { const e = sub(p, q); const s = dot(e, e); if (s > long) { long = s; axis = e; } }
-      const len = Math.hypot(...axis);
-      axis = [axis[0] / len, axis[1] / len, axis[2] / len];
-      const across = Math.max(...local.map((p) => { const e = sub(p, lc); const t = dot(e, axis); return Math.hypot(...sub(e, [axis[0] * t, axis[1] * t, axis[2] * t])); })) * 2;
-      if (across < least && !loose.has(group)) continue;
+      const size = (local.length - 2) / 3;
+      if (!Number.isInteger(size) || size < 3) throw new Error(`twig ${w.id} is no tube of three rings and two cap centres`);
       done.add(group);
-      const grow = across >= least ? 1 : least / across;
-      const vertices = local.map((p) => { const e = sub(p, lc); const t = dot(e, axis); return [0, 1, 2].map((k) => r5(lc[k]! + axis[k]! * t + (e[k]! - axis[k]! * t) * grow)) as V3; });
+      const vertices = [...[0, 1, 2].flatMap((r) => {
+        const ring = local.slice(r * size, (r + 1) * size);
+        const c = centre(ring);
+        const grow = Math.max(1, least / (2 * Math.cos(Math.PI / size) * Math.min(...ring.map((p) => Math.hypot(...sub(p, c))))));
+        return ring.map((p) => [0, 1, 2].map((k) => r5(c[k]! + (p[k]! - c[k]!) * grow)) as V3);
+      }), ...local.slice(3 * size)];
       if (source.transform !== undefined) throw new Error(`twig ${w.id} has a transform`);
       if (polyhedronFault(vertices, source.triangles) !== null) continue;
       body.push({ ...source, vertices });
@@ -277,7 +258,7 @@ for (const d of scales) {
   const lobes = fresh.filter((f) => f.solid !== undefined);
   const touch = 0.2 * feature;
   const movable = new Set(lobes.filter((f) => facetedIds.has(f.solid.id)).map((f) => f.solid.id as string));
-  let joined = 0, drawnOut = 0;
+  let joined = 0, drawnOut = 0, farJoined = 0;
   const hanging: string[] = [];
   for (let round = 0; round < 60; round++) {
     const { worlds } = worldOf(asset, d);
@@ -289,13 +270,17 @@ for (const d of scales) {
       const own = parts.map((_, i) => i).filter((i) => groups.group[i] === g);
       if (own.some((i) => parts[i]!.min[1] <= touch)) continue;
       let best: { gap: number; self: Part; other: Part } | undefined;
-      for (const i of own) for (let j = 0; j < parts.length; j++) {
-        if (groups.group[j] === g) continue;
-        const [a, b] = [parts[i]!, parts[j]!];
-        if (!movable.has(a.id) && !movable.has(b.id)) continue;
-        const gap = partGap(a, b, Math.min(tol, best?.gap ?? Infinity));
-        if (gap < (best?.gap ?? Infinity)) best = movable.has(a.id) ? { gap, self: a, other: b } : { gap, self: b, other: a };
+      for (const reach of [tol, 4 * tol]) {
+        for (const i of own) for (let j = 0; j < parts.length; j++) {
+          if (groups.group[j] === g) continue;
+          const [a, b] = [parts[i]!, parts[j]!];
+          if (!movable.has(a.id) && !movable.has(b.id)) continue;
+          const gap = partGap(a, b, Math.min(reach, best?.gap ?? Infinity));
+          if (gap < (best?.gap ?? Infinity)) best = movable.has(a.id) ? { gap, self: a, other: b } : { gap, self: b, other: a };
+        }
+        if (best !== undefined) break;
       }
+      if (best !== undefined && best.gap > tol) farJoined++;
       if (best === undefined) { hanging.push(`${parts[own[0]!]!.id}${own.length > 1 ? ` (+${own.length - 1})` : ""}`); continue; }
       const [self, other] = [worlds.find((w) => w.id === best!.self.id)!, worlds.find((w) => w.id === best!.other.id)!];
       const near = meshGap(self, other);
@@ -346,14 +331,14 @@ for (const d of scales) {
   const state = evaluate(asset as never, { kind: "pose", pose: asset.presentation.defaultPose }, { kind: "scale", scale: { denominator: d } } as never);
   const geometry = asset.representations[String(d)].geometry as Record<string, Json[]>;
   const newWorlds = (worldOf(asset, d).worlds as readonly World[]).filter((w) => lobes.some((f) => f.solid.id === w.id) || kept.has(w.id));
-  let strokesLeft = 0;
+  let strokesLeft = 0, planWood = 0;
   const softBones = new Set([...masses.map((m) => m.bone)].filter((bone) => !body.some((s) => s.bone === bone && !softMaterials.has(s.material))));
   const fineGeometry = asset.representations[String(fineD)].geometry as Record<string, Json[]>;
   const regionsNamed: string[] = [];
   for (const view of Object.keys(geometry)) {
     const shapes = geometry[view]!;
     const isSoft = (s: Json): boolean => softMaterials.has(s.material) && ["body", "detail"].includes(s.role) && !(s.kind === "body");
-    const isWood = (s: Json): boolean => twigs !== undefined && s.role === "body" && s.filled !== false && !softMaterials.has(s.material) && s.kind !== "body" && (volume.body as Json[]).some((b) => b.bone === s.bone && b.material === s.material && twigs.test(b.id));
+    const isWood = (s: Json): boolean => twigs !== undefined && s.role === "body" && s.filled !== false && !softMaterials.has(s.material) && s.kind !== "body" && (twigged.has(`${s.bone}|${s.material}`) || (volume.body as Json[]).some((b) => b.bone === s.bone && b.material === s.material && twigs.test(b.id))) && (volume.body as Json[]).some((b) => b.bone === s.bone && b.material === s.material);
     const old = shapes.filter(isSoft);
     const common = (s: Json): Json => Object.fromEntries(["role", "z", "filled", "tone", "region", "material", "hatch"].filter((k) => s[k] !== undefined).map((k) => [k, s[k]]));
     const next: Json[] = [];
@@ -367,9 +352,11 @@ for (const d of scales) {
       if (emitted.has(key) || !keys.has(key)) return undefined;
       emitted.add(key);
       const filled = old.filter((s) => s.role === "body" && s.filled !== false);
+      const finer = (fineGeometry[view] ?? []).filter((s) => s.bone === bone && s.material === material && s.role === "body" && s.filled !== false).sort((a, b) => (a.z ?? 0) - (b.z ?? 0))[0];
       const like = at ?? filled.find((s) => s.material === material) ?? filled[0]!;
+      const painted = finer !== undefined && String(finer.id).startsWith("crown-") ? Object.fromEntries(["z", "tone"].filter((k) => finer[k] !== undefined).map((k) => [k, finer[k]])) : {};
       const region = lobes.find((f) => f.solid.bone === bone && f.solid.material === material)?.ref.region ?? like.region;
-      return { kind: "body", id: name(`crown-${bone}-${region}`), bone, ...common(like), role: "body", filled: true, material, region, of: keys.get(key)!.map((s) => s.id) };
+      return { kind: "body", id: name(`crown-${bone}-${region}`), bone, ...common(like), ...painted, role: "body", filled: true, material, region, of: keys.get(key)!.map((s) => s.id) };
     };
     for (const s of shapes) {
       if (isSoft(s)) { if (s.role === "body" && s.filled !== false) { const made = emit(s.bone, s.material, s); if (made !== undefined) next.push(made); } continue; }
@@ -385,6 +372,19 @@ for (const d of scales) {
       if (like === undefined) throw new Error(`no outline of ${bone} at 1:${fineD} to draw the carried wood like`);
       const at = next.findIndex((s) => softMaterials.has(s.material));
       next.splice(at < 0 ? next.length : at, 0, { kind: "body", id: name(like.id), bone, ...common(like), of: solids.map((s) => s.id) });
+    }
+    if (view === "plan" && args.includes("--plan-wood")) {
+      const wooden = new Map<string, Json[]>();
+      for (const b of volume.body as Json[]) if (!softMaterials.has(b.material)) wooden.set(b.bone, [...(wooden.get(b.bone) ?? []), b]);
+      const crownZ = next.filter((s) => softMaterials.has(s.material) && typeof s.z === "number").map((s) => s.z as number);
+      for (const [bone, solids] of wooden) {
+        if (next.some((s) => s.bone === bone && s.role === "body" && s.filled !== false && !softMaterials.has(s.material))) continue;
+        const like = [geometry.elevation!, fineGeometry.elevation!].flat().find((s) => s.bone === bone && s.role === "body" && s.filled !== false && !softMaterials.has(s.material));
+        if (like === undefined) continue;
+        const at = next.findIndex((s) => softMaterials.has(s.material));
+        next.splice(at < 0 ? next.length : at, 0, { kind: "body", id: name(like.id), bone, ...common(like), ...(crownZ.length > 0 ? { z: r5(Math.min(...crownZ) - 0.01) } : {}), of: solids.map((b) => b.id) });
+        planWood++;
+      }
     }
     const namedBy = (list: readonly Json[]): Set<string> => new Set(list.flatMap((s) => [...(s.region === undefined ? [] : [s.region as string]), ...((s.regions ?? []) as string[])]));
     const lost = [...namedBy(shapes)].filter((region) => !namedBy(next).has(region));
@@ -430,11 +430,11 @@ for (const d of scales) {
   told.merged = { en: `Merged: the crown masses of one bone and material are one outline; ${merges} pairs of neighbouring masses became their common envelope.`, de: `Zusammengefasst: die Kronenmassen eines Knochens und Materials sind ein Umriss; ${merges} Paare benachbarter Massen wurden zu ihrer gemeinsamen Hülle.` };
   if (regionsNamed.length > 0 && told.overlays !== undefined && !told.overlays.en.includes("first crown outline")) told.overlays = { en: `${told.overlays.en} The first crown outline also names ${regionsNamed.map((r) => `"${r}"`).join(", ")}, which the crown hides.`, de: `${told.overlays.de} Der erste Kronenumriss nennt auch ${regionsNamed.map((r) => `"${r}"`).join(", ")}, was die Krone verdeckt.` };
   if (told.omitted !== undefined && !told.omitted.en.includes("crown masses that rise")) {
-    const thin = carried === 0 ? "" : ` thinner than ${mmOf(leastM)}`;
-    const dunn = carried === 0 ? "" : ` dünner als ${mmOf(leastM)}`;
-    told.omitted = { en: told.omitted.en.replace(/^Omitted: /, `Omitted: ${omitted} crown masses that rise at most ${mmOf(tol)} out of their neighbours; `).replace(/\btwigs\b/, `twigs${thin}`), de: told.omitted.de.replace(/^Weggelassen: /, `Weggelassen: ${omitted} Kronenmassen, die höchstens ${mmOf(tol)} aus ihren Nachbarn ragen; `).replace(/\b(Triebe|Zweige)\b/, `$1${dunn}`) };
+    const thin = carried === 0 ? "" : ` beyond the one twig per crown mass (carried from 1:${fineD}, at least ${mmOf(leastM)} thick)`;
+    const dunn = carried === 0 ? "" : ` über den einen Trieb je Kronenmasse hinaus (von 1:${fineD} übernommen, mindestens ${mmOf(leastM)} dick)`;
+    told.omitted = { en: told.omitted.en.replace(/^Omitted: /, `Omitted: ${omitted} crown masses that rise at most ${mmOf(tol)} out of their neighbours; `).replace(/\b(twigs?|shoots?)\b/, `$1${thin}`), de: told.omitted.de.replace(/^Weggelassen: /, `Weggelassen: ${omitted} Kronenmassen, die höchstens ${mmOf(tol)} aus ihren Nachbarn ragen; `).replace(/\b(Triebe|Zweige)\b/, `$1${dunn}`) };
   }
-  report.push(`${slug} 1:${d} from 1:${fineD}: masses ${all} -> ${lobes.length} (${verbatim} carried as they are, ${omitted} omitted, ${merges} merges, tol ${mmOf(tol)}), twigs carried ${carried}, wood carried ${timber.length}, joined ${joined} (at most ${mmOf(drawnOut)})${hanging.length === 0 ? "" : `, STILL HANGING ${hanging.join(", ")}`}, outlets set ${reset} (at most ${mmOf(resetFar)}), regions named ${regionsNamed.join(",") || "-"}, strokes left out ${strokesLeft}; body ${count(fineVolume.body)} solids ${tris(fineVolume.body)} tris -> ${count(volume.body)} solids ${tris(volume.body)} tris`);
+  report.push(`${slug} 1:${d} from 1:${fineD}: masses ${all} -> ${lobes.length} (${verbatim} carried as they are, ${omitted} omitted, ${merges} merges, tol ${mmOf(tol)}), twigs carried ${carried}, wood carried ${timber.length}, joined ${joined} (at most ${mmOf(drawnOut)}, ${farJoined} from beyond the tolerance)${hanging.length === 0 ? "" : `, STILL HANGING ${hanging.join(", ")}`}, outlets set ${reset} (at most ${mmOf(resetFar)}), regions named ${regionsNamed.join(",") || "-"}, strokes left out ${strokesLeft}, wood drawn in the plan ${planWood}; body ${count(fineVolume.body)} solids ${tris(fineVolume.body)} tris -> ${count(volume.body)} solids ${tris(volume.body)} tris`);
 }
 write(flag("--out")!, doc, indent);
 console.log(report.join("\n"));

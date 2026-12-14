@@ -128,15 +128,13 @@ pub use super::{FixtureUiArena, OriginalFixtureCaller, OriginalFixtureScope, Ori
 
 #[path = "🎟️fixture-dispatch-steps-and-document-loading/🦀️.rs"]
 mod fixture_dispatch_steps_and_document_loading;
-/// 🔬️ Switches the maintenance work registry's cross-check, on by default in debug builds, so a benchmark can measure the runtime without the check's own quoting.
-pub use semio_plugin_instance_ladders::set_maintenance_registry_oracle;
 pub use fixture_dispatch_steps_and_document_loading::{
     assert_editor_genesis_children_declared, assert_viewer_genesis_children_declared,
     admit_document_archive_load, admit_document_archive_merge, arm_host_lifetime, arm_host_turn_fuel, arm_host_turn_grant, fixture_end_turn, fixture_next_host_turn, fixture_renew_turn, settle_framework_reserved_admission, settle_framework_reserved_admission_counted, fixture_succeed_event_stock, HostLifetimeGuard, HostLifetimeStock, HostTurnFuelGuard, HostTurnGrantGuard,
     dispatch_fixture_action, dispatch_original_fixture_command, ensure_fixture_cancellation_issuer, FixtureOriginalJob, dispatch_fixture_command, dispatch_fixture_response_action, poll_fixture_media_export, produce_fixture_media, retain_fixture_media_export_result, submit_fixture_media_export, take_fixture_media_export_chunk, drain_maintenance_pressure, export_fixture_media,
     fixture_identity, CallerIdentityWork, fixture_job_outcome, fixture_mounted_policy, fixture_payload_bytes, fixture_pending_effects,
     fixture_progress, fixture_retained_turn, fixture_step, fixture_step_context,
-    fixture_step_context_for,fixture_step_context_funded, load_document, load_published_documents, load_document_measured, DocumentLoadMeasure, settle_document_archive_load_measured, settle_document_archive_load_observed, join_document, load_document_text, settle_document_archive_load, plugin_load_document, plugin_admit_document_load, plugin_poll_document_load,
+    fixture_step_context_for,fixture_step_context_funded, take_action_turn_gates, load_document, load_paged_document, load_published_documents, load_document_measured, DocumentLoadMeasure, settle_document_archive_load_measured, settle_document_archive_load_observed, join_document, load_document_text, settle_document_archive_load, plugin_load_document, plugin_admit_document_load, plugin_poll_document_load,
     plugin_load_document_text, plugin_settle_store_constructor, with_document_view,
     FixtureStepOutcome, KeyedCancellationFixture, LAW_DOCUMENT_LOAD_OPERATION,
 };
@@ -155,6 +153,8 @@ pub use registered_app_construction_and_typed_operation_settlement::{
     TypedOperationFixtureOwnershipReceipt, TypedOperationFixtureReceipt, TypedOperationTurnCost,
 };
 pub use semio_plugin_reactor_app::{take_maintenance_unit_costs, MaintenanceUnitCost};
+pub use semio_os_store_engine_bundle::{take_batch_branch_costs, BatchBranchCost};
+pub use store::snapshot_clone_preparation::{take_last_seal_bytes, take_preparation_phase_costs, take_seal_traversal_costs, take_seal_windows, PreparationPhaseCost, SealTraversalCost};
 
 
 #[path = "🔁️live-cleanup-zero-progress-law/🦀️.rs"]

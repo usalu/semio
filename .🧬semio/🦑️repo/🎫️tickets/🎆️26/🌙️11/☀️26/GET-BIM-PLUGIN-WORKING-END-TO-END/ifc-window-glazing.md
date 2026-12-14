@@ -1,0 +1,7 @@
+# Typed Window Glazing
+
+Private rectangle stage `ifc-window-glazing-rectangle` (manifest SHA-256 `7a53a78b2bc0ba44dfd17f516e29305fd9e218af8a44a5f572feff5fc29add6f`) requires its chronology-preserving successor `ifc-window-glazing-rectangle-preserve-door` (manifest `b942fa579c074b498d656bd6fe7f1f7e670714d386874488a9dbcb2cd4cbd018`). Private solid stage `ifc-window-glazing-solid` (manifest `fda78b0721a3aee3d8c6aefa5b032ef077fcb76362b659864dab733cb32fa2a0`) follows both. Base inventory is `974729f7acb6a85f04f7d0d149c9ba3c0a1dcf3aae9723e0b756fbbc399f7f7a`.
+
+The typed path verifies the window frame source, prepares center and datum points, preserves graph frontier independently when points or axes are reused, and appends the rectangle and extrusion in order. Existing door axis, rectangle and frame extrusion payload logic is shared; original door chronology remains checked. Geometry is re-lent and authenticated by the upper source owner on every turn.
+
+Rust syntax parsing passed for the final rectangle and solid sources in runs `20261212T200039236Z-70046-4wor5e` and `20261212T200329998Z-72803-a55pie`. Language-neutral vectors and third-party IfcOpenShell checked both pinned exports, reused #988/#989 and #991/#992, and negative width/depth mutations in runs `20261212T200111850Z-70519-51hbmj` and `20261212T200329982Z-72804-2nneov`. These are historical output checks only; Rust compilation and runtime are unverified, and original-work quotes remain above the observed mounted fuel cap.

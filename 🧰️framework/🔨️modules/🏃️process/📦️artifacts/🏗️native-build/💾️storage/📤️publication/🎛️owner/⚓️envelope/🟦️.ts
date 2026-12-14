@@ -20,15 +20,15 @@ import {captureNativeImagePublicationWitnessV1,requireCurrentCapturedNativeImage
 import {createNativeFixedPublicationReceiptV1} from "../../🧱️fixed/🟦️.ts";
 import {syncNativeDirectoryMetadataV1} from "../../../🧾️metadata/🟦️.ts";
 import { refuseNativeBuildV1 } from "../../../../📖️texts/🟦️.ts";
+import type {NativeStoragePublicationEnvelopeHandleV1} from "../../../🔌️backends/📋️contract/🔌️operations/🟦️.ts";
 
 type Options=Readonly<{directory:string;leaseDirectory:string;filesystemBytes:number;maximumPhysicalBytes:number;maximumLogicalBytes:number;control:ResourceLeaseControl}>;
 type Identity=Readonly<{dev:string;ino:string;mode:number}>;
 type Context=Readonly<{options:Options;control:ResourceLeaseControl;enrollment:AcceptedPhysicalCleanupV1;proof:ResourceLeaseWriterProofV1;check(cleanup?:boolean):void}>;
 type Journal=ReturnType<typeof decodeNativeDirectoryEnvelopeJournalV1>;
 type State={freshWitness?:NativeImagePublicationWitnessV1;context:Context;request:NativeImagePublicationRequestV1;preparation:NativeDirectoryEnvelopePreparationV1;transition:NativeDirectoryEnvelopeTransitionV1|null;raw:Buffer;backing:NativeImagePublicationRequestV1["backing"]|null;settled:boolean};
-declare const envelopeBrand:unique symbol;
 /** ⚓️ Names only this process's actual Native publisher and exact durable envelope transition. */
-export type NativeDirectoryEnvelopePublicationV1=Readonly<{[envelopeBrand]:true}>;
+export type NativeDirectoryEnvelopePublicationV1=NativeStoragePublicationEnvelopeHandleV1;
 const states=new WeakMap<NativeDirectoryEnvelopePublicationV1,State>(),rolePolicy=Object.freeze(JSON.parse(JSON.stringify(roleSchema.definitions.MetadataRoleProtocol.const)))as typeof roleSchema.definitions.MetadataRoleProtocol.const;
 const hash=(bytes:Uint8Array)=>createHash("sha256").update(bytes).digest("hex"),identity=(row:ArtifactReadFileIdentityV1|BigIntStats)=>Object.freeze(Object.fromEntries(["dev","ino","mode","size","nlink","mtimeNs","ctimeNs"].map(key=>[key,String(row[key as keyof typeof row])]))),stamp=(row:ArtifactReadFileIdentityV1|BigIntStats)=>JSON.stringify(identity(row)),same=(a:Identity,b:Identity)=>a.dev===b.dev&&a.ino===b.ino&&a.mode===b.mode;
 function context(input:Options,control:ResourceLeaseControl,enrollment:AcceptedPhysicalCleanupV1,proof:ResourceLeaseWriterProofV1):Context{

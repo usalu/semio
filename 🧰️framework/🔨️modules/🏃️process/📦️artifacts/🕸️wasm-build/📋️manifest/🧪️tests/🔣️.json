@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "base": {"name":"fixture", "version":"1", "type":"module", "files":["fixture.js"]},
+  "observations": [
+    {"path":"src/lib.rs", "kind":"file", "digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bytes":7},
+    {"path":"src/mod.rs", "kind":"absent"}
+  ]
+}

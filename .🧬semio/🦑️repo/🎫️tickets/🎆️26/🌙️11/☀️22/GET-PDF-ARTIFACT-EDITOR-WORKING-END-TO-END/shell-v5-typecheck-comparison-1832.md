@@ -1,0 +1,5 @@
+# Shell V5 Typecheck Comparison
+
+The separate baseline `20261213T181639478Z-39517-shx5aj` and candidate `20261213T180833992Z-46981-h3hun2` both completed with TypeScript 5.9.3 under normal 4096 MB admission. Their patch hash, React package config hash and four existing changed-file preimage hashes match. The baseline loaded 7,414 source files and the candidate 7,415, including the new typed helper. Both reported 262 diagnostics in 55 files, with no diagnostic in the five candidate files.
+
+`shell-v5-compare-1817.py` compared file, diagnostic code, category and message with multiplicity; run `20261213T183202809Z-89679-upxs5m` found zero candidate-only and zero baseline-only diagnostics. Offsets are deliberately ignored so lines shifted by the patch do not appear as new errors. These results support no observed new TypeScript diagnostic from v5, but neither whole-project run is green. The checks did not freeze or hash every transitive dependency across runs, so unrecorded concurrent dependency drift remains a qualification. Re-read all affected source preimages before any reviewed integration; no production files were changed by this comparison.

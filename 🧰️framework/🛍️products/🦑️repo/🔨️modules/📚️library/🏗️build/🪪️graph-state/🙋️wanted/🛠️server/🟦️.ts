@@ -191,12 +191,16 @@ export async function runWantedServerV1(input:Readonly<{client:GraphFleetClientV
  type Held={request:WantedRequestV1;list:readonly string[];told:boolean;toldAt:number;toldProgressAt:number;heldAt:number;claimedAt:number};
  type Running={reason:"request"|"refresh";startedAt:number;controller:AbortController;finished:boolean;done:Promise<void>};
  const held=new Map<string,Held>(),told=new Set<string>();
- let backoff:RefreshBackoffV1|undefined,peak=0,deferredKey="",reach:number|undefined;
+ let backoff:RefreshBackoffV1|undefined,peak=0,peakKilledAt:number|undefined,deferredKey="",reach:number|undefined,learned:Readonly<{megabytes:number;untilMs:number}>|undefined;
+ const lows:{atMs:number;megabytes:number}[]=[];
+ const lowWater=():number|undefined=>{const from=now()-server.grantableHoldMilliseconds;while(lows.length>0&&lows[0]!.atMs<from)lows.shift();return lows.length===0?reach:Math.min(...lows.map(row=>row.megabytes));};
+ const forgetKilledPeak=():void=>{if(peakKilledAt!==undefined&&now()-peakKilledAt>=server.killedPeakHoldMilliseconds){peak=0;peakKilledAt=undefined;}};
+ const ceiling=():number|undefined=>{const held=learned!==undefined&&now()<learned.untilMs?learned.megabytes:undefined,low=lowWater();return held===undefined?low:low===undefined?held:Math.min(low,held);};
  const persisted=input.state?.load();
  if(persisted!==undefined&&persisted.owner===input.owner&&persisted.platform===input.platform){
   for(const row of persisted.held)if(row.request.expiresMs>now())held.set(row.request.requester,{request:row.request,list:row.list,told:row.told,toldAt:row.toldAt,toldProgressAt:-Infinity,heldAt:row.heldAt,claimedAt:-Infinity});
   for(const key of persisted.told)told.add(key);
-  backoff=persisted.backoff[0];peak=persisted.peakMegabytes;
+  backoff=persisted.backoff[0];peak=persisted.peakMegabytes;peakKilledAt=persisted.peakKilledAtMs??undefined;
   if(held.size>0)input.say(wantedTextV1("resumed",language,{held:held.size,fresh:[...held.values()].reduce((sum,entry)=>sum+entry.list.length,0)}));
  }
  let refreshedAt=-Infinity,progressAt=-Infinity,dirtyCount=-1,round=0,holdUntil=-Infinity,running:Running|undefined,priorityKey="",priorityAt=0,tick=0,seen=0,costsKey="",costsAt=-Infinity;
@@ -207,7 +211,7 @@ export async function runWantedServerV1(input:Readonly<{client:GraphFleetClientV
  let savedKey="";
  const persist=():void=>{
   if(input.state===undefined)return;
-  const state:ServeStateV1={version:1,owner:input.owner,platform:input.platform,savedMs:0,held:[...held.values()].map(entry=>({request:entry.request,list:entry.list,told:entry.told,toldAt:Number.isFinite(entry.toldAt)?entry.toldAt:0,heldAt:entry.heldAt})),told:[...told].slice(-4096),reading:running===undefined||running.finished?"none":running.reason,backoff:backoff===undefined?[]:[backoff],peakMegabytes:peak},key=JSON.stringify(state);
+  const state:ServeStateV1={version:1,owner:input.owner,platform:input.platform,savedMs:0,held:[...held.values()].map(entry=>({request:entry.request,list:entry.list,told:entry.told,toldAt:Number.isFinite(entry.toldAt)?entry.toldAt:0,heldAt:entry.heldAt})),told:[...told].slice(-4096),reading:running===undefined||running.finished?"none":running.reason,backoff:backoff===undefined?[]:[backoff],peakMegabytes:peak,peakKilledAtMs:peakKilledAt??null},key=JSON.stringify(state);
   if(key===savedKey)return;
   savedKey=key;input.state.save({...state,savedMs:now()});
  };
@@ -226,20 +230,20 @@ export async function runWantedServerV1(input:Readonly<{client:GraphFleetClientV
   const controller=new AbortController(),forward=()=>controller.abort(input.signal.reason);input.signal.addEventListener("abort",forward,{once:true});
   const state:Running={reason,startedAt:now(),controller,finished:false,done:Promise.resolve()};
   let asked:number|undefined;
-  state.done=(adopted??input.infer(reason,controller.signal,[...new Set([...held.values()].flatMap(entry=>entry.list))].sort(),asked=readSizeMegabytesV1(peak,undefined,reach))).catch((error):WantedInferV1=>({ok:false,status:1,seconds:(now()-state.startedAt)/1000,generation:null,detail:String((error as Error)?.message??error).slice(0,200)})).then(async result=>{
+  state.done=(adopted??input.infer(reason,controller.signal,[...new Set([...held.values()].flatMap(entry=>entry.list))].sort(),asked=readSizeMegabytesV1(peak,undefined,ceiling()))).catch((error):WantedInferV1=>({ok:false,status:1,seconds:(now()-state.startedAt)/1000,generation:null,detail:String((error as Error)?.message??error).slice(0,200)})).then(async result=>{
    input.signal.removeEventListener("abort",forward);state.finished=true;
    if(input.signal.aborted)return;
    if(!result.ok){
     holdUntil=now()+server.refreshQuietMilliseconds;failed(result);
-    if(result.grantableMegabytes!==undefined&&asked!==undefined&&Math.max(readSizingPolicyV1.minimumMegabytes,Math.floor(result.grantableMegabytes/readSizingPolicyV1.roundMegabytes)*readSizingPolicyV1.roundMegabytes)<asked){reach=Math.min(reach??Infinity,result.grantableMegabytes);holdUntil=now();deferredKey="";input.say(wantedTextV1("grantable",language,{asked,grantable:result.grantableMegabytes,sized:readSizeMegabytesV1(peak,undefined,reach)??"-"}));tell();return;}
-    if(result.peakMegabytes!==undefined&&result.peakMegabytes>0&&(result.cause==="memory-kill"||result.cause==="killed"))peak=Math.ceil(result.peakMegabytes);
+    if(result.grantableMegabytes!==undefined&&asked!==undefined&&Math.max(readSizingPolicyV1.minimumMegabytes,Math.floor(result.grantableMegabytes/readSizingPolicyV1.roundMegabytes)*readSizingPolicyV1.roundMegabytes)<asked){learned=Object.freeze({megabytes:result.grantableMegabytes,untilMs:now()+server.grantableHoldMilliseconds});holdUntil=now();deferredKey="";input.say(wantedTextV1("grantable",language,{asked,grantable:result.grantableMegabytes,sized:readSizeMegabytesV1(peak,undefined,ceiling())??"-"}));tell();return;}
+    if(result.peakMegabytes!==undefined&&result.peakMegabytes>0&&(result.cause==="memory-kill"||result.cause==="killed")){const measured=Math.ceil(result.peakMegabytes);peak=asked===undefined?measured:Math.min(measured,Math.floor(asked*10000/readSizingPolicyV1.marginBasisPoints));peakKilledAt=now();}
     if(reason==="refresh"){
      refreshedAt=now();backoff=nextRefreshBackoffV1(backoff,{cause:result.cause??"failed",atMs:now()});
-     input.say(wantedTextV1("backedOff",language,{reason,cause:backoff.reason,status:result.status,peak,failures:backoff.failures,minutes:Math.ceil((backoff.untilMs-now())/60000),sized:readSizeMegabytesV1(peak,undefined,reach)??"-"}));
+     input.say(wantedTextV1("backedOff",language,{reason,cause:backoff.reason,status:result.status,peak,failures:backoff.failures,minutes:Math.ceil((backoff.untilMs-now())/60000),sized:readSizeMegabytesV1(peak,undefined,ceiling())??"-"}));
     }
     tell();return;
    }
-   backoff=undefined;peak=Math.ceil(result.peakMegabytes??0);refreshedAt=now();
+   backoff=undefined;peak=Math.ceil(result.peakMegabytes??0);peakKilledAt=undefined;refreshedAt=now();
    for(const entry of held.values()){await answer(entry,entry.request.projects,result.generation);told.add(wantedClaimKeyV1(entry.request));input.say(wantedTextV1("served",language,{count:entry.request.projects.length,requester:entry.request.requester,seconds:Math.round(result.seconds)}));}
    if(reason==="refresh")input.say(wantedTextV1("refreshed",language,{seconds:Math.round(result.seconds)}));
    held.clear();tell();
@@ -314,11 +318,11 @@ export async function runWantedServerV1(input:Readonly<{client:GraphFleetClientV
     }
    }
    if(running===undefined&&!input.signal.aborted&&now()>=holdUntil){
-    const room=await input.headroom();reach=room.reachMegabytes??reach;
+    const room=await input.headroom();reach=room.reachMegabytes??reach;forgetKilledPeak();if(room.reachMegabytes!==undefined)lows.push({atMs:now(),megabytes:room.reachMegabytes});
     if(held.size>0&&room.pressure==="normal"&&room.freeMegabytes>=server.requestHeadroomMegabytes)start("request");
     else if(held.size===0&&input.work?.restartPending()!==true&&room.pressure==="normal"&&room.freeMegabytes>=server.refreshHeadroomMegabytes){
      const age=now()-refreshedAt,quiet=await input.quietMilliseconds();
-     const sized=readSizeMegabytesV1(peak,undefined,reach);
+     const sized=readSizeMegabytesV1(peak,undefined,ceiling());
      if(now()>=(backoff?.untilMs??0)&&(age>=server.refreshIntervalMilliseconds||(age>=server.refreshQuietMilliseconds&&quiet>=server.refreshQuietMilliseconds))&&!input.signal.aborted&&await input.refreshDeferred?.()!==true){
       if(sized!==undefined&&room.freeMegabytes<sized){if(deferredKey!==String(sized)){deferredKey=String(sized);input.say(wantedTextV1("sizeDeferred",language,{free:room.freeMegabytes,sized}));}}
       else

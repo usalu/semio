@@ -1,0 +1,5 @@
+# ZHU Swept Carrier Input Review
+
+Read-only review of updates SHA ea1bfb0737e5b73b5cf87f43f3ec318f239f62eaad641c8e3430cdb72aeba616 over zhq and zht lower receivers; no build. No concrete type, source-custody, or retirement quote/action mismatch was found in the inspected paths. The source-owned profile and opening inventory remain retained until their dependent point owners are retired. The opening index terminal predicate must include closing and retirement of its source, pending value, and pages.
+
+When composing the IFC root with zht preserve both the zht face-set and face-close fields, initialization, selected close and close actions, retirement-ready and Drop checks, and the zhu swept owner field, initialization, module, selected close and close actions, retirement-ready and Drop checks. Use identical priority for quoted and performed retirement. Preserve zht wall-spatial readiness and face-set entry as well. This stage prepares source inputs only and inherits the repeated bootstrap fuel cost.

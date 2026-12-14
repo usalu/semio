@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "exact",
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "name": "foreign-graph",
+      "mutation": "graph",
+      "accepted": false
+    },
+    {
+      "name": "foreign-unit",
+      "mutation": "unit",
+      "accepted": false
+    },
+    {
+      "name": "cfg-changed",
+      "mutation": "cfg",
+      "accepted": false
+    },
+    {
+      "name": "source-digest-changed",
+      "mutation": "digest",
+      "accepted": false
+    },
+    {
+      "name": "mode-changed",
+      "mutation": "operation",
+      "accepted": false
+    },
+    {
+      "name": "incomplete",
+      "mutation": "incomplete",
+      "accepted": false
+    },
+    {
+      "name": "discarded",
+      "mutation": "discard",
+      "accepted": false
+    },
+    {
+      "name": "changed-before-publication",
+      "mutation": "precommit",
+      "accepted": false
+    },
+    {
+      "name": "forged-stage",
+      "mutation": "forged",
+      "accepted": false
+    },
+    {
+      "name": "graph-roots-changed",
+      "mutation": "roots",
+      "accepted": false
+    }
+  ]
+}

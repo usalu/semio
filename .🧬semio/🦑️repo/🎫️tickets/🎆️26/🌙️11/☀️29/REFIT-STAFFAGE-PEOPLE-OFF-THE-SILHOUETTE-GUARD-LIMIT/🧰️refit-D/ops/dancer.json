@@ -1,0 +1,21 @@
+[
+  {"op": "loft", "scale": "50", "solid": "shoe-toe-r", "views": ["elevation"]},
+  {"op": "loft", "scale": "50", "solid": "sole-toe-r", "views": ["elevation"], "like": "shoe-toe-r"},
+  {"op": "loft", "scale": "50", "solid": "shoe-r", "views": ["elevation"]},
+  {"op": "loft", "scale": "50", "solid": "sole-r", "views": ["elevation"], "like": "shoe-r"},
+  {"op": "loft", "scale": "50", "solid": "shoe-l", "views": ["elevation"]},
+  {"op": "loft", "scale": "50", "solid": "sole-l", "views": ["elevation"], "like": "shoe-l"},
+  {"op": "loft", "scale": "50", "solid": "shank-l", "views": ["elevation"]},
+  {"op": "loft", "scale": "50", "solid": "upper-arm-l", "views": ["elevation"]},
+  {"op": "loft", "scale": "50", "solid": "armband", "views": ["elevation"]},
+  {"op": "loft", "scale": "50", "solid": "headband", "views": ["front"]},
+  {"op": "loft", "scale": "50", "solid": "shoulder-l", "views": ["front"]},
+  {"op": "loft", "scale": "100", "solid": "shoulder-r", "views": ["front", "plan"]},
+  {"op": "loft", "scale": "100", "solid": "shoulder-l", "views": ["plan"]},
+  {"op": "loft", "scale": "100", "solid": "hand-r", "views": ["plan"]},
+  {"op": "loft", "scale": "100", "solid": "shirt", "id": "shirt-core", "views": ["plan"]},
+  {"op": "loft", "scale": "50", "solid": "hair"},
+  {"op": "loft", "scale": "50", "solid": "shorts", "views": ["front", "plan"]},
+  {"op": "loft", "scale": "50", "solid": "shirt-hem", "views": ["front", "plan"]},
+  {"op": "loft", "scale": "50", "solid": "shirt", "views": ["front", "plan"]}
+]

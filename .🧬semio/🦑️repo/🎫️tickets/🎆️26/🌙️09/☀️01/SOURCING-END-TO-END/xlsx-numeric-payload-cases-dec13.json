@@ -1,0 +1,169 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "one",
+      "value": {
+        "mutation": "setNumericCells",
+        "worksheet": {
+          "partPath": "xl/worksheets/sheet1.xml",
+          "nodePath": [
+            1
+          ],
+          "namespaceUri": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+          "localName": "sheetData",
+          "revision": "0123456789abcdef"
+        },
+        "cells": [
+          {
+            "row": 1,
+            "column": 0,
+            "lexeme": "-2.5"
+          }
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "empty-batch-representable",
+      "value": {
+        "mutation": "setNumericCells",
+        "worksheet": {
+          "partPath": "xl/worksheets/sheet1.xml",
+          "nodePath": [
+            1
+          ],
+          "namespaceUri": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+          "localName": "sheetData",
+          "revision": "0123456789abcdef"
+        },
+        "cells": []
+      },
+      "valid": true
+    },
+    {
+      "name": "bounds",
+      "value": {
+        "mutation": "setNumericCells",
+        "worksheet": {
+          "partPath": "xl/worksheets/sheet1.xml",
+          "nodePath": [
+            1
+          ],
+          "namespaceUri": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+          "localName": "sheetData",
+          "revision": "0123456789abcdef"
+        },
+        "cells": [
+          {
+            "row": 1048576,
+            "column": 16383,
+            "lexeme": "1e-2"
+          }
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "zero-row",
+      "value": {
+        "mutation": "setNumericCells",
+        "worksheet": {
+          "partPath": "xl/worksheets/sheet1.xml",
+          "nodePath": [
+            1
+          ],
+          "namespaceUri": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+          "localName": "sheetData",
+          "revision": "0123456789abcdef"
+        },
+        "cells": [
+          {
+            "row": 0,
+            "column": 0,
+            "lexeme": "1"
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "column-outside",
+      "value": {
+        "mutation": "setNumericCells",
+        "worksheet": {
+          "partPath": "xl/worksheets/sheet1.xml",
+          "nodePath": [
+            1
+          ],
+          "namespaceUri": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+          "localName": "sheetData",
+          "revision": "0123456789abcdef"
+        },
+        "cells": [
+          {
+            "row": 1,
+            "column": 16384,
+            "lexeme": "1"
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "wrong-lexeme-type",
+      "value": {
+        "mutation": "setNumericCells",
+        "worksheet": {
+          "partPath": "xl/worksheets/sheet1.xml",
+          "nodePath": [
+            1
+          ],
+          "namespaceUri": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+          "localName": "sheetData",
+          "revision": "0123456789abcdef"
+        },
+        "cells": [
+          {
+            "row": 1,
+            "column": 0,
+            "lexeme": 1
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "extra-cell-field",
+      "value": {
+        "mutation": "setNumericCells",
+        "worksheet": {
+          "partPath": "xl/worksheets/sheet1.xml",
+          "nodePath": [
+            1
+          ],
+          "namespaceUri": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+          "localName": "sheetData",
+          "revision": "0123456789abcdef"
+        },
+        "cells": [
+          {
+            "row": 1,
+            "column": 0,
+            "lexeme": "1",
+            "extra": true
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "missing-worksheet",
+      "value": {
+        "mutation": "setNumericCells",
+        "cells": []
+      },
+      "valid": false
+    }
+  ]
+}

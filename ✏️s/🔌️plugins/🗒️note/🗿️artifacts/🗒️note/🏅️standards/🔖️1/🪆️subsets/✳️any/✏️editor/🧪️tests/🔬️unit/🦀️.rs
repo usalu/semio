@@ -652,7 +652,7 @@ async fn note_empty_config_owner_exact_composite_window_cameras_isolate_and_relo
         let packs = app.window_config_packs().await.expect("two exact Note window packs");
         assert_eq!(packs.len(), 2);
         for pack in packs {
-            reopened.load_window_config_pack(pack).await.expect("reload exact Note window pack");
+            semio_plugin::restore_fixture_window_config(&mut reopened.0, pack, reopened.1.cx()).await.expect("reload exact Note window pack");
         }
         assert_eq!(render_with_view(&mut reopened, NOTE_PLAY_BODY_COMPOSITE, &view_a).await, composite_a);
         assert_eq!(render_with_view(&mut reopened, NOTE_PLAY_BODY_COMPOSITE, &view_b).await, composite_b);

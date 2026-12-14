@@ -1,0 +1,14 @@
+{
+  "source_sha256": "739888a95a3e846ebf2c05f64c93d4daf098527bfcff26eb01f72a4d69c15a7b",
+  "opening_count": 35,
+  "cases": [
+    {
+      "wall": "w-a-east",
+      "count": 0
+    },
+    {
+      "wall": "w-u-north",
+      "count": 4
+    }
+  ]
+}

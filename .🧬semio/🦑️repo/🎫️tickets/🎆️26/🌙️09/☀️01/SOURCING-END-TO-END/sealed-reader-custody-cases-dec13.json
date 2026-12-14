@@ -1,0 +1,22 @@
+[
+  {
+    "name": "present",
+    "code": null,
+    "hold": true
+  },
+  {
+    "name": "permission",
+    "code": "EPERM",
+    "hold": true
+  },
+  {
+    "name": "unobservable",
+    "code": "EIO",
+    "hold": true
+  },
+  {
+    "name": "absent",
+    "code": "ESRCH",
+    "hold": false
+  }
+]

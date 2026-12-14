@@ -1,0 +1,4 @@
+{
+ "paths": ["", "a", "ab", "a/é/🌳", "éclair", "éclair", ".git/objects/pack/a"],
+ "prefixes": ["", "a", "ab", "abc", "a/é", "a/é/🌳", "é", "é", ".git/objects/", ".git/objectx"]
+}

@@ -1,0 +1,5 @@
+# Part-21 provider layout WB
+
+WB stages one writer source under `🗑️generated/wb/tree`, based on VZ, SHA-256 `3aad62914032d6f30680fe4fe51bd021593a17c6b02df855e5f3d04a6bced061`. The normal writer passes both the LF/CRLF and equals-spacing choices to the cursor. A separate bounded cursor step emits the optional space after `=`. Other line endings and unsupported value families retain the existing fallback. Header and provider validation are untouched.
+
+The language-neutral `part21-layout-vectors.json` fixture and `part21-layout-oracle.py` independently checked IFC2X3 spaced equals/CRLF and IFC4 compact equals/LF bytes; pinned IfcOpenShell 0.8.4.post1 decoded both IFC points (run `20261212T053601921Z-14469-01yua1`). Authored Rust tests compare all four combinations against the recursive writer and exercise the cursor directly, but were not compiled or run under the current no-Cargo constraint. Rustfmt passed after the final test addition (run `20261212T053622498Z-14943-bie173`). The oracle does not execute staged Rust or establish funded output custody, cancellation, or mounted export readiness.

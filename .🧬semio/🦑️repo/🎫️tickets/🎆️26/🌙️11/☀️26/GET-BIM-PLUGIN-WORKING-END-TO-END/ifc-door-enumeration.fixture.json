@@ -1,0 +1,13 @@
+{
+  "template": "pt-door",
+  "property": "SecurityRating",
+  "kind": "Text",
+  "values": [
+    "RC1",
+    "RC2",
+    "RC3"
+  ],
+  "expected_id": 22,
+  "expected_entity": "IFCPROPERTYENUMERATION",
+  "expected_value_type": "IFCLABEL"
+}

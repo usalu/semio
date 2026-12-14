@@ -1,0 +1,10 @@
+import{constants}from"node:fs";
+import{lstat,open}from"node:fs/promises";
+import{readNativePublicationAttestationV1,type NativePublicationAttestationV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧾️receipt/🔗️publication/🟦️.ts";
+
+type Held=Readonly<{claim:NativePublicationAttestationV1;recheck:()=>Promise<void>}>;
+/** 🔎️ Borrows a bounded optional claim; the caller retains its actual executable publication lease. */
+export async function readOptionalNativePublicationAttestationV1(path:string,name:string,digest:string,check:()=>void=()=>{}):Promise<Held|undefined>{
+ const capture=async()=>{check();const named=await lstat(path,{bigint:true});if(!named.isFile()||named.isSymbolicLink()||named.nlink!==1n||named.size<1n||named.size>2048n)throw Error("Physical bounded attestation required");const file=await open(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0));try{const before=await file.stat({bigint:true});if(!before.isFile()||before.dev!==named.dev||before.ino!==named.ino||before.size!==named.size)throw Error("Attestation identity changed");const bytes=Buffer.alloc(Number(before.size));let offset=0;while(offset<bytes.length){check();const row=await file.read(bytes,offset,bytes.length-offset,offset);if(!row.bytesRead)throw Error("Attestation changed");offset+=row.bytesRead;}const after=await file.stat({bigint:true}),last=await lstat(path,{bigint:true}),stamp=(value:typeof before)=>[value.dev,value.ino,value.size,value.mode,value.nlink,value.mtimeNs,value.ctimeNs].join(":");if(last.isSymbolicLink()||stamp(before)!==stamp(after)||stamp(after)!==stamp(last))throw Error("Attestation changed");check();return{claim:readNativePublicationAttestationV1(bytes.toString("utf8"),name,digest),stamp:stamp(after)};}finally{await file.close();}};
+ let first:Awaited<ReturnType<typeof capture>>;try{first=await capture();}catch{check();return undefined;}return Object.freeze({claim:first.claim,recheck:async()=>{const current=await capture();if(current.stamp!==first.stamp||JSON.stringify(current.claim)!==JSON.stringify(first.claim))throw Error("Held Native source attestation changed");}});
+}

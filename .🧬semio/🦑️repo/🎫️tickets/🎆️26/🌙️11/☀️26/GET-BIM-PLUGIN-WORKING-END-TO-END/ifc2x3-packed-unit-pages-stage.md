@@ -1,0 +1,7 @@
+# Packed paid unit pages
+
+Private delta `ifc2x3-packed-unit-pages-2221-delta` has manifest `afc9413e026b7d0e42ba55b94ad0c520748789bec9d1441e426d5e0ea4cac688` and postimage `dcd2e3bf5cb3fd3951094e0ac328d83b738c8ff9beb08e67c74f4694a2b015f3`; it requires the five-cell unit predecessor `be01f195fe01b4c4bd3c90b478f507042084322697225268f014ccc3f1b89f06`. Source hashes, borrow bounds, source authorization, row emission and paid effect anchors checked; rustfmt passed. No typecheck or runtime tests.
+
+The four SI units and assignment now share one bounded list. Source ordinal and list length must agree before the corresponding paid borrow or append. Unit graph issuance order is unchanged. The retirement cursor removes the assignment and then SI donors in reverse insertion order; the former separate-cell implementation retired the assignment then SI donors in forward order. These independent consumed donor buffers do not determine graph order, but that retirement-order change needs review and cancellation testing.
+
+The actual list source stores a Vec plus five usize values, so on this host the four removed list headers account for at least 256 bytes of fields. This is not a measured reduction of the complete Rust struct, where niche and padding differ. The cached build contains framework rmeta/rlib files, but an independent small rustc probe could not resolve the transitive crates from that cache; no exact framework size or 4096-byte conclusion is claimed. Five-element payload allocation and retirement copy demands also need actual compiled size checks.

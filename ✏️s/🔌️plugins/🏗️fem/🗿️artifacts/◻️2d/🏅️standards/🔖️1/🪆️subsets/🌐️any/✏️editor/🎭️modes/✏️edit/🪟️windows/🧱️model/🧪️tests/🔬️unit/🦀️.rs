@@ -55,7 +55,7 @@ fn canvas_scene(node: &BuiltNode) -> Canvas2dScene {
     for carrier in node.children.iter() {
         let mut payload = String::new();
         append_lane_text(carrier, &mut payload);
-        assert!(scene.merge_lane(carrier.key.as_str(), payload));
+        assert!(scene.merge_carrier(carrier.key.as_str(), payload.as_str()));
     }
     scene
 }
@@ -177,8 +177,9 @@ async fn live_visual_replay_is_deterministic_and_bounded() {
     let first = fem2d_live_visual_layers(&doc, &visual);
     let second = fem2d_live_visual_layers(&doc, &visual);
     assert_eq!(first, second, "the same accepted preview must replay byte-stably");
-    let size = format!("{first:?}").len();
-    assert!(size < 64 * 1024, "one live overlay step yields {size} bytes of layers, a bounded amount of work");
+    assert_eq!(first.len(), 2 * visual.fields.iter().count() + doc.regions.iter().count() + visual.assembling_element_ids.len() + 1, "one live overlay step yields one layer per region, assembling element and field vector, plus the status");
+    let size = semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::Array(first)).len();
+    assert!(size < 64 * 1024, "one live overlay step yields {size} wire bytes of layers, a bounded amount of work");
 }
 
 #[test]
@@ -366,7 +367,7 @@ fn the_model_body_draws_the_gumball_its_window_config_describes() {
     let interaction = Fem2dInteractionSnapshot { selected_ids: vec!["scope:1:4:node2:n1".into()], ..Default::default() };
     let flags = |config: &Fem2dGumballConfig| {
         let node = render_with_progress(&doc, &Viewport2d::default(), None, &interaction, Some("model-left"), FEM2D_UTILITY_TRANSFORM, config, semio_plugin::Locale::En).expect("model surface");
-        let layers: serde_json::Value = serde_json::from_str(&canvas_scene(&node).layers_json).expect("layers json");
+        let layers: serde_json::Value = serde_json::from_str(&canvas_scene(&node).folded_layers_json()).expect("layers json");
         let meta = layers.as_array().expect("layers").iter().find(|layer| layer["id"] == "meta:gumball").expect("gumball meta layer").clone();
         ["moveAxes", "rotate", "scaleAxes", "scaleUniform"].map(|key| meta["gumball"]["config"][key].as_bool().expect("flag"))
     };

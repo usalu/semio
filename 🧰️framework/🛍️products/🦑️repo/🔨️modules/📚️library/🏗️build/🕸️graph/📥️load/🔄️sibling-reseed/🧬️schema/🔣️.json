@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Sibling memo re-seeding limits / Grenzen der erneuten Nachbar-Memo-Aussaat",
+  "description": "A selected read that is still discovering owners looks at the memos and partial segments other reads published meanwhile, at most every interval, and takes at most a bounded number of owners and files per look; a file is never read again while its size and time are the ones already consumed, and a large memo is consumed in slices over several looks / Ein ausgewähltes Lesen, das noch Eigentümer ableitet, schaut höchstens im Intervall auf Memos und Teilsegmente, die andere Lesevorgänge inzwischen veröffentlicht haben, und nimmt je Blick höchstens eine begrenzte Zahl Eigentümer und Dateien; eine Datei wird nie erneut gelesen, solange Größe und Zeit die bereits verbrauchten sind, und ein großes Memo wird in Scheiben über mehrere Blicke verbraucht.",
+  "$defs": {
+    "Limits": {
+      "const": {
+        "intervalMilliseconds": 15000,
+        "maximumOwnersPerLook": 256,
+        "maximumFilesPerLook": 8,
+        "maximumMemoBytes": 536870912
+      }
+    }
+  }
+}

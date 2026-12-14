@@ -37,6 +37,11 @@ pub fn list(root: &Path) -> Vec<Snapshot> { list_in(&code_directory(root)) }
 /// 📚️ Lists the valid snapshots of a store, newest first.
 pub fn list_store(store: &Path) -> Vec<Snapshot> { list_in(&store_directory(store)) }
 
+/// 🔏️ Whether a sealed snapshot of the store holds a file at `relative` with `sha256`: the seals are read, no file is hashed; pinned, sealed and green code are all sealed snapshots of the store, so this is the one question "is this binary one the fleet sealed".
+pub fn store_holds(store: &Path, relative: &str, sha256: &str) -> bool {
+    list_store(store).iter().any(|snapshot| read_seal(&snapshot.directory).is_some_and(|seal| seal["files"].as_array().into_iter().flatten().any(|file| file["path"] == relative && file["sha256"] == sha256)))
+}
+
 /// 🛡️ Verifies a snapshot: the seal is closed and every file has its size and hash; `None` when intact, else the reason.
 pub fn verify(directory: &Path) -> Option<String> {
     let Some(seal) = read_seal(directory) else { return Some("no closed seal".to_owned()) };
@@ -93,8 +98,31 @@ pub fn seal(root: &Path, module_root: &str, digest: &str, files: &[(String, Path
 }
 
 /// ✂️ Keeps the newest `keep` local snapshots and removes the others; returns the removed digests.
-pub fn prune(root: &Path, keep: usize) -> Vec<String> {
-    list(root).into_iter().skip(keep).filter_map(|snapshot| fs::remove_dir_all(&snapshot.directory).ok().map(|()| snapshot.digest)).collect()
+pub fn prune(root: &Path, keep: usize) -> Vec<String> { prune_keeping(root, keep, &[]) }
+
+/// 🛡️ Like `prune`, and never removes a digest of `protect` (the code a running daemon started from, which it still has to publish).
+pub fn prune_keeping(root: &Path, keep: usize, protect: &[&str]) -> Vec<String> {
+    list(root).into_iter().skip(keep).filter(|snapshot| !protect.contains(&snapshot.digest.as_str())).filter_map(|snapshot| fs::remove_dir_all(&snapshot.directory).ok().map(|()| snapshot.digest)).collect()
+}
+
+/// 📌️ The event schema version this code writes (twin of `eventVersionV1` of the journal).
+pub const EVENT_VERSION: u64 = 1;
+
+/// 📌️ The pins of a store: `<store>/v1/bootstrap/event-pins.json` maps an event schema version to the digest of the code snapshot that reads it (twin of `readEventPinsV1`).
+pub fn event_pins(store: &Path) -> Vec<(String, String)> {
+    let record: Option<Value> = fs::read_to_string(store.join("v1").join("bootstrap").join("event-pins.json")).ok().and_then(|text| serde_json::from_str(&text).ok());
+    let Some(record) = record.filter(|record| record["version"] == 1) else { return Vec::new() };
+    record["pins"].as_object().into_iter().flatten().filter(|(key, digest)| !key.is_empty() && key.bytes().all(|byte| byte.is_ascii_digit()) && digest.as_str().is_some_and(is_digest)).map(|(key, digest)| (key.clone(), digest.as_str().unwrap_or_default().to_owned())).collect()
+}
+
+/// 📌️ Pins `digest` as the code that reads event version `version`, atomically replacing the file (twin of `pinEventVersionV1`).
+pub fn pin_event_version(store: &Path, digest: &str, version: u64) -> io::Result<()> {
+    let file = store.join("v1").join("bootstrap").join("event-pins.json");
+    let mut pins: serde_json::Map<String, Value> = event_pins(store).into_iter().map(|(key, digest)| (key, Value::from(digest))).collect();
+    pins.insert(version.to_string(), Value::from(digest));
+    if let Some(parent) = file.parent() { fs::create_dir_all(parent)?; }
+    let temporary = file.with_extension(format!("json.{}-{}.tmp", std::process::id(), token()));
+    fs::write(&temporary, json!({"version": 1, "pins": pins}).to_string()).and_then(|()| fs::rename(&temporary, &file)).inspect_err(|_| { let _ = fs::remove_file(&temporary); })
 }
 
 /// 📤️ Publishes the verified local snapshot of `digest` to the store; returns `Ok(true)` when published, `Ok(false)` when the store already holds an intact copy.
@@ -111,13 +139,14 @@ pub fn publish(root: &Path, store: &Path, digest: &str, origin: &str) -> Result<
     let _ = fs::rename(&target, &aside);
     let renamed = fs::rename(&temporary, &target);
     let _ = fs::remove_dir_all(&aside);
-    match renamed { Ok(()) => Ok(true), Err(error) => { let _ = fs::remove_dir_all(&temporary); if verify(&target).is_none() { Ok(false) } else { Err(error.to_string()) } } }
+    match renamed { Ok(()) => { let _ = pin_event_version(store, digest, EVENT_VERSION); Ok(true) } Err(error) => { let _ = fs::remove_dir_all(&temporary); if verify(&target).is_none() { Ok(false) } else { Err(error.to_string()) } } }
 }
 
 /// ✂️ Keeps the newest `keep` snapshots of a store and every digest in `protect`, removes the others and every unfinished `.tmp-` directory older than an hour; returns the removed digests.
 pub fn prune_store(store: &Path, keep: usize, protect: &[String], now: u64) -> Vec<String> {
     let base = store_directory(store);
-    let removed = list_store(store).into_iter().skip(keep).filter(|snapshot| !protect.contains(&snapshot.digest)).filter_map(|snapshot| fs::remove_dir_all(&snapshot.directory).ok().map(|()| snapshot.digest)).collect();
+    let pinned: Vec<String> = event_pins(store).into_iter().map(|(_, digest)| digest).collect();
+    let removed = list_store(store).into_iter().skip(keep).filter(|snapshot| !protect.contains(&snapshot.digest) && !pinned.contains(&snapshot.digest)).filter_map(|snapshot| fs::remove_dir_all(&snapshot.directory).ok().map(|()| snapshot.digest)).collect();
     for entry in fs::read_dir(&base).into_iter().flatten().flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
         if !name.starts_with(".tmp-") && !name.starts_with("._") { continue; }

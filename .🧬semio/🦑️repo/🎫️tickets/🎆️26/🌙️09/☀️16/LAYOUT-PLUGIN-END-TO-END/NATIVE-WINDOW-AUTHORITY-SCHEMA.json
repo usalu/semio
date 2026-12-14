@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#", "type": "object", "additionalProperties": false,
+  "required": ["schema", "cases"],
+  "properties": {
+    "schema": { "const": "semio.test.native-window-authority/v1" },
+    "cases": { "type": "array", "minItems": 1, "items": {
+      "type": "object", "additionalProperties": false,
+      "required": ["name", "child", "observedChild", "window", "observedWindow", "generation", "observedGeneration", "surface", "frameSurface", "beforeLive", "afterLive", "axMatches", "accept"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "child": { "type": "integer", "minimum": 2 }, "observedChild": { "type": "integer", "minimum": 2 },
+        "window": { "type": "integer", "minimum": 1 }, "observedWindow": { "type": "integer", "minimum": 1 },
+        "generation": { "type": "integer", "minimum": 1 }, "observedGeneration": { "type": "integer", "minimum": 1 },
+        "surface": { "type": "string", "minLength": 1 }, "frameSurface": { "type": "string", "minLength": 1 },
+        "beforeLive": { "type": "boolean" }, "afterLive": { "type": "boolean" },
+        "axMatches": { "type": "integer", "minimum": 0 }, "accept": { "type": "boolean" }
+      }
+    } }
+  }
+}

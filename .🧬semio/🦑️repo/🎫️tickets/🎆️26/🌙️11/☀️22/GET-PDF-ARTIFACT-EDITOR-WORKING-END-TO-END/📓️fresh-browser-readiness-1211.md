@@ -1,0 +1,7 @@
+# Fresh PDF Browser Readiness
+
+The focused browser harness accepts `en de open-en open-de a11y-en a11y-de`. The English and German new-document paths invoke the optional official component proof observer. The open paths exercise two-page edit, incremental save and reopen. Each accessibility path exercises keyboard move, saves and independently verifies the moved marker with PyMuPDF and pypdf, then drags the second thumbnail to the first, saves, verifies marker order with both readers, and requires reopening the saved file with the marker on page 1. This covers the previously observed retirement refusal.
+
+For a verified official host, set `PDF_PANE_URL`, `PDF_OFFICIAL_COMPONENT_PROOF`, `PDF_OFFICIAL_INSTANCE`, a unique `PDF_JOURNEY_OUT` and `SEMIO_LANGUAGE=en`, then run `repo capacity run --memory=1280 -- repo tools exec --light bun -- <ticket>/pdf-pane-journey.ts en de open-en open-de a11y-en a11y-de`. The proof and instance variables must refer to the current attested staging and actual official instance; local fallback is a distinct claim. The output folder under `🗑️generated` contains `journey.json`, console logs, screenshots and saved PDF files.
+
+The full acceptance driver is `repo tools exec --light bun -- <ticket>/acceptance.ts e2e`; it supports `PDF_OFFICIAL_URL`, `PDF_ACCEPTANCE_STAGED_PROOF`, `PDF_OFFICIAL_INSTANCE` and one official worker, and verifies the staged fingerprint against the actual instance before and after the suite. This was readiness inspection only; no browser test ran.

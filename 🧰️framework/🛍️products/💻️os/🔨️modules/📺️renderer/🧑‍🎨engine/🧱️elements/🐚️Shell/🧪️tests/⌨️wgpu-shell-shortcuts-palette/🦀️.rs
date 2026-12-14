@@ -173,7 +173,7 @@ fn workspace_paste_reuses_the_original_request_and_refuses_a_replaced_window() {
     };
     let address = invocation.address.clone();
     let surface = UiSurfaceToken::new(0, 3);
-    let mut request = WorkspacePasteRequest::capture(invocation, ViewModel::default(), 12, surface).unwrap();
+    let mut request = WorkspacePasteRequest::capture(invocation, ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), 12, surface).unwrap();
     assert!(request.accepts_target(12, Some(surface)));
     assert!(!request.accepts_target(13, Some(surface)));
     assert!(!request.accepts_target(12, Some(UiSurfaceToken::new(0, 4))));
@@ -199,7 +199,7 @@ fn workspace_paste_reuses_the_original_request_and_refuses_a_replaced_window() {
     let shell = host_test_shell();
     {
         let (wire, view) = request.prepare_wire(&shell.docs).unwrap();
-        assert_eq!(view, &ViewModel::default());
+        assert_eq!(view, &ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
         assert!(wire.contains("blueprint-2"));
     }
     let resumed = request.invocation();

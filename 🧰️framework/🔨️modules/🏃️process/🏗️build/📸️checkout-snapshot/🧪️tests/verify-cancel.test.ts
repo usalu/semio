@@ -48,7 +48,7 @@ test("bounded byte observers keep strict traversal, missing files and cancellati
   expect((await check(hashes)).ok).toBe(true);
   expect((await check(async()=>undefined)).ok).toBe(true);
   expect((await check(async()=>[null])).ok).toBe(true);
-  await expect(verifyCheckoutSnapshotV1(snapshot.root,{fileObserver:{maximumFiles:1,read:async()=>[]}})).rejects.toThrow("byte observation");
+  await expect(verifyCheckoutSnapshotV1(snapshot.root,{fileObserver:{maximumFiles:1,read:async()=>[]}})).rejects.toThrow("build.invalid-checkout-byte-observation");
   if(process.platform!=="win32")chmodSync(snapshot.root,0o700);
   const rowsPath=join(snapshot.root,checkoutSnapshotProtocolV1().rowsName),recorded=await readFile(rowsPath);
   chmodSync(rowsPath,0o644);

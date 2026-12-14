@@ -1,0 +1,7 @@
+# Sweep to Column Boundary
+
+Both SHA-pinned IFC captures agree. Last sweep relation #1857 precedes column #1858–1864: circle profile (.AREA.,$,#929,.084), axis3 (#1315,$,$), local placement (#486,#1859), extrusion (#1858,#2,#522,2.06), Body/SweptSolid #1862, product definition #1863, and IfcColumn #1864 tagged c-b-support. The next first five beam rows #1865–1869 are I profile, point (3.6,5,2.18), axis, local placement and extrusion.
+
+Exact house-bcf-first-wall-sweep-property-relation inventory c779fe3a5c739a4ac7bee2e252bad0add231e3d10628f58e2192ba77782dd42c has per-sweep OriginalRectangleSweepCompletion and a paid first-run relation, but no general source-ordered all-sweeps writer completion. A retained source-bound cursor must consume each authored sweep and run, verify each actual committed member/property relation, retire each safely, and issue a same-writer nonce plus final graph frontier receipt. A zero-sweep case needs the prior opening-section frontier. First column admission should verify that receipt and actual writer tail, never a numeric row constant.
+
+Existing column_profile_step and column_type_step produce bootstrap type/material metadata, not the column product rows; column_geometry is a synchronous warm calculation. A paid source-bound geometry/profile and point-once cursor, storey placement, typed solid/definition/product and deferred containment/type/material link remain needed. No build was run.

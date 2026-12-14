@@ -1,0 +1,48 @@
+{
+  "descriptor": "merged root descriptor",
+  "component": "release wasm bytes",
+  "memberDescriptor": "release member descriptor",
+  "actor": "closed browser actor",
+  "cases": [
+    {
+      "name": "exact",
+      "accepted": true
+    },
+    {
+      "name": "merged-path-collision",
+      "accepted": false
+    },
+    {
+      "name": "merged-path-escape",
+      "accepted": false
+    },
+    {
+      "name": "wasm",
+      "accepted": false
+    },
+    {
+      "name": "descriptor",
+      "accepted": false
+    },
+    {
+      "name": "actor",
+      "accepted": false
+    },
+    {
+      "name": "component-blake3",
+      "accepted": false
+    },
+    {
+      "name": "symlinked-parent",
+      "accepted": false
+    },
+    {
+      "name": "merged-descriptor",
+      "accepted": false
+    },
+    {
+      "name": "cancelled",
+      "accepted": false
+    }
+  ]
+}

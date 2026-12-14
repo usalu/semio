@@ -91,3 +91,25 @@ fn relative_paths_are_posix_and_exclude_the_root() {
     assert_eq!(relative(Path::new("/r"), Path::new("/r")), None);
     assert_eq!(relative(Path::new("/r"), Path::new("/other/a")), None);
 }
+
+#[cfg(target_os = "macos")]
+#[test]
+fn closing_the_watcher_waits_for_a_delivery_that_is_still_running() {
+    use std::sync::atomic::Ordering::SeqCst;
+    let root = temp("close");
+    let watch = fsevents::open(&root, &replica_layout(&fixture())).unwrap();
+    let probe = watch.probe();
+    probe.hold_ms.store(400, SeqCst);
+    std::thread::sleep(Duration::from_millis(300));
+    let deadline = Instant::now() + Duration::from_secs(10);
+    let mut turn = 0;
+    while probe.running.load(SeqCst) == 0 && Instant::now() < deadline { fs::write(root.join(format!("a{turn}.txt")), "1").unwrap(); turn += 1; std::thread::sleep(Duration::from_millis(5)); }
+    assert_eq!(probe.running.load(SeqCst), 1, "a delivery runs while the watcher closes");
+    drop(watch);
+    assert_eq!(probe.running.load(SeqCst), 0, "the memory a delivery works on is freed only after it ended");
+    let started = probe.started.load(SeqCst);
+    fs::write(root.join("late.txt"), "1").unwrap();
+    std::thread::sleep(Duration::from_millis(400));
+    assert_eq!(probe.started.load(SeqCst), started, "a closed watcher delivers nothing");
+    let _ = fs::remove_dir_all(&root);
+}

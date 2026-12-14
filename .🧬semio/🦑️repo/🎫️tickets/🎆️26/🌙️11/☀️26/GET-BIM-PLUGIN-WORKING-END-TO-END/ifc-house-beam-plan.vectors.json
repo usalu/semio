@@ -1,0 +1,31 @@
+{
+  "beam": "bm-b-support",
+  "start": [
+    3.6,
+    5
+  ],
+  "end": [
+    10,
+    5
+  ],
+  "length": 6.4,
+  "topOffset": -0.3,
+  "profile": {
+    "width": 0.12,
+    "depth": 0.24,
+    "web": 0.0062,
+    "flange": 0.0098
+  },
+  "column": {
+    "id": "c-b-support",
+    "center": [
+      6.8,
+      5
+    ],
+    "diameter": 0.168
+  },
+  "nearColumn": [
+    3.6,
+    5
+  ]
+}

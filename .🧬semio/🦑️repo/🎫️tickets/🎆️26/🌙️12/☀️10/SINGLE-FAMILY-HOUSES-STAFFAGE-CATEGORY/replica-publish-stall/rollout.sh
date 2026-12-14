@@ -5,8 +5,7 @@ ENTRY="$HOME/Library/Application Support/semio/fleet/entry"
 PLIST="$HOME/Library/LaunchAgents/tech.semio.fleet.replica.plist"
 cd /Users/ueli/Documents/semio
 echo "1 installed repo:"; ls -l "$HOME/.local/bin/repo"
-NEW=$(ls -t .cache/b/r/m/u/l/*/t-*/release/repo 2>/dev/null | head -1)
-[ -n "$NEW" ] || NEW="$HOME/.local/bin/repo"
+NEW=$(ls -d "$HOME"/.local/share/semio/repo/g/50c086b5f2b7*/repo | head -1)
 echo "candidate: $NEW"
 echo "2 self-check:"; "$NEW" replica self-check | tee /tmp/self-check.out; grep -q '"ok":true' /tmp/self-check.out
 echo "3 place:"; cp "$ENTRY/native/repo" "$ENTRY/native/repo.before-lineage" ; cp "$NEW" "$ENTRY/native/repo.part"; mv "$ENTRY/native/repo.part" "$ENTRY/native/repo"; shasum -a 256 "$ENTRY/native/repo" | cut -d' ' -f1 > "$ENTRY/native/repo.digest"; rm -f "$ENTRY/native/gate.json"

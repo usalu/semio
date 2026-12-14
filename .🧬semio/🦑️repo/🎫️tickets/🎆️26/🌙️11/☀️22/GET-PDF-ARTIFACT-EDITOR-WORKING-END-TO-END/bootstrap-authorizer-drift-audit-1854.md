@@ -1,0 +1,7 @@
+# Bootstrap Authorizer Drift Audit
+
+The live sealed promoter `🏗️build/🏛️sealed/🔁️promoter/🟦️.ts` imports and calls `requireNxAuthorizerEntrySitesDeclaredV1` and `requireNxAuthorizerWorkerRolesDispatchedV1` from `⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts`; neither export exists in the live owner. The observed missing export is therefore causally explained; restoring only the first will expose the second. The promoter documents that a live promotion failure preserves the last good sealed snapshot, so this diagnostic is not by itself proof every command fails.
+
+The retained cut `/Users/ueli/.lv/o/3f08/c/72450b1587eb` includes the first validator, its parser/refusal imports, and also the associated literal process/thread entry traversal and sealed entry exclusions in `scannedImportRowsV1`; the latter traversal is absent in live. Its focused entry-closure test asserts traversal and refusal. All three inspected retained cuts predate the separate worker-role validator, whose existing `🧪️tests/🚪️entry-sites/🟦️.ts` describes role-dispatch behavior, including bilingual failure. No worker-validator implementation was found in the cuts or ticket patch files.
+
+A complete coherent restorative patch must preserve both admission checks and literal closure traversal; restoring only missing export signatures or a no-op would weaken the sealed boundary. No patch was presented as complete, no live source was edited, and no heavy test was run.

@@ -1,0 +1,44 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/policy.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/policy.rs
+@@ -102,6 +102,11 @@
+         || transition_ahead(roster, evaluated)
+ }
+ 
++pub(super) fn ordinary_unloaned_candidate(primary: &Value, physical: &Value) -> bool {
++    primary["reason"] == "lane-loan" && physical["verdict"] == "admit"
++        && matches!(physical["reason"].as_str(), Some("fits" | "reduced" | "override"))
++}
++
+ pub(super) fn pick(policy: &GatePolicy, pending: &Pending<'_>, host: &Value, roster: &Roster, now: u64, cancelled: &dyn Fn() -> bool) -> Result<Choice, Error> {
+     let adjusted = decision::with_unmanaged(host, &roster.grants);
+     let at = now as f64;
+@@ -110,7 +115,13 @@
+     let local = || evaluate(policy.plan.document(), &adjusted, &roster.grants, &roster.waiters, at, cancelled);
+     let full = if graph_plan { local() } else { super::current::evaluate(policy.current.as_ref(), &|| super::current::inputs(policy.plan.document(), &adjusted, &roster.grants, &roster.waiters, at), &local) }
+         .ok_or_else(|| if cancelled() { Error::Cancelled } else { Error::InvalidObservation("capacity decision") })?;
+-    let own = selection(&full, &pending.prepared.request.id)?;
++    let primary = selection(&full, &pending.prepared.request.id)?;
++    let unloaned = if primary["reason"] == "lane-loan" && !graph_plan {
++        Some(decision::evaluate_unloaned(policy.plan.document(), &adjusted, &roster.grants, &roster.waiters, at, cancelled)
++            .ok_or_else(|| if cancelled() { Error::Cancelled } else { Error::InvalidObservation("unloaned capacity decision") })?)
++    } else { None };
++    let physical = unloaned.as_ref().map(|value| selection(value, &pending.prepared.request.id)).transpose()?;
++    let own = physical.filter(|value| ordinary_unloaned_candidate(primary, value)).unwrap_or(primary);
+     let reason = own["reason"].as_str().ok_or(Error::InvalidObservation("capacity decision reason"))?;
+     if own["verdict"] != "admit" {
+         return match reason {
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/🦀️.rs
+@@ -346,3 +346,12 @@
+         }
+     }
+ }
++
++#[test]
++fn unloaned_fallback_only_considers_an_ordinary_physical_admission() {
++    let rows: Vec<Value> = serde_json::from_str(include_str!("unloaned-fallback.json")).unwrap();
++    for row in rows {
++        let actual = policy::ordinary_unloaned_candidate(&row["primary"], &row["physical"]);
++        assert_eq!(actual, row["usePhysical"] == true, "{}", row["name"]);
++    }
++}

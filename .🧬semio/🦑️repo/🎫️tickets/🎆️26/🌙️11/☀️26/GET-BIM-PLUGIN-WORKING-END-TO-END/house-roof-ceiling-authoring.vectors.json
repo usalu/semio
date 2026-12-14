@@ -1,0 +1,49 @@
+[
+  [
+    5362,
+    1959,
+    "2ANPEng$Alcp$jqlJ4L6oi",
+    "Bay Roof",
+    "Semio_Authoring",
+    [
+      [
+        "Roof",
+        "IfcLabel",
+        "{\"storey\":\"st-attic\",\"roof_type\":\"rt-flat\",\"footprint\":[{\"point\":{\"x\":10.0,\"y\":4.0},\"bulge\":0.0},{\"point\":{\"x\":10.0,\"y\":2.5},\"bulge\":0.0},{\"point\":{\"x\":10.0,\"y\":1.0},\"bulge\":0.5}],\"shape\":\"Flat\",\"overhang\":0.1,\"base_offset\":0.0,\"phase\":\"New\",\"name\":\"Bay Roof\"}"
+      ],
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_RoofCommon.ThermalTransmittance"
+      ]
+    ]
+  ],
+  [
+    5365,
+    1979,
+    "0loWS_p9oDI3HeYfdk9Q7M",
+    "Main Roof",
+    "Semio_Authoring",
+    [
+      [
+        "Roof",
+        "IfcLabel",
+        "{\"storey\":\"st-attic\",\"roof_type\":\"rt-pitched\",\"footprint\":[{\"point\":{\"x\":0.0,\"y\":0.0},\"bulge\":0.0},{\"point\":{\"x\":10.0,\"y\":0.0},\"bulge\":0.0},{\"point\":{\"x\":10.0,\"y\":8.0},\"bulge\":0.0},{\"point\":{\"x\":0.0,\"y\":8.0},\"bulge\":0.0}],\"shape\":{\"Gable\":{\"pitch\":0.6109,\"ridge_direction\":0.0}},\"overhang\":0.5,\"base_offset\":0.9,\"phase\":\"New\",\"name\":\"Main Roof\"}"
+      ]
+    ]
+  ],
+  [
+    5368,
+    2053,
+    "1k8hoVfI$Enz$PkORsB1Ca",
+    "Master Bedroom Raked Ceiling",
+    "Semio_Authoring",
+    [
+      [
+        "Ceiling",
+        "IfcLabel",
+        "{\"storey\":\"st-upper\",\"ceiling_type\":\"cet-board-125\",\"boundary\":[{\"point\":{\"x\":3.7,\"y\":0.2},\"bulge\":0.0},{\"point\":{\"x\":9.8,\"y\":0.2},\"bulge\":0.0},{\"point\":{\"x\":9.8,\"y\":4.4},\"bulge\":0.0},{\"point\":{\"x\":3.7,\"y\":4.4},\"bulge\":0.0}],\"holes\":[],\"offset\":0.35,\"slope\":{\"direction\":1.5707963267948966,\"angle\":0.04},\"name\":\"Master Bedroom Raked Ceiling\"}"
+      ]
+    ]
+  ]
+]

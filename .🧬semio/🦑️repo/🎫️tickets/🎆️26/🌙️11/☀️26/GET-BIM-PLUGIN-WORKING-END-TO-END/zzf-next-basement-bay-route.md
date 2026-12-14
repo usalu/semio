@@ -1,0 +1,7 @@
+# ZZF Next Basement Bay Route
+
+Read-only mapping of zzf inventory ca421fefd74de4c306ffb23c7f82d56811d5b7ee1710a006035413d76d93e99b. Historical portable vector ifc-house-basement-bay-vectors.json and its independent checker pin West attachment 583, bay trim endpoints 584/585, shared center/placement 586/587, first circle/trim/segment 588–590, further connectors and inner arc through 599, composite 600, profile 601, placement 602, extrusion 603 using axis 2 and reused direction 522, axis endpoints 604/605, axis circle/outline 606/607, Body and Axis representations 608/609, definition 610, wall 611 and material usage 612 using set 265. These are historical vectors rather than current output.
+
+The exact staged source retains OriginalCurvedWallProof new, ready, step, edge_step and scalars_step bound to issued wall shapes, storey and openings. OriginalCurvedWallPoint prepares a source-bound payload but presently exposes only a borrow, not a writer receipt. The writer has point-once, axis2, circle, trim, straight/curved segment, composite and closed-profile receivers.
+
+The smallest vertical next step is a same-writer West relation tail proof followed by retained bay proof and first point donor, with a source-bound paid transfer and replayable writer receipt for the first endpoint. Continue the second endpoint and shared center before the axis/circle sequence. Preserve progress and retirement custody; no fresh bay row or complete export is established.

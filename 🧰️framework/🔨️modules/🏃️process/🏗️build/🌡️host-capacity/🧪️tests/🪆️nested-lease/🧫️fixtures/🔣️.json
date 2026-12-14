@@ -257,6 +257,35 @@
     "megabytes": 1000,
     "granted": 1000
    }
+  },
+  {
+   "name": "two ancestors whose free parts together would cover the need lend nothing: one ancestor lends the whole of it or none",
+   "share": 10000,
+   "request": {
+    "fixedMegabytes": 8000,
+    "perJobMegabytes": 0,
+    "minimumJobs": 1,
+    "preferredJobs": 1
+   },
+   "ancestors": [
+    {
+     "id": "ancestorA",
+     "reservedMegabytes": 5000
+    },
+    {
+     "id": "ancestorB",
+     "reservedMegabytes": 5000
+    }
+   ],
+   "ledger": [
+    {
+     "reservedMegabytes": 5000
+    },
+    {
+     "reservedMegabytes": 5000
+    }
+   ],
+   "expect": null
   }
  ],
  "deadlocks": [

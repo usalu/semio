@@ -47,8 +47,6 @@ pub enum TypedOperationResultLane {
     Terminal,
     Fault,
     Diagnostic,
-    /// 🪶️ Names the single-unit ephemeral write lane: an ephemeral write queues no result page, so this tag identifies the lane in the unit census and the declared lane vocabulary and never travels in a page.
-    EphemeralWrite,
 }
 
 impl TypedOperationResultLane {
@@ -71,13 +69,12 @@ impl TypedOperationResultLane {
             Self::WindowTransient => 13,
             Self::WindowConfig => 14,
             Self::Diagnostic => 15,
-            Self::EphemeralWrite => 16,
         }
     }
 
     /// 🚪️ Checks a renderer wire tag against the contiguous result-lane vocabulary.
     pub const fn accepts_renderer_tag(tag: u8) -> bool {
-        tag <= Self::EphemeralWrite.renderer_tag()
+        tag <= Self::Diagnostic.renderer_tag()
     }
 }
 

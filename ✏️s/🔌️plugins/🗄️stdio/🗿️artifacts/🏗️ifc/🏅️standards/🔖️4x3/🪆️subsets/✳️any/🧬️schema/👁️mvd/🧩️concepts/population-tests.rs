@@ -1,6 +1,7 @@
 //! 🧪️ Shared population laws retain one original source and index across borrowed clause turns.
 use super::*;
-use semio_plugin::app_testing::OriginalWorkFixture;
+use semio_framework_value::retained_clone::{RetainedCloneClose, RetainedCloneGrant};
+use semio_plugin::artifact_app_laws::OriginalWorkFixture;
 use semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::{IfcEntity, IfcHeader};
 #[derive(Debug, semio_framework_value::RetireOwned)]
 struct Request { word: String }
@@ -10,24 +11,11 @@ fn fixture(row: &serde_json::Value) -> Arc<IfcSnapshot> {
 }
 fn request_donor(caller: &mut OriginalWorkFixture, input: &Arc<Request>) -> Option<IfcMvdPopulationRequestSource<Request>> {
     let mut donor = None;
-    let mut unborn = None;
-    caller.work_turn(grant(), 1, |cx| {
-        let (owner, progress) = match IfcMvdPopulationRequestSource::admit_borrowed(Arc::clone(input), |value| value.as_ref(), cx.retained_grant()) {
-            Ok(value) => value,
-            Err((error, owner)) => {
-                unborn = Some(owner);
-                let child = error.retained_progress();
-                let mut failure = OriginalTurnFailure::from(error);
-                if let Err(error) = cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: child.copied_bytes + size_of::<Arc<Request>>(), ..child }) { failure.context_refusal = Some(error); }
-                return Err(failure);
-            }
-        };
-        donor = Some(owner);
-        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: progress.copied_bytes + size_of::<Arc<Request>>(), ..progress })?;
-        cx.consume_fuel(1);
-        Ok(())
-    }).unwrap();
-    assert!(unborn.is_none());
+    let mut admission = SourceStaging::<Request, Lease<Request>>::borrowed(Lease::new(Arc::clone(input)));
+    for _ in 0..1000 {
+        if admission.terminal_is_empty() { break; }
+        caller.work_turn(grant(), 1, |cx| { funded_turn(cx, |effect| admission.advance(&mut donor, effect))?; Ok(()) }).unwrap();
+    }
     donor
 }
 fn retire<T: RetireOwned>(caller: &mut OriginalWorkFixture, owner: &mut Option<T>) {
@@ -36,38 +24,15 @@ fn retire<T: RetireOwned>(caller: &mut OriginalWorkFixture, owner: &mut Option<T
         if owner.is_none() && close.is_empty() { return; }
         caller.turn(grant(), |cx| cx.with_original_retirement(|cx| {
             let demand = close.next_owner_demands::<T>(owner.is_some(), &None, 32768)?;
-            semio_framework_job::close_original_retained_step(cx, demand, |grant| if close.is_empty() { close.begin_granted(owner, grant)?.ok_or_else(|| invalid("population.test-close")) } else { close.step_granted(grant) })?;
+            semio_framework_job::close_original_retained_effect_step(cx, demand, |effect| if close.is_empty() { close.begin_granted(owner, effect).result.and_then(|step| step.ok_or_else(|| invalid("population.test-close"))).map_err(Into::into) } else { match close.step_granted(effect.grant().maximum_copy_bytes, effect) { semio_framework_value::RetainedWorkPoll::Complete(turn) => turn.result, semio_framework_value::RetainedWorkPoll::Pending { .. } => Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default())) } })?;
             Ok(())
         })).unwrap();
     }
     panic!("population test owner did not retire");
 }
 fn close(caller: &mut OriginalWorkFixture, work: &mut IfcMvdPopulationWork<Request>) {
-    for _ in 0..100000 {
-        let demand = work.close_demands().unwrap();
-        for axis in 0..5 {
-            let mut denied = grant();
-            match axis { 0 => denied.maximum_items = 0, 1 => denied.maximum_copy_bytes = demand.copy_bytes - 1, 2 if demand.capacity_bytes > 0 => denied.maximum_capacity_bytes = demand.capacity_bytes - 1, 3 if demand.release_bytes > 0 => denied.maximum_release_bytes = demand.release_bytes - 1, 2 | 3 => continue, _ => denied.maximum_depth = 0 }
-            let before = work.metadata();
-            caller.turn(denied, |cx| cx.with_original_retirement(|cx| {
-                let receipt = cx.retained_progress();
-                let (result, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| work.close_step(cx));
-                assert!(!result?);
-                assert_eq!(receipt, cx.retained_progress());
-                assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));
-                Ok(())
-            })).unwrap();
-            assert_eq!(before, work.metadata());
-        }
-        if caller.turn(grant(), |cx| cx.with_original_retirement(|cx| {
-            let before = cx.retained_progress();
-            let (result, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| work.close_step(cx));
-            let after = cx.retained_progress();
-            assert_eq!((heap.requested_bytes, heap.released_bytes), (after.retained_capacity_bytes - before.retained_capacity_bytes, after.released_bytes - before.released_bytes));
-            result
-        })).unwrap() { assert!(work.terminal_is_empty()); return; }
-    }
-    panic!("population original close did not complete");
+    let mut owned = Some(std::mem::take(work));
+    retire(caller, &mut owned);
 }
 fn prepare(caller: &mut OriginalWorkFixture, work: &mut IfcMvdPopulationWork<Request>, source: &Arc<IfcSnapshot>, donor: &mut Option<IfcMvdPopulationRequestSource<Request>>) -> usize {
     assert!(caller.work_turn(grant(), 1, |cx| work.receive(source, donor, 37, cx)).unwrap());
@@ -234,7 +199,14 @@ fn native_population_denied_preparation_axes_and_substitutions_are_stationary() 
     }
     let mut foreign = OriginalWorkFixture::new();
     assert!(foreign.work_turn(grant(), 1, |cx| work.with_view(37, cx, |_, _| Ok(()))).is_err());
-    assert!(foreign.turn(grant(), |cx| work.close_step(cx)).is_err());
+    let mut owned = Some(std::mem::take(&mut work));
+    let mut foreign_close = RetainedCloneClose::default();
+    assert!(foreign.turn(grant(), |cx| cx.with_original_retirement(|cx| {
+        let demand = foreign_close.next_owner_demands::<IfcMvdPopulationWork<Request>>(true, &None, 32768)?;
+        semio_framework_job::close_original_retained_effect_step(cx, demand, |effect| foreign_close.begin_granted(&mut owned, effect).result.and_then(|step| step.ok_or_else(|| invalid("population.test-foreign-close"))).map_err(semio_framework_value::retained_clone::OriginalRetirementFailure::from))?;
+        Ok(())
+    })).is_err());
+    work = owned.take().unwrap();
     foreign.finish();
     close(&mut caller, &mut work);
     retire(&mut caller, &mut Some(work));
@@ -373,7 +345,7 @@ fn native_population_original_snapshot_donor_moves_once_without_another_alias() 
     let mut request = request_donor(&mut caller, &input);
     let mut snapshot = None;
     caller.work_turn(grant(), 1, |cx| {
-        snapshot = Some(Arc::clone(&source));
+        snapshot = Some(Lease::new(Arc::clone(&source)));
         cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: 2 * size_of::<Arc<IfcSnapshot>>(), ..Default::default() })?;
         cx.consume_fuel(1);
         Ok(())

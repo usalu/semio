@@ -1,0 +1,42 @@
+[
+  {
+    "ordinal": 0,
+    "tag": "as-day",
+    "measure": "Net",
+    "usages": "[]",
+    "zones": "[\"z-day\"]",
+    "product": 3371,
+    "first": 5532,
+    "last": 5537
+  },
+  {
+    "ordinal": 1,
+    "tag": "as-gfa",
+    "measure": "Gross",
+    "usages": "[]",
+    "zones": "[]",
+    "product": 3372,
+    "first": 5538,
+    "last": 5543
+  },
+  {
+    "ordinal": 2,
+    "tag": "as-living",
+    "measure": "Net",
+    "usages": "[\"Living\",\"Kitchen\",\"Sleeping\"]",
+    "zones": "[]",
+    "product": 3373,
+    "first": 5544,
+    "last": 5549
+  },
+  {
+    "ordinal": 3,
+    "tag": "as-nfa",
+    "measure": "Net",
+    "usages": "[]",
+    "zones": "[]",
+    "product": 3374,
+    "first": 5550,
+    "last": 5555
+  }
+]

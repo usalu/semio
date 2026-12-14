@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "crate": "semio-os-kernel-db-engine-catalog-read",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261213T0000",
+ "origin": "g1-server",
+ "atMs": 1797142993866,
+ "digest": "5d18be384203eaf4",
+ "firstError": {
+  "target": "lib:db_engine_catalog_read",
+  "message": "type `DatabaseCatalogReadRejectedClose` is private",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/⚙️engine/📖️catalog-read/📦️packages/🦀️rust/../../🧪️tests/🔬️unit/🦀️.rs",
+  "line": 570
+ }
+}

@@ -9,6 +9,7 @@ import {brokenDependentsV1,brokenDirtyCratesV1,brokenIndexCratesV1,brokenMergeV1
 import {brokenJobsV1,brokenPeersV1,brokenSelfV1,brokenShareV1,type BrokenPeerV1,type BrokenSelfV1} from "../🛰️shard/🟦️.ts";
 import {brokenIsTypescriptV1,brokenParseTypecheckV1,brokenTypescriptIndexV1,brokenTypescriptOwnerV1} from "../🔷️typescript/🟦️.ts";
 import {brokenTextV1} from "../📖️texts/🟦️.ts";
+import {healthEnvironmentV1} from "../../🏥️compile-health/🏠️environment/🟦️.ts";
 import {journalFindEditorV1,journalReadV1,type JournalCursorV1,type JournalEditorV1,type JournalEventV1} from "../../📜️change-journal/🟦️.ts";
 import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
@@ -111,7 +112,7 @@ export async function brokenSweepOnceV1(request:Readonly<{root:string;origin:str
  const closure=brokenDependentsV1(rustReady,index),crates=workspace||closure.size>limits.sweep.workspaceThreshold?undefined:[...closure].sort(),checkedSet=new Set(!workspace&&!rustReady.length?[]:crates??index.byDirectory.values());
  const mode:"workspace"|"crates"=crates===undefined&&checkedSet.size>0?"workspace":"crates";
  const view:Awaited<ReturnType<NonNullable<BrokenSweepPortsV1["snapshot"]>>>=await (ports.snapshot??(async root=>({root,digest:""})))(request.root),digestText=view.digest===""?"-":view.digest.slice(0,19);
- const binary=environment[limits.check.environment]??limits.check.binary,base={cwd:view.root,environment:{...environment,SEMIO_AGENT:"broken-sweep",...view.environment??{SEMIO_SOURCE_SNAPSHOT:view.digest===""?"live":view.digest}},signal:ports.signal,priority:limits.sweep.priority,timeoutMilliseconds:limits.sweep.timeoutSeconds*1000};
+ const bound=healthEnvironmentV1(environment),binary=bound[limits.check.environment]??limits.check.binary,base={cwd:view.root,environment:{...bound,SEMIO_AGENT:"broken-sweep",...view.environment??{SEMIO_SOURCE_SNAPSHOT:view.digest===""?"live":view.digest}},signal:ports.signal,priority:limits.sweep.priority,timeoutMilliseconds:limits.sweep.timeoutSeconds*1000};
  const available=peers.find(peer=>peer.origin===request.origin)?.availableMegabytes??self.freeMegabytes,jobs=brokenJobsV1(available,limits);
  let rustRows:readonly BrokenRowV1[]=(prior?.rows??[]).filter(row=>row.kind!=="typescript"),rustCode:number|undefined,rustDone=false,checkedNow=new Set<string>();
  if(checkedSet.size>0){

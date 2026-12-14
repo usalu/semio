@@ -1,0 +1,7 @@
+# First door authoring stage
+
+The held IFC4 historical pair agrees on Existing o-b-door rows #5229–5232. The authored source identifies host wall ordinal 9 (w-b-spine), door ordinal 0, and type dr-cellar. The existing paid opening containment inventory retains a same-graph Door occurrence for this product as fill_containment[0]; a new product owner is unnecessary.
+
+Three private deltas stage a scoped writer, source adapter, and fixture: house-paid-first-door-authoring-writer-1320-delta manifest 8d9ffe5afc6498f361bfcf949ab3c767d8ec7c7fe7c6001b02215494a72e8d01; house-paid-first-door-authoring-source-1320-delta manifest 75df4a6605f034456aee57bf470e4c7194411e3b4f51a6ef4a1a1388da2c50f7; house-paid-first-door-authoring-fixture-1324-delta manifest 6d8b0350c4279e1c185d1661b8ef4f27742023ac835033fae8e3b6af706a1386. Fixture root predecessor 96a38fffe318e17d85c48ad1196d01055390eaf437ec423fd766783ada2d1838, postimage 7387d6fdcc43a4f0b0bb14c12ee8006f9e65f96eb4d7953197aa6319f6108e41.
+
+The writer requires the first typed Door occurrence, the completed final wall authoring predecessor, authenticated inherited phase and thermal source proof, and publishes two values, property set and relation in four paid stages. The fixture asks for zero-item denial, 64-work progress, ordered IDs and replay. Rustfmt parsed the staged source; no compiler or fixture has executed, so these assertions are not yet runtime evidence.

@@ -1,4 +1,9 @@
 {
+  "ownedDefaults": [
+    { "scope": "registered", "override": false, "refusal": "waiting" },
+    { "scope": "registered", "override": true, "refusal": "denied" },
+    { "scope": "outside", "override": false, "refusal": null }
+  ],
   "cases": [
     {
       "name": "a tree that keeps working is never asked",

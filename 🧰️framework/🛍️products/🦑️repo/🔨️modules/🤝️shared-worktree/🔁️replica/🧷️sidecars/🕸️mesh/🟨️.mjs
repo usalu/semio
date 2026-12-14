@@ -5,10 +5,12 @@
  */
 import {spawn,spawnSync} from "node:child_process";
 import {createHash,randomBytes} from "node:crypto";
-import {appendFileSync,closeSync,existsSync,fstatSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,renameSync,rmSync,statfsSync,writeFileSync,chmodSync,ftruncateSync,writeSync} from "node:fs";
+import {appendFileSync,closeSync,constants as fsConstants,existsSync,fstatSync,lstatSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,renameSync,rmSync,rmdirSync,statSync,writeFileSync,chmodSync,ftruncateSync,writeSync} from "node:fs";
 import {homedir,loadavg,networkInterfaces,uptime,userInfo} from "node:os";
 import {basename,dirname,join} from "node:path";
-import {fileURLToPath} from "node:url";
+import {fileURLToPath,pathToFileURL} from "node:url";
+
+const {statfsFreeBytesSyncV1,statfsVolumeBytesSyncV1,statfsReaderFileV1}=await import("./💽️statfs/🟨️.mjs").catch(error=>import("../../../../../../../🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader/🟨️.mjs").catch(()=>{throw error;}));
 
 import meshSchemaDocument from "./🧬️schema/🔣️.json" with {type:"json"};
 
@@ -99,12 +101,25 @@ export function meshEntryDirectoryV1(environment=process.env,platform=meshPlatfo
 /** 🔎️ The first existing binary of a kind (`sshd`, `ssh`, `keygen`) for the platform, else `undefined`. */
 export const meshBinaryV1=(kind,platform=meshPlatformV1())=>meshPolicyV1.binaries[kind][platform].find(file=>existsSync(file));
 
-const readJson=file=>{try{return JSON.parse(readFileSync(file,"utf8"));}catch{return undefined;}};
+let meshTraceV1=()=>{};
+/** 🔒️ Reads a `daemon.lock` record without ever blocking: opened non-blocking, and only a regular file is read (a FIFO or a device answers `undefined`). */
+const readLockV1=file=>{
+ meshTraceV1(file,true);let handle;
+ try{handle=openSync(file,fsConstants.O_RDONLY|(fsConstants.O_NONBLOCK??0));return fstatSync(handle).isFile()?JSON.parse(readFileSync(handle,"utf8")):undefined;}catch{return undefined;}
+ finally{if(handle!==undefined)try{closeSync(handle);}catch{}}
+};
+const readJson=file=>{meshTraceV1(file,true);try{return JSON.parse(readFileSync(file,"utf8"));}catch{return undefined;}};
 const writeAtomic=(file,text,mode)=>{
  mkdirSync(dirname(file),{recursive:true});
  const temporary=`${file}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
  try{writeFileSync(temporary,text,mode===undefined?undefined:{mode});renameSync(temporary,file);}catch(error){rmSync(temporary,{force:true});throw error;}
 };
+/** 🔢️ The version of the gate program (the `mesh.mjs` copy of the mesh directory): the provisioning of an older program never replaces a newer installed one, and the boot program restores the gate it was installed with. */
+export const meshGateVersionV1=7;
+
+/** 🔢️ The `meshGateVersionV1` of an installed gate text; 0 for a gate without one (older than this rule). */
+export const meshGateVersionOfV1=text=>{const match=/export const meshGateVersionV1=(\d+);/u.exec(typeof text==="string"?text:"");return match===null?0:Number(match[1]);};
+
 const writeIfChanged=(file,text,mode)=>{let current;try{current=readFileSync(file,"utf8");}catch{}if(current===text)return false;writeAtomic(file,text,mode);return true;};
 const say=notice=>{process.stdout.write(`${new Date().toISOString()} ${notice.en} / ${notice.de}\n`);};
 
@@ -162,6 +177,44 @@ export function meshEnsureKeysV1(directory,origin,kind,nowMs,revokedKeys,platfor
  keys=keys.filter(row=>row.retiresMs===null||row.retiresMs>nowMs);
  writeAtomic(join(directory,"keys.json"),`${JSON.stringify({...state,[kind]:keys})}\n`);
  return {keys,notices};
+}
+
+/** 🔎️ The verdict on a hardware address as a wake-on-LAN target: `usable`, or why not: `malformed` (not six lowercase hexadecimal pairs), `zero`, `placeholder` (the address an operating system reports instead of the real one, `Policy.mac.placeholders`), `multicast` or `locally-administered` (the first octet carries the bit of `Policy.mac`). A pure function shared with the Rust twin through the fixture. */
+export function meshMacVerdictV1(mac,policy=meshPolicyV1){
+ if(typeof mac!=="string"||!/^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/u.test(mac))return "malformed";
+ if(mac==="00:00:00:00:00:00")return "zero";
+ if(policy.mac.placeholders.includes(mac))return "placeholder";
+ const first=Number.parseInt(mac.slice(0,2),16);
+ return (first&policy.mac.multicastBit)!==0?"multicast":(first&policy.mac.locallyAdministeredBit)!==0?"locally-administered":"usable";
+}
+
+/** 🛣️ The device that carries the default route from the output of the platform's route command (`route -n get default` on macOS, `ip -o route show default` on Linux, the interface index printed by `Get-NetRoute` on Windows): on Linux the route of the lowest metric; `null` without a default route. A pure function played by the fixture. */
+export function meshRouteDeviceV1(platform,text){
+ if(platform==="macos")return text.match(/^\s*interface:\s*(\S+)\s*$/mu)?.[1]??null;
+ if(platform==="linux"){
+  const rows=text.split("\n").map(line=>({device:line.match(/^default\b.*?\bdev\s+(\S+)/u)?.[1],metric:Number(line.match(/\bmetric\s+(\d+)/u)?.[1]??0)})).filter(row=>row.device!==undefined).sort((left,right)=>left.metric-right.metric);
+  return rows[0]?.device??null;
+ }
+ return text.match(/^\s*(\d+)\s*$/mu)?.[1]??null;
+}
+
+/** 🏷️ The hardware address of a device from the platform's address listing (`networksetup -listallhardwareports` on macOS: the hardware port of that device, never a randomised Wi-Fi address; the text of `/sys/class/net/<device>/address` on Linux; the `MacAddress` of `Get-NetAdapter` on Windows), lowercase with colons; `null` when the listing has none. A pure function played by the fixture. */
+export function meshHardwareAddressV1(platform,text,device){
+ const clean=value=>{const mac=value.trim().toLowerCase().replaceAll("-",":");return /^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/u.test(mac)?mac:null;};
+ if(platform==="macos"){
+  for(const block of text.split(/\n\s*\n/u))if(block.match(/^Device:\s*(\S+)\s*$/mu)?.[1]===device)return clean(block.match(/^Ethernet Address:\s*(\S+)\s*$/mu)?.[1]??"");
+  return null;
+ }
+ return clean(text.split("\n")[0]??"");
+}
+
+/** 🧲️ The hardware address of the interface that carries the default route of this machine (never the first interface Node lists: macOS reports the placeholder `02:00:00:00:00:00` for every interface there), or `null` when the route or the address cannot be read. Runs the platform commands. */
+export function meshDefaultRouteMacV1(platform=meshPlatformV1(),execute=(command,args)=>spawnSync(command,args,{encoding:"utf8",timeout:10_000,windowsHide:true})){
+ const read=(command,args)=>{try{const out=execute(command,args);return out.status===0?String(out.stdout):"";}catch{return "";}};
+ if(platform==="macos"){const device=meshRouteDeviceV1(platform,read("/sbin/route",["-n","get","default"]));return device===null?null:meshHardwareAddressV1(platform,read("/usr/sbin/networksetup",["-listallhardwareports"]),device);}
+ if(platform==="linux"){const device=meshRouteDeviceV1(platform,read("ip",["-o","route","show","default"]));return device===null||!/^[A-Za-z0-9_.:-]+$/u.test(device)?null:meshHardwareAddressV1(platform,read("cat",[`/sys/class/net/${device}/address`]),device);}
+ const shell=(script)=>read("powershell.exe",["-NoProfile","-NonInteractive","-Command",script]),index=meshRouteDeviceV1(platform,shell("(Get-NetRoute -DestinationPrefix '0.0.0.0/0' | Sort-Object RouteMetric | Select-Object -First 1).InterfaceIndex"));
+ return index===null?null:meshHardwareAddressV1(platform,shell(`(Get-NetAdapter -InterfaceIndex ${index}).MacAddress`),index);
 }
 
 const ipv4=()=>Object.values(networkInterfaces()).flat().filter(row=>row!==undefined&&row.family==="IPv4"&&!row.internal&&!row.address.startsWith("169.254."));
@@ -225,14 +278,16 @@ export function meshProvisionV1(input){
  const user=meshEnsureKeysV1(directory,input.originId,"user",nowMs,revokedKeys,platform,policy),host=meshEnsureKeysV1(directory,input.originId,"host",nowMs,revokedKeys,platform,policy);
  notices.push(...user.notices,...host.notices);
  const strip=key=>({key:key.key,fingerprint:key.fingerprint,createdMs:key.createdMs,activeFromMs:key.activeFromMs,retiresMs:key.retiresMs});
- const interfaces=ipv4(),body={version:1,originId:input.originId,platform,user:userInfo().username,port:policy.port,addresses:[...new Set(interfaces.map(row=>row.address))].slice(0,8),macs:[...new Set(interfaces.map(row=>row.mac).filter(mac=>/^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/u.test(mac)&&mac!=="00:00:00:00:00:00"))].slice(0,8),userKeys:user.keys.map(strip),hostKeys:host.keys.map(strip)};
+ const interfaces=ipv4(),hardware=(input.hardwareAddress??meshDefaultRouteMacV1)(platform),body={version:1,originId:input.originId,platform,user:userInfo().username,port:policy.port,addresses:meshPublishedAddressesV1(networkInterfaces()).slice(0,8),macs:hardware!==null&&meshMacVerdictV1(hardware,policy)==="usable"?[hardware]:[],userKeys:user.keys.map(strip),hostKeys:host.keys.map(strip)};
  const previous=readJson(paths.entry(input.originId)),same=previous!==undefined&&JSON.stringify({...previous,sequence:0,wallMs:0})===JSON.stringify({...body,sequence:0,wallMs:0});
  if(!same||nowMs-previous.wallMs>=policy.provisionMilliseconds*10)writeAtomic(paths.entry(input.originId),`${JSON.stringify({...body,sequence:same?previous.sequence:(previous?.sequence??0)+1,wallMs:nowMs})}\n`);
+ if(!same&&body.macs.length===0){const reason=hardware===null?"none":meshMacVerdictV1(hardware,policy);notices.push(meshNoticeV1("mesh.mac-unusable",{mac:hardware??"-",origin:input.originId,reason:meshNoticeV1(`mac.${reason}`)}));}
  const after=meshReadStoreV1(input.storeRoot,input.validate),gateCommand=meshGateCommandV1(directory,platform);
  const authorized=meshAuthorizedKeysV1({roster:after.roster,revocations:after.revocations,nowMs,gateCommand,policy}),known=meshKnownHostsV1({roster:after.roster,revocations:after.revocations,nowMs,policy});
  writeIfChanged(join(directory,"authorized_keys"),authorized,0o600);writeIfChanged(join(directory,"known_hosts"),known,0o600);
  for(const [name,text] of Object.entries(meshLaunchScriptsV1()))writeIfChanged(join(directory,name),text,0o755);
- writeIfChanged(join(directory,"mesh.mjs"),readFileSync(fileURLToPath(import.meta.url),"utf8").replace(`"${schemaSpecifier}"`,`"${copySpecifier}"`));writeIfChanged(join(directory,"mesh-schema.json"),`${JSON.stringify(meshSchemaV1,null,1)}\n`);
+ {let installedText;try{installedText=readFileSync(join(directory,"mesh.mjs"),"utf8");}catch{}
+  if(meshGateVersionOfV1(installedText)<=meshGateVersionV1){writeIfChanged(join(directory,"mesh.mjs"),readFileSync(fileURLToPath(import.meta.url),"utf8").replace(`"${schemaSpecifier}"`,`"${copySpecifier}"`));writeIfChanged(join(directory,"mesh-schema.json"),`${JSON.stringify(meshSchemaV1,null,1)}\n`);writeIfChanged(join(directory,"💽️statfs","🟨️.mjs"),readFileSync(statfsReaderFileV1,"utf8"));}}
  writeIfChanged(join(directory,"runtime"),process.execPath);
  writeIfChanged(join(directory,"origin.json"),`${JSON.stringify({version:1,originId:input.originId,storeRoot:input.storeRoot,worktree:input.worktree??null})}\n`);
  for(const key of user.keys)try{chmodSync(join(directory,key.file),0o600);}catch{}
@@ -253,13 +308,55 @@ export function meshCallV1(input){
  const attempt=address=>new Promise(done=>{
   const args=["-F",platform==="windows"?"NUL":"/dev/null",...keys.flatMap(key=>["-i",key]),"-p",String(input.peer.port),"-l",input.peer.user,"-o",`HostKeyAlias=semio-mesh-${input.peer.originId}`,"-o",`UserKnownHostsFile="${join(directory,"known_hosts")}"`,"-o",`GlobalKnownHostsFile=${platform==="windows"?"NUL":"/dev/null"}`,"-o","StrictHostKeyChecking=yes","-o","BatchMode=yes","-o","IdentitiesOnly=yes","-o",`ConnectTimeout=${policy.connectTimeoutSeconds}`,"-o","ServerAliveInterval=15","-o","ServerAliveCountMax=4","-o","LogLevel=ERROR",address,input.verb,...input.args??[]];
   const child=spawn(ssh,args,{stdio:[input.stdin===undefined?"ignore":"pipe","pipe","pipe"],windowsHide:true}),out=[],err=[];
-  const timer=setTimeout(()=>{child.kill("SIGKILL");},(input.timeoutSeconds??policy.commandTimeoutSeconds)*1000);
+  const timer=setTimeout(()=>{child.kill("SIGKILL");},(input.timeoutSeconds??policy.commandTimeoutSeconds)*1000),stop=()=>{child.kill("SIGKILL");};
+  if(input.signal?.aborted)stop();else input.signal?.addEventListener("abort",stop,{once:true});
   child.stdout.on("data",chunk=>{out.push(chunk);});child.stderr.on("data",chunk=>{err.push(chunk);});
   if(input.stdin!==undefined){child.stdin.on("error",()=>{});input.stdin(child.stdin);}
   child.on("error",error=>{clearTimeout(timer);done({status:127,answer:undefined,error:error.message});});
-  child.on("close",status=>{clearTimeout(timer);const text=Buffer.concat(out).toString("utf8").trim();let answer;try{answer=JSON.parse(text.split("\n").at(-1)??"");}catch{}done({status:status??255,answer,error:Buffer.concat(err).toString("utf8").trim().slice(0,300)});});
+  child.on("close",status=>{clearTimeout(timer);input.signal?.removeEventListener("abort",stop);const text=Buffer.concat(out).toString("utf8").trim();let answer;try{answer=JSON.parse(text.split("\n").at(-1)??"");}catch{}done({status:status??255,answer,address,error:Buffer.concat(err).toString("utf8").trim().slice(0,300)});});
  });
- return (async()=>{let last={status:255,answer:undefined,error:"no address / keine Adresse"};for(const address of input.peer.addresses){last=await attempt(address);if(last.status!==255)return last;}return last;})();
+ return (async()=>{let last={status:255,answer:undefined,error:"no address / keine Adresse"};for(const address of input.peer.addresses){if(input.signal?.aborted)break;last=await attempt(address);if(last.status!==255)return last;}return last;})();
+}
+
+/** 🪪️ The addresses a machine publishes in the roster: the IPv4 addresses of its real adapters (not loopback, not link-local), leaving out virtual adapters (a hypervisor's host-only or switch adapter, a container bridge, a tunnel) by their name or by the hardware address prefix of a virtualization vendor (`virtualInterfaces` of the policy), so no peer is sent to an address that belongs to the machine's own virtual network; a machine that has only virtual adapters publishes those rather than nothing. */
+export function meshPublishedAddressesV1(table,policy=meshPolicyV1){
+ const names=policy.virtualInterfaces.names.map(pattern=>new RegExp(pattern,"iu")),prefixes=policy.virtualInterfaces.macPrefixes,kept=[],every=[];
+ for(const [name,rows] of Object.entries(table)){
+  const virtual=names.some(pattern=>pattern.test(name))||(rows??[]).some(row=>typeof row.mac==="string"&&prefixes.some(prefix=>row.mac.toLowerCase().startsWith(prefix)));
+  for(const row of rows??[]){
+   if(row.family!=="IPv4"||row.internal||row.address.startsWith("169.254."))continue;
+   every.push(row.address);if(!virtual)kept.push(row.address);
+  }
+ }
+ const pick=kept.length>0?kept:every;
+ return [...new Set(pick)];
+}
+
+/** 🔬️ What a login probe says: `ok` when the gate of the peer answered (the key was accepted, whatever the gate said to the verb), else the reason from the failure text of the client: `refused` (nothing listens on the port), `timeout` (no answer or no text), `no-route`, `denied` (the key is not accepted), `host-key`, `no-ssh`, `no-address` or `error`. */
+export function meshProbeReasonV1(outcome){
+ if(outcome.answer!==undefined)return {ok:true,reason:"login"};
+ const error=String(outcome.error??"");
+ if(outcome.status===127||/ssh missing/iu.test(error))return {ok:false,reason:"no-ssh"};
+ for(const [pattern,reason] of [[/Connection refused/iu,"refused"],[/No route to host|Network is unreachable|Host is down/iu,"no-route"],[/Permission denied/iu,"denied"],[/Host key verification failed|REMOTE HOST IDENTIFICATION/iu,"host-key"],[/no address/iu,"no-address"],[/timed out|timeout/iu,"timeout"]])if(pattern.test(error))return {ok:false,reason};
+ return {ok:false,reason:error===""?"timeout":"error"};
+}
+
+/** 🗓️ The peers whose login probe is due: every other roster peer never probed or last probed `everyMs` ago or more, the never probed first, then the oldest, at most `batch` of them, so a round of the whole roster is spread over many sidecar rounds. */
+export function meshProbeDueV1(input){
+ return input.roster.filter(entry=>entry.originId!==input.self).map(entry=>({originId:entry.originId,atMs:input.probes[entry.originId]?.atMs})).filter(row=>row.atMs===undefined||input.nowMs-row.atMs>=input.everyMs).sort((left,right)=>(left.atMs??-1)-(right.atMs??-1)||(left.originId<right.originId?-1:1)).slice(0,input.batch).map(row=>row.originId);
+}
+
+/** 📡️ One probe round of this machine: the due peers (`meshProbeDueV1`) get one light `ping` call each, one after the other, no status and no census, stopped at once by `signal`; answers the probes of the roster peers only (a peer that left the roster is dropped) with the time, the verdict and, when it failed, the address tried and the error text. */
+export async function meshProbeRoundV1(input){
+ const policy=input.policy??meshPolicyV1,call=input.call??meshCallV1,roster=input.roster.filter(entry=>entry.originId!==input.self),next={};
+ for(const entry of roster)if(input.probes[entry.originId]!==undefined)next[entry.originId]=input.probes[entry.originId];
+ for(const originId of meshProbeDueV1({self:input.self,roster,probes:input.probes,nowMs:input.nowMs,everyMs:policy.probe.everyMilliseconds,batch:policy.probe.batch})){
+  if(input.signal?.aborted)break;
+  const entry=roster.find(row=>row.originId===originId),outcome=await call({peer:entry,verb:"ping",args:[],directory:input.directory,timeoutSeconds:policy.probe.timeoutSeconds,signal:input.signal}),verdict=meshProbeReasonV1(outcome);
+  if(input.signal?.aborted&&!verdict.ok)break;
+  next[originId]={atMs:input.nowMs,ok:verdict.ok,reason:verdict.reason,...verdict.ok||outcome.address===undefined?{}:{address:String(outcome.address).slice(0,64)},...verdict.ok||!outcome.error?{}:{error:String(outcome.error).slice(0,300)}};
+ }
+ return next;
 }
 
 const psRows=platform=>{
@@ -280,14 +377,97 @@ export function meshProcessCensusV1(directory,nowMs=Date.now(),platform=meshPlat
 const entryManifest=platform=>readJson(join(meshEntryDirectoryV1(process.env,platform),"entry.json"));
 const replicaPid=platform=>{
  if(platform==="macos"){const out=run("launchctl",["print",`gui/${userInfo().uid}/${meshPolicyV1.replica.macos}`]);const match=out.stdout.match(/\bpid = (\d+)/u);return match===null?null:Number(match[1]);}
- const worktree=entryManifest(platform)?.worktree,lock=worktree===undefined?undefined:readJson(join(worktree,".cache","f","daemon.lock"));
+ const worktree=entryManifest(platform)?.worktree,lock=worktree===undefined?undefined:readLockV1(join(worktree,".cache","f","daemon.lock"));
  return Number.isInteger(lock?.pid)?lock.pid:null;
 };
 
+/** 🩻️ What the files of the worktree (`.cache/f`) say about the daemon child while it hangs or loads, structured and without any log text (`DaemonFacts` of the schema): the beat of the daemon (phase, activity, event-loop lag, turns, age), whether it declared itself ready, the single-instance lock (pid, alive), the age of the health and status records, the size and age of the state checkpoint and write-ahead log (a daemon that loads hundreds of megabytes is busy, not blocked), the markers of a resync (`rebaseline.json`, `resynced.json`). Every file is read locally and bounded; `null` while the machine has no worktree. */
+export function meshDaemonFactsV1(worktree,nowMs=Date.now(),alive=pid=>{if(!Number.isInteger(pid)||pid<=0)return false;try{process.kill(pid,0);return true;}catch(error){return error?.code==="EPERM";}}){
+ if(typeof worktree!=="string")return null;
+ const base=join(worktree,".cache","f"),age=at=>Number.isFinite(at)?Math.max(0,Math.floor(nowMs-at)):null,small=text=>typeof text==="string"?text.slice(0,64):null;
+ const file=name=>{try{const info=statSync(join(base,name));return {bytes:info.size,ageMs:age(info.mtimeMs)};}catch{return null;}};
+ const beat=readJson(join(base,"boot","beat.json")),ready=readJson(join(base,"boot","ready.json")),lock=readLockV1(join(base,"daemon.lock")),health=readJson(join(base,"health.json"));
+ return {
+  beat:beat===undefined?null:{phase:small(beat.phase),activity:small(beat.activity),lagMs:Number.isFinite(beat.lagMs)?Math.floor(beat.lagMs):null,turns:Number.isInteger(beat.turns)?beat.turns:null,pid:Number.isInteger(beat.pid)?beat.pid:null,ageMs:age(beat.wallMs),startedAgeMs:age(beat.startedMs)},
+  ready:ready===undefined?null:{pid:Number.isInteger(ready.pid)?ready.pid:null,waiting:ready.waiting===true},
+  lock:lock===undefined?null:{pid:Number.isInteger(lock.pid)?lock.pid:null,alive:alive(lock.pid),startedAgeMs:age(lock.startMs)},
+  health:health===undefined?null:{pid:Number.isInteger(health.pid)?health.pid:null,code:small(health.code)?.slice(0,12)??null,failures:Array.isArray(health.failures)?health.failures.length:0,bytes:file("health.json")?.bytes??null,ageMs:file("health.json")?.ageMs??null},
+  status:file("replica-status.json"),
+  checkpoint:file("state.ckp"),
+  journal:file("state.wal"),
+  resync:{rebaseline:file(join("boot","rebaseline.json"))!==null,resynced:file(join("boot","resynced.json"))!==null}
+ };
+}
+
+/** 🥾️ What the boot program of this machine knows about itself, as structured fields only (`BootStatus` of the schema): its own `state.json` (phase, source, digest, reason, attempts, next try, the step it is in, its age), the health gate of the native binary, the digest of the installed native sources and whether the daemon child it runs is alive with its age. */
+export function meshBootStatusV1(platform=meshPlatformV1(),nowMs=Date.now()){
+ const entry=meshEntryDirectoryV1(process.env,platform),state=readJson(join(entry,"state.json")),gate=readJson(join(entry,"native","gate.json")),file=join(entry,"native",platform==="windows"?"repo.exe":"repo");
+ const age=at=>Number.isFinite(at)?Math.max(0,nowMs-at):null,limit=text=>typeof text==="string"?text.slice(0,200):"";
+ let native=null;try{const info=statSync(file);let digest=null;try{const held=readFileSync(join(entry,"native","repo.digest"),"utf8").trim();digest=/^[a-f0-9]{64}$/u.test(held)?held:null;}catch{}native={bytes:info.size,mtimeMs:Math.floor(info.mtimeMs),sourceDigest:digest};}catch{}
+ const alive=pid=>{if(!Number.isInteger(pid)||pid<=0)return false;try{process.kill(pid,0);return true;}catch(error){return error?.code==="EPERM";}};
+ return {
+  state:state===undefined?null:{phase:String(state.phase),source:state.source??null,digest:state.digest??null,reason:limit(state.reason),attempts:Array.isArray(state.attempts)?state.attempts.length:0,lastOutcome:Array.isArray(state.attempts)&&state.attempts.length>0?limit(state.attempts.at(-1).outcome):null,nextMs:state.nextMs??null,step:state.step??null,stepAgeMs:age(state.stepSinceMs),bootVersion:state.bootVersion??null,startedAgeMs:age(state.startedMs),ageMs:age(state.wallMs)},
+  gate:gate===undefined?null:{ok:gate.ok===true,sha256:gate.sha256??null,reason:limit(gate.reason),ageMs:age(gate.atMs)},
+  native,
+  daemon:state?.child==null?null:{pid:state.child.pid??null,alive:alive(state.child.pid),ageMs:age(state.child.startedMs),native:state.child.native===true},
+  stall:(()=>{const row=readJson(join(entry,"stall.json"));return row===undefined?null:{pid:row.pid??null,stalledMs:row.stalledMs??null,step:row.step??null,stepAgeMs:row.stepAgeMs??null,ageMs:age(row.atMs)};})(),
+  shim:(()=>{try{const file=join(entry,"shim.txt"),info=statSync(file);return {text:readFileSync(file,"utf8").trim().split("\n").at(-1).slice(0,400),ageMs:Math.floor(age(info.mtimeMs))};}catch{return null;}})(),
+  engine:(()=>{try{return readFileSync(join(entry,"engine"),"utf8").trim()||"auto";}catch{return "auto";}})(),
+  exits:Array.isArray(state?.attempts)?state.attempts.slice(-3).map(row=>limit(row.outcome).slice(0,120)):[],
+  facts:meshDaemonFactsV1(entryManifest(platform)?.worktree,nowMs,alive)
+ };
+}
+
+/** 🧱️ The `boot` and `disk` blocks of `status`, computed in a child process of this program (`parts`) that is killed after `partsMilliseconds` (or `SEMIO_FLEET_MESH_PARTS_MS`): a file call that blocks for ever (a wedged mounted image, a dead volume) can never be interrupted from inside the process, so it must not take the answer of the gate, or the check of a new gate that the boot program runs on the spot, with it. A block the child did not deliver is null and `blocked` names its step and why; the blocks it delivered stay. */
+export function meshStatusPartsV1(directory,platform,nowMs,partsMilliseconds=meshPolicyV1.disk.partsMilliseconds){
+ const run=spawnSync(process.execPath,[fileURLToPath(import.meta.url),"parts",String(nowMs)],{encoding:"utf8",timeout:Number(process.env.SEMIO_FLEET_MESH_PARTS_MS)>0?Number(process.env.SEMIO_FLEET_MESH_PARTS_MS):partsMilliseconds,killSignal:"SIGKILL",windowsHide:true,maxBuffer:8*1024*1024,env:{...process.env,SEMIO_FLEET_MESH_DIR:directory}}),rows={};
+ let at;for(const line of (run.stdout??"").split("\n"))try{const row=JSON.parse(line);if(row.part==="boot"||row.part==="disk")rows[row.part]=row.value;else if(row.part==="at")at=row.value;}catch{}
+ const missing=["boot","disk"].find(part=>rows[part]===undefined);
+ if(missing===undefined)return {boot:rows.boot,disk:rows.disk,blocked:null};
+ const timedOut=run.error?.code==="ETIMEDOUT"||run.signal==="SIGKILL"||run.signal==="SIGTERM";
+ return {boot:rows.boot??null,disk:rows.disk??null,blocked:{path:at??null,kind:at===undefined?null:meshPathKindV1(at),flags:at===undefined?null:meshPathFlagsV1(at,platform),open:at===undefined?null:meshPathOpenV1(at),step:missing,reason:(timedOut?`no answer within ${Math.round(partsMilliseconds/1000)} s (a blocking file call?)${at===undefined?"":`, last path ${at}`}`:`the child ended: exit ${run.status}${run.error?`, ${run.error.message}`:""}`).slice(0,200)}};
+}
+
+/** 🗂️ The mount table below the home folder, the worktree and `/Volumes`, from `mount` run in a killable child of its own (it reads the kernel table and never touches a mount); `null` when it did not answer in `mountsMilliseconds`, ended badly or the platform has no `mount`. */
+export function meshMountsV1(platform=meshPlatformV1(),worktree){
+ if(platform==="windows")return null;
+ const run=spawnSync("mount",[],{encoding:"utf8",timeout:meshPolicyV1.disk.mountsMilliseconds,killSignal:"SIGKILL",windowsHide:true,maxBuffer:4*1024*1024});
+ if(run.status!==0||typeof run.stdout!=="string")return null;
+ const roots=[homedir(),"/Volumes","/",...worktree===undefined?[]:[worktree]],rows=[];
+ for(const line of run.stdout.split("\n")){
+  const match=/^(.+?) on (.+?) (?:\(([^,)]+)[,)]|type (\S+))/u.exec(line);if(match===null)continue;
+  const path=match[2],type=(match[3]??match[4]??"").trim();
+  if(path==="/"||roots.some(root=>root!=="/"&&(path===root||path.startsWith(`${root}/`))))rows.push({device:match[1].slice(0,120),path:path.slice(0,240),type:type.slice(0,40)});
+ }
+ return rows.slice(0,64);
+}
+
+/** 🔎️ What `lstat` of `path` answers, asked in a killable child of its own (`kind`): `file`, `directory`, `symlink`, `fifo`, `socket`, `device`, `missing`, `error`, or `no-answer` when the child had to be killed too. */
+export function meshPathKindV1(path){
+ const run=spawnSync(process.execPath,[fileURLToPath(import.meta.url),"kind",path],{encoding:"utf8",timeout:meshPolicyV1.disk.kindMilliseconds,killSignal:"SIGKILL",windowsHide:true});
+ const answer=(run.stdout??"").trim();
+ return run.status===0&&["file","directory","symlink","fifo","socket","device","missing","error"].includes(answer)?answer:"no-answer";
+}
+
+/** 🏷️ The BSD file flags of `path` (`stat -f %Sf`, asked in a killable child of its own; `dataless` names a file whose content lives only in iCloud, `none` no flags), `null` off macOS, when the child did not answer in `kindMilliseconds` or failed. */
+export function meshPathFlagsV1(path,platform=meshPlatformV1()){
+ if(platform!=="macos")return null;
+ const run=spawnSync("stat",["-f","%Sf",path],{encoding:"utf8",timeout:meshPolicyV1.disk.kindMilliseconds,killSignal:"SIGKILL",windowsHide:true}),answer=(run.stdout??"").trim();
+ return run.status===0&&answer!==""?(answer==="-"?"none":answer.slice(0,80)):null;
+}
+
+/** 🚪️ Whether the first byte of `path` can be read, asked in a killable child of its own (`open`) that is killed after `openMilliseconds`: `opens`, `denied` (EPERM or EACCES: a consent or permission refusal), `missing`, `error`, or `blocked` when the open or read did not return in time (a file that is fetched from the network, a FIFO, a dead mount). */
+export function meshPathOpenV1(path){
+ const run=spawnSync(process.execPath,[fileURLToPath(import.meta.url),"open",path],{encoding:"utf8",timeout:meshPolicyV1.disk.openMilliseconds,killSignal:"SIGKILL",windowsHide:true}),answer=(run.stdout??"").trim();
+ if(run.error?.code==="ETIMEDOUT"||run.signal==="SIGKILL"||run.signal==="SIGTERM")return "blocked";
+ return run.status===0&&["opens","denied","missing","error"].includes(answer)?answer:"error";
+}
+
 /** 📊️ The answer of the gate verb `status`. */
-export function meshGateStatusV1(directory,platform=meshPlatformV1(),nowMs=Date.now()){
- let diskFreeBytes=null;try{const stats=statfsSync(homedir());diskFreeBytes=Number(stats.bavail)*Number(stats.bsize);}catch{}
- return {version:1,platform,wallMs:nowMs,uptimeSeconds:Math.floor(uptime()),load:Math.round(loadavg()[0]*100)/100,diskFreeBytes,bootVersion:entryManifest(platform)?.bootVersion??null,replicaPid:replicaPid(platform),...meshProcessCensusV1(directory,nowMs,platform)};
+export function meshGateStatusV1(directory,platform=meshPlatformV1(),nowMs=Date.now(),partsMilliseconds=meshPolicyV1.disk.partsMilliseconds){
+ let diskFreeBytes=null;try{diskFreeBytes=statfsFreeBytesSyncV1(homedir());}catch{}
+ const parts=meshStatusPartsV1(directory,platform,nowMs,partsMilliseconds);
+ return {version:1,platform,wallMs:nowMs,uptimeSeconds:Math.floor(uptime()),load:Math.round(loadavg()[0]*100)/100,diskFreeBytes,bootVersion:entryManifest(platform)?.bootVersion??null,replicaPid:replicaPid(platform),boot:parts.boot,disk:parts.disk,blocked:parts.blocked,mounts:meshMountsV1(platform,entryManifest(platform)?.worktree),...meshProcessCensusV1(directory,nowMs,platform)};
 }
 
 const sleep=milliseconds=>new Promise(done=>{setTimeout(done,milliseconds);});
@@ -311,12 +491,29 @@ export async function meshReapV1(directory,platform=meshPlatformV1(),policy=mesh
  return {signalled,ended};
 }
 
+/** 🧯️ The text of a failed command: its stderr, else its exit status, the signal that ended it (`SIGTERM` after the time bound) and the error code of the start (`ETIMEDOUT`), so that a killed `launchctl` never reads as `launchctl null`.
+ * @see ./🧬️schema/🔣️.json Policy.restart */
+export const meshCommandFailureV1=(out,command)=>(out.stderr??"").trim()||`${command} failed: status ${out.status??"none"}, signal ${out.signal??"none"}, error ${out.error?.code??out.error?.message??"none"}`;
+
+/** 🆔️ Whether the replica service runs under another pid than `before` within the confirm window of the policy: `kickstart -k` blocks until the old daemon has exited, so a long drain may outlast the time bound while the restart still happened. */
+export function meshReplicaChangedV1(before,platform,policy=meshPolicyV1.restart,pidOf=replicaPid,sleep=milliseconds=>Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,milliseconds)){
+ for(let attempt=0;attempt<policy.confirmAttempts;attempt++){
+  const now=pidOf(platform);
+  if(now!==null&&now!==before)return true;
+  sleep(policy.confirmIntervalMilliseconds);
+ }
+ return false;
+}
+
 /** 🔁️ Restarts the replica service of this account: `launchctl kickstart -k` (macOS), the end of the daemon process for systemd to start again (Linux), end and run of the logon task (Windows). */
 export function meshRestartReplicaV1(platform=meshPlatformV1()){
  const before=replicaPid(platform);
- if(platform==="macos"){const out=run("launchctl",["kickstart","-k",`gui/${userInfo().uid}/${meshPolicyV1.replica.macos}`]);if(out.status!==0)throw Error(out.stderr.trim()||`launchctl ${out.status}`);}
+ if(platform==="macos"){
+  const out=run("launchctl",["kickstart","-k",`gui/${userInfo().uid}/${meshPolicyV1.replica.macos}`],meshPolicyV1.restart.kickstartTimeoutMilliseconds);
+  if(out.status!==0&&!meshReplicaChangedV1(before,platform))throw Error(meshCommandFailureV1(out,"launchctl kickstart"));
+ }
  else if(platform==="linux"){if(before===null)throw Error("no replica daemon pid / keine Replika-Daemon-PID");process.kill(before,"SIGTERM");}
- else{run("schtasks",["/End","/TN",meshPolicyV1.replica.windows]);const out=run("schtasks",["/Run","/TN",meshPolicyV1.replica.windows]);if(out.status!==0)throw Error(out.stderr.trim()||`schtasks ${out.status}`);}
+ else{run("schtasks",["/End","/TN",meshPolicyV1.replica.windows]);const out=run("schtasks",["/Run","/TN",meshPolicyV1.replica.windows]);if(out.status!==0)throw Error(meshCommandFailureV1(out,"schtasks /Run"));}
  return {before,after:replicaPid(platform)};
 }
 
@@ -329,8 +526,18 @@ export function* meshAdoptStreamV1(directory){
  yield Buffer.from(`E ${sealed.digest}\n`);
 }
 
-/** 📥️ Unpacks an adopt stream into `<entry>/code/<digest>` (a temporary folder renamed when every file matched its header and the `sealed.json` manifest), installs the boot program it carries and restarts the replica service, so the boot loop finds the complete sealed code next to the worktree. */
-export async function meshAdoptV1(digest,stream,platform=meshPlatformV1()){
+/** 🧩️ Installs the native binary a sealed snapshot carries (`bin/repo-<target>`) as the native daemon of this machine, without the store: through `stageNativeV1` of the installed boot program, so it passes the same self-check (it must report the sealed digest) and the same health gate as a binary fetched from the store. Resolves to `null` for a seal without a binary of this platform, else `{action,digest,reason}`; never throws. */
+export async function meshAdoptNativeV1(entry,directory,digest,platform=meshPlatformV1()){
+ const sealed=readJson(join(directory,"sealed.json")),name=`bin/repo-${{macos:"darwin",windows:"win32"}[platform]??"linux"}-${{arm64:"aarch64",x64:"x86_64",ia32:"x86"}[process.arch]??process.arch}${platform==="windows"?".exe":""}`,row=sealed?.files?.find(item=>item.path===name);
+ if(row===undefined)return null;
+ try{
+  const boot=await import(pathToFileURL(join(entry,"boot.mjs")).href),result=await boot.stageNativeV1(entry,join(directory,"files",...name.split("/")),process.env,boot.limitsV1(process.env),()=>{},{sha256:row.sha256,sourceDigest:digest});
+  return {action:result.action,digest:result.digest??null,reason:String(result.reason??"").slice(0,200)};
+ }catch(error){return {action:"refused",digest:null,reason:String(error?.message??error).slice(0,200)};}
+}
+
+/** 📥️ Unpacks an adopt stream into `<entry>/code/<digest>` (a temporary folder renamed when every file matched its header and the `sealed.json` manifest), installs the boot program it carries and restarts the replica service (`restart`, the service call, replaceable for a test; not when the install answers `refused-downgrade` or `current` and no new native binary was staged: an older or equal seal changes nothing the daemon runs), so the boot loop finds the complete sealed code next to the worktree. */
+export async function meshAdoptV1(digest,stream,platform=meshPlatformV1(),restart=meshRestartReplicaV1){
  const chunks=[];for await(const chunk of stream)chunks.push(chunk);
  const data=Buffer.concat(chunks),entry=meshEntryDirectoryV1(process.env,platform),target=join(entry,"code",digest),temporary=join(entry,"code",`.adopt-${process.pid}-${randomBytes(4).toString("hex")}`);
  let offset=0,end=false,count=0;
@@ -353,16 +560,180 @@ export async function meshAdoptV1(digest,stream,platform=meshPlatformV1()){
  const manifest=entryManifest(platform),module=manifest?.module,boot=module===undefined?undefined:join(target,"files",...module.split("/"),"🔁️replica","🥾️entry","🟨️.mjs");
  let install=null;
  if(boot!==undefined&&existsSync(boot)&&manifest?.worktree!==undefined){const out=run(process.execPath,[boot,"install","--worktree",manifest.worktree,...manifest.store?["--store",manifest.store]:[]],600_000);install=(out.stdout.trim().split("\n").at(-1)??"").slice(0,300)||`exit ${out.status}`;}
- return {files:count,target,install,restart:meshRestartReplicaV1(platform)};
+ const native=await meshAdoptNativeV1(entry,target,digest,platform);
+ const kept=/"action":"(refused-downgrade|current)"/u.exec(install??"")?.[1],staged=native?.action==="staged";
+ return {files:count,target,install,native,restart:kept!==undefined&&!staged?{skipped:`the installed boot program is not older (${kept})`}:restart(platform)};
 }
 
-/** 🧹️ Asks the consented launcher of this account to collect its own caches (`repo fleet collect <origin>`), the same closed classes the store request would run. */
-export function meshCollectV1(directory,platform=meshPlatformV1()){
- const origin=readJson(join(directory,"origin.json"))?.originId,home=homedir(),worktree=entryManifest(platform)?.worktree;
- const launcher=[join(process.env.XDG_DATA_HOME??join(home,".local","share"),"semio","launcher","bin",platform==="windows"?"repo.exe":"repo"),join(process.env.LOCALAPPDATA??join(home,"AppData","Local"),"semio","launcher","bin","repo.exe")].find(file=>existsSync(file));
- if(launcher===undefined||origin===undefined)throw Error("no launcher or origin / kein Starter oder keine Herkunft");
- const out=spawnSync(launcher,["fleet","collect",origin,"--wait=600","--json"],{cwd:worktree,encoding:"utf8",timeout:700_000,windowsHide:true,env:{...process.env,SEMIO_LANGUAGE:process.env.SEMIO_LANGUAGE??"en"}});
- return {status:out.status,tail:(out.stdout||out.stderr).trim().split("\n").slice(-3).join(" ").slice(0,600)};
+/** 📏️ The disk use of a tree (or of one file) in bytes (allocated blocks, links not followed) and files; it stops at `deadlineMs` and says `partial`. A directory on another device than the root (a mounted build image) and the paths of `skip` are not entered, so a mounted volume is counted once, by its image file. */
+export function meshTreeSizeV1(root,deadlineMs=Date.now()+20_000,skip=[]){
+ let bytes=0,files=0,partial=false;const stack=[root];let device;
+ try{const info=lstatSync(root);device=info.dev;if(!info.isDirectory())return {bytes:info.blocks===undefined?info.size:info.blocks*512,files:1,partial:false};}catch{return {bytes,files,partial};}
+ meshTraceV1(root,true);
+ while(stack.length>0){
+  if(Date.now()>deadlineMs){partial=true;break;}
+  const directory=stack.pop();meshTraceV1(directory);let items;try{items=readdirSync(directory,{withFileTypes:true});}catch{continue;}
+  for(const item of items){
+   const path=join(directory,item.name);
+   if(item.isDirectory()){if(skip.includes(path))continue;try{if(lstatSync(path).dev!==device)continue;}catch{continue;}stack.push(path);}
+   else try{const info=lstatSync(path);bytes+=info.blocks===undefined?info.size:info.blocks*512;files++;}catch{}
+  }
+ }
+ return {bytes,files,partial};
+}
+
+/** 🗂️ The categories of disk use that the semio account of this machine owns (`DiskCategory` of the schema), cheapest to rebuild first: `run-logs` (tier 1), `entry-code` (old adopted code seals, tier 2), `rebuildable-caches` (files older than `cacheDays` in the rebuildable subdirectories of the launcher cache, tier 3), `build-views` (stale `~/.lv/o/*.checkout`, tier 4) and the census-only `replica-state`, `launcher-caches`, `entry` and `os-swap` (the swap files of macOS, which grow with the memory of a daemon that holds a large manifest) that nothing removes here. The worktree itself, the journal and unpublished changes are in no category. */
+export function meshDiskPlanV1(platform=meshPlatformV1(),environment=process.env){
+ const home=environment.HOME??environment.USERPROFILE??homedir(),entry=meshEntryDirectoryV1(environment,platform),worktree=readJson(join(entry,"entry.json"))?.worktree,cache=platform==="windows"?join(environment.LOCALAPPDATA??join(home,"AppData","Local"),"semio","cache"):platform==="macos"?join(home,"Library","Caches","semio"):join(environment.XDG_CACHE_HOME??join(home,".cache"),"semio");
+ const state=typeof worktree==="string"?join(worktree,".cache","f"):null,data=platform==="windows"?join(environment.LOCALAPPDATA??join(home,"AppData","Local"),"semio","data"):join(environment.XDG_DATA_HOME??join(home,".local","share"),"semio");
+ const images=[];if(typeof worktree==="string")try{for(const item of readdirSync(join(worktree,".cache","b"),{withFileTypes:true}))if(item.isDirectory()){const image=join(worktree,".cache","b",item.name,"fixed.dmg");if(existsSync(image))images.push(image);}}catch{}
+ return [
+  {name:"run-logs",tier:1,mode:"aged",roots:state===null?[]:[join(state,"runs"),join(state,"task-logs"),join(state,"tmp")]},
+  {name:"entry-code",tier:2,mode:"seals",roots:[join(entry,"code"),...state===null?[]:[join(state,"code")]]},
+  {name:"rebuildable-caches",tier:3,mode:"files-aged",roots:["agent-sessions","execution-targets","graph-manifest-verdicts","graph-mount-witness","inference-conformance","land","nx-engine-references","registry-observations","source-observations","t","typecheck"].map(name=>join(cache,name))},
+  {name:"build-views",tier:4,mode:"aged",roots:[join(home,".lv","o")],suffix:".checkout"},
+  {name:"launcher-caches",tier:null,mode:"census",roots:[cache]},
+  {name:"replica-state",tier:null,mode:"census",roots:state===null?[]:[state]},
+  {name:"entry",tier:null,mode:"census",roots:[entry]},
+  {name:"os-swap",tier:null,mode:"census",roots:platform==="macos"?["/private/var/vm"]:[]},
+  {name:"build-images",tier:5,mode:"images",roots:images},
+  {name:"worktree-cache",tier:null,mode:"census",roots:typeof worktree==="string"?[join(worktree,".cache")]:[]},
+  {name:"worktree-source",tier:null,mode:"census",roots:typeof worktree==="string"?[worktree]:[],skip:typeof worktree==="string"?[join(worktree,".cache")]:[]},
+  {name:"user-data",tier:null,mode:"census",roots:[data]},
+  {name:"install-generations",tier:null,mode:"census",roots:[join(data,"repo","g")]},
+  ...[join(home,".cache","semio")].filter(path=>path!==cache).map(path=>({name:"user-cache",tier:null,mode:"census",roots:[path]}))
+ ];
+}
+
+/** 📊️ The sizes of the categories of `meshDiskPlanV1`, largest first, those that were not reached last. `os-swap` is measured first (a handful of files); every other category gets an equal share of the time that is left (what a small category does not use goes to the later ones). A walk that ends at its share answers the bytes it counted with `partial` true; a category that the budget never reached answers `bytes` and `files` `null` (never 0), so a zero is always a real zero. */
+export function meshDiskCensusV1(platform=meshPlatformV1(),environment=process.env,budgetMs=meshPolicyV1.disk.censusMilliseconds){
+ const end=Date.now()+budgetMs,plan=meshDiskPlanV1(platform,environment).sort((left,right)=>(left.name==="os-swap"?0:1)-(right.name==="os-swap"?0:1)),rows=[];
+ for(const [index,category] of plan.entries()){
+  const left=end-Date.now();
+  if(left<=0){rows.push({name:category.name,tier:category.tier,bytes:null,files:null,partial:true});continue;}
+  const deadline=Date.now()+left/(plan.length-index),sizes=category.roots.map(root=>meshTreeSizeV1(root,deadline,category.skip));
+  rows.push({name:category.name,tier:category.tier,bytes:sizes.reduce((sum,row)=>sum+row.bytes,0),files:sizes.reduce((sum,row)=>sum+row.files,0),partial:sizes.some(row=>row.partial)});
+ }
+ return rows.sort((left,right)=>(right.bytes??-1)-(left.bytes??-1));
+}
+
+const meshVolumeV1=(environment=process.env)=>{try{return statfsVolumeBytesSyncV1(environment.HOME??homedir());}catch{return {volumeBytes:null,usedBytes:null};}};
+
+const meshFreeBytesV1=(environment=process.env)=>{try{return statfsFreeBytesSyncV1(environment.HOME??homedir());}catch{return null;}};
+
+/** 🧮️ The disk block of `status`: free bytes, the floor and the category sizes of the last census (at most `statusCacheMilliseconds` old, kept in `<mesh>/disk.json`; a new census runs with the short budget of `statusMilliseconds` only when the file is older). */
+export function meshDiskStatusV1(directory,platform=meshPlatformV1(),nowMs=Date.now(),environment=process.env){
+ const file=join(directory,"disk.json"),policy=meshPolicyV1.disk;let held=readJson(file);
+ if(held===undefined||!Array.isArray(held.categories)||nowMs-held.atMs>policy.statusCacheMilliseconds){
+  held={atMs:nowMs,categories:meshDiskCensusV1(platform,environment,policy.statusMilliseconds)};
+  try{mkdirSync(directory,{recursive:true});writeFileSync(file,JSON.stringify(held));}catch{}
+ }
+ const stuck=meshDiskStuckV1(platform,nowMs,environment);
+ return {freeBytes:meshFreeBytesV1(environment),...meshVolumeV1(environment),floorBytes:policy.floorBytes,censusAgeMs:Math.max(0,nowMs-held.atMs),categories:held.categories,...stuck===undefined?{}:{stuck}};
+}
+
+/** 🛖️ What the disk warden of this machine says about a disk that is stuck (`stuck` of its state file below the host capacity directory, no older than `wardenStaleMilliseconds`): the level, the futile passes and the one thing that helps, with a typed notice in both languages for whoever reads `status` or `fleet`; undefined when the warden reports nothing stuck, no state or a state that is not fresh or not readable. @see ../../../../📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧬️schema/🔣️.json */
+export function meshDiskStuckV1(platform=meshPlatformV1(),nowMs=Date.now(),environment=process.env){
+ const home=environment.HOME??environment.USERPROFILE??homedir(),base=environment.SEMIO_HOST_CAPACITY_DIRECTORY??join(platform==="macos"?join(home,"Library","Caches"):platform==="windows"?environment.LOCALAPPDATA??join(home,"AppData","Local"):environment.XDG_CACHE_HOME?.startsWith("/")?environment.XDG_CACHE_HOME:join(home,".cache"),"semio","host-capacity");
+ const state=readJson(join(base,"warden","disk-watermark.json")),stuck=state?.stuck;
+ if(state===undefined||state===null||typeof state.atMs!=="number"||nowMs-state.atMs>meshPolicyV1.disk.wardenStaleMilliseconds||stuck===undefined||stuck===null)return undefined;
+ const {level,sinceMs,passes,nextMs}=stuck,helpKind=stuck.help?.kind==="build-images"?"build-images":"none",helpBytes=helpKind==="none"?0:stuck.help.bytes;
+ if(!["soft","hard"].includes(level)||![sinceMs,passes,nextMs,helpBytes].every(value=>Number.isSafeInteger(value)&&value>=0)||passes<1)return undefined;
+ const size=`${Math.round(helpBytes/2**30*100)/100} GiB`,help=helpKind==="none"?meshNoticeV1("mesh.disk-help-none"):meshNoticeV1("mesh.disk-help-build-images",{size});
+ return {level,sinceMs,passes,nextMs,helpKind,helpBytes,notice:meshNoticeV1("mesh.disk-stuck",{level,passes,help})};
+}
+
+const meshImagePortsV1=(policy=meshPolicyV1.disk,environment=process.env)=>({
+ free:()=>meshFreeBytesV1(environment),
+ mounted:mount=>{const ran=spawnSync("/sbin/mount",[],{encoding:"utf8",timeout:policy.mountsMilliseconds});return ran.status===0&&ran.stdout.split("\n").some(line=>line.includes(` on ${mount} (`));},
+ nested:mount=>{const ran=spawnSync("/sbin/mount",[],{encoding:"utf8",timeout:policy.mountsMilliseconds});return ran.status!==0?[]:ran.stdout.split("\n").map(line=>/ on (.+?) \(/u.exec(line)?.[1]).filter(path=>typeof path==="string"&&path.startsWith(`${mount}/`)).sort((left,right)=>right.length-left.length);},
+ open:mount=>{const ran=spawnSync("/usr/sbin/lsof",["-n","-P","-Fp","--",mount],{encoding:"utf8",timeout:policy.imageDetachMilliseconds});return ran.status===0?ran.stdout.split("\n").filter(line=>/^p\d+$/u.test(line)).map(line=>Number(line.slice(1))):ran.error===undefined?[]:[0];},
+ detach:mount=>spawnSync("/usr/bin/hdiutil",["detach",mount],{encoding:"utf8",timeout:policy.imageDetachMilliseconds}).status===0
+});
+
+/** 🖼️ Retires the build images (`.cache/b/<partition>/fixed.dmg`, caches that are rebuilt or fetched again) of this worktree while the free space is below `imageFloorBytes` and the collect floor is not reached: least recently written first; an image written within `imageQuietMilliseconds`, one a process has open files on, or one that refuses a plain (never forced) detach is kept; volumes mounted inside an image (`ports.nested`, deepest first) are detached the same way first, because a parent image never detaches while a child volume is mounted on it. Each image takes the image, its record and its empty mount directory; every step is appended in both languages to `<mesh>/collect.jsonl`, the loop ends between images when `ports.cancelled()` (default: `<mesh>/collect.cancel` newer than the run) or `ports.spent()` says so, and the rows (`images` of `CollectResult`) carry the size and the bytes each freed. */
+export function meshRetireImagesV1(directory,category,floorBytes,nowMs,deadline,ports){
+ const policy=meshPolicyV1.disk,rows=[],log=join(directory,"collect.jsonl"),started=Date.now();
+ const cancelled=ports.cancelled??(()=>{try{return statSync(join(directory,"collect.cancel")).mtimeMs>=started;}catch{return false;}}),spent=ports.spent??(()=>Date.now()>=deadline);
+ const gib=bytes=>`${Math.round(bytes/2**30*100)/100} GiB`,free=()=>ports.free()??Infinity;
+ if(free()>=policy.imageFloorBytes)return rows;
+ const found=category.roots.map(image=>{try{const info=lstatSync(image);return {image,name:basename(dirname(image)),time:info.mtimeMs,bytes:info.blocks===undefined?info.size:info.blocks*512};}catch{return null;}}).filter(row=>row!==null).sort((left,right)=>left.time-right.time||(left.name<right.name?-1:1));
+ const say=(row,state,key,params,freed=0)=>{const notice=meshNoticeV1(key,params);rows.push({name:row.name,bytes:row.bytes,freedBytes:freed,state,notice});appendLine(log,{atMs:Date.now(),name:row.name,state,bytes:row.bytes,freedBytes:freed,en:notice.en,de:notice.de});};
+ for(const row of found){
+  if(free()>=floorBytes)break;
+  const size=gib(row.bytes),age=nowMs-row.time;
+  if(cancelled()){say(row,"cancelled","mesh.image-cancelled",{name:row.name});break;}
+  if(spent()){say(row,"timed-out","mesh.image-timed-out",{name:row.name});break;}
+  if(age<policy.imageQuietMilliseconds){say(row,"quiet","mesh.image-quiet",{name:row.name,size,age:Math.floor(age/60_000)});continue;}
+  const base=dirname(row.image),mount=join(base,"m");
+  if(ports.mounted(mount)){
+   let inner=false;
+   for(const volume of ports.nested?.(mount)??[]){
+    const inside=ports.open(volume);
+    if(inside.length>0||!ports.detach(volume)){say(row,"held","mesh.image-held",{name:row.name,size,holder:inside.some(pid=>pid>0)?`process ${inside.filter(pid=>pid>0).join(", ")} on the nested volume ${volume}`:`the nested volume ${volume} (${inside.length>0?"an unreadable holder":"detach refused"})`});inner=true;break;}
+   }
+   if(inner)continue;
+   const holders=ports.open(mount);
+   if(holders.length>0){say(row,"held","mesh.image-held",{name:row.name,size,holder:holders.some(pid=>pid>0)?`process ${holders.filter(pid=>pid>0).join(", ")}`:"an unreadable holder"});continue;}
+   if(!ports.detach(mount)){say(row,"held","mesh.image-held",{name:row.name,size,holder:"the mounted volume (detach refused)"});continue;}
+  }
+  appendLine(log,{atMs:Date.now(),name:row.name,state:"removing",bytes:row.bytes,...meshNoticeV1("mesh.image-removing",{name:row.name,size,age:Math.floor(age/3_600_000),free:gib(free()===Infinity?0:free()),floor:gib(policy.imageFloorBytes)})});
+  try{rmSync(row.image,{force:true});rmSync(join(base,"image.json"),{force:true});try{rmdirSync(mount);}catch{}}catch(error){say(row,"failed","mesh.image-failed",{name:row.name,size,error:String(error?.code??error?.message??error)});continue;}
+  if(existsSync(row.image)){say(row,"failed","mesh.image-failed",{name:row.name,size,error:"the image file is still there"});continue;}
+  say(row,"removed","mesh.image-removed",{name:row.name,size},row.bytes);
+ }
+ return rows;
+}
+
+const meshRemoveV1=(path,deadline)=>{const size=meshTreeSizeV1(path,deadline);try{rmSync(path,{recursive:true,force:true});}catch{return {bytes:0,files:0};}return {bytes:size.bytes,files:size.files};};
+
+/** 🧹️ Frees, in this process and without a store request, a supervisor or an import from the worktree, what the semio account owns in the order of the tiers until `floorBytes` is free or nothing is left to remove (`CollectResult` of the schema): tier 1 run logs and tmp older than `runLogDays`; tier 2 old code seals of the entry directory (never the digest of the boot state, never the newest `keepSeals`); tier 3 files older than `cacheDays` in the rebuildable subdirectories of the launcher cache; tier 4 stale build views older than `viewDays`. It reports freed bytes per step, the free space before and after, whether the floor is reached and, if not, exactly what blocks it: the largest remaining categories with the reason nothing more is removed. Nothing outside the categories is touched. */
+export function meshCollectV1(directory,platform=meshPlatformV1(),environment=process.env,floorBytes=meshPolicyV1.disk.floorBytes,nowMs=Date.now(),imagePorts={}){
+ const policy=meshPolicyV1.disk,steps=[],ports={...meshImagePortsV1(policy,environment),...imagePorts},before=ports.free(),started=Date.now(),stop=started+policy.collectMilliseconds,deadline=()=>Math.min(stop,Date.now()+policy.removeMilliseconds);
+ const reached=()=>{const free=ports.free();return free!==null&&free>=floorBytes;};
+ const plan=meshDiskPlanV1(platform,environment).filter(category=>category.tier!==null).sort((left,right)=>left.tier-right.tier);
+ const images=[],entry=meshEntryDirectoryV1(environment,platform),protectedDigest=readJson(join(entry,"state.json"))?.digest;
+ for(const category of plan){
+  if(reached()||Date.now()>=stop)break;
+  let bytes=0,files=0,note;
+  if(category.mode==="aged"){
+   const days=category.name==="build-views"?policy.viewDays:policy.runLogDays;
+   for(const root of category.roots){let items=[];try{items=readdirSync(root,{withFileTypes:true});}catch{}
+    for(const item of items){
+     if(category.suffix!==undefined&&!item.name.endsWith(category.suffix))continue;
+     const path=join(root,item.name);let age;try{age=nowMs-lstatSync(path).mtimeMs;}catch{continue;}
+     if(age<days*86_400_000)continue;
+     const row=meshRemoveV1(path,deadline());bytes+=row.bytes;files+=row.files;
+    }}
+  }else if(category.mode==="seals"){
+   for(const base of category.roots){
+    let seals=[];
+    try{seals=readdirSync(base,{withFileTypes:true}).filter(item=>item.isDirectory()&&/^[0-9a-f]{64}$/u.test(item.name)).map(item=>({name:item.name,time:lstatSync(join(base,item.name)).mtimeMs})).sort((left,right)=>right.time-left.time);}catch{}
+    for(const seal of seals.slice(policy.keepSeals)){if(seal.name===protectedDigest)continue;const row=meshRemoveV1(join(base,seal.name),deadline());bytes+=row.bytes;files+=row.files;}
+   }
+  }else if(category.mode==="images"){
+   const rows=meshRetireImagesV1(directory,category,floorBytes,nowMs,stop,ports);images.push(...rows);if(rows.length===0)continue;
+   for(const row of rows)if(row.state==="removed"){bytes+=row.bytes;files++;}
+   if(rows.some(row=>row.state==="timed-out"))note="timed out";
+  }else if(category.mode==="files-aged"){
+   const limit=nowMs-policy.cacheDays*86_400_000;
+   for(const root of category.roots){
+    const stack=[root];
+    while(stack.length>0&&Date.now()<stop){
+     const current=stack.pop();let items=[];try{items=readdirSync(current,{withFileTypes:true});}catch{}
+     for(const item of items){const path=join(current,item.name);
+      if(item.isDirectory())stack.push(path);
+      else try{const info=lstatSync(path);if(info.mtimeMs<limit){const size=info.blocks===undefined?info.size:info.blocks*512;rmSync(path,{force:true});bytes+=size;files++;}}catch{}}
+    }
+    if(Date.now()>=stop)note="timed out";
+   }
+  }
+  steps.push({tier:category.tier,name:category.name,bytes,files,...note===undefined?{}:{note}});
+ }
+ const after=ports.free(),done=reached(),remaining=meshDiskCensusV1(platform,environment,policy.censusMilliseconds).slice(0,6);
+ const freed=before!==null&&after!==null?Math.max(0,after-before):steps.reduce((sum,row)=>sum+row.bytes,0);
+ const blocked=done?[]:remaining.filter(row=>row.bytes!==null&&row.bytes>0).map(row=>({name:row.name,bytes:row.bytes,reason:row.tier===null?"census-only":row.tier===5?(before!==null&&before>=policy.imageFloorBytes?"above-image-floor":"image-held"):row.tier===1||row.tier===4?"not-aged":row.tier===2?"newest-seals-kept":"young"}));
+ return {floorBytes,freeBeforeBytes:before,freeAfterBytes:after,freedBytes:freed,reached:done,steps,remaining,blocked,images};
 }
 
 const appendLine=(file,row)=>{try{mkdirSync(dirname(file),{recursive:true});appendFileSync(file,`${JSON.stringify(row)}\n`);}catch{}};
@@ -372,7 +743,11 @@ export async function meshGateV1(peer,command,directory=meshDirectoryV1(),platfo
  const verdict=meshGateVerdictV1(command??""),atMs=Date.now(),log=join(directory,"gate.jsonl");
  if(!verdict.ok){const notice=meshNoticeV1("gate.refused",{verb:verdict.verb??String(command??"").split(" ")[0].slice(0,40),peer,reason:meshNoticeV1(`reason.${verdict.reason}`)});appendLine(log,{atMs,peer,command:String(command??"").slice(0,200),ok:false,reason:verdict.reason});return {status:77,answer:{ok:false,reason:verdict.reason,notice}};}
  try{
-  const args=verdict.args,result=verdict.verb==="status"?meshGateStatusV1(directory,platform):verdict.verb==="stopped"?meshProcessCensusV1(directory,Date.now(),platform):verdict.verb==="resume"?meshResumeV1(directory,args,platform):verdict.verb==="restart-replica"?meshRestartReplicaV1(platform):verdict.verb==="adopt"?await meshAdoptV1(args[0],process.stdin,platform):verdict.verb==="reap"?await meshReapV1(directory,platform):verdict.verb==="collect"?meshCollectV1(directory,platform):undefined;
+  const args=verdict.args,result=verdict.verb==="ping"?{atMs:Date.now()}:verdict.verb==="status"?meshGateStatusV1(directory,platform):verdict.verb==="stopped"?meshProcessCensusV1(directory,Date.now(),platform):verdict.verb==="resume"?meshResumeV1(directory,args,platform):verdict.verb==="restart-replica"?meshRestartReplicaV1(platform):verdict.verb==="adopt"?await meshAdoptV1(args[0],process.stdin,platform):verdict.verb==="reap"?await meshReapV1(directory,platform):verdict.verb==="collect"?meshCollectV1(directory,platform):undefined;
+  if(verdict.verb==="collect"&&result.reached===false&&result.freedBytes===0){
+   const gib=bytes=>bytes===null?"?":(bytes/1073741824).toFixed(1),blocked=result.blocked.slice(0,4).map(row=>`${row.name} ${gib(row.bytes)} GiB (${row.reason})`).join(", "),notice=meshNoticeV1("gate.failed",{verb:"collect",peer,error:`freed nothing, free ${gib(result.freeBeforeBytes)} of floor ${gib(result.floorBytes)} GiB${result.steps.some(step=>step.note==="timed out")?", timed out":""}; blocked by: ${blocked===""?"nothing named":blocked}`});
+   appendLine(log,{atMs,peer,verb:"collect",ok:false,error:notice.en});return {status:1,answer:{ok:false,verb:"collect",result,notice}};
+  }
   const notice=meshNoticeV1("gate.done",{verb:verdict.verb,peer,result:JSON.stringify(result).slice(0,160)});
   appendLine(log,{atMs,peer,verb:verdict.verb,args,ok:true});
   return {status:0,answer:{ok:true,verb:verdict.verb,result,notice}};
@@ -417,6 +792,10 @@ async function main(argv){
  const [command,...rest]=argv,directory=basename(fileURLToPath(import.meta.url))==="mesh.mjs"?here:meshDirectoryV1(),platform=meshPlatformV1();
  if(command==="gate"){const outcome=await meshGateV1(rest[0]??"unknown",process.env.SSH_ORIGINAL_COMMAND,directory,platform);process.stdout.write(`${JSON.stringify(outcome.answer)}\n`);return outcome.status;}
  if(command==="serve")return meshServeV1(directory,platform);
+ if(command==="open"){let answer="opens";try{const descriptor=openSync(String(rest[0]),"r");try{readSync(descriptor,Buffer.alloc(1),0,1,0);}finally{closeSync(descriptor);}}catch(error){answer=error?.code==="EPERM"||error?.code==="EACCES"?"denied":error?.code==="ENOENT"?"missing":"error";}writeSync(1,`${answer}\n`);return 0;}
+ if(command==="kind"){let kind="error";try{const info=lstatSync(String(rest[0]));kind=info.isSymbolicLink()?"symlink":info.isFile()?"file":info.isDirectory()?"directory":info.isFIFO()?"fifo":info.isSocket()?"socket":"device";}catch(error){kind=error?.code==="ENOENT"?"missing":"error";}writeSync(1,`${kind}\n`);return 0;}
+ if(command==="parts"){const nowMs=Number(rest[0])||Date.now(),emit=(part,value)=>writeSync(1,`${JSON.stringify({part,value})}\n`);let last=0;meshTraceV1=(path,force=false)=>{const now=Date.now();if(force||now-last>=200){last=now;emit("at",String(path).slice(0,160));}};emit("boot",meshBootStatusV1(platform,nowMs));emit("disk",meshDiskStatusV1(directory,platform,nowMs));return 0;}
+ if(command==="collect"){const result=meshCollectV1(directory,platform);process.stdout.write(`${JSON.stringify(result)}\n`);return result.reached?0:1;}
  const origin=readJson(join(directory,"origin.json")),storeRoot=option(rest,"store")??origin?.storeRoot;
  if(command==="call"){
   const [peer,verb,...args]=rest.filter(arg=>!arg.startsWith("--store")),entry=meshReadStoreV1(storeRoot).roster.find(row=>row.originId===peer);
@@ -425,7 +804,7 @@ async function main(argv){
  }
  if(command==="revoke"){const [kind,value]=rest;const notice=meshRevokeV1(storeRoot,{kind,value,byOrigin:origin?.originId??"unknown",atMs:Date.now(),reason:option(rest,"reason")??""});say(notice);return 0;}
  if(command==="provision"){const result=meshProvisionV1({storeRoot,originId:option(rest,"origin")??origin?.originId,worktree:option(rest,"worktree")??origin?.worktree});for(const notice of result.notices)say(notice);say(meshNoticeV1("mesh.provisioned",{origin:option(rest,"origin")??origin?.originId,port:String(meshPolicyV1.port),accepted:String(result.accepted),known:String(result.known)}));return 0;}
- process.stderr.write("usage: mesh.mjs gate <peer> | serve | call <peer> <verb> [args] | provision --store <root> --origin <id> | revoke origin|key <value> --reason <text>\n");
+ process.stderr.write("usage: mesh.mjs gate <peer> | serve | collect | call <peer> <verb> [args] | provision --store <root> --origin <id> | revoke origin|key <value> --reason <text>\n");
  return 2;
 }
 

@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "surface",
+      "missing": false,
+      "deferPuzzle": false,
+      "valid": true,
+      "trace": [
+        "missing",
+        "verify"
+      ],
+      "accept": true,
+      "staleChecks": 0
+    },
+    {
+      "id": "surface",
+      "missing": true,
+      "deferPuzzle": false,
+      "valid": true,
+      "trace": [
+        "missing",
+        "produce",
+        "verify"
+      ],
+      "accept": true,
+      "staleChecks": 0
+    },
+    {
+      "id": "surface",
+      "missing": false,
+      "deferPuzzle": false,
+      "valid": false,
+      "trace": [
+        "missing",
+        "verify"
+      ],
+      "accept": false,
+      "staleChecks": 0
+    },
+    {
+      "id": "surface",
+      "missing": true,
+      "deferPuzzle": false,
+      "valid": false,
+      "trace": [
+        "missing",
+        "produce",
+        "verify"
+      ],
+      "accept": false,
+      "staleChecks": 0
+    },
+    {
+      "id": "editor",
+      "missing": false,
+      "deferPuzzle": false,
+      "valid": true,
+      "trace": [
+        "missing"
+      ],
+      "accept": true,
+      "staleChecks": 0
+    },
+    {
+      "id": "editor",
+      "missing": true,
+      "deferPuzzle": false,
+      "valid": true,
+      "trace": [
+        "missing",
+        "produce"
+      ],
+      "accept": true,
+      "staleChecks": 0
+    },
+    {
+      "id": "puzzle",
+      "missing": true,
+      "deferPuzzle": true,
+      "valid": true,
+      "trace": [],
+      "accept": true,
+      "staleChecks": 0
+    },
+    {
+      "label": "changed Surface rebuilds once",
+      "id": "surface",
+      "missing": false,
+      "deferPuzzle": false,
+      "valid": true,
+      "staleChecks": 1,
+      "trace": [
+        "missing",
+        "verify",
+        "produce",
+        "verify"
+      ],
+      "accept": true
+    },
+    {
+      "label": "changed new Surface refuses",
+      "id": "surface",
+      "missing": true,
+      "deferPuzzle": false,
+      "valid": true,
+      "staleChecks": 1,
+      "trace": [
+        "missing",
+        "produce",
+        "verify"
+      ],
+      "accept": false
+    },
+    {
+      "label": "changed Surface after one rebuild refuses",
+      "id": "surface",
+      "missing": false,
+      "deferPuzzle": false,
+      "valid": true,
+      "staleChecks": 2,
+      "trace": [
+        "missing",
+        "verify",
+        "produce",
+        "verify"
+      ],
+      "accept": false
+    }
+  ]
+}

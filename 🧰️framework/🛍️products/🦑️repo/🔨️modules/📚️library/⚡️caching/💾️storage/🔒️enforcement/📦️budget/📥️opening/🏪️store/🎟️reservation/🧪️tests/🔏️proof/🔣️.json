@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "id": "revoked-at-entry",
+      "failAt": 1,
+      "expectedChecks": 1,
+      "journal": 104857600,
+      "receipt": 104857600
+    },
+    {
+      "id": "revoked-before-journal",
+      "failAt": 2,
+      "expectedChecks": 2,
+      "journal": 104857600,
+      "receipt": 104857600
+    },
+    {
+      "id": "revoked-before-receipt",
+      "failAt": 3,
+      "expectedChecks": 3,
+      "journal": 209715200,
+      "receipt": 104857600
+    },
+    {
+      "id": "released",
+      "failAt": 0,
+      "expectedChecks": 3,
+      "journal": 209715200,
+      "receipt": 209715200
+    }
+  ]
+}

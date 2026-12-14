@@ -9,7 +9,7 @@ use semio_s_artifact_procedural_3d_geometry_value::SharedEvaluation;
 use semio_s_artifact_procedural_3d_geometry_value::SelectionValue;
 use semio_s_artifact_procedural_3d_geometry_value::SelectionKind;
 use semio_s_artifact_procedural_3d_geometry_value::PlaneValue;
-use semio_s_artifact_procedural_3d_geometry_value::OriginalWidgetFaultProduction;
+use semio_s_artifact_procedural_3d_geometry_value::{FaultText,OriginalWidgetFaultProduction};
 use semio_framework_job::{OriginalTurnFailure,StepContext};
 use semio_framework_value::{ValueError, ValueRefusalKind, RetainedCloneProgress, retained_clone::ordered_map::RetainedOrderedMapInsertCursor, retirement::controlled::ControlledRetirement};
 use semio_framework_value_persistent::list::PagedList;
@@ -36,7 +36,7 @@ impl Equality{
 }
 #[derive(Default,semio_framework_value::RetireOwned)]
 #[value(send_only)]
-struct State{range_fault:RangeFault,preview_copy:preview::ValueCopy,preview_replaced:Option<ControlledRetirement<GeometryValue>>,completed:usize,phase:u8,widget:usize,category:usize,kind:usize,link:usize,probe:usize,duplicate:usize,port:usize,wire:usize,selected_wire:Option<usize>,parent:usize,output:usize,parent_identity:Option<usize>,parents:PagedList<usize,{usize::MAX}>,equality:Equality,values:Option<Outputs>,value:Option<GeometryValue>,key:String,byte:usize,reserved:bool,text_source:Option<(usize,usize)>,insertion:Option<Insert>,construction:WidgetInputsConstruction,inputs:Option<WidgetInputs>,job:Option<OriginalFixedOutputJob>,fault:Option<OriginalWidgetFaultProduction>}
+struct State{range_fault:RangeFault,preview_copy:preview::ValueCopy,preview_replaced:Option<ControlledRetirement<GeometryValue>>,completed:usize,phase:u8,widget:usize,category:usize,kind:usize,link:usize,probe:usize,duplicate:usize,port:usize,wire:usize,selected_wire:Option<usize>,parent:usize,output:usize,parent_identity:Option<usize>,fault_kind:u8,parents:PagedList<usize,{usize::MAX}>,equality:Equality,values:Option<Outputs>,value:Option<GeometryValue>,key:String,byte:usize,reserved:bool,text_source:Option<(usize,usize)>,insertion:Option<Insert>,construction:WidgetInputsConstruction,inputs:Option<WidgetInputs>,job:Option<OriginalFixedOutputJob>,fault:Option<OriginalWidgetFaultProduction>}
 
 /// 🧳️ One actual erased pending frame; every retained output stays outside ordinary Drop until donated or paid closed.
 pub struct OriginalGeometryPending{source:Source,cyclic:bool,owner:ControlledRetirement<State>,evaluation:ManuallyDrop<Option<WidgetEvaluation>>,output:ManuallyDrop<Option<SharedEvaluation>>,output_close:Option<ControlledRetirement<(Option<WidgetEvaluation>,Option<SharedEvaluation>)>>,cancelled:bool}
@@ -58,7 +58,7 @@ impl OriginalGeometryPending{
   let widget=host.widgets.get(state.widget).ok_or_else(||invalid("original geometry source widget ordinal changed"))?;
   if state.phase==22{
    if state.fault.is_none(){post(cx,RetainedCloneProgress{copied_items:1,..Default::default()})?;state.fault=Some(OriginalWidgetFaultProduction::default());return Ok(())}
-   let producer=state.fault.as_mut().unwrap();let(fault,receipt)=producer.step(key,cx.retained_grant()).map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;if receipt!=RetainedCloneProgress::default(){post(cx,receipt)?}
+   let producer=state.fault.as_mut().unwrap();let(fault,receipt)=producer.step(&FaultText::cycle(key),cx.retained_grant()).map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;if receipt!=RetainedCloneProgress::default(){post(cx,receipt)?}
    if let Some(fault)=fault{let quality=match widget{Widget::Neuron{..}=>snapshot.catalogue.categories().get(state.category).and_then(|category|category.kinds.get(state.kind)).map_or(Quality::ExactAnalytic,|kind|kind.quality),_=>Quality::ExactAnalytic};*self.evaluation=Some(WidgetEvaluation::faulted(fault,quality));state.phase=20;}
    return Ok(())
   }
@@ -123,8 +123,15 @@ impl OriginalGeometryPending{
   if state.phase==21{if let Some(job)=snapshot.computes.start_original_widget(widget,cx)?{state.job=Some(job);state.phase=19;}return Ok(())}
   let Widget::Neuron{neuron_kind,params,..}=widget else{if state.phase==19{return step_job(state,&mut self.evaluation,cx)}return Err(invalid("original geometry pending source changed its widget variant").into())};
   if state.phase==24{
-   let Some(category)=snapshot.catalogue.categories().get(state.category)else{if self.cyclic{post(cx,RetainedCloneProgress{copied_items:1,..Default::default()})?;state.phase=22;return Ok(())}return Err(invalid("original geometry neuron has no admitted catalogue kind").into())};let Some(kind)=category.kinds.get(state.kind)else{post(cx,RetainedCloneProgress{copied_items:1,..Default::default()})?;state.category+=1;state.kind=0;return Ok(())};
+   let Some(category)=snapshot.catalogue.categories().get(state.category)else{post(cx,RetainedCloneProgress{copied_items:1,..Default::default()})?;state.phase=if self.cyclic{22}else{42};return Ok(())};let Some(kind)=category.kinds.get(state.kind)else{post(cx,RetainedCloneProgress{copied_items:1,..Default::default()})?;state.category+=1;state.kind=0;return Ok(())};
    if let Some(equal)=state.equality.step(neuron_kind,&kind.id,cx)?{if equal{state.phase=if self.cyclic{22}else{1};}else{state.kind+=1;}}return Ok(())
+  }
+  if state.phase==42{
+   if state.fault.is_none(){post(cx,RetainedCloneProgress{copied_items:1,..Default::default()})?;state.fault=Some(OriginalWidgetFaultProduction::default());return Ok(())}
+   let text=FaultText::new("generation3d.geometry.kind-unknown",&["The widget kind “",neuron_kind.as_str(),"” is not in the catalogue."],&["Der Widget-Typ “",neuron_kind.as_str(),"” ist nicht im Katalog."],None);
+   let(fault,receipt)=state.fault.as_mut().unwrap().step(&text,cx.retained_grant()).map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;if receipt!=RetainedCloneProgress::default(){post(cx,receipt)?}
+   if let Some(fault)=fault{*self.evaluation=Some(WidgetEvaluation::faulted(fault,Quality::ExactAnalytic));state.phase=20;}
+   return Ok(())
   }
   let kind=snapshot.catalogue.categories().get(state.category).and_then(|category|category.kinds.get(state.kind)).ok_or_else(||invalid("original geometry admitted catalogue ordinal changed"))?;
   if (1..=6).contains(&state.phase) { return roster_step(state, snapshot, key, parents, Some(kind), cx); }
@@ -139,8 +146,8 @@ impl OriginalGeometryPending{
    }
    9=>{
     if cx.retained_grant().maximum_depth<state.parents.next_get_depth_demand(state.parent).map_err(ValueError::from)?{return Ok(())}
-    let wire=&host.synapses[state.selected_wire.unwrap()];let ordinal=*state.parents.get(state.parent).ok_or_else(||invalid("original geometry wire source is missing from its plan parent roster"))?;let parent=host.widgets.get(ordinal).ok_or_else(||invalid("original geometry source parent widget changed"))?;
-    if let Some(equal)=state.equality.step(widget_id(parent),&wire.from,cx)?{if equal{let evaluation=parents.get(state.parent).ok_or_else(||invalid("original geometry source parent evaluation is absent"))?;if evaluation.fault.is_some(){return Err(invalid("original geometry input parent evaluation is faulted").into())}state.parent_identity=Some(Arc::as_ptr(evaluation)as usize);state.output=0;state.phase=10;}else{state.parent+=1;}}
+    let wire=&host.synapses[state.selected_wire.unwrap()];let Some(&ordinal)=state.parents.get(state.parent)else{state.fault_kind=3;state.phase=41;post(cx,RetainedCloneProgress{copied_items:1,..Default::default()})?;return Ok(())};let parent=host.widgets.get(ordinal).ok_or_else(||invalid("original geometry source parent widget changed"))?;
+    if let Some(equal)=state.equality.step(widget_id(parent),&wire.from,cx)?{if equal{let evaluation=parents.get(state.parent).ok_or_else(||invalid("original geometry source parent evaluation is absent"))?;if evaluation.fault.is_some(){state.fault_kind=4;state.phase=41;post(cx,RetainedCloneProgress{copied_items:1,..Default::default()})?;return Ok(())}state.parent_identity=Some(Arc::as_ptr(evaluation)as usize);state.output=0;state.phase=10;}else{state.parent+=1;}}
    }
    10=>{
     let evaluation=parents.get(state.parent).ok_or_else(||invalid("original geometry source parent evaluation changed"))?;if state.parent_identity!=Some(Arc::as_ptr(evaluation)as usize){return Err(invalid("original geometry source parent owner identity changed").into())}let wire=&host.synapses[state.selected_wire.unwrap()];
@@ -149,10 +156,10 @@ impl OriginalGeometryPending{
     else if let Some(equal)=state.equality.step(port,&wire.from_port,cx)?{if equal{state.phase=12;}else{state.output+=1;}}
    }
    11=>{
-    let port=&kind.inputs[state.port];match literal(port,params,cx)?{Literal::Blocked=>return Ok(()),Literal::OutOfRange=>{state.phase=40;post(cx,RetainedCloneProgress{copied_items:1,..Default::default()})?;},Literal::Missing=>{if port.optional{post(cx,RetainedCloneProgress{copied_items:1,..Default::default()})?;next_port(state);return Ok(())}return Err(invalid("original geometry required input has no literal or default").into())},Literal::Value(value,receipt)=>{state.value=Some(value);post(cx,receipt)?;state.phase=13;}}
+    let port=&kind.inputs[state.port];match literal(port,params,cx)?{Literal::Blocked=>return Ok(()),Literal::OutOfRange=>{state.phase=40;post(cx,RetainedCloneProgress{copied_items:1,..Default::default()})?;},Literal::Mistyped=>{state.fault_kind=2;state.phase=41;post(cx,RetainedCloneProgress{copied_items:1,..Default::default()})?;},Literal::Missing=>{if port.optional{post(cx,RetainedCloneProgress{copied_items:1,..Default::default()})?;next_port(state);return Ok(())}return Err(invalid("original geometry required input has no literal or default").into())},Literal::Value(value,receipt)=>{state.value=Some(value);post(cx,receipt)?;state.phase=13;}}
    }
    12=>{
-    let evaluation=parents.get(state.parent).ok_or_else(||invalid("original geometry source parent evaluation disappeared"))?;if state.parent_identity!=Some(Arc::as_ptr(evaluation)as usize){return Err(invalid("original geometry source parent owner identity changed").into())}let value=evaluation.outputs.get_index(state.output).ok_or_else(||invalid("original geometry source output ordinal changed"))?.1;let port=&kind.inputs[state.port];if outside_range(port,value){state.phase=40;post(cx,RetainedCloneProgress{copied_items:1,..Default::default()})?;return Ok(())}if let Some((value,receipt))=copy_value(port,value,cx)?{state.value=Some(value);post(cx,receipt)?;state.phase=13;}
+    let evaluation=parents.get(state.parent).ok_or_else(||invalid("original geometry source parent evaluation disappeared"))?;if state.parent_identity!=Some(Arc::as_ptr(evaluation)as usize){return Err(invalid("original geometry source parent owner identity changed").into())}let value=evaluation.outputs.get_index(state.output).ok_or_else(||invalid("original geometry source output ordinal changed"))?.1;let port=&kind.inputs[state.port];if !accepts(port,value){state.fault_kind=1;state.phase=41;post(cx,RetainedCloneProgress{copied_items:1,..Default::default()})?;return Ok(())}if outside_range(port,value){state.phase=40;post(cx,RetainedCloneProgress{copied_items:1,..Default::default()})?;return Ok(())}if let Some((value,receipt))=copy_value(port,value,cx)?{state.value=Some(value);post(cx,receipt)?;state.phase=13;}
    }
    13=>{let port=&kind.inputs[state.port];if semio_s_artifact_procedural_3d_geometry_inputs::construction::text_event(&mut state.key,&port.name,&mut state.byte,&mut state.reserved,&mut state.text_source,cx)?{state.phase=14;}}
    14=>{
@@ -171,6 +178,15 @@ impl OriginalGeometryPending{
            *self.evaluation = Some(WidgetEvaluation::faulted(fault, kind.quality));
            state.phase = 20;
        }
+   }
+   41=>{
+    if state.fault.is_none(){post(cx,RetainedCloneProgress{copied_items:1,..Default::default()})?;state.fault=Some(OriginalWidgetFaultProduction::default());return Ok(())}
+    let port=kind.inputs.get(state.port).ok_or_else(||invalid("original geometry faulted input disappeared"))?;
+    let wire=state.selected_wire.and_then(|index|host.synapses.get(index));let parent=parents.get(state.parent);
+    let found=parent.and_then(|parent|parent.outputs.get_index(state.output)).map_or("value",|(_,value)|value.kind_name());
+    let text=input_fault(state.fault_kind,port,wire,parent,found)?;
+    let(fault,receipt)=state.fault.as_mut().unwrap().step(&text,cx.retained_grant()).map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;if receipt!=RetainedCloneProgress::default(){post(cx,receipt)?}
+    if let Some(fault)=fault{*self.evaluation=Some(WidgetEvaluation::faulted(fault,kind.quality));state.phase=20;}
    }
    19=>return step_job(state,&mut self.evaluation,cx),
    _=>return Err(invalid("original geometry pending phase is invalid").into()),
@@ -245,6 +261,27 @@ impl RangeFault {
      Ok(None)
  }
 }
+fn accepts(port:&Port,value:&GeometryValue)->bool{
+ if port.list{return true}
+ match(port.port_type,value){
+  (PortType::Number|PortType::Length|PortType::Angle,GeometryValue::Number(_)|GeometryValue::Integer(_))|(PortType::Integer,GeometryValue::Integer(_))|(PortType::Boolean,GeometryValue::Boolean(_))|(PortType::Mesh,GeometryValue::Mesh(_))|(PortType::Selection,GeometryValue::Selection(_))|(PortType::Text|PortType::Enum,GeometryValue::Text(_))|(PortType::Any,_)=>true,
+  (PortType::Vector,GeometryValue::Vector(value))|(PortType::Point,GeometryValue::Point(value))=>value.iter().all(|v|v.is_finite()),
+  (PortType::Plane,GeometryValue::Plane(value))=>value.origin.iter().chain(value.normal.iter()).all(|v|v.is_finite()),
+  (PortType::Shape,GeometryValue::Shape(value))=>port.shape_kinds.as_ref().is_none_or(|kinds|kinds.contains(&semio_s_artifact_procedural_3d_geometry_value::shape_kind(value.kind()))),
+  _=>false,
+ }
+}
+fn input_fault<'a>(kind:u8,port:&'a Port,wire:Option<&'a SynapseSpec>,parent:Option<&'a SharedEvaluation>,found:&'static str)->Result<FaultText<'a>,ValueError>{
+ use semio_s_artifact_procedural_3d_geometry_inputs::{INPUT_LITERAL,INPUT_MISSING,INPUT_TYPE,UPSTREAM,type_names};
+ let(expected_en,expected_de)=type_names(port.port_type);let from=wire.map_or("",|wire|wire.from.as_str());let(label_en,label_de,name)=(port.label.en.as_str(),port.label.de.as_str(),Some(port.name.as_str()));
+ Ok(match kind{
+  1=>FaultText::new(INPUT_TYPE,&["Input “",label_en,"” needs a ",expected_en,", not a ",found,"."],&["Eingang “",label_de,"” braucht ein(e) ",expected_de,", kein(e) ",found,"."],name),
+  2=>FaultText::new(INPUT_LITERAL,&["The value stored for input “",label_en,"” is not a ",expected_en,"."],&["Der für Eingang “",label_de,"” gespeicherte Wert ist kein(e) ",expected_de,"."],name),
+  3=>FaultText::new(INPUT_MISSING,&["Input “",label_en,"” is wired to widget “",from,"”, which does not exist."],&["Eingang “",label_de,"” ist mit dem Widget “",from,"” verbunden, das nicht existiert."],name),
+  4=>{let source=parent.and_then(|parent|parent.fault.as_ref()).ok_or_else(||invalid("original geometry upstream fault disappeared"))?;FaultText::new(UPSTREAM,&["Input “",label_en,"” is unavailable because widget “",from,"” failed: ",source.message.en.as_str()],&["Eingang “",label_de,"” ist nicht verfügbar, weil Widget “",from,"” fehlgeschlagen ist: ",source.message.de.as_str()],name)}
+  _=>return Err(invalid("original geometry input fault kind is invalid")),
+ })
+}
 fn component(port:&Port)->Result<SelectionKind,ValueError>{use semio_s_artifact_procedural_3d_model::catalogue::SelectionComponent;match port.selection.as_ref().map(|selection|selection.component){Some(SelectionComponent::Vertex)=>Ok(SelectionKind::Vertex),Some(SelectionComponent::Edge)=>Ok(SelectionKind::Edge),Some(SelectionComponent::Face)=>Ok(SelectionKind::Face),_=>Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original input selection has no fixed component producer"))}}
 fn selection_value(port:&Port,id:u64,cx:&StepContext<'_>)->Result<Option<(GeometryValue,RetainedCloneProgress)>,ValueError>{let grant=cx.retained_grant();if grant.maximum_copy_bytes<8||grant.maximum_capacity_bytes<8{return Ok(None)}let component=component(port)?;let mut ids=Vec::new();ids.try_reserve_exact(1).map_err(|_|ValueError::literal(ValueRefusalKind::AllocationFailed,"original selection id backing reserve failed"))?;ids.push(id);let capacity=ids.capacity()*size_of::<u64>();Ok(Some((GeometryValue::Selection(SelectionValue{component,ids}),RetainedCloneProgress{copied_items:1,copied_bytes:8,retained_capacity_bytes:capacity,..Default::default()})))}
 fn copy_value(port:&Port,value:&GeometryValue,cx:&StepContext<'_>)->Result<Option<(GeometryValue,RetainedCloneProgress)>,ValueError>{
@@ -264,7 +301,7 @@ fn copy_value(port:&Port,value:&GeometryValue,cx:&StepContext<'_>)->Result<Optio
  };
  Ok(Some((value,RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})))
 }
-enum Literal{Blocked,Missing,OutOfRange,Value(GeometryValue,RetainedCloneProgress)}
+enum Literal{Blocked,Missing,OutOfRange,Mistyped,Value(GeometryValue,RetainedCloneProgress)}
 fn literal(port:&Port,params:&semio_framework_artifact_flow_flow::neural::Dictionary,cx:&StepContext<'_>)->Result<Literal,ValueError>{
  let copy=match port.port_type{PortType::Number|PortType::Length|PortType::Angle|PortType::Integer|PortType::Selection=>8,PortType::Boolean=>1,PortType::Point|PortType::Vector=>24,PortType::Plane=>48,_=>0};let grant=cx.retained_grant();if grant.maximum_copy_bytes<copy||port.port_type==PortType::Selection&&grant.maximum_capacity_bytes<8{return Ok(Literal::Blocked)}
  if port.port_type==PortType::Selection{
@@ -274,7 +311,7 @@ fn literal(port:&Port,params:&semio_framework_artifact_flow_flow::neural::Dictio
   return Ok(selection_value(port,id,cx)?.map_or(Literal::Blocked,|(value,receipt)|Literal::Value(value,receipt)))
  }
  if port.list||!matches!(port.port_type,PortType::Number|PortType::Length|PortType::Angle|PortType::Integer|PortType::Boolean|PortType::Vector|PortType::Point|PortType::Plane){return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original input literal type has no allocation-free scalar decoder"))}
- let value=if let Some(stored)=params.get(&port.name){semio_s_artifact_procedural_3d_geometry_inputs::element_literal(port.port_type,stored).ok_or_else(||invalid("original geometry stored literal has the wrong declared type"))?}else if let Some(default)=port.default.as_ref(){semio_s_artifact_procedural_3d_geometry_inputs::element_default(port.port_type,default).ok_or_else(||invalid("original geometry input default has the wrong declared type"))?}else{return Ok(Literal::Missing)};
+ let value=if let Some(stored)=params.get(&port.name){match semio_s_artifact_procedural_3d_geometry_inputs::element_literal(port.port_type,stored){Some(value)=>value,None=>return Ok(Literal::Mistyped)}}else if let Some(default)=port.default.as_ref(){semio_s_artifact_procedural_3d_geometry_inputs::element_default(port.port_type,default).ok_or_else(||invalid("original geometry input default has the wrong declared type"))?}else{return Ok(Literal::Missing)};
  if outside_range(port, &value) { return Ok(Literal::OutOfRange); }
  Ok(copy_value(port,&value,cx)?.map_or(Literal::Blocked,|(value,receipt)|Literal::Value(value,receipt)))
 }

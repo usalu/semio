@@ -1,12 +1,25 @@
 import { join, isAbsolute } from "node:path";
 import { existsSync, lstatSync, readFileSync } from "node:fs";
 import { runtimeInputAdmissionV1 } from "../../../../🕸️dependencies/🧩️runtime/🟨️.mjs";
-import { Script } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { Script, createIssuedResourceControlV1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { cargoLockAffectedOwnersV1, refreshCargoLocksAfterDependencyEditV1 } from "../../🔒️lock/🟦️.ts";
 import { getWorkspaceRoot } from "../../../🟦️.ts";
 import { publishCargoWorkspaceMemberships, cargoRepositoryPackages, cargoMembershipFindingsV1 } from "../../🟦️.ts";
 import { cargoMembershipReportV1, sayCargoMembershipFindingsV1 } from "../../🧭️membership/🟦️.ts";
 
 
+
+/** 🔐️ Regenerates, in one transaction, every lock a dependency edit made stale: `locks --manifest <crate manifest>...` names the workspaces that reach the edited manifests and refreshes each lock (receipt-checked, so a current lock costs nothing); `locks --manifest ... --plan` only lists them.
+ * @see ../../🔒️lock/🟦️.ts */
+export class LocksScript extends Script {
+  async run(args: string[]): Promise<void> {
+    const plan = args.includes("--plan"), manifests = args.filter(arg => arg !== "--plan" && arg !== "--manifest");
+    if (!args.includes("--manifest") || !manifests.length || manifests.some(path => !path.endsWith("Cargo.toml"))) throw new Error("locks --manifest <Cargo.toml>... [--plan]");
+    const root = getWorkspaceRoot();
+    if (plan) { for (const owner of cargoLockAffectedOwnersV1(root, manifests)) console.log(`[cargo-locks] ${owner.manifest}`); return; }
+    for (const manifest of await refreshCargoLocksAfterDependencyEditV1(root, manifests, process.env, createIssuedResourceControlV1(this.invocation, "cargo:locks-refresh", 0) as never)) console.log(`[cargo-locks] ${manifest} current`);
+  }
+}
 
 /** 📣️ Verifies with typed findings, checks or publishes current native owner membership through its authored regular-manifest recipe. */
 export class MembersScript extends Script {

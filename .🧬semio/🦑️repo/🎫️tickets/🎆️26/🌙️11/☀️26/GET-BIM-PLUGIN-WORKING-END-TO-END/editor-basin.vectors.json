@@ -1,0 +1,60 @@
+{
+  "product": {
+    "id": 2169,
+    "kind": "IfcSanitaryTerminal",
+    "name": "Basin",
+    "tag": "cmp-basin",
+    "storey": "Ground Floor"
+  },
+  "type": {
+    "id": 2161,
+    "kind": "IfcSanitaryTerminalType",
+    "name": "Basin"
+  },
+  "placement": {
+    "id": 2168,
+    "storey": 488,
+    "origin": [
+      1.7275,
+      6.4,
+      0.8
+    ]
+  },
+  "body": {
+    "representation": 2164,
+    "shape": 2165,
+    "mesh": 2163,
+    "coordinates": 2162,
+    "points": 8,
+    "faces": 12,
+    "first": [
+      -0.275,
+      0.45,
+      0
+    ],
+    "last": [
+      1,
+      5,
+      4
+    ]
+  },
+  "quantities": {
+    "GrossVolume": 0.04455,
+    "NetVolume": 0.04455,
+    "GrossFootprintArea": 0.2475
+  },
+  "labels": [
+    [
+      2157,
+      "Family"
+    ],
+    [
+      2158,
+      "Parameters"
+    ],
+    [
+      2159,
+      "Solids"
+    ]
+  ]
+}

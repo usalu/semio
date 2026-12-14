@@ -1,0 +1,17 @@
+# Native 0027 storage recovery
+
+At 16:31 UTC the mounted Rust and tools partitions remained present. The dependency, product and graph partitions were absent with missing backing according to `repo doctor --facts --only=storage`. The dependency loader reported `loaderBlocked:true`; the normal Bun run reached a dangling repository dependency link and could not resolve `@iarna/toml`. The previously verified React 0070 descriptor publication is a historical result. Current product custody must be established again before a new React run uses it.
+
+The literal `repo doctor --fix --only=storage` instruction from the loader returned a low-disk warning only. The dependency probe reported no live dependency image. `repo cache gc --dry-run --reclaim=6GiB` exited 1 after the Rust collector found no eligible lane and a later cache phase hit the same loader failure. The exact normal `repo dependencies ensure` exited 1 in `20261213T163247039Z-3017-rgtfjt` before creating an image. It required 27,826 MiB and saw 13,692 MiB free, a shortfall of 14,134 MiB. The managed policy declares 29,177,675,776 bytes for dependency birth on Darwin. The known ticket outputs are about 1.45 GiB of allocated blocks, excluding depth beyond the observed scan. The only other mounted volume is shared NFS and no cache work was directed there.
+
+Native 0027 is still compiling against its held Rust and source lane. It reached 291 real compiler completions and 709 cache restores at 42.1 minutes. Its largest measured Layout mutation unit produced the rlib after roughly 2.6 GB of compiler memory. No component had been staged at that sample. Additional release or Bun workloads need dependency recovery. The focused Native observer tests passed before the storage loss. Tests for the newer presented-window handoff were blocked by the loader, and require a subsequent actual test run.
+
+## Recovery owner and attribution
+
+The checked-in doctor analyzer contains a dedicated absent-dependency loader rule. The installed native doctor used here did not emit that rule despite its facts showing `loaderBlocked:true`. The supported dependency command reached its staging owner, then refused the real fixed Darwin partition requirement. The existing per-generation 3 GiB shard declaration is disabled. The installer and reclaimer lack a validated normal dependency-shard integration that could fit the present local volume.
+
+The cache backing loss was observed during hard pressure. The available command records do not establish which process removed it. Two earlier idle reclamation runs mention only the held Rust image. The first detailed later reclamation already found the dangling dependency path. No product or dependency deletion is attributed to the warden without a recorded per-partition event. [Bounded attribution audit](storage-loader-audit.md)
+
+## Lean product and fallback attempts, 16:58 UTC
+
+Native 0028 launched normally, acquired its command grant, and triggered locked dependency provisioning. It exited 1 before Source capture, requiring 27,826 MiB against 12,288 MiB, a shortfall of 15,538 MiB. An idle-reclaim dry run found no eligible Rust lanes to retire and then failed on the missing `@iarna/toml` loader. A separate narrow managed Cargo typecheck advanced to asset generation and exited 2 on missing locked `jsdom`. Both owned attempts are terminal. Remote execution remains configured but returned Unauthorized and has no server or token receipt. The available local and remote alternatives have not produced a build-capable dependency environment.

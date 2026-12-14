@@ -1,0 +1,50 @@
+{
+  "entries": [
+    {
+      "path": "literal.ts",
+      "source": "const run = new URL(\"./worker.ts\", import.meta.url); // new URL(\"./ignored.ts\", import.meta.url)\n",
+      "expected": [
+        "./worker.ts"
+      ]
+    },
+    {
+      "path": "computed.ts",
+      "source": "const run = new URL(workerName, import.meta.url);\n",
+      "expected": [
+        null
+      ]
+    },
+    {
+      "path": "unrelated.ts",
+      "source": "const x = new URL(\"./worker.ts\", alternate);\n",
+      "expected": []
+    }
+  ],
+  "workers": [
+    {
+      "source": "export const TOOL_ROLE_V1 = \"--semio-role=tool-task\";\n",
+      "expected": [
+        {
+          "name": "TOOL_ROLE_V1",
+          "role": "--semio-role=tool-task"
+        }
+      ]
+    },
+    {
+      "source": "// export const FAKE_ROLE_V1 = \"--semio-role=fake\";\nconst x = \"example --semio-role=sample\";\n",
+      "expected": []
+    }
+  ],
+  "dispatchers": [
+    {
+      "source": "args[0] === TOOL_ROLE_V1 ? \"tool\" : undefined;\n",
+      "expected": [
+        "TOOL_ROLE_V1"
+      ]
+    },
+    {
+      "source": "/* args[0] === FAKE_ROLE_V1 */ const example = \"args[0] === MADE_UP_ROLE_V1\";\n",
+      "expected": []
+    }
+  ]
+}

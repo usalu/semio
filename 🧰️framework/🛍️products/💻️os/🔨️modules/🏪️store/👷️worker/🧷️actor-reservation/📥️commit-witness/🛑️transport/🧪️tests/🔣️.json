@@ -1,0 +1,17 @@
+{
+  "frames": [
+    "request",
+    "request",
+    "accepted",
+    "accepted",
+    "accepted",
+    "release"
+  ],
+  "status": "pending",
+  "delivery": [
+    "offer",
+    "request",
+    "accepted",
+    "release"
+  ]
+}

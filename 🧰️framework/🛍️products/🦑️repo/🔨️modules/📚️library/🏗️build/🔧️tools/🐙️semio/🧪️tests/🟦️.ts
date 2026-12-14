@@ -464,7 +464,7 @@ test("cancelling the scheduler reaches the shared inventory before any task exec
  const record=await run.run(chain(),{tasks:["a:build"]},controller.signal);
  expect(define("Record")(record)).toBe(true);
  using oracle=new Database(":memory:");
- expect({calls,commands:run.executed.length,status:record.tasks[0]?.status,code:record.exitCode,stopped:Number(stopped)}).toEqual(oracle.query("SELECT 1 AS calls, 0 AS commands, 'cancelled' AS status, 130 AS code, 1 AS stopped").get());
+ expect({calls,commands:run.executed.length,status:record.tasks[0]?.status,code:record.exitCode,stopped:Number(stopped)}).toEqual((oracle.query("SELECT 1 AS calls, 0 AS commands, 'cancelled' AS status, 130 AS code, 1 AS stopped").get()) as never);
 });
 
 test("a task and an input shared by two requests in one process execute once",async()=>{

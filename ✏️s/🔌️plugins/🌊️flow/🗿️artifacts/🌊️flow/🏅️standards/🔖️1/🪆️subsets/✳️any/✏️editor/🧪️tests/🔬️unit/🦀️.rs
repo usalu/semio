@@ -46,7 +46,7 @@ use crate::editor::flow::host::{cold_grant, flow_content_leaves_emit, focus_sele
 #[allow(unused_imports)]
 use crate::FlowMutation;
 #[allow(unused_imports)]
-use flow::{flow_host_with_session, FlowHost, FLOW_LOD_MODE_AUTOMATIC};
+use flow::{FlowHost, FLOW_LOD_MODE_AUTOMATIC};
 #[allow(unused_imports)]
 use semio_os_infinite_directed_presentation::DagDrawLod;
 #[allow(unused_imports)]

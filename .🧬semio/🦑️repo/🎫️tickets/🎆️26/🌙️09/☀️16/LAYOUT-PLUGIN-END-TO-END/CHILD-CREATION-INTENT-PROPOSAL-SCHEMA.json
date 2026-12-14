@@ -1,0 +1,156 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Proposed child creation intent and decision exchange",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "operationId",
+        "entryId",
+        "owner",
+        "slot",
+        "frontier"
+      ],
+      "properties": {
+        "phase": {
+          "const": "prepare"
+        },
+        "operationId": {
+          "$ref": "#/definitions/id"
+        },
+        "entryId": {
+          "$ref": "#/definitions/id"
+        },
+        "owner": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "slot": {
+          "$ref": "#/definitions/id"
+        },
+        "frontier": {
+          "$ref": "#/definitions/digest"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "operationId",
+        "reservation",
+        "childId",
+        "artifactId",
+        "packSha256",
+        "sprSha256"
+      ],
+      "properties": {
+        "phase": {
+          "const": "prepared"
+        },
+        "operationId": {
+          "$ref": "#/definitions/id"
+        },
+        "reservation": {
+          "$ref": "#/definitions/id"
+        },
+        "childId": {
+          "$ref": "#/definitions/id"
+        },
+        "artifactId": {
+          "$ref": "#/definitions/id"
+        },
+        "packSha256": {
+          "$ref": "#/definitions/digest"
+        },
+        "sprSha256": {
+          "$ref": "#/definitions/digest"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "operationId",
+        "reservation",
+        "transactionDigest"
+      ],
+      "properties": {
+        "phase": {
+          "const": "submit"
+        },
+        "operationId": {
+          "$ref": "#/definitions/id"
+        },
+        "reservation": {
+          "$ref": "#/definitions/id"
+        },
+        "transactionDigest": {
+          "$ref": "#/definitions/digest"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "operationId",
+        "reservation"
+      ],
+      "properties": {
+        "phase": {
+          "const": "cancel"
+        },
+        "operationId": {
+          "$ref": "#/definitions/id"
+        },
+        "reservation": {
+          "$ref": "#/definitions/id"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "operationId",
+        "status"
+      ],
+      "properties": {
+        "phase": {
+          "const": "terminal"
+        },
+        "operationId": {
+          "$ref": "#/definitions/id"
+        },
+        "status": {
+          "enum": [
+            "committed",
+            "refused",
+            "cancelled",
+            "unknown"
+          ]
+        }
+      }
+    }
+  ],
+  "definitions": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

@@ -1,0 +1,216 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Member registration event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "tenant",
+    "space",
+    "parent",
+    "owner",
+    "slot",
+    "entryId",
+    "childId",
+    "artifactId",
+    "childDialect",
+    "catalogGeneration",
+    "membershipGeneration",
+    "parentCheckpoint",
+    "actor",
+    "operationId"
+  ],
+  "properties": {
+    "kind": {
+      "enum": [
+        "register",
+        "retire"
+      ]
+    },
+    "tenant": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "space": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "parent": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "owner": {
+      "type": "string",
+      "maxLength": 256
+    },
+    "slot": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "childId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "artifactId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "childDialect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifactKind",
+        "standard",
+        "subset"
+      ],
+      "properties": {
+        "artifactKind": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "standard": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "subset": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    },
+    "catalogGeneration": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "membershipGeneration": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "parentCheckpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authorityGeneration",
+        "document",
+        "headSeq",
+        "commitSeq",
+        "chainHash",
+        "epoch",
+        "headEditId"
+      ],
+      "properties": {
+        "document": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "headSeq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "commitSeq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "chainHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "epoch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "headEditId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "authorityGeneration": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "headSeq": {
+                "const": 0
+              }
+            },
+            "required": [
+              "headSeq"
+            ]
+          },
+          "then": {
+            "properties": {
+              "commitSeq": {
+                "const": 0
+              },
+              "chainHash": {
+                "const": "0000000000000000000000000000000000000000000000000000000000000000"
+              },
+              "headEditId": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "commitSeq": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "headEditId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "chainHash": {
+                "not": {
+                  "const": "0000000000000000000000000000000000000000000000000000000000000000"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "actor": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "operationId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "entryId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    }
+  }
+}

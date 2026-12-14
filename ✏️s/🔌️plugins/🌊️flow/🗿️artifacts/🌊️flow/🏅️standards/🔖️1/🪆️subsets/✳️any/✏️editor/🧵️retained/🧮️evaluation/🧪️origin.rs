@@ -15,9 +15,9 @@ fn original_flow_retry_lookup_preserves_genuine_origin_one_fuel_cancel_and_entir
   if stop.is_some(){caller.cancel().cancel_now();let(_,born,free)=observe(||caller.turn(stock,|cx|cx.with_original_work_loan(1,1500,|cx|{assert!(lookup.step(&session,word,cx)?.is_none());Ok(())})).unwrap());assert_eq!((born,free),(0,0));assert_eq!(caller.receipt(),Default::default());}
   lookup.begin_close();let mut output=semio_framework_value::retirement::controlled::ControlledRetirement::new(output).unwrap_or_else(|_|unreachable!());session.begin_close();
   for family in if session_first{[0,1,2]}else{[1,2,0]}{for _ in 0..100000{match family{
-   0=>{if session.terminal_is_empty(){break}let d=RetirementDemand{copy_bytes:session.next_close_copy_byte_demand().unwrap(),capacity_bytes:session.next_close_capacity_byte_demand(4096).unwrap(),release_bytes:session.next_close_release_byte_demand().unwrap(),depth:session.next_close_depth_demand().unwrap()};retire(&mut caller,grant(d),&mut births,&mut releases,|cx|{close_original_retained_step(cx,d,|g|session.retire_source_step(g))?;Ok(())});},
+   0=>{if session.terminal_is_empty(){break}let d=RetirementDemand{copy_bytes:session.next_close_copy_byte_demand().unwrap(),capacity_bytes:session.next_close_capacity_byte_demand(4096).unwrap(),release_bytes:session.next_close_release_byte_demand().unwrap(),depth:session.next_close_depth_demand().unwrap()};retire(&mut caller,grant(d),&mut births,&mut releases,|cx|{semio_framework_job::close_original_effect_step(cx,d,|effect|semio_framework_value::RetainedWorkPoll::Complete(session.retire_source_step(effect)))?;Ok(())});},
    1=>{if lookup.terminal_is_empty(){break}let d=lookup.close_demands(4096).unwrap();retire(&mut caller,grant(d),&mut births,&mut releases,|cx|lookup.close_step(cx).map(|_|()));},
-   _=>{if output.terminal_is_empty(){break}let d=output.selected_demand(4096).unwrap();retire(&mut caller,grant(d),&mut births,&mut releases,|cx|{close_original_retained_step(cx,d,|g|{let result=output.step(g);RetainedWorkOutcome{result,work:output.last_turn_work()}})?;Ok(())});}
+   _=>{if output.terminal_is_empty(){break}let d=output.selected_demand(4096).unwrap();retire(&mut caller,grant(d),&mut births,&mut releases,|cx|{semio_framework_job::close_original_effect_step(cx,d,|effect|output.step(effect.grant().maximum_copy_bytes,effect))?;Ok(())});}
   }}}
   assert!(session.terminal_is_empty()&&lookup.terminal_is_empty()&&output.terminal_is_empty());assert_eq!(original+births,releases);caller.retire(stock);
  }}}
@@ -26,7 +26,7 @@ fn original_flow_retry_lookup_preserves_genuine_origin_one_fuel_cancel_and_entir
 
 fn close_pending_owned<T:semio_framework_value::RetireOwned>(value:T,caller:&mut OriginalJobFixtureCaller,stock:RetainedCloneGrant,births:&mut usize,releases:&mut usize){
  let mut close=semio_framework_value::retirement::controlled::ControlledRetirement::new(value).unwrap_or_else(|_|unreachable!());
- for _ in 0..100000{if close.terminal_is_empty(){return}let d=close.selected_demand(stock.maximum_copy_bytes).unwrap();retire(caller,grant(d),births,releases,|cx|{close_original_retained_step(cx,d,|g|{let result=close.step(g);RetainedWorkOutcome{result,work:close.last_turn_work()}})?;Ok(())});}panic!("original pending output did not close")
+ for _ in 0..100000{if close.terminal_is_empty(){return}let d=close.selected_demand(stock.maximum_copy_bytes).unwrap();retire(caller,grant(d),births,releases,|cx|{semio_framework_job::close_original_effect_step(cx,d,|effect|close.step(effect.grant().maximum_copy_bytes,effect))?;Ok(())});}panic!("original pending output did not close")
 }
 
 #[test]
@@ -65,7 +65,7 @@ fn original_shared_pending_dispatch_preserves_order_origin_wire_and_entire_calle
   if stop.is_none(){assert!(complete,"shared pending batch exceeded original 200 opportunities: {}",row["id"]);assert_eq!(seen,row["expected"].as_array().unwrap().len());}
   work.begin_close();for _ in 0..100000{if work.terminal_is_empty(){break}let d=work.close_demands(stock.maximum_copy_bytes).unwrap();retire(&mut caller,grant(d),&mut births,&mut releases,|cx|work.close_step(cx).map(|_|()));}assert!(work.terminal_is_empty());
   close_pending_owned(source,&mut caller,stock,&mut births,&mut releases);
-  session.begin_close();for _ in 0..100000{if session.terminal_is_empty(){break}let d=RetirementDemand{copy_bytes:session.next_close_copy_byte_demand().unwrap(),capacity_bytes:session.next_close_capacity_byte_demand(stock.maximum_copy_bytes).unwrap(),release_bytes:session.next_close_release_byte_demand().unwrap(),depth:session.next_close_depth_demand().unwrap()};retire(&mut caller,grant(d),&mut births,&mut releases,|cx|{close_original_retained_step(cx,d,|g|session.retire_source_step(g))?;Ok(())});}
+  session.begin_close();for _ in 0..100000{if session.terminal_is_empty(){break}let d=RetirementDemand{copy_bytes:session.next_close_copy_byte_demand().unwrap(),capacity_bytes:session.next_close_capacity_byte_demand(stock.maximum_copy_bytes).unwrap(),release_bytes:session.next_close_release_byte_demand().unwrap(),depth:session.next_close_depth_demand().unwrap()};retire(&mut caller,grant(d),&mut births,&mut releases,|cx|{semio_framework_job::close_original_effect_step(cx,d,|effect|semio_framework_value::RetainedWorkPoll::Complete(session.retire_source_step(effect)))?;Ok(())});}
   assert!(session.terminal_is_empty());assert_eq!(original+births,releases);caller.retire(stock);
  }}
 }
@@ -78,5 +78,5 @@ fn original_text_ordering_quote_and_physical_caller_match_the_same_engine(){
  let mut foreign=OriginalJobFixtureCaller::admit(OperationId(97146),Generation(17),stock,||Some(1000),1500,32768);let(mut fb,mut fr)=(0,0);
  let failure=turn(&mut foreign,stock,&mut fb,&mut fr,|cx|Ok(work.step(left,right,cx).expect_err("text comparison must retain its initiating physical caller")));close_pending_owned(failure,&mut foreign,stock,&mut fb,&mut fr);assert_eq!(fb,fr);foreign.retire(stock);
  let mut result=None;for _ in 0..200{let d=work.next_demands(left,right,stock.maximum_copy_bytes).unwrap();result=turn(&mut caller,grant(d),&mut births,&mut releases,|cx|work.step(left,right,cx));if result.is_some(){break}}
- assert_eq!(result,Some(std::cmp::Ordering::Equal));work.begin_close();for _ in 0..200{if work.terminal_is_empty(){break}let d=work.close_demands();retire(&mut caller,grant(d),&mut births,&mut releases,|cx|{close_original_retained_step(cx,d,|g|work.close_step(g))?;Ok(())});}assert!(work.terminal_is_empty());assert_eq!(births,releases);caller.retire(stock);
+ assert_eq!(result,Some(std::cmp::Ordering::Equal));work.begin_close();for _ in 0..200{if work.terminal_is_empty(){break}let d=work.close_demands();retire(&mut caller,grant(d),&mut births,&mut releases,|cx|{semio_framework_job::close_original_effect_step(cx,d,|effect|work.close_step(effect.grant().maximum_copy_bytes,effect))?;Ok(())});}assert!(work.terminal_is_empty());assert_eq!(births,releases);caller.retire(stock);
 }

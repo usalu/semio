@@ -1,0 +1,7 @@
+[
+ {"name":"physical exact fit","primary":{"verdict":"admit","reason":"lane-loan"},"physical":{"verdict":"admit","reason":"fits"},"usePhysical":true},
+ {"name":"physical reduced exact fit","primary":{"verdict":"admit","reason":"lane-loan"},"physical":{"verdict":"admit","reason":"reduced"},"usePhysical":true},
+ {"name":"unfunded physical wait","primary":{"verdict":"admit","reason":"lane-loan"},"physical":{"verdict":"wait","reason":"memory"},"usePhysical":false},
+ {"name":"physical lane still loaned","primary":{"verdict":"admit","reason":"lane-loan"},"physical":{"verdict":"admit","reason":"lane-loan"},"usePhysical":false},
+ {"name":"ordinary decision remains original","primary":{"verdict":"admit","reason":"fits"},"physical":{"verdict":"admit","reason":"fits"},"usePhysical":false}
+]

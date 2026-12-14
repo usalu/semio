@@ -38,7 +38,7 @@ test("the consumers of an image agree with the corpus and with an independent PO
   try{
    const actual=nativeImageConsumersV1(directory,()=>row.mounted).map(consumer=>consumer.kind),shell=spawnSync("/bin/sh",["-c",oracle,"oracle",directory,row.mounted?"1":"0"],{encoding:"utf8"});
    expect(shell.status,row.name).toBe(0);
-   expect(actual,row.name).toEqual(row.expect);
+   expect(actual as unknown,row.name).toEqual(row.expect);
    expect(shell.stdout.trim().split(/\s+/u).filter(Boolean),row.name).toEqual(row.expect);
   }finally{rmSync(root,{recursive:true,force:true});}
  }

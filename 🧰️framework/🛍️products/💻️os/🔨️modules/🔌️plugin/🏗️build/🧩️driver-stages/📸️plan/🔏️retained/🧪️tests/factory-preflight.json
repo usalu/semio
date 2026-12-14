@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "kind": "factory",
+      "retained": true
+    },
+    {
+      "kind": "root",
+      "retained": true
+    },
+    {
+      "kind": "ordinary",
+      "retained": false
+    }
+  ]
+}

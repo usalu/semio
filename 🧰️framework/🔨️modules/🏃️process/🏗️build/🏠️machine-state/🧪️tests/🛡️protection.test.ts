@@ -64,7 +64,7 @@ describe("machine state decision",()=>{
  for(const row of decision.cases)test(row.name,()=>{
   expect(machineStateChooseV1(row.facts as never)).toEqual(row.expected as never);
  });
- for(const row of decision.markers)test("marker: "+row.name,()=>{expect(machineStateMarkerClassifyV1(row.text??undefined,row.now)).toBe(row.expected);});
+ for(const row of decision.markers)test("marker: "+row.name,()=>{expect(machineStateMarkerClassifyV1(row.text??undefined,row.now) as unknown).toBe(row.expected);});
  test("the independent oracle agrees with every case",()=>{
   const run=spawnSync("python3",["-I",join(import.meta.dirname,"🐍️protection.py")]);
   expect([run.status,String(run.stdout)]).toEqual([0,""]);

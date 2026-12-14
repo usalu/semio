@@ -1,4 +1,6 @@
 //! 🧳️ Wasm program exchange: the document load cancellation constant and the native `wasm_program_exchange` module that hosts wasm C-ABI programs, with its save and handle doors. The program bridge mounts it.
+#[cfg(not(target_arch = "wasm32"))]
+use semio_framework::kernel::extension_routing::ExtensionAnswer;
 
 extern crate semio_os_kernel as protocol;
 #[cfg(not(target_arch = "wasm32"))]

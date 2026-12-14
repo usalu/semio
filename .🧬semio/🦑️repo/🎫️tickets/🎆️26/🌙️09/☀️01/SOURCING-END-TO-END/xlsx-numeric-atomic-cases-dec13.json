@@ -1,0 +1,265 @@
+{
+  "version": 1,
+  "worksheet": {
+    "partPath": "xl/worksheets/sheet1.xml",
+    "nodePath": [
+      1
+    ],
+    "namespaceUri": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+    "localName": "sheetData",
+    "revision": "0123456789abcdef"
+  },
+  "original": [
+    {
+      "row": 1,
+      "column": 0,
+      "lexeme": "1.5"
+    },
+    {
+      "row": 1,
+      "column": 1,
+      "lexeme": "2.5"
+    }
+  ],
+  "cases": [
+    {
+      "name": "two-existing-cells",
+      "worksheet": {
+        "partPath": "xl/worksheets/sheet1.xml",
+        "nodePath": [
+          1
+        ],
+        "namespaceUri": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+        "localName": "sheetData",
+        "revision": "0123456789abcdef"
+      },
+      "cells": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "-2.5"
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "lexeme": "8"
+        }
+      ],
+      "result": "applied",
+      "after": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "-2.5"
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "lexeme": "8"
+        }
+      ]
+    },
+    {
+      "name": "later-row-out-of-range",
+      "worksheet": {
+        "partPath": "xl/worksheets/sheet1.xml",
+        "nodePath": [
+          1
+        ],
+        "namespaceUri": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+        "localName": "sheetData",
+        "revision": "0123456789abcdef"
+      },
+      "cells": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "-2.5"
+        },
+        {
+          "row": 0,
+          "column": 1,
+          "lexeme": "8"
+        }
+      ],
+      "result": "rejected",
+      "after": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "1.5"
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "lexeme": "2.5"
+        }
+      ]
+    },
+    {
+      "name": "later-column-out-of-range",
+      "worksheet": {
+        "partPath": "xl/worksheets/sheet1.xml",
+        "nodePath": [
+          1
+        ],
+        "namespaceUri": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+        "localName": "sheetData",
+        "revision": "0123456789abcdef"
+      },
+      "cells": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "-2.5"
+        },
+        {
+          "row": 1,
+          "column": 16384,
+          "lexeme": "8"
+        }
+      ],
+      "result": "rejected",
+      "after": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "1.5"
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "lexeme": "2.5"
+        }
+      ]
+    },
+    {
+      "name": "wrong-part",
+      "worksheet": {
+        "partPath": "xl/worksheets/sheet2.xml",
+        "nodePath": [
+          1
+        ],
+        "namespaceUri": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+        "localName": "sheetData",
+        "revision": "0123456789abcdef"
+      },
+      "cells": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "-2.5"
+        }
+      ],
+      "result": "rejected",
+      "after": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "1.5"
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "lexeme": "2.5"
+        }
+      ]
+    },
+    {
+      "name": "stale-revision",
+      "worksheet": {
+        "partPath": "xl/worksheets/sheet1.xml",
+        "nodePath": [
+          1
+        ],
+        "namespaceUri": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+        "localName": "sheetData",
+        "revision": "fedcba9876543210"
+      },
+      "cells": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "-2.5"
+        }
+      ],
+      "result": "rejected",
+      "after": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "1.5"
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "lexeme": "2.5"
+        }
+      ]
+    },
+    {
+      "name": "wrong-namespace",
+      "worksheet": {
+        "partPath": "xl/worksheets/sheet1.xml",
+        "nodePath": [
+          1
+        ],
+        "namespaceUri": "http://purl.oclc.org/ooxml/spreadsheetml/main",
+        "localName": "sheetData",
+        "revision": "0123456789abcdef"
+      },
+      "cells": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "-2.5"
+        }
+      ],
+      "result": "rejected",
+      "after": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "1.5"
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "lexeme": "2.5"
+        }
+      ]
+    },
+    {
+      "name": "wrong-path",
+      "worksheet": {
+        "partPath": "xl/worksheets/sheet1.xml",
+        "nodePath": [
+          2
+        ],
+        "namespaceUri": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+        "localName": "sheetData",
+        "revision": "0123456789abcdef"
+      },
+      "cells": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "-2.5"
+        }
+      ],
+      "result": "rejected",
+      "after": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "1.5"
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "lexeme": "2.5"
+        }
+      ]
+    }
+  ]
+}

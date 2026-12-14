@@ -70,6 +70,18 @@ fn the_offer_of_the_store_is_fetched_only_when_its_seal_is_intact() {
 }
 
 #[test]
+fn only_a_binary_that_a_sealed_snapshot_of_the_store_holds_is_sealed() {
+    let (store, root, scratch) = (temp("store"), temp("root"), temp("source"));
+    let source = program(&scratch, "sealed binary");
+    assert!(!sealed(&store, &sha256_hex(b"sealed binary")), "an empty store seals nothing");
+    code::seal(&root, "m", DIGEST, &[(snapshot_name(&target()), source)], 1).unwrap();
+    code::publish(&root, &store, DIGEST, "origin").unwrap();
+    assert!(sealed(&store, &sha256_hex(b"sealed binary")));
+    assert!(!sealed(&store, &sha256_hex(b"a build made on the machine")), "g1-m01 d9059310ae1f ran a binary the store never sealed");
+    assert!(!code::store_holds(&store, "bin/other", &sha256_hex(b"sealed binary")), "the path of the seal counts too");
+}
+
+#[test]
 fn the_toolchain_build_runs_the_declared_command_and_names_its_output() {
     let (entry, worktree) = (temp("entry"), temp("worktree"));
     assert!(build(&entry, &worktree, &|| false).is_err());

@@ -14,7 +14,7 @@
  * @see ../🗜️zip/📦️models/🟦️.ts — the bundle the ZIP equals
  */
 import { createHash } from "node:crypto";
-import { mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { LANGUAGES, STYLE_IDS, type Asset, type Language, type Slug, type StyleId, type Text } from "../../../🧬️schema/🟦️.ts";
 import { DEFAULT_CATALOG_ROOT, assetPathsFromFiles, loadEnvironments, loadStyles, readRendition, readStreamedAsset } from "../../🗂️catalog/📥️files/🟦️.ts";
@@ -26,7 +26,7 @@ import { writeFbxViews } from "../🎬️fbx/🟦️.ts";
 import { isEntry, watchParent } from "../🎭️cast/🟦️.ts";
 import { writeGlbDetailed } from "../🧊️glb/🟦️.ts";
 import { type FileKind, type PlannedFile, MEMBER_FOLDER, plannedFiles, writeModel } from "../🗿️model/🟦️.ts";
-import { writeZip, type ZipEntry } from "../🗜️zip/🟦️.ts";
+import { writeZipFile, type ZipEntry } from "../🗜️zip/🟦️.ts";
 import { producerDigest } from "./🔏️producer/🟦️.ts";
 
 export { plannedFiles, MEMBER_FOLDER, type PlannedFile } from "../🗿️model/🟦️.ts";
@@ -67,17 +67,20 @@ export type BatchAsset = { readonly id: Slug; readonly source: string };
 /** 🧾️ The manifest of a set: the settings of the last run, the assets with their source digests, the files sorted by path. */
 export type BatchManifest = { readonly $schema: typeof BATCH_SCHEMA; readonly settings: BatchSettings; readonly assets: readonly BatchAsset[]; readonly files: readonly BatchFile[] };
 
-/** ⚙️ The options of a run: `scales` and `views` restrict the FBX files of this run (default every authored scale and all seven views); `producer` fixes the content digest of the producing code (default: computed from the tree, see `🔏️producer`) so that a tree edited while a run is in flight cannot change its resume keys. */
+/** ⚙️ The options of a run: `scales` and `views` restrict the FBX files of this run (default every authored scale and all seven views), `clips` and `poses` the clips and poses of this run (default all; the ZIP then holds the files that exist); `consumed` removes every member file once it is in the ZIP (the manifest still lists it as made; for checks that need the disk for the ZIP only), `producer` fixes the content digest of the producing code (default: computed from the tree, see `🔏️producer`) so that a tree edited while a run is in flight cannot change its resume keys. */
 export type BatchOptions = {
   readonly out: string;
   readonly style: StyleId;
   readonly catalog?: string;
   readonly scales?: readonly number[];
   readonly views?: readonly View[];
+  readonly clips?: readonly Slug[];
+  readonly poses?: readonly Slug[];
   readonly assets?: readonly Slug[];
   readonly environment?: Slug;
   readonly thermalSpanK?: number;
   readonly force?: boolean;
+  readonly consumed?: boolean;
   readonly producer?: string;
   readonly started?: (asset: Slug, index: number, count: number) => void;
 };
@@ -111,6 +114,8 @@ async function readIfExists(path: string): Promise<Uint8Array | undefined> {
     throw error;
   }
 }
+
+const exists = (path: string): Promise<boolean> => access(path).then(() => true, () => false);
 
 async function writeAtomic(path: string, data: Uint8Array | string): Promise<void> {
   if (path.length > MAX_PATH_CHARS) throw new ModelRequestError("model-batch-path", path);
@@ -202,7 +207,7 @@ export async function exportModels(options: BatchOptions, control: JobControl = 
     const folder = join(out, asset.id);
     await mkdir(folder, { recursive: true });
     const full = plannedFiles(asset, shared);
-    const plan = plannedFiles(asset, { ...shared, ...(options.scales === undefined ? {} : { scales: options.scales }), ...(options.views === undefined ? {} : { views: options.views }) });
+    const plan = plannedFiles(asset, { ...shared, ...(options.scales === undefined ? {} : { scales: options.scales }), ...(options.views === undefined ? {} : { views: options.views }), ...(options.clips === undefined ? {} : { clips: options.clips }), ...(options.poses === undefined ? {} : { poses: options.poses }) });
     const stage = (position: number): JobControl => ({
       ...(control.signal ? { signal: control.signal } : {}),
       progress: (done, total, label) => control.progress?.(index * 1000 + Math.min(1000, Math.round(((position + done / total) / plan.length) * 1000)), selected.length * 1000, label),
@@ -280,7 +285,7 @@ export async function exportModels(options: BatchOptions, control: JobControl = 
     for (const planned of full) {
       if (planned.kind === "zip") continue;
       const record = produced.get(planned.name) ?? files.get(relative(planned));
-      if (record !== undefined && (await readIfExists(join(folder, planned.name))) !== undefined) members.push({ planned, record });
+      if (record !== undefined && (await exists(join(folder, planned.name)))) members.push({ planned, record });
     }
     const zipKey = sha256(JSON.stringify([current, members.map((m) => [m.planned.name, m.record.sha256])]));
     const keptZip = await keep(zipPlan, zipKey);
@@ -288,12 +293,25 @@ export async function exportModels(options: BatchOptions, control: JobControl = 
       produced.set(zipPlan.name, keptZip);
       skipped += 1;
     } else {
-      const zipEntries: ZipEntry[] = [];
-      for (const { planned } of members) {
-        control.signal?.throwIfAborted();
-        zipEntries.push({ name: `${MEMBER_FOLDER[planned.kind as "glb"]}/${planned.name}`, bytes: (await readIfExists(join(folder, planned.name)))! });
+      const archived = async function* (): AsyncGenerator<ZipEntry> {
+        for (const { planned } of members) {
+          control.signal?.throwIfAborted();
+          const path = join(folder, planned.name);
+          yield { name: `${MEMBER_FOLDER[planned.kind as "glb"]}/${planned.name}`, bytes: (await readIfExists(path))! };
+          if (options.consumed === true) await rm(path, { force: true });
+        }
+      };
+      const target = join(folder, zipPlan.name);
+      const temporary = `${target}.${process.pid}.tmp`;
+      try {
+        const zipped = await writeZipFile(temporary, archived(), `${asset.id} 3D models`);
+        await rename(temporary, target);
+        written += 1;
+        writtenBytes += zipped.bytes;
+        produced.set(zipPlan.name, { asset: asset.id, subject: zipPlan.subject, item: zipPlan.item, scale: zipPlan.scale, view: zipPlan.view, kind: zipPlan.kind, file: relative(zipPlan), bytes: zipped.bytes, sha256: zipped.sha256, triangles: null, key: zipKey });
+      } finally {
+        await rm(temporary, { force: true });
       }
-      produced.set(zipPlan.name, await emit(zipPlan, writeZip(zipEntries, `${asset.id} 3D models`), null, zipKey));
     }
     const owned = new Set(full.map((f) => f.name));
     for (const stale of await readdir(folder)) if (!owned.has(stale)) await rm(join(folder, stale), { force: true, recursive: true });
@@ -308,7 +326,7 @@ export async function exportModels(options: BatchOptions, control: JobControl = 
   return { manifest, summary: { assets: assets.size, files: all.length, bytes: all.reduce((n, f) => n + f.bytes, 0), written, skipped, writtenBytes, unauthored, unstyled } };
 }
 
-const FLAGS = ["lang", "style", "out", "scale", "asset", "view", "environment", "span-k", "catalog", "parent", "force"];
+const FLAGS = ["language", "style", "out", "scale", "asset", "view", "environment", "span-k", "catalog", "parent", "force"];
 const FLAG_LIST = "--language <en|de> --style <realistic|goofy|aquarell|manga|futuristic|retro> [--out <dir>] [--scale <50,100,200,500>] [--asset <a,b,c>] [--view <view,view>] [--environment <preset>] [--span-k <kelvin>] [--catalog <dir>] [--parent <pid>] [--force]";
 const USAGE: Text = { en: `usage: ${FLAG_LIST} (every authored scale, every asset and all seven FBX views by default; --scale and --view restrict the FBX files of this run and never delete the files of other scales)`, de: `Aufruf: ${FLAG_LIST} (standardmässig jeder erstellte Massstab, jedes Asset und alle sieben FBX-Ansichten; --scale und --view beschränken die FBX-Dateien dieses Laufs und löschen nie die Dateien anderer Massstäbe)` };
 const bad = (en: string, de: string): BatchUsageError => new BatchUsageError({ en: `${en}\n${USAGE.en}`, de: `${de}\n${USAGE.de}` });
@@ -333,7 +351,7 @@ export function parseBatchArguments(argv: readonly string[]): BatchCommand {
     values.set(name, value);
     index += 1;
   }
-  const language = values.get("lang");
+  const language = values.get("language");
   if (language === undefined || !(LANGUAGES as readonly string[]).includes(language)) throw bad(`--language must be one of ${LANGUAGES.join(", ")}`, `--language muss eines von ${LANGUAGES.join(", ")} sein`);
   const number = (key: string, fallback?: number): number | undefined => {
     const raw = values.get(key);

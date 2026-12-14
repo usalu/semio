@@ -66,7 +66,7 @@ export function evaluateLawV1(law: string, situation: Situation): boolean {
   };
   const conjunction = (): boolean => { let value = atom(); while (tokens[index] === "and") { index++; value = atom() && value; } return value; };
   const disjunction = (): boolean => { let value = conjunction(); while (tokens[index] === "or") { index++; value = conjunction() || value; } return value; };
-  const implication = (): boolean => { const value = disjunction(); if (tokens[index] !== "implies") return value; index++; return !value || implication(); };
+  const implication = (): boolean => { const value = disjunction(); if (tokens[index] !== "implies") return value; index++; return implication() || !value; };
   const biconditional = (): boolean => { let value = implication(); while (tokens[index] === "iff") { index++; value = implication() === value; } return value; };
   const value = biconditional();
   if (index !== tokens.length) throw Error("Trailing tokens in " + law);
@@ -111,6 +111,7 @@ export function verifyLlmAssignmentContentV1(): void {
   }
   const logic = readFileSync(new URL("../logic.tex", import.meta.url), "utf8");
   for (const law of cases.laws) if (!logic.includes("\\LlmDefine{" + law.id + "}")) throw Error("logic.tex: missing law " + law.id);
+  if (!/\\newcommand\{\\LlmSentence\}\[2\]\{\\SemioClause\{/.test(logic) || logic.includes("semio@chip")) throw Error("logic.tex: sentences must use the Print clause cell");
   for (const locale of cases.locales as ("en" | "de")[]) {
     const text = readFileSync(new URL("../" + locale + ".content.tex", import.meta.url), "utf8");
     const entry = readFileSync(new URL("../" + locale + ".tex", import.meta.url), "utf8");
@@ -120,6 +121,8 @@ export function verifyLlmAssignmentContentV1(): void {
       if (!logic.includes("\\LlmDefine{" + sentence.id + "}")) throw Error("logic.tex: missing formula " + sentence.id);
       if (!new RegExp("\\\\Llm(?:Show|ShowBoxed|Sentence|SentenceBoxed)\\{" + sentence.id + "\\}").test(text)) throw Error(locale + ": formula " + sentence.id + " not displayed");
     }
+    const outside = text.replace(/\\begin\{SemioClauses\}[\s\S]*?\\end\{SemioClauses\}/g, "");
+    if (/\\LlmSentence(?:Boxed)?\{/.test(outside)) throw Error(locale + ": sentence outside a bordered clause list");
     for (const law of cases.laws) if (!new RegExp("\\\\LlmLaw\\{[^}]+\\}\\{" + law.id + "\\}").test(text)) throw Error(locale + ": law " + law.id + " not displayed");
     for (const page of cases.pages[locale]) if (!text.includes("\\LlmPromptPage{" + page + "}")) throw Error(locale + ": missing prompt page " + page);
     for (const token of cases.required[locale]) if (!text.includes(token)) throw Error(locale + ": missing " + token);

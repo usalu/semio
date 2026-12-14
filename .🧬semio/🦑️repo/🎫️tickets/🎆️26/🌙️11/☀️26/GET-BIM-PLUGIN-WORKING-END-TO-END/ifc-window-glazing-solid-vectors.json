@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "rectangle": 990,
+      "datum": 991,
+      "axis": 992,
+      "up": 522,
+      "solid": 993,
+      "depth": 0.024,
+      "z": -0.012
+    },
+    {
+      "rectangle": 1012,
+      "datum": 991,
+      "axis": 992,
+      "up": 522,
+      "solid": 1013,
+      "depth": 0.024,
+      "z": -0.012
+    }
+  ]
+}

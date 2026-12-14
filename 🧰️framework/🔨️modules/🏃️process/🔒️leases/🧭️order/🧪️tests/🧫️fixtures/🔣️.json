@@ -19,6 +19,7 @@
    "flushMilliseconds": 0,
    "maximumEntryBytes": 65536,
    "maximumViolations": 50,
+   "violationRetentionMilliseconds": 86400000,
    "prune": {
     "delayMilliseconds": 0,
     "intervalMilliseconds": 1000,

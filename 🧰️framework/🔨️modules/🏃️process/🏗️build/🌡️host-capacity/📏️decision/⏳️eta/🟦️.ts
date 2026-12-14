@@ -32,7 +32,7 @@ export function hostWaitReportsV1(policy:HostCapacityPolicyV1,host:Pick<HostSamp
  for(const decision of evaluation.decisions){
   const waiter=waiters.find(row=>row.request.id===decision.id);
   if(waiter===undefined||decision.verdict!=="wait")continue;
-  const request=waiter.request,reason=decision.reason,need=Math.min(request.minimumMegabytes??Infinity,request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes),short=Math.max(0,need-Math.max(0,evaluation.headroomMegabytes));
+  const request=waiter.request,reason=decision.reason,need=Math.min(request.minimumMegabytes??Infinity,request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes),taken=evaluation.decisions.slice(0,evaluation.decisions.findIndex(row=>row.id===decision.id)).reduce((sum,row)=>sum+row.reservedMegabytes,0),short=Math.max(0,need-(evaluation.headroomMegabytes-taken));
   const schedule=releaseScheduleV1(policy,ledger,request.id,nowMs),blockers=hostBlockersV1(policy,ledger,waiters,evaluation,request.id,nowMs);
   const base={id:request.id,pid:waiter.pid,operation:request.operation,...request.label===undefined?{}:{label:request.label},waitedMilliseconds:Math.max(0,nowMs-waiter.arrivedAtMs),reason,needMegabytes:need,shortMegabytes:short,blockers};
   const by=(row:Readonly<{grant:HostGrantV1;endMs:number}>):HostReleaseV1=>({label:row.grant.label??`${row.grant.operation} ${row.grant.id.slice(0,6)}`,pid:row.grant.pid,endsInMilliseconds:row.endMs-nowMs});

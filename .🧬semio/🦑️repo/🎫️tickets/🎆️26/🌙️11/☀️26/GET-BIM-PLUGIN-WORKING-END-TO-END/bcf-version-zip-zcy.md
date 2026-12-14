@@ -1,0 +1,7 @@
+# Issued version ZIP entry and byte receiver
+
+The private zcy-bcf-version-zip continuation consumes the completed zcx paged version directly into a canonical generic ZIP entry while retaining the issued graph/read/operation authority. It requires the exact bcf.version name, retains each produced ZIP byte until a one-byte receiver accepts it, and transfers the central record separately. Close first retires the compressor, returns its exact page owner to the original version owner, then retires the pages and source; cancellation returns the unpublished name to a caller-owned slot. Already-received output remains the caller’s transactional responsibility.
+
+The staged issued-graph regression covers version-to-page-to-entry-to-byte-receiver, denied reception, local and central bytes against the ordinary one-member archive, and cancellation/name return. It is uncompiled and unrun. The wrapper depends on the separately staged paged generic ZIP interface and the independently corrected compressor metering and version cursor. It is one entry, not a central-directory, host queue or mounted BCF route; caller custody of names, central records and rejected output still needs integration and review.
+
+IFC postimage 664c1afd145e1b25c1835d3a52bfb413eaec1fd830f1138a09a9819fc6ef2612; test c3fcc661be6c16bbee2d2870c8331c798fe7e589751547057a808a668c0de5c0. Effect posting, source return and cancellation must be verified by managed Rust tests before composition.

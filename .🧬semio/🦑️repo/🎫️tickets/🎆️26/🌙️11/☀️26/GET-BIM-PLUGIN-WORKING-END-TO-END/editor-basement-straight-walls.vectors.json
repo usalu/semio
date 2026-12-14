@@ -1,0 +1,78 @@
+{
+  "representations": [
+    [
+      "Axis",
+      "Curve2D"
+    ],
+    [
+      "Body",
+      "SweptSolid"
+    ]
+  ],
+  "walls": [
+    {
+      "id": 623,
+      "tag": "w-b-east-1",
+      "material": 624,
+      "openings": []
+    },
+    {
+      "id": 635,
+      "tag": "w-b-east-2",
+      "material": 636,
+      "openings": []
+    },
+    {
+      "id": 647,
+      "tag": "w-b-north",
+      "material": 648,
+      "openings": [
+        [
+          971,
+          970
+        ],
+        [
+          1006,
+          1005
+        ]
+      ]
+    },
+    {
+      "id": 659,
+      "tag": "w-b-south",
+      "material": 660,
+      "openings": [
+        [
+          1026,
+          1025
+        ],
+        [
+          1046,
+          1045
+        ]
+      ]
+    },
+    {
+      "id": 675,
+      "tag": "w-b-spine",
+      "material": 676,
+      "openings": [
+        [
+          935,
+          934
+        ]
+      ]
+    },
+    {
+      "id": 685,
+      "tag": "w-b-west",
+      "material": 686,
+      "openings": [
+        [
+          1066,
+          1065
+        ]
+      ]
+    }
+  ]
+}

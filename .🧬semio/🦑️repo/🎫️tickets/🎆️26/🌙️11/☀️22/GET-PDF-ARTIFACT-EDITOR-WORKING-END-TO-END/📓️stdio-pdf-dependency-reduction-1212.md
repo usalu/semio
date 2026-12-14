@@ -1,0 +1,7 @@
+# Stdio PDF Dependency Reduction Audit
+
+Read-only inspection at 14:36 UTC found no existing approved launch option for omitting Stdio from the official PDF boot. PDF root Cargo metadata explicitly declares depends-on stdio and its PDF 1.7 editor shard assembles its descriptor with depends_on(stdio). The official prepared playground computes boot/full through runtimeComponentClosure and builds every boot selection; skipping Stdio would violate that authored closure and verified descriptor. The Stdio root currently has no factory-shards roster.
+
+PDF itself has an independent editor factory Cargo crate and declares its hosted artifact; the S product format catalog maps PDF natural files to s.stdio.pdf@1.7/*. This is evidence for separable app implementation, not evidence that the official dependency can be dropped. Connected Hub mixed registration resolves a hosted artifact codec owner from verified dependencies and requires the actual matching codec before host registration. The PDF source-authored factory-codec-owner selects its editor factory within its group and does not eliminate the hosted Stdio dependency.
+
+A possible design direction is an authored, descriptor-complete Stdio factory split with real codec custody and complete group validation, or a separately designed dependency and codec ownership change proved through both standalone file open/save and connected Hub. Neither exists as an observed drop-in reduced route; no descriptor, source, build or process was changed.

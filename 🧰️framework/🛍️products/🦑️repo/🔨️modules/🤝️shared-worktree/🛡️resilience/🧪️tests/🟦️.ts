@@ -11,7 +11,7 @@ import attestSchema from "../../🩺️attest/🧬️schema/🔣️.json" with {
 import replicaSchema from "../../🔁️replica/🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {codeDigestV1} from "../../🩺️attest/🟦️.ts";
-import {codeDirectoryV1,blockedFailuresV1,progressV1,createFailuresV1,noteRefusedPathV1,NO_REFUSED_PATHS_V1,readRefusedPathsV1,refusedPathsPathV1,REFUSED_PATH_LIMIT_V1,writeRefusedPathsV1,createStoreGuardV1,healthPathV1,importClosureV1,listCodeSnapshotsV1,moduleSourcesV1,pruneCodeSnapshotsV1,pruneLostV1,readHealthV1,requireResilienceShapeV1,restartJitterMillisecondsV1,rotateLogV1,runSelfCheckV1,sealCodeV1,selfCheckV1,StoreStalledV1,textsProblemV1,verifyCodeSnapshotV1,writeHealthV1,type StoreStateV1,type TargetSharingCodeV1} from "../🟦️.ts";
+import {STORE_DEADLINE_POLICY_V1,storeDeadlineV1,healthPulseV1,codeDirectoryV1,blockedFailuresV1,progressV1,createFailuresV1,noteRefusedPathV1,NO_REFUSED_PATHS_V1,readRefusedPathsV1,refusedPathsPathV1,REFUSED_PATH_LIMIT_V1,writeRefusedPathsV1,createStoreGuardV1,healthPathV1,importClosureV1,listCodeSnapshotsV1,moduleSourcesV1,pruneCodeSnapshotsV1,pruneLostV1,readHealthV1,requireResilienceShapeV1,restartJitterMillisecondsV1,rotateLogV1,runSelfCheckV1,sealCodeV1,selfCheckV1,StoreStalledV1,textsProblemV1,verifyCodeSnapshotV1,writeHealthV1,type StoreStateV1,type TargetSharingCodeV1} from "../🟦️.ts";
 import {stretchedBudgetMillisecondsV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 
 import { activityNamesV1, activityV1, installBootStageV1, listStoreCodeV1, publishCodeSnapshotV1, pruneStoreCodeV1, readBeatV1, readFallbackV1, storeCodeDirectoryV1, yieldingV1 } from "../🟦️.ts";
@@ -33,6 +33,15 @@ test("the fixture satisfies the closed schema and the Python oracle agrees with 
  if(python===null)return;
  const result=Bun.spawnSync([python,"-I",join(import.meta.dirname,"🐍️.py")],{stdout:"pipe",stderr:"pipe"});
  expect(result.exitCode,result.stdout.toString()+result.stderr.toString()).toBe(0);
+});
+
+test("the deadline of the admission reads doubles per overrun up to the cap, equals the fixture and the schema policy",()=>{
+ for(const item of fixture.healthPulse)expect(healthPulseV1(item.last as never,item.wallMs,item.phase,item.minimum),item.name).toEqual((item.want??undefined) as never);
+ for(const item of fixture.storeDeadlines)expect(storeDeadlineV1(item.overruns),item.name).toBe(item.deadlineMs);
+ expect(STORE_DEADLINE_POLICY_V1).toEqual({baseMs:10000,factor:2,maxMs:120000});
+ let deadline=storeDeadlineV1(0),attempts=1;
+ while(deadline<25_000){attempts++;deadline=storeDeadlineV1(attempts-1);}
+ expect(attempts).toBe(3);
 });
 
 test("the restart jitter matches the fixture, stays inside its span, is deterministic and spreads a fleet",()=>{
@@ -509,4 +518,20 @@ test("the end of a stalled daemon is reported as stalled-restart and stalled-res
  expect(()=>requireResilienceShapeV1("Beat",beat,"closed")).not.toThrow();
  expect(()=>requireResilienceShapeV1("Beat",{...beat,turns:-1},"closed")).toThrow();
  expect(()=>progressV1(3)).not.toThrow();
+});
+
+test("a guard latched by leaked calls while its state reads ok reports when the latch began, so the daemon can end itself",async()=>{
+ const guard=createStoreGuardV1({deadlineMs:40,now:Date.now,changed:()=>{},probe:async()=>true});
+ expect(guard.latchedSince()).toBeUndefined();
+ const began:number[]=[];
+ for(let leak=0;leak<4;leak++){
+  await expect(guard.call(()=>new Promise<number>(()=>{}))).rejects.toBeInstanceOf(StoreStalledV1);
+  began.push(Date.now());
+  expect(guard.latchedSince()).toBeDefined();
+  for(const end=Date.now()+8000;guard.state()!=="ok";){if(Date.now()>end)throw Error("Timed out");await guard.reachable();await Bun.sleep(10);}
+ }
+ expect(guard.state()).toBe("ok");
+ expect(await guard.turn(async()=>1)).toEqual({status:"stalled"});
+ const since=guard.latchedSince();
+ expect(since).toBeDefined();expect(since!).toBeGreaterThanOrEqual(began[3]!-50);expect(since!).toBeLessThanOrEqual(Date.now());
 });

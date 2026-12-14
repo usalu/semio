@@ -1,0 +1,6 @@
+{
+  "cases": [
+    "staged-worksheet-digest-equals-canonical",
+    "cancel-returns-original-source"
+  ]
+}

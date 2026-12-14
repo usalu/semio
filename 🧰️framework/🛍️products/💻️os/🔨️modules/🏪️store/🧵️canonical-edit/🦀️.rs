@@ -361,6 +361,11 @@ impl ArtifactCanonicalJsonCursor {
         RetirementDemand { copy_bytes, depth: self.depth + usize::from(pushing), ..Default::default() }
     }
 
+    /// 📦️ Reports whether the next step may write a bulk run of array scalars into a larger output.
+    pub fn next_encode_bulk_capable(&self) -> bool {
+        !self.is_complete() && { let frame = self.frames[self.depth - 1]; (frame.kind, frame.phase) == (2, 1) && frame.index < frame.length }
+    }
+
     pub fn next_encode_output_bound(&self) -> usize {
         if self.is_complete() { return 0; }
         let frame = self.frames[self.depth - 1];

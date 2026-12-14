@@ -56,6 +56,15 @@ impl ExactDemoSnapshotRetirement {
 }
 
 impl ErasedSnapshotRetirement for ExactDemoSnapshotRetirement {
+    fn close_into<'reply>(&mut self, body: usize, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, reply: semio_framework_value::retirement::__control::OriginalEffectReply<'reply, RetainedCloneStep, semio_framework_value::OriginalRetirementFailure>) -> Result<semio_framework_value::retirement::__control::OriginalEffectReplyComplete<'reply, RetainedCloneStep, semio_framework_value::OriginalRetirementFailure>, ValueError> {
+        match self.close_step(body, effect) {
+            semio_framework_value::RetainedWorkPoll::Complete(turn) => Ok(reply.complete(turn.result)),
+            semio_framework_value::RetainedWorkPoll::Pending { .. } => Err(ValueError::invariant("exact demo snapshot retirement never stays pending")),
+        }
+    }
+    fn recover_close_into<'reply>(&mut self, body: usize, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, reply: semio_framework_value::retirement::__control::OriginalEffectReply<'reply, RetainedCloneStep, semio_framework_value::OriginalRetirementFailure>) -> Result<semio_framework_value::retirement::__control::OriginalEffectReplyComplete<'reply, RetainedCloneStep, semio_framework_value::OriginalRetirementFailure>, ValueError> {
+        self.close_into(body, effect, reply)
+    }
     fn native_header_release(&self)->Option<semio_framework_value::RetirementHeaderRelease>{self.terminal_is_empty().then(||unsafe{semio_framework_value::RetirementHeaderRelease::native(self,0,0)})}
     fn next_demand(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> { self.demands(body) }
     fn close_step(&mut self, _body: usize, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { let result = (|| -> Result<RetainedCloneStep, semio_framework_value::RetirementPollExit> { let grant = effect.grant();
@@ -143,9 +152,9 @@ pub fn retire_demo_envelope<Mutation: semio_framework_value::retirement::RetireO
     assert!(progress.fits(grant));drive_retirement_terminal(owner);
 }
 
-/// 🎟️ The demo fixture admits an original alias frame with independent zero-copy constructor authority.
+/// 🎟️ The demo fixture admits an original alias frame under the physical close grant, after proving the store quote fits it.
 pub fn admit_demo_alias_retirement(store:&ArtifactStore<DemoSnapshot,DemoMutation>,alias:Arc<DemoSnapshot>)->Box<dyn ErasedSnapshotRetirement>{
-    let mut original=Some(alias);let grant=RetainedCloneGrant{maximum_copy_bytes:0,maximum_release_bytes:0,..physical_test_close_grant()};
+    let mut original=Some(alias);let grant=physical_test_close_grant();let quote=store.snapshot_read_retirement_demand();assert!(quote.copy_bytes<=grant.maximum_copy_bytes&&quote.capacity_bytes<=grant.maximum_capacity_bytes,"alias retirement quote {quote:?} exceeds the physical close grant {grant:?}");
     let (owner,progress)=pump_turn(grant,|effect|store.retire_snapshot_alias(&mut original,effect)).expect("demo alias quote admitted").expect("exact original demo alias issuer").expect("original alias is present");assert!(progress.fits(grant));assert!(original.is_none());owner
 }
 
@@ -292,11 +301,20 @@ pub fn pump_turn<R>(grant: RetainedCloneGrant, run: impl FnOnce(&mut semio_frame
     semio_framework_job::OriginalRetirementPump::new().turn(1 << 16, u64::MAX, || Some(0), grant).expect("pump issues a retirement turn").with_effect(run).expect("pump settles its retirement turn").map(|(output, _)| output)
 }
 
-/// 🧵️ Drives one close turn of a test owner under a real original invocation that re-enters pending custody as recovery; the driver proves the turn's heap equals its receipt.
+/// 🧵️ Drives one close turn of a test owner under a real original invocation that re-enters pending custody as recovery; the driver proves the turn's heap equals its receipt, and a close that makes no progress for 256 consecutive turns fails fast with its grant and quote.
 pub fn close_driven(owner: &mut (impl ErasedSnapshotRetirement + ?Sized), grant: RetainedCloneGrant) -> RetainedCloneStep {
     semio_framework_value_clone_source_testing::drive::warm();
-    semio_framework_value_clone_source_testing::drive::drive(grant, 1 << 16, |effect| owner.close_step(grant.maximum_copy_bytes, effect)).result.expect("driven close turn settles")
+    let step = semio_framework_value_clone_source_testing::drive::drive(grant, 1 << 16, |effect| owner.close_step(grant.maximum_copy_bytes, effect)).result.expect("driven close turn settles");
+    CLOSE_STALLS.with(|stalls| {
+        if matches!(step, RetainedCloneStep::Progress(progress) if progress == Default::default()) {
+            stalls.set(stalls.get() + 1);
+            assert!(stalls.get() < CLOSE_STALL_LIMIT, "driven close made no progress for {CLOSE_STALL_LIMIT} turns under {grant:?} against quote {:?}", owner.next_demand(grant.maximum_copy_bytes));
+        } else { stalls.set(0); }
+    });
+    step
 }
+const CLOSE_STALL_LIMIT: usize = 256;
+std::thread_local! { static CLOSE_STALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
 
 /// 🧪️ Drives one effect-shaped close turn of a test owner through the host retirement pump, outside any Job turn.
 pub fn close_granted(owner: &mut (impl ErasedSnapshotRetirement + ?Sized), grant: RetainedCloneGrant) -> RetainedCloneStep {

@@ -8,7 +8,7 @@ import "../../../../🟨️bun/🪦️orphans/📜️script.ts";
 import { afterEach, beforeEach, expect } from "bun:test";
 import { installTestProgressV1, TEST_PROGRESS_VARIABLE_V1 } from "../../../../🟨️bun/🧵️progress/🟦️.ts";
 
-installTestProgressV1(process.env[TEST_PROGRESS_VARIABLE_V1], { beforeEach, afterEach, current: () => expect.getState().currentTestName });
+installTestProgressV1(process.env[TEST_PROGRESS_VARIABLE_V1], { beforeEach, afterEach, current: () => (expect as unknown as { getState(): { currentTestName?: string } }).getState().currentTestName });
 
 const declared = readTestSandboxProtocolV1(), context = guardContextFromEnvironmentV1();
 

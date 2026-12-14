@@ -3,7 +3,7 @@
   "emoji": "🤖",
   "status": "closed",
   "description": "Create a new bilingual assignment for the architecture and technology course: Fingerübung Large-Language-Models. Students examine the thesis \"In Oulu (Finland) an energy-efficient massive single-family house of reinforced concrete without thermal insulation can be built\" with an LLM using a neutral, a positive and a negative prompt, each with a clean argument chain. Cover: modern asymmetric architectural building with cantilevers, massive walls, windows set inward, with staffage (3D modelled). Three pages for neutral, positive, negative, each with a prompt box and space for argumentation. Add a Logikexkurs (predicates, equivalence chains A1-A6, B1-B6, C1-C4, two insufficient sentences).",
-  "summary": "Goal numbers in the Logikexkurs (e.g. 5.4.3) are now fully bordered Print chips (\\semio@chip@pane{tblr}, same glass fill, neutral hairline edges and heading-bar font as the section number chips), centred on the first line with a matching hanging indent. Both PDFs rebuilt (13 pages, no errors/overfull), 21 tests pass. See proofreading.md.",
+  "summary": "Proof targets in the Logikexkurs are now bordered cells (new Print environment SemioClauses with \\SemioClause): a shared hairline separates them and the number chip is part of the border at the top right, like heading number chips. Both PDFs rebuilt (13 pages, no errors/overfull) and reviewed as images. Assignment, frame-junction and chip-frame verifiers pass when run directly, after repairing stale expectations; repo test-file was blocked by its framework-rs:generate prerequisite. See goal-cells.md.",
   "github": {
     "issue": "https://github.com/usalu/semio/issues/2825"
   },
@@ -433,6 +433,70 @@
         },
         {
           "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/CREATE-LARGE-LANGUAGE-MODELS-FINGER-BUNG-ASSIGNMENT/proofreading.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-12 22:00:18",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "31ba7e90684320522afaee3ec225964d62e76ccf",
+      "prompt": "The proof target (Beweisziele) paragraphs are not properly semio styled with a border in between. The chips are floating. Chips should never float in the design system, they are always part of the border. The key chip should be on the top right as the other key chips are.",
+      "llm": "opus-5-5",
+      "effort": "low"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-12 22:18:55",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "31ba7e90684320522afaee3ec225964d62e76ccf",
+      "summary": "Proof targets in the Logikexkurs are now bordered cells (new Print environment SemioClauses with \\SemioClause): a shared hairline separates them and the number chip is part of the border at the top right, like heading number chips. Both PDFs rebuilt (13 pages, no errors/overfull) and reviewed as images. Assignment, frame-junction and chip-frame verifiers pass when run directly, after repairing stale expectations; repo test-file was blocked by its framework-rs:generate prerequisite. See goal-cells.md.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🖋️latex/semio-window.sty"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🧪️tests/🧩️frame-junctions/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🧪️tests/🧩️frame-junctions/🥒️.feature"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🧪️tests/🏷️page-chrome/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/📓️print/🧪️tests/🏷️page-chrome/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/logic.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/de.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/en.content.tex"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/README.md"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/🧪️tests/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🤖️ai/📝️assignment/🧪️tests/🧫️cases.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/CREATE-LARGE-LANGUAGE-MODELS-FINGER-BUNG-ASSIGNMENT/goal-cells.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/CREATE-LARGE-LANGUAGE-MODELS-FINGER-BUNG-ASSIGNMENT/verify-clauses.ts"
         }
       ]
     }

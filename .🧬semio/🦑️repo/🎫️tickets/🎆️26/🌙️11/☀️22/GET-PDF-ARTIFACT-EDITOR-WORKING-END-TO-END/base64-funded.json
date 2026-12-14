@@ -1,0 +1,45 @@
+{
+  "cases": [
+    {
+      "input": [],
+      "prefix": "",
+      "grant": 1
+    },
+    {
+      "input": [
+        102
+      ],
+      "prefix": "data:image/png;base64,",
+      "grant": 1
+    },
+    {
+      "input": [
+        102,
+        111
+      ],
+      "prefix": "x:",
+      "grant": 2
+    },
+    {
+      "input": [
+        102,
+        111,
+        111
+      ],
+      "prefix": "",
+      "grant": 7
+    },
+    {
+      "input": [
+        0,
+        1,
+        2,
+        253,
+        254,
+        255
+      ],
+      "prefix": "uri:",
+      "grant": 3
+    }
+  ]
+}

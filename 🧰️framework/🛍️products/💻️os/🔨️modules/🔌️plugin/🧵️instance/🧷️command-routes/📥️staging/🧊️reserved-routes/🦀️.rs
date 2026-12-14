@@ -14,6 +14,9 @@ use semio_framework_value::DslValue;
 use semio_ui_layout::layout::FRAMEWORK_HISTORY_BODY_KEY;
 use semio_plugin_retained_command::reserved_route_capacity_lift::FRAMEWORK_RESERVED_ROUTE_CAPACITY;
 use std::future::Future;
+
+/// 🪜️ Most units one turn runs of the commit at the head of the queue; the grant and the fuel of the turn stop it earlier.
+pub const FRAMEWORK_RESERVED_COMMIT_UNITS_PER_TURN: usize = 256;
 use std::collections::HashSet;
 use semio_plugin_decl_views::history_view::{HistoryCommandFilter, InverseAction, ShellHistoryReplay};
 
@@ -32,7 +35,7 @@ pub fn checkout_wait_refusal(transaction_open: bool, writer_busy: bool, local_st
         None
     }
 }
-use semio_plugin_interaction::interaction_topology::INTERACTION_ACTION_IDS;
+use semio_plugin_interaction::interaction_topology::{INLINE_INTERACTION_MAX_DECODED_ITEMS, INLINE_INTERACTION_MAX_OUTPUT_BYTES, INTERACTION_ACTION_IDS};
 use semio_plugin_instance_extension::InstanceExtension;
 use store::{MemberFactory, Mutation, ReferenceSpaceMember, SpaceMember};
 use semio_plugin_decl_views::child_view::MemberKey;
@@ -90,6 +93,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if let Some(fault) = X::reserved_action_refusal(&*self.time_travel, &*self.tool_runs, action) {
             return Err(fault.into());
         }
+        if INTERACTION_ACTION_IDS.contains(&action) {
+            return self.dispatch_inline_interaction_action(action, args.as_ref(), meta, cx).await.map(Some);
+        }
         let contract = self.tools.qualified_tool_proof(&*self.stores, action)?.contract();
         if CLIPBOARD_ACTION_IDS.contains(&action) {
             let mut finished=None;
@@ -119,12 +125,41 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         Ok(Some(admitted))
     }
 
-    /// 🪜️ Runs ONE bounded unit of the commit at the head of the queue. Commits are strictly FIFO,
+    /// 🕹️ Answers an interaction verb in the dispatch turn: it moves only the session interaction snapshot, so it admits no lease or job and queues no commit. It authors through its own admitted receipt under the loan of this turn, never through the identity the host handed over, which holds no Work lender in the shard host.
+    async fn dispatch_inline_interaction_action(&mut self, action: &str, args: Option<&DslValue>, meta: &ActionMeta, cx:&mut semio_framework_job::StepContext<'_>) -> Result<InvocationResult, semio_framework_job::OriginalTurnFailure> {
+        bounded_json_items(args, INLINE_INTERACTION_MAX_DECODED_ITEMS)?;
+        let mut admit = |_: semio_framework_value::native_encoding::NativeEncodeProgress| true;
+        let receipt = semio_framework_value::NativeEncodeControl::new(INLINE_INTERACTION_MAX_OUTPUT_BYTES, &mut admit).pause().map_err(|(error, _)| plugin_sdk_fault(error.to_string()))?;
+        drop(admit);
+        let mut observer = |_: semio_framework_value::native_encoding::NativeEncodeProgress| true;
+        let mut work = cx.native_encoder_work();
+        let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::resume(receipt, &mut observer as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).with_work_lender(Box::new(semio_plugin_retained_command_operation::typed_operation::MountedIdentityWork(&mut work)));
+        let applied = match self.as_render().dispatch_interaction_action(action, args, meta, &mut identity).await {
+            Ok(result) => self.child_composition.follow_derivable_children(&mut *self.stores, &mut identity).await.map(|_| result).map_err(Fault::from),
+            Err(fault) => Err(fault),
+        };
+        let paused = identity.pause().map_err(|error| plugin_sdk_fault(error.to_string()));
+        cx.consume_fuel(work.performed());
+        drop(observer);
+        paused?;
+        Ok(applied?)
+    }
+
+    /// 🪜️ Runs the bounded units of the commit at the head of the queue that one turn's grant, fuel and progress fund (at most [`FRAMEWORK_RESERVED_COMMIT_UNITS_PER_TURN`]): a turn pays every unit it can fund, not one. Each unit is ONE bounded step. Commits are strictly FIFO,
     /// and the head waits while a finished outcome is still untaken, so at most one outcome is ever
     /// owed to the host. A finished commit leaves its result in `reserved_commit_outcome`. A running
     /// commit never reports itself complete: stages that discover more units than the opening
     /// estimate (the repin of composed pins) grow `total` so `applied` stays below it.
     pub async fn step_framework_reserved_commit(&mut self,cx:&mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
+        for _ in 0..FRAMEWORK_RESERVED_COMMIT_UNITS_PER_TURN {
+            let before = cx.retained_progress();
+            self.step_framework_reserved_commit_unit(cx).await?;
+            if self.pending.reserved_commit_outcome.is_some() || self.pending.reserved_commits.is_empty() || cx.should_yield() || cx.retained_progress() == before { break; }
+        }
+        Ok(())
+    }
+
+    async fn step_framework_reserved_commit_unit(&mut self,cx:&mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
         if self.pending.reserved_commit_outcome.is_some() {
             return Ok(());
         }
@@ -440,9 +475,6 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
 
     async fn commit_framework_shared_host_route(&mut self, action: &str, args: Option<&DslValue>, meta: &ActionMeta, permit: &FrameworkReservedCommitPermit, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<InvocationResult, Fault> {
         self.stores.validate_framework_reserved_commit(X::reserved_action_refusal(&*self.time_travel, &*self.tool_runs, action), action, permit).await?;
-        if INTERACTION_ACTION_IDS.contains(&action) {
-            return self.as_render().dispatch_interaction_action(action, args, meta, permit, identity).await;
-        }
         if action == SET_HISTORY_COMMAND_FILTER_ACTION_ID {
             let value = args.and_then(|value| value.get("value")).and_then(DslValue::as_str).unwrap_or(semio_framework::HISTORY_COMMAND_FILTER_ALL);
             self.history.history_filter = HistoryCommandFilter::from_value(value).ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("history-filter.unknown"), format!("'{value}' is no declared history filter option")))?;

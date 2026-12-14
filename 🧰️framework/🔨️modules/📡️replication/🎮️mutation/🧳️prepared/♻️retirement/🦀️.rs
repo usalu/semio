@@ -43,4 +43,6 @@ pub fn close<P,M>(prepared:&mut ArtifactReplayPrepared<P,M>,slot:&mut Option<Box
  done(Ok(RetainedCloneStep::Complete(idle)),0)
 }
 
-
+#[cfg(test)]
+#[path="🧪️tests/🦀️.rs"]
+mod tests;

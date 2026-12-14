@@ -6,6 +6,7 @@ The dots of the screentone and the halftone are measured by this file run as a c
 @see ./🥒️.feature
 """
 import json
+import math
 from pathlib import Path
 
 from shapely.geometry import Point, Polygon, box
@@ -93,10 +94,14 @@ def screentone(ctx):
     return Outcome({
         "black": [["shape:block", INK]],
         "white": [["shape:block", PAPER]],
-        "grey": [["shape:block", PAPER], ["tone:block", INK]],
+        "grey": [["shape:block", PAPER], ["tone:block", INK], ["tone-edge:block", INK]],
         "coverage": round((luminance(grey) - luminance(PAPER)) / span, 6),
         "greyLuminance": round(luminance(SWATCHES["grey"]), 6),
     })
+
+
+def screentone_site(ctx):
+    return Outcome({"smallCount": screen_expectation(FIXTURE["site"]["small"])["total"], "lawnItemsBounded": True, "lawnCountExact": True})
 
 
 def bands(ctx):
@@ -136,6 +141,7 @@ def adapter() -> Adapter:
         .oracle("seeded-streams", seeded_streams)
         .oracle("flat-wash", flat_wash)
         .oracle("screentone", screentone)
+        .oracle("screentone-site", screentone_site)
         .oracle("bands", bands)
         .oracle("halftone", halftone)
         .oracle("outlines", outlines)
@@ -147,6 +153,31 @@ def adapter() -> Adapter:
 def dots_report(dots, container):
     circles = [Point(d["x"], d["y"]).buffer(d["r"], 64) for d in dots]
     return {"count": len(dots), "inside": all(container.buffer(1e-6).contains(c) for c in circles), "unionArea": unary_union(circles).area if circles else 0.0}
+
+
+def screen_expectation(shape):
+    """⚫️ What shapely and numpy say about the screentone dots of a polygon with holes: the lattice points inside, those a full dot keeps its radius at (the polygon eroded by the dot radius) and the shrunk dots at the edge, dropped below 15 % of the radius."""
+    import numpy as np
+    import shapely
+    fill = FIXTURE["site"]["fill"]
+    span = luminance(INK) - luminance(PAPER)
+    coverage = (luminance(SWATCHES["grey"]) - luminance(PAPER)) / span
+    s, theta = fill["spacingMm"], math.radians(fill["angleDeg"])
+    radius = min(s * math.sqrt(min(coverage, 1 - coverage) / math.pi), fill["dotMm"] / 2)
+    polygon = Polygon(shape["outer"], shape["holes"])
+    u, n = (math.cos(theta), -math.sin(theta)), (math.sin(theta), math.cos(theta))
+    minx, miny, maxx, maxy = polygon.bounds
+    corners = [(x, y) for x in (minx, maxx) for y in (miny, maxy)]
+    ia = [x * u[0] + y * u[1] for x, y in corners]
+    ib = [x * n[0] + y * n[1] for x, y in corners]
+    i, j = np.meshgrid(np.arange(math.floor(min(ia) / s), math.ceil(max(ia) / s) + 1), np.arange(math.floor(min(ib) / s), math.ceil(max(ib) / s) + 1))
+    x, y = (u[0] * i + n[0] * j).ravel() * s, (u[1] * i + n[1] * j).ravel() * s
+    inside = shapely.contains_xy(polygon, x, y)
+    full = shapely.contains_xy(polygon.buffer(-(radius + 1e-6), quad_segs=64), x, y)
+    edge = inside & ~full
+    distance = shapely.distance(shapely.points(x[edge], y[edge]), polygon.boundary)
+    partial = int(np.count_nonzero(distance - 1e-6 >= radius * 0.15))
+    return {"radius": radius, "inside": int(inside.sum()), "full": int(full.sum()), "partial": partial, "total": int(full.sum()) + partial}
 
 
 def dots_command(fixture_file, observed_file):
@@ -163,11 +194,47 @@ def dots_command(fixture_file, observed_file):
         "bandAreas": band_areas(observed["steps"]),
         "tone": dots_report(observed["toneDots"], SQUARE),
         "halftone": dots_report(observed["halftoneDots"], shifted) | {"shadowSide": all(((d["x"] - shifted.centroid.x) * SHADOW["x"] + (d["y"] - shifted.centroid.y) * SHADOW["y"]) > -1e-6 for d in observed["halftoneDots"])},
+        "site": screen_expectation(FIXTURE["site"]["lawn"]),
+        "small": screen_expectation(FIXTURE["site"]["small"]) | {"report": dots_report(observed["smallDots"], Polygon(FIXTURE["site"]["small"]["outer"], FIXTURE["site"]["small"]["holes"])) | {"cellsInside": all(Polygon([(p["x"], p["y"]) for p in cell]).within(Polygon(FIXTURE["site"]["small"]["outer"], FIXTURE["site"]["small"]["holes"]).buffer(1e-6)) for cell in observed["smallCells"])}},
         "coverage": (luminance(FIXTURE["greyCoverage"]["swatch"]) - luminance(PAPER)) / span,
         "luminance": {name: luminance(colour) for name, colour in SWATCHES.items()},
     }))
 
 
+def svg_screen_command(svg_file):
+    """⚫️ Reads the dots of a screen back out of an SVG file the way any SVG renderer places them: the tile of the `<pattern>` (a block of discs, one per lattice cell, placed in the coordinates of the tile whose origin is the tile corner as the SVG specification has it), its `patternTransform` and the cells of the path filled with it (svgelements parses the transform and the path data); prints the radius of the disc and the centres of every tile inside the path."""
+    import xml.etree.ElementTree as ET
+    from svgelements import Matrix, Path
+    svg = "{http://www.w3.org/2000/svg}"
+    root = ET.parse(svg_file).getroot()
+    patterns = root.findall(f".//{svg}pattern")
+    pattern = patterns[0]
+    x0 = float(pattern.get("x"))
+    discs = list(Path(pattern.find(f"{svg}path").get("d")).as_subpaths())
+    tile = float(pattern.get("width")) / round(math.sqrt(len(discs)))
+    matrix = Matrix(pattern.get("patternTransform"))
+    boxes = [Path(d).bbox() for d in discs]
+    box = boxes[0]
+    block = round(math.sqrt(len(discs)))
+    centres = [((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) for b in boxes]
+    inverse = ~matrix
+    target = next(p for p in root.iter(f"{svg}path") if p.get("fill") == f"url(#{pattern.get('id')})")
+    dots = []
+    for sub in Path(target.get("d")).as_subpaths():
+        corners = [inverse.point_in_matrix_space((seg.end.x, seg.end.y)) for seg in Path(sub) if hasattr(seg, "end") and seg.end is not None]
+        qx = [(c[0] - x0) / tile for c in corners]
+        qy = [(c[1] - x0) / tile for c in corners]
+        for i in range(round(min(qx)), round(max(qx))):
+            for j in range(round(min(qy)), round(max(qy))):
+                cx, cy = centres[(i % block) + block * (j % block)]
+                x, y = matrix.point_in_matrix_space((x0 + (i // block) * block * tile + cx, x0 + (j // block) * block * tile + cy))
+                dots.append([x, y])
+    print(json.dumps({"patterns": len(patterns), "radius": (box[2] - box[0]) / 2, "dots": dots}))
+
+
 if __name__ == "__main__":
     import sys
-    dots_command(*sys.argv[1:3])
+    if sys.argv[1] == "svg-screen":
+        svg_screen_command(sys.argv[2])
+    else:
+        dots_command(*sys.argv[1:3])

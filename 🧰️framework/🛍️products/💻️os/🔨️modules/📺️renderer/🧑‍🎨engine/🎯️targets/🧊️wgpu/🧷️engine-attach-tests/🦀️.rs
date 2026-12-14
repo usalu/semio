@@ -26,6 +26,7 @@ mod scenes {
     use serde_json::{Value, json};
     use std::collections::BTreeMap;
     use semio_ui_wgpu_input::InputState;
+    use semio_ui_declaration::ui::{SurfaceKind, UiComponentSceneNode};
 
     include!("../../../🧱️elements/🎞️Scenes/🧪️tests/🧊️wgpu-standalone/🦀️.rs");
 

@@ -2,14 +2,14 @@
  *
  * The drawing side is what `evaluate` draws: filled shapes as areas, open strokes and unfilled outlines at the true width of the member they draw (taken from the volume), a declared section against the volume cut by its plane (the drawing must show every cut face and may show whatever remains visible beyond, thin outlines of the rest).
  *
- * THE REFERENCES are sharp (librsvg rasterises the very polygons of the owned scanline raster; the IoU must agree within 0.06), polygon-clipping (exact areas, for the assets of the fixture), a numpy and shapely mesh-plane section (🔍️oracles/✂️section.py) for the cut faces, hand-computed areas and widths of the fixture, and the physical `dimensions` of the asset.
+ * THE REFERENCES are sharp (librsvg rasterises the very polygons of the owned scanline raster; the IoU must agree within 0.06), polygon-clipping (exact areas, for the assets of the fixture), a numpy and shapely mesh-plane section (🧰️support/🐍️oracles/✂️section.py) for the cut faces, hand-computed areas and widths of the fixture, and the physical `dimensions` of the asset.
  * An exemption of an asset is stated with its physical reason in `exemptions` of the fixture; the fixture states none.
  *
  * @see ./🥒️.feature — the scenarios
  * @see ../../🧫️fixtures/🧊️catalog-silhouette/🔣️.json — the vectors
  */
 import { strict as assert } from "node:assert";
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
@@ -21,7 +21,10 @@ import { assetPathsFromFiles, readStreamedAsset } from "../../🔨️modules/�
 import { GATE, Mask, VIEWPOINTS, bodyDimensions, worldSolids, cutLoops, measureAsset, memberOf } from "../🧰️support/🌓️silhouette/🟦️.ts";
 import { python } from "../🧰️support/🐍️.ts";
 import { STAFFAGE_ROOT, fixture } from "../🧰️support/🧰️.ts";
-import { exactIou, sharpIou } from "./🔍️oracles/🟦️.ts";
+import { exactIou, sharpIou } from "../🧰️support/🧊️catalog-silhouette/🟦️.ts";
+import { dealt, shardCountOf, shardCoverageChecks } from "../🧰️support/🧩️shards/🟦️.ts";
+import budget from "../../🧫️fixtures/🧊️catalog-silhouette-budget/🔣️.json" with { type: "json" };
+import { shardFiles } from "./🏭️folders/🟦️.ts";
 
 type Cut = { id: string; solid: Record<string, unknown>; axis: 0 | 1 | 2; plane: number; area: number; tolerance: number };
 type Member = { id: string; cell: number; bodies: number[][]; drawn: number[][]; stroke: [number, number][]; pen: number; cap: number; width: number; shift: number; tolerance: number };
@@ -35,7 +38,7 @@ type Vectors = {
 };
 
 const vectors = fixture<Vectors>("🧊️catalog-silhouette");
-const SECTION = join(STAFFAGE_ROOT, "🧪️tests/🧊️catalog-silhouette/🔍️oracles/✂️section.py");
+const SECTION = join(STAFFAGE_ROOT, "🧪️tests/🧰️support/🐍️oracles/✂️section.py");
 const MINIMUM_ASSETS = 152;
 const entries = await assetPathsFromFiles();
 const round = (value: number): number => Math.round(value * 1e6) / 1e6 + 0;
@@ -160,6 +163,68 @@ async function everyPose(id: string, measure: boolean): Promise<{ id: string; ot
   return { id, otherPoses: poses.length > 0, gate: true };
 }
 
+const SHARDS = shardCountOf(budget, entries.length);
+const TESTS = join(STAFFAGE_ROOT, "🧪️tests");
+
+/** 🧾️ Every finding of the assets of `list` against the dimensions and the gates: asset, scale, view, what was measured and what is declared. Nothing stops at the first faulty asset; an asset that cannot be measured is a finding too. */
+export async function sweepFindings(list: readonly (typeof entries)[number][]): Promise<{ findings: string[]; assets: Agreement[] }> {
+  const findings: string[] = [];
+  const assets: Agreement[] = [];
+  for (const entry of list) {
+    try {
+      const found = await agreement(entry, false);
+      assets.push(found);
+      for (const b of found.bbox) if (!b.ok) findings.push(`bbox ${b.detail}`);
+      for (const row of found.rows) {
+        if (row.iou < vectors.gate.iou) findings.push(`${found.id} 1:${row.scale} ${row.view}: IoU ${row.iou} against at least ${vectors.gate.iou}`);
+        if (row.hausdorffM > 2 * row.feature) findings.push(`${found.id} 1:${row.scale} ${row.view}: Hausdorff ${row.hausdorffM} m against at most ${2 * row.feature} m`);
+      }
+    } catch (error) {
+      findings.push(`${entry.folder}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  return { findings, assets };
+}
+
+/** 🧩️ The scenario of shard `index` (from 0) of the {@link SHARDS}: the assets dealt to it are swept completely, every finding is collected, and the shard fails once at the end with the whole list. */
+export const shardScenarios = (index: number) => {
+  const mine = dealt(entries, index, SHARDS);
+  return {
+    "asset-agreement": {
+      subject: async () => {
+        const { findings, assets } = await sweepFindings(mine);
+        assert.equal(findings.length, 0, `${findings.length} findings in shard ${index + 1}:\n${findings.join("\n")}`);
+        return { projection: assets.map((found) => ({ id: found.id, bbox: found.bbox.map((b) => ({ scale: b.scale, ok: true })), views: found.rows.map((row) => ({ scale: row.scale, view: row.view, gate: true, sharpAgrees: true, exactAgrees: vectors.exact.includes(found.id) ? true : null })) })) };
+      },
+      oracle: async () => {
+        const assets: unknown[] = [];
+        for (const entry of mine) {
+          const found = await agreement(entry, true);
+          assets.push({
+            id: found.id,
+            bbox: found.bbox.map((b) => ({ scale: b.scale, ok: b.ok })),
+            views: found.rows.map((row) => ({
+              scale: row.scale,
+              view: row.view,
+              gate: gated(row),
+              sharpAgrees: Math.abs(row.sharp! - row.iou) <= vectors.gate.oracle,
+              exactAgrees: row.exact === undefined ? null : Math.abs(row.exact - row.iou) <= vectors.gate.oracle,
+            })),
+          });
+        }
+        return { projection: assets };
+      },
+    },
+  };
+};
+
+const shardChecks = [
+  ...shardCoverageChecks({ budget, items: entries.map((e) => e.folder), tests: TESTS, prefix: "🧊️catalog-silhouette-shard-" }),
+  ["has shard case folders that are exactly the files of the one shared definition", () => {
+    for (let n = 1; n <= SHARDS; n++) for (const [file, text] of Object.entries(shardFiles(n))) assert.equal(readFileSync(join(TESTS, `🧊️catalog-silhouette-shard-${n}`, file), "utf8"), text, `shard ${n} ${file}`);
+  }],
+] as const;
+
 export default defineTestAdapter({
   implementation: "typescript",
   scenarios: {
@@ -219,38 +284,12 @@ export default defineTestAdapter({
       }),
       oracle: () => ({ projection: vectors.members.map((member) => ({ id: member.id, width: round(member.width), shift: round(member.shift) })) }),
     },
-    "asset-agreement": {
-      subject: async () => {
-        const assets: unknown[] = [];
-        for (const entry of entries) {
-          const found = await agreement(entry, false);
-          for (const b of found.bbox) assert.ok(b.ok, b.detail);
-          for (const row of found.rows) {
-            assert.ok(row.iou >= vectors.gate.iou, `${found.id} 1:${row.scale} ${row.view}: IoU ${row.iou}`);
-            assert.ok(row.hausdorffM <= 2 * row.feature, `${found.id} 1:${row.scale} ${row.view}: Hausdorff ${row.hausdorffM}`);
-          }
-          assets.push({ id: found.id, bbox: found.bbox.map((b) => ({ scale: b.scale, ok: true })), views: found.rows.map((row) => ({ scale: row.scale, view: row.view, gate: true, sharpAgrees: true, exactAgrees: vectors.exact.includes(found.id) ? true : null })) });
-        }
-        return { projection: assets };
+    "shards-cover-every-asset-once": {
+      subject: () => {
+        for (const [, check] of shardChecks) check();
+        return { projection: { shards: SHARDS, assets: entries.length, checks: shardChecks.map(([name]) => name) } };
       },
-      oracle: async () => {
-        const assets: unknown[] = [];
-        for (const entry of entries) {
-          const found = await agreement(entry, true);
-          assets.push({
-            id: found.id,
-            bbox: found.bbox.map((b) => ({ scale: b.scale, ok: b.ok })),
-            views: found.rows.map((row) => ({
-              scale: row.scale,
-              view: row.view,
-              gate: gated(row),
-              sharpAgrees: Math.abs(row.sharp! - row.iou) <= vectors.gate.oracle,
-              exactAgrees: row.exact === undefined ? null : Math.abs(row.exact - row.iou) <= vectors.gate.oracle,
-            })),
-          });
-        }
-        return { projection: assets };
-      },
+      oracle: () => ({ projection: { shards: Math.ceil(entries.length / Math.max(1, Math.floor((budget.budgetSeconds * budget.fill) / budget.secondsPerAsset))), assets: catalogFolders().length, checks: shardChecks.map(([name]) => name) } }),
     },
     "body-listing": {
       subject: async () => {

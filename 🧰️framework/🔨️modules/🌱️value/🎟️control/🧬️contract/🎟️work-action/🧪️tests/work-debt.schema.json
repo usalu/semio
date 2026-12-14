@@ -1,0 +1,79 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "maximumAtomicWorkQuote",
+    "cases"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "maximumAtomicWorkQuote": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "fuel",
+          "quotes",
+          "cancelAfterTurn",
+          "turns",
+          "charged",
+          "actionsRun",
+          "maximumDebt"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "fuel": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "quotes": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "cancelAfterTurn": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "turns": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "charged": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "actionsRun": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "maximumDebt": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "closeAfterLastAction": {
+            "type": "boolean"
+          },
+          "settledOnClose": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

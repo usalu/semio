@@ -129,7 +129,7 @@ fn writer_window_state_retained_publications_isolate_two_windows_and_reload_only
                         return Err(format!("expected two Writer window config packs, got {}", packs.len()));
                     }
                     for pack in packs {
-                        reopened.load_window_config_pack(pack).await.map_err(|error| format!("{error:?}"))?;
+                        semio_plugin::restore_fixture_window_config(&mut *reopened, pack, scope.cx()).await.map_err(|error| format!("{error:?}"))?;
                     }
                     let reopened_left = render(&mut reopened, &left, scope.cx()).await?;
                     let reopened_right = render(&mut reopened, &right, scope.cx()).await?;

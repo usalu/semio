@@ -28,7 +28,7 @@ const MATHJS: Kit = {
   min: (values) => Number(math.min(values)),
   same: (a, b) => {
     const [x, y] = [leaves(a), leaves(b)];
-    return x.words.join("|") === y.words.join("|") && x.numbers.length === y.numbers.length && (math.deepEqual(x.numbers, y.numbers) as boolean);
+    return x.words.join("|") === y.words.join("|") && x.numbers.length === y.numbers.length && Boolean(math.deepEqual(x.numbers, y.numbers));
   },
 };
 

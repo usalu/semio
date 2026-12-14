@@ -1,4 +1,5 @@
-import{closeSync,fsyncSync,openSync,statfsSync,unlinkSync,writeSync}from"node:fs";
+import{closeSync,fsyncSync,openSync,unlinkSync,writeSync}from"node:fs";
+import {nativeStatfsSyncV1} from "../../🌐️platform/📋️contract/📐️statfs/🟦️.ts";
 import{join}from"node:path";
 import schema from"./🧬️schema/🔣️.json" with { type: "json" };
 import{isDiskFullV1}from"../../../../../🆓️free-space/💽️disk-full/🟦️.ts";
@@ -26,7 +27,7 @@ export function nativeImageShrinkV1(facts:Readonly<{capacityBytes:number;usedByt
 /** 🔌️ What a write probe touches: the bytes a statfs of the mount reports as available, one synced write of the given size and its removal. Replaceable in a test. */
 export type NativeImageWritesIoV1=Readonly<{available(mountPoint:string):number;write(file:string,bytes:number):void;remove(file:string):void}>;
 const PROBE_BYTES=65536;
-const REAL_WRITES_IO:NativeImageWritesIoV1=Object.freeze({available:mountPoint=>{const row=statfsSync(mountPoint);return Number(row.bavail)*row.bsize;},write:(file,bytes)=>{const descriptor=openSync(file,"w");try{writeSync(descriptor,Buffer.alloc(bytes));fsyncSync(descriptor);}finally{closeSync(descriptor);}},remove:file=>{try{unlinkSync(file);}catch{}}});
+const REAL_WRITES_IO:NativeImageWritesIoV1=Object.freeze({available:mountPoint=>{const row=nativeStatfsSyncV1(mountPoint);return Number(row.bavail)*row.bsize;},write:(file,bytes)=>{const descriptor=openSync(file,"w");try{writeSync(descriptor,Buffer.alloc(bytes));fsyncSync(descriptor);}finally{closeSync(descriptor);}},remove:file=>{try{unlinkSync(file);}catch{}}});
 /** 🔬️ What one mounted image answered to a small write: whether the write was taken, what `statfs` reports as available and, when refused, the error code. */
 export type NativeImageWritesProbeV1=Readonly<{mountPoint:string;writable:boolean;availableBytes:number;reason?:string}>;
 /** 🔬️ Writes and syncs one small file below the mount point of an image and removes it again, so an image that answers every write with `ENOSPC` (a clamp of the host: nearly empty inside, nothing backed) is found before a build starts instead of 30 minutes into it. An error that is no full disk is answered by its code, never thrown. */

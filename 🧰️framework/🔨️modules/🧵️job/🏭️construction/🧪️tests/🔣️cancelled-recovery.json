@@ -1,0 +1,9 @@
+{
+  "clockSweep": 160,
+  "cancelled": true,
+  "unfunded": "pending",
+  "foreign": "refused",
+  "paid": "empty",
+  "maximumConstructorCalls": 1,
+  "candidateIdentity": "unchanged"
+}

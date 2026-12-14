@@ -47,3 +47,7 @@
 - `repo cargo test -p semio-framework-repo-cargo-image-shards --lib lane_`: 4 pass (both new lane-growth tests).
 - Lane image TS tests: 26 pass, 0 fail. Lane-units: 10 pass.
 - Not verified: the `repo-cli` crate (`session::place` prepare hook) was not compiled; the TS `repo typecheck --local` of the five files was still running when this was written.
+
+### Typecheck (12/12)
+- `repo typecheck --local` over the 5 TS files hit the 600 s budget on the saturated shared capacity lock (typecheck:local was queued 3467 s) and was stopped, exit 2. No diagnostics were emitted, but this is NOT a green result. Re-run when the fleet is idle.
+- The repo-cli edits (`session::place`, `hooks::capacity_fault`) have never been compiled. Run `repo cargo ... check -p semio-framework-repo-cli` before the native rebuild.

@@ -1,0 +1,20 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-framework-segmented-download-contract"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Wire limits for segmented artifact downloads"
+
+[package.metadata.semio]
+role = "framework"
+id = "segmented-download-contract"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dev-dependencies]
+serde_json = { workspace = true }

@@ -82,5 +82,3 @@ impl Brep {
         analysis::point_distance(&self.native.body, &self.shape_scope(shape)?, Pnt3::new(point[0], point[1], point[2])).map_err(|error| map_err(&error))
     }
 }
-
-

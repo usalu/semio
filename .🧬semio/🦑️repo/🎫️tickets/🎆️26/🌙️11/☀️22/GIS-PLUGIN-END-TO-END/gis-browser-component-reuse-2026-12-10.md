@@ -1,0 +1,19 @@
+# GIS Browser Component Reuse
+
+Read-only source review and registered light Bun calls against the live declared catalog; no build, server, process or cache was changed. The actual signed source cut may contain a different catalog, so its selected roster must be checked from that cut and its own output.
+
+The current catalog owner resolves GIS2D boot and full closures to gis and stdio, and GIS3D boot and full closures to gis and stdio. The scoped s + gis closure resolves to space, gis and stdio; s boot alone resolves to space. All are browser facet, prototype mode in the ticket supervisor. These are plugin IDs, not proof of identical complete output or successful publication.
+
+The prepared s parent plans the scoped selected closure, but prepared/🟦️.ts:76–80 initially builds the s boot closure and :93 creates the cut-owned on-demand producer for selected components. Merely reaching s ready does not prove GIS or stdio were built. A GIS action may trigger the demand producer, which calls the same component driver in browser facet with the held prepared cut; verify the emitted completion and actual GIS module receipt before treating it as present.
+
+Prepared component browser materialization uses the product root c/<full sourceDigest>/browser/prototype/modules and the declared module directory for gis. A retained GIS2D request that actually holds the same full cut and profile targets that same cut-qualified namespace; its own prepared driver and proof checks still run and cached stages or outputs are not guaranteed hits. A different digest selects a different namespace. The live GIS3D route uses the unqualified browser/prototype/modules root, so a cut-qualified signed-shell module is not directly its published module even if the plugin and profile match. Shared lower-level compiler or stage caches might help, subject to their own identity and custody checks; no such hit or build-free startup is established.
+
+For sequencing, first let the signed shell reach its actual GIS demand and verify successful matching-cut GIS/stdio completions. A later exact-digest GIS2D launch has the strongest supported publication overlap, though its separate renderer and activation preparation may still build. Live GIS3D independently performs normal live freshness checks and may recompile. Do not copy cut artifacts into the live namespace or infer freshness from the matching plugin name.
+
+## Retained GIS3D selection
+
+The active Hub log names retained cut 7acf563dff88. Its projected playground catalog declares gis3d with plugin gis, app s.gis.gisterrain@1/*#editor, React port 6083, demo and the Surface engine. Its terrain contribution, GIS component Cargo manifest, Surface package directory and terrain demo-session asset exist in that cut. These representative facts do not prove the full generated, Cargo, renderer or runtime closure is complete.
+
+The cut and current birth request schema both exclude gis3d from allowed retained variants. This is not the only gate: the prepared renderer policy separately restricts exact source-cut React prototype variants and excludes gis3d, while the parent obtains request-specific issued cut and renderer selections before producing cut-qualified modules and activation. Adding gis3d only to the parser/schema would skip its prepared renderer producer and would not establish complete cut-owned Vite inputs. The signed s proof is not an issued gis3d request proof, even if a component path and digest coincide.
+
+The ordinary live serve resolves unqualified modules and runs its normal source freshness owner. No owned promotion from an exact-cut publication into that live namespace was identified. A future retained GIS3D capability would need a deliberately authored route and proof for its renderer/asset roster and cut-qualified activation, with tests and an actual run; this review does not establish that it is necessary or will hit a warm cache. No path copy or forged control is warranted.

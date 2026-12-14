@@ -1,8 +1,9 @@
 {
   "title": "Repair Semio S Artifact Sequence Sequence Editor Test Build",
   "emoji": "🩹",
-  "status": "open",
+  "status": "closed",
   "description": "`semio-s-artifact-sequence-sequence-editor` (✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0433 cannot find module or crate `semio_framework_value_native_owned` in this scope (🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️layout/📦️packages/🦀️rust/././././././../../../../🎭️modes/✏️edit/🪟️windows/📽️main/🎚️config/🧪️tests/🔬️window/🦀️.rs:42). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/Cargo.toml --jobs 1 -p semio-s-artifact-sequence-sequence-v1 -p semio-s-artifact-sequence-sequence-editor -p semio-s-artifact-sequence-sequence-inferences -p semio-s-artifact-sequence-sequence-tests -p semio-s-artifact-sequence-sequence-schema -p semio-s-artifact-sequence-sequence`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "summary": "Verified fixed on 2026-12-13 by the CLEAR-WORKFLEET-BLOCKERS wave: `repo cargo check --tests` for this crate is green (lane BRK, see 26/12/08/CLEAR-WORKFLEET-BLOCKERS/result-brk.md).",
   "goal": "🎯runningframework",
   "interactions": [
     {
@@ -13,6 +14,20 @@
       "client": "claude-code",
       "checkpoint": "96fec9c850d0d210312614264010405969261df9",
       "prompt": "`semio-s-artifact-sequence-sequence-editor` (✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0433 cannot find module or crate `semio_framework_value_native_owned` in this scope (🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️layout/📦️packages/🦀️rust/././././././../../../../🎭️modes/✏️edit/🪟️windows/📽️main/🎚️config/🧪️tests/🔬️window/🦀️.rs:42). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/Cargo.toml --jobs 1 -p semio-s-artifact-sequence-sequence-v1 -p semio-s-artifact-sequence-sequence-editor -p semio-s-artifact-sequence-sequence-inferences -p semio-s-artifact-sequence-sequence-tests -p semio-s-artifact-sequence-sequence-schema -p semio-s-artifact-sequence-sequence`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-13 14:34:32",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "31ba7e90684320522afaee3ec225964d62e76ccf",
+      "summary": "Verified fixed on 2026-12-13 by the CLEAR-WORKFLEET-BLOCKERS wave: `repo cargo check --tests` for this crate is green (lane BRK, see 26/12/08/CLEAR-WORKFLEET-BLOCKERS/result-brk.md).",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/CLEAR-WORKFLEET-BLOCKERS/result-brk.md"
+        }
+      ]
     }
   ]
 }

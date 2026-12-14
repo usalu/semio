@@ -1,9 +1,12 @@
 {
   "title": "Repair Semio Plugin Tests 04 2 Test Build",
   "emoji": "🩹",
-  "status": "closed",
+  "status": "open",
   "description": "`semio-plugin-tests-04-2` (Cargo.toml) no longer compiles its tests check at revision rollback-CM4b-20261206T173852-1a1b8a-20261206T173852-d0c66e: E0432 unresolved import `semio_plugin_testing_instance_laws` (🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🧶️tests-04-2/../../🪝️mounts/🧵️wp7-instance-tier2/🧪️test-hosts/⚖️testing-laws/🧱️unit-1/../../../../../🧪️tests/🧬️mutation-fixtures/../🧬️mutation-fixtures-dummy/🦀️.rs:13). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 1 -p semio-plugin-tests-16 -p semio-plugin-tests-15 -p semio-plugin-tests-05-5 -p semio-plugin-tests-05-4 -p semio-plugin-tests-13 -p semio-plugin-test-support -p semio-plugin-tests-02-2 -p semio-plugin-tests-06-2 -p semio-plugin-tests-14-2 -p semio-plugin-tests-04-2 -p semio-plugin-tests-08-2 -p semio-plugin-tests-09-2 -p semio-plugin-tests-01-2 -p semio-plugin-tests-mounted-grant -p semio-plugin-tests-12-2 -p semio-plugin-tests-07-2 -p semio-plugin-tests-03-2 -p semio-plugin-tests-09 -p semio-plugin-tests-20 -p semio-plugin-tests-07-3 -p semio-plugin-tests-05-3 -p semio-plugin-child -p semio-plugin-instance-ladders -p semio-plugin-window-kits`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
   "summary": "`semio-plugin-tests-04-2` compiles its tests check again at revision OPS1c-20261208T120747-79edd9 (fleet compile health).",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2831"
+  },
   "goal": "🎯runningframework",
   "sessions": [
     "4ce47e50-6ac0-4ac6-ab80-4e8557bf30eb"
@@ -31,6 +34,15 @@
           "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-TESTS-04-2-TEST-BUILD/compile-health.json"
         }
       ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-13 06:02:00",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "31ba7e90684320522afaee3ec225964d62e76ccf",
+      "prompt": "`semio-plugin-tests-04-2` broke its tests check again at revision tree-20261213T0000: #[serde(rename_all)] is `camelCase` but #[value(rename_all)] is absent; the first-party decoder reads only #[value(...)], declare the same on both (🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🧶️tests-04-2/📦️packages/🦀️rust/../../../../🪝️mounts/🧵️wp7-instance-tier2/🧪️test-hosts/⚖️testing-laws/🧱️unit-1/../../../../../🧪️tests/🧬️mutation-fixtures/../🧬️mutation-fixtures-transaction/../../🧪️testing/🧬️mutation-fixtures/🔀️transaction/🧬️mutations/📝️set-transaction/🦀️.rs:6). The first errors are in first-errors.md."
     }
   ]
 }

@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "id": 1959,
+      "placement": 1958,
+      "storey": 482,
+      "axis": 2,
+      "name": "Bay Roof",
+      "tag": "rf-bay",
+      "guid": "2ANPEng$Alcp$jqlJ4L6oi",
+      "kind": "FLAT_ROOF"
+    },
+    {
+      "id": 1979,
+      "placement": 1978,
+      "storey": 482,
+      "axis": 2,
+      "name": "Main Roof",
+      "tag": "rf-main",
+      "guid": "0loWS_p9oDI3HeYfdk9Q7M",
+      "kind": "GABLE_ROOF"
+    }
+  ]
+}

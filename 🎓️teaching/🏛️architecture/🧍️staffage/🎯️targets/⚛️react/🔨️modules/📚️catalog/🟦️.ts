@@ -32,6 +32,7 @@ export interface CatalogSource {
   readonly asset?: (entry: CategoryEntry, id: Slug, signal?: AbortSignal) => Promise<{ readonly asset: Asset; readonly revision?: Revision } | null>;
   readonly styles?: (signal?: AbortSignal) => Promise<readonly StyleEntry[]>;
   readonly rendition?: (entry: CategoryEntry, id: Slug, style: StyleId, signal?: AbortSignal) => Promise<RenditionFile | null>;
+  readonly renditions?: () => ReadonlyMap<Slug, readonly StyleId[]>;
 }
 
 const documents = import.meta.glob<StaffageServedPayload>(["../../../../🗂️catalog/*/*/🔣️.json", "!../../../../🗂️catalog/🎭️styles/*/🔣️.json"], { query: "?staffage-asset", import: "default" });
@@ -103,6 +104,15 @@ export const bundledCatalog: CatalogSource = {
       return stripSelectors(path).includes(wanted) && parts.at(-4)?.replace(/^[^a-z]+/u, "") === id && parts.at(-2) === style;
     });
     return key === undefined ? null : readOnce(renditionDocuments, key, signal);
+  },
+  renditions: () => {
+    const available = new Map<Slug, StyleId[]>();
+    for (const path of Object.keys(renditionDocuments)) {
+      const parts = stripSelectors(path).split("/");
+      const id = parts.at(-4)!.replace(/^[^a-z]+/u, "");
+      available.set(id, [...(available.get(id) ?? []), parts.at(-2) as StyleId]);
+    }
+    return available;
   },
 };
 
@@ -492,7 +502,7 @@ export class CatalogStore {
     if (snapshot.manifest === null || !snapshot.manifest.categories.every((category) => snapshot.categories[category.id].state === "ready")) return null;
     const authored: Asset[] = [];
     for (const loaded of this.#loaded.values()) for (const asset of loaded.allAssets.values()) authored.push(asset);
-    return validateManifest(snapshot.manifest, authored);
+    return validateManifest(snapshot.manifest, authored, this.#source.renditions?.());
   }
 }
 

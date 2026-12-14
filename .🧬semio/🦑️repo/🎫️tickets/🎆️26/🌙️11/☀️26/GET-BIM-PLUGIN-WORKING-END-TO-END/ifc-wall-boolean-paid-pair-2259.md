@@ -1,0 +1,5 @@
+# IFC wall Boolean paid pair
+
+The private `bim-paid-wall-boolean-pair-2259-delta` stage (manifest `ce037caf7f198f886af3a649de6ddf4f6bf19bcf9bc086e36c596f12cf87c459`, postimage `4f4100fcb7ea7814da1999d8c6cf5d37af556ca8a99a1811e893eda5d4a104bc`) applies to writer object `71e54184e94e888906d9117504b0c74d5148c9c3cde2ba30666c411b7a20d081` in build 2259. Both source-bound Boolean cursors now use the existing paged simple-pair owner; the same array retirement machinery retains and retires the paged lists, and the completed receipt charges each page loan. The source checks, graph predecessor, property indices, and existing zero-grant and warm-row assertions remain unchanged. The pair cursor can replay a completed property on a new turn before paying its ordinal increment.
+
+Native source overlay/parse verification passed `20261213T230014466Z-27999-wt5v4u`; this is not a full crate typecheck or funded execution. The concurrent set-cursor work changes the preceding Space set loan independently and must be composed without overwriting either change.

@@ -58,7 +58,7 @@ async fn a_member_document_with_supersessions_hydrates_to_its_superseded_state()
                 break;
             }
             PersistedDocumentHydrationStep::Ready(PersistedDocumentHydrationOutput::Envelope(_)) => panic!("a store hydration hands out a store"),
-            PersistedDocumentHydrationStep::Rejected(diagnostic) => panic!("hydration refused a superseded history: {diagnostic:?}"),
+            PersistedDocumentHydrationStep::Rejected(diagnostic) => panic!("hydration refused a superseded history: {diagnostic:?}; original failure {:?}; original context failure {:?}",hydration.original_failure.as_ref(),hydration.original_context_failure.as_ref()),
         }
     }
     let member = ArtifactStore(member.unwrap_or_else(|| panic!("hydration converges; it still retains {:?}", hydration.remaining_owner())), Some(close_test_store::<DemoSnapshot, DemoMutation>));
@@ -117,7 +117,7 @@ async fn retained_hydration_preserves_the_original_opened_actor_across_stored_au
                 match step {
                     PersistedDocumentHydrationStep::Pending(_) => {}
                     PersistedDocumentHydrationStep::Ready(PersistedDocumentHydrationOutput::Store(store)) => { hydrated = Some(*store); break; }
-                    PersistedDocumentHydrationStep::Rejected(diagnostic) => panic!("original member actor hydration refused: {diagnostic:?}"),
+                    PersistedDocumentHydrationStep::Rejected(diagnostic) => panic!("original member actor hydration refused: {diagnostic:?}; original failure {:?}; original context failure {:?}",hydration.original_failure.as_ref(),hydration.original_context_failure.as_ref()),
                     _ => panic!("original member actor hydration returned another output"),
                 }
             }
@@ -142,15 +142,15 @@ async fn cancelled_hydration_retires_the_same_original_opened_actor_owner() {
     for actor in fixture["retiredActors"].as_array().unwrap().iter().map(|value| value.as_str().unwrap()) {
         let mut hydration = RetainedPersistedDocumentHydration::<DemoSnapshot, DemoMutation>::from_pack(files.pack.clone(), history.clone(), {let declared=expected.clone();PersistedDocumentHydrationIdentity{id:declared.artifact_id,dialect:Some(declared.dialect)}}, None, "demo/v1".into(), fixture_demo_owners(), semio_framework_job::OperationId(701), semio_framework_job::Generation(1), u64::MAX, PersistedDocumentHydrationTarget::Store { generation: 0 }, ActorId(actor.into()));
         let zero=RetainedCloneGrant{maximum_items:0,maximum_copy_bytes:0,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:0};
-        assert_eq!(hydration.close_step(zero).result.unwrap(),RetainedCloneStep::Progress(Default::default()));
+        assert_eq!(semio_os_store_testing_doubles::close_driven(&mut hydration,zero),RetainedCloneStep::Progress(Default::default()));
         let grant=|key:&str|{let n=|axis:&str|fixture[key][axis].as_u64().unwrap()as usize;RetainedCloneGrant{maximum_items:n("items"),maximum_copy_bytes:n("copy"),maximum_capacity_bytes:n("capacity"),maximum_release_bytes:n("release"),maximum_depth:n("depth")}};
         let mut charged = 0;
         for _ in 0..32 {
-            let admitted=grant("grant");let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||hydration.close_step(admitted).result.unwrap());let receipt=step.progress();assert!(receipt.fits(admitted));assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes));charged+=receipt.released_bytes;
+            let admitted=grant("grant");let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||semio_os_store_testing_doubles::close_driven(&mut hydration,admitted));let receipt=step.progress();assert!(receipt.fits(admitted));assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes));charged+=receipt.released_bytes;
         }
         assert!(!hydration.terminal_is_empty(),"three release bytes cannot physically release the original actor allocation");
         for _ in 0..fixture["maximumTurns"].as_u64().unwrap() {
-            let admitted=grant("cleanupGrant");let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||hydration.close_step(admitted).result.unwrap());let receipt=step.progress();assert!(receipt.fits(admitted));assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes));charged+=receipt.released_bytes;if matches!(step,RetainedCloneStep::Complete(_)){break}
+            let admitted=grant("cleanupGrant");let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||semio_os_store_testing_doubles::close_driven(&mut hydration,admitted));let receipt=step.progress();assert!(receipt.fits(admitted));assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes));charged+=receipt.released_bytes;if matches!(step,RetainedCloneStep::Complete(_)){break}
         }
         assert!(hydration.terminal_is_empty());
         receipts.push(charged);

@@ -1,0 +1,403 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "linux products",
+      "platform": "linux",
+      "root": "/work/repo",
+      "directory": "/fast/state",
+      "scope": "products",
+      "segments": [
+        ".cache",
+        "b",
+        "p",
+        "m",
+        "x"
+      ],
+      "liveRoot": null,
+      "expected": "/fast/state/b/p/m/x"
+    },
+    {
+      "name": "linux rust",
+      "platform": "linux",
+      "root": "/work/repo",
+      "directory": "/fast/state",
+      "scope": "products",
+      "segments": [
+        ".cache",
+        "b",
+        "r",
+        "m"
+      ],
+      "liveRoot": null,
+      "expected": "/work/repo/.cache/b/r/m"
+    },
+    {
+      "name": "linux dependencies",
+      "platform": "linux",
+      "root": "/work/repo",
+      "directory": "/fast/state",
+      "scope": "products",
+      "segments": [
+        ".cache",
+        "b",
+        "d"
+      ],
+      "liveRoot": null,
+      "expected": "/work/repo/.cache/b/d"
+    },
+    {
+      "name": "linux lease",
+      "platform": "linux",
+      "root": "/work/repo",
+      "directory": "/fast/state",
+      "scope": "products",
+      "segments": [
+        ".cache",
+        "b",
+        "l"
+      ],
+      "liveRoot": null,
+      "expected": "/work/repo/.cache/b/l"
+    },
+    {
+      "name": "linux tools",
+      "platform": "linux",
+      "root": "/work/repo",
+      "directory": "/fast/state",
+      "scope": "products",
+      "segments": [
+        ".cache",
+        "t",
+        "node"
+      ],
+      "liveRoot": null,
+      "expected": "/work/repo/.cache/t/node"
+    },
+    {
+      "name": "linux nx",
+      "platform": "linux",
+      "root": "/work/repo",
+      "directory": "/fast/state",
+      "scope": "products",
+      "segments": [
+        ".nx",
+        "cache"
+      ],
+      "liveRoot": null,
+      "expected": "/work/repo/.nx/cache"
+    },
+    {
+      "name": "linux source",
+      "platform": "linux",
+      "root": "/work/repo",
+      "directory": "/fast/state",
+      "scope": "products",
+      "segments": [
+        "src",
+        "main.ts"
+      ],
+      "liveRoot": null,
+      "expected": "/work/repo/src/main.ts"
+    },
+    {
+      "name": "partition prefix exact",
+      "platform": "linux",
+      "root": "/work/repo",
+      "directory": "/fast/state",
+      "scope": "products",
+      "segments": [
+        ".cache",
+        "b",
+        "products"
+      ],
+      "liveRoot": null,
+      "expected": "/work/repo/.cache/b/products"
+    },
+    {
+      "name": "parent not moved",
+      "platform": "linux",
+      "root": "/work/repo",
+      "directory": "/fast/state",
+      "scope": "products",
+      "segments": [
+        ".cache",
+        "b"
+      ],
+      "liveRoot": null,
+      "expected": "/work/repo/.cache/b"
+    },
+    {
+      "name": "private root",
+      "platform": "linux",
+      "root": "/fast/state/private/repo",
+      "directory": "/fast/state",
+      "scope": "products",
+      "segments": [
+        ".cache",
+        "b",
+        "p",
+        "m"
+      ],
+      "liveRoot": null,
+      "expected": "/fast/state/private/repo/.cache/b/p/m"
+    },
+    {
+      "name": "own cache",
+      "platform": "linux",
+      "root": "/work/repo",
+      "directory": "/work/repo/.cache",
+      "scope": "products",
+      "segments": [
+        ".cache",
+        "b",
+        "p"
+      ],
+      "liveRoot": null,
+      "expected": "/work/repo/.cache/b/p"
+    },
+    {
+      "name": "snapshot shared lease",
+      "platform": "linux",
+      "root": "/snap/cut",
+      "directory": "/fast/state",
+      "scope": "products",
+      "segments": [
+        ".cache",
+        "b",
+        "l",
+        "m"
+      ],
+      "liveRoot": "/work/repo",
+      "expected": "/work/repo/.cache/b/l/m"
+    },
+    {
+      "name": "snapshot shared catalog",
+      "platform": "linux",
+      "root": "/snap/cut",
+      "directory": "/fast/state",
+      "scope": "products",
+      "segments": [
+        ".cache",
+        "b",
+        "c",
+        "m"
+      ],
+      "liveRoot": "/work/repo",
+      "expected": "/work/repo/.cache/b/c/m"
+    },
+    {
+      "name": "snapshot products",
+      "platform": "linux",
+      "root": "/snap/cut",
+      "directory": "/fast/state",
+      "scope": "products",
+      "segments": [
+        ".cache",
+        "b",
+        "p",
+        "m"
+      ],
+      "liveRoot": "/work/repo",
+      "expected": "/fast/state/b/p/m"
+    },
+    {
+      "name": "mac products",
+      "platform": "darwin",
+      "root": "/Users/a/repo",
+      "directory": "/Users/a/Library/state",
+      "scope": "products",
+      "segments": [
+        ".cache",
+        "b",
+        "p",
+        "m"
+      ],
+      "liveRoot": null,
+      "expected": "/Users/a/Library/state/b/p/m"
+    },
+    {
+      "name": "windows products",
+      "platform": "win32",
+      "root": "C:\\work\\repo",
+      "directory": "D:\\state",
+      "scope": "products",
+      "segments": [
+        ".cache",
+        "b",
+        "p",
+        "m"
+      ],
+      "liveRoot": null,
+      "expected": "D:\\state\\b\\p\\m"
+    },
+    {
+      "name": "windows rust",
+      "platform": "win32",
+      "root": "C:\\work\\repo",
+      "directory": "D:\\state",
+      "scope": "products",
+      "segments": [
+        ".cache",
+        "b",
+        "r"
+      ],
+      "liveRoot": null,
+      "expected": "C:\\work\\repo\\.cache\\b\\r"
+    },
+    {
+      "name": "windows nested private",
+      "platform": "win32",
+      "root": "D:\\state\\private\\repo",
+      "directory": "D:\\state",
+      "scope": "products",
+      "segments": [
+        ".cache",
+        "b",
+        "p"
+      ],
+      "liveRoot": null,
+      "expected": "D:\\state\\private\\repo\\.cache\\b\\p"
+    },
+    {
+      "name": "whole cache remains",
+      "platform": "linux",
+      "root": "/work/repo",
+      "directory": "/fast/state",
+      "scope": null,
+      "segments": [
+        ".cache",
+        "b",
+        "r"
+      ],
+      "liveRoot": null,
+      "expected": "/fast/state/b/r"
+    },
+    {
+      "name": "whole nx remains",
+      "platform": "linux",
+      "root": "/work/repo",
+      "directory": "/fast/state",
+      "scope": null,
+      "segments": [
+        ".nx",
+        "cache"
+      ],
+      "liveRoot": null,
+      "expected": "/fast/state/nx/cache"
+    },
+    {
+      "name": "no directory",
+      "platform": "linux",
+      "root": "/work/repo",
+      "directory": null,
+      "scope": null,
+      "segments": [
+        ".cache",
+        "b",
+        "p"
+      ],
+      "liveRoot": null,
+      "expected": "/work/repo/.cache/b/p"
+    },
+    {
+      "name": "invalid scope",
+      "platform": "linux",
+      "root": "/work/repo",
+      "directory": "/fast/state",
+      "scope": "product",
+      "segments": [
+        ".cache",
+        "b",
+        "p"
+      ],
+      "liveRoot": null,
+      "expected": null
+    },
+    {
+      "name": "empty scope",
+      "platform": "linux",
+      "root": "/work/repo",
+      "directory": "/fast/state",
+      "scope": "",
+      "segments": [
+        ".cache",
+        "b",
+        "p"
+      ],
+      "liveRoot": null,
+      "expected": null
+    },
+    {
+      "name": "scoped relative directory",
+      "platform": "linux",
+      "root": "/work/repo",
+      "directory": "relative",
+      "scope": "products",
+      "segments": [
+        ".cache",
+        "b",
+        "p"
+      ],
+      "liveRoot": null,
+      "expected": null
+    },
+    {
+      "name": "scoped missing directory",
+      "platform": "linux",
+      "root": "/work/repo",
+      "directory": null,
+      "scope": "products",
+      "segments": [
+        ".cache",
+        "b",
+        "p"
+      ],
+      "liveRoot": null,
+      "expected": null
+    },
+    {
+      "name": "snapshot rust",
+      "platform": "linux",
+      "root": "/snap/cut",
+      "directory": "/fast/state",
+      "scope": "products",
+      "segments": [
+        ".cache",
+        "b",
+        "r",
+        "m"
+      ],
+      "liveRoot": "/work/repo",
+      "expected": "/work/repo/.cache/b/r/m"
+    },
+    {
+      "name": "snapshot tools",
+      "platform": "linux",
+      "root": "/snap/cut",
+      "directory": "/fast/state",
+      "scope": "products",
+      "segments": [
+        ".cache",
+        "t",
+        "node"
+      ],
+      "liveRoot": "/work/repo",
+      "expected": "/work/repo/.cache/t/node"
+    },
+    {
+      "name": "snapshot nx",
+      "platform": "linux",
+      "root": "/snap/cut",
+      "directory": "/fast/state",
+      "scope": "products",
+      "segments": [
+        ".nx",
+        "cache"
+      ],
+      "liveRoot": "/work/repo",
+      "expected": "/work/repo/.nx/cache"
+    },
+    {"name":"scoped hidden control","platform":"linux","root":"/work/repo","directory":"/fast/\n/../state","scope":"products","segments":[".cache","b","p"],"liveRoot":null,"expected":null}
+  ]
+}

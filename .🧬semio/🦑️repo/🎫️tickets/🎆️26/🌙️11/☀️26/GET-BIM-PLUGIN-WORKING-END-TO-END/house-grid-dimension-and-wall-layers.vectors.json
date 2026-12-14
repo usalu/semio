@@ -1,0 +1,24 @@
+{
+  "captureCuts": [
+    "🗑️generated/acceptance-1796803866284-2d4b3063/Family-House.ifc",
+    "🗑️generated/house-content-preview/ifc-flight-without-body.ifc"
+  ],
+  "dimension": {
+    "key": "dim-g-grids",
+    "product": 3434,
+    "lines": [
+      3403,
+      3406,
+      3409,
+      3412,
+      3415,
+      3418,
+      3421
+    ],
+    "literals": [
+      3426,
+      3430
+    ]
+  },
+  "wallType": "wt-attic-34"
+}

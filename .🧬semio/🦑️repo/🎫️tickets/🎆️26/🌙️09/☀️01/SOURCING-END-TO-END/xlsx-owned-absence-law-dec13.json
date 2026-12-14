@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "namespace": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+  "original": {
+    "original": "original-A",
+    "lease": "lease-A",
+    "snapshot": "snapshot-A",
+    "generation": 7,
+    "revision": "rev-A",
+    "worksheet": "sheet-A",
+    "path": [
+      0,
+      1,
+      2
+    ],
+    "cell": "cell-A",
+    "hash": "hash-A"
+  },
+  "cases": [
+    {
+      "name": "scalar",
+      "xml": "<c xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>5</v></c>",
+      "expect": "admit"
+    },
+    {
+      "name": "foreign-f-is-not-formula",
+      "xml": "<c xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:x=\"urn:other\"><x:f>1</x:f><v>5</v></c>",
+      "expect": "admit"
+    },
+    {
+      "name": "empty-formula-is-present",
+      "xml": "<c xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f/><v>5</v></c>",
+      "expect": "formula-present"
+    },
+    {
+      "name": "formula-with-cache-is-present",
+      "xml": "<c xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f>1+1</f><v>2</v></c>",
+      "expect": "formula-present"
+    },
+    {
+      "name": "strict-prefixed-formula",
+      "namespace": "http://purl.oclc.org/ooxml/spreadsheetml/main",
+      "xml": "<s:c xmlns:s=\"http://purl.oclc.org/ooxml/spreadsheetml/main\"><s:f>1</s:f></s:c>",
+      "expect": "formula-present"
+    },
+    {
+      "name": "cross-original",
+      "xml": "<c xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"/>",
+      "change": {
+        "original": "original-B"
+      },
+      "expect": "identity-refusal"
+    },
+    {
+      "name": "cross-cell-same-value",
+      "xml": "<c xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"/>",
+      "change": {
+        "cell": "cell-B"
+      },
+      "expect": "identity-refusal"
+    },
+    {
+      "name": "changed-path",
+      "xml": "<c xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"/>",
+      "change": {
+        "path": [
+          0,
+          1,
+          3
+        ]
+      },
+      "expect": "identity-refusal"
+    },
+    {
+      "name": "changed-revision",
+      "xml": "<c xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"/>",
+      "change": {
+        "revision": "rev-B"
+      },
+      "expect": "identity-refusal"
+    },
+    {
+      "name": "changed-lease",
+      "xml": "<c xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"/>",
+      "change": {
+        "lease": "lease-B"
+      },
+      "expect": "identity-refusal"
+    },
+    {
+      "name": "changed-snapshot",
+      "xml": "<c xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"/>",
+      "change": {
+        "snapshot": "snapshot-B"
+      },
+      "expect": "identity-refusal"
+    },
+    {
+      "name": "generation-changed",
+      "xml": "<c xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"/>",
+      "change": {
+        "generation": 8
+      },
+      "expect": "identity-refusal"
+    },
+    {
+      "name": "changed-worksheet",
+      "xml": "<c xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"/>",
+      "change": {
+        "worksheet": "sheet-B"
+      },
+      "expect": "identity-refusal"
+    },
+    {
+      "name": "changed-hash",
+      "xml": "<c xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"/>",
+      "change": {
+        "hash": "hash-B"
+      },
+      "expect": "identity-refusal"
+    },
+    {
+      "name": "scan-unfinished",
+      "xml": "<c xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"/>",
+      "complete": false,
+      "expect": "waiting"
+    },
+    {
+      "name": "unsettled-receipt",
+      "xml": "<c xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"/>",
+      "settled": false,
+      "expect": "waiting"
+    },
+    {
+      "name": "cancelled-before-admission",
+      "xml": "<c xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"/>",
+      "cancelled": true,
+      "expect": "waiting"
+    },
+    {
+      "name": "source-retired",
+      "xml": "<c xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"/>",
+      "retired": true,
+      "expect": "identity-refusal"
+    }
+  ]
+}

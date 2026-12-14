@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "label": "dependency store exited before initialize",
+      "code": 75,
+      "initialized": false,
+      "dependencyTimeout": true,
+      "retry": true
+    },
+    {
+      "label": "unexpected startup refusal",
+      "code": 1,
+      "initialized": false,
+      "dependencyTimeout": true,
+      "retry": false
+    },
+    {
+      "label": "exit 75 for another cause",
+      "code": 75,
+      "initialized": false,
+      "dependencyTimeout": false,
+      "retry": false
+    },
+    {
+      "label": "store timed out during a live run",
+      "code": 75,
+      "initialized": true,
+      "dependencyTimeout": true,
+      "retry": false
+    },
+    {
+      "label": "an observed timeout while the process remains live",
+      "code": null,
+      "initialized": false,
+      "dependencyTimeout": true,
+      "retry": false
+    },
+    {
+      "label": "native process ended through a signal",
+      "code": null,
+      "initialized": false,
+      "dependencyTimeout": false,
+      "retry": false
+    }
+  ]
+}

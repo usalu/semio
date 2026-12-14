@@ -1,0 +1,114 @@
+[
+  {
+    "id": 1,
+    "entity": "IFCPERSON",
+    "args": [
+      [
+        "str",
+        "id"
+      ],
+      [
+        "str",
+        "Ä😀"
+      ],
+      [
+        "unset",
+        null
+      ],
+      [
+        "unset",
+        null
+      ],
+      [
+        "unset",
+        null
+      ],
+      [
+        "unset",
+        null
+      ],
+      [
+        "unset",
+        null
+      ],
+      [
+        "unset",
+        null
+      ]
+    ],
+    "expected": "#1=IFCPERSON('id','\\X4\\000000C40001F600\\X0\\',$,$,$,$,$,$);\n"
+  },
+  {
+    "id": 2,
+    "entity": "IFCORGANIZATION",
+    "args": [
+      [
+        "unset",
+        null
+      ],
+      [
+        "str",
+        "O'Brien"
+      ],
+      [
+        "unset",
+        null
+      ],
+      [
+        "unset",
+        null
+      ],
+      [
+        "unset",
+        null
+      ]
+    ],
+    "expected": "#2=IFCORGANIZATION($,'O''Brien',$,$,$);\n"
+  },
+  {
+    "id": 3,
+    "entity": "IFCPERSONANDORGANIZATION",
+    "args": [
+      [
+        "ref",
+        1
+      ],
+      [
+        "ref",
+        2
+      ],
+      [
+        "unset",
+        null
+      ]
+    ],
+    "expected": "#3=IFCPERSONANDORGANIZATION(#1,#2,$);\n"
+  },
+  {
+    "id": 7,
+    "entity": "TEST",
+    "args": [
+      [
+        "int",
+        -42
+      ],
+      [
+        "str",
+        "Ä😀"
+      ],
+      [
+        "ref",
+        2
+      ],
+      [
+        "unset",
+        null
+      ],
+      [
+        "derived",
+        null
+      ]
+    ],
+    "expected": "#7=TEST(-42,'\\X4\\000000C40001F600\\X0\\',#2,$,*);\n"
+  }
+]

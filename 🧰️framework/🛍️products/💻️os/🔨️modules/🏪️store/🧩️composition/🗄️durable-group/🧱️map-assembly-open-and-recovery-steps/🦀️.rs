@@ -356,7 +356,7 @@ where
         if self.failure.is_some()&&!matches!(self.phase,DurableOwnedThreeStoreMapAssemblyPhaseV1::ClosingValue|DurableOwnedThreeStoreMapAssemblyPhaseV1::ClosingDrawing|DurableOwnedThreeStoreMapAssemblyPhaseV1::ClosingParent|DurableOwnedThreeStoreMapAssemblyPhaseV1::Mounted|DurableOwnedThreeStoreMapAssemblyPhaseV1::Terminal|DurableOwnedThreeStoreMapAssemblyPhaseV1::Empty){self.phase=DurableOwnedThreeStoreMapAssemblyPhaseV1::ClosingValue;}
         let cancelled=self.failure.is_some();
         macro_rules! admit_member_store {
-            ($admission:ident,$store:ident,$factory:ident,$publication:ident,$next:ident)=>{{
+            ($admission:ident,$store:ident,$factory:ident,$publication:ident,$next:ident,$role:expr)=>{{
                 use semio_framework_value::{RetainedCloneStep,RetainedWorkOutcome,ValueError};
                 use semio_framework_value::native_decoding::NativeReceivingEffectPoll;
                 let store=self.$store.as_ref().ok_or(DurableOwnedGroupDecisionError::InvalidOutcome)?;
@@ -373,13 +373,15 @@ where
                 let (operation,generation,revision)=(admission.operation,admission.expected_generation,admission.expected_revision);
                 let (frame,actor,pages)=(&mut admission.intake_effect,&mut admission.actor_capture,&mut admission.pages);
                 let output=&mut self.$publication;
+                let mut rejection:Option<String>=None;
                 let poll=receiving.receive_effect(demand,1,frame,|_,effect|{
                     let result=(||->Result<RetainedCloneStep,ValueError>{
                         *effect.actual()=Some(0);
                         if cancelled||effect.remaining_work_units()?<1||!effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}
-                        match store.admit_apply_batch_with_pages(operation,generation,revision,actor,&mut Vec::new(),pages,semio_os_store_space_schema::HistoryLane::Document,Some(factory),&mut None,None,None,false,effect.grant())?{
-                            Some((publication,receipt))=>{**output=Some(publication);*effect.actual()=Some(receipt.retained_capacity_bytes);Ok(RetainedCloneStep::Progress(receipt))},
-                            None=>Ok(RetainedCloneStep::Progress(Default::default())),
+                        match store.admit_apply_batch_with_pages(operation,generation,revision,actor,&mut Vec::new(),pages,semio_os_store_space_schema::HistoryLane::Document,Some(factory),&mut None,None,None,false,effect.grant()){
+                            Ok(Some((publication,receipt)))=>{**output=Some(publication);*effect.actual()=Some(receipt.retained_capacity_bytes);Ok(RetainedCloneStep::Progress(receipt))},
+                            Ok(None)=>Ok(RetainedCloneStep::Progress(Default::default())),
+                            Err(reason)=>{rejection=Some(reason.message.to_string());Ok(RetainedCloneStep::Progress(Default::default()))},
                         }
                     })();
                     RetainedWorkOutcome{result,work:effect.performed_work()}
@@ -389,6 +391,7 @@ where
                     NativeReceivingEffectPoll::Complete(turn)=>{
                         admission.intake_action=None;admission.intake_demand=None;
                         let receipt=match turn.result{Ok(step)=>step.progress(),Err(failure)=>{let progress=failure.retained_progress();admission.intake_refused=true;admission.intake_failure=Some(failure);return Err(DurableOwnedGroupDecisionError::Retirement(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"assembly Store admission retains its original receiving refusal").with_retained_progress(progress)))}};
+                        if let Some(reason)=rejection{self.fail(DurableOwnedThreeStoreMapAssemblyFailureV1::Admission{role:$role,reason});return Ok(DurableOwnedThreeStoreMapAssemblyAdvanceV1::Progress(self.phase))}
                         if self.$publication.is_some(){self.$admission=None;self.$factory=None;if cancelled{self.$publication.as_mut().unwrap().begin_close();}else{self.phase=DurableOwnedThreeStoreMapAssemblyPhaseV1::$next;}}
                         else if cancelled{self.$factory=None;}
                         return Ok(if receipt==Default::default(){DurableOwnedThreeStoreMapAssemblyAdvanceV1::Blocked}else{DurableOwnedThreeStoreMapAssemblyAdvanceV1::OwnershipProgress(self.phase,receipt)});
@@ -396,17 +399,17 @@ where
                 }
             }}
         }
-        if self.parent_admission.as_ref().is_some_and(|admission|admission.intake_action==Some(4)){admit_member_store!(parent_admission,parent,parent_factory,parent_publication,AdmittingDrawing);}
+        if self.parent_admission.as_ref().is_some_and(|admission|admission.intake_action==Some(4)){admit_member_store!(parent_admission,parent,parent_factory,parent_publication,AdmittingDrawing,PARENT_ROLE);}
         if self.parent_admission.as_ref().is_some_and(|admission|admission.intake_action.is_some()){
             let progress=advance_member_input(self.parent_admission.as_mut().unwrap(),receiving,grant,cancelled)?;
             return Ok(match progress{Some(receipt)if receipt!=Default::default()=>DurableOwnedThreeStoreMapAssemblyAdvanceV1::OwnershipProgress(self.phase,receipt),_=>DurableOwnedThreeStoreMapAssemblyAdvanceV1::Blocked});
         }
-        if self.drawing_admission.as_ref().is_some_and(|admission|admission.intake_action==Some(4)){admit_member_store!(drawing_admission,drawing,drawing_factory,drawing_publication,AdmittingValue);}
+        if self.drawing_admission.as_ref().is_some_and(|admission|admission.intake_action==Some(4)){admit_member_store!(drawing_admission,drawing,drawing_factory,drawing_publication,AdmittingValue,DRAWING_ROLE);}
         if self.drawing_admission.as_ref().is_some_and(|admission|admission.intake_action.is_some()){
             let progress=advance_member_input(self.drawing_admission.as_mut().unwrap(),receiving,grant,cancelled)?;
             return Ok(match progress{Some(receipt)if receipt!=Default::default()=>DurableOwnedThreeStoreMapAssemblyAdvanceV1::OwnershipProgress(self.phase,receipt),_=>DurableOwnedThreeStoreMapAssemblyAdvanceV1::Blocked});
         }
-        if self.value_admission.as_ref().is_some_and(|admission|admission.intake_action==Some(4)){admit_member_store!(value_admission,value,value_factory,value_publication,PreparingParent);}
+        if self.value_admission.as_ref().is_some_and(|admission|admission.intake_action==Some(4)){admit_member_store!(value_admission,value,value_factory,value_publication,PreparingParent,VALUE_ROLE);}
         if self.value_admission.as_ref().is_some_and(|admission|admission.intake_action.is_some()){
             let progress=advance_member_input(self.value_admission.as_mut().unwrap(),receiving,grant,cancelled)?;
             return Ok(match progress{Some(receipt)if receipt!=Default::default()=>DurableOwnedThreeStoreMapAssemblyAdvanceV1::OwnershipProgress(self.phase,receipt),_=>DurableOwnedThreeStoreMapAssemblyAdvanceV1::Blocked});
@@ -421,7 +424,7 @@ where
                     let receipt=advance_member_input(admission,receiving,grant,false)?;
                     return Ok(match receipt{Some(progress)if progress!=Default::default()=>DurableOwnedThreeStoreMapAssemblyAdvanceV1::OwnershipProgress(self.phase,progress),_=>DurableOwnedThreeStoreMapAssemblyAdvanceV1::Blocked});
                 }
-                admit_member_store!(parent_admission,parent,parent_factory,parent_publication,AdmittingDrawing);
+                admit_member_store!(parent_admission,parent,parent_factory,parent_publication,AdmittingDrawing,PARENT_ROLE);
             }
             DurableOwnedThreeStoreMapAssemblyPhaseV1::AdmittingDrawing => {
                 let admission=self.drawing_admission.as_mut().ok_or(DurableOwnedGroupDecisionError::InvalidOutcome)?;
@@ -432,7 +435,7 @@ where
                     let receipt=advance_member_input(admission,receiving,grant,false)?;
                     return Ok(match receipt{Some(progress)if progress!=Default::default()=>DurableOwnedThreeStoreMapAssemblyAdvanceV1::OwnershipProgress(self.phase,progress),_=>DurableOwnedThreeStoreMapAssemblyAdvanceV1::Blocked});
                 }
-                admit_member_store!(drawing_admission,drawing,drawing_factory,drawing_publication,AdmittingValue);
+                admit_member_store!(drawing_admission,drawing,drawing_factory,drawing_publication,AdmittingValue,DRAWING_ROLE);
             }
             DurableOwnedThreeStoreMapAssemblyPhaseV1::AdmittingValue => {
                 let admission=self.value_admission.as_mut().ok_or(DurableOwnedGroupDecisionError::InvalidOutcome)?;
@@ -443,7 +446,7 @@ where
                     let receipt=advance_member_input(admission,receiving,grant,false)?;
                     return Ok(match receipt{Some(progress)if progress!=Default::default()=>DurableOwnedThreeStoreMapAssemblyAdvanceV1::OwnershipProgress(self.phase,progress),_=>DurableOwnedThreeStoreMapAssemblyAdvanceV1::Blocked});
                 }
-                admit_member_store!(value_admission,value,value_factory,value_publication,PreparingParent);
+                admit_member_store!(value_admission,value,value_factory,value_publication,PreparingParent,VALUE_ROLE);
             }
             DurableOwnedThreeStoreMapAssemblyPhaseV1::PreparingParent => {
                 if self.parent_publication.as_ref().is_some_and(|publication|publication.phase()==semio_os_store_one_item::ArtifactStoreOneItemPublicationPhase::Publishing){return self.advance_closing_transition(receiving,grant)}

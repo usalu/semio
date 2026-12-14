@@ -1,8 +1,9 @@
 {
   "title": "Repair Semio S Artifact Mathematical Equation Test Build",
   "emoji": "🩹",
-  "status": "open",
+  "status": "closed",
   "description": "`semio-s-artifact-mathematical-equation` (✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0061 this function takes 3 arguments but 2 arguments were supplied (📦️packages/🦀️rust/../../🧪️tests/🔬️unit/🦀️.rs:162). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/Cargo.toml --jobs 1 -p semio-s-artifact-mathematical-equation-editor -p semio-s-artifact-mathematical-equation-examples -p semio-s-artifact-mathematical-equation-inferences -p semio-s-artifact-mathematical-equation-schema -p semio-s-artifact-mathematical-equation-snapshot -p semio-s-artifact-mathematical-equation-mutations -p semio-s-artifact-mathematical-equation-leaf-tests -p semio-s-artifact-mathematical-equation-mut-family -p semio-s-artifact-mathematical-equation-update-graph -p semio-s-artifact-mathematical-equation`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "summary": "Verified fixed on 2026-12-13 by the CLEAR-WORKFLEET-BLOCKERS wave: `repo cargo check --tests` for this crate is green (lane BRK, see 26/12/08/CLEAR-WORKFLEET-BLOCKERS/result-brk.md).",
   "goal": "🎯runningframework",
   "interactions": [
     {
@@ -13,6 +14,20 @@
       "client": "claude-code",
       "checkpoint": "96fec9c850d0d210312614264010405969261df9",
       "prompt": "`semio-s-artifact-mathematical-equation` (✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0061 this function takes 3 arguments but 2 arguments were supplied (📦️packages/🦀️rust/../../🧪️tests/🔬️unit/🦀️.rs:162). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/Cargo.toml --jobs 1 -p semio-s-artifact-mathematical-equation-editor -p semio-s-artifact-mathematical-equation-examples -p semio-s-artifact-mathematical-equation-inferences -p semio-s-artifact-mathematical-equation-schema -p semio-s-artifact-mathematical-equation-snapshot -p semio-s-artifact-mathematical-equation-mutations -p semio-s-artifact-mathematical-equation-leaf-tests -p semio-s-artifact-mathematical-equation-mut-family -p semio-s-artifact-mathematical-equation-update-graph -p semio-s-artifact-mathematical-equation`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-13 14:34:27",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "31ba7e90684320522afaee3ec225964d62e76ccf",
+      "summary": "Verified fixed on 2026-12-13 by the CLEAR-WORKFLEET-BLOCKERS wave: `repo cargo check --tests` for this crate is green (lane BRK, see 26/12/08/CLEAR-WORKFLEET-BLOCKERS/result-brk.md).",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/CLEAR-WORKFLEET-BLOCKERS/result-brk.md"
+        }
+      ]
     }
   ]
 }

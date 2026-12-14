@@ -1,8 +1,9 @@
 {
   "title": "Repair Semio Framework Artifact Flow Flow Mutation Laws Test Build",
   "emoji": "🩹",
-  "status": "open",
+  "status": "closed",
   "description": "`semio-framework-artifact-flow-flow-mutation-laws` (Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0782 expected a type, found a trait (🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🌿️vcs/⚖️laws/📦️packages/🦀️rust/../../../🧪️tests/🌿️vcs/🦀️.rs:392). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 1 -p semio-os-flow-host -p semio-os-flow-host-core -p semio-os-flow-operators -p semio-framework-artifact-flow-flow-mutation-laws -p semio-framework-artifact-flow-flow -p semio-framework-artifact-flow-flow-snapshot-laws -p semio-framework-artifact-flow-flow-model -p semio-framework-artifact-flow-flow-copy -p semio-framework-artifact-flow-flow-document -p semio-os-flow-component -p semio-os-flow-extensions-laws -p semio-os-flow-extensions -p semio-os-vcs-history-page-stack -p semio-os-vcs -p semio-os-vcs-owned-apply -p semio-os-vcs-entity-identity -p semio-os-vcs-tests -p semio-os-pack-tools -p semio-os-pack -p semio-os-run -p semio-os-store-retirement -p semio-os-store-engine-checkpoint-graph -p semio-os-store-engine-branch -p semio-os-store-engine-live`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "summary": "`semio-framework-artifact-flow-flow-mutation-laws` compiles its tests again: `repo cargo --store=shared --configuration=prototype -- check --tests --keep-going` including this crate exited 0 on g1-server on 2026-12-12 (run 20261212T173116066Z-80016-sdbqnr). Compile proof only.",
   "goal": "🎯runningframework",
   "interactions": [
     {
@@ -13,6 +14,20 @@
       "client": "claude-code",
       "checkpoint": "96fec9c850d0d210312614264010405969261df9",
       "prompt": "`semio-framework-artifact-flow-flow-mutation-laws` (Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0782 expected a type, found a trait (🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🌿️vcs/⚖️laws/📦️packages/🦀️rust/../../../🧪️tests/🌿️vcs/🦀️.rs:392). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 1 -p semio-os-flow-host -p semio-os-flow-host-core -p semio-os-flow-operators -p semio-framework-artifact-flow-flow-mutation-laws -p semio-framework-artifact-flow-flow -p semio-framework-artifact-flow-flow-snapshot-laws -p semio-framework-artifact-flow-flow-model -p semio-framework-artifact-flow-flow-copy -p semio-framework-artifact-flow-flow-document -p semio-os-flow-component -p semio-os-flow-extensions-laws -p semio-os-flow-extensions -p semio-os-vcs-history-page-stack -p semio-os-vcs -p semio-os-vcs-owned-apply -p semio-os-vcs-entity-identity -p semio-os-vcs-tests -p semio-os-pack-tools -p semio-os-pack -p semio-os-run -p semio-os-store-retirement -p semio-os-store-engine-checkpoint-graph -p semio-os-store-engine-branch -p semio-os-store-engine-live`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-12 17:51:46",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "31ba7e90684320522afaee3ec225964d62e76ccf",
+      "summary": "`semio-framework-artifact-flow-flow-mutation-laws` compiles its tests again: `repo cargo --store=shared --configuration=prototype -- check --tests --keep-going` including this crate exited 0 on g1-server on 2026-12-12 (run 20261212T173116066Z-80016-sdbqnr). Compile proof only.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🌿️vcs/⚖️laws/📦️packages/🦀️rust/Cargo.toml"
+        }
+      ]
     }
   ]
 }

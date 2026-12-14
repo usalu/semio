@@ -1,0 +1,13 @@
+import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+const source = join(import.meta.dir, "pdf-pane-journey.ts"), output = join(import.meta.dir, "🗑️generated/details-journey-1735.ts");
+let text = readFileSync(source, "utf8");
+const start = text.indexOf("/** 🗂️ Sets the title of an untitled document"), end = text.indexOf("/** 📤️ Export Document", start);
+if (start < 0 || end < 0) throw new Error("Details journey boundary changed");
+text = text.slice(0, start) + text.slice(end);
+text = `import { details } from ${JSON.stringify(pathToFileURL(join(import.meta.dir, "details-journey-1735.ts")).href)};\n` + text;
+text = text.replace(/(["'])(\.\/[^"']+)\1/g, (_, quote, path) => `${quote}${pathToFileURL(join(import.meta.dir, path)).href}${quote}`);
+mkdirSync(join(import.meta.dir, "🗑️generated"), { recursive: true });
+writeFileSync(output, text);
+console.log(output);

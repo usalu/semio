@@ -1,4 +1,10 @@
-/** 🧪️ Contract: every Norm standard route of a served Play instance loads, draws geometry, round-trips the fixture picker with acknowledged archive loads, runs without runtime fault or failed request and mounts its pane; the EN 1992 remedy applies and undoes. One schema-closed case table drives it (language-agnostic verdict rows checked against an independent Python oracle); the browser part runs against `PLAYWRIGHT_BASE_URL` (select routes with `NORM_ROUTE_IDS`) and is skipped, never passed, without it.
+import "./🟦️overview.ts";
+import "./🟦️hourly.ts";
+import "./🟦️pv.ts";
+import "./🟦️bridges.ts";
+import "./🟦️type5.ts";
+import "./🟦️symbolic.ts";
+/** 🧪️ Contract: every Norm standard route of a served Play instance loads, draws geometry, round-trips the fixture picker with acknowledged example commits, runs without runtime fault or failed request and mounts its pane. The EN 1992 remedy applies and undoes. The browser part runs against `PLAYWRIGHT_BASE_URL`.
  * @see ../🧫️fixtures/🔣️.json */
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
@@ -6,6 +12,8 @@ import {spawnSync} from "node:child_process";
 import {join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import table from "../🧫️fixtures/🔣️.json" with {type:"json"};
+import isoLayout from "../../../🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🔣️.json" with {type:"json"};
+import vdiLayout from "../../../🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🔣️.json" with {type:"json"};
 import {NORM_ROUTE_POLICY_V1 as policy,failedRemedyChecksV1,failedRouteChecksV1,untranslatedTextsV1,type NormRemedyEvidenceV1,type NormRouteEvidenceV1} from "../⚖️verdict/🟦️.ts";
 import {normRouteBaseUrlV1,normRouteChromiumV1,probeNormRemedyV1,probeNormRouteV1,selectNormRoutesV1} from "../🏃️driver/🟦️.ts";
 
@@ -18,6 +26,16 @@ test("the case table satisfies the closed schema and names the 15 standards exac
  expect(table.routes.map(row=>row.id).sort()).toEqual([...STANDARDS].sort());
  for(const row of table.routes)expect([...row.checks].sort(),row.id).toEqual([...policy.checks].sort());
  expect(table.routes.find(row=>row.id===table.remedy.id)?.viewportMode).toBe(table.remedy.viewportMode);
+});
+
+test("catalogue routes select their declared viewport mode before drawing",()=>{
+ for(const [id,layout] of [["iso16757",isoLayout],["vdi3805",vdiLayout]] as const){
+  const row=table.routes.find(candidate=>candidate.id===id)!,chosen=layout.modes.find(mode=>mode.id===row.viewportMode),initial=layout.modes.find(mode=>mode.id===layout.defaultMode)!;
+  expect(initial.windows,id).not.toContain("viewport");
+  expect(chosen,id).toBeDefined();
+  expect(chosen!.windows,id).toContain("viewport");
+  expect(chosen!.label.en,id).toBeTruthy();expect(chosen!.label.de,id).toBeTruthy();
+ }
 });
 
 test("every synthetic evidence row receives the verdict of the table",()=>{

@@ -1,0 +1,146 @@
+[
+  {
+    "name": "singleton",
+    "owner": {
+      "name": "root",
+      "manifest": "root/Cargo.toml"
+    },
+    "members": [
+      {
+        "name": "root",
+        "manifest": "root/Cargo.toml"
+      }
+    ],
+    "roster": null,
+    "expected": [
+      "root"
+    ]
+  },
+  {
+    "name": "factory shards",
+    "owner": {
+      "name": "root",
+      "manifest": "root/Cargo.toml"
+    },
+    "members": [
+      {
+        "name": "root",
+        "manifest": "root/Cargo.toml"
+      },
+      {
+        "name": "a",
+        "manifest": "a/Cargo.toml"
+      },
+      {
+        "name": "b",
+        "manifest": "b/Cargo.toml"
+      }
+    ],
+    "roster": [
+      {
+        "package": "a",
+        "manifest": "a/Cargo.toml",
+        "component": "a",
+        "apps": [
+          "app-a"
+        ]
+      },
+      {
+        "package": "b",
+        "manifest": "b/Cargo.toml",
+        "component": "b",
+        "apps": [
+          "app-b"
+        ]
+      }
+    ],
+    "expected": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "name": "missing shard",
+    "owner": {
+      "name": "root",
+      "manifest": "root/Cargo.toml"
+    },
+    "members": [
+      {
+        "name": "root",
+        "manifest": "root/Cargo.toml"
+      }
+    ],
+    "roster": [
+      {
+        "package": "a",
+        "manifest": "a/Cargo.toml",
+        "component": "a",
+        "apps": [
+          "app-a"
+        ]
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "extra component",
+    "owner": {
+      "name": "root",
+      "manifest": "root/Cargo.toml"
+    },
+    "members": [
+      {
+        "name": "root",
+        "manifest": "root/Cargo.toml"
+      },
+      {
+        "name": "a",
+        "manifest": "a/Cargo.toml"
+      },
+      {
+        "name": "b",
+        "manifest": "b/Cargo.toml"
+      }
+    ],
+    "roster": [
+      {
+        "package": "a",
+        "manifest": "a/Cargo.toml",
+        "component": "a",
+        "apps": [
+          "app-a"
+        ]
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "changed path",
+    "owner": {
+      "name": "root",
+      "manifest": "root/Cargo.toml"
+    },
+    "members": [
+      {
+        "name": "root",
+        "manifest": "root/Cargo.toml"
+      },
+      {
+        "name": "a",
+        "manifest": "else/Cargo.toml"
+      }
+    ],
+    "roster": [
+      {
+        "package": "a",
+        "manifest": "a/Cargo.toml",
+        "component": "a",
+        "apps": [
+          "app-a"
+        ]
+      }
+    ],
+    "expected": null
+  }
+]

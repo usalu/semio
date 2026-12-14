@@ -1,0 +1,5 @@
+import {expect, test} from "bun:test";
+const fixture=await Bun.file(`${process.cwd()}/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📥️original-media/🧪️tests/🔣️.json`).json();
+const root=`${process.cwd()}/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive`;
+const {originalMediaCrossing,readOriginalMediaAck}=await import(`${root}/original-media-wire.ts`);
+test("renderer crossing uses the shared exact guest receipt",()=>{const request={loan:fixture.loan,kind:fixture.kind,maximumFileBytes:8192};const bytes=new Uint8Array([7]);const crossing=originalMediaCrossing(request,0n,4n,4097,{kind:"page",loan:fixture.loan,index:1,byteLength:1},bytes);const receipt={...fixture,owner:0n,seq:4n};expect(crossing.page?.cursor.pageIndex).toBe(1);expect(readOriginalMediaAck({tag:"original-media-ack",val:receipt},crossing.identity)).toBe("accepted");expect(()=>readOriginalMediaAck({tag:"original-media-ack",val:{...receipt,seq:5n}},crossing.identity)).toThrow();});

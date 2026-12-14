@@ -1,0 +1,177 @@
+[
+ {
+  "name": "today: repo and repo-2 idle, repo-3 and compile-health newest (leased, building); the three newest stay, the older idle lane goes",
+  "hosted": true,
+  "recent": 3,
+  "lanes": [
+   {
+    "name": "repo",
+    "hours": 2.55,
+    "leased": false
+   },
+   {
+    "name": "repo-2",
+    "hours": 1.18,
+    "leased": false
+   },
+   {
+    "name": "repo-3",
+    "hours": 0.37,
+    "leased": true
+   },
+   {
+    "name": "compile-health",
+    "hours": 0.37,
+    "leased": true
+   }
+  ],
+  "gone": [
+   "repo"
+  ],
+  "quietMs": 600000
+ },
+ {
+  "name": "six lanes, none leased: only the three newest stay",
+  "hosted": true,
+  "recent": 3,
+  "lanes": [
+   {
+    "name": "a",
+    "hours": 0.5,
+    "leased": false
+   },
+   {
+    "name": "b",
+    "hours": 1,
+    "leased": false
+   },
+   {
+    "name": "c",
+    "hours": 2,
+    "leased": false
+   },
+   {
+    "name": "d",
+    "hours": 3,
+    "leased": false
+   },
+   {
+    "name": "e",
+    "hours": 4,
+    "leased": false
+   },
+   {
+    "name": "f",
+    "hours": 5,
+    "leased": false
+   }
+  ],
+  "gone": [
+   "d",
+   "e",
+   "f"
+  ],
+  "quietMs": 600000
+ },
+ {
+  "name": "an old lane with a lease stays although it is not among the newest",
+  "hosted": true,
+  "recent": 2,
+  "lanes": [
+   {
+    "name": "a",
+    "hours": 0.5,
+    "leased": false
+   },
+   {
+    "name": "b",
+    "hours": 1,
+    "leased": false
+   },
+   {
+    "name": "old",
+    "hours": 6,
+    "leased": true
+   },
+   {
+    "name": "older",
+    "hours": 7,
+    "leased": false
+   }
+  ],
+  "gone": [
+   "older"
+  ],
+  "quietMs": 600000
+ },
+ {
+  "name": "a lane base that is not hosted on the pressured device keeps every lane",
+  "hosted": false,
+  "recent": 3,
+  "lanes": [
+   {
+    "name": "a",
+    "hours": 0.5,
+    "leased": false
+   },
+   {
+    "name": "b",
+    "hours": 1,
+    "leased": false
+   },
+   {
+    "name": "c",
+    "hours": 2,
+    "leased": false
+   },
+   {
+    "name": "d",
+    "hours": 3,
+    "leased": false
+   },
+   {
+    "name": "e",
+    "hours": 4,
+    "leased": false
+   }
+  ],
+  "gone": [],
+  "quietMs": 600000
+ },
+ {
+  "name": "the 4th newest lane, used 1 minute ago without a lease, stays: it is not quiet yet",
+  "hosted": true,
+  "recent": 3,
+  "quietMs": 600000,
+  "lanes": [
+   {
+    "name": "a",
+    "hours": 0.005,
+    "leased": false
+   },
+   {
+    "name": "b",
+    "hours": 0.008,
+    "leased": false
+   },
+   {
+    "name": "c",
+    "hours": 0.012,
+    "leased": false
+   },
+   {
+    "name": "d",
+    "hours": 0.0167,
+    "leased": false
+   },
+   {
+    "name": "e",
+    "hours": 2,
+    "leased": false
+   }
+  ],
+  "gone": [
+   "e"
+  ]
+ }
+]

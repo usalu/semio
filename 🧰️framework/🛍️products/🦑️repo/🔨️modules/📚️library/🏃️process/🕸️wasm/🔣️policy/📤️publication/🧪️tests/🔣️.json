@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "cases": [
+    {"id":"live-root", "source":"live", "record":true},
+    {"id":"settled-snapshot", "source":"snapshot", "record":false}
+  ],
+  "liveLock":"old lock",
+  "settledLock":"settled lock"
+}

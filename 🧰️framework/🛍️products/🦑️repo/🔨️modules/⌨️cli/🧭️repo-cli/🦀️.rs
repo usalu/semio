@@ -153,6 +153,7 @@ use semio_framework_repo_tool_process as owned_child;
 /// 🛑️ Observes terminal cancellation in the internal graph verification reader.
 /// 🛫 Queues `repo run repo-mcp:install` in the machine-wide flight whoever starts it (launcher, bootstrap, sidecar, MCP, session hook, person); `None` for every other command line.
 pub fn install_flight(args: &[String]) -> Option<i32> {
+    build_request::reinstall::publish_argv(args);
     let observed = script_runtime::observe_cancellation();
     build_request::reinstall::guard(entrypoint::command_words(args), args, &|| observed.as_ref().is_some_and(|check| check()))
 }

@@ -135,3 +135,20 @@ export function rebaseBetweenRootsV1(value,former,live){
  };
  return walk(value);
 }
+
+/** 🛤️ The rows as they read under `live` when they were recorded under any of the other snapshot lanes `formers`: a scoped twin of {@link noteFormerRootV1} that teaches the process nothing, so two lanes read at once never block each other; a former the text cannot tell apart from `live` is skipped, and the same array answers when no row names a former.
+ * @see ./🧪️tests/🟦️.ts */
+export function rebaseRowsBetweenRootsV1(rows,formers,live){
+ if(formers.length===0)return rows;
+ let out;
+ for(let at=0;at<rows.length;at++){
+  const row=rows[at];if(row===null||typeof row!=="object")continue;
+  let next=row;
+  for(const former of formers){
+   const moved=rebaseBetweenRootsV1({path:next.path,fact:next.fact},former,live);
+   if(moved!==undefined&&(moved.path!==next.path||moved.fact!==next.fact))next={...next,path:moved.path,fact:moved.fact};
+  }
+  if(next!==row){out??=Array.from(rows);out[at]=next;}
+ }
+ return out??rows;
+}

@@ -8,7 +8,7 @@
     async fn two_hosts_converge_through_hub() {
     const IDENTITY_CEILING:usize=201*semio_framework_job_payload::JOB_PAYLOAD_PAGE_BYTES;
     let mut identity_observer=|progress:semio_framework_value::native_encoding::NativeEncodeProgress|{assert!(progress.owned_bytes<=IDENTITY_CEILING);true};
-    let mut identity:semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>=semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::<semio_os_vcs::io::binary::entity_identity::control::Observer<'_>>::new(IDENTITY_CEILING,&mut identity_observer).expect("declared original Store test identity");
+    let mut identity:semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>=semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::<semio_os_vcs::io::binary::entity_identity::control::Observer<'_>>::new(IDENTITY_CEILING,&mut identity_observer).expect("declared original Store test identity").with_work_lender(Box::new(semio_os_vcs::io::binary::entity_identity::testing::FixtureIdentityWork::new()));
         ensure_demo_codec_registered().await;
         let (addr, hub) = spawn_mock_hub_with_session_gate(true).await;
         let base_url = format!("ws://{addr}");
@@ -157,7 +157,7 @@
     async fn reconnect_since_catch_up_replays_backlog() {
     const IDENTITY_CEILING:usize=201*semio_framework_job_payload::JOB_PAYLOAD_PAGE_BYTES;
     let mut identity_observer=|progress:semio_framework_value::native_encoding::NativeEncodeProgress|{assert!(progress.owned_bytes<=IDENTITY_CEILING);true};
-    let mut identity:semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>=semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::<semio_os_vcs::io::binary::entity_identity::control::Observer<'_>>::new(IDENTITY_CEILING,&mut identity_observer).expect("declared original Store test identity");
+    let mut identity:semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>=semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::<semio_os_vcs::io::binary::entity_identity::control::Observer<'_>>::new(IDENTITY_CEILING,&mut identity_observer).expect("declared original Store test identity").with_work_lender(Box::new(semio_os_vcs::io::binary::entity_identity::testing::FixtureIdentityWork::new()));
         let (addr, hub) = spawn_mock_hub().await;
         let base_url = format!("ws://{addr}");
 
@@ -215,7 +215,7 @@
     async fn detach_drains_pending_outbound_operations() {
     const IDENTITY_CEILING:usize=201*semio_framework_job_payload::JOB_PAYLOAD_PAGE_BYTES;
     let mut identity_observer=|progress:semio_framework_value::native_encoding::NativeEncodeProgress|{assert!(progress.owned_bytes<=IDENTITY_CEILING);true};
-    let mut identity:semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>=semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::<semio_os_vcs::io::binary::entity_identity::control::Observer<'_>>::new(IDENTITY_CEILING,&mut identity_observer).expect("declared original Store test identity");
+    let mut identity:semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>=semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::<semio_os_vcs::io::binary::entity_identity::control::Observer<'_>>::new(IDENTITY_CEILING,&mut identity_observer).expect("declared original Store test identity").with_work_lender(Box::new(semio_os_vcs::io::binary::entity_identity::testing::FixtureIdentityWork::new()));
         let (addr, hub) = spawn_mock_hub().await;
         let base_url = format!("ws://{addr}");
 
@@ -264,7 +264,7 @@
     async fn command_outcome_accepted_fires_after_hub_ack() {
     const IDENTITY_CEILING:usize=201*semio_framework_job_payload::JOB_PAYLOAD_PAGE_BYTES;
     let mut identity_observer=|progress:semio_framework_value::native_encoding::NativeEncodeProgress|{assert!(progress.owned_bytes<=IDENTITY_CEILING);true};
-    let mut identity:semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>=semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::<semio_os_vcs::io::binary::entity_identity::control::Observer<'_>>::new(IDENTITY_CEILING,&mut identity_observer).expect("declared original Store test identity");
+    let mut identity:semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>=semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::<semio_os_vcs::io::binary::entity_identity::control::Observer<'_>>::new(IDENTITY_CEILING,&mut identity_observer).expect("declared original Store test identity").with_work_lender(Box::new(semio_os_vcs::io::binary::entity_identity::testing::FixtureIdentityWork::new()));
         let (addr, hub) = spawn_mock_hub().await;
         let base_url = format!("ws://{addr}");
         let host = ArtifactHost::new(test_pool());
@@ -339,7 +339,7 @@
     // sequence and final timeline. The same fixtures drive WS-E's vitest harness against the TS twin.
     #[tokio::test]
     async fn fixtures_replay_matches_expected_events() {
-        let fixtures_dir = fixture_path!("../../../../🧫️fixtures");
+        let fixtures_dir = fixture_path!("../../../🧫️fixtures");
         let fixtures = load_fixtures(&fixtures_dir).await;
         assert!(!fixtures.is_empty(), "expected fixtures in {fixtures_dir:?}");
         for fixture in fixtures {

@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "x": {
+      "type": "number"
+    },
+    "y": {
+      "type": "number"
+    },
+    "mode": {
+      "type": "string"
+    },
+    "token": {
+      "type": "string"
+    }
+  },
+  "dependencies": {
+    "x": [
+      "y"
+    ],
+    "y": [
+      "x"
+    ],
+    "mode": {
+      "required": [
+        "token"
+      ],
+      "properties": {
+        "token": {
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+[
+  {
+    "schema": "IFC2X3",
+    "eol": "\r\n",
+    "space_after_equals": true,
+    "blank_before_data": true,
+    "blank_before_terminator": true,
+    "tail": "ENDSEC;\r\n\r\nDATA;\r\n#1= IFCCARTESIANPOINT((1.,2.,3.));\r\nENDSEC;\r\n\r\nEND-ISO-10303-21;\r\n"
+  },
+  {
+    "schema": "IFC4",
+    "eol": "\n",
+    "space_after_equals": false,
+    "blank_before_data": false,
+    "blank_before_terminator": false,
+    "tail": "ENDSEC;\nDATA;\n#1=IFCCARTESIANPOINT((1.,2.,3.));\nENDSEC;\nEND-ISO-10303-21;\n"
+  }
+]

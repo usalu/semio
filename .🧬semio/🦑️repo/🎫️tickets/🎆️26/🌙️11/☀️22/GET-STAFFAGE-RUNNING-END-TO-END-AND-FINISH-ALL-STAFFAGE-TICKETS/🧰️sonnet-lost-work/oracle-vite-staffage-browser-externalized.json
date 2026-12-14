@@ -1,0 +1,44 @@
+{
+  "id": "vite-staffage-browser-externalized",
+  "kind": "third-party-library",
+  "ecosystem": "javascript",
+  "package": "vite",
+  "version": "7.3.7",
+  "source": {
+    "repository": "https://github.com/vitejs/vite",
+    "license": "MIT"
+  },
+  "engine": {
+    "family": "vite",
+    "implementation": "Vite build, its warning for a Node built-in module in browser code",
+    "version": "7.3.7"
+  },
+  "capabilities": [
+    "staffage-browser-externalized"
+  ],
+  "comparisonProfiles": [
+    "ordered-json-v1"
+  ],
+  "license": "MIT",
+  "testOnly": true,
+  "productionReachable": false,
+  "networkDuringExecution": false,
+  "platforms": [
+    "darwin-arm64",
+    "darwin-x64",
+    "linux-x64",
+    "linux-arm64",
+    "win32-x64"
+  ],
+  "homepage": "https://vite.dev",
+  "rationale": "The release build fails when browser code reaches a Node built-in module. Vite answers such an import with an empty stand-in and prints a warning that names the module and its importer; that warning, read from Vite's logger for the same build, is the reference the failure of the guarded build must equal.",
+  "packages": [
+    {
+      "package": "vite",
+      "version": "7.3.7",
+      "license": "MIT",
+      "homepage": "https://vite.dev",
+      "role": "warns of a Node built-in module externalized for the browser, naming module and importer"
+    }
+  ]
+}

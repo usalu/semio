@@ -8,6 +8,16 @@ g="$ticket/🗑️generated"; port=6053
 v="$g/release-verdicts.txt"; log="$g/release-suite.log"; : > "$log"
 snapshot=$(cat "$g/release-snapshot.path") || exit 1
 [ -d "$snapshot" ] || exit 1
+if [ "${RELEASE_GROUPED_BROWSER:-0}" = 1 ]; then
+  SEMIO_TECH_PLAY_PORT=$port SEMIO_OFFLOAD=never repo capacity run --memory=1792 --cpu=2 -- repo "$ticket/run-grouped-norm-replay.ts" "$snapshot" full "$port" > "$log" 2>&1 &
+  grouped=$!
+  trap 'kill -TERM "$grouped" 2>/dev/null; wait "$grouped"; exit 130' INT
+  trap 'kill -TERM "$grouped" 2>/dev/null; wait "$grouped"; exit 143' TERM
+  wait "$grouped"
+  rc=$?
+  echo "release-suite grouped done exit=$rc at $(date +%T)" >> "$v"
+  exit "$rc"
+fi
 SEMIO_TECH_PLAY_SCOPE=standards SEMIO_TECH_PLAY_PORT=$port SEMIO_OFFLOAD=never NORM_PLAY_REPLAY_SOURCE="$snapshot" NORM_PLAY_REPLAY_PROFILE=release NORM_PLAY_REPLAY_COHORT=full \
  repo capacity run --memory=768 --cpu=1 --operation=interactive-service -- repo "$ticket/serve-play-native.ts" > "$g/release-server.log" 2>&1 &
 server=$!

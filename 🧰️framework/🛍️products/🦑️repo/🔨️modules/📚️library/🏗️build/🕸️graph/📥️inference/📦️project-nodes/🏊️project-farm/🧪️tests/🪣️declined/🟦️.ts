@@ -15,7 +15,7 @@ class Worker extends EventEmitter{
  connected=true;exitCode:number|null=null;signalCode:string|null=null;runs=0;shutdowns=0;
  constructor(){super();setImmediate(()=>this.emit("message",{type:"ready",pid:1,identity:graphFarmIdentityV1(inferenceRecordIdentityV1())}));}
  send(message:{type:string;id?:number}){
-  if(message.type==="run"){this.runs++;setImmediate(()=>this.emit("message",{type:"result",id:message.id,reply:{names:["inference/np/000000000000000000000000.json"],cpuMilliseconds:1},rssMegabytes:1}));}
+  if(message.type==="run"){this.runs++;setImmediate(()=>this.emit("message",{type:"result",id:message.id,reply:{names:["inference/np/000000000000000000000000-aaaaaaaaaaaa.json"],cpuMilliseconds:1},rssMegabytes:1}));}
   else if(message.type==="shutdown"){this.shutdowns++;this.exitCode=0;setImmediate(()=>this.emit("exit"));}
   return true;
  }
@@ -35,7 +35,7 @@ test("after the first declined adoption no project reaches a worker and the pool
   expect(await farm.prepare(job("first"))).toBe(false);
   for(let index=0;index<5;index++)expect(await farm.prepare(job("later"+index))).toBe(false);
   expect(workers.reduce((sum,worker)=>sum+worker.runs,0)).toBe(1);
-  expect(adoptions).toEqual(["inference/np/000000000000000000000000.json"]);
+  expect(adoptions).toEqual(["inference/np/000000000000000000000000-aaaaaaaaaaaa.json"]);
   expect(lines.some(line=>line.includes("declined the leaves of project first"))).toBe(true);
   expect(lines.some(line=>line.includes("no more worker processes"))).toBe(true);
   expect(lines.filter(line=>line.includes("reason=ledger-contention")).length).toBeGreaterThanOrEqual(2);

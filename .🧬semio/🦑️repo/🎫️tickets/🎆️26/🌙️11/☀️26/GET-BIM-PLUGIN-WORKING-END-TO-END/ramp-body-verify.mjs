@@ -1,0 +1,16 @@
+import fs from "node:fs";
+import path from "node:path";
+import {createHash} from "node:crypto";
+import {fileURLToPath} from "node:url";
+const ticket=path.dirname(fileURLToPath(import.meta.url));
+const file=path.join(process.cwd(),"✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🏡️house/📸️snapshot.json");
+const r=JSON.parse(fs.readFileSync(file)).ramps["rp-entry"],p=r.path.map(x=>[x.point.x,x.point.y]),sub=(a,b)=>a.map((v,i)=>v-b[i]),add=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,n)=>a.map(v=>v*n),cross=(a,b)=>a[0]*b[1]-a[1]*b[0],len=a=>Math.hypot(...a),d=[sub(p[1],p[0]),sub(p[2],p[1])],l=d.map(len),n=d.map((v,i)=>[-v[1]/l[i],v[0]/l[i]]),total=l[0]+l[1],half=r.width/2;
+const intersect=(a,u,b,v)=>add(a,mul(u,cross(sub(b,a),v)/cross(u,v)));
+const corner=side=>intersect(add(p[1],mul(n[0],side*half)),d[0],add(p[1],mul(n[1],side*half)),d[1]);
+const flats=[[0,r.landing_start],[l[0]-r.landing_turn/2,l[0]+r.landing_turn/2],[total-r.landing_end,total]],flights=[[flats[0][1],flats[1][0]],[flats[1][1],flats[2][0]]],run=flights.reduce((s,[a,b])=>s+b-a,0),base=r.base_offset,rise=r.top.Unconnected.height;
+const z=s=>base+rise*(flights.reduce((v,[a,b])=>v+Math.max(Math.min(s,b)-a,0),0)/run);
+const station=s=>{let i=s+1e-9>=l[0]?1:0,t=Math.max(0,Math.min(1,(s-(i?l[0]:0))/l[i])),centre=add(p[i],mul(d[i],t));let left,right;if(i===1&&t===0){left=corner(1);right=corner(-1)}else{left=add(centre,mul(n[i],half));right=add(centre,mul(n[i],-half))}return{left,right,z:z(s)}};
+const marks=[0,flats[0][1],flats[1][0],l[0],flats[1][1],flats[2][0],total],st=marks.map(station),bodies=[[1,2],[4,5],[0,1],[2,3,4],[5,6]];
+function mesh(indices){let points=[],faces=[],ring=i=>{let s=st[i],top=s.z;return[[...s.left,top],[...s.right,top],[...s.left,top-r.thickness],[...s.right,top-r.thickness]]},push=q=>{for(const t of [[q[0],q[1],q[2]],[q[0],q[2],q[3]]])faces.push(t.map(v=>{let i=points.findIndex(q=>q.every((x,k)=>Math.abs(x-v[k])<1e-9));if(i<0){i=points.length;points.push(v)}return i+1}))};for(let k=0;k<indices.length-1;k++){let a=ring(indices[k]),b=ring(indices[k+1]);push([a[1],b[1],b[0],a[0]]);push([a[3],a[2],b[2],b[3]]);push([a[2],a[0],b[0],b[2]]);push([a[3],b[3],b[1],a[1]])}let first=ring(indices[0]),last=ring(indices.at(-1));push([first[2],first[3],first[1],first[0]]);push([last[3],last[2],last[0],last[1]]);return{points,faces}}
+const expected=bodies.map(mesh),captures=JSON.parse(fs.readFileSync(path.join(ticket,"ground-bay-history.vectors.json"),"utf8")).captures;
+for(const {path:name,sha256} of captures){const b=fs.readFileSync(path.join(ticket,name));if(createHash("sha256").update(b).digest("hex")!==sha256)throw Error("capture digest");const lines=b.toString().split("\n"),ids=[2127,2133,2139,2145,2151];let good=true;for(let i=0;i<ids.length;i++){let p=lines.find(x=>x.startsWith("#"+ids[i]+"=")),f=lines.find(x=>x.startsWith("#"+(ids[i]+1)+"=")),pp=[...p.matchAll(/\((-?\d+(?:\.\d*)?),(-?\d+(?:\.\d*)?),(-?\d+(?:\.\d*)?)\)/g)].map(m=>m.slice(1).map(Number)),ff=[...f.matchAll(/\((\d+),(\d+),(\d+)\)/g)].map(m=>m.slice(1).map(Number)),e=expected[i],ok=e.points.length===pp.length&&e.points.every((p,i)=>p.every((v,k)=>Math.abs(v-pp[i][k])<1e-8))&&JSON.stringify(e.faces)===JSON.stringify(ff);console.log(name,ids[i],e.points.length,e.faces.length,ok);good&&=ok}if(!good)process.exitCode=1}

@@ -62,7 +62,7 @@ pub fn boot_proof(limit: Duration, cancelled: &dyn Fn() -> bool) -> Result<(), S
     let result = (|| {
         identity(&first, &store, "a", "0123456789abcdef0123456789abcdef").and_then(|()| identity(&second, &store, "b", "fedcba9876543210fedcba9876543210")).map_err(|error| format!("scratch identity: {error}"))?;
         let stop = Arc::new(AtomicBool::new(false));
-        let start = |root: PathBuf| { let flag = stop.clone(); thread::spawn(move || run(&Options { worktree: root, store: None, handover: false, walk_seconds: Some(1), exit_after_walk: false }, &|| flag.load(Ordering::Relaxed), &mut |_| {})) };
+        let start = |root: PathBuf| { let flag = stop.clone(); thread::spawn(move || run(&Options { worktree: root, store: None, handover: false, walk_seconds: Some(1), exit_after_walk: false, sealed_only: false }, &|| flag.load(Ordering::Relaxed), &mut |_| {})) };
         let (left, right) = (start(first.clone()), start(second.clone()));
         fs::write(first.join("proof.txt"), "native daemon boot proof\n").map_err(|error| format!("scratch write: {error}"))?;
         let end = Instant::now() + limit;

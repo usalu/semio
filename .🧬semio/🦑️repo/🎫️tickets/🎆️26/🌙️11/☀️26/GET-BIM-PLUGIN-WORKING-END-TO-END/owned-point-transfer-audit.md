@@ -1,0 +1,5 @@
+# Owned Point Transfer Audit
+
+Read-only review of ifc-swept-owned-point-transfer and ifc-owned-point-source-retirement. The swept point step returns ready while its owned scan exists, so it does not rebuild the payload after transfer. The scan pins a matching candidate index and point ID; a miss is rechecked against later appended indices before publication, and published receiver identity is checked on replay.
+
+The scan step and publish methods validate the supplied writer/read and graph nonce but do not invoke the captured PointSource validation. Apply source.validate before work or mutation to independently enforce the original lease, revision, operation, generation and parent. Retirement validates captured source every turn, but has no writer parameter: the retained graph field is never checked during close. If same-graph retirement is required, provide a validated writer or graph authority at each close transition; otherwise state the source-only retirement contract explicitly. No compilation was run.

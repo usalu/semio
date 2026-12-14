@@ -16,16 +16,16 @@ import fixture from "./🧫️fixtures/🔣️.json";
 type Scenario=typeof fixture.scenarios[number]&{backfillMaximumBasisPoints?:number;withoutHorizon?:boolean;released?:number};
 const python=requireTestToolV1("python"),oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url));
 const expected=(()=>{const done=Bun.spawnSync([python,"-I",oracle]);if(done.exitCode!==0)throw Error(new TextDecoder().decode(done.stderr));return JSON.parse(new TextDecoder().decode(done.stdout)) as {unit:{admit:boolean;reason:string;headStartMilliseconds:number|null}[];scenarios:{ahead:number[];head:boolean}[]};})();
-const shipped=(buildPolicy as unknown as {hostCapacity:{wait:{backfill:never}}}).hostCapacity,policy=readHostCapacityPolicyV1(shipped),rule=policy.wait.backfill!,now=1000000000;
+const {lightLane:_lane,...whole}=(buildPolicy as unknown as {hostCapacity:{wait:{backfill:never;farHeadBasisPoints:number;farHeadMilliseconds:number};lightLane:unknown}}).hostCapacity,{farHeadBasisPoints:_far,farHeadMilliseconds:_farEnd,...strictWait}=whole.wait,shipped={...whole,wait:strictWait},policy=readHostCapacityPolicyV1(shipped),rule=policy.wait.backfill!,now=1000000000;
 const request=(id:string,megabytes:number,durationSeconds?:number)=>({id,operation:"test-file",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,...durationSeconds===undefined?{}:{durationMilliseconds:durationSeconds*1000}});
 
 const play=(row:Scenario)=>{
  const {backfill:_,...bare}=shipped.wait,tuned=readHostCapacityPolicyV1({...shipped,wait:row.withoutHorizon===true?bare:{...bare,backfill:{...rule,...row.backfillMaximumBasisPoints===undefined?{}:{maximumBasisPoints:row.backfillMaximumBasisPoints}}}} as never);
  const grants=fixture.grants.filter((_,at)=>at!==row.released),available=fixture.availableMegabytes+(row.released===undefined?0:fixture.grants[row.released]!.observed);
- const ledger:HostGrantV1[]=grants.map((each,at)=>({id:`grant${at}xxxxxxxx`,operation:"build",jobs:1,cpu:1,reservedMegabytes:each.reserved,admittedAtMs:now-each.ageSeconds*1000,observedMegabytes:each.observed,pid:1,bootAtMs:0,durationMilliseconds:each.durationSeconds*1000}));
+ const ledger:HostGrantV1[]=grants.map((each,at)=>({id:`grant${at}xxxxxxxx`,operation:"build",jobs:1,cpu:1,reservedMegabytes:each.reserved,admittedAtMs:now-each.ageSeconds*1000,observedMegabytes:each.observed,pid:1,startMs:1,bootAtMs:0,durationMilliseconds:each.durationSeconds*1000}));
  const host:HostSampleV1=withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:0},ledger);
  const arrived=now-row.headWaitedSeconds*1000,stream=row.stream as readonly {megabytes:number;durationSeconds?:number}[];
- const queue:HostWaiterV1[]=[{request:{...request("head",fixture.headMegabytes),operation:"build"},arrivedAtMs:arrived,pid:1},...stream.map((each,at)=>({request:request(`later${at}xxxxxx`,each.megabytes,each.durationSeconds),arrivedAtMs:arrived+at+1,pid:1}))];
+ const queue:HostWaiterV1[]=[{request:{...request("head",fixture.headMegabytes),operation:"build"},arrivedAtMs:arrived,pid:1,startMs:1},...stream.map((each,at)=>({request:request(`later${at}xxxxxx`,each.megabytes,each.durationSeconds),arrivedAtMs:arrived+at+1,pid:1,startMs:1}))];
  const evaluation=evaluateHostCapacityV1(tuned,host,ledger,queue,now),admitted=evaluation.decisions.filter(decision=>decision.verdict==="admit");
  return {evaluation,ahead:stream.flatMap((_,at)=>admitted.some(decision=>decision.id===`later${at}xxxxxx`)?[at]:[]),head:admitted.some(decision=>decision.id==="head")};
 };
@@ -81,7 +81,7 @@ test("the learned duration travels from the measured runs of the most specific c
  expect(rampHostRequestV1(base,base,estimate).durationMilliseconds).toBe(estimate.durationMilliseconds);
  expect(rampHostRequestV1(base,base,{...estimate,durationMilliseconds:undefined}).durationMilliseconds).toBeUndefined();
  expect(estimateHostRatioV1(policy,store,["test-file","test-file:other"],now).durationMilliseconds,"a class that measured nothing borrows no duration from the class above").toBeUndefined();
- expect(isHostCapacityV1("Grant",{id:"grant0xxxxxxxx",operation:"test-file",jobs:1,cpu:1,reservedMegabytes:768,admittedAtMs:now,observedMegabytes:null,pid:1,bootAtMs:0,durationMilliseconds:60000})).toBe(true);
+ expect(isHostCapacityV1("Grant",{id:"grant0xxxxxxxx",operation:"test-file",jobs:1,cpu:1,reservedMegabytes:768,admittedAtMs:now,observedMegabytes:null,pid:1,startMs:1,bootAtMs:0,durationMilliseconds:60000})).toBe(true);
  expect(isHostCapacityV1("Request",request("valid00xxxxxx",768,60))).toBe(true);
  expect(isHostCapacityV1("Request",{...request("valid00xxxxxx",768),durationMilliseconds:-1})).toBe(false);
  expect(()=>readHostCapacityPolicyV1({...shipped,wait:{...shipped.wait,backfill:{...rule,maximumBasisPoints:10001}}} as never)).toThrow();

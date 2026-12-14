@@ -1,0 +1,36 @@
+{
+  "title": "Classify Rust Compiler Configuration Queries",
+  "emoji": "🔍",
+  "status": "closed",
+  "description": "Investigate and fix lightweight rustc --print cfg target capacity classification with guarded tests.",
+  "summary": "Investigated rustc cfg admission in native and TypeScript paths; documented safe exact-grammar requirements and prefix-rule risk without speculative changes.",
+  "goal": "AI-OPTIMIZED-REPO/REPO-CLIENT/REPO-BINARY",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-12 09:01:59",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "2dab52f85178f2288e999a81f1422a5d11c2d98a",
+      "prompt": "Investigate and fix lightweight rustc --print cfg target capacity classification with guarded tests."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-12 09:04:08",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "2dab52f85178f2288e999a81f1422a5d11c2d98a",
+      "summary": "Investigated rustc cfg admission in native and TypeScript paths; documented safe exact-grammar requirements and prefix-rule risk without speculative changes.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/LAYOUT-PLUGIN-END-TO-END/📓️rustc-cfg-capacity.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️12/CLASSIFY-RUST-COMPILER-CONFIGURATION-QUERIES/📓️research.md"
+        }
+      ]
+    }
+  ]
+}

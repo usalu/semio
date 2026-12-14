@@ -1,0 +1,7 @@
+# West mesh-wall product and attachment draft
+
+Private `zzg-west-mesh-product-writer` targets exact `zzf-house-bcf-west-shape-fixture`. It reuses the typed mesh shape and existing IFCWALL donor for ordinal 3, preserving the existing east product entry at ordinal 0. West material, property and attachment relation wrappers select the same ordinal-3 issued material receipt and original authored key. The ordinal-specific attachment verifier accepts west for a later successor. Existing swept north/south methods remain unchanged.
+
+The historical House rows are #572 Attic West; #573 material-layer usage #253 with AXIS2/NEGATIVE/0.17; #574–581 Roof, rf-main, 0, 0, empty, 0, 6.451167051, 0; #582 property set; and #583 relationship to #572. A separate JS calculation of the warm key algorithm matched product GUID 3kEKSsgChKiltuxFm9itSE, set GUID 281zcjG8COrjvsz0YhHdZf and relation GUID 23Ha2r6BxRPNpezakJb$A8.
+
+The lower stage is not mounted. The upper owner must use the same source-issued west mesh, opening index and storey lookup to construct `OriginalWallAttachmentProof`, take offset_left from the same original west wall-shape row, retain the exact typed product/material and writer, and dispatch its attachment cohort to the west property and relation methods. An executable one-item west product donor fixture is staged but unrun. No build or integrated test ran; verify wrong wall/material refusal, prior wall replay, chronological rows, denied grants, fuel and full cancellation before acceptance.

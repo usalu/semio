@@ -17,7 +17,7 @@ test("component history uses the selected LTO for isolated and registered worksp
    const registered=planCargoProfilePolicyV1(request,{owner:"✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/Cargo.toml",kind:"repository"});
    const isolated=planCargoProfilePolicyV1(request,{owner:"hub/Cargo.toml",kind:"isolated"});
    const expected=(db.query("select lto from cases where profile=? and package=?").get(row.profile,row.package) as {lto:string}).lto;
-   expect(registered.target.lto).toBe(expected);expect(isolated.target.lto).toBe(expected);
+   expect(registered.target.lto as unknown).toBe(expected);expect(isolated.target.lto as unknown).toBe(expected);
    expect(passHistoryProfileV1("/tmp/test-workspace",{manifest:"/tmp/test-workspace/hub/Cargo.toml",profile:row.profile,target:"wasm32-wasip2",packages:[{name:row.package,manifest:"/tmp/test-workspace/hub/p/Cargo.toml"}]})).toBe(expected==="thin"?row.profile:row.profile+"+lto-"+expected);
   }
   expect(()=>planCargoProfilePolicyV1({version:1,mode:"prototype",target:"wasm32-wasip2",producer:"artifact",operation:"build",compositions:["comp-a"]},{owner:"hub/Cargo.toml",kind:"repository"})).toThrow("Registered actual Cargo profile workspace owner required");

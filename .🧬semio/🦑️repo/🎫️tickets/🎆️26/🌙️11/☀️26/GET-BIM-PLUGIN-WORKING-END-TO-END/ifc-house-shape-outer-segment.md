@@ -1,0 +1,69 @@
+# House source-issued outer segment candidate
+
+The private `ifc-slab-shape-outer-segments` stage advances a holed slab's original outer ring through its first source-bound, paid open polyline and composite-curve segment. The retained writer owns the returned typed segment receipt, and the next point is refused until the preceding segment is retained. The source cursor classifies all ring bulges during its already incremental scan; this route starts only when the completed outer ring requires a composite curve under the ordinary `abs(bulge) < 1e-12` predicate. All-straight outer rings and the closing edge remain unsupported. Retirement fences subsequent ordinary export.
+
+The `ifc4-house-shape-outer-segment-test` candidate extends the source-backed House ground-slab fixture with denied edge admission, segment receipt retention, replay refusal and ordered third-point admission. Both stages passed the independent tree-sitter Rust syntax check (positive and negative controls are in the ticket checker). This is syntax evidence only: neither the test nor the changes have been compiled or run. The historical IfcOpenShell House profile oracle describes the expected complete output; it does not validate these unfinished rows.
+
+Stage `ifc-slab-shape-outer-segments`: updates SHA-256 `adff1af7c40595aca736f077dd683a15e56d06a3500470e4dd531d684b19af59`; inventory `8d3e14c31cb960cf896d08595405135d854696acfae2f05b5bcd8607c47d6228`. Stage `ifc4-house-shape-outer-segment-test`: updates `dc6d826a3809eaaf57b8f78f5a6775c4a07c37f472fbddbadd280de53184dbd0`; inventory `7421bd3b6246b8e11e4af82376e65af1378516912aec8ec8ea74e0bea4345ce4`. Both are successors of their respective private shape-outer predecessors; the live and predecessor hashes are distinct in updates.
+
+A complete outer requires the second straight edge, source-bound arc and remaining edges, closed composite receipt and controlled transfer. Only then can a paid inner-ring writer preserve warm outer-before-hole order and construct the voided profile. The generic paid triangulator is not yet a source-bound holed slab mesh proof; no command gate or mounted House support is changed. The stages are not promoted to the shared composition.
+
+## Source arc admission
+
+The successor private `ifc-slab-shape-arc-source` admits the actual issued outer edge into a fixed paid arc draft using the ordinary `IfcBulgeArcDraft` computation and verifies the same source lease, operation, generation, parent and issued ordinal on subsequent reads. Its updates SHA-256 is `4ecbf48d24e2fcd780dd4d80e8c6b849b2b3b35bef0c72d56c93b5badceeb056`, inventory `24da6a275d89720c3bd9137e89ed359aac05f625f61d51042983e1a43c75c725`. The `ifc4-house-shape-arc-source-test` updates SHA is `7a6b4a9b686380aa0471e864df8e3308e5dfe1cd161b45d3961427f63ebd94af`, inventory `973956b63ebb4bb0cb5c1cce1daf933b96d14d147a4fd71e7185ad793bc02e55`. The test extends the fixture through two ordered straight segment receipts and checks admission denial, a foreign hole cursor, actual House edge geometry and retirement. Both changed Rust files passed syntax parsing only; neither stage has been compiled or run.
+
+This draft is not yet a writer receipt or arc-row producer. A continuation must bind it to the retained writer's exact edge and point receipts, pay the centre and decimal backing, and preserve the ordinary axis, circle, trim and segment row order. It must complete and transfer the outer composite receipt before inner ring intake. The current unholed mesh proof cannot authorize this holed source.
+
+## Source arc centre and axis
+
+Private `ifc-slab-shape-arc-center` connects the admitted outer arc to its retained writer after verifying both ordered endpoint receipts and every preceding segment receipt. The centre point uses the existing paid point donor and writer-local typed point receiver. Its updates SHA-256 is `311b3a7c23ddd476f2d342a4d8326d13b7129020796fbd5c76a09fa3c38fe589`, inventory `1f0fb734e2f6338f392c32727ab74fcc390fc15f2c3600e8c0e7eb4603b3bc5b`.
+
+The successor `ifc-slab-shape-arc-axis` uses that actual centre receipt in the existing paid axis placement writer, including its writer-local once cache. Its updates SHA is `922d78549af395e19296501dc6f786f2c764e059eb1e374dea8168dd76ff86db`, inventory `4e9f71913d38f2cfd96bb937507aad5f772733bb4e154b86469d41f1445cb102`. The authored House regression `ifc4-house-shape-arc-axis-test` updates SHA is `cfc616e6e57b8aba84f19eb2276e949bd8596d28e4754617e585ee6289634d24`, inventory `38d19a57e75b3daac90218a5bc9ebb5141f613fbae86b9d9366125686c2b6d06`. Both production stages and their tests passed independent Rust syntax parsing; no Rust compilation or test execution was performed.
+
+The next required rows are the circle with source-funded radius, trimmed curve and composite segment. Their exact receipt ordering, controlled retirement, outer closure and subsequent inner ring remain unimplemented; these private stages do not authorize a mounted voided profile.
+
+## Paid radius and circle
+
+Private `ifc-slab-shape-arc-circle` reserves the source-derived, warm-rounded radius directly into the retained circle owner using the existing fallible coefficient reservation. The circle is admitted only after the actual source-bound axis receipt, and the existing writer fills its typed circle receipt. Updates SHA-256 `68ae0d90092e8f6d695e1bd611eb9a7587ae09f587ff3848fab1ba6cfd06414a`; inventory `eb930f6064a838afd7d8f9da51515ce842edf03a08ace6df1cd057eddb5794ce`.
+
+The successor House regression `ifc4-house-shape-arc-circle-test` checks refusal before the axis, denied admission and eventual circle completion; updates SHA `ef100892193ed7e0f935e92c9cf34c8d6d506f3e5dd4fce365814076a4a5f9d1`, inventory `311503142d9bf8100dea6cc3e790e9e1701cba1a01ab420e06f884bc9ff52a53`. All three changed Rust files passed independent syntax parsing, but have not been compiled or run. The separate test fixture cannot inspect the writer's private builder before completion; actual emitted-row byte or semantic parity remains unverified. Historical IfcOpenShell evidence validates the intended House geometry, not this staged circle. Trim, segment, retirement and outer/inner closure remain.
+
+## Trim, segment and outer composite
+
+Private `ifc-slab-shape-arc-trim` adds the original-source trim and curved segment, and `ifc-slab-shape-arc-retirement` retains the typed segment receipt before controlled retirement of its arc donors and source-checked ordinal advancement. Their updates SHA-256 values are `0a9179d4213f4d2fe30bb8f2524e63d8f45edaa18c6bdf463cd280ac472eb318` and `4439523098e27fde687b05d0f0f81cb9f3f1492fa9969e68d07bca0cf9caf2b4`; inventories are `bb28bafa1a7b9f93eaaea5d3fd021d6ff95416af64a1f315b180d4f0dba34c3e` and `0e0d49a63a390584999b8fc6db708769ffc9b0f2512a0d4d4b8d99e0d659950a`.
+
+Successor `ifc-slab-shape-outer-composite` permits a straight final edge back to the first issued point, then builds a retained composite from the ordered segment receipts. Updates SHA `cec581c4b0b90f7770e3c537053c90de79876e346d61c23d0a705dea86e52ceb`; inventory `c3e5a9738181932fca3315f7a54ea048e600c22489851c93a34d2f6521dfd949`. The successor House regression `ifc4-house-shape-outer-composite-test` exercises all six edges, grant denial, replay refusal and controlled retirement; updates SHA `9e173b021a2fcd01b3ff00e564be4559c74d3083d8299eb3d9e86ba91c7b3c1f`, inventory `88c71686de55c264190f48acde96851ce3945370fed583c235dc1e4c89e3d70d`. Staged Rust passed independent syntax parsing only; the candidate and regression were not compiled or run. The separate fixture cannot inspect the unfinished writer's private builder, so no emitted-row parity is claimed.
+
+The retained composite must be transferred under original source custody to an ordered inner-ring owner; hole closure, voided profile, holed mesh proof and mounted continuation remain. Closing curved edges are intentionally refused by this private slice.
+
+## Single issued House hole
+
+Private `ifc-slab-shape-hole` keeps the paid outer composite receipt in its original writer and admits only the same source's single, straight `Hole(0)` after that receipt. It retains ordered point receipts and builds a closed polyline with the existing funded traversal. Updates SHA-256 `767cf3a013526ed78456b0078d2a969efd27c47db639d0712b84566be2aed954`; inventory `e374320cc1b8fe84d6d822e8fecac80fa39c9cbfa3fb195eb8fdf1e338854f52`.
+
+The successor `ifc4-house-shape-hole-test` checks premature, foreign and denied intake and every source-issued hole point against a separately calculated fixed-start clockwise order, then drives the closed curve. Updates SHA `f991be5fa8b986091284458578d7690c6af4ce0d9baa155c8f2d70f78a47b9c8`; inventory `b70d65cb8d4d720567eec0dd44b73f24e29fe94d292a04359b00af532c7f02a2`. The ticket's historical IfcOpenShell oracle independently uses the same fixed-start convention. The new Rust files passed syntax parsing only and were not compiled or run; emitted-row parity remains unverified.
+
+Both receipts remain in the same private original writer. A voided profile, controlled completed-shape transfer, source-funded holed mesh proof and mounted continuation remain; curved or multiple holes are refused.
+
+## Single-void profile
+
+Private `ifc-slab-shape-voided-profile` stages a writer-owned typed receiver for `IFCARBITRARYPROFILEDEFWITHVOIDS`. It checks the exact four-argument donor and the same writer's actual outer composite and inner polyline rows before atomically appending the profile and retaining the two references and resulting ID. Its source-checked producer retains both original ring receipts while paying the name, inner reference list, arguments and row. Updates SHA-256 `f7593830912ea420d361b7605e98248392d18bb879d9708db8e83a531cbea9db`; inventory `78d8ab54c0b731ab85ca6c182c9fb676a254f63904250ca755dd0c0e12e340c8`. The writer preimage is the exact private closed-profile stage and needs a preimage-aware merge with the current combined writer.
+
+The successor House regression `ifc4-house-shape-voided-profile-test` adds missing-hole, foreign-source and denied-grant checks and drives the profile to its retained receipt; updates SHA `621019d20068ea285152cc23163e6ef36fdfd20075053979bc9e4dd64506e3ee`, inventory `f3461d076640c945ea469a558ce0e222752ed2ba0be283f73b8ef50da317f865`. The four changed Rust files passed syntax parsing only; neither production nor regression was compiled or run and emitted IFC parity remains unverified.
+
+There is no receipt `take` yet: the profile and both curves remain inside the source-bound `StagedExport`, and closing that shape deliberately abandons and fences it. A mounted continuation needs a source-checked owner that receives the same writer with the retained profile receipt before controlled retirement of the shape backing. The holed mesh proof, subsequent solid/product rows, multiple or curved holes and mounted House path remain open.
+
+## Profile handoff and retirement
+
+Private successor `ifc-slab-shape-profile-handoff` moves the completed typed voided-profile receipt to a private owner within the same `StagedExport`, retaining the original ordinal, operation, generation and parent binding. A separate retirement method pays for controlled retirement of the completed outer and hole backing while the writer and profile receipt remain owned. Normal stage processing and new slab ring work remain fenced while the profile or its cancellation owner exists. Cancellation uses a separate source-checked controlled retirement and leaves the writer abandoned. Updates SHA-256 `1f6ad93870290255f46c1acceb0ef7691d08e6ab6b17b3a86f222ff6e7555510`; inventory `0daadeb10d433c21dbd404e5660b276d5f467c204e5ed2dda349948c172aab51`.
+
+The successor House regression stages denied and foreign handoff, replay rejection, completed backing retirement and separately denied cancellation; `ifc4-house-shape-profile-handoff-test` updates SHA `1e5186714665924e47b8cae91efce7b99bee93cacba3e3438429e891866217d5`, inventory `2b7b09fb6a1aa0d78cd3ac8e949f2e97c6020cbed2c6b50b63af3a7104be9289`. Syntax parsing passed; neither candidate nor test was compiled or run.
+
+No raw profile ID or external take is exposed. A future source-bound body consumer must stay with this writer, complete the authored slab and advance its ordinal before clearing the profile fence; no ordinary export path is mounted by this stage.
+
+## Direction and extrusion receiver seams
+
+Private `ifc-slab-up-direction` stages a fixed positive-Z direction receiver with a bounded ordinary once-key lookup and a writer-local miss cache that the warm once path can reuse. Updates SHA-256 `0867f0fec12c214eef05e5595bccfee97ea5894f91eb7b6b80122ab6d7380783`, inventory `1d9b01413ff7153ed788ece7ee00e6f7a7c14c115f7eed5cf1cf9cefff9ca7dd`.
+
+Successor `ifc-slab-extrusion-receiver` stages a structural receiver for the voided profile, actual world-origin placement and positive-Z direction in the same writer. It deliberately does not establish depth authority: its caller must derive and verify the actual original solid bounds before preparing the decimal payload. Updates SHA `93914b8dc49a054b50de0405df423bc1d4dfc23da4584da1e2f837d2acb273b6`, inventory `3148e3ce9d2b29cd6015811e7a2899b699a57faad90e41ed96ef421a17feb637`. No mounted path calls these receivers.
+
+The successor `ifc-slab-extrusion-receiver-test` stages warm direction cache hit/miss checks, denial, wrong direction and a structural comparison with the ordinary extrusion row. Updates SHA `cbbe386645a4f2f1357fe923ebeb93ced19b48e72a4c9e3e2cdea962fbc359f9`, inventory `628ab246b4cd2711055881e43b81b6f87c4603aad4edbc7c934392e1143a97d3`. All staged Rust files passed syntax parsing only; the candidate and tests were not compiled or run. The separate holed-mesh source proof and its exact `max.z - min.z` depth are prerequisites for binding these seams to the handed-off House profile.

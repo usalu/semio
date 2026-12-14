@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "trees": [
+    {"id": "empty", "directories": [], "files": []},
+    {"id": "one-file", "directories": [], "files": [{"path": "proof", "text": "witness"}]},
+    {"id": "nested", "directories": ["a", "a/b", "c"], "files": [{"path": "a/b/x", "text": "xx"}, {"path": "a/y", "text": ""}, {"path": "c/z", "text": "zzz"}, {"path": "top", "text": "t"}]}
+  ],
+  "backing": [0, 1, 1048576, 2097153]
+}

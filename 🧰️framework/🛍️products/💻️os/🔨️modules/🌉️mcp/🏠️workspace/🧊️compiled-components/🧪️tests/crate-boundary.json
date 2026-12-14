@@ -1,0 +1,7 @@
+{
+  "name": "semio-os-mcp-compiled-components",
+  "feature": "testkit",
+  "module": "compiled_components",
+  "rootMember": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧊️compiled-components/📦️packages/🦀️rust",
+  "frameworkMember": "🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧊️compiled-components/📦️packages/🦀️rust"
+}

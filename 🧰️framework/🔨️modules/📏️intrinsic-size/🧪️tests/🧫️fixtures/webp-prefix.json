@@ -1,0 +1,70 @@
+{
+  "cases": [
+    {
+      "name": "lossless prefix",
+      "hex": "524946461a000000574542505650384c0d0000002f00000010",
+      "length": 34,
+      "size": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "lossless bitstream version",
+      "hex": "524946461a000000574542505650384c0d0000002f00000030",
+      "length": 34,
+      "error": "UnrecognizedFormat"
+    },
+    {
+      "name": "incomplete prefix",
+      "hex": "524946461a000000574542505650384c0d0000002f000000",
+      "length": 34,
+      "error": "Truncated"
+    },
+    {
+      "name": "missing RIFF payload",
+      "hex": "524946461a000000574542505650384c0d0000002f00000010",
+      "length": 33,
+      "error": "Truncated"
+    },
+    {
+      "name": "out of bounds chunk",
+      "hex": "524946461a000000574542505650384c0f0000002f00000010",
+      "length": 34,
+      "error": "UnrecognizedFormat"
+    },
+    {
+      "name": "undersized chunk",
+      "hex": "524946461a000000574542505650384c040000002f00000010",
+      "length": 34,
+      "error": "UnrecognizedFormat"
+    },
+    {
+      "name": "extended canvas product exceeds u32",
+      "hex": "524946461600000057454250565038580a00000000000000ffffffffffff",
+      "length": 30,
+      "error": "InvalidDimensions"
+    },
+    {
+      "name": "extra total bytes",
+      "hex": "524946461a000000574542505650384c0d0000002f00000010",
+      "length": 35,
+      "error": "UnrecognizedFormat"
+    },
+    {
+      "name": "even chunk prefix",
+      "hex": "524946461a000000574542505650384c0e0000002f00000010",
+      "length": 34,
+      "size": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "missing odd padding",
+      "hex": "5249464619000000574542505650384c0d0000002f00000010",
+      "length": 33,
+      "error": "UnrecognizedFormat"
+    }
+  ]
+}

@@ -1,11 +1,12 @@
-import{closeSync,openSync,renameSync,rmSync,statSync,statfsSync,writeSync}from"node:fs";
+import{closeSync,openSync,renameSync,rmSync,statSync,writeSync}from"node:fs";
+import {nativeStatfsSyncV1} from "../../🌐️platform/📋️contract/📐️statfs/🟦️.ts";
 import{randomBytes}from"node:crypto";
 import{join}from"node:path";
 import imageSchema from"../../🧬️schema/🔣️.json" with { type: "json" };
 const policy=imageSchema.definitions.ImageProtocol.const.reclaim.availability.refresh.reserve;
 /** 📏️ Reports the bytes a writer can still take at a path; `undefined` when unknown. */
 export type NativeImageReserveSpaceV1=(path:string)=>Readonly<{availableBytes:number}>|undefined;
-const measure:NativeImageReserveSpaceV1=path=>{try{const row=statfsSync(path);return{availableBytes:Number(row.bavail)*row.bsize};}catch{return undefined;}};
+const measure:NativeImageReserveSpaceV1=path=>{try{const row=nativeStatfsSyncV1(path);return{availableBytes:Number(row.bavail)*row.bsize};}catch{return undefined;}};
 /** 🛟️ Names the reserve file of a mounted image root: a file of real bytes the volume can give back when it is full or latched at zero, so a flush, a claim or a delete still finds room. */
 export function nativeImageReservePathV1(root:string):string{return join(root,policy.file);}
 /** 🆘️ Gives the reserve file at a path back; `true` when bytes were freed. Never throws. */

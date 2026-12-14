@@ -1,0 +1,24 @@
+{
+  "workGrant": 64,
+  "cases": [
+    {
+      "name": "64 ascii",
+      "pageId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bytes": 64
+    },
+    {
+      "name": "128 ascii",
+      "pageId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "bytes": 128
+    },
+    {
+      "name": "256 unicode",
+      "pageId": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+      "bytes": 256
+    }
+  ],
+  "artifactKind": "s.draw.drawing",
+  "standard": "1",
+  "subset": "*",
+  "slot": "pages"
+}

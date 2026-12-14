@@ -43,7 +43,7 @@ test("component iteration parses the language-agnostic snapshot routing cases",(
    reference={pluginId:command.args[0]!,...(source===undefined?{}:{snapshotSources:source})};
   }catch(error){if(!(error instanceof CommanderError))throw error;}
   const expected="invalid" in c?undefined:{pluginId:c.args[0],...(c.snapshot==null?{}:{snapshotSources:c.snapshot})};
-  expect(parsed).toEqual(expected);
-  expect(reference).toEqual(expected);
+  expect(parsed as unknown).toEqual(expected);
+  expect(reference as unknown).toEqual(expected);
  }
 });

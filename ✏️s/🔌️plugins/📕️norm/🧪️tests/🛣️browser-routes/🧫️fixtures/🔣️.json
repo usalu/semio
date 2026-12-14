@@ -7,7 +7,7 @@
     "route-loads",
     "canvas-draws",
     "picker-roundtrip",
-    "archive-receipts",
+    "example-receipts",
     "zero-faults",
     "pane",
     "locale"
@@ -25,7 +25,7 @@
     "route-loads",
     "canvas-draws",
     "picker-roundtrip",
-    "archive-receipts",
+    "example-receipts",
     "zero-faults",
     "pane",
     "locale"
@@ -43,7 +43,7 @@
     "route-loads",
     "canvas-draws",
     "picker-roundtrip",
-    "archive-receipts",
+    "example-receipts",
     "zero-faults",
     "pane",
     "locale"
@@ -61,7 +61,7 @@
     "route-loads",
     "canvas-draws",
     "picker-roundtrip",
-    "archive-receipts",
+    "example-receipts",
     "zero-faults",
     "pane",
     "locale"
@@ -79,7 +79,7 @@
     "route-loads",
     "canvas-draws",
     "picker-roundtrip",
-    "archive-receipts",
+    "example-receipts",
     "zero-faults",
     "pane",
     "locale"
@@ -90,7 +90,8 @@
     "curatedLabel": null
    },
    "shared": [
-    "Zone 2"
+    "Zone 2",
+    "Wind"
    ]
   },
   {
@@ -100,7 +101,7 @@
     "route-loads",
     "canvas-draws",
     "picker-roundtrip",
-    "archive-receipts",
+    "example-receipts",
     "zero-faults",
     "pane",
     "locale"
@@ -118,7 +119,7 @@
     "route-loads",
     "canvas-draws",
     "picker-roundtrip",
-    "archive-receipts",
+    "example-receipts",
     "zero-faults",
     "pane",
     "locale"
@@ -136,7 +137,7 @@
     "route-loads",
     "canvas-draws",
     "picker-roundtrip",
-    "archive-receipts",
+    "example-receipts",
     "zero-faults",
     "pane",
     "locale"
@@ -154,7 +155,7 @@
     "route-loads",
     "canvas-draws",
     "picker-roundtrip",
-    "archive-receipts",
+    "example-receipts",
     "zero-faults",
     "pane",
     "locale"
@@ -172,7 +173,7 @@
     "route-loads",
     "canvas-draws",
     "picker-roundtrip",
-    "archive-receipts",
+    "example-receipts",
     "zero-faults",
     "pane",
     "locale"
@@ -190,7 +191,7 @@
     "route-loads",
     "canvas-draws",
     "picker-roundtrip",
-    "archive-receipts",
+    "example-receipts",
     "zero-faults",
     "pane",
     "locale"
@@ -200,7 +201,7 @@
     "geometryAlternative": null,
     "curatedLabel": null
    },
-   "shared": []
+   "shared": ["Sand"]
   },
   {
    "id": "en1998",
@@ -208,7 +209,7 @@
     "route-loads",
     "canvas-draws",
     "picker-roundtrip",
-    "archive-receipts",
+    "example-receipts",
     "zero-faults",
     "pane",
     "locale"
@@ -229,7 +230,7 @@
     "route-loads",
     "canvas-draws",
     "picker-roundtrip",
-    "archive-receipts",
+    "example-receipts",
     "zero-faults",
     "pane",
     "locale"
@@ -243,11 +244,12 @@
   },
   {
    "id": "iso16757",
+   "viewportMode": "product",
    "checks": [
     "route-loads",
     "canvas-draws",
     "picker-roundtrip",
-    "archive-receipts",
+    "example-receipts",
     "zero-faults",
     "pane",
     "locale"
@@ -263,11 +265,12 @@
   },
   {
    "id": "vdi3805",
+   "viewportMode": "families",
    "checks": [
     "route-loads",
     "canvas-draws",
     "picker-roundtrip",
-    "archive-receipts",
+    "example-receipts",
     "zero-faults",
     "pane",
     "locale"
@@ -300,6 +303,86 @@
  },
  "verdicts": [
   {
+   "id": "duplicate-example-receipt",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "exampleReceipts": [3, 3],
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Compliant dwelling",
+     "Heating"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "example-receipts"
+   ]
+  },
+  {
+   "id": "out-of-order-example-receipt",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "exampleReceipts": [8, 7],
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Compliant dwelling",
+     "Heating"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "example-receipts"
+   ]
+  },
+  {
    "id": "all-green",
    "evidence": {
     "id": "din4108",
@@ -310,7 +393,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -346,7 +429,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -386,7 +469,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -426,7 +509,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -463,7 +546,7 @@
      "shellReady": "din4108"
     },
     "draw": null,
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -504,7 +587,7 @@
      "revision": "r1",
      "vertices": 0
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -544,7 +627,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": null,
     "faults": [],
     "failedRequests": [],
@@ -576,7 +659,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -616,7 +699,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Demo",
@@ -656,7 +739,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -696,7 +779,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -736,7 +819,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 2,
+    "exampleReceipts": [1],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -762,7 +845,7 @@
     "unnamed": 0
    },
    "failed": [
-    "archive-receipts"
+    "example-receipts"
    ]
   },
   {
@@ -776,7 +859,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -818,7 +901,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -860,7 +943,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -901,7 +984,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -941,7 +1024,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -981,7 +1064,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -1016,7 +1099,7 @@
     "id": "din4108",
     "shell": {},
     "draw": null,
-    "archiveReceipts": 0,
+    "exampleReceipts": [],
     "picker": null,
     "faults": [
      "x"
@@ -1039,7 +1122,7 @@
     "route-loads",
     "canvas-draws",
     "picker-roundtrip",
-    "archive-receipts",
+    "example-receipts",
     "zero-faults",
     "pane"
    ]
@@ -1055,7 +1138,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -1094,7 +1177,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -1134,7 +1217,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -1173,7 +1256,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -1212,7 +1295,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -1251,7 +1334,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -1291,7 +1374,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -1328,7 +1411,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -1367,7 +1450,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -1405,7 +1488,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -1443,7 +1526,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -1479,7 +1562,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -1517,7 +1600,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -1554,7 +1637,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -1593,7 +1676,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -1634,7 +1717,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -1676,7 +1759,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -1718,7 +1801,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -1759,7 +1842,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -1802,7 +1885,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -1838,7 +1921,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -1874,7 +1957,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -1910,7 +1993,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -1946,7 +2029,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",
@@ -1982,7 +2065,7 @@
      "revision": "r1",
      "vertices": 120
     },
-    "archiveReceipts": 3,
+    "exampleReceipts": [2, 3],
     "picker": {
      "initial": "Demo",
      "selected": "Alt",

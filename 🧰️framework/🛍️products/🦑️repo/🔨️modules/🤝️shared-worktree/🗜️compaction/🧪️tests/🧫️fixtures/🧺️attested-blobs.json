@@ -1,0 +1,112 @@
+{
+ "version": 1,
+ "description": "EN: the blobs that attestations of the fleet still name (`queue.blobs`) survive a blob reclaim; `blobs` are two old blobs that no snapshot and no event names, `staleMs` the stale limit of the compaction, `ageMs` how long ago an attestation was written. DE: die Blobs, die Bescheinigungen der Flotte noch nennen (`queue.blobs`), überstehen eine Blob-Freigabe; `blobs` sind zwei alte Blobs, die weder ein Snapshot noch ein Ereignis nennt, `staleMs` die Stale-Grenze der Verdichtung, `ageMs` wie lange eine Bescheinigung her ist.",
+ "staleMs": 43200000,
+ "blobs": [
+  "1111111111111111111111111111111111111111111111111111111111111111",
+  "2222222222222222222222222222222222222222222222222222222222222222"
+ ],
+ "referenced": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+ "cases": [
+  {
+   "name": "a fresh attestation keeps the blob its queue names and the other unreferenced blob goes",
+   "attestations": [
+    {
+     "origin": "w1",
+     "originId": "w1",
+     "ageMs": 60000,
+     "queueBlobs": [
+      "1111111111111111111111111111111111111111111111111111111111111111"
+     ]
+    }
+   ],
+   "kept": [
+    "1111111111111111111111111111111111111111111111111111111111111111"
+   ],
+   "removed": [
+    "2222222222222222222222222222222222222222222222222222222222222222"
+   ]
+  },
+  {
+   "name": "an attestation older than the stale limit names nothing",
+   "attestations": [
+    {
+     "origin": "w1",
+     "originId": "w1",
+     "ageMs": 50000000,
+     "queueBlobs": [
+      "1111111111111111111111111111111111111111111111111111111111111111",
+      "2222222222222222222222222222222222222222222222222222222222222222"
+     ]
+    }
+   ],
+   "kept": [],
+   "removed": [
+    "1111111111111111111111111111111111111111111111111111111111111111",
+    "2222222222222222222222222222222222222222222222222222222222222222"
+   ]
+  },
+  {
+   "name": "an attestation of another origin than its directory names nothing",
+   "attestations": [
+    {
+     "origin": "w1",
+     "originId": "w2",
+     "ageMs": 60000,
+     "queueBlobs": [
+      "1111111111111111111111111111111111111111111111111111111111111111",
+      "2222222222222222222222222222222222222222222222222222222222222222"
+     ]
+    }
+   ],
+   "kept": [],
+   "removed": [
+    "1111111111111111111111111111111111111111111111111111111111111111",
+    "2222222222222222222222222222222222222222222222222222222222222222"
+   ]
+  },
+  {
+   "name": "the queues of several fresh attestations add up and a malformed hash names nothing",
+   "attestations": [
+    {
+     "origin": "w1",
+     "originId": "w1",
+     "ageMs": 1000,
+     "queueBlobs": [
+      "1111111111111111111111111111111111111111111111111111111111111111"
+     ]
+    },
+    {
+     "origin": "w3",
+     "originId": "w3",
+     "ageMs": 2000,
+     "queueBlobs": [
+      "2222222222222222222222222222222222222222222222222222222222222222",
+      "not-a-hash"
+     ]
+    }
+   ],
+   "kept": [
+    "1111111111111111111111111111111111111111111111111111111111111111",
+    "2222222222222222222222222222222222222222222222222222222222222222"
+   ],
+   "removed": []
+  },
+  {
+   "name": "an attestation without a queue list names nothing",
+   "attestations": [
+    {
+     "origin": "w1",
+     "originId": "w1",
+     "ageMs": 1000,
+     "queueBlobs": null
+    }
+   ],
+   "kept": [],
+   "removed": [
+    "1111111111111111111111111111111111111111111111111111111111111111",
+    "2222222222222222222222222222222222222222222222222222222222222222"
+   ]
+  }
+ ]
+}

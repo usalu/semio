@@ -18,6 +18,6 @@ async fn docx_into_writer_joins_paragraph_runs() {
     let body: Vec<DocxBlock> = "line one\nline two".split('\n').map(DocxBlock::paragraph).collect();
     let docx = build_minimal_docx(DocxDocument { body, styles: Vec::new() });
     let bytes = <DocxSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&docx);
-    let outcome = DocxIntoWriter::deserialize(&IoPayload::Binary(bytes)).await.expect("deserialize");
+    let outcome = semio_framework_test_original_snapshot_owners::with_decoding(|owner| semio_framework_async::poll::resolve_ready(DocxIntoWriter::deserialize(&IoPayload::Binary(bytes), &mut semio_os_kernel::io::io_mechanism::IoRunControl::decoding(owner.native(), semio_framework_test_original_snapshot_owners::original_grant())))).expect("deserialize");
     assert_eq!(crate::writer_text(&outcome.value), "line one\nline two");
 }

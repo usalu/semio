@@ -1,0 +1,15 @@
+# BIM end-to-end checkpoint, 12:14 UTC
+
+The latest private integrated BIM stage is `zfb-house-bcf-and-holed-flat-rows`, with 104 paths and inventory `023fb95a7451fa13c64921c029e150abd2336055b6d4d8476d61fd4baccbc8e1`. Guarded inspection passed in `20261212T121332952Z-86959-3os5jt`. The current Rust AST audit parsed 91 exact Rust files and found zero unconditional method-name collisions in `20261212T121332952Z-86960-88p57a`. No Rust type check or runtime execution occurred.
+
+The fourth House wall type now consumes the actual authored-property and extra-set receipts and continues through its layers. An independent source and historical IFC comparison matched rows #272–277. The extra template link is retained for later relationship emission. The next family starts at #292 with slab type `st-floor-30`. The staged writer regression remains unrun.
+
+The holed slab lane now retains the original warm-order flattened samples for both rings in paid pages. The replay holds a pending sample through denied writes and exposes indexed points only on completion. Its staged tests compare actual House `sl-g` and `sl-u` against the warm flattener. The first rebase refused two independent declarations sharing the same insertion point. The corrected rebase required the exact hashes of both declaration blocks, retained both and passed the full Rust source audit. The next geometry gate is paid cleanup and hole bridging, then triangulation, actual mesh bounds and use of the retained profile and extrusion in the mounted writer. Neither candidate extents nor the raw samples authorize extrusion on their own.
+
+## Authenticated dependency cleanup preview
+
+The two retained source cuts remained present. The native cut `15c6d73be979` has the current sampler symbol in the checked consumers. Both retained cuts have matching old Products opening import and export pairs, unlike the inconsistent live tree. Those are source checks only. An actual `repo cache gc --area=dependencies --dry-run --json` invocation in the retained native cut was refused before execution with exit 2 because the installed launcher could not authenticate the retained checkout's runtime registry handoff. No dependency plan, cleanup or mount change resulted. The launcher recommendation to rebuild was left pending under managed resource admission. No substitute launcher or handoff was manufactured.
+
+The private managed recovery candidate remains load-tested and undeployed. The live origin remains fenced. Storage telemetry at the start showed 4,845,260,800 bytes available and later 364,908,544 bytes, both below the 14,495,514,624-byte reserve. Warden reported `hold=true`, warning pressure and 28,434 MiB swap used at the start. No heavy build, daemon change or reclamation ran.
+
+Full acceptance remains exact-current compilation and runtime validation, the source-funded cold House projection, hosted House/Office/edited Demo and six downloads, a fresh actual IFC and BCF selection pair, registered Stdio execution, and native WGPU House navigation and reopen.

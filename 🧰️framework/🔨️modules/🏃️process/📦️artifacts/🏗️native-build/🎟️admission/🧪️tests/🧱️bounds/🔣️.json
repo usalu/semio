@@ -1,0 +1,9 @@
+{
+ "version": 1,
+ "description": "The bounds of a broker per host: without a parent grant the share of the planned cores above the admission reserve, under a verified grant the whole machine above the host capacity floor. The floor of the 32 GiB host is the 4096 MB the capacity gate printed on g1-server (`4096 MB floor`). The expected values of the ungranted cases are computed by the test with SQLite integer arithmetic, so no language needs this table to agree with its own formula.",
+ "cases": [
+  { "name": "32 GiB host, one of ten cores, no grant", "totalMiB": 32768, "tokens": 1, "parallelism": 10, "granted": false, "floorMiB": 4096, "reserveBasisPoints": 2500, "maximumReserveMiB": 6144 },
+  { "name": "32 GiB host, one of ten cores, grant", "totalMiB": 32768, "tokens": 1, "parallelism": 10, "granted": true, "floorMiB": 4096, "reserveBasisPoints": 2500, "maximumReserveMiB": 6144 },
+  { "name": "16 GiB host, all cores, no grant", "totalMiB": 16384, "tokens": 8, "parallelism": 8, "granted": false, "floorMiB": 0, "reserveBasisPoints": 2500, "maximumReserveMiB": 6144 }
+ ]
+}

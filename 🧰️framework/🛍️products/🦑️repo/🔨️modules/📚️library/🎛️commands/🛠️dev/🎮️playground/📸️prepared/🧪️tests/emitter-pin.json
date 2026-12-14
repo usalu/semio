@@ -1,0 +1,7 @@
+[
+  {"variant":"sourcing","pinned":true,"exact":true,"verify":true},
+  {"variant":"cad","pinned":true,"exact":true,"verify":true},
+  {"variant":"sourcing","pinned":true,"exact":false,"verify":false},
+  {"variant":"sourcing","pinned":false,"exact":true,"verify":false},
+  {"variant":"layout","pinned":true,"exact":true,"verify":false}
+]

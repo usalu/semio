@@ -1,0 +1,314 @@
+[
+  {
+    "observation": {
+      "version": 1,
+      "authority": "exact",
+      "stage": "absent",
+      "backing": "absent",
+      "nativeReceipt": "absent",
+      "dataBinding": "unobserved",
+      "outerBinding": "absent",
+      "charge": "reserved"
+    },
+    "action": "stage"
+  },
+  {
+    "observation": {
+      "version": 1,
+      "authority": "exact",
+      "stage": "verified",
+      "backing": "absent",
+      "nativeReceipt": "absent",
+      "dataBinding": "unobserved",
+      "outerBinding": "absent",
+      "charge": "reserved"
+    },
+    "action": "install"
+  },
+  {
+    "observation": {
+      "version": 1,
+      "authority": "exact",
+      "stage": "verified",
+      "backing": "verified",
+      "nativeReceipt": "absent",
+      "dataBinding": "unobserved",
+      "outerBinding": "absent",
+      "charge": "reserved"
+    },
+    "action": "finish-install"
+  },
+  {
+    "observation": {
+      "version": 1,
+      "authority": "exact",
+      "stage": "absent",
+      "backing": "verified",
+      "nativeReceipt": "absent",
+      "dataBinding": "unobserved",
+      "outerBinding": "absent",
+      "charge": "reserved"
+    },
+    "action": "qualify-native"
+  },
+  {
+    "observation": {
+      "version": 1,
+      "authority": "exact",
+      "stage": "absent",
+      "backing": "owned",
+      "nativeReceipt": "exact",
+      "dataBinding": "unobserved",
+      "outerBinding": "absent",
+      "charge": "reserved"
+    },
+    "action": "observe-data"
+  },
+  {
+    "observation": {
+      "version": 1,
+      "authority": "exact",
+      "stage": "absent",
+      "backing": "owned",
+      "nativeReceipt": "exact",
+      "dataBinding": "original",
+      "outerBinding": "absent",
+      "charge": "reserved"
+    },
+    "action": "bind-data"
+  },
+  {
+    "observation": {
+      "version": 1,
+      "authority": "exact",
+      "stage": "absent",
+      "backing": "owned",
+      "nativeReceipt": "exact",
+      "dataBinding": "destination",
+      "outerBinding": "absent",
+      "charge": "reserved"
+    },
+    "action": "bind-outer"
+  },
+  {
+    "observation": {
+      "version": 1,
+      "authority": "exact",
+      "stage": "absent",
+      "backing": "owned",
+      "nativeReceipt": "exact",
+      "dataBinding": "destination",
+      "outerBinding": "exact",
+      "charge": "reserved"
+    },
+    "action": "commit"
+  },
+  {
+    "observation": {
+      "version": 1,
+      "authority": "exact",
+      "stage": "absent",
+      "backing": "owned",
+      "nativeReceipt": "exact",
+      "dataBinding": "destination",
+      "outerBinding": "exact",
+      "charge": "committed"
+    },
+    "action": "settle"
+  },
+  {
+    "observation": {
+      "version": 1,
+      "authority": "foreign",
+      "stage": "verified",
+      "backing": "absent",
+      "nativeReceipt": "absent",
+      "dataBinding": "unobserved",
+      "outerBinding": "absent",
+      "charge": "reserved"
+    },
+    "action": "refuse"
+  },
+  {
+    "observation": {
+      "version": 1,
+      "authority": "exact",
+      "stage": "foreign",
+      "backing": "absent",
+      "nativeReceipt": "absent",
+      "dataBinding": "unobserved",
+      "outerBinding": "absent",
+      "charge": "reserved"
+    },
+    "action": "refuse"
+  },
+  {
+    "observation": {
+      "version": 1,
+      "authority": "exact",
+      "stage": "verified",
+      "backing": "foreign",
+      "nativeReceipt": "absent",
+      "dataBinding": "unobserved",
+      "outerBinding": "absent",
+      "charge": "reserved"
+    },
+    "action": "refuse"
+  },
+  {
+    "observation": {
+      "version": 1,
+      "authority": "exact",
+      "stage": "absent",
+      "backing": "verified",
+      "nativeReceipt": "foreign",
+      "dataBinding": "unobserved",
+      "outerBinding": "absent",
+      "charge": "reserved"
+    },
+    "action": "refuse"
+  },
+  {
+    "observation": {
+      "version": 1,
+      "authority": "exact",
+      "stage": "absent",
+      "backing": "owned",
+      "nativeReceipt": "exact",
+      "dataBinding": "foreign",
+      "outerBinding": "absent",
+      "charge": "reserved"
+    },
+    "action": "refuse"
+  },
+  {
+    "observation": {
+      "version": 1,
+      "authority": "exact",
+      "stage": "absent",
+      "backing": "owned",
+      "nativeReceipt": "exact",
+      "dataBinding": "destination",
+      "outerBinding": "foreign",
+      "charge": "reserved"
+    },
+    "action": "refuse"
+  },
+  {
+    "observation": {
+      "version": 1,
+      "authority": "exact",
+      "stage": "absent",
+      "backing": "absent",
+      "nativeReceipt": "absent",
+      "dataBinding": "unobserved",
+      "outerBinding": "absent",
+      "charge": "foreign"
+    },
+    "action": "refuse"
+  },
+  {
+    "observation": {
+      "version": 1,
+      "authority": "exact",
+      "stage": "verified",
+      "backing": "absent",
+      "nativeReceipt": "absent",
+      "dataBinding": "unobserved",
+      "outerBinding": "absent",
+      "charge": "committed"
+    },
+    "action": "refuse"
+  },
+  {
+    "observation": {
+      "version": 1,
+      "authority": "exact",
+      "stage": "absent",
+      "backing": "owned",
+      "nativeReceipt": "absent",
+      "dataBinding": "unobserved",
+      "outerBinding": "absent",
+      "charge": "reserved"
+    },
+    "action": "refuse"
+  },
+  {
+    "observation": {
+      "version": 1,
+      "authority": "exact",
+      "stage": "absent",
+      "backing": "verified",
+      "nativeReceipt": "exact",
+      "dataBinding": "unobserved",
+      "outerBinding": "absent",
+      "charge": "reserved"
+    },
+    "action": "refuse"
+  },
+  {
+    "observation": {
+      "version": 1,
+      "authority": "exact",
+      "stage": "verified",
+      "backing": "owned",
+      "nativeReceipt": "exact",
+      "dataBinding": "unobserved",
+      "outerBinding": "absent",
+      "charge": "reserved"
+    },
+    "action": "refuse"
+  },
+  {
+    "observation": {
+      "version": 1,
+      "authority": "exact",
+      "stage": "absent",
+      "backing": "owned",
+      "nativeReceipt": "exact",
+      "dataBinding": "original",
+      "outerBinding": "exact",
+      "charge": "reserved"
+    },
+    "action": "refuse"
+  },
+  {
+    "observation": {
+      "version": 1,
+      "authority": "exact",
+      "stage": "absent",
+      "backing": "owned",
+      "nativeReceipt": "exact",
+      "dataBinding": "unobserved",
+      "outerBinding": "exact",
+      "charge": "reserved"
+    },
+    "action": "refuse"
+  },
+  {
+    "observation": {
+      "version": 1,
+      "authority": "exact",
+      "stage": "absent",
+      "backing": "absent",
+      "nativeReceipt": "absent",
+      "dataBinding": "destination",
+      "outerBinding": "absent",
+      "charge": "reserved"
+    },
+    "action": "refuse"
+  },
+  {
+    "observation": {
+      "version": 1,
+      "authority": "exact",
+      "stage": "absent",
+      "backing": "absent",
+      "nativeReceipt": "absent",
+      "dataBinding": "unobserved",
+      "outerBinding": "exact",
+      "charge": "reserved"
+    },
+    "action": "refuse"
+  }
+]

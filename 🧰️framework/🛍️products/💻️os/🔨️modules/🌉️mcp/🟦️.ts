@@ -957,7 +957,7 @@ export async function driveOsMcpClientSessionV1(
     announce(steps,{step:"os: create declared inference problem",ok:inferenceCommitted,detail:inferenceArtifactId,wire:inferenceArtifact.structuredContent});
     if(!inferenceCommitted)return finish();
     const binding={artifactKind:pins.inferenceArtifactKind,inferenceSchema:pins.inferenceSchema,pluginId:pins.inferencePluginId,artifactId:inferenceArtifactId};
-    const request=parseInferenceRunInput({...binding,...pins.inferenceLimits,revision:0,documentGeneration:1,cancellationId:`${artifactId}-solve`});
+    const request=parseInferenceRunInput({inferenceSchema:binding.inferenceSchema,pluginId:binding.pluginId,artifactId:binding.artifactId,...pins.inferenceLimits,revision:0,documentGeneration:1,cancellationId:`${artifactId}-solve`});
     const progressToken = `m5b-${Date.now().toString(36)}`;
     const progressBefore = session.serverNotifications().length;
     const inferenceEnvelope = await session

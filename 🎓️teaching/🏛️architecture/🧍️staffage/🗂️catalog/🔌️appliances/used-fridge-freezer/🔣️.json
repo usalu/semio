@@ -966,16 +966,12 @@
     "x": 1.236,
     "y": -0.09,
     "z": -0.1,
-    "kind": "contact",
+    "kind": "support",
     "title": {
      "en": "Mover's hand on the grip, right",
      "de": "Hand des Trägers am Griff, rechts"
     },
-    "support": "contact",
-    "normalDeg": 90,
-    "footprintLengthM": 0.09,
-    "footprintWidthM": 0.035,
-    "frictionCoefficient": 0.8
+    "support": "pin"
    },
    {
     "id": "grip-l",
@@ -983,16 +979,12 @@
     "x": 1.236,
     "y": -0.09,
     "z": 0.1,
-    "kind": "contact",
+    "kind": "support",
     "title": {
      "en": "Mover's hand on the grip, left",
      "de": "Hand des Trägers am Griff, links"
     },
-    "support": "contact",
-    "normalDeg": 90,
-    "footprintLengthM": 0.09,
-    "footprintWidthM": 0.035,
-    "frictionCoefficient": 0.8
+    "support": "pin"
    },
    {
     "id": "fridge-foot-fr",
@@ -14139,22 +14131,22 @@
      {
       "anchor": "carton-corner-fr",
       "fromS": 0,
-      "toS": 7
+      "toS": 2.4
      },
      {
       "anchor": "carton-corner-fl",
       "fromS": 0,
-      "toS": 7
+      "toS": 2.4
      },
      {
       "anchor": "carton-corner-rr",
       "fromS": 0,
-      "toS": 7
+      "toS": 2.4
      },
      {
       "anchor": "carton-corner-rl",
       "fromS": 0,
-      "toS": 7
+      "toS": 2.4
      },
      {
       "anchor": "truck-wheel-r",
@@ -14240,12 +14232,13 @@
       "target": "grip-r"
      },
      {
-      "t": 2.6,
-      "kind": "motion",
+      "t": 2.4,
+      "kind": "contact-off",
       "title": {
        "en": "Feet leave the carton",
        "de": "Füße lösen sich vom Karton"
-      }
+      },
+      "target": "carton-corner-fr"
      }
     ],
     "tracks": []
@@ -14266,26 +14259,6 @@
     "rootMotion": "none",
     "keys": [{"t": 0, "pose": "carried", "ease": "in"}, {"t": 1.0, "pose": "carried", "ease": "out", "bones": {"carry-roll": {"dx": 1.6}, "truck-base": {"dx": 2.151}, "wheel-pair": {"angleDeg": -948.02478256}}}, {"t": 2, "pose": "arrived-key", "ease": "in"}, {"t": 2.9, "pose": "arrived-key", "ease": "out", "bones": {"carry-lift": {"dy": -0.0035}, "carry-tilt": {"angleDeg": 18.2}, "truck-frame": {"angleDeg": 19.0}}}, {"t": 3.8, "pose": "upright-key", "ease": "in"}, {"t": 4.9, "pose": "upright-key", "ease": "out", "bones": {"truck-base": {"dx": 2.1755}, "wheel-pair": {"angleDeg": -958.82283331}}}, {"t": 6, "pose": "in-use", "ease": "smooth"}],
     "contacts": [
-     {
-      "anchor": "carton-corner-fr",
-      "fromS": 0,
-      "toS": 6
-     },
-     {
-      "anchor": "carton-corner-fl",
-      "fromS": 0,
-      "toS": 6
-     },
-     {
-      "anchor": "carton-corner-rr",
-      "fromS": 0,
-      "toS": 6
-     },
-     {
-      "anchor": "carton-corner-rl",
-      "fromS": 0,
-      "toS": 6
-     },
      {
       "anchor": "truck-wheel-r",
       "fromS": 0,
@@ -15211,8 +15184,8 @@
      "de": "Gelagert: die Kühl-Gefrier-Kombination (66.3 kg) steht mit zwei Vorderfüßen und zwei hinteren Rollen auf dem 3-mm-Karton, der Karton auf dem Lagerboden (vier Eckkontakte, Reibung 0,5); die Sackkarre (16.9 kg) steht daneben auf ihren zwei Rädern und der Vorderkante der Schaufel."
     },
     {
-     "en": "Carried: strapped to the frame and tilted back 38 degrees (fridge 36.4 degrees, resting on the nose plate) so that the common centre of mass lies a little behind the axle; the two pneumatic wheels carry most of the weight and the mover's hands on the grip the rest (compression contacts pushing up, within the 25 kg one person may hold per DGUV 208-033). The truck and the strapped fridge are one rigid body; the carton is off the load path.",
-     "de": "Gefahren: an den Rahmen gegurtet und um 38 Grad zurückgekippt (Gerät 36,4 Grad, auf der Schaufel aufliegend), so dass der gemeinsame Schwerpunkt etwas hinter der Achse liegt; die zwei Luftreifen tragen den größten Teil, die Hände des Trägers am Griff den Rest (nach oben drückende Kontakte, innerhalb der 25 kg, die eine Person nach DGUV 208-033 halten darf). Karre und gegurtetes Gerät sind ein starrer Körper; der Karton liegt außerhalb des Lastpfads."
+     "en": "Carried: strapped to the frame and tilted back 38 degrees (fridge 36.4 degrees, resting on the nose plate) so that the common centre of mass lies a little behind the axle; the two pneumatic wheels carry most of the weight and the mover's hands on the grip the rest (pins: they push up here, within the 25 kg one person may hold per DGUV 208-033, and pull the grip back while the load is tilted over the axle). The truck and the strapped fridge are one rigid body; the carton is off the load path.",
+     "de": "Gefahren: an den Rahmen gegurtet und um 38 Grad zurückgekippt (Gerät 36,4 Grad, auf der Schaufel aufliegend), so dass der gemeinsame Schwerpunkt etwas hinter der Achse liegt; die zwei Luftreifen tragen den größten Teil, die Hände des Trägers am Griff den Rest (Gelenke: hier drücken sie nach oben, innerhalb der 25 kg, die eine Person nach DGUV 208-033 halten darf, und ziehen den Griff zurück, solange die Last über die Achse gekippt wird). Karre und gegurtetes Gerät sind ein starrer Körper; der Karton liegt außerhalb des Lastpfads."
     },
     {
      "en": "In use: on its feet and rollers in a kitchen, 25 kg of food at the centre of both compartments and 6 kg of bottles in the door balconies (authored-estimate after the load cases of EN 62552 storage volumes); door open 100 degrees with the filled balconies is the stability case of EN 60335-2-24 clause 20 (tilting of a free-standing appliance with an open loaded door; magnitude an authored-estimate).",

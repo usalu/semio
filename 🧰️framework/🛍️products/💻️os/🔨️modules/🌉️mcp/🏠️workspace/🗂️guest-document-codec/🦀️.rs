@@ -21,17 +21,22 @@ use semio_framework_value::{native_decoding::NativeCallFailure, native_encoding:
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) const DOCUMENT_BACKBONE_BINDING_GENERATION: u64 = 1;
 
-/// 🎚️ The ceiling of one pure codec call on the owned interpreter, read from the `interpreted` class of `codec-budget-classes.json`.
+/// 🎚️ The ceiling of one pure codec call on the owned interpreter, issued now from the `interpreted` class of `codec-budget-classes.json`: the wall is `now + deadlineMicroseconds + deadlineMicrosecondsPerInputByte * input_bytes`, because the interpreter's deadline is an absolute reading of the process clock and a relative constant would already be past in a process older than it.
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn headless_codec_budget() -> semio_framework::kernel::Budget {
+pub(crate) fn headless_codec_budget(input_bytes: usize) -> semio_framework::kernel::Budget {
+    codec_class_budget("interpreted", input_bytes)
+}
+
+/// 🎚️ The ceiling of the named class of `codec-budget-classes.json` for a call over `input_bytes`, issued at the current process-clock reading.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn codec_class_budget(class: &str, input_bytes: usize) -> semio_framework::kernel::Budget {
     use semio_framework_value::DslValue;
     fn member<'a>(value: &'a DslValue, key: &str) -> Option<&'a DslValue> { match value { DslValue::Object(members) => members.iter().find(|(name, _)| name == key).map(|(_, value)| value), _ => None } }
-    static INTERPRETED: std::sync::LazyLock<(Option<u64>, u64)> = std::sync::LazyLock::new(|| {
-        let classes: DslValue = semio_framework_pack_json::from_json_str(include_str!("codec-budget-classes.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("schema-checked codec budget classes");
-        let class = member(&classes, "classes").and_then(|classes| member(classes, "interpreted")).expect("interpreted codec class");
-        (member(class, "fuel").and_then(DslValue::as_u64), member(class, "deadlineMicroseconds").and_then(DslValue::as_u64).expect("interpreted deadline"))
-    });
-    semio_framework::kernel::Budget { fuel: INTERPRETED.0.unwrap_or(u64::MAX), deadline_us: INTERPRETED.1, ..semio_plugin_host::GUEST_CODEC_BUDGET }
+    let classes: DslValue = semio_framework_pack_json::from_json_str(include_str!("codec-budget-classes.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("schema-checked codec budget classes");
+    let class = member(&classes, "classes").and_then(|classes| member(classes, class)).expect("declared codec class");
+    let number = |key: &str| member(class, key).and_then(DslValue::as_u64);
+    let wall = number("deadlineMicroseconds").expect("class deadline").saturating_add(number("deadlineMicrosecondsPerInputByte").unwrap_or(0).saturating_mul(input_bytes as u64));
+    semio_plugin_host::issued_codec_budget(number("fuel").unwrap_or(u64::MAX), wall)
 }
 
 /// 🔎️ Prints `pack`/`spr` through one compiled component under the interpreted class, polling `scope` for cancellation at every fuel observation. A budget or a cancellation is a fault of the call, never a verdict on the document, so it is answered as a typed gateway fault and only the guest's own refusal is returned as the diagnostic.
@@ -39,7 +44,7 @@ pub(crate) fn headless_codec_budget() -> semio_framework::kernel::Budget {
 pub fn print_mirror_verdict(runtime: &GuestRuntimes, compiled: &semio_plugin_host::CompiledHandle, schema: &str, pack: &[u8], spr: &[u8], scope: &semio_os_mcp_port::channel_port::ActivationScope) -> Result<Result<(), String>, GatewayError> {
     use semio_plugin_guest_contract::{GuestCallCancellation, TurnFault};
     let cancellation = GuestCallCancellation::default();
-    let outcome = semio_framework_async::block_on(runtime.codec_print_mirror_observed(compiled, schema, pack, spr, headless_codec_budget(), |_, _| { if scope.checkpoint().is_err() { cancellation.cancel(); } }, &cancellation));
+    let outcome = semio_framework_async::block_on(runtime.codec_print_mirror_observed(compiled, schema, pack, spr, headless_codec_budget(pack.len() + spr.len()), |_, _| { if scope.checkpoint().is_err() { cancellation.cancel(); } }, &cancellation));
     scope.checkpoint().map_err(crate::compiled_components::activation_fault)?;
     match outcome {
         Ok(_) => Ok(Ok(())),
@@ -123,7 +128,7 @@ pub fn guest_print_mirror<'a>(pack: &'a [u8], spr: &'a [u8]) -> std::pin::Pin<Bo
         let routes = guest_codec_route_snapshot();
         let mut refusals: Vec<String> = Vec::new();
         for route in &routes {
-            match route.runtime.codec_print_mirror(&route.compiled, &route.artifact_schema, pack, spr, &headless_codec_budget()).await {
+            match route.runtime.codec_print_mirror(&route.compiled, &route.artifact_schema, pack, spr, &headless_codec_budget(pack.len() + spr.len())).await {
                 Ok(mirror) => return Ok(store::os_store::text_format::ArtifactTextFiles { dsl: mirror.dsl, ops: mirror.ops }),
                 Err(error) => refusals.push(format!("{}/{}: {error}", route.plugin_id, route.artifact_schema)),
             }
@@ -140,7 +145,7 @@ pub fn guest_apply_ops_binary<'a, 'b>(pack: &'a [u8], spr: &'a [u8], ops: &'a [u
         let routes = guest_codec_route_snapshot();
         let mut refusals: Vec<String> = Vec::new();
         for route in &routes {
-            let budget = headless_codec_budget();
+            let budget = headless_codec_budget(pack.len() + spr.len() + ops.len());
             let applied = match route.runtime.codec_apply_ops(&route.compiled, &route.artifact_schema, pack, spr, ops, &budget, &mut *identity).await {
                 Ok(applied) => applied,
                 Err(error) => {
@@ -167,7 +172,7 @@ fn guest_replay_envelopes<'a>(pack: &'a [u8], spr: &'a [u8], envelopes: &'a [u8]
         let routes = guest_codec_route_snapshot();
         let mut refusals: Vec<String> = Vec::new();
         for route in &routes {
-            let budget = headless_codec_budget();
+            let budget = headless_codec_budget(pack.len() + spr.len() + envelopes.len());
             let replayed = match route.runtime.codec_replay_envelopes(&route.compiled, &route.artifact_schema, pack, spr, envelopes, &budget, |_, _| {}, &semio_plugin_guest_contract::GuestCallCancellation::default()).await {
                 Ok(replayed) => replayed,
                 Err(error) => {
@@ -295,7 +300,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
             let grant = native.remaining_grant();
             receive_guest_sqlite!(native.native(), &mut frame.guest, |remaining, observer, allocate| {
                 let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new_forwarded(remaining, observer, allocate).map_err(IoError::from_value_error)?;
-                semio_framework_async::block_on(route.runtime.codec_sqlite_export(&route.compiled, &dialect.to_coordinate(), encoding.as_str(), bytes, limits, &headless_codec_budget(), |_, _| {
+                semio_framework_async::block_on(route.runtime.codec_sqlite_export(&route.compiled, &dialect.to_coordinate(), encoding.as_str(), bytes, limits, &headless_codec_budget(bytes.len()), |_, _| {
                     if let Err(cause) = control.checkpoint(SqliteSnapshotPhase::ProjectSnapshot, 0, 0) { if progress_refusal.is_none() { progress_refusal = Some(cause) } cancel.cancel(); }
                 }, &cancel, grant, &mut identity)).map_err(|error| progress_refusal.take().map(IoError::from_value_error).unwrap_or_else(|| guest_sqlite_turn_error(error)))
             }).map_err(|cause| IoError { cause, diagnostics: Vec::new() })?;
@@ -401,7 +406,7 @@ pub(crate) fn guest_sqlite_import(schema: &str, dialect: &semio_framework_artifa
             let grant:RetainedCloneGrant=native.remaining_grant();
             receive_guest_sqlite!(native.native(), &mut frame.guest, |remaining,observer,allocate|{
                 let mut identity=semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new_forwarded(remaining,observer,allocate).map_err(IoError::from_value_error)?;
-                semio_framework_async::block_on(route.runtime.codec_sqlite_import(&route.compiled,&frame.coordinate,&frame.bytes,limits,&headless_codec_budget(),|_,_|{if let Err(cause)=control.checkpoint(SqliteSnapshotPhase::ReconstructSnapshot,0,0){if progress_refusal.is_none(){progress_refusal=Some(cause)}cancel.cancel();}},&cancel,grant,&mut identity)).map_err(|error|progress_refusal.take().map(IoError::from_value_error).unwrap_or_else(||guest_sqlite_turn_error(error)))
+                semio_framework_async::block_on(route.runtime.codec_sqlite_import(&route.compiled,&frame.coordinate,&frame.bytes,limits,&headless_codec_budget(frame.bytes.len()),|_,_|{if let Err(cause)=control.checkpoint(SqliteSnapshotPhase::ReconstructSnapshot,0,0){if progress_refusal.is_none(){progress_refusal=Some(cause)}cancel.cancel();}},&cancel,grant,&mut identity)).map_err(|error|progress_refusal.take().map(IoError::from_value_error).unwrap_or_else(||guest_sqlite_turn_error(error)))
             }).map_err(|cause| IoError { cause, diagnostics: Vec::new() })?;
             match guest_sqlite_reply(&mut frame.guest)? {
                 sqlite_wire::SnapshotPayloadResult::Rejected(rejection)=>Err(guest_sqlite_rejection(rejection)?),
@@ -427,7 +432,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
 
     let runtime = shared_plugin_runtime()?;
     let compiled = shared_compiled_component(runtime.as_ref(), plugin_id, component)?;
-    let pack_schema_hash = semio_framework_async::block_on(runtime.codec_pack_schema_hash(&compiled, artifact_schema, &headless_codec_budget()))
+    let pack_schema_hash = semio_framework_async::block_on(runtime.codec_pack_schema_hash(&compiled, artifact_schema, &headless_codec_budget(0)))
         .map_err(|error| GatewayError::new(GatewayErrorCode::Internal, format!("`{plugin_id}` could not answer codec.pack-schema-hash for `{artifact_schema}`: {error}")))?;
     let computed = pack_schema_hash.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
     if !expected_pack_schema_hash.is_empty() && computed != expected_pack_schema_hash {
@@ -436,7 +441,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
             format!("`{plugin_id}`'s own codec hashes `{artifact_schema}` to {computed}, but the hub's document descriptor declares {expected_pack_schema_hash}"),
         ));
     }
-    let sqlite_schema = semio_framework_async::block_on(runtime.codec_sqlite_schema(&compiled, &dialect.to_coordinate(), &headless_codec_budget())).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, format!("guest semantic SQLite schema: {error}")))?;
+    let sqlite_schema = semio_framework_async::block_on(runtime.codec_sqlite_schema(&compiled, &dialect.to_coordinate(), &headless_codec_budget(0))).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, format!("guest semantic SQLite schema: {error}")))?;
     let mut routes = guest_codec_routes().lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     if let Some(route) = routes.iter().find(|route| route.artifact_schema == artifact_schema && route.dialect == dialect) {
         if route.plugin_id != plugin_id || route.compiled.package_hash != compiled.package_hash { return Err(GatewayError::new(GatewayErrorCode::PreconditionFailed, "an exact guest snapshot route is already owned by another plugin or component")); }
@@ -467,14 +472,20 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[test]
-fn the_interpreted_codec_class_is_unbounded_in_fuel_and_walls_at_the_document_load_budget() {
+fn codec_budget_vectors_match_the_class_arithmetic_and_survive_process_age() {
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/codec-budget.json")).unwrap();
     let classes: serde_json::Value = serde_json::from_str(include_str!("codec-budget-classes.json")).unwrap();
-    let hub = &classes["classes"]["hub"];
-    let budget = headless_codec_budget();
-    assert!(classes["classes"]["interpreted"]["fuel"].is_null());
-    assert_eq!(budget.fuel, u64::MAX);
-    assert_eq!(budget.deadline_us, classes["classes"]["interpreted"]["deadlineMicroseconds"].as_u64().unwrap());
-    assert_eq!(semio_plugin_host::GUEST_CODEC_BUDGET.fuel, hub["fuel"].as_u64().unwrap());
-    assert_eq!(semio_plugin_host::GUEST_CODEC_BUDGET.deadline_us, hub["deadlineMicroseconds"].as_u64().unwrap());
-    assert!(budget.deadline_us > semio_plugin_host::GUEST_CODEC_BUDGET.deadline_us);
+    for row in vectors["rows"].as_array().unwrap() {
+        let class = row["class"].as_str().unwrap();
+        let declared = &classes["classes"][class];
+        let before = semio_framework_job::default_now_us().unwrap();
+        let budget = codec_class_budget(class, row["inputBytes"].as_u64().unwrap() as usize);
+        let after = semio_framework_job::default_now_us().unwrap();
+        assert_eq!(budget.fuel, declared["fuel"].as_u64().unwrap_or(u64::MAX), "{row}");
+        let wall = row["wallMicroseconds"].as_u64().unwrap();
+        assert_eq!(declared["deadlineMicroseconds"].as_u64().unwrap() + declared["deadlineMicrosecondsPerInputByte"].as_u64().unwrap() * row["inputBytes"].as_u64().unwrap(), wall, "{row}");
+        assert!(budget.deadline_us >= before + wall && budget.deadline_us <= after + wall, "{row}");
+    }
+    assert_eq!(semio_plugin_host::GUEST_CODEC_BUDGET.fuel, classes["classes"]["hub"]["fuel"].as_u64().unwrap());
+    assert_eq!(semio_plugin_host::GUEST_CODEC_BUDGET.deadline_us, classes["classes"]["hub"]["deadlineMicroseconds"].as_u64().unwrap());
 }

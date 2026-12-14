@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "mutation": "initial-external",
+      "accepted": false
+    },
+    {
+      "mutation": "initial-expired",
+      "accepted": false
+    },
+    {
+      "mutation": "grant-refused",
+      "accepted": false
+    },
+    {
+      "mutation": "foreign-space",
+      "accepted": false
+    },
+    {
+      "mutation": "foreign-principal",
+      "accepted": false
+    },
+    {
+      "mutation": "wrong-role",
+      "accepted": false
+    },
+    {
+      "mutation": "duplicate-grant",
+      "accepted": false
+    },
+    {
+      "mutation": "renewal-foreign",
+      "accepted": false
+    },
+    {
+      "mutation": "renewal-reused",
+      "accepted": false
+    },
+    {
+      "mutation": "renewal-expired",
+      "accepted": false
+    }
+  ]
+}

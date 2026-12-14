@@ -28,7 +28,7 @@ pub fn blockers(policy: &Value, ledger: &[Value], waiters: &[Value], evaluation:
     let credits = observation::credits(active.iter().copied(), booked);
     let committed = |grant: &Value| {
         let resident = credits.get(grant.text("id")).copied().or_else(|| grant.optional("observedMegabytes"));
-        if charge::retains(grant) || ramping(grant) { booked(grant).max(resident.unwrap_or(0.)) } else { resident.unwrap_or_else(|| reserved(grant)) }
+        if charge::retains(grant) || ramping(grant) { booked(grant).max(resident.unwrap_or(0.)) } else { resident.unwrap_or_else(|| charge::unobserved(memory, grant, now).unwrap_or_else(|| reserved(grant))) }
     };
     let growing: Vec<&str> = waiters.iter().filter(|row| row["upgrade"] == true).map(|row| row["request"].text("id")).collect();
     let of_grant = |grant: &Value| Blocker {

@@ -166,7 +166,7 @@ where
 
 /// 🔁️ One non-cancellable exact-three-Store restoration driven only by a consumed committed WAL witness.
 #[must_use = "committed recovery must reach one terminal three-Store owner handoff"]
-pub(crate) struct ArtifactCommittedDurableGroupRecoveryV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation>
+pub struct ArtifactCommittedDurableGroupRecoveryV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation>
 where
     ParentP: store::StoreState + pack::snapshot::ArtifactPack + store::os_store::serialization::ArtifactStoreSnapshot,
     ParentMutation: store::StoreMutationFor<ParentP> + store::os_store::serialization::ArtifactCanonicalJsonTree,
@@ -187,7 +187,7 @@ Blocked,
     Complete,
 }
 
-pub(crate) struct ArtifactCommittedDurableGroupRecoveryTerminalV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation>
+pub struct ArtifactCommittedDurableGroupRecoveryTerminalV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation>
 where
     ParentP: store::StoreState + pack::snapshot::ArtifactPack + store::os_store::serialization::ArtifactStoreSnapshot,
     ParentMutation: store::StoreMutationFor<ParentP> + store::os_store::serialization::ArtifactCanonicalJsonTree,
@@ -198,11 +198,11 @@ where
 {
     pub document: ArtifactId,
     pub receipt: store::durable_group::DurableOwnedGroupJournalReceiptV1,
-    pub(crate) already_applied: bool,
+    pub already_applied: bool,
     pub owners: store::durable_group::DurableOwnedMapRecoveryOwnersV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation>,
 }
 
-pub(crate) struct ArtifactCommittedDurableGroupRecoveryRejectedTerminalV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation>
+pub struct ArtifactCommittedDurableGroupRecoveryRejectedTerminalV1<ParentP, ParentMutation, DrawingP, DrawingMutation, ValueP, ValueMutation>
 where
     ParentP: store::StoreState + pack::snapshot::ArtifactPack + store::os_store::serialization::ArtifactStoreSnapshot,
     ParentMutation: store::StoreMutationFor<ParentP> + store::os_store::serialization::ArtifactCanonicalJsonTree,

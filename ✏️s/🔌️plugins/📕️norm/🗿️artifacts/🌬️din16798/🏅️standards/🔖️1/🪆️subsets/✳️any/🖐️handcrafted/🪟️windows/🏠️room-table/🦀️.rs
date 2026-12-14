@@ -3,6 +3,7 @@
 //! 🔗️ DIN EN 16798-1 (Tabelle B.1, Kategorien I bis IV).
 
 use crate::handcrafted::{verdict_rows, zone_path, Cx};
+use super::room_name;
 use semio_s_plugin_norm_app_surface::blocks::{add_row, group_row};
 use semio_framework_value::DslValue;
 use semio_plugin::{BuiltNode, TreeWindows, UiAssemblyResult};
@@ -20,7 +21,7 @@ pub fn alternative(cx: &Cx<'_>) -> String {
     }
     let parts: Vec<String> = (1..=4u8)
         .filter_map(|category| {
-            let rooms: Vec<String> = cx.document.zones.iter().filter(|zone| category_number(zone) == category).map(|zone| format!("{} ({} m², {} {})", zone.name, cx.num(zone.floor_area_m2, 0), zone.occupants, cx.say("persons", "Personen"))).collect();
+            let rooms: Vec<String> = cx.document.zones.iter().filter(|zone| category_number(zone) == category).map(|zone| format!("{} ({} m², {} {})", room_name(cx, zone), cx.num(zone.floor_area_m2, 0), zone.occupants, cx.say("persons", "Personen"))).collect();
             (!rooms.is_empty()).then(|| format!("{} {}: {}", cx.say("Category", "Kategorie"), category_name(category), rooms.join(", ")))
         })
         .collect();
@@ -30,13 +31,13 @@ pub fn alternative(cx: &Cx<'_>) -> String {
 fn room_group(cx: &Cx<'_>, sig: &semio_s_plugin_norm_app_surface::SignatureContext<'_>, base: &str, index: usize, zone: &ZoneDocument) -> UiAssemblyResult<BuiltNode> {
     let paths: Vec<String> = ["comfortCategory", "occupants", "floorAreaM2"].iter().map(|field| zone_path(&zone.id, field)).collect();
     let worst = cx.checks_of(zone, 1).into_iter().next();
-    let mut rows = vec![signature_table_row(format!("{base}.twin.{}", zone.id), &zone.name, &[format!("{} m²", cx.num(zone.floor_area_m2, 1)), format!("{} {}", zone.occupants, cx.say("persons", "Personen")), worst.map_or_else(|| cx.say("not verified", "nicht nachgewiesen"), |check| cx.check_line(check))])?];
+    let mut rows = vec![signature_table_row(format!("{base}.twin.{}", zone.id), &room_name(cx, zone), &[format!("{} m²", cx.num(zone.floor_area_m2, 1)), format!("{} {}", zone.occupants, cx.say("persons", "Personen")), worst.map_or_else(|| cx.say("not verified", "nicht nachgewiesen"), |check| cx.check_line(check))])?];
     if let Some(check) = worst {
         rows.extend(verdict_rows(cx, &format!("{base}.{}", zone.id), check)?);
     }
     rows.extend(signature_field_rows(base, sig, &paths)?);
     rows.extend(signature_remove_row(base, sig, "zones", index, "Remove room", "Raum entfernen")?);
-    group_row(format!("{base}.room.{}", zone.id), format!("{} · {} m²", zone.name, cx.num(zone.floor_area_m2, 0)), false, rows)
+    group_row(format!("{base}.room.{}", zone.id), format!("{} · {} m²", room_name(cx, zone), cx.num(zone.floor_area_m2, 0)), false, rows)
 }
 
 /// 🪟️ The room table window: one section per comfort category with its rooms and the row that adds a room.

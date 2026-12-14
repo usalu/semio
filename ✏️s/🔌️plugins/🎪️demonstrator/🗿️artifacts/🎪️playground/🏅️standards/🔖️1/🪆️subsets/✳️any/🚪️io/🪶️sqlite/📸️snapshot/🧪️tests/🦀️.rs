@@ -67,12 +67,12 @@ fn sqlite_snapshot_playground_actual_erased_native_formats_use_queryable_parent(
                 SnapshotEncoding::Binary => store::io::IoPayload::Binary(source.encode_pack()),
                 SnapshotEncoding::Text => store::io::IoPayload::Text(source.print_dsl()),
             };
-            let database = original_owners::with_decoding(|native_owner|(provider.export)(crate::PLAYGROUND_DOCUMENT_SCHEMA, &dialect, &payload, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner)).unwrap().value;
+            let database = original_owners::export_sqlite(&provider, crate::PLAYGROUND_DOCUMENT_SCHEMA, &dialect, &payload, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default())).unwrap().value;
             assert_eq!(database.tables.len(), 1);
             assert_eq!(database.table("playground_document").unwrap().single_row().unwrap().text(1).unwrap(), source.schema);
             let bytes = export_sqlite_database(&database, SqliteDatabaseLimits::default(), &mut |_| true).unwrap();
             let loaded = import_sqlite_database(&bytes, SqliteDatabaseLimits::default(), &mut |_| true).unwrap();
-            assert_eq!(original_owners::with_encoding(|native_owner|(provider.import)(crate::PLAYGROUND_DOCUMENT_SCHEMA, &dialect, &mut Some(loaded), encoding, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner)).unwrap().value, payload);
+            assert_eq!(original_owners::import_sqlite(&provider, crate::PLAYGROUND_DOCUMENT_SCHEMA, &dialect, loaded, encoding, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default())).unwrap().value, payload);
         }
     }
 }
@@ -144,14 +144,14 @@ fn sqlite_snapshot_playground_controlled_copies_refuse_inside_all_four_phases() 
         assert!(inside, "{phase:?}");
     }
     for encoding in [SnapshotEncoding::Binary, SnapshotEncoding::Text] {
-        let payload = original_owners::with_encoding(|native_owner|source.encode_sqlite_snapshot_native(encoding, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner)).unwrap();
-        assert_eq!(original_owners::with_decoding(|native_owner|PlaygroundSnapshot::decode_sqlite_snapshot_native(&payload, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner)).unwrap(), source);
+        let payload = original_owners::encode_native(&source, encoding, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default())).unwrap();
+        assert_eq!(original_owners::decode_native::<PlaygroundSnapshot>(&payload, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default())).unwrap(), source);
         let size = match &payload {
             store::io_schema::IoPayload::Binary(bytes) => bytes.len(),
             store::io_schema::IoPayload::Text(text) => text.len(),
         };
-        assert_eq!(original_owners::with_encoding(|native_owner|source.encode_sqlite_snapshot_native(encoding, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits { max_file_bytes: size, ..SqliteDatabaseLimits::default() }), native_owner)).unwrap(), payload);
-        assert!(original_owners::with_encoding(|native_owner|source.encode_sqlite_snapshot_native(encoding, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits { max_file_bytes: size - 1, ..SqliteDatabaseLimits::default() }), native_owner)).is_err());
+        assert_eq!(original_owners::encode_native(&source, encoding, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits { max_file_bytes: size, ..SqliteDatabaseLimits::default() })).unwrap(), payload);
+        assert!(original_owners::encode_native(&source, encoding, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits { max_file_bytes: size - 1, ..SqliteDatabaseLimits::default() })).is_err());
         for phase in [SqliteSnapshotPhase::DecodeNative, SqliteSnapshotPhase::EncodeNative] {
             let mut inside = false;
             let mut callback = |p: SqliteSnapshotProgress| {
@@ -163,16 +163,13 @@ fn sqlite_snapshot_playground_controlled_copies_refuse_inside_all_four_phases() 
                 }
             };
             let result = match phase {
-                SqliteSnapshotPhase::DecodeNative => original_owners::with_decoding(|native_owner|PlaygroundSnapshot::decode_sqlite_snapshot_native(&payload, &mut SqliteSnapshotControl::new(&mut callback, SqliteDatabaseLimits::default()), native_owner)).map(|_| ()),
-                _ => original_owners::with_encoding(|native_owner|source.encode_sqlite_snapshot_native(encoding, &mut SqliteSnapshotControl::new(&mut callback, SqliteDatabaseLimits::default()), native_owner)).map(|_| ()),
+                SqliteSnapshotPhase::DecodeNative => original_owners::decode_native::<PlaygroundSnapshot>(&payload, &mut SqliteSnapshotControl::new(&mut callback, SqliteDatabaseLimits::default())).map(|_| ()),
+                _ => original_owners::encode_native(&source, encoding, &mut SqliteSnapshotControl::new(&mut callback, SqliteDatabaseLimits::default())).map(|_| ()),
             };
             assert!(result.is_err());
             assert!(inside, "{phase:?} {encoding:?}");
         }
-        assert!(original_owners::with_decoding(|native_owner|PlaygroundSnapshot::decode_sqlite_snapshot_native(
-            &payload,
-            &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits { max_value_bytes: f["controls"]["valueBytes"].as_u64().unwrap() as usize, ..SqliteDatabaseLimits::default() })
-        , native_owner))
+        assert!(original_owners::decode_native::<PlaygroundSnapshot>(&payload, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits { max_value_bytes: f["controls"]["valueBytes"].as_u64().unwrap() as usize, ..SqliteDatabaseLimits::default() }))
         .is_err());
     }
 }
@@ -232,11 +229,11 @@ fn sqlite_snapshot_playground_independent_exact_semantic_native_limits(){
   assert_eq!(original_owners::with_sqlite_recipient(exact,&mut |_|true,|sqlite_control|source.to_sqlite_database(sqlite_control)).unwrap(),database);
   assert_eq!(original_owners::with_sqlite_recipient(exact,&mut |_|true,|sqlite_control|PlaygroundSnapshot::from_sqlite_database(&database, sqlite_control)).unwrap(),source);
   for encoding in[SnapshotEncoding::Binary,SnapshotEncoding::Text]{
-   let payload=original_owners::with_encoding(|native_owner|source.encode_sqlite_snapshot_native(encoding,&mut SqliteSnapshotControl::new(&mut |_|true,exact), native_owner)).unwrap();
-   assert_eq!(original_owners::with_decoding(|native_owner|PlaygroundSnapshot::decode_sqlite_snapshot_native(&payload,&mut SqliteSnapshotControl::new(&mut |_|true,exact), native_owner)).unwrap(),source);
+   let payload=original_owners::encode_native(&source, encoding, &mut SqliteSnapshotControl::new(&mut |_|true,exact)).unwrap();
+   assert_eq!(original_owners::decode_native::<PlaygroundSnapshot>(&payload, &mut SqliteSnapshotControl::new(&mut |_|true,exact)).unwrap(),source);
    let refused=SqliteDatabaseLimits{max_value_bytes:cells-1,..exact};
-   assert!(original_owners::with_encoding(|native_owner|source.encode_sqlite_snapshot_native(encoding,&mut SqliteSnapshotControl::new(&mut |_|true,refused), native_owner)).is_err());
-   assert!(original_owners::with_decoding(|native_owner|PlaygroundSnapshot::decode_sqlite_snapshot_native(&payload,&mut SqliteSnapshotControl::new(&mut |_|true,refused), native_owner)).is_err());
+   assert!(original_owners::encode_native(&source, encoding, &mut SqliteSnapshotControl::new(&mut |_|true,refused)).is_err());
+   assert!(original_owners::decode_native::<PlaygroundSnapshot>(&payload, &mut SqliteSnapshotControl::new(&mut |_|true,refused)).is_err());
   }
  }
 }

@@ -72,6 +72,9 @@ impl protocol::ColdMutationDiff<Iso16757Snapshot> for Iso16757Diff {
         if other.catalogue_name.is_some() {
             self.catalogue_name = other.catalogue_name;
         }
+        if other.manufacturer_id.is_some() {
+            self.manufacturer_id = other.manufacturer_id;
+        }
         if other.manufacturer_name.is_some() {
             self.manufacturer_name = other.manufacturer_name;
         }
@@ -171,6 +174,9 @@ impl protocol::ColdMutationDiff<Iso16757Snapshot> for Iso16757Diff {
         if let Some(value) = &self.catalogue_name {
             next.catalogue.metadata.names.preferred.text = value.clone();
         }
+        if let Some(value) = &self.manufacturer_id {
+            next.catalogue.manufacturer.id = value.clone();
+        }
         if let Some(value) = &self.manufacturer_name {
             next.catalogue.manufacturer.names.preferred.text = value.clone();
         }
@@ -226,7 +232,7 @@ impl protocol::ColdMutationDiff<Iso16757Snapshot> for Iso16757Diff {
 
 impl protocol::DiffAlgebra<Iso16757Snapshot> for Iso16757Diff {
     fn is_empty(&self) -> bool {
-        self.catalogue_name.is_none() && self.manufacturer_name.is_none() && self.product_groups.as_ref().map_or(true, |rows| rows.is_empty()) && self.product_classes.as_ref().map_or(true, |rows| rows.is_empty()) && self.product_series.as_ref().map_or(true, |rows| rows.is_empty()) && self.products.as_ref().map_or(true, |rows| rows.is_empty()) && self.product_indexes.as_ref().map_or(true, |rows| rows.is_empty()) && self.property_definitions.as_ref().map_or(true, |rows| rows.is_empty()) && self.subjects.as_ref().map_or(true, |rows| rows.is_empty()) && self.geometry_objects.as_ref().map_or(true, |rows| rows.is_empty()) && self.selection_class_id.is_none() && self.selection_series_id.is_none() && self.selection_constraints.as_ref().map_or(true, |rows| rows.is_empty()) && self.part_number_rule.is_none() && self.part_number_inputs.as_ref().map_or(true, |rows| rows.is_empty()) && self.script_limits.is_none() && self.exchange_process.is_none()
+        self.catalogue_name.is_none() && self.manufacturer_name.is_none() && self.manufacturer_id.is_none() && self.product_groups.as_ref().map_or(true, |rows| rows.is_empty()) && self.product_classes.as_ref().map_or(true, |rows| rows.is_empty()) && self.product_series.as_ref().map_or(true, |rows| rows.is_empty()) && self.products.as_ref().map_or(true, |rows| rows.is_empty()) && self.product_indexes.as_ref().map_or(true, |rows| rows.is_empty()) && self.property_definitions.as_ref().map_or(true, |rows| rows.is_empty()) && self.subjects.as_ref().map_or(true, |rows| rows.is_empty()) && self.geometry_objects.as_ref().map_or(true, |rows| rows.is_empty()) && self.selection_class_id.is_none() && self.selection_series_id.is_none() && self.selection_constraints.as_ref().map_or(true, |rows| rows.is_empty()) && self.part_number_rule.is_none() && self.part_number_inputs.as_ref().map_or(true, |rows| rows.is_empty()) && self.script_limits.is_none() && self.exchange_process.is_none()
     }
 }
 
@@ -234,6 +240,7 @@ impl protocol::ColdDiffAlgebra<Iso16757Snapshot> for Iso16757Diff {
     fn inverse(&self, base: &Iso16757Snapshot) -> Self {
         Self {
             catalogue_name: self.catalogue_name.as_ref().map(|_| base.catalogue.metadata.names.preferred.text.clone()),
+            manufacturer_id: self.manufacturer_id.as_ref().map(|_| base.catalogue.manufacturer.id.clone()),
             manufacturer_name: self.manufacturer_name.as_ref().map(|_| base.catalogue.manufacturer.names.preferred.text.clone()),
             product_groups: self.product_groups.as_ref().map(|rows| rows.inverse(&base.catalogue.product_groups)).filter(|rows| !rows.is_empty()),
             product_classes: self.product_classes.as_ref().map(|rows| rows.inverse(&base.catalogue.product_classes)).filter(|rows| !rows.is_empty()),

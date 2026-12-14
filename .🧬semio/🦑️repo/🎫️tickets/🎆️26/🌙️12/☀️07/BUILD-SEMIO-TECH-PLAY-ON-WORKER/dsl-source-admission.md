@@ -1,0 +1,5 @@
+# DSL Source Admission
+
+Release `20261213T014609072Z-39213-x1bknp` captured `30525a28a529b7b4591632f7362f058813875b474b50cc6b4c54f308503643cd` and failed source admission for module `token` in the borrowed encoder while processing `semio-framework-dsl-record-emission`. The lane path logged at failure currently holds different source bytes and cannot establish the exact historical file contents after reuse.
+
+The current live borrowed encoder SHA-256 `7a7c6524626d130d55c8b972e6c7a1bcf67d3ddc741edc4b15bd14fbc623ac1a` is monolithic and has no external token or record module references. Production `readRustSourceClosureV1` admitted this file alone in `20261213T021714432Z-60254-jdrax9`, then admitted the complete live emission package library source closure in `20261213T021732473Z-60442-qseaa1`: printing, borrowed schema, encoder and borrowed encoder (four files). This is a source-closure proof, not a Rust compile. A fresh capture reflects live files at capture time; the result does not guarantee their future stability. No source was edited.

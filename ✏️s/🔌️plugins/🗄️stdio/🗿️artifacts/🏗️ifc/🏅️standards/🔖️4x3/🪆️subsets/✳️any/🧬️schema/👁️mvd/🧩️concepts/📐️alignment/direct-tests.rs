@@ -1,6 +1,6 @@
 //! 🚆️ The native direct counterpart consumes released neutral laws through original owned work.
 use super::*;
-use semio_plugin::app_testing::OriginalWorkFixture;
+use semio_plugin::artifact_app_laws::OriginalWorkFixture;
 use semio_framework_value::retained_clone::RetainedCloneClose;
 fn grant() -> RetainedCloneGrant {
     RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 512 }
@@ -104,7 +104,7 @@ fn retire<T: semio_framework_value::retirement::RetireOwned>(caller: &mut Origin
             .turn(grant(), |cx| {
                 cx.with_original_retirement(|cx| {
                     let demand = close.next_owner_demands::<T>(owner.is_some(), &None, 32768)?;
-                    semio_framework_job::close_original_retained_step(cx, demand, |grant| if close.is_empty() { close.begin_granted(owner, grant)?.ok_or_else(|| invalid("mvd.direct.close")) } else { close.step_granted(grant) })?;
+                    semio_framework_job::close_original_retained_effect_step(cx, demand, |effect| if close.is_empty() { close.begin_granted(owner, effect).result.and_then(|step| step.ok_or_else(|| invalid("mvd.direct.close"))).map_err(Into::into) } else { match close.step_granted(effect.grant().maximum_copy_bytes, effect) { semio_framework_value::RetainedWorkPoll::Complete(turn) => turn.result, semio_framework_value::RetainedWorkPoll::Pending { .. } => Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default())) } })?;
                     Ok(())
                 })
             })

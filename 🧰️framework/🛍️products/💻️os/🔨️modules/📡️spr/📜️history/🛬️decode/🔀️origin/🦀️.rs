@@ -1,5 +1,5 @@
 //! 🔀️ Original decoded origin cells project into typed recipients while all discarded native storage remains granted.
-use semio_framework_value::{RetainedAllocationEffect,DslValue,Number,ValueError,ValueRefusalKind,RetirementDemand,RetainedCloneGrant,RetainedCloneProgress,ErasedSnapshotRetirement,admit_owned_retirement,owned_retirement_birth_bytes};
+use semio_framework_value::{RetainedAllocationEffect,DslValue,Number,ValueError,ValueRefusalKind,RetirementDemand,RetainedCloneGrant,RetainedCloneProgress,ErasedSnapshotRetirement,admit_owned_retirement};
 use std::mem::{ManuallyDrop,size_of,size_of_val};
 use ::protocol::{MutationOrigin,ForeignTarget,SchemaId,PayloadHash};
 fn refusal()->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,"original History origin has invalid typed fields")}
@@ -38,9 +38,9 @@ impl RetainedHistoryOriginPartial{
   let result=match poll{semio_framework_value::RetainedWorkPoll::Pending{..}=>return Ok(Default::default()),semio_framework_value::RetainedWorkPoll::Complete(turn)=>turn.result.map_err(semio_framework_value::OriginalRetirementFailure::into_value_error)};
   let p=match &result{Ok(step)=>step.progress(),Err(error)=>error.retained_progress()};if !p.fits(nested){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original origin child exceeded its supplied grant").with_retained_progress(p))}result.map(|_|p)
  }
- fn discard_demands(&self,index:usize)->RetirementDemand{RetirementDemand{capacity_bytes:if self.cells[index].is_some(){owned_retirement_birth_bytes::<DslValue>()}else{0},depth:2,..Default::default()}}
+ fn discard_demands(&self,index:usize)->Result<RetirementDemand,ValueError>{match &self.cells[index]{Some(value)=>{let demand=semio_framework_value::retirement::controlled::controlled_retirement_birth_demand(value)?;Ok(RetirementDemand{depth:2,..demand})},None=>Ok(RetirementDemand{depth:2,..Default::default()})}}
  fn discard(&mut self,index:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,ValueError>{
-  let g=effect.grant();let start=effect.performed_work();self.last_work=0;let d=self.discard_demands(index);if !permits(g,d){return Ok(Default::default())}
+  let g=effect.grant();let start=effect.performed_work();self.last_work=0;let d=self.discard_demands(index)?;if !permits(g,d){return Ok(Default::default())}
   let mut original=self.cells[index].take();let nested=RetainedCloneGrant{maximum_depth:g.maximum_depth.saturating_sub(1),..g};
   let turn=admit_owned_retirement(&mut original,&mut effect.nested(nested));let settled=crate::settle_since(effect,start,turn.work);if let Ok(work)=&settled{self.last_work=*work}
   let outcome=match turn.result{Ok(Some((owner,p)))=>{*self.retiring=Some(owner);Ok(p)},Ok(None)=>Ok(Default::default()),Err(error)=>Err(error)};
@@ -49,7 +49,7 @@ impl RetainedHistoryOriginPartial{
  pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{
   if self.retiring.is_some(){return self.child_demands(body)}
   if let Some(key)=self.key.as_ref(){return Ok(RetirementDemand{release_bytes:key.capacity(),depth:1,..Default::default()})}
-  if let Some(index)=self.cells.iter().position(Option::is_some){return Ok(self.discard_demands(index))}
+  if let Some(index)=self.cells.iter().position(Option::is_some){return self.discard_demands(index)}
   Ok(Default::default())
  }
  pub fn close_step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,ValueError>{
@@ -73,10 +73,10 @@ impl RetainedHistoryOriginProjection{
   if self.closing{return p.close_demands(body)}
   if p.retiring.is_some(){return p.child_demands(body)}
   if let Some(key)=p.key.as_ref(){return Ok(RetirementDemand{release_bytes:key.capacity(),depth:1,..Default::default()})}
-  if p.cells[2].is_some()&&p.field==usize::MAX{return Ok(p.discard_demands(2))}
+  if p.cells[2].is_some()&&p.field==usize::MAX{return p.discard_demands(2)}
   if let Some(DslValue::Array(values))=p.cells[6].as_ref(){return Ok(RetirementDemand{copy_bytes:usize::from(!values.is_empty()),release_bytes:if values.is_empty(){values.capacity().checked_mul(size_of::<DslValue>()).ok_or_else(refusal)?}else{0},depth:1,..Default::default()})}
   for index in [1,0]{if let Some(DslValue::Object(fields))=p.cells[index].as_ref(){return Ok(RetirementDemand{release_bytes:if fields.is_empty(){fields.capacity().checked_mul(size_of::<(String,DslValue)>()).ok_or_else(refusal)?}else{0},depth:1,..Default::default()})}}
-  if let Some(index)=Self::cleanup_index(p){return Ok(p.discard_demands(index))}
+  if let Some(index)=Self::cleanup_index(p){return p.discard_demands(index)}
   Ok(RetirementDemand{depth:1,..Default::default()})
  }
  pub fn step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<bool,ValueError>{

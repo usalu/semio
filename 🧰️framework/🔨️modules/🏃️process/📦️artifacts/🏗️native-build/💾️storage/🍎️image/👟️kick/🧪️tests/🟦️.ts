@@ -8,7 +8,7 @@ import{testPythonV1}from"../../../../../../📦️packages/🟦️typescript/�
 import{validateJsonSchemaSubset}from"../../../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import fixture from"./🔣️.json"with{type:"json"};
-import{createNativeImageDarwinKickPortV1,createNativeImageKickPortV1,createNativeImageLinuxKickPortV1,kickNativeImageV1,nativeImageKickCanaryReturnedV1,nativeImageKickReturnedBytesV1,nativeImageKickDueV1,nativeImageKickIneffectiveTextV1,nativeImageKickMechanismV1,type NativeImageKickPortV1}from"../🟦️.ts";
+import{createNativeImageDarwinKickPortV1,createNativeImageKickPortV1,kickNativeImageV1,nativeImageKickCanaryReturnedV1,nativeImageKickReturnedBytesV1,nativeImageKickDueV1,nativeImageKickIneffectiveTextV1,nativeImageKickMechanismV1,type NativeImageKickPortV1}from"../🟦️.ts";
 const MiB=1048576,env={PATH:"/usr/bin:/bin:/usr/sbin:/sbin",LANG:"C",LC_ALL:"C"};
 const own=(container:number)=>"<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>images</key><array><dict><key>image-path</key><string>/i</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk"+container+"</string></dict></array></dict></array></dict></plist>";
 const run=(program:string,args:readonly string[])=>{const row=spawnSync(program,[...args],{encoding:"utf8",env});if(row.status!==0)throw Error(program+" "+args.join(" ")+": "+row.stderr);return row.stdout;};
@@ -36,19 +36,18 @@ test("the corpus is schema-valid and the due decision equals the independent ora
 });
 for(const script of fixture.scripts)test("script corpus: "+script.name,async()=>{
  const log:string[]=[],runner=scripted(script,log),steps:number[]=[];
- const mountPoint=script.platform==="darwin"?"/cache/r/m":"/cache/r/m",options={image:script.image,mountPoint,run:runner};
- const port=script.platform==="darwin"?createNativeImageDarwinKickPortV1({...options,allocated:()=>5}):createNativeImageLinuxKickPortV1({...options,allocated:()=>5});
+ const mountPoint="/cache/r/m",options={image:script.image,mountPoint,run:runner};
+ const port=createNativeImageDarwinKickPortV1({...options,allocated:()=>5});
  const outcome=await kickNativeImageV1(port,{check:()=>{},progress:done=>steps.push(done),sleep:async()=>{}});
  expect(outcome.settled).toBe(true);expect(steps).toEqual([0,1,2,3]);
  const scratch=log.map(line=>line.match(/(\/[^ ]*semio-kick-[^ ]*)/u)?.[1]).find(Boolean);
  expect(log.map(line=>scratch?line.replaceAll(scratch,"<scratch>"):line)).toEqual(script.expected);
 });
-test("every platform names its mechanism, Windows is offline-only and gets no port",()=>{
- expect(nativeImageKickMechanismV1("darwin")?.kind).toBe("sibling-volume");expect(nativeImageKickMechanismV1("linux")?.kind).toBe("fstrim-mounted");
- expect(nativeImageKickMechanismV1("win32")?.kind).toBe("offline-only");expect(nativeImageKickMechanismV1("windows")?.kind).toBe("offline-only");expect(nativeImageKickMechanismV1("freebsd")).toBeNull();
+test("macOS names its mechanism and every other platform has no mounted image and gets no port",()=>{
+ expect(nativeImageKickMechanismV1("darwin")?.kind).toBe("sibling-volume");for(const platform of["linux","win32","windows","freebsd"])expect(nativeImageKickMechanismV1(platform)).toBeNull();
  const options={image:"/i",mountPoint:"/m",run:async()=>""};
- expect(createNativeImageKickPortV1("darwin",options)).not.toBeNull();expect(createNativeImageKickPortV1("linux",options)).not.toBeNull();
- expect(createNativeImageKickPortV1("win32",options)).toBeNull();expect(createNativeImageKickPortV1("freebsd",options)).toBeNull();
+ expect(createNativeImageKickPortV1("darwin",options)).not.toBeNull();
+ for(const platform of["linux","win32"])expect(createNativeImageKickPortV1(platform,options)).toBeNull();expect(createNativeImageKickPortV1("freebsd",options)).toBeNull();
 });
 test("the kick settles when the allocation stops shrinking and reports the allocation before and after",async()=>{
  const log:string[]=[],outcome=await kickNativeImageV1(fake(log,[900,900,500,300,300,300,300,300]),{check:()=>{},sleep:async()=>{}});

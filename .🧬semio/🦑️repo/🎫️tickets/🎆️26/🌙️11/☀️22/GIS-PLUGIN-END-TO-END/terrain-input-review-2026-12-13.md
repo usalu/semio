@@ -1,0 +1,7 @@
+# Terrain Input Review
+
+No additional concrete normal-input failure was established from the present Terrain brush, position move and file-picker paths. Brush capture owns one pointer, cancels on Escape, focus loss and capture loss, bounds samples and commits once. The existing physical Chrome brush run established actual editing and byte-exact Undo/Redo. Position move still takes its own mesh-event path, so that brush result does not establish that position dragging works. Its pointer capture and cancellation logic alone cannot establish that the real event reaches the handler.
+
+The picker admits file size before reading, reads bounded slices with cancellation, and forwards the selected data through the effect owner's import path. The earlier maximum-grid timeout is not enough to assign a defect to any one of those boundaries; the ticket already records a completed file read and successful independent chunk transport model. No live playground is currently known, and no new browser or build was run. No production changes were made.
+
+The next decisive narrow check is a live GIS3D position-move drag through the actual canvas, recording the same feature identity and coordinates before and after the edit and Undo. If the event does not reach the overlay handler, compare its actual R3F intersection delivery with the previously diagnosed brush path before changing the implementation. A passing brush gesture is not evidence for the position handler.

@@ -9,11 +9,17 @@ const EVERY_MILLISECONDS: u64 = 1000;
 
 /// 🛑️ The pulse the daemon loop gives: the turn counter and the time of its last turn.
 #[derive(Clone, Default)]
-pub struct Pulse { turns: Arc<AtomicU64>, last: Arc<AtomicU64>, stop: Arc<AtomicBool>, running: Arc<AtomicBool> }
+pub struct Pulse { turns: Arc<AtomicU64>, last: Arc<AtomicU64>, stop: Arc<AtomicBool>, running: Arc<AtomicBool>, step: Arc<std::sync::Mutex<&'static str>>, done: Arc<AtomicU64>, total: Arc<AtomicU64> }
 
 impl Pulse {
     /// 🛑️ Marks one turn of the loop at `now`.
     pub fn turn(&self, now: u64) { self.turns.fetch_add(1, Ordering::Relaxed); self.last.store(now, Ordering::Relaxed); }
+
+    /// 🔖️ Names the step that runs now: the beat carries it, so the boot program sees a long turn that goes on from step to step.
+    pub fn step(&self, step: &'static str) { if let Ok(mut held) = self.step.lock() { *held = step; } }
+
+    /// 📈️ Sets the progress counters of the step that runs now.
+    pub fn progress(&self, done: u64, total: u64) { self.done.store(done, Ordering::Relaxed); self.total.store(total, Ordering::Relaxed); }
 }
 
 /// 💓️ The running writer.
@@ -41,7 +47,7 @@ impl Beat {
             while !view.stop.load(Ordering::Relaxed) {
                 let now = wall_ms();
                 let lag = now.saturating_sub(view.last.load(Ordering::Relaxed));
-                let record = json!({"version": 1, "pid": own, "startMs": start, "bootMs": boot_ms(), "parent": parent_pid(), "startedMs": started, "wallMs": now, "phase": if view.running.load(Ordering::Relaxed) { "run" } else { "open" }, "base": base, "source": source, "lagMs": lag, "activity": "idle", "turns": view.turns.load(Ordering::Relaxed)});
+                let record = json!({"version": 1, "pid": own, "startMs": start, "bootMs": boot_ms(), "parent": parent_pid(), "startedMs": started, "wallMs": now, "phase": if view.running.load(Ordering::Relaxed) { "run" } else { "open" }, "base": base, "source": source, "lagMs": lag, "activity": "idle", "turns": view.turns.load(Ordering::Relaxed), "step": view.step.lock().map_or("", |held| *held), "done": view.done.load(Ordering::Relaxed), "total": view.total.load(Ordering::Relaxed)});
                 write_atomic(&file, &record.to_string());
                 thread::sleep(Duration::from_millis(EVERY_MILLISECONDS));
             }

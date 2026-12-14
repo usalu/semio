@@ -75,13 +75,14 @@ impl FlowHost {
         let mut seen = BTreeSet::new();
         let nodes: Vec<DagNodeSpec> =
             host_snapshot.widgets().iter().filter(|widget| seen.insert(widget_id_for(widget).to_string())).enumerate().map(|(i, w)| widget_to_dag_node(w, i, host_snapshot.layout(), host_snapshot.synapses(), kind_infos, widget_node_size(w, host_snapshot.synapses(), kind_infos))).collect();
-        let existing: Vec<(String, String)> = host_snapshot.synapses().iter().map(|s| (s.from.clone(), s.to.clone())).collect();
+        let mut kept: Vec<(String, String)> = Vec::new();
         let edges: Vec<DagHostSnapshotEdge> = host_snapshot.synapses()
             .iter()
             .filter_map(|syn| {
-                if would_create_cycle(&existing.iter().filter(|(a, b)| !(a == &syn.from && b == &syn.to)).cloned().collect::<Vec<_>>(), &syn.from, &syn.to) {
+                if would_create_cycle(&kept, &syn.from, &syn.to) {
                     return None;
                 }
+                kept.push((syn.from.clone(), syn.to.clone()));
                 let from_port = resolve_synapse_port(&syn.from, &syn.from_port, PortSide::Output, host_snapshot.widgets(), host_snapshot.synapses(), kind_infos).unwrap_or_else(|| syn.from_port.clone());
                 let to_port = resolve_synapse_port(&syn.to, &syn.to_port, PortSide::Input, host_snapshot.widgets(), host_snapshot.synapses(), kind_infos).unwrap_or_else(|| syn.to_port.clone());
                 Some(DagHostSnapshotEdge { id: syn.id.clone(), source: semio_os_infinite_directed_presentation::dag_endpoint(&syn.from, &from_port), target: semio_os_infinite_directed_presentation::dag_endpoint(&syn.to, &to_port), route_style: EdgeRouteStyle::default(), properties: PropertyBag::new() })

@@ -1,0 +1,40 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "Dependency-free statfs reader: the derived byte counts and the language-agnostic fixture",
+ "description": "EN: The one reader of the host statfs of the standalone installed programs (boot program, fleet gate) and of the storage platform facade. Free bytes are `bavail` times `bsize`, the volume size is `blocks` times `bsize`, the bytes in use are the volume size minus `bfree` times `bsize`. DE: Der eine Leser des Host-statfs der eigenständig installierten Programme (Boot-Programm, Flotten-Tor) und der Speicher-Plattformfassade. Freie Bytes sind `bavail` mal `bsize`, die Volumengrösse ist `blocks` mal `bsize`, die belegten Bytes sind die Volumengrösse minus `bfree` mal `bsize`.",
+ "definitions": {
+  "Count": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+  "Row": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["bsize", "blocks", "bfree", "bavail"],
+   "properties": {
+    "bsize": {"$ref": "#/definitions/Count"},
+    "blocks": {"$ref": "#/definitions/Count"},
+    "bfree": {"$ref": "#/definitions/Count"},
+    "bavail": {"$ref": "#/definitions/Count"}
+   }
+  },
+  "Case": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["name", "row", "freeBytes", "volumeBytes", "usedBytes"],
+   "properties": {
+    "name": {"type": "string", "minLength": 1},
+    "row": {"$ref": "#/definitions/Row"},
+    "freeBytes": {"$ref": "#/definitions/Count"},
+    "volumeBytes": {"$ref": "#/definitions/Count"},
+    "usedBytes": {"$ref": "#/definitions/Count"}
+   }
+  },
+  "Fixture": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "cases"],
+   "properties": {
+    "version": {"const": 1},
+    "cases": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/Case"}}
+   }
+  }
+ }
+}

@@ -1,0 +1,7 @@
+# PDF Source Cancellation Law
+
+`🗑️generated/pdf-source-cancel-test-1924.patch` is a generated-only candidate against the 1912 staged test. It publishes an old revision, advances a second original caller on a different revision until an explicitly `cfg(test)` witness observes nonempty paged Source backing, cancels and retires that work, and renders a third revision with a separately admitted caller against the same instance owner. The third request deliberately includes the old resource page key; the test expects a new resource, the first page of the replacement, and exact current Source bytes. It retires the rendered trees and the shared instance owner afterward.
+
+The patch modifies only the existing Source renderer, producer and staged test paths. Their stage paths are 239, 246 and 239 UTF-16 code units, respectively. Their exact base hashes and generation receipt are in run `20261213T192511876Z-83662-k44ulx`; `generate-pdf-cancel-law.py` takes the read-only overlay root as an argument and emits the patch. It neither edits the stage nor launches a compiler.
+
+This is not yet a passing cancellation proof. The candidate must be applied only after the current stage run ends, with hashes rechecked, and then compiled and run under normal admission. In particular, retirement under an already-cancelled original caller and the stale-page fallback are assertions to verify, not observed outcomes. The law exercises the actual editor retained hook and shared session; it does not exercise host-level cancellation delivery or full reactor scheduling.

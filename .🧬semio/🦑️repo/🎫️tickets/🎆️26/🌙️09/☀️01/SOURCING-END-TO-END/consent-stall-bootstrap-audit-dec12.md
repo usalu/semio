@@ -1,0 +1,7 @@
+# Consent Stall Bootstrap Audit
+
+Live owned-execution/🟦️.ts:28–29 imports consentStallDefaultV1 and re-exports registerConsentStallDefaultV1 and type ConsentStallDefaultV1 from consent-stall/🟦️.ts, but the live leaf exports none of those names. This is a live mismatch, not solely a stale sealed generation; the Git HEAD leaf inspected also lacks them. The consumer at owned-execution/🟦️.ts:234 uses the default only when no explicit consent check was supplied and the command is native. Existing watcher, cancellation, verdict and refusal flow follows at :235–236.
+
+The repository door at 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/📜️script.ts:11–12 registers a callback mapping a cwd in the root to {root, check:nativeConsentCheckV1(root)} and others to undefined. No other registration caller was found in the bounded framework and repo source search. This establishes the intended callback shape, but not replacement, duplicate-registration or cleanup semantics. The slash-based child check also needs cross-platform consideration.
+
+A possible minimal implementation stores a callback, exports its registration and lookup and returns undefined when no provider is registered; it must retain explicit-option precedence and the existing watcher and cancellation flow. Its exact lifecycle is inferred, not restored from an authenticated baseline. Do not silently drop registration or permanently return undefined: that disables consent diagnosis. No product file was changed, no build was started.

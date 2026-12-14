@@ -14,12 +14,12 @@ const source=(url:string)=>readFileSync(new URL(url,origin),"utf8");
 const tree=ts.createSourceFile("closures.ts",source("../../🏷️names/🟦️.ts"),ts.ScriptTarget.Latest,true,ts.ScriptKind.TS);
 const declaration=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="role")!;
 const role=Function(ts.transpileModule(declaration.getText(tree),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText+";return role")() as (name:string)=>string;
-const record="inference/selections/"+"8d8f21d7".repeat(8)+"/np/72cd315a856dcac8c8e97b16.json";
+const record="inference/selections/"+"8d8f21d7".repeat(8)+"/np/72cd315a856dcac8c8e97b16-aaaaaaaaaaaa.json";
 
 test("the marker the writer names beside a record is a fleet marker leaf, in every namespace, and nothing near it is",()=>{
  expect(role(projectRecordMarkerPathV1(record))).toBe("fleet-marker");
  expect(role(projectRecordMarkerPathV1(record.replace("selections","contexts")))).toBe("fleet-marker");
- expect(role(projectRecordMarkerPathV1("inference/np/72cd315a856dcac8c8e97b16.json"))).toBe("fleet-marker");
+ expect(role(projectRecordMarkerPathV1("inference/np/72cd315a856dcac8c8e97b16-aaaaaaaaaaaa.json"))).toBe("fleet-marker");
  expect(role(record)).toBe("inference");
  for(const name of[record+".fleet.tmp",record+".fleet~1",record.replace(".json",".fleet"),record.replace("np/","xp/")+".fleet","inference/selections/"+"8d8f21d7".repeat(8)+"/np/short.json.fleet"])expect(()=>role(name),name).toThrow("unknown-closure-reference-publication");
 });

@@ -1,0 +1,5 @@
+# Bounded One-Shot Audit
+
+The typed-command dispatch invokes the missing `ArtifactApp::bounded_one_shot_reduce` after validating the declared decoded-item cap and the revision-bound cancellation lease. It lends immutable command, snapshot, config, history, interaction, hover, view and window configuration inputs; a completed emission retains its operation identity, declaration, revision and output lanes. Dispatch rejects retained child effects, which belong to the stepped worker.
+
+The owner declaration already provides `ArtifactBoundedOneShotInputs`. FEM2D and FEM3D already implement matching bounded reducers in their editor implementations. The FEM2D reducer enforces its extent gate and calls the same retained reducer used by the worker route; FEM3D follows the same design. The missing seam is the `ArtifactApp` and `ArtifactEditor` declarations plus `EditorApp<E>` forwarding. An unsupported default should refuse for owners that do not declare a reducer; an empty success would discard an admitted effect. The separate implementation owner was notified. No source was changed and no build was started by this audit.

@@ -1,0 +1,14 @@
+# Inference Driver Inbound Audit
+
+Private WL base objects 94fc13fc52e0637804362898c549e400e5227255bf363b97f3a94aa429fa275e and 27d03ab3fe6b9ffa11594919c74c8abf48d73387c8ce50ea4293034261d813e5 reside under generated/wl/base. Current inferred-field-and-config SHA 06aeae2f0e7dd99262da9e24e72d4440d74bbcf6343afa74e194f28be6e11bcb differs from its base only by removing InferredField::compute_checked. Current driver removes the fallible compute callback from drive, directly invokes F::compute and removes step_field_cold_with and its pre-publication cancellation handoff.
+
+OriginalInferredField::compute_step in drive_original is a separate Source/StepContext controlled producer, not a compatible replacement for the warm InferredField checkpoint method. A guarded composition must preserve inbound original-source work and intentionally retain or reimplement the WL checked warm plan/compute path for staged BIM callers; replacing it silently with pure compute loses cancellation. The authors reason for removal was not established. Bounded server segment tail inspection 1445–1464 found no matching path events, so the exact publisher and event for these two files remain unproven. No build or source edit.
+
+The related hub Cargo.lock inbound was verified separately as g1-server segment 1464 PUT 7adc073e59ee7f20809978623270de1820764b2c9b7aa2a9e6babdbe9e20f47d based on 0b003d34a7d996abc58dfa365af8bb6dd3bae6d9e51c75053cda0e87aee82892; both base and incoming blobs were independently hashed in run 20261213T014725975Z-45636-tci90k. This is delayed inbound, not permission to overwrite it.
+
+
+## Reconciliation authority boundary
+
+The requested private caller-supplied reference runner would reintroduce a capability that the incoming change removed in three coordinated places: the default checked trait method, the fallible compute injection into drive, and the public step_field_cold_with entry point. The current source explicitly separates pure reference compute from OriginalInferredField source-bound work. This suggests, but does not prove, an intentional authority boundary against a public checked warm callback. Bounded provenance inspection did not establish the author intent. Under the requested stop condition, no replacement implementation was staged.
+
+If the source owner confirms a caller-supplied reference operation is intended, the least-duplicative design is a separate explicit plan/compute reference adapter passed into the single driver, with no default method on InferredField; it must return checkpoint failure before installing a partial plan or publishing a value and remain distinct from Original source-funded execution. The current BIM session has two checked callers and the staged ModelGraph has checked plan and compute implementations. This is a design constraint, not tested code.

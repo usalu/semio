@@ -1,0 +1,7 @@
+# Issued BCF version to paged source
+
+The private zcx-bcf-version-paged continuation is based on the exact zdo IFC and test preimages. It transfers a fresh issued BCF version cursor into an owner with a PagedList and uses the original source effect for page reservation and byte append. The owner marks a byte accepted inside the append callback before the outer receipt is posted, then retries the source commit separately. Thus a denied commit cannot append the same byte twice. A completed page owner can be moved out for a paged compressor without a contiguous copy. Cancellation keeps partially allocated pages under controlled retirement.
+
+The staged issued-graph regression covers capacity denial, denial after page acceptance, foreign graph and lease, expected version bytes, transfer, cancellation and controlled retirement. It is uncompiled and unrun. The source must still be transferred to a ZIP entry under the same graph/operation authority, and dynamic markup/viewpoint entries, archive directory, queue delivery and mounted route remain open. The separately staged compressor metering correction must be composed and reviewed before any ZIP integration.
+
+IFC postimage 35c592d6fba0b426721ba6e2c5779055f303b18e2154a5914eddd09789f9fa79 and test 8e0e74327b111b57df3ef54bb1950cdf941e0186e7540aebc1787b99be36798a. Review source-effect/receipt and retirement behavior and run managed Rust checks before composition.

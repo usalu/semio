@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "aggregate": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔤️txt/🏅️standards/🔖️utf-8/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust",
+  "units": [
+    {
+      "name": "semio-s-artifact-stdio-txt-editor",
+      "dir": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔤️txt/🏅️standards/🔖️utf-8/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust",
+      "variant": "Editor",
+      "owner": "TxtEditorApps"
+    },
+    {
+      "name": "semio-s-artifact-stdio-txt-viewer",
+      "dir": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔤️txt/🏅️standards/🔖️utf-8/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust",
+      "variant": "Viewer",
+      "owner": "TxtViewerApps"
+    }
+  ]
+}

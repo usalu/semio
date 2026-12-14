@@ -153,30 +153,6 @@
    "capacityBytes": 34359738368
   },
   {
-   "platform": "linux",
-   "need": 42949672960,
-   "hostFreeBytes": 536870912000,
-   "capacityBytes": null
-  },
-  {
-   "platform": "linux",
-   "need": 42949672960,
-   "hostFreeBytes": 64424509440,
-   "capacityBytes": null
-  },
-  {
-   "platform": "win32",
-   "need": 42949672960,
-   "hostFreeBytes": 107374182400,
-   "capacityBytes": null
-  },
-  {
-   "platform": "win32",
-   "need": 75161927680,
-   "hostFreeBytes": 536870912000,
-   "capacityBytes": null
-  },
-  {
    "platform": "darwin",
    "need": 8589934592,
    "hostFreeBytes": 16642998272,
@@ -1011,18 +987,6 @@
    "need": 8589934592,
    "measuredBytes": 42949672960,
    "sizedBytes": 34359738368
-  },
-  {
-   "platform": "linux",
-   "need": 2147483648,
-   "measuredBytes": 107374182400,
-   "sizedBytes": 47244640256
-  },
-  {
-   "platform": "win32",
-   "need": 1073741824,
-   "measuredBytes": null,
-   "sizedBytes": 2147483648
   }
  ],
  "growth": [
@@ -1115,16 +1079,6 @@
    "hostFreeBytes": 214748364800,
    "budgetRoomBytes": null,
    "targetBytes": null
-  },
-  {
-   "name": "linux grows past the macOS cap",
-   "platform": "linux",
-   "capacityBytes": 32212254720,
-   "usedBytes": 30064771072,
-   "measuredBytes": null,
-   "hostFreeBytes": 429496729600,
-   "budgetRoomBytes": null,
-   "targetBytes": 37580963840
   }
  ]
 }

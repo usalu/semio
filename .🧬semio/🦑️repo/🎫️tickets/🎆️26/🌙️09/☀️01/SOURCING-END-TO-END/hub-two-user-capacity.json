@@ -1,0 +1,22 @@
+{
+  "owner": {
+    "megabytes": 3072,
+    "cpu": 2
+  },
+  "users": {
+    "megabytes": 768,
+    "cpu": 1
+  },
+  "relay": {
+    "megabytes": 768,
+    "cpu": 1
+  },
+  "serve": {
+    "megabytes": 2048,
+    "cpu": 1
+  },
+  "browser": {
+    "megabytes": 3072,
+    "cpu": 2
+  }
+}

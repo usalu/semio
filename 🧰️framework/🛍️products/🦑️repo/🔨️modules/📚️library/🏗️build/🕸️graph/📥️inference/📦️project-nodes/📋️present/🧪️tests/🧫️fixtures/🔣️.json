@@ -2,11 +2,63 @@
   "keys": [
     {
       "root": "repo",
-      "key": "071ca2227754705837aa3ef9"
+      "selectedTargets": null,
+      "selectedInputs": [],
+      "key": "071ca2227754705837aa3ef9-97294f05c360"
+    },
+    {
+      "root": "repo",
+      "selectedTargets": [
+        "build"
+      ],
+      "selectedInputs": [
+        "a",
+        "b"
+      ],
+      "key": "071ca2227754705837aa3ef9-f1be6444faae"
+    },
+    {
+      "root": "repo",
+      "selectedTargets": [
+        "test",
+        "build"
+      ],
+      "selectedInputs": [
+        "b",
+        "a",
+        "a"
+      ],
+      "key": "071ca2227754705837aa3ef9-874572152144"
     },
     {
       "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build",
-      "key": "58bf1d934e38c319b53adbf4"
+      "selectedTargets": null,
+      "selectedInputs": [],
+      "key": "58bf1d934e38c319b53adbf4-97294f05c360"
+    },
+    {
+      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build",
+      "selectedTargets": [
+        "build"
+      ],
+      "selectedInputs": [
+        "a",
+        "b"
+      ],
+      "key": "58bf1d934e38c319b53adbf4-f1be6444faae"
+    },
+    {
+      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build",
+      "selectedTargets": [
+        "test",
+        "build"
+      ],
+      "selectedInputs": [
+        "b",
+        "a",
+        "a"
+      ],
+      "key": "58bf1d934e38c319b53adbf4-874572152144"
     }
   ],
   "texts": [
@@ -21,12 +73,6 @@
       "present": 3,
       "total": 5,
       "line": "Projekteinträge vorhanden: 3 von 5, 2 abzuleiten oder zu holen"
-    },
-    {
-      "language": "xx",
-      "present": 0,
-      "total": 0,
-      "line": "owner records present: 0 of 0, 0 to infer or fetch"
     }
   ]
 }

@@ -1,0 +1,82 @@
+{
+  "binary": [
+    {
+      "value": "",
+      "valid": false
+    },
+    {
+      "value": "0",
+      "valid": true
+    },
+    {
+      "value": "1",
+      "valid": false
+    },
+    {
+      "value": "00",
+      "valid": true
+    },
+    {
+      "value": "17",
+      "valid": true
+    },
+    {
+      "value": "18",
+      "valid": false
+    },
+    {
+      "value": "31",
+      "valid": true
+    },
+    {
+      "value": "32",
+      "valid": false
+    },
+    {
+      "value": "0F",
+      "valid": true
+    },
+    {
+      "value": "0a",
+      "valid": false
+    },
+    {
+      "value": "0Ｆ",
+      "valid": false
+    }
+  ],
+  "keyword": [
+    {
+      "value": "IFCPROJECT",
+      "valid": true
+    },
+    {
+      "value": "_IFC4",
+      "valid": true
+    },
+    {
+      "value": "IFC_2",
+      "valid": true
+    },
+    {
+      "value": "",
+      "valid": false
+    },
+    {
+      "value": "1IFC",
+      "valid": false
+    },
+    {
+      "value": "ifc",
+      "valid": false
+    },
+    {
+      "value": "BAD-",
+      "valid": false
+    },
+    {
+      "value": "É",
+      "valid": false
+    }
+  ]
+}

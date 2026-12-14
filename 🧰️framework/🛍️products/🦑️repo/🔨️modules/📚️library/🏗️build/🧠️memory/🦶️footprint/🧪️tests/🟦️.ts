@@ -619,6 +619,30 @@ test("the step label names the running graph phase beside the profile phase and 
  }finally{noteFootprintStepV1(undefined);}
 });
 
+test("settlement censuses share the census duty budget without delaying collection",async()=>{
+ const time=clock(),lines:string[]=[];let collections=0,censuses=0;
+ const meter={bytes:()=>700*MB,measured:()=>true,refresh:async()=>700*MB,fresh:async()=>700*MB};
+ const gate=createFootprintGateV1({meter,grantBytes:()=>1000*MB,release:()=>{collections++;},now:time.now,sleep:time.sleep,report:line=>lines.push(line),heapCensus:async()=>{censuses++;time.advance(2000);return {heapMegabytes:1,extraMegabytes:1,objects:1,types:"Object 1"};},environment:{SEMIO_LANGUAGE:"en"}});
+ await gate.settle();time.advance(30000);await gate.settle();
+ expect(collections).toBe(2);expect(censuses).toBe(1);expect(lines.filter(line=>line.includes("collected and shrunk"))).toHaveLength(2);
+ time.advance(8000);await gate.settle();expect(censuses).toBe(2);expect(collections).toBe(3);
+});
+
+test("settlement and periodic sampling share one census budget",async()=>{
+ const time=clock(),timers:(()=>void)[]=[],samples:string[]=[];let collections=0;
+ const meter={bytes:()=>700*MB,measured:()=>true,refresh:async()=>700*MB,fresh:async()=>700*MB};
+ const gate=createFootprintGateV1({meter,grantBytes:()=>1000*MB,release:()=>{collections++;},now:time.now,sleep:time.sleep,setTimer:(run:()=>void)=>{timers.push(run);return {unref(){}};},clearTimer:()=>{},report:()=>{},sample:line=>samples.push(line),heapCensus:async()=>{time.advance(2000);return {heapMegabytes:1,extraMegabytes:1,objects:1,types:"Object 1"};},environment:{SEMIO_LANGUAGE:"en"}});
+ const realNow=Date.now;try{Date.now=time.now;gate.watch();await gate.settle();time.advance(2000);timers[1]!();for(let index=0;index<512;index++)footprintPulseV1();await Promise.resolve();expect(samples).toEqual([]);expect(collections).toBe(1);}finally{Date.now=realNow;gate.stop();}
+});
+
+test("an in-flight census does not block another settlement or start a second census",async()=>{
+ const time=clock();let collections=0,censuses=0,finish!:()=>void,started!:()=>void;
+ const entered=new Promise<void>(resolve=>{started=resolve;}),pending=new Promise<void>(resolve=>{finish=resolve;});
+ const meter={bytes:()=>700*MB,measured:()=>true,refresh:async()=>700*MB,fresh:async()=>700*MB};
+ const gate=createFootprintGateV1({meter,grantBytes:()=>1000*MB,release:()=>{collections++;},now:time.now,sleep:time.sleep,report:()=>{},heapCensus:async()=>{censuses++;started();await pending;return undefined;},environment:{SEMIO_LANGUAGE:"en"}});
+ const first=gate.settle();await entered;await gate.settle();expect(collections).toBe(2);expect(censuses).toBe(1);finish();await first;
+});
+
 test("R57 law: the heap census takes at most censusDutyPercent of the wall time however long the loop stays starved, every starved row is still written and carries the last counts",()=>{
  const P=FOOTPRINT_POLICY_V1,time=clock(),rows:Record<string,string|number>[]=[];let counted=0,spent=0;
  const costMilliseconds=2000,sampler=createHeapSamplerV1({meter:{bytes:()=>1},statsSync:()=>{counted++;spent+=costMilliseconds;time.advance(costMilliseconds);return{heapSize:300*MB,extraMemorySize:50*MB,objectCount:1000+counted,objectTypeCounts:{Object:counted}};},stack:()=>"s",usage:()=>({rss:2*MB}),now:time.now,emit:fields=>rows.push(fields)});

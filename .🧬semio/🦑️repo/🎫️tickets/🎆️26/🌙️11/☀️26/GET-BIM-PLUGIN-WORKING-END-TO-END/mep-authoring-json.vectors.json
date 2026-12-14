@@ -1,0 +1,9 @@
+{
+  "ordinal": 0,
+  "tag": "mep-tray-living",
+  "product": 2315,
+  "text": "{\"storey\":\"st-ground\",\"system\":\"Lighting\",\"shape\":{\"Tray\":{\"width\":0.1,\"height\":0.05}},\"path\":[{\"x\":5.5,\"y\":2.5,\"z\":2.6},{\"x\":8.0,\"y\":2.5,\"z\":2.6}],\"name\":\"Living Lighting Tray\"}",
+  "label": 5427,
+  "property_set": 5428,
+  "relation": 5429
+}

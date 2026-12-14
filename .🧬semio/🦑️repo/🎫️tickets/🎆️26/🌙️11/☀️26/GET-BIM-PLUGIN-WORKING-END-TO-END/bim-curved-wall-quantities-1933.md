@@ -1,0 +1,7 @@
+# Ground and Upper Bay Wall Quantities
+
+The warm fixture’s authored Ground and Upper Bay ordinals are 11 and 22. Its expected gross/net areas are 9.736599789/5.416599789 and 9.388864082/5.068864082 respectively; each uses an authenticated opening union of area 4.32. The source-owned continuation retains scoped curved geometry, pays separately for its height, then advances the actual flat cut inventory, host-cut union, and constant wall quantity proof.
+
+Private source stage `bim-editor-curved-wall-quantity-source-1933-delta` has manifest `bf8ea53eaf917368ab163dab36c9ae93545498d2087c2729022c18218e7f986c`; private carrier stage `bim-editor-ground-upper-curved-quantity-owner-1933-delta` has manifest `92763ce6be177215dc103de5d916fb0ee51cd66ea7a61e397c3e58ab9ce3d372`. Overlay parsing passed run `20261213T194049483Z-63779-k4irvu`. The carrier exposes both completed sources and closes them before the wall runs. Root module declaration and editor invocation remain necessary.
+
+The canonical fixture height block was malformed and used the cuts before declaring them. Private stage `bim-curved-wall-quantity-height-fixture-1933-delta`, manifest `fc844d6bec3476517c65d892aeae42e0ebfd016d0b51a4c31f601794abb4f7b0`, reads the scoped geometry height before building those cuts. Its source overlay parsing passed run `20261213T194158139Z-64105-0jta7g`. No Cargo, funded execution, or independent new quantity oracle was run.

@@ -1027,7 +1027,7 @@ async fn a_whole_document_carrier_crosses_a_run_edge_byte_for_byte() {
     let descriptor = semio_plugin::app::MediaArtifactDescriptor { edge_id: None, port_id: Some("artifact:out".into()), kind_id: None, media_type: None, wire: MediaWireFormat::Document { schema: FAKE_DOCUMENT_SCHEMA.into() }, blob_hash: None };
     let descriptor_bytes = store::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(&descriptor));
     let blobs = InMemoryBlobStore::default();
-    let media = super::media::media_from_document_with_type(&descriptor_bytes, carrier.clone(), &blobs, Some(fake_media_type())).await.expect("an implicit artifact output uses its declared media type");
+    let media = super::media_from_document_with_type(&descriptor_bytes, carrier.clone(), &blobs, Some(fake_media_type())).await.expect("an implicit artifact output uses its declared media type");
     assert!(matches!(&media.payload, MediaPayload::Structured { schema, .. } if schema == FAKE_DOCUMENT_SCHEMA));
     let (wire_descriptor, data) = media_to_artifact(&media, &blobs).await.expect("the edge hands it on");
     assert_eq!(data, carrier, "the carrier arrives byte for byte");

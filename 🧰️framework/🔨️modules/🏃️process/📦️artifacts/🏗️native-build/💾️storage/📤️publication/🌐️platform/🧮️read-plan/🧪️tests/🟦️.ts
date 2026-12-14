@@ -87,7 +87,7 @@ test("a Windows-shaped staging of 2584 chunk steps, which the fixed cap of 65536
 
 test("the platform no longer counts staging, reading or observing against a fixed step cap",()=>{
  const text=readFileSync(join(import.meta.dir,"..","..","🟦️.ts"),"utf8");
- for(const message of["Immutable input physical work capacity exceeded","Immutable input read work capacity exceeded","Current immutable input observation work exceeded"]){
+ for(const message of["Immutable input physical work capacity exceeded","Immutable input read work capacity exceeded","storage.current-immutable-input-observation-work-exceeded"]){
   const spots=text.split(message).slice(0,-1);
   expect(spots.length,message).toBeGreaterThan(0);
   for(const before of spots)expect(before.slice(-120),message).not.toContain("maximumWork");

@@ -1,4 +1,5 @@
-import {lstatSync,readFileSync,realpathSync,statSync,statfsSync} from "node:fs";
+import {lstatSync,readFileSync,realpathSync,statSync} from "node:fs";
+import {nativeStatfsSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {isAbsolute,resolve,sep} from "node:path";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import type {CacheTargetPlanV1,CacheTargetV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
@@ -36,7 +37,7 @@ export function parseInodePressureV1(text:string,allowed:readonly string[]):Inod
 
 /** 💽️ Measures the exact Linux device and its free inodes; unsupported or stale targets are refused. */
 export function inodePressureFactsV1(target:InodePressureV1):number|null{
- if(process.platform!=="linux")return null;try{const device=String(statSync(target.path,{bigint:true}).dev),facts=statfsSync(target.path,{bigint:true});if(facts.files<=0n)return null;const free=Number(facts.ffree),total=Number(facts.files);return device===target.device&&inodeVolumeValidV1(free,total,target.floor)?free:null;}catch{return null;}
+ if(process.platform!=="linux")return null;try{const device=String(statSync(target.path,{bigint:true}).dev),facts=nativeStatfsSyncV1(target.path,{bigint:true});if(facts.files<=0n)return null;const free=Number(facts.ffree),total=Number(facts.files);return device===target.device&&inodeVolumeValidV1(free,total,target.floor)?free:null;}catch{return null;}
 }
 
 /** 🧱️ Holds the observed Linux mount table and refuses nested mounts, changed devices or remounts. */

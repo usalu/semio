@@ -1,0 +1,5 @@
+# Leased IFC4 Scalar Argument Pages
+
+Private delta `house-ifc4-leased-scalar-argument-pages-delta` manifest `3f305c08423169f45c33d4d03a75e2faf4958d959f112942989bb5ef298d20a9` admits scalar arguments from the leased entity-field view, appends them into owned pages through original funded reserve and push effects, acknowledges each append before advancing and retires retained state on close. It accepts unset, derived, integer and positive reference values; all other value kinds fail closed.
+
+Successor `house-ifc4-leased-scalar-argument-fixture-delta` manifest `6c080c9ce3fbaa9cdb7226fd9358fe1f6b2a83bc069724e01ce03fbbfc8da85e` fixes duplicate kind detection and adds a real registry lease fixture with denied admission, step and transfer, followed by ordered verification and controlled page retirement. Rustfmt parsed the successor; it has not been compiled or run. The independent Python input check is `verify-entity-scalar-args.py`. Strings, real numbers, typed and aggregate values and the full entity receiver remain outstanding. No live source changes or Cargo build.

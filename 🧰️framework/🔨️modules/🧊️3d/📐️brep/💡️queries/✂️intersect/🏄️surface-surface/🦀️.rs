@@ -109,5 +109,7 @@ mod marching_tracer;
 use marching_tracer::general_marching;
 
 // #region 🔖️Tests
-
+#[cfg(test)]
+#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+mod tests;
 // #endregion 🔖️Tests

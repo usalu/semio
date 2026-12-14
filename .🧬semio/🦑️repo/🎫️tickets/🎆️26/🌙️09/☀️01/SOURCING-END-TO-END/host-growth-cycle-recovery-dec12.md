@@ -1,0 +1,7 @@
+# Host Growth-Cycle Recovery — 2026-12-12
+
+The current live TypeScript capacity status command could not link: it imported the missing hostWaitForCyclesV1. The existing growth-loan law also named two missing TypeScript functions. Both retained cut 1e77c83 and an older checkpoint lacked them. The real Rust admission owner still defined the stalled-growth, blocked-grant and growth-loan policy and its two-pass evaluation, with a neutral fixture and independent Python oracle.
+
+The TypeScript decision now follows that native policy: only a named growth of a live, non-lent parent past the configured deadlock interval can use the loan; eligible old low-observation plain grants are temporarily charged at observed memory; unrelated requests cannot gain a new admission from that view. No threshold, grant, or warden setting was changed. The status reporter names the same blocked set. A matching read-only Rust wait_for_cycles function was restored because native status and its Rust law already imported it; the native scheduler loan was unchanged.
+
+Before the change the existing Bun suite failed at module linking. Afterward its Python-oracled fixture and the added unrelated-request and loan-expiry checks passed 10 tests and 63 assertions. An isolated live source import of the actual capacity command linked successfully. Scoped limits passed. No native Rust compile, service restart or live daemon rollout was performed; native diagnostic compilation remains unverified.

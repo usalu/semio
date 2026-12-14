@@ -2,11 +2,28 @@
 
 use super::*;
 use std::collections::{BTreeMap, HashSet};
+use std::io::Read;
 
 /// 📑 The current grants and waiting requests in deterministic file order.
 pub struct Roster {
     pub grants: Vec<Value>,
     pub waiters: Vec<Value>,
+}
+
+/// 📌 The live top marks of the gate (`top-marks.json`: the targets a coordinator marked with `repo scheduler prioritize`): the newest `maximum` marks younger than `ttl_ms`. Twin of `readHostTopMarksV1`.
+/// @see ../📖️status/🟦️.ts
+pub fn live_top_marks(document: &Value, now_ms: u64, ttl_ms: u64, maximum: usize) -> HashSet<String> {
+    let live: Vec<&Value> = document["marks"].as_array().into_iter().flatten()
+        .filter(|row| row["target"].is_string() && row["atMs"].as_f64().is_some_and(|at| (now_ms as f64) - at < ttl_ms as f64)).collect();
+    live.iter().skip(live.len().saturating_sub(maximum)).filter_map(|row| row["target"].as_str().map(str::to_owned)).collect()
+}
+
+/// 📌 Gives a waiter the class `top` when a live mark names its request id, session address, label or inherited job token; a lent request keeps its class. Twin of `applyHostTopMarksV1`.
+pub fn mark_top(waiter: &mut Value, marks: &HashSet<String>) {
+    if marks.is_empty() || waiter["request"]["priority"] == "lent" { return; }
+    let named = [&waiter["request"]["id"], &waiter["session"], &waiter["request"]["label"], &waiter["request"]["inherit"]].iter()
+        .any(|value| value.as_str().is_some_and(|text| marks.contains(text)));
+    if named { waiter["request"]["priority"] = Value::from("top"); }
 }
 
 fn check_cancelled(cancelled: &dyn Fn() -> bool) -> io::Result<()> {
@@ -76,6 +93,18 @@ impl LedgerTransaction {
         Ok(Some(stand_in))
     }
 
+    /// 📌 The live top marks in the gate directory; none when the file is absent, unreadable or over the declared size.
+    fn top_marks(&self) -> HashSet<String> {
+        let protocol = &HOST_SCHEMA["definitions"]["Protocol"]["const"];
+        let (Some(file), Some(ttl), Some(maximum), Some(limit)) = (protocol["topMarksFile"].as_str(), protocol["topMarkTtlMilliseconds"].as_u64(),
+            protocol["maximumTopMarks"].as_u64(), protocol["maximumFileBytes"].as_u64()) else { return HashSet::new() };
+        let mut bytes = Vec::new();
+        let Ok(handle) = File::open(self.root.join(file)) else { return HashSet::new() };
+        if handle.take(limit + 1).read_to_end(&mut bytes).is_err() || bytes.len() as u64 > limit { return HashSet::new(); }
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis() as u64);
+        serde_json::from_slice::<Value>(&bytes).map_or_else(|_| HashSet::new(), |document| live_top_marks(&document, now, ttl, maximum as usize))
+    }
+
     /// 📊 Reads both directories with one writer lock and accounts for interrupted admissions. A waiter row that is unreadable, does not validate as a `Waiter` of its own name or carries no request id (a peer on another format) is isolated like a foreign grant: it is skipped, never refused as a whole.
     pub fn roster(&self, cancelled: &dyn Fn() -> bool) -> io::Result<Roster> {
         check_cancelled(cancelled)?;
@@ -110,6 +139,8 @@ impl LedgerTransaction {
             }
             Ok(())
         })?;
+        let marks = self.top_marks();
+        for waiter in waiters.values_mut() { mark_top(waiter, &marks); }
         self.lock.verify()?;
         Ok(Roster { grants: grants.into_values().collect(), waiters: waiters.into_values().collect() })
     }

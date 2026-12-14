@@ -1,4 +1,5 @@
-import {existsSync,readdirSync,statSync,statfsSync} from "node:fs";
+import {existsSync,readdirSync,statSync} from "node:fs";
+import {nativeStatfsSyncV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {join} from "node:path";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
@@ -8,7 +9,7 @@ export const VOLUME_FACTS_POLICY_V1=Object.freeze(schema.definitions.Policy.cons
 export type VolumeFactV1=Readonly<{path:string;totalBytes:number;freeBytes:number;totalInodes?:number;freeInodes?:number}>;
 
 function rowOf(path:string):VolumeFactV1|undefined{
- try{const space=statfsSync(path);const files=Number(space.files),ffree=Number(space.ffree),inodes=Number.isFinite(files)&&files>0&&Number.isFinite(ffree)&&ffree>=0?{totalInodes:files,freeInodes:Math.min(ffree,files)}:{};return{path,totalBytes:Number(space.blocks)*Number(space.bsize),freeBytes:Number(space.bavail)*Number(space.bsize),...inodes};}catch{return undefined;}
+ try{const space=nativeStatfsSyncV1(path);const files=Number(space.files),ffree=Number(space.ffree),inodes=Number.isFinite(files)&&files>0&&Number.isFinite(ffree)&&ffree>=0?{totalInodes:files,freeInodes:Math.min(ffree,files)}:{};return{path,totalBytes:Number(space.blocks)*Number(space.bsize),freeBytes:Number(space.bavail)*Number(space.bsize),...inodes};}catch{return undefined;}
 }
 
 /** 📖️ Reads the host volume of the workspace and every mount below `.cache/b/*` (partition images and the nested native Nx shards of the nx partition); a folder that is no own volume is left out. */

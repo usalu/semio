@@ -1,0 +1,35 @@
+{
+  "source_sha256": "739888a95a3e846ebf2c05f64c93d4daf098527bfcff26eb01f72a4d69c15a7b",
+  "capture_sha256": "086009f7b431d1599100a2f9360da21428ac8a69122a747503e6777c07043195",
+  "source_index": 0,
+  "key": "m-brick",
+  "name": "Clay Block",
+  "category": "Masonry",
+  "step_row": "#90=IFCMATERIAL('Clay Block',$,'Masonry');",
+  "wrong_key": "m-ceramic",
+  "density": 800,
+  "density_row": "#91=IFCPROPERTYSINGLEVALUE('MassDensity',$,IFCMASSDENSITYMEASURE(800.),$);",
+  "common_row": "#92=IFCMATERIALPROPERTIES('Pset_MaterialCommon',$,(#91),#90);",
+  "conductivity": 0.14,
+  "specific_heat": 1000,
+  "thermal_rows": [
+    "#93=IFCPROPERTYSINGLEVALUE('ThermalConductivity',$,IFCTHERMALCONDUCTIVITYMEASURE(0.14),$);",
+    "#94=IFCPROPERTYSINGLEVALUE('SpecificHeatCapacity',$,IFCSPECIFICHEATCAPACITYMEASURE(1000.),$);",
+    "#95=IFCMATERIALPROPERTIES('Pset_MaterialThermal',$,(#93,#94),#90);"
+  ],
+  "color": [
+    0.7,
+    0.35,
+    0.25
+  ],
+  "authoring_rows": [
+    "#96=IFCPROPERTYSINGLEVALUE('Id',$,IFCLABEL('m-brick'),$);",
+    "#97=IFCPROPERTYSINGLEVALUE('Category',$,IFCLABEL('Masonry'),$);",
+    "#98=IFCPROPERTYSINGLEVALUE('Red',$,IFCREAL(0.7),$);",
+    "#99=IFCPROPERTYSINGLEVALUE('Green',$,IFCREAL(0.35),$);",
+    "#100=IFCPROPERTYSINGLEVALUE('Blue',$,IFCREAL(0.25),$);",
+    "#101=IFCMATERIALPROPERTIES('Semio_Authoring',$,(#96,#97,#98,#99,#100),#90);"
+  ],
+  "next_material_key": "m-ceramic",
+  "next_material_row": "#102=IFCMATERIAL('Ceramic Tile',$,'Finish');"
+}

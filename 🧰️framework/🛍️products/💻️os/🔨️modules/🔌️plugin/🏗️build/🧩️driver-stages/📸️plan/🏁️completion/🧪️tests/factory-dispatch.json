@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "mutation": "missing-member",
+      "accepted": false
+    },
+    {
+      "mutation": "changed-roster",
+      "accepted": false
+    }
+  ]
+}

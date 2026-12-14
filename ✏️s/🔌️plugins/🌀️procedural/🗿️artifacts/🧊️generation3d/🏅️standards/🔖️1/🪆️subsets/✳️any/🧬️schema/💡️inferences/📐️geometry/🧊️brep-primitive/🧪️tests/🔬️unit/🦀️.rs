@@ -7,7 +7,7 @@ const FIXTURE: &str = include_str!("../../../../../../🧪️tests/🧫️fixtur
 
 #[test]
 fn every_fixture_case_holds_at_fuel_one_and_at_unbounded_fuel() {
-    assert_eq!(support::run_fixture(catalogue(), FIXTURE, COMPUTES), 7);
+    assert_eq!(support::run_fixture(catalogue(), FIXTURE, COMPUTES), 15);
 }
 
 #[test]

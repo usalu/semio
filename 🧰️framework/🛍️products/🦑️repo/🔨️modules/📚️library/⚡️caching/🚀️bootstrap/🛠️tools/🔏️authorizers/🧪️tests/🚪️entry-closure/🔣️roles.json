@@ -1,0 +1,8 @@
+{
+  "entry": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/📥️entry/🟦️.ts",
+  "worker": "worker.ts",
+  "declaration": "export const CENSUS_ROLE_V1 = \"--semio-role=census\";",
+  "missing": "export const unrelated = true;",
+  "dispatched": "dispatch(CENSUS_ROLE_V1);",
+  "refusal": "--semio-role=census (worker.ts)"
+}

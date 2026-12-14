@@ -1,0 +1,47 @@
+{
+  "events": [
+    {
+      "type": "pointerdown",
+      "id": 1,
+      "point": "press"
+    },
+    {
+      "type": "pointermove",
+      "id": 1,
+      "point": "release"
+    },
+    {
+      "type": "pointerdown",
+      "id": 2,
+      "point": "press"
+    },
+    {
+      "type": "pointermove",
+      "id": 2,
+      "point": "foreign"
+    },
+    {
+      "type": "pointercancel",
+      "id": 2,
+      "point": "foreign"
+    },
+    {
+      "type": "pointerup",
+      "id": 2,
+      "point": "foreign"
+    },
+    {
+      "type": "pointerup",
+      "id": 1,
+      "point": "release"
+    }
+  ],
+  "foreign": {
+    "x": 900,
+    "y": 900
+  },
+  "expected": [
+    "stream",
+    "commit"
+  ]
+}

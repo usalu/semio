@@ -1,0 +1,7 @@
+# Compiler Environment Preflight
+
+The Cargo configuration ingress requires an exact comparison of selected compiler environment sources. The existing SQLite oracle in `compiler/🚪️ingress/🌍️environment/🧪️tests/issued.test.ts` specifies the comparison. The environment module had lost the exported implementation; it now compares the union of schema-selected keys.
+
+The release authority preflight proceeds past that import and fails on `admitCargoEffectiveCompilerFlagsV1`. The live configuration ingress and WASI tests call that function, but neither the process admission source nor its TypeScript barrel exports it. Both held reference cuts use the earlier unconditional flag admission. The current schema globally lists `share-generics=yes` while the WASI fixture requires authorization only for the exact `wasm32-wasip2` rustc target, without an environment override. Completing this behavior requires coordinated schema, implementation, and barrel changes.
+
+The schema now assigns `share-generics=yes` only to the exact `wasm32-wasip2` rustc target. Effective admission requires an exact match to that target’s selected flags and rejects ambient overrides. The explicit package entry exports the operation. The existing WASI test now checks the typed refusal. `compiler-admission-oracle.ts`, run through `repo`, passed its SQLite-backed WASI fixture and environment fixture. `repo test-file` and the release authority preflight both stop at the separate missing `hostAvailableOrFreeBytesV1` export.

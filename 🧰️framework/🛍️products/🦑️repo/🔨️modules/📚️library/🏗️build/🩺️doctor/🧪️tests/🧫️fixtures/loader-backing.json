@@ -1,0 +1,42 @@
+[
+  {
+    "loaderBlocked": true,
+    "id": "dependencies",
+    "state": "absent",
+    "backing": "missing",
+    "image": "none",
+    "expected": "storage.loader-backing-missing:dependencies"
+  },
+  {
+    "loaderBlocked": false,
+    "id": "dependencies",
+    "state": "absent",
+    "backing": "missing",
+    "image": "none",
+    "expected": null
+  },
+  {
+    "loaderBlocked": true,
+    "id": "graph",
+    "state": "absent",
+    "backing": "missing",
+    "image": "none",
+    "expected": null
+  },
+  {
+    "loaderBlocked": true,
+    "id": "dependencies",
+    "state": "detached",
+    "backing": "present",
+    "image": "ok",
+    "expected": "storage.image-detached-blocking:dependencies"
+  },
+  {
+    "loaderBlocked": true,
+    "id": "dependencies",
+    "state": "absent",
+    "backing": "missing",
+    "image": "ok",
+    "expected": "storage.backing-missing:dependencies"
+  }
+]

@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "expected": {
+    "json": "json",
+    "pack": "pack"
+  },
+  "cases": [
+    {
+      "name": "exact",
+      "json": "json",
+      "pack": "pack",
+      "accept": true
+    },
+    {
+      "name": "json-drift",
+      "json": "other",
+      "pack": "pack",
+      "accept": false
+    },
+    {
+      "name": "pack-drift",
+      "json": "json",
+      "pack": "other",
+      "accept": false
+    },
+    {
+      "name": "both-drift",
+      "json": "other",
+      "pack": "other",
+      "accept": false
+    }
+  ]
+}

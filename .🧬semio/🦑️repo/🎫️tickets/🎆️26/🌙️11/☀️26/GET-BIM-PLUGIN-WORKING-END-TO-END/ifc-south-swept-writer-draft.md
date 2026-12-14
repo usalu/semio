@@ -1,0 +1,7 @@
+# South swept-wall writer draft
+
+Private `ziz-ordinal-swept-writer` targets exact `zix-house-bcf-first-swept-attachment`. The swept body, axis-tail check, shape, product, material, property and relation entries now take original wall ordinal 1 or 2. Body and shape receipts retain the ordinal, material and attachment receipt checks use it, and the next profile/body requires the typed previous attachment's ordinal to be wall minus one. The existing first mesh-wall APIs remain separate. Existing north receipts can still replay after later rows because the receipt branches do not require the current tail.
+
+The historical House export shows south starting after #540, reusing upward direction #522 and axis points #468/#497: #546 profile, #547 placement, #548 extrusion, #549 axis, #550–552 shapes, #553 product, #554 material and #555–564 attachment. A separate JS implementation of the warm GUID algorithm reproduced #563 and #564. The writer does not hardcode these IDs.
+
+The retained StagedExport carrier must be updated for ordinal-aware calls, a distinct south cohort and the correct previous attachment; this private stage does not edit it. The original source proof and physical writer custody remain upper-carrier obligations. The included GUID vector is unrun. No build or integrated test ran; verify source mismatch refusal, wrong predecessor, reused points/direction, one-item progress, north replay and controlled cancellation before mounting.

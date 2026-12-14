@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "name": "same",
+      "change": "none",
+      "accepted": true
+    },
+    {
+      "name": "different-document",
+      "change": "documentId",
+      "accepted": false
+    },
+    {
+      "name": "different-state",
+      "change": "stateScopeId",
+      "accepted": false
+    },
+    {
+      "name": "different-edit",
+      "change": "editWitness",
+      "accepted": false
+    },
+    {
+      "name": "same-foreign-edit-on-both-windows",
+      "change": "bothEditWitnesses",
+      "accepted": false
+    },
+    {
+      "name": "same-process",
+      "change": "pid",
+      "accepted": false
+    }
+  ]
+}

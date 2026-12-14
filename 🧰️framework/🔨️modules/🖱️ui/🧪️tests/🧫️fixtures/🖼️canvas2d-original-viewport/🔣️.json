@@ -1,0 +1,182 @@
+{
+  "viewport": {
+    "width": 20,
+    "height": 20
+  },
+  "cases": [
+    {
+      "name": "inside",
+      "camera": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      },
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1
+      },
+      "wanted": true
+    },
+    {
+      "name": "outside",
+      "camera": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      },
+      "rect": {
+        "x": 30,
+        "y": 0,
+        "width": 1,
+        "height": 1
+      },
+      "wanted": false
+    },
+    {
+      "name": "edge-touch",
+      "camera": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      },
+      "rect": {
+        "x": 10,
+        "y": 0,
+        "width": 1,
+        "height": 1
+      },
+      "wanted": true
+    },
+    {
+      "name": "negative-extent",
+      "camera": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      },
+      "rect": {
+        "x": 12,
+        "y": 0,
+        "width": -4,
+        "height": 1
+      },
+      "wanted": true
+    },
+    {
+      "name": "rotated-enters",
+      "camera": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      },
+      "rect": {
+        "x": 11,
+        "y": -10,
+        "width": 2,
+        "height": 20,
+        "rotation": 1.5707963267948966
+      },
+      "wanted": true
+    },
+    {
+      "name": "rotated-outside",
+      "camera": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      },
+      "rect": {
+        "x": 30,
+        "y": -10,
+        "width": 2,
+        "height": 20,
+        "rotation": 1.5707963267948966
+      },
+      "wanted": false
+    },
+    {
+      "name": "zoomed-out",
+      "camera": {
+        "x": 0,
+        "y": 0,
+        "zoom": 0.1
+      },
+      "rect": {
+        "x": 40,
+        "y": 0,
+        "width": 1,
+        "height": 1
+      },
+      "wanted": true
+    },
+    {
+      "name": "panned",
+      "camera": {
+        "x": 40,
+        "y": 0,
+        "zoom": 1
+      },
+      "rect": {
+        "x": 40,
+        "y": 0,
+        "width": 1,
+        "height": 1
+      },
+      "wanted": true
+    },
+    {
+      "name": "negative-zoom",
+      "camera": {
+        "x": 0,
+        "y": 0,
+        "zoom": -1
+      },
+      "rect": {
+        "x": 30,
+        "y": 0,
+        "width": 1,
+        "height": 1
+      },
+      "wanted": false
+    },
+    {
+      "name": "unknown-geometry",
+      "camera": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      },
+      "rect": {
+        "x": 30,
+        "y": 0,
+        "width": 1
+      },
+      "wanted": true
+    },
+    {
+      "name": "unknown-transform",
+      "camera": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      },
+      "rect": {
+        "x": 30,
+        "y": 0,
+        "width": 1,
+        "height": 1,
+        "transform": [
+          1,
+          0,
+          0,
+          1,
+          -30,
+          0
+        ]
+      },
+      "wanted": true
+    }
+  ]
+}

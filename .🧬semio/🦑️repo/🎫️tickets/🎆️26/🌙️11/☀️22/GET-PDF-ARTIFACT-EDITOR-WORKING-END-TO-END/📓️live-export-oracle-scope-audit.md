@@ -1,0 +1,9 @@
+# Live Export Oracle Scope Audit
+
+The connected two-human probe calls `saveThroughChrome` after inserting both the human and agent markers. Its independent `oracle-content.py live-export` check counts and renders each marker only on page 1: it reads `py.pages[0]` and `mu[0]` and never examines later pages. The success message says each marker occurs once, although an exported multi-page document containing an additional copy on another page would pass. This is a concrete coverage gap, not evidence that the current export has duplicates.
+
+Before treating a fresh connected run as proof of document-wide exactly-once export, check all pages in both readers and sum occurrences across the document, while retaining the page-one placement and rendered-pixel checks for these markers. Add a multi-page negative fixture with an extra copy on page 2 and a valid control. The existing thumbnail reopen verdict separately requires the file-opened notice, page-one marker and independent saved-file reader; its prior retirement failure remains a product regression to retest with a fresh build. No browser, compiler, host, or existing process was run or changed in this audit.
+
+## Verified correction
+
+A red run reproduced the false positive on a two-page file with a second copy of the agent marker. The oracle now verifies a document-wide count of one for each marker with both pypdf and PyMuPDF. It still checks that each marker is inside the first page and renders with visible contrast there. The neutral fixture exercises a valid two-page file, a later-page duplicate and a marker present only on page two. All three passed after the change under the existing offline Python toolchain. The harness removed its synthetic PDFs. Evidence runs: 20261210T204051002Z-80254-h9z9td and 20261210T204109706Z-80591-x69ees. A fresh connected PDF remains required.

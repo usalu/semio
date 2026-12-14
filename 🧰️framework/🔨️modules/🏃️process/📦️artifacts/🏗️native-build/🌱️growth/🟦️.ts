@@ -62,7 +62,7 @@ export async function runGrowthV1(ports:GrowthPortsV1,signal:AbortSignal):Promis
      if(held.granted){
       const unit=Math.max(1,Math.ceil(ports.unitMegabytes())),count=Math.max(1,Math.floor(held.megabytes/unit)),row={jobs:count,release:held.release};
       bookings.push(row);ports.resize(jobs());ports.report?.(`[native-build] compiler jobs ${jobs()} (+${count} booked) / Compiler-Jobs ${jobs()} (+${count} gebucht)`);
-      held.revoked.addEventListener("abort",()=>{const at=bookings.indexOf(row);if(at<0)return;bookings.splice(at,1);try{ports.resize(jobs());}catch{}ports.report?.(`[native-build] compiler jobs ${jobs()} (booking revoked) / Compiler-Jobs ${jobs()} (Buchung entzogen)`);},{once:true});
+      held.revoked.addEventListener("abort",()=>{const at=bookings.indexOf(row);if(at<0)return;bookings.splice(at,1);try{row.release();}catch{}try{ports.resize(jobs());}catch{}ports.report?.(`[native-build] compiler jobs ${jobs()} (booking revoked) / Compiler-Jobs ${jobs()} (Buchung entzogen)`);},{once:true});
      }else if(held.reason==="contract-mismatch"){if(bookings.length)ports.resize(ports.granted);for(const row of bookings.splice(0))try{row.release();}catch{}ports.report?.("[native-build] growth disabled: capacity contract mismatch / Wachstum deaktiviert: Kapazitätsvertrag stimmt nicht überein");break;}else wait=ports.refusedBackoffMilliseconds;
     }
    failures=0;

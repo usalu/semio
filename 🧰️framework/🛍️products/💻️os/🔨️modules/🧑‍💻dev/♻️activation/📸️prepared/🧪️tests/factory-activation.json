@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "ordinary",
+      "group": false,
+      "factories": [],
+      "expected": [
+        "unattested",
+        "current"
+      ]
+    },
+    {
+      "name": "verified factory",
+      "group": true,
+      "factories": [
+        "pdf"
+      ],
+      "expected": [
+        "prepared",
+        "current"
+      ]
+    },
+    {
+      "name": "unverified factory",
+      "group": false,
+      "factories": [
+        "pdf"
+      ],
+      "reject": true
+    }
+  ]
+}

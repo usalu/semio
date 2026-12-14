@@ -1,0 +1,7 @@
+# BCF markup close and viewpoint opening
+
+The private zco successor closes markup after the completed viewpoint reference. The zcp successor retains the same issued graph and markup owner and emits the first viewpoint member opening, using the exact GUID already emitted by the reference rather than deriving or cloning a second name. It emits the Selection opening only for a nonempty authored selection and refuses a nonexistent viewpoint. In-place byte transitions consume work only.
+
+Python zipfile checked the exact 133-byte historical House viewpoint opening in 20261212T095723429Z-58237-pxxoac. Staged Rust tests cover the opening and absent viewpoint but are uncompiled and unrun. Selection components are not implemented. The graph owns emitted authored GUIDs in a BTreeMap; ordinary lookup compares variable-length keys synchronously, and recreating an iterator with nth would itself be an unbounded traversal. A graph-owned, paid, resumable identity lookup/index is required to produce exact graph-backed component IDs without claiming an unbounded operation as funded. Camera, visibility, clipping, full member, ZIP and mounted publication also remain open.
+
+zco IFC postimage 9fa0a983e0af1c9bd39706926f7650b51a0964b9db7911785a3c86935830b4c0; zcp IFC a7a8502e332253e924968d582064fcaaa8488a5d2037eff3736fdcee0e7cb49c and test c8274817549c45021ccfa1df52b3bd1da87b2018b0c35fc3f279a53ecf7b9166. Resource custody and exact source composition require review.

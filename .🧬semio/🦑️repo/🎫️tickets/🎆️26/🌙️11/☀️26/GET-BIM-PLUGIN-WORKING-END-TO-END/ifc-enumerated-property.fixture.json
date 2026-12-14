@@ -1,0 +1,39 @@
+{
+  "template": "pt-column",
+  "property": "FireRating",
+  "source": {
+    "name": "FireRating",
+    "kind": "Text",
+    "required": false,
+    "allowed": [
+      {
+        "Text": {
+          "value": "R 30"
+        }
+      },
+      {
+        "Text": {
+          "value": "R 60"
+        }
+      },
+      {
+        "Text": {
+          "value": "R 90"
+        }
+      },
+      {
+        "Text": {
+          "value": "R 120"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "id": 16,
+    "guid": "25tpfvV4zl6ZoipGNc1bG9",
+    "description": "required=false;",
+    "kind": "P_ENUMERATEDVALUE",
+    "measure": "IfcLabel",
+    "enumeration_ref": 15
+  }
+}

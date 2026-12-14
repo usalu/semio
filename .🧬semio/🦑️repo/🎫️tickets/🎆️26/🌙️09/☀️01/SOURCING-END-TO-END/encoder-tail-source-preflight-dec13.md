@@ -1,0 +1,7 @@
+# Encoder Tail Source Preflight
+
+Read the prior dec13c 1,223-unit encoder graph and traced its direct source consumers, plus the later bounded tool-dispatch and runtime window-view repair. The current action-bus execution-shape enum provides Resumable, BoundedFirstStep and BoundedOneShot. The typed-operation authority match covers all three. The one-shot dispatcher constructs the current ArtifactBoundedOneShotInputs fields; ArtifactApp, ArtifactEditor and EditorApp expose or forward the corresponding reducer. The inspection is textual and does not prove generic bounds, borrow checking or actual execution.
+
+The runtime manifest action calls ViewModel::is_bound_to and SurfaceContexts::take_view_cache/put_view_cache; the current providers declare these names and matching argument forms. The surface capture consumer and owner both expose the inspected admit, advance, advance_surface, take_into and close methods. The encoder directly calls the current async SpaceBundle archive reader and generation reader, and the inspected store functions retain the expected sync/async forms. No demonstrable missing method or type was found in these focused checks.
+
+The prior graph is a historical cut, not proof of the next compiler source cut. No Cargo build, native test, WGPU owner, or compiler service was started. A real admitted build remains necessary to detect Rust type, feature, trait and borrow errors across the remaining closure.

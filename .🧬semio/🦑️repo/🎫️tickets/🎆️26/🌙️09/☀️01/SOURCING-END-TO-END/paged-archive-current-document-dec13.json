@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "expected": "doc-a",
+      "actual": "doc-a",
+      "accepted": true
+    },
+    {
+      "expected": "doc-a",
+      "actual": "doc-b",
+      "accepted": false
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "cases": [
+    {
+      "name": "webp selected after png",
+      "accept": "image/png,image/jpeg,image/gif,image/webp,.png,.jpg,.jpeg,.gif,.webp",
+      "file": "sample.webp",
+      "hex": "5249464620000000574542505650384c140000002f03000000060149e2ffd5cd88b9e850ff4b801d",
+      "bounded": false,
+      "expected": "image/webp"
+    },
+    {
+      "name": "png selected despite webp extension",
+      "accept": "image/png,image/webp,.png,.webp",
+      "file": "sample.webp",
+      "hex": "89504e470d0a1a0a",
+      "bounded": false,
+      "expected": "image/png"
+    },
+    {
+      "name": "jpeg",
+      "accept": "image/jpeg,.jpg",
+      "file": "sample.jpg",
+      "hex": "ffd8ff00",
+      "bounded": false,
+      "expected": "image/jpeg"
+    },
+    {
+      "name": "gif",
+      "accept": "image/gif,.gif",
+      "file": "sample.gif",
+      "hex": "474946383961",
+      "bounded": false,
+      "expected": "image/gif"
+    },
+    {
+      "name": "extension only",
+      "accept": ".webp",
+      "file": "sample.webp",
+      "hex": "5249464620000000574542505650384c140000002f03000000060149e2ffd5cd88b9e850ff4b801d",
+      "bounded": false,
+      "expected": "image/webp"
+    },
+    {
+      "name": "bounded binary",
+      "accept": "image/webp,.webp",
+      "file": "sample.webp",
+      "hex": "5249464620000000574542505650384c140000002f03000000060149e2ffd5cd88b9e850ff4b801d",
+      "bounded": true,
+      "expected": "application/octet-stream"
+    },
+    {
+      "name": "nonimage fallback",
+      "accept": ".sxt,.semio",
+      "file": "sample.sxt",
+      "hex": "00010203",
+      "bounded": false,
+      "expected": "application/sxt"
+    },
+    {
+      "name": "foreign raster follows fallback",
+      "accept": ".sxt",
+      "file": "sample.sxt",
+      "hex": "89504e470d0a1a0a",
+      "bounded": false,
+      "expected": "application/sxt"
+    },
+    {
+      "name": "wildcard image",
+      "accept": "image/*",
+      "file": "sample.dat",
+      "hex": "474946383961",
+      "bounded": false,
+      "expected": "image/gif"
+    }
+  ]
+}

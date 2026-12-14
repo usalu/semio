@@ -1,6 +1,6 @@
 import { readFileSync, rmSync } from "node:fs";
 import { deserialize } from "node:v8";
-import { Worker } from "node:worker_threads";
+import { WATCHDOG_SOURCE_V1 } from "../🐕️watchdog/🟨️.mjs";
 
 /** 👷️ The worker process of the graph inference farm: it opens the session its parent names in its environment at once (the parent's event loop is never needed to start it), announces itself, then runs jobs one at a time, answering every job with plain data; a message that cannot be sent is answered as a failure, never swallowed. */
 const MEGABYTE = 1048576, INIT = "SEMIO_GRAPH_WORKER_INIT";
@@ -33,7 +33,7 @@ const serve = async message => {
 };
 
 process.on("disconnect", () => process.exit(0));
-try { new Worker(new URL("../🐕️watchdog/🟨️.mjs", import.meta.url), { workerData: { parentPid: process.ppid } }).unref(); } catch {}
+try { new Worker(URL.createObjectURL(new Blob([WATCHDOG_SOURCE_V1], { type: "text/javascript" })), { workerData: { parentPid: process.ppid } }).unref(); } catch {}
 process.on("message", message => {
   if (message?.type === "shutdown") { Promise.resolve(service?.close?.()).finally(() => process.exit(0)); return; }
   queue.tail = queue.tail.then(() => serve(message));

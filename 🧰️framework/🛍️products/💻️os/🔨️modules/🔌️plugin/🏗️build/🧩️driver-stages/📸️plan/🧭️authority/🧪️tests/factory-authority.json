@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "prepared": false,
+      "root": false,
+      "factory": false,
+      "verdict": "live"
+    },
+    {
+      "prepared": false,
+      "root": false,
+      "factory": true,
+      "verdict": "forged"
+    },
+    {
+      "prepared": false,
+      "root": true,
+      "factory": true,
+      "verdict": "exclusive"
+    },
+    {
+      "prepared": true,
+      "root": false,
+      "factory": true,
+      "verdict": "exclusive"
+    },
+    {
+      "prepared": true,
+      "root": true,
+      "factory": true,
+      "verdict": "exclusive"
+    }
+  ]
+}

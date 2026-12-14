@@ -142,6 +142,10 @@ impl FlowEvalSession {
         if remaining.is_empty() {
             while !self.state.retirement.terminal_is_empty(){let d=self.state.retirement.demands(4096).expect("cold session retirement demand");let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096.max(d.copy_bytes),maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth};let retirement=&mut self.state.retirement;crate::cold_effect(grant,|effect|retirement.step(grant.maximum_copy_bytes,effect)).expect("cold session retirement turn");}
             let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:0,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:1};crate::cold_effect(grant,|effect|self.capture_baseline_from(host,effect)).expect("cold session baseline turn").expect("cold session baseline quote").expect("cold session baseline admission");
+            if !self.baseline_capture_terminal_is_empty(){
+                self.begin_retain_preview_meshes(Vec::new()).unwrap_or_else(|_|unreachable!("cold session membership starts after its admitted capture"));
+                while !self.preview_retention_terminal_is_empty(){let d=self.next_preview_retention_demands(4096).expect("cold session membership demand");let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096.max(d.copy_bytes),maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth};crate::cold_effect(grant,|effect|self.retain_preview_meshes_step(effect)).expect("cold session membership turn").expect("cold session membership quote").expect("cold session membership step");}
+            }
         }
         self.repaint(host, remaining.is_empty(), keep_convergence);
         self.tick_scheduled = !remaining.is_empty();

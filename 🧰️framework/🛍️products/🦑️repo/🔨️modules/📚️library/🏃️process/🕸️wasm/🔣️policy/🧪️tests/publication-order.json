@@ -1,0 +1,46 @@
+{
+  "schema": "semio.wasm.publication-order/v1",
+  "cases": [
+    {
+      "id": "consumer",
+      "refuses": "consumer",
+      "trace": [
+        "consumer"
+      ],
+      "published": false
+    },
+    {
+      "id": "check",
+      "refuses": "check",
+      "trace": [
+        "consumer",
+        "recheck"
+      ],
+      "published": false
+    },
+    {
+      "id": "commit",
+      "refuses": "commit",
+      "trace": [
+        "consumer",
+        "recheck",
+        "stage",
+        "recheck"
+      ],
+      "published": false
+    },
+    {
+      "id": "success",
+      "refuses": null,
+      "trace": [
+        "consumer",
+        "recheck",
+        "stage",
+        "recheck",
+        "publish",
+        "recheck"
+      ],
+      "published": true
+    }
+  ]
+}

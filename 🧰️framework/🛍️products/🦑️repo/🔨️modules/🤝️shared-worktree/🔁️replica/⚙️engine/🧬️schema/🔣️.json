@@ -11,7 +11,13 @@
         "mintAttempts": 1,
         "readEvents": 20000,
         "quarantineCorruptAfterMilliseconds": 600000,
-        "quarantineCorruptAfterTurns": 20
+        "quarantineCorruptAfterTurns": 20,
+        "mergeBytes": 8388608,
+        "chunkBytes": 268435456,
+        "packCheckBytes": 134217728,
+        "stageWorkers": 16,
+        "stageRows": 1024,
+        "stageBytes": 268435456
       }
     },
     "Step": {

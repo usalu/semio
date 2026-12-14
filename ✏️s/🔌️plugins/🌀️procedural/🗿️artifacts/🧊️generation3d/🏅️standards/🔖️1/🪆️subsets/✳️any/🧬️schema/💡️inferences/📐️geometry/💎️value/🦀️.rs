@@ -329,4 +329,4 @@ semio_framework_value::artifact_retire_leaf!(PlaneValue, SelectionKind);
 
 #[path="⚠️fault/🦀️.rs"]
 mod original_fault;
-pub use original_fault::OriginalWidgetFaultProduction;
+pub use original_fault::{FaultText,OriginalWidgetFaultProduction};

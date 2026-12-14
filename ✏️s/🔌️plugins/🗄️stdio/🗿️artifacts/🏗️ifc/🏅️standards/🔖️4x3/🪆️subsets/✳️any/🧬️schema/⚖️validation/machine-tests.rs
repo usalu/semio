@@ -1,6 +1,6 @@
 //! 🧪️ Retained continuation execution consumes the same static semantic cases under original work ownership.
-use super::{ast::*, machine::*};
-use semio_plugin::app_testing::OriginalWorkFixture;
+use super::{ast::*, machine::*, NewMachine};
+use semio_plugin::artifact_app_laws::OriginalWorkFixture;
 use semio_framework_value::retained_clone::RetainedCloneGrant;
 include!("expression-cases.rs");
 include!("statement-cases.rs");
@@ -18,7 +18,7 @@ fn close(machine: &mut RetainedMachine, caller: &mut OriginalWorkFixture) {
             .turn(grant(), |cx| {
                 cx.with_original_retirement(|cx| {
                     let before = cx.retained_progress();
-                    let (answer, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| semio_framework_job::close_original_retained_step(cx, machine.close_demands(4096)?, |loan| machine.close_step(loan)));
+                    let (answer, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| semio_framework_job::close_original_retained_effect_step(cx, machine.close_demands(4096)?, |loan| machine.close_step(loan)));
                     let after = cx.retained_progress();
                     assert_eq!((heap.requested_bytes, heap.released_bytes), (after.retained_capacity_bytes - before.retained_capacity_bytes, after.released_bytes - before.released_bytes));
                     answer

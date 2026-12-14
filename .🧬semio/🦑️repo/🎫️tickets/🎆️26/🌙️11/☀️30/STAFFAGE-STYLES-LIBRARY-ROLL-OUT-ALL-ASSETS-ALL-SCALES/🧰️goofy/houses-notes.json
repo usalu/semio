@@ -1,0 +1,50 @@
+{
+ "garden-veranda-house": {
+  "look": "Cream L bungalow under fat cherry roofs, the sunflower pipe from the roof to the lawn, shade larch veranda and steps, sky panes and four bubble windows in the wing, glass front with loggia and railing at the wing end; slider and hatch lid on their own bones. Script `T2/🧰️goofy/garden-veranda-house.py`.",
+  "seen": "pending: renders after the visual review.",
+  "open": "none.",
+  "cuts": "66 / 49 / 37 / 21 parts. Cut by hand at 1:100: deck posts, hatch upstand, the east railing glass, and each stair became one step blob; 1:200 and 1:500 were already below the ceiling."
+ },
+ "twin-cantilever-house": {
+  "look": "Cream bar on a cream base with two cherry-roofed wings: the upper bar sticks out to both sides as bridge walls with rows of bubble windows (12, 6, 4, 4 per side), glass ends with loggia, the sunflower pipe as roof railing, a cherry swing on ink ropes under the cantilever (own bone), sliding door, loggia door and pool water on their bones, shade decks. Script `T2/🧰️goofy/twin-cantilever-house.py`.",
+  "seen": "pending: renders after the visual review.",
+  "open": "none.",
+  "cuts": "84 / 63 / 48 / 33 parts. Cut by hand at 1:100: veranda steps, pool box, bubbles from eight to six per bridge wall; at 1:500: pavement, deck tongue, dining glass; the row keeps four bubbles per bridge wall."
+ },
+ "street-court-house": {
+  "look": "Cream block with a shade top storey that reaches 4 m over the street side, the roof a cherry basketball court under seven sky hoops (four at 1:500) with ink net cords on the `court-fence` bone, sky glazing, sliding door on its bone, cream paving, grass strips and an ink street. Script `T2/🧰️goofy/street-court-house.py`.",
+  "seen": "pending: renders after the visual review.",
+  "open": "none.",
+  "cuts": "69 / 51 / 40 / 27 parts. Cut by hand at 1:100: side railings of the terrace, heat pump, street window, the four loggia panes became one, bubbles from four to three per bridge wall, east windows from five to four, west from seven to five, the two upper garden windows became one band; at 1:200: lawn strips, terrace railing, stair hatch, hoops from seven to five; at 1:500: one east and one west window less, the terrace window of the top storey."
+ },
+ "slope-cantilever-house": {
+  "look": "Cream box under a fat sunflower roof on a bedroom bar dug into a green hill on a cocoa body; the box shoots 10 m over the slope as bridge walls with a row of bubble windows (14, 9, 7, 4 per side, as the final file has 14) and ends in a glass nose behind a loggia with two sliding panels on their bones; one cherry pipe arcs from the slope to the tip (own bone), a sunflower swing hangs over the entrance terrace (own bone), infinity pool with its water on its bone. Script `T2/🧰️goofy/slope-cantilever-house.py`.",
+  "cuts": "64 / 48 / 37 / 25 parts. Cut by hand at 1:100: study window, garden walls, pool gutter, bubbles from 14 to 9 per bridge wall; at 1:200: path, hall glazing and door, bubbles to 7; at 1:500: bubbles to 4, pool shell, bedroom glazing, the fixed front panes (the two sliding panels are the whole glass front), the swing hangs on one rope. The lawn is two sheets (hill behind the house, slope in front) so the ground in front hides what is below its line.",
+  "open": "none.",
+  "seen": "pending: renders after the visual review."
+ },
+ "courtyard-pool-house": {
+  "look": "Cream U under fat sunflower roofs round a courtyard with an L-shaped lap pool (water on its bone); the east arm pokes 4 m over the pool end between two wall beams with bubble windows and ends in a glass nose with loggia and a sliding pane on its bone; ten bowed cherry pipes carry the canopy over the larch veranda (six at 1:500), a cherry pipe railing runs round the roof balcony reached by an outside stair, two sliding doors to the court on their bones, cocoa plinth and cellar. Script `T2/🧰️goofy/courtyard-pool-house.py`.",
+  "cuts": "111 / 83 / 66 / 44 parts. Cut by hand at 1:100: the step ring of the veranda (the deck is wider instead), railing posts from five to three, two of four railing panes, the small courtyard windows, the north bubble, bubbles from five to four per row and from two to one per arm end; at 1:200: entrance canopy, heat pump, east window, one railing post; at 1:500 the railing posts. After the visual review the stair handrail runs along the stair and ends below the roof, and at 1:500 the balcony rail lies on the roof.",
+  "open": "none. 1:50 needs 1.5 GB in the look.",
+  "seen": "pending: renders after the visual review."
+ },
+ "corner-football-house": {
+  "look": "Cream wedge of an upper storey following the 75 degree street corner, with two aligned rows of bubble windows along both long walls and its askew glass nose 8 m over carport and entrance; the roof is a grass-green football pitch inside a cream rim under a sky cage (ribs, ridge, two purlins) with two cream goals; spiral stair from the loggia to the pitch, cherry swing under the cantilever (own bone), sliding door and plunge pool water on their bones, sunflower annex roof. Script `T2/🧰️goofy/corner-football-house.py`.",
+  "cuts": "153 / 95 / 68 / 45 parts (62 / 44 / 29 %). The two aligned rows of tiny windows of the final realistic file (20 west, 16 east per row) are all there at 1:50 and thinned at the same positions in both rows: every second, third and sixth. Cut by hand at 1:100: guard posts of the spiral stair, treads from seven to four, the six front panes became one pane on each side of the spine fin, two small windows. The cage ribs are all sky pipes of one weight (5, 5, 3, 2), one at each end at every scale.",
+  "open": "none.",
+  "seen": "pending: renders after the visual review."
+ },
+ "hillside-badminton-house": {
+  "look": "Three cream boxes on a cocoa cellar stepping into a steep green hill and leaning 3, 6 and 12 m over the forecourt as bridge walls with the tiny windows of the final file as bubbles at their places (top storey 11 west and 13 east, upper 7 and 6, one per ground wall, with their gaps) and glass loggia fronts; the roof is a cherry badminton court under seven lopsided grass-green arches (four at 1:500) with ink net cords, posts and net; larch veranda uphill, sunflower stair to the court, sunflower garage door; the sliding pane of the top front and the garden door on their bones. Script `T2/🧰️goofy/hillside-badminton-house.py`.",
+  "cuts": "116 / 87 / 65 / 46 parts. Bubbles thinned by hand as subsets of the real positions: top 11+13, 6+7, 4+5, 4+4; upper 7+6, 5+5, 4+3, 2+2; ground 1+1 down to 1:200. Cut at 1:100: veranda steps and posts, heat pump, the lower two loggia fronts became two panes each.",
+  "open": "none.",
+  "seen": "pending: renders after the visual review."
+ },
+ "stacked-box-house": {
+  "look": "Three cream boxes with sunflower lids stacked on a green slope, each turned 15 degrees more (0, 15, 30): the bottom one reaches 3 m over the larch veranda, the middle one sticks east as a bridge wall with a row of five bubble windows per side and a loggia, the top one west over the leaning cherry pipe (rail of the middle balcony, then prop on the `violet-column` bone); cocoa cellar with the sliding glass front (own bone), 10 m pool with its water on its bone. Script `T2/🧰️goofy/stacked-box-house.py`.",
+  "cuts": "72 / 53 / 43 / 28 parts (74 / 60 / 39 %). Windows follow the final file: the row of five tiny windows per long side of the middle box (5, 3, 3, 3 bubbles south; north 5, 3, 2, none), three south and two north windows per box at 1:50 (south 3+3, 3+3, 2+2, none at 1:500, where the bubble row has priority). Cut by hand at 1:100: veranda step, both balcony panes, both thin rails, back retaining walls, heat pump, valley panes from four to two, the north windows of the middle box, terrace and back garden became one lawn sheet on one soil body; at 1:200: terrace paving, entrance path, loggia parts, north windows; at 1:500: pool shell, cellar glass, west glass of the middle box, east glass of the top box, the pipe rail of the middle balcony (the leaning prop stays), and each sunflower lid is one piece over box and nose, bound to `house`.",
+  "open": "at 1:500 the three lids are one piece each on `house`, so they do not follow the deflection of the cantilever noses below them (the price of the 40 % ceiling).",
+  "seen": "pending: renders after the visual review."
+ }
+}

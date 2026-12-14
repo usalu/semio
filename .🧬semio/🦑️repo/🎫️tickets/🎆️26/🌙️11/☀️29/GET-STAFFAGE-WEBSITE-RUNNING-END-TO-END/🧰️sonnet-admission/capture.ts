@@ -1,0 +1,2 @@
+import {captureNxAuthorizerSourcesV1} from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts";
+for(const e of process.argv.slice(2)){console.error("ENTRY",e);try{const r=await captureNxAuthorizerSourcesV1("/Users/ueli/Documents/semio",e,new AbortController().signal,{installed:true});console.error("files",r.manifest.sources.length);}catch(x){console.error("FAIL",String(x).slice(0,500));}}

@@ -1,0 +1,7 @@
+# PDF Export Custody Reproducibility
+
+The custody suite no longer depends on a deleted machine-private historical directory. Its physical verifier test creates controlled nonempty bytes inside ticket scratch, verifies their SHA-256, then rejects same-length tampering. It makes no claim that these bytes represent historical compiled shards. The existing language-neutral roster cases retain their independent SQLite oracle.
+
+Historical assembly remains optional and now requires explicit prior and fresh observer receipt paths as two arguments, both under their respective pdf-custody-* and pdf-export-custody-* generated directories. It still validates the original exact old shard digests, complete rosters, changed new components and streamed source/copy hashes. It does not create historical evidence when prior bytes are absent. Invocation: repo tools exec --light bun -- <ticket>/assemble-pdf-export.ts <prior-receipt.json> <fresh-receipt.json>.
+
+The original failure is run 20261212T144130269Z-59824-6dwq4w. Regression run 20261212T144303887Z-61745-60qa4u showed the new explicit-input assertion fail against the old script. Focused final run 20261212T144400274Z-62918-rjjnxx passed four tests and 19 assertions, including rejecting a synthetic wrong-hash prior file through the actual assembly command. Only the two ticket TypeScript files and this note were changed; no repository production source or build was changed.

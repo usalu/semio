@@ -440,9 +440,9 @@ where
         self.maintenance_retirements_step_resident(&mut semio_framework_value::AuthoringWallet::new(grant, u128::from(ARTIFACT_STORE_COLD_CLOSE_STEP_WORK)), grant)
     }
 
-    /// 🧊️ One cold disposal turn under a resident wallet, so every turn of one close keeps its captured Work binding.
+    /// 🧊️ One cold disposal turn under a resident wallet, so every turn of one close keeps its captured Work binding. The step runs on an exact reborrow of the caller's `grant`, so the invocation handoff the wallet adds never widens the body its owners quote and copy.
     fn maintenance_retirements_step_resident(&mut self, wallet: &mut semio_framework_value::AuthoringWallet, grant: RetainedCloneGrant) -> Result<RetainedCloneStep, ValueError> {
-        match wallet.run_settled(grant, ARTIFACT_STORE_COLD_CLOSE_STEP_WORK, |effect| self.maintenance_retirements_step(effect))? {
+        match wallet.run_settled(grant, ARTIFACT_STORE_COLD_CLOSE_STEP_WORK, |effect| match effect.reborrow(grant, ARTIFACT_STORE_COLD_CLOSE_STEP_WORK) { Ok(mut exact) => self.maintenance_retirements_step(&mut exact), Err(error) => semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome { result: Err(error.into()), work: 0 }) })? {
             Some((turn, _)) => turn.result.map_err(semio_framework_value::OriginalRetirementFailure::into_value_error),
             None => Ok(RetainedCloneStep::Progress(Default::default())),
         }
@@ -453,9 +453,9 @@ where
         self.close_owned_step_resident(&mut semio_framework_value::AuthoringWallet::new(grant, u128::from(ARTIFACT_STORE_COLD_CLOSE_STEP_WORK)), grant)
     }
 
-    /// 🧊️ One cold disposal turn under a resident wallet, so every turn of one close keeps its captured Work binding.
+    /// 🧊️ One cold disposal turn under a resident wallet, so every turn of one close keeps its captured Work binding. The step runs on an exact reborrow of the caller's `grant`, so the invocation handoff the wallet adds never widens the body its owners quote and copy.
     fn close_owned_step_resident(&mut self, wallet: &mut semio_framework_value::AuthoringWallet, grant: RetainedCloneGrant) -> Result<RetainedCloneStep, ValueError> {
-        match wallet.run_settled(grant, ARTIFACT_STORE_COLD_CLOSE_STEP_WORK, |effect| self.close_owned_store_step(effect))? {
+        match wallet.run_settled(grant, ARTIFACT_STORE_COLD_CLOSE_STEP_WORK, |effect| match effect.reborrow(grant, ARTIFACT_STORE_COLD_CLOSE_STEP_WORK) { Ok(mut exact) => self.close_owned_store_step(&mut exact), Err(error) => semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome { result: Err(error.into()), work: 0 }) })? {
             Some((turn, _)) => turn.result.map_err(semio_framework_value::OriginalRetirementFailure::into_value_error),
             None => Ok(RetainedCloneStep::Progress(Default::default())),
         }

@@ -1,0 +1,166 @@
+{
+  "schema": "semio.house.horizontal-quantity.v1",
+  "origin": "historical IFC4 capture",
+  "groups": [
+    {
+      "product_id": 1881,
+      "kind": "IFCSLAB",
+      "key": "sl-a",
+      "names": [
+        "Width",
+        "Perimeter",
+        "GrossArea",
+        "NetArea",
+        "GrossVolume",
+        "NetVolume"
+      ],
+      "values": [
+        0.3,
+        36,
+        80,
+        80,
+        24,
+        24
+      ],
+      "quantity_ids": [
+        4760,
+        4761,
+        4762,
+        4763,
+        4764,
+        4765
+      ],
+      "holes": 0,
+      "set_id": 4766,
+      "set_guid": "02M5Ka2RysWzNdFXlXpqhr",
+      "set_name": "Qto_SlabBaseQuantities",
+      "relation_id": 4767,
+      "relation_guid": "2oWxsCf93yvNbjZEhOS6Bg"
+    },
+    {
+      "product_id": 1904,
+      "kind": "IFCSLAB",
+      "key": "sl-b",
+      "names": [
+        "Width",
+        "Perimeter",
+        "GrossArea",
+        "NetArea",
+        "GrossVolume",
+        "NetVolume"
+      ],
+      "values": [
+        0.49,
+        36.477357068,
+        81.572522251,
+        81.572522251,
+        39.970535903,
+        39.970535903
+      ],
+      "quantity_ids": [
+        4768,
+        4769,
+        4770,
+        4771,
+        4772,
+        4773
+      ],
+      "holes": 0,
+      "set_id": 4774,
+      "set_guid": "14NdJ9kHlal9L5a001yjw6",
+      "set_name": "Qto_SlabBaseQuantities",
+      "relation_id": 4775,
+      "relation_guid": "1tUgwyui$pQoMQdrdI7$ys"
+    },
+    {
+      "product_id": 1930,
+      "kind": "IFCSLAB",
+      "key": "sl-g",
+      "names": [
+        "Width",
+        "Perimeter",
+        "GrossArea",
+        "NetArea",
+        "GrossVolume",
+        "NetVolume"
+      ],
+      "values": [
+        0.3,
+        43.657357068,
+        81.572522251,
+        79.151522251,
+        24.471756675,
+        23.745456675
+      ],
+      "quantity_ids": [
+        4776,
+        4777,
+        4778,
+        4779,
+        4780,
+        4781
+      ],
+      "holes": 1,
+      "set_id": 4782,
+      "set_guid": "1z$nAUdUk$eARceXIZKlmU",
+      "set_name": "Qto_SlabBaseQuantities",
+      "relation_id": 4783,
+      "relation_guid": "0fd$3PF9SoBQJDHIKCICsU"
+    },
+    {
+      "product_id": 1956,
+      "kind": "IFCSLAB",
+      "key": "sl-u",
+      "names": [
+        "Width",
+        "Perimeter",
+        "GrossArea",
+        "NetArea",
+        "GrossVolume",
+        "NetVolume"
+      ],
+      "values": [
+        0.3,
+        45.877357068,
+        81.572522251,
+        76.252522251,
+        24.471756675,
+        22.875756675
+      ],
+      "quantity_ids": [
+        4784,
+        4785,
+        4786,
+        4787,
+        4788,
+        4789
+      ],
+      "holes": 1,
+      "set_id": 4790,
+      "set_guid": "2DShlRIDw16SuHJTqwGWNu",
+      "set_name": "Qto_SlabBaseQuantities",
+      "relation_id": 4791,
+      "relation_guid": "2WTyxJgcMX1DSpvv7VgR15"
+    },
+    {
+      "product_id": 1959,
+      "kind": "IFCROOF",
+      "key": "rf-bay",
+      "names": [
+        "ProjectedArea"
+      ],
+      "values": [
+        2.268250499
+      ],
+      "quantity_ids": [
+        4792
+      ],
+      "holes": 0,
+      "set_id": 4793,
+      "set_guid": "2NpBMdnsENMqdjv$OqT7jl",
+      "set_name": "Qto_RoofBaseQuantities",
+      "relation_id": 4794,
+      "relation_guid": "0sI2arxYvcDIXIyCPSEISd"
+    }
+  ]
+}

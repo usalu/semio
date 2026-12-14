@@ -29,7 +29,7 @@ fn limits_stall_stamp_and_the_shim_end_rule_get_the_verdict_of_the_fixture() {
     for case in fixture["stall"].as_array().unwrap() { assert_eq!(stall_due(case["phase"].as_str().unwrap(), case["progressAtMs"].as_u64().unwrap(), case["nowMs"].as_u64().unwrap(), case["stallMs"].as_u64().unwrap()), case["expected"], "{case}"); }
     for case in fixture["stamp"].as_array().unwrap() { assert_eq!(stamp_line(case["line"].as_str().unwrap(), case["atMs"].as_u64().unwrap()), case["expected"].as_str().unwrap(), "{case}"); }
     for case in fixture["exits"].as_array().unwrap() {
-        let got = match after_exit(case["code"].as_i64().unwrap() as i32, case["ranSeconds"].as_u64().unwrap(), case["stopping"].as_bool().unwrap()) { Next::Stop(_) => "stop", Next::Retry => "retry" };
+        let got = match after_exit(case["code"].as_i64().unwrap() as i32, case["ranSeconds"].as_u64().unwrap(), case["stopping"].as_bool().unwrap()) { Next::Stop(_) => "stop", Next::Retry => "retry", Next::Wait => "wait" };
         assert_eq!(got, case["expected"], "{case}");
     }
 }
@@ -139,4 +139,35 @@ fn the_history_keeps_the_first_start_of_each_digest_and_the_refusals_and_is_clos
     assert_eq!(History::read(&root), History { runs: vec![(one, 5)], refused: vec![two] });
     fs::write(code_directory(&root).join("history.json"), "{\"version\":1}").unwrap();
     assert_eq!(History::read(&root), History::default());
+}
+
+#[test]
+fn an_order_file_gets_the_verdict_of_the_fixture() {
+    let (fixture, mut root) = (fixture(), ROOT.clone());
+    root["$ref"] = json!("#/definitions/DirectiveCase");
+    let check = OwnedJsonSchemaValidator::compile(&root.to_string()).unwrap();
+    for case in fixture["directive"].as_array().unwrap() {
+        check.validate_json(&case.to_string()).unwrap();
+        let content = case["present"].as_bool().unwrap().then(|| &case["content"]);
+        let got = match directive_verdict(content, case["originId"].as_str().unwrap(), case["handled"].as_u64().unwrap()) { Directive::Idle => "idle", Directive::Due => "due", Directive::RefusedShape => "refused-shape", Directive::RefusedOrigin => "refused-origin" };
+        assert_eq!(got, case["expected"].as_str().unwrap(), "{case}");
+    }
+}
+
+#[test]
+fn the_code_source_the_upgrade_baseline_and_the_upgrade_timer_get_the_verdict_of_the_fixture() {
+    let fixture = fixture();
+    let count = |value: &Value| value.as_u64().unwrap();
+    for case in fixture["codeSource"].as_array().unwrap() {
+        let locals: Vec<Local> = case["locals"].as_array().unwrap().iter().map(|row| Local { digest: row["digest"].as_str().unwrap().to_owned(), created_ms: count(&row["createdMs"]) }).collect();
+        let offers: Vec<Offer> = case["offers"].as_array().unwrap().iter().map(|row| Offer { digest: row["digest"].as_str().unwrap().to_owned(), created_ms: count(&row["createdMs"]), healthy: count(&row["healthy"]), pinned: row["pinned"].as_bool().unwrap() }).collect();
+        let want: Vec<&str> = case["expected"].as_array().unwrap().iter().map(|step| step.as_str().unwrap()).collect();
+        assert_eq!(code_source_plan(&locals, &offers), want, "{}", case["name"]);
+    }
+    for case in fixture["upgradeBaseline"].as_array().unwrap() {
+        let candidates: Vec<(String, u64)> = case["candidates"].as_array().unwrap().iter().map(|row| (row["digest"].as_str().unwrap().to_owned(), count(&row["createdMs"]))).collect();
+        let got = upgrade_candidate(case["source"].as_str().unwrap(), count(&case["startedMs"]), case["runningDigest"].as_str().unwrap(), case["runningCreatedMs"].as_u64(), &candidates);
+        assert_eq!(got.as_deref(), case["expected"].as_str(), "{}", case["name"]);
+    }
+    for case in fixture["upgradeTimer"].as_array().unwrap() { assert_eq!(upgrade_check_due(case["lastMs"].as_u64(), count(&case["nowMs"]), count(&case["intervalMs"])), case["expected"], "{case}"); }
 }

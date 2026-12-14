@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "crate": "semio-os-kernel-db-cli",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261213T0000",
+ "origin": "g1-server",
+ "atMs": 1797142993408,
+ "digest": "39c2cbcea35d68c8",
+ "firstError": {
+  "target": "lib:db_cli",
+  "message": "type `MountedWalReplayCommandOwner<'_>` is private",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/⌨️cli/📦️packages/🦀️rust/../../🧪️tests/🔬️unit/🦀️.rs",
+  "line": 269
+ }
+}

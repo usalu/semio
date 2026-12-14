@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "files": {
+    "entry.ts": "alpha",
+    "other.ts": "beta"
+  },
+  "cases": [
+    {
+      "id": "same-cut",
+      "codeRoot": "/code",
+      "selectionRoot": "/code",
+      "entry": "entry.ts",
+      "mutate": "none",
+      "accepted": true
+    },
+    {
+      "id": "wrong-cut",
+      "codeRoot": "/code",
+      "selectionRoot": "/code",
+      "entry": "entry.ts",
+      "mutate": "bytes",
+      "accepted": false
+    },
+    {
+      "id": "wrong-code-root",
+      "codeRoot": "/other",
+      "selectionRoot": "/code",
+      "entry": "entry.ts",
+      "mutate": "none",
+      "accepted": false
+    },
+    {
+      "id": "missing-entry",
+      "codeRoot": "/code",
+      "selectionRoot": "/code",
+      "entry": "missing.ts",
+      "mutate": "none",
+      "accepted": false
+    },
+    {
+      "id": "missing-file",
+      "codeRoot": "/code",
+      "selectionRoot": "/code",
+      "entry": "entry.ts",
+      "mutate": "missing",
+      "accepted": false
+    },
+    {
+      "id": "duplicate-path",
+      "codeRoot": "/code",
+      "selectionRoot": "/code",
+      "entry": "entry.ts",
+      "mutate": "duplicate",
+      "accepted": false
+    }
+  ]
+}

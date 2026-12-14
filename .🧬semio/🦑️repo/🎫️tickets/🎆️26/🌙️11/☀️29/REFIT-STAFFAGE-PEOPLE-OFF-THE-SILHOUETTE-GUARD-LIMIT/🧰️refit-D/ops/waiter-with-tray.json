@@ -1,0 +1,5 @@
+[
+  {"op": "loft", "scale": "100", "solid": "sole-r", "views": ["elevation", "front"]},
+  {"op": "loft", "scale": "100", "solid": "sole-l", "views": ["elevation", "front"], "like": "shoe-l"},
+  {"op": "note", "scale": "100", "key": "silhouette", "en": "Both soles are drawn as the lofts of their body solids in side and front view, where a line stood for them, so the shoes cover the whole of their solids.", "de": "Beide Sohlen sind in Seiten- und Vorderansicht als Lofts ihrer Körper gezeichnet, wo eine Linie für sie stand, damit die Schuhe ihre Körper ganz decken."}
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "name": "same-origin",
+    "lane": "a",
+    "request": "a",
+    "kind": "warm"
+  },
+  {
+    "name": "different-origin",
+    "lane": "a",
+    "request": "b",
+    "kind": "new"
+  },
+  {
+    "name": "legacy-lane",
+    "lane": null,
+    "request": "a",
+    "kind": "new"
+  },
+  {
+    "name": "unscoped-cannot-reuse",
+    "lane": "a",
+    "request": null,
+    "kind": "new"
+  }
+]

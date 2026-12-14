@@ -1,0 +1,11 @@
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
+const require=createRequire(import.meta.url), Ajv=require('ajv');
+const root=process.cwd(), b=join(root,'✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations');
+const schema=JSON.parse(await readFile(join(b,'🔢️set-numeric-cells/🧬️schema/🔣️.json'),'utf8'));
+const address=JSON.parse(await readFile(join(b,'🧭️cell-vacancy-address/🔣️.json'),'utf8'));
+const cases=JSON.parse(await readFile(new URL('./xlsx-numeric-payload-cases-dec13.json',import.meta.url),'utf8')).cases;
+const ajv=new Ajv({strict:false});ajv.addSchema(address);const check=ajv.compile(schema);
+for(const row of cases)if(Boolean(check(row.value))!==row.valid)throw Error(row.name+': '+ajv.errorsText(check.errors));
+console.log('Ajv verified '+cases.length+' numeric payload shape cases');

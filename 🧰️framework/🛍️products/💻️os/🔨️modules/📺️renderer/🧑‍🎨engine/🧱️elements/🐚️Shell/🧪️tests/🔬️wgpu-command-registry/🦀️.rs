@@ -510,7 +510,7 @@ fn native_document_admission_is_bound_to_verified_package_app_window_and_rendere
     app.io.artifact_schema = "s.test.document".into();
     let manifest = PluginManifest {
         plugin_id: "s.test".into(),
-        label: "Test".into(),
+        label: LocalizedLabel::data("Test"),
         version: "1.2.3".into(),
         apps: vec![app.clone()],
         examples: vec![],
@@ -569,7 +569,7 @@ fn resolve_commands_tags_every_source() {
     let app = test_app(vec![app_command.clone()], vec![mode_command.clone()]);
     let plugin_manifest = PluginManifest {
         plugin_id: "plugin".into(),
-        label: "Plugin".into(),
+        label: LocalizedLabel::data("Plugin"),
         version: "0.0.0".into(),
         apps: vec![],
         examples: vec![],
@@ -601,7 +601,7 @@ fn identical_local_command_ids_have_collision_free_owner_keys() {
         test_app(vec![CommandDefinition::bounded_catalog(local_id, LocalizedLabel::data("Refresh App"), "app", ActionKind::View)], vec![CommandDefinition::bounded_catalog(local_id, LocalizedLabel::data("Refresh Mode"), "mode", ActionKind::View)]);
     let plugin_manifest = PluginManifest {
         plugin_id: "plugin".into(),
-        label: "Plugin".into(),
+        label: LocalizedLabel::data("Plugin"),
         version: "0.0.0".into(),
         apps: vec![],
         examples: vec![],

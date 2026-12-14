@@ -1,0 +1,5 @@
+# Ground Demolished WC Wall
+
+Both retained IFC captures and the authored snapshot identify `w-g-wc` as a Demolished wall without hosted openings. The independent IfcOpenShell and Shapely oracle `verify-ground-north-spine-west-edges.py` passes for both captures: `sp-g2` has a 2.7125 m straight edge, 2.5 m clear height, and six near/far sample pairs in the target wall band and outside the room. It verifies #5192 `Phase=Demolished`, #5193 `DerivedRows`, #5194 property set and #5195 relation for wall #792. Original-source first-obstacle precedence remains the paid witness's responsibility.
+
+The private writer successor retains and rechecks the exact Existing, Demolished or Temporary phase code for non-New wall authoring; the existing energy witness now accepts those authenticated non-New labels. The staged fixture captures the true Demolished phase and no-hosted-opening census while `sp-g2`'s split room is live, then uses the retained ordinal-17 spine predecessor to publish #5192–#5195. All three postimages pass rustfmt syntax parsing. The source and fixture have not been compiled or run.

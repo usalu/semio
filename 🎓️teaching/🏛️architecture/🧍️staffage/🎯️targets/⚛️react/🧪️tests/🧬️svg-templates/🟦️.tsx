@@ -2,6 +2,7 @@
  * @see ./🥒️.feature — the scenarios
  * @see ../../🔨️modules/🧮️pipeline/🧬️svg/🟦️.ts — the template cache */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { writeSvg } from "../../../../🔨️modules/📤️export/🖼️svg/🟦️.ts";
 import { SVG_TEMPLATE_BUDGET_CHARACTERS, svgTemplateLoad, writeSvgMarkup } from "../../🔨️modules/🧮️pipeline/🧬️svg/🟦️.ts";
 
 const frame = (index: number, segments: number): string => `<svg viewBox="0 0 1 1"><path data-frame="${index}" d="${"M0 0L1 1".repeat(segments)}"/></svg>`;
@@ -40,5 +41,31 @@ describe("🧬️ svg templates", () => {
     writeSvgMarkup(host, giant);
     expect(host.querySelector("path")?.getAttribute("data-frame")).toBe("5000");
     expect(svgTemplateLoad()).toEqual(before);
+  });
+
+  it("gives the patterns of every figure instance ids of its own, so a hidden figure cannot take the pattern of a visible one", () => {
+    const markup = writeSvg(
+      { widthMm: 10, heightMm: 10, background: null, layers: [{ id: "fill", title: { en: "Fill", de: "Fläche" }, items: [{ kind: "path", id: "tone:a", commands: [{ op: "M", x: 0, y: 0 }, { op: "L", x: 10, y: 0 }, { op: "L", x: 10, y: 10 }, { op: "Z" }], fill: { color: "#001117", screen: { spacingMm: 1, angleDeg: 45, radiusMm: 0.2, origin: { x: 0, y: 0 } } } }] }], legends: [], metadata: { origin: { xMm: 0, yMm: 0 } } } as never,
+      { compact: true },
+    );
+    const hidden = document.createElement("div");
+    hidden.style.display = "none";
+    const visible = document.createElement("div");
+    document.body.append(hidden, visible);
+    writeSvgMarkup(hidden, markup);
+    writeSvgMarkup(visible, markup);
+    const ids = [...document.querySelectorAll("pattern")].map((pattern) => pattern.id);
+    expect(ids).toHaveLength(2);
+    expect(new Set(ids).size).toBe(2);
+    for (const host of [hidden, visible]) {
+      const own = host.querySelector("pattern")!.id;
+      expect(host.querySelector("path[fill]")!.getAttribute("fill")).toBe(`url(#${own})`);
+      expect(document.getElementById(own)).toBe(host.querySelector("pattern"));
+    }
+    writeSvgMarkup(visible, markup);
+    expect(visible.querySelector("pattern")!.id).toBe(ids[1]);
+    expect(markup).toContain('<pattern id="staffage-screen-');
+    hidden.remove();
+    visible.remove();
   });
 });

@@ -119,7 +119,7 @@ impl semio_os_spr::ColdMutationDiff<DemoSnapshot> for DemoDiff {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, ToValue, Deserialize, FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Debug, PartialEq, Serialize, ToValue, Deserialize, FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[serde(tag = "operation")]
 #[value(tag = "operation")]
@@ -127,6 +127,8 @@ pub(super) enum DemoMutation {
     #[dsl(key = "set-n")]
     SetN { n: i32 },
 }
+
+semio_os_dsl::original_ordinal_operation_receiving!(DemoMutation);
 
 impl OpText for DemoMutation {
     fn parse_op(line: &str) -> Result<Self, semio_framework_diagnostic::TextError> {

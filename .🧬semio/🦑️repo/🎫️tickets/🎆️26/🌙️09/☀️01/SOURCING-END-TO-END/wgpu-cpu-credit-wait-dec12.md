@@ -1,0 +1,7 @@
+# WGPU compiler credit wait
+
+At the read-only inspection the WGPU owner on cut db77498eeaac held a 768 MiB root grant, shared compiler-host-capacity gate, Cargo store/build custody and compiler writer; it held no compiler CPU credit. The lease registry showed PID 67950 holding exclusive CPU credits 0–4 and PID 69089 holding credits 5–9. No CPU credit was held by WGPU PID 86793, and no typed capacity waiter or wait cycle was reported.
+
+`acquireCompilerCapacityLeaseV1` in the framework compiler-capacity lease module first retains the shared host-capacity gate, then repeatedly takes the picker and probes individual exclusive CPU leases with timeout zero. If no required credit is available, it releases the picker, publishes the observed host-capacity heartbeat, sleeps with bounded backoff and retries. The short unqueued probes explain the absence of a persistent typed waiter. This is a wait on all ten credits held by other owners, not evidence that the WGPU owner waits on its own credit. Its process has not reached the bindgen command in the observed phase.
+
+The newly introduced scheduler preparation requests exactly one compiler credit when its cut-matching helper must be built, but this log also contains earlier Cargo and capacity phases that use the same lease routine. No stack capture establishes the exact current caller, so attributing it exclusively to the new preparation would be speculative. No owners were signaled and no product code changed in this audit.

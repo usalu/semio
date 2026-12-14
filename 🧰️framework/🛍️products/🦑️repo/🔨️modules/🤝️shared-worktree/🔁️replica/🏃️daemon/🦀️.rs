@@ -3,8 +3,7 @@
 
 use semio_framework_replica_apply::guard::Guard as DiskGuard;
 use semio_framework_replica_boundary::scan::Walker;
-use semio_framework_replica_engine::{rules::walk_yield, Error as EngineError, Replica, Settings};
-use semio_framework_replica_journal::event::Operation;
+use semio_framework_replica_engine::{follow::Budget, rules::walk_yield, Error as EngineError, Replica, Settings};
 use semio_framework_replica_tiers::Tier;
 use semio_framework_replica_lock::{acquire, hand_over, paths, wall_ms, Paths, Refusal};
 use serde_json::{json, Value};
@@ -20,6 +19,8 @@ pub mod epoch;
 pub mod hints;
 #[path = "🛡️fleet/🦀️.rs"]
 pub mod fleet;
+#[path = "♻️retirement/🦀️.rs"]
+pub mod retirement;
 #[path = "🩺️report/🦀️.rs"]
 pub mod report;
 #[path = "🔄️update/🦀️.rs"]
@@ -51,7 +52,7 @@ pub fn notice(event: &str, key: &str, variables: &[(&str, String)]) -> Value {
 }
 
 /// 🔧️ What the daemon needs to start.
-pub struct Options { pub worktree: PathBuf, pub store: Option<PathBuf>, pub handover: bool, pub walk_seconds: Option<u64>, pub exit_after_walk: bool }
+pub struct Options { pub worktree: PathBuf, pub store: Option<PathBuf>, pub handover: bool, pub walk_seconds: Option<u64>, pub exit_after_walk: bool, pub sealed_only: bool }
 
 /// 🪪️ The identity of a machine from `.cache/f/machine.json`.
 pub struct Machine { pub origin: String, pub group: String, pub store: PathBuf, pub key: Option<String> }
@@ -66,6 +67,14 @@ pub fn read_machine(worktree: &Path) -> Result<Option<Machine>, String> {
 
 fn sync_on(worktree: &Path) -> bool {
     fs::read_to_string(worktree.join(".cache").join("f").join("sync.json")).ok().and_then(|text| serde_json::from_str::<Value>(&text).ok()).and_then(|value| value["enabled"].as_bool()).unwrap_or(true)
+}
+
+/// 🔁️ Whether a daemon that restarts for new code publishes the paths it still holds first: only while the store is reachable, sync is on and the origin is not retired; a retired origin's tree is a stale copy whose files differ from the register, so its restart flush (touched plus recent files) republished old contents over newer edits (2026-12-11 19:09, g1-m05 restart loop, 36 puts every 2 minutes after its retirement). Twin of `flushBeforeRestart` in `../🟦️.ts`.
+fn flushes_on_restart(store_ok: bool, synced: bool, retired: bool) -> bool { store_ok && synced && !retired }
+
+/// 🚷️ Whether the store holds a valid retirement record of this origin that is in force (`retired: true`): a retired daemon parks its sync like the TypeScript daemon and starts only the sidecars that run while retired.
+fn retired_now(store: &Path, origin: &str) -> bool {
+    semio_framework_attest::record::read_retirement(store, origin).is_some_and(|record| record["retired"].as_bool() == Some(true))
 }
 
 fn reachable(store: &Path) -> bool {
@@ -108,13 +117,33 @@ struct Laps { at: Instant, rows: Vec<(&'static str, u64)>, phase: Arc<Phase> }
 /// 🧭️ The laps of one loop turn in order, then the pause: every await of the loop belongs to exactly one lap, so a turn that hangs is always named.
 const LAPS: [&str; 14] = ["watch", "publish", "hot", "walk", "follow", "git", "step", "supervise", "epoch", "persist", "health", "status", "fleet", "pause"];
 
+/// 🛑️ Ends a background writer when the run that started it returns on any path.
+struct Stop(Arc<AtomicBool>);
+
+impl Drop for Stop { fn drop(&mut self) { self.0.store(true, Ordering::Relaxed); } }
+
 /// 🧭️ The lap that runs now and since when: what the stall watchdog names when the loop stops moving.
-struct Phase { lap: AtomicUsize, since_ms: AtomicU64 }
+struct Phase { lap: AtomicUsize, since_ms: AtomicU64, started_ms: u64, done: AtomicU64, total: AtomicU64, progress_ms: AtomicU64, absorb: [AtomicU64; 3], step: std::sync::Mutex<&'static str>, pulse: std::sync::Mutex<Option<beat::Pulse>>, last: std::sync::Mutex<(u64, Vec<(&'static str, u64)>)> }
 
 impl Phase {
-    fn new() -> Self { Self { lap: AtomicUsize::new(0), since_ms: AtomicU64::new(wall_ms()) } }
-    fn enter(&self, lap: usize) { self.lap.store(lap, Ordering::Relaxed); self.since_ms.store(wall_ms(), Ordering::Relaxed); }
+    fn new() -> Self { Self { lap: AtomicUsize::new(0), since_ms: AtomicU64::new(wall_ms()), started_ms: wall_ms(), done: AtomicU64::new(0), total: AtomicU64::new(0), progress_ms: AtomicU64::new(wall_ms()), absorb: [AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0)], step: std::sync::Mutex::new(""), pulse: std::sync::Mutex::new(None), last: std::sync::Mutex::new((0, Vec::new())) } }
+    fn enter(&self, lap: usize) { self.lap.store(lap, Ordering::Relaxed); self.since_ms.store(wall_ms(), Ordering::Relaxed); if let Ok(mut step) = self.step.lock() { *step = ""; } }
+    /// 🔖️ Names the step inside the lap that runs now (a read of the store, the apply of a path), so a hang inside `refresh` is told from one inside `apply`; a step is a progress as well.
+    pub(crate) fn mark(&self, step: &'static str) { if let Ok(mut held) = self.step.lock() { *held = step; } self.since_ms.store(wall_ms(), Ordering::Relaxed); if let Ok(held) = self.pulse.lock() { if let Some(pulse) = held.as_ref() { pulse.step(step); } } }
+    /// 💓️ Hands the pulse of the beat to the phase, so every step and progress count of the phase reaches `beat.json`.
+    fn attach(&self, pulse: beat::Pulse) { if let Ok(mut held) = self.pulse.lock() { *held = Some(pulse); } }
     fn label(&self) -> &'static str { LAPS[self.lap.load(Ordering::Relaxed).min(LAPS.len() - 1)] }
+    fn stage(&self) -> &'static str { let step = self.step.lock().map_or("", |held| *held); if step.is_empty() { self.label() } else { step } }
+    fn progress(&self, done: u64, total: u64) { if let Ok(held) = self.pulse.lock() { if let Some(pulse) = held.as_ref() { pulse.progress(done, total); } } if self.done.swap(done, Ordering::Relaxed) != done { self.progress_ms.store(wall_ms(), Ordering::Relaxed); } self.total.store(total, Ordering::Relaxed); }
+    /// 📊️ Keeps the counters of the absorb pass (examined, settled, left) for the activity record.
+    fn absorbed(&self, (examined, settled, left): (u64, u64, u64)) { self.absorb[0].store(examined, Ordering::Relaxed); self.absorb[1].store(settled, Ordering::Relaxed); self.absorb[2].store(left, Ordering::Relaxed); }
+    fn finish(&self, rows: &[(&'static str, u64)]) { if let Ok(mut last) = self.last.lock() { *last = (rows.iter().map(|row| row.1).sum(), rows.to_vec()); } }
+    /// 🏃️ The activity record of `origin` (schema `Activity`, file `activity.json`): the stage that runs now and since when, the progress and the stage times of the last turn.
+    fn activity(&self, origin: &str) -> Value {
+        let (turn, rows) = self.last.lock().map(|last| last.clone()).unwrap_or_default();
+        let stages: serde_json::Map<String, Value> = rows.iter().filter(|row| row.1 > 0).map(|row| (row.0.to_owned(), json!(row.1))).collect();
+        json!({"version": 1, "originId": origin, "wallMs": wall_ms(), "stage": self.stage(), "sinceMs": self.since_ms.load(Ordering::Relaxed), "progressMs": self.progress_ms.load(Ordering::Relaxed), "startedMs": self.started_ms, "done": self.done.load(Ordering::Relaxed), "total": self.total.load(Ordering::Relaxed), "turnMs": turn, "stages": stages, "absorb": {"examined": self.absorb[0].load(Ordering::Relaxed), "settled": self.absorb[1].load(Ordering::Relaxed), "left": self.absorb[2].load(Ordering::Relaxed)}})
+    }
 }
 
 /// 🐕️ Whether a lap that began at `since_ms` stood still for `limit_ms` at `now`.
@@ -143,22 +172,36 @@ pub fn run(options: &Options, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut
     let store = options.store.clone().unwrap_or_else(|| machine.store.clone());
     let local: Paths = paths(&worktree);
     fs::create_dir_all(&local.directory).map_err(|error| error.to_string())?;
+    let (phase, finished) = (Arc::new(Phase::new()), Arc::new(AtomicBool::new(false)));
+    let early = Arc::new(AtomicBool::new(false));
+    let _early_done = Stop(early.clone());
+    phase.mark("lock");
+    let _ = semio_framework_attest::record::write_activity(&store, &phase.activity(&machine.origin));
+    { let (phase, early, finished, store, origin) = (phase.clone(), early.clone(), finished.clone(), store.clone(), machine.origin.clone()); std::thread::spawn(move || while !early.load(Ordering::Relaxed) && !finished.load(Ordering::Relaxed) {
+        std::thread::sleep(Duration::from_millis(pace("earlyActivityMilliseconds")));
+        if early.load(Ordering::Relaxed) || finished.load(Ordering::Relaxed) { break; }
+        let _ = semio_framework_attest::record::write_activity(&store, &phase.activity(&origin));
+    }); }
     let guard = if options.handover { hand_over(&local, &machine.origin, pace("handoverMilliseconds"), cancelled, &mut stop_holder) } else { acquire(&local, &machine.origin, cancelled) };
     let guard = match guard { Ok(guard) => guard, Err(Refusal::Busy(pid)) => { emit(notice("blocked", "daemon.busy", &[("pid", pid.to_string())])); return Ok(Exit::Busy) } Err(Refusal::Cancelled) => return Ok(Exit::Cancelled), Err(Refusal::Io(error)) => return Err(error.to_string()) };
     let settings = Settings { worktree: worktree.clone(), store: store.clone(), origin: machine.origin.clone(), group: machine.group.clone(), key: machine.key.clone(), modeless: cfg!(windows), now: Rc::new(wall_ms), kill: None };
     let mut beat = beat::Beat::open(&|name| std::env::var(name).ok(), &worktree);
+    phase.mark("state-load");
     let mut replica = match Replica::open(settings) {
         Ok(replica) => replica,
         Err(EngineError::OriginTaken(origin)) => { emit(notice("blocked", "daemon.taken", &[("origin", origin)])); guard.release(); return Ok(Exit::Refused) }
         Err(error) => { emit(notice("error", "daemon.state", &[("reason", text_of(&error))])); guard.release(); return Ok(Exit::Refused) }
     };
+    if options.sealed_only && !semio_framework_replica_native::sealed(&store, &report::code_digest()) { replica.unsealed = true; emit(notice("blocked", "daemon.unsealed", &[])); }
     if let Err(EngineError::OriginTaken(origin)) = replica.check_home() { emit(notice("blocked", "daemon.taken", &[("origin", origin)])); guard.release(); return Ok(Exit::Refused); }
     emit(notice("started", "daemon.started", &[("origin", machine.origin.clone()), ("group", machine.group.clone()), ("worktree", worktree.to_string_lossy().into_owned()), ("store", store.to_string_lossy().into_owned())]));
     if let Some(beat) = &beat { beat.ready(false); }
     let pulse = beat.as_ref().map(beat::Beat::pulse);
+    if let Some(pulse) = &pulse { phase.attach(pulse.clone()); }
     let config = supervise::Config::from_environment(&|name| std::env::var(name).ok());
-    let mut fleet = fleet::Fleet::open(&replica, config.entry.clone());
-    let (phase, finished) = (Arc::new(Phase::new()), Arc::new(AtomicBool::new(false)));
+    { let phase = phase.clone(); replica.marker = Some(Box::new(move |step| phase.mark(step))); }
+    phase.mark("fleet-open");
+    let mut fleet = fleet::Fleet::open(&replica, config.entry.clone(), phase.clone(), early.clone());
     { let (phase, finished) = (phase.clone(), finished.clone()); let origin = machine.origin.clone(); std::thread::spawn(move || while !finished.load(Ordering::Relaxed) {
         std::thread::sleep(Duration::from_millis(pace("stallPollMilliseconds")));
         if finished.load(Ordering::Relaxed) || !stalled(phase.since_ms.load(Ordering::Relaxed), wall_ms(), pace("stallMilliseconds")) { continue; }
@@ -166,6 +209,13 @@ pub fn run(options: &Options, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut
         line["originId"] = json!(origin);
         println!("{line}");
         std::process::exit(75);
+    }); }
+    { let (phase, finished, local) = (phase.clone(), finished.clone(), local.clone()); std::thread::spawn(move || while !finished.load(Ordering::Relaxed) {
+        let minimum = pace("healthMilliseconds") / 3;
+        std::thread::sleep(Duration::from_millis(minimum.max(1000)));
+        if finished.load(Ordering::Relaxed) { break; }
+        let Some(last) = semio_framework_replica_lock::health::read(&local).filter(|record| record["pid"] == std::process::id()) else { continue };
+        if let Some(next) = semio_framework_replica_lock::health::pulse(&last, wall_ms(), phase.label(), minimum.max(1000)) { let _ = semio_framework_replica_lock::health::write(&local, &next); }
     }); }
     let code = fleet.code();
     let mut supervision = supervise::Supervision::open(config, &worktree, &store, &machine.origin, &machine.group, &code, std::sync::Arc::new(report::code_digest), wall_ms());
@@ -183,21 +233,53 @@ pub fn run(options: &Options, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut
     outcome.map(|()| if supervision.restarting() || fleet.restarting() { Exit::Restart } else { Exit::Stopped })
 }
 
-struct Clock { follow: u64, health: u64, status: u64, attest: u64, persist: u64, hot: u64, walk: u64, flush: u64, probe: u64, sync: u64 }
+/// 🛡️ How long the attestation round of the loop thread waits after it cost `cost` milliseconds: `attestMilliseconds` at least, and long enough that the round takes at most `attestDutyPercent` of the turns, but never longer than `attestMaximumMilliseconds` (below the age at which the duties thread attests `sync: false`). A round that costs seconds on a table of hundreds of thousands of rows must not take the time the apply of the queue needs (m06: 7 s of every 12 s).
+pub(crate) fn attest_gap_of(cost: u64) -> u64 { pace("attestMilliseconds").max(cost.saturating_mul(100 / pace("attestDutyPercent") - 1).min(pace("attestMaximumMilliseconds"))) }
+
+/// 🛬️ One follow turn of the daemon: applies the queue in slices of `followSliceMilliseconds` while the disk allows it; a retired origin runs only this turn, so its tree keeps up with the fleet while it publishes nothing. Returns whether the tree changed.
+/// 🚶️ One time-bound step of the walk of a retired replica: publishes the new paths from `cursor` on in steps of `step` paths and stops once `budget` is spent (after at least one step), so the follow of the same turn keeps at least half of it. Returns where it stopped, how many it published and the error that ended it.
+pub(crate) fn walk_turn(replica: &mut Replica, paths: &[String], cursor: usize, started: Instant, budget: Duration, step: usize) -> (usize, u64, Option<EngineError>) {
+    let (mut end, mut published) = (cursor, 0u64);
+    while end < paths.len() && (end == cursor || started.elapsed() < budget) {
+        let next = (end + step.max(1)).min(paths.len());
+        match replica.publish_new_paths(&paths[end..next]) { Ok(done) => { published += done.published; end = next; } Err(error) => return (end, published, Some(error)) }
+    }
+    (end, published, None)
+}
+
+fn follow_slice(replica: &mut Replica, disk: &std::cell::RefCell<DiskGuard>, failures: &mut Failures, tree: &mut epoch::Epoch, due: &mut u64, now: u64, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut(Value)) -> Result<bool, EngineError> {
+    let (sliced, mut changed) = (Instant::now(), false);
+    while now >= *due {
+        *due = now + pace("pollMilliseconds");
+        let queued = replica.queue.len();
+        let room = |bytes: u64| !disk.borrow_mut().check(bytes as f64).short;
+        let followed = replica.follow_within(&Budget { paths: usize::MAX - 1, slice: Some(Duration::from_millis(pace("followSliceMilliseconds"))), stop: cancelled, room: &room })?;
+        if followed.held > 0 { failures.note("disk-short", now); }
+        if followed.applied + followed.dropped + followed.kept > 0 { changed = true; tree.bump(); emit(notice("applied", "daemon.applied", &[("applied", followed.applied.to_string()), ("dropped", followed.dropped.to_string())])); }
+        if followed.applied == 0 || followed.held > 0 || queued == 0 || replica.queue.is_empty() || sliced.elapsed() >= Duration::from_millis(pace("followSliceMilliseconds")) || cancelled() { break; }
+    }
+    Ok(changed)
+}
+
+struct Clock { follow: u64, health: u64, status: u64, attest: u64, persist: u64, hot: u64, walk: u64, flush: u64, probe: u64, sync: u64, retired: u64 }
 
 fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, supervision: &mut supervise::Supervision, fleet: &mut fleet::Fleet, pulse: Option<&beat::Pulse>, tree: &mut epoch::Epoch, phase: &Arc<Phase>, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut(Value)) -> Result<(), String> {
     let (worktree, origin) = (replica.settings.worktree.clone(), replica.settings.origin.clone());
     let walk_every = options.walk_seconds.unwrap_or(pace("walkSeconds")) * 1000;
-    let mut clock = Clock { follow: 0, health: 0, status: 0, attest: 0, persist: wall_ms(), hot: 0, walk: 0, flush: 0, probe: 0, sync: 0 };
+    let mut clock = Clock { follow: 0, health: 0, status: 0, attest: 0, persist: wall_ms(), hot: 0, walk: 0, flush: 0, probe: 0, sync: 0, retired: 0 };
     let (mut store_ok, mut store_since, mut synced, mut dirty) = (true, wall_ms(), true, false);
+    let mut retired = false;
     let (mut touched, mut hot): (Vec<String>, BTreeMap<String, u64>) = (Vec::new(), BTreeMap::new());
     let mut walk_deferrals = 0u32;
+    let mut peak = 0u64;
+    let mut persist_gap = pace("persistMilliseconds");
+    let mut attest_gap = pace("attestMilliseconds");
     let mut noted = 0u64;
     let mut hot_cursor = 0usize;
     let mut saving: Option<semio_framework_replica_engine::persist::Saving> = None;
     let mut walk: Option<WalkRun> = None;
     let mut failures = Failures { rows: BTreeMap::new(), streak: 0 };
-    let mut disk = DiskGuard::new(&worktree, || wall_ms() as f64);
+    let disk = std::cell::RefCell::new(DiskGuard::new(&worktree, || wall_ms() as f64));
     let mut over: Vec<(String, u64)> = Vec::new();
     let mut git = git_glue::Glue::new(wall_ms());
     let (mut watched, opened) = tiers::Tiers::open(replica);
@@ -206,10 +288,44 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
         let now = wall_ms();
         let mut laps = Laps::new(phase);
         if let Some(pulse) = pulse { pulse.turn(now); }
+        phase.mark("store-probe");
         if now >= clock.probe { clock.probe = now + pace("storeProbeMilliseconds"); let up = reachable(&replica.settings.store); if up != store_ok { store_ok = up; store_since = now; let store = replica.settings.store.to_string_lossy().into_owned(); emit(if up { notice("store-reachable", "daemon.store.up", &[("store", store)]) } else { notice("store-unreachable", "daemon.store.down", &[("store", store)]) }); } }
+        phase.mark("sync-read");
         if now >= clock.sync { clock.sync = now + pace("pollMilliseconds"); let on = sync_on(&worktree); if on != synced { synced = on; emit(if on { notice("paused", "daemon.resumed", &[]) } else { notice("paused", "daemon.paused", &[]) }); } }
-        let working = store_ok && synced;
+        phase.mark("retired-read");
+        if now >= clock.retired { clock.retired = now + pace("pollMilliseconds") * 2; retired = store_ok && retired_now(&replica.settings.store, &origin); }
+        phase.mark("turn");
+        let working = store_ok && synced && !retired;
+        if !replica.probation_breaches.is_empty() { for (breached, path, hlc) in std::mem::take(&mut replica.probation_breaches) { retirement::retire_after_breach(&replica.settings.store, &origin, &breached, &path, &hlc, now); } }
         let mut busy = false;
+        if store_ok && synced && retired {
+            match follow_slice(replica, &disk, &mut failures, tree, &mut clock.follow, now, cancelled, &mut *emit) {
+                Ok(changed) => { failures.streak = 0; if changed { dirty = true; busy = true; } }
+                Err(error) => { failures.note(kind_of(&error), now); emit(notice("error", "daemon.error", &[("reason", text_of(&error))])); }
+            }
+            phase.mark("walk");
+            let slice = Instant::now();
+            if walk.is_none() && now >= clock.walk { walk = Some(WalkRun { walker: Walker::new(), paths: Vec::new(), scanned: false, cursor: 0, spent: 0, published: 0, deleted: 0, held: false }); clock.walk = u64::MAX; }
+            if let Some(run) = walk.as_mut() {
+                if !run.scanned {
+                    if let Some(paths) = replica.walk_step(&mut run.walker, cancelled, Duration::from_millis(pace("walkSliceMilliseconds"))) { run.paths = paths; run.scanned = true; }
+                } else if run.cursor < run.paths.len() {
+                    replica.sampling = false;
+                    let (end, published, failed) = walk_turn(replica, &run.paths, run.cursor, slice, Duration::from_millis(pace("walkTurnMilliseconds")), pace("walkStepChunk") as usize);
+                    replica.sampling = true;
+                    run.published += published;
+                    run.cursor = end;
+                    if let Some(error) = failed { failures.note(kind_of(&error), now); emit(notice("error", "daemon.error", &[("reason", text_of(&error))])); }
+                }
+                run.spent += slice.elapsed().as_millis() as u64;
+                if run.scanned && run.cursor >= run.paths.len() {
+                    let run = walk.take().unwrap();
+                    clock.walk = wall_ms() + walk_every.max(run.spent * (100 / pace("walkDutyPercent") - 1));
+                    if run.published > 0 { dirty = true; tree.bump(); emit(notice("published", "daemon.published", &[("published", run.published.to_string()), ("deleted", "0".to_owned()), ("waited", "0".to_owned())])); }
+                }
+                busy = true;
+            }
+        }
         if working {
             let step = (|| -> Result<(), EngineError> {
                 let queued = touched.len();
@@ -224,6 +340,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
                 for path in seen.paths.into_iter().chain(watched.sweep(replica, now)).chain(watched.files(replica, now)).chain(watched.recent(replica, now)) { hot.insert(path.clone(), now); touched.push(path); }
                 if queued == 0 && !touched.is_empty() { noted = now; }
                 if touched.len() > queued { clock.flush = now + pace("debounceMilliseconds"); tree.bump(); }
+                replica.stop_checks = cancelled();
                 if !touched.is_empty() && now >= clock.flush {
                     let list = std::mem::take(&mut touched);
                     let done = replica.publish_paths(&list)?;
@@ -282,17 +399,9 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
                     }
                     busy = true;
                 }
+                if let Some((path, done, total)) = replica.check_progress.clone() { phase.mark("pack-check"); phase.progress(done, total); emit(notice("progress", "daemon.pack-check.progress", &[("path", path), ("done", done.to_string()), ("total", total.to_string())])); }
                 laps.mark("walk");
-                let sliced = Instant::now();
-                while now >= clock.follow {
-                    clock.follow = now + pace("pollMilliseconds");
-                    let incoming: f64 = replica.queue.iter().filter_map(|path| match &replica.manifest.get(path)?.operation { Operation::Put { bytes, .. } => Some(*bytes as f64), _ => None }).sum();
-                    if !replica.queue.is_empty() && disk.check(incoming).short { failures.note("disk-short", now); break; }
-                    let queued = replica.queue.len();
-                    let followed = replica.follow_once()?;
-                    if followed.applied + followed.dropped + followed.kept > 0 { dirty = true; busy = true; tree.bump(); emit(notice("applied", "daemon.applied", &[("applied", followed.applied.to_string()), ("dropped", followed.dropped.to_string())])); }
-                    if followed.applied == 0 || queued == 0 || replica.queue.is_empty() || sliced.elapsed() >= Duration::from_millis(pace("followSliceMilliseconds")) || cancelled() { break; }
-                }
+                if follow_slice(replica, &disk, &mut failures, tree, &mut clock.follow, now, cancelled, &mut *emit)? { dirty = true; busy = true; }
                 laps.mark("follow");
                 git.publish(replica, now, &mut *emit, cancelled);
                 git.apply(replica, &mut *emit, cancelled);
@@ -310,12 +419,13 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
                 let now = wall_ms();
         laps.mark("step");
         if fleet.booted() { supervision.attester_ready(); }
-        supervision.tick(now, store_ok && synced, busy, &mut *emit);
+        supervision.tick(now, store_ok, retired || !synced, busy, &mut *emit);
         laps.mark("supervise");
         tree.flush(now);
         laps.mark("epoch");
         if let Some(ended) = saving.take_if(|running| running.done()) { if ended.finish().is_err() { dirty = true; } }
-        if dirty && saving.is_none() && now >= clock.persist + pace("persistMilliseconds") { if let Ok(running) = replica.save_state_in_background() { saving = Some(running); dirty = false; clock.persist = now; } }
+        dirty |= replica.take_unsaved();
+        if dirty && saving.is_none() && now >= clock.persist + persist_gap { phase.mark("snapshot-copy"); let spent = Instant::now(); let started = replica.save_state_in_background(); let cost = spent.elapsed().as_millis() as u64; if let Ok(running) = started { saving = Some(running); dirty = false; clock.persist = now; persist_gap = pace("persistMilliseconds").max(cost.saturating_mul(100 / pace("persistDutyPercent") - 1)); } }
         laps.mark("persist");
         if now >= clock.health + pace("healthMilliseconds") {
             clock.health = now;
@@ -326,15 +436,17 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
         laps.mark("health");
         if now >= clock.status + pace("statusMilliseconds") { clock.status = now; let _ = report::write_status(&worktree, &origin, now, &over); }
         laps.mark("status");
-        if store_ok && now >= clock.attest + pace("attestMilliseconds") { clock.attest = now; fleet.conditions(store_ok, busy || !touched.is_empty()); fleet.failures(&failures.list(), now); for line in fleet.tick(replica, now, synced) { emit(line); } if fleet.restarting() { break; } }
+        if store_ok && now >= clock.attest + attest_gap { clock.attest = now; let spent = Instant::now(); fleet.conditions(store_ok, busy || !touched.is_empty()); fleet.failures(&failures.list(), now); let complete = replica.sync_complete(); for line in fleet.tick(replica, now, synced && complete, tree.epoch()) { emit(line); } attest_gap = attest_gap_of(spent.elapsed().as_millis() as u64); if fleet.restarting() { break; } }
         laps.mark("fleet");
+        { let left = replica.queue.len() as u64; peak = peak.max(left); phase.absorbed(replica.absorb_counters()); let (checked, total) = if replica.refold_active() || replica.proof_active() || replica.seed_active() { replica.refold_progress() } else if replica.rebaseline_active() { replica.compare_progress() } else { (0, 0) }; if total > 0 { phase.progress(checked, total); } else { phase.progress(peak - left, peak); } }
+        phase.finish(&laps.rows);
         if let Some(line) = laps.slow() { emit(line); }
         let wait = if busy { 1 } else if !touched.is_empty() { pace("debounceMilliseconds") } else { pace("hintMilliseconds") };
         phase.enter(LAPS.len() - 1);
         sleep_until(wait.max(failures.backoff()), cancelled);
     }
     if let Some(running) = saving.take() { let _ = running.finish(); }
-    if supervision.restarting() && store_ok && synced {
+    if supervision.restarting() && flushes_on_restart(store_ok, synced, retired) {
         let mut list = std::mem::take(&mut touched);
         list.extend(watched.recent(replica, u64::MAX));
         let _ = replica.publish_paths(&list);

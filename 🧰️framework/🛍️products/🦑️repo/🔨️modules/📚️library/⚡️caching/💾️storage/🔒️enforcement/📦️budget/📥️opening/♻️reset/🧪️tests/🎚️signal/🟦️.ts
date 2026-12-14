@@ -18,7 +18,7 @@ test("an image command honors the derived adapter signal under the Original cont
   const control=routing.createRequestedIssuedResourceControlV1(routing.createIssuedResourceControlV1(original,"test:image-command-"+row.adapter,12000),0,new AbortController().signal),run=repositoryImageCommandRunnerV1(control,process.cwd(),output);
   const adapter=row.adapter==="none"?undefined:new AbortController();if(row.adapter==="derived-fired")adapter!.abort(Error("adapter deadline"));
   const answer=await run(program,args,adapter?.signal).then(text=>text.trim()==="ok"?"output":"unexpected",()=>"cancelled");
-  expect({outcome:answer},row.name).toEqual(expected.get({$adapter:row.adapter}));
+  expect({outcome:answer},row.name).toEqual((expected.get({$adapter:row.adapter})) as never);
   expect(answer,row.name).toBe(row.outcome);
  }
 }),60_000);

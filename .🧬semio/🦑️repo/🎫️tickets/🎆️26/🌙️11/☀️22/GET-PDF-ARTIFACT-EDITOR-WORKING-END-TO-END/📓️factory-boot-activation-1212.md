@@ -1,0 +1,7 @@
+# Factory Boot And Activation
+
+The held factory roster triggers exact independent boot selections and any failed selection stops before activation. Prepared prototype activation enters the held browser completion group whenever the selected cut contains a factory roster. Only inside that verified group may the factory member use group evidence for freshness; singleton members retain their ordinary source verdict and the entire selection must be healthy. Release activation and non-factory boot selection retain their prior routes.
+
+Focused boot run 20261212T094815463Z-40647-95nu1v passed 12 tests and 424 assertions, including neutral fixture and AJV/SQLite checks. Focused activation run 20261212T094942281Z-42977-mzvubi passed 5 tests and 63 assertions, including the PDF group route, unverified group, missing session and stale singleton. These use control and artifact seams and are not an end-to-end managed publication proof. An existing serial selection fixture was corrected to represent the real package name and manifest plan shape. No live manifest or active run was changed.
+
+Production files: 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️prepared/🟦️.ts and 🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/📸️prepared/🟦️.ts. Their test directories contain factory-boot, factory-activation and factory-route fixtures and tests; existing prepared and sourcing tests were adapted at their seams.

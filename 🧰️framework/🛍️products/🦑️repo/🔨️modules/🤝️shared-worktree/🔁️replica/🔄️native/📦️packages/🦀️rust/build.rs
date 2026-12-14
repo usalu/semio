@@ -20,6 +20,7 @@ fn main() {
     let digest = given.or_else(|| {
         if env::var("PROFILE").as_deref() != Ok("release") { return None; }
         let root = worktree(Path::new(&env::var_os("CARGO_MANIFEST_DIR")?))?;
+        for path in code::native_watched(&root) { println!("cargo:rerun-if-changed={}", path.display()); }
         code::native_digest(&root).ok()
     });
     let out = PathBuf::from(env::var_os("OUT_DIR").expect("OUT_DIR"));

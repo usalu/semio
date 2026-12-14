@@ -1,6 +1,7 @@
 use crate::{EquationNode, EquationSnapshot};
 use crate::standards::v1::subsets::any::schema::diff::*;
 use crate::EquationPoint;
+use protocol::ColdMutationDiff;
 
 /// ⚖️ LAW: a state diff carries the sparse slots only, and applying it re-derives the handles — exactly the snapshot built from the new state.
 #[semio_framework_async_macros::async_test]
@@ -35,7 +36,7 @@ async fn point_edits_fold_and_invert() {
     assert!(folded.points.is_none_or(|delta| delta.edits.is_empty()), "insert then remove of one index cancels");
     let inserted = protocol::apply_diff_cold(&insert, &base).expect("insert applies");
     assert_eq!(inserted.geometry.points[2], point(9.0));
-    let restored = protocol::apply_diff_cold(&protocol::DiffAlgebra::inverse(&insert, &base), &inserted).expect("negative diff applies");
+    let restored = protocol::apply_diff_cold(&protocol::ColdDiffAlgebra::inverse(&insert, &base), &inserted).expect("negative diff applies");
     assert_eq!(restored, base);
 }
 
@@ -58,5 +59,5 @@ async fn positional_node_delta_sums_and_inverts_at_middle_rows() {
     sum.absorb(remove);
     sum.absorb(relocate);
     assert_eq!(protocol::apply_diff_cold(&sum, &base).expect("valid sum"), moved);
-    assert_eq!(protocol::apply_diff_cold(&protocol::DiffAlgebra::inverse(&sum, &base), &moved).expect("valid inverse"), base);
+    assert_eq!(protocol::apply_diff_cold(&protocol::ColdDiffAlgebra::inverse(&sum, &base), &moved).expect("valid inverse"), base);
 }

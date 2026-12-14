@@ -1,0 +1,34 @@
+[
+  {
+    "name": "exact",
+    "accepted": true
+  },
+  {
+    "name": "evidence",
+    "accepted": false
+  },
+  {
+    "name": "proof",
+    "accepted": false
+  },
+  {
+    "name": "bridge",
+    "accepted": false
+  },
+  {
+    "name": "cut",
+    "accepted": false
+  },
+  {
+    "name": "module",
+    "accepted": false
+  },
+  {
+    "name": "source",
+    "accepted": false
+  },
+  {
+    "name": "group",
+    "accepted": false
+  }
+]

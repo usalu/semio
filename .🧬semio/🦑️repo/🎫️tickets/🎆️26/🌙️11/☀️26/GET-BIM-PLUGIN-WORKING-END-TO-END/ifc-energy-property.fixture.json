@@ -1,0 +1,21 @@
+{
+  "template": "pt-energy",
+  "source": {
+    "name": "HeatedZone",
+    "kind": "Boolean",
+    "required": false,
+    "allowed": [],
+    "default_value": {
+      "Boolean": {
+        "value": false
+      }
+    }
+  },
+  "expected": {
+    "id": 25,
+    "guid": "3ioHeYBN_YVFdrokLhR7xt",
+    "description": "required=false;default=false;",
+    "kind": "P_SINGLEVALUE",
+    "measure": "IfcBoolean"
+  }
+}

@@ -1,0 +1,10 @@
+import {readFileSync,existsSync} from "node:fs";
+import {dirname,join,resolve,relative} from "node:path";
+const root=process.cwd(),entry=resolve(root,"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📦️packages/🦀️rust/Cargo.toml");
+const documents=new Map(),edges=new Map(),missing=new Set();
+function read(file){if(!documents.has(file)){try{documents.set(file,Bun.TOML.parse(readFileSync(file,"utf8")))}catch{missing.add(relative(root,file));documents.set(file,null)}}return documents.get(file)}
+function workspace(file,doc){if(doc.package?.workspace)return resolve(dirname(file),doc.package.workspace,"Cargo.toml");for(let d=dirname(file);;d=dirname(d)){let f=join(d,"Cargo.toml");if(existsSync(f)&&read(f)?.workspace)return f;if(dirname(d)===d)return null}}
+const queue=[entry];while(queue.length){let file=queue.pop();if(edges.has(file))continue;let doc=read(file);if(!doc)continue;let ws=workspace(file,doc),work=ws?read(ws)?.workspace?.dependencies??{}:{},out=[];let tables=[doc.dependencies,doc["build-dependencies"],...Object.values(doc.target??{}).flatMap(x=>[x.dependencies,x["build-dependencies"]])].filter(Boolean);for(let table of tables)for(let [name,v] of Object.entries(table)){if(typeof v==="string")continue;let def=v.workspace?work[name]:v,base=v.workspace&&ws?dirname(ws):dirname(file);if(!def||typeof def==="string"||!def.path)continue;let dest=resolve(base,def.path,"Cargo.toml");out.push(dest);queue.push(dest)}edges.set(file,out)}
+function find(file,chain){if(chain.includes(file))return file===entry?[...chain,file]:undefined;for(const child of edges.get(file)??[]){let answer=find(child,[...chain,file]);if(answer)return answer}return undefined}
+const stack=[[entry,[entry]]],visited=new Set();let cycle;while(stack.length&&!cycle){let [at,chain]=stack.pop();if(visited.has(at))continue;visited.add(at);for(let child of edges.get(at)??[]){if(child===entry){cycle=[...chain,entry];break}if(!visited.has(child))stack.push([child,[...chain,child]])}}
+console.log(JSON.stringify({version:1,pathManifests:edges.size,missing:[...missing],snapshotCycle:cycle?.map(x=>relative(root,x))??null}));

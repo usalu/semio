@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "id": "fresh-after-uptime",
+      "now": 200000000,
+      "wall": 150000000,
+      "deadline": 350000000
+    },
+    {
+      "id": "clamped-caller",
+      "now": 200000000,
+      "wall": 7000000,
+      "deadline": 207000000
+    },
+    {
+      "id": "expired",
+      "now": 200000000,
+      "wall": 0,
+      "deadline": 200000000
+    }
+  ]
+}

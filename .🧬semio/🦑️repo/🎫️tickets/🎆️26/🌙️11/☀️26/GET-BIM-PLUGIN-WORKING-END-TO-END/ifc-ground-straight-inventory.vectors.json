@@ -1,0 +1,258 @@
+{
+  "snapshot": "shipped House snapshot",
+  "historical": "pinned Family House IFC",
+  "walls": [
+    {
+      "ordinal": 13,
+      "key": "w-g-east-1",
+      "predecessorOrdinal": 12,
+      "axis": {
+        "start": {
+          "x": 10,
+          "y": 0
+        },
+        "end": {
+          "x": 10,
+          "y": 1
+        }
+      },
+      "storey": "st-ground",
+      "top": {
+        "StoreyTop": {
+          "offset": 0
+        }
+      },
+      "baseOffset": 0,
+      "phase": "New",
+      "openingKeys": [],
+      "historical": {
+        "placement": 726,
+        "body": 727,
+        "product": 732,
+        "usage": 733,
+        "layers": 277,
+        "offset": 0.185,
+        "placementParent": 488,
+        "depth": 2.8
+      }
+    },
+    {
+      "ordinal": 14,
+      "key": "w-g-east-2",
+      "predecessorOrdinal": 13,
+      "axis": {
+        "start": {
+          "x": 10,
+          "y": 4
+        },
+        "end": {
+          "x": 10,
+          "y": 8
+        }
+      },
+      "storey": "st-ground",
+      "top": {
+        "StoreyTop": {
+          "offset": 0
+        }
+      },
+      "baseOffset": 0,
+      "phase": "New",
+      "openingKeys": [
+        "o-g-kitchen-east"
+      ],
+      "historical": {
+        "placement": 736,
+        "body": 737,
+        "product": 742,
+        "usage": 743,
+        "layers": 277,
+        "offset": 0.185,
+        "placementParent": 488,
+        "depth": 2.8
+      }
+    },
+    {
+      "ordinal": 15,
+      "key": "w-g-north",
+      "predecessorOrdinal": 14,
+      "axis": {
+        "start": {
+          "x": 10,
+          "y": 8
+        },
+        "end": {
+          "x": 0,
+          "y": 8
+        }
+      },
+      "storey": "st-ground",
+      "top": {
+        "StoreyTop": {
+          "offset": 0
+        }
+      },
+      "baseOffset": 0,
+      "phase": "New",
+      "openingKeys": [
+        "o-g-cellar-north",
+        "o-g-kitchen-north",
+        "o-g-wc-north"
+      ],
+      "historical": {
+        "placement": 746,
+        "body": 747,
+        "product": 752,
+        "usage": 753,
+        "layers": 277,
+        "offset": 0.185,
+        "placementParent": 488,
+        "depth": 2.8
+      }
+    },
+    {
+      "ordinal": 16,
+      "key": "w-g-south",
+      "predecessorOrdinal": 15,
+      "axis": {
+        "start": {
+          "x": 0,
+          "y": 0
+        },
+        "end": {
+          "x": 10,
+          "y": 0
+        }
+      },
+      "storey": "st-ground",
+      "top": {
+        "StoreyTop": {
+          "offset": 0
+        }
+      },
+      "baseOffset": 0,
+      "phase": "New",
+      "openingKeys": [
+        "o-g-entry",
+        "o-g-living",
+        "o-g-patio"
+      ],
+      "historical": {
+        "placement": 756,
+        "body": 757,
+        "product": 762,
+        "usage": 763,
+        "layers": 277,
+        "offset": 0.185,
+        "placementParent": 488,
+        "depth": 2.8
+      }
+    },
+    {
+      "ordinal": 17,
+      "key": "w-g-spine",
+      "predecessorOrdinal": 16,
+      "axis": {
+        "start": {
+          "x": 3.6,
+          "y": 0
+        },
+        "end": {
+          "x": 3.6,
+          "y": 8
+        }
+      },
+      "storey": "st-ground",
+      "top": {
+        "StoreyTop": {
+          "offset": 0
+        }
+      },
+      "baseOffset": 0,
+      "phase": "New",
+      "openingKeys": [
+        "o-g-living-door"
+      ],
+      "historical": {
+        "placement": 770,
+        "body": 771,
+        "product": 776,
+        "usage": 777,
+        "layers": 291,
+        "offset": 0.1025,
+        "placementParent": 488,
+        "depth": 2.8
+      }
+    },
+    {
+      "ordinal": 18,
+      "key": "w-g-wc",
+      "predecessorOrdinal": 17,
+      "axis": {
+        "start": {
+          "x": 1.8,
+          "y": 5
+        },
+        "end": {
+          "x": 1.8,
+          "y": 8
+        }
+      },
+      "storey": "st-ground",
+      "top": {
+        "StoreyTop": {
+          "offset": 0
+        }
+      },
+      "baseOffset": 0,
+      "phase": "Demolished",
+      "openingKeys": [],
+      "historical": {
+        "placement": 784,
+        "body": 785,
+        "product": 792,
+        "usage": 793,
+        "layers": 284,
+        "offset": 0.0725,
+        "placementParent": 488,
+        "depth": 2.8
+      }
+    },
+    {
+      "ordinal": 19,
+      "key": "w-g-west",
+      "predecessorOrdinal": 18,
+      "axis": {
+        "start": {
+          "x": 0,
+          "y": 8
+        },
+        "end": {
+          "x": 0,
+          "y": 0
+        }
+      },
+      "storey": "st-ground",
+      "top": {
+        "StoreyTop": {
+          "offset": 0
+        }
+      },
+      "baseOffset": 0,
+      "phase": "New",
+      "openingKeys": [
+        "o-g-hall-west"
+      ],
+      "historical": {
+        "placement": 796,
+        "body": 797,
+        "product": 802,
+        "usage": 803,
+        "layers": 277,
+        "offset": 0.185,
+        "placementParent": 488,
+        "depth": 2.8
+      }
+    }
+  ]
+}

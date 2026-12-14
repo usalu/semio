@@ -138,6 +138,7 @@
             "idleMilliseconds": 7200000
           },
           "maximumLanesPerWorkspace": 4,
+          "estimate": {"percentileBasisPoints": 9500, "floorBytes": 4294967296, "freeFloorBytes": 2147483648, "smallSampleCount": 10, "smallSampleRankBasisPoints": 5000},
           "catalogClaim": "pool-catalog"
         },
         "lock": {
@@ -158,6 +159,22 @@
         },
         "laneUnits": {
           "recordedBuilds": 32
+        },
+        "incremental": {
+          "variable": "CARGO_INCREMENTAL",
+          "default": "off",
+          "defaultPurpose": "verify",
+          "purposes": {
+            "verify": "off",
+            "dev": "on"
+          },
+          "subcommands": {
+            "run": "dev"
+          },
+          "values": {
+            "on": "1",
+            "off": "0"
+          }
         }
       }
     },
@@ -184,8 +201,8 @@
                       "de": "[repo cargo] Die Lanes der Build-Variante {flavour} brauchen {needMib} MiB, das Compiler-Image fasst unterhalb seiner Hochwassermarke aber nur {imageMib} MiB; es wurde keine Lane entfernt, der Build läuft weiter und füllt sich aus dem gemeinsamen Unit-Cache (Image vergrößern oder eine kleinere Variante bauen)"
               },
               "poolRefused": {
-                      "en": "[repo cargo] the lane pool cannot hold a new lane even when every idle lane is removed: it needs about {wantedMib} MiB, {keptMib} MiB belong to running or requested lanes, the image holds {capacityMib} MiB and {freeMib} MiB are free on the volume ({reclaimableMib} MiB of idle lanes could be removed); no lane was removed (end a running build, enlarge the capacity or build a smaller flavour)",
-                      "de": "[repo cargo] Der Lane-Pool kann keine neue Lane halten, auch wenn jede ruhende Lane entfernt wird: sie braucht etwa {wantedMib} MiB, {keptMib} MiB gehören laufenden oder angeforderten Lanes, das Image fasst {capacityMib} MiB und {freeMib} MiB sind auf dem Volume frei ({reclaimableMib} MiB ruhender Lanes ließen sich entfernen); es wurde keine Lane entfernt (einen laufenden Build beenden, die Kapazität vergrößern oder eine kleinere Variante bauen)"
+                      "en": "[repo cargo] the lane pool cannot hold a new lane even when every idle lane is removed: it needs about {wantedMib} MiB, {keptMib} MiB belong to running or requested lanes, the image holds {capacityMib} MiB and {freeMib} MiB are free on the volume ({reclaimableMib} MiB of idle lanes could be removed) and the running lanes of the flavour are still expected to write {growthMib} MiB; no lane was removed (end a running build, enlarge the capacity or build a smaller flavour)",
+                      "de": "[repo cargo] Der Lane-Pool kann keine neue Lane halten, auch wenn jede ruhende Lane entfernt wird: sie braucht etwa {wantedMib} MiB, {keptMib} MiB gehören laufenden oder angeforderten Lanes, das Image fasst {capacityMib} MiB und {freeMib} MiB sind auf dem Volume frei ({reclaimableMib} MiB ruhender Lanes ließen sich entfernen) und die laufenden Lanes der Variante werden voraussichtlich noch {growthMib} MiB schreiben; es wurde keine Lane entfernt (einen laufenden Build beenden, die Kapazität vergrößern oder eine kleinere Variante bauen)"
               }
       }
     }

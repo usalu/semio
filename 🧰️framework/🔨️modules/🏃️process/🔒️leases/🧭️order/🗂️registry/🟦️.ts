@@ -65,6 +65,15 @@ export function readLeaseViolationsV1(root:string,directory:string,limit:number)
  return rows.slice(-limit);
 }
 
+/** 🕰️ Drops the violation rows older than `retentionMilliseconds` (a row of a fixed defect must not warn for ever); returns how many were dropped and never throws. */
+export function trimLeaseViolationsV1(folder:string,retentionMilliseconds:number,now:number=Date.now()):number{
+ const path=join(folder,"violations.jsonl");
+ try{
+  const lines=readFileSync(path,"utf8").split("\n").filter(Boolean),kept=lines.filter(line=>{try{const at=JSON.parse(line)?.atMs;return typeof at!=="number"||now-at<retentionMilliseconds;}catch{return false;}});
+  if(kept.length===lines.length)return 0;
+  const temporary=`${path}.${process.pid}.tmp`;writeFileSync(temporary,kept.length===0?"":kept.join("\n")+"\n");renameSync(temporary,path);return lines.length-kept.length;
+ }catch{return 0;}
+}
 /** 🧹️ What one bounded prune pass did: folders examined, rows and folders removed, and whether the registry still has folders it has not reached. */
 export type LeaseRegistryPruneV1=Readonly<{examined:number;removedEntries:number;removedFolders:number;more:boolean;cursor:string}>;
 const pruneStamp="prune.json";
@@ -74,7 +83,7 @@ const folderGone=(directory:string,folder:string,now:number,idleMilliseconds:num
  try{return now-statSync(join(folder,"directory.json")).mtimeMs>=idleMilliseconds;}catch{return true;}
 };
 /** 🧹️ Removes the rows of dead or silent processes and the folders of lease directories that are gone (the directory and its parent missing, or missing and unused for `idleMilliseconds`), at most `maximumFolders` folders and `budgetMilliseconds` of work per pass, resuming after `cursor` and starting over once the last folder was reached. A folder with a live row is never removed, and every failure is skipped: pruning never throws. */
-export function pruneLeaseRegistryV1(root:string,rules:Readonly<{maximumFolders:number;budgetMilliseconds:number;idleMilliseconds:number}>,now:number=Date.now(),cursor:string=""):LeaseRegistryPruneV1{
+export function pruneLeaseRegistryV1(root:string,rules:Readonly<{maximumFolders:number;budgetMilliseconds:number;idleMilliseconds:number;violationRetentionMilliseconds?:number}>,now:number=Date.now(),cursor:string=""):LeaseRegistryPruneV1{
  let names:string[];try{names=readdirSync(root).filter(name=>/^[0-9a-f]{24}$/u.test(name)).sort();}catch{return Object.freeze({examined:0,removedEntries:0,removedFolders:0,more:false,cursor:""});}
  const found=names.findIndex(name=>name>cursor),ordered=names.slice(Math.max(0,found)),began=performance.now();
  let examined=0,removedEntries=0,removedFolders=0,last=cursor;
@@ -86,6 +95,7 @@ export function pruneLeaseRegistryV1(root:string,rules:Readonly<{maximumFolders:
    if(typeof directory!=="string")continue;
    const live=readLeaseRegistryEntriesV1(root,directory,now,false),keep=new Set(live.map(row=>`${row.pid}-${row.startedAtMs}.json`));
    if(live.length===0&&folderGone(directory,folder,now,rules.idleMilliseconds)){rmSync(folder,{recursive:true,force:true});removedFolders++;continue;}
+   if(rules.violationRetentionMilliseconds!==undefined)trimLeaseViolationsV1(folder,rules.violationRetentionMilliseconds,now);
    for(const file of readdirSync(folder))if(/^\d+-\d+\.json$/u.test(file)&&!keep.has(file)&&pid(file)!==process.pid){rmSync(join(folder,file),{force:true});removedEntries++;}
   }catch{}
  }
@@ -99,7 +109,7 @@ export async function pruneLeaseRegistryIfDueV1(root:string,policy:LeaseOrderPol
  if(!stamp(true,typeof previous?.cursor==="string"?previous.cursor:""))return undefined;
  let cursor=typeof previous?.cursor==="string"?previous.cursor:"",examined=0,removedEntries=0,removedFolders=0,more=true;
  while(more&&signal?.aborted!==true){
-  const slice=pruneLeaseRegistryV1(root,rules,now,cursor);
+  const slice=pruneLeaseRegistryV1(root,{...rules,violationRetentionMilliseconds:policy.registry.violationRetentionMilliseconds},now,cursor);
   examined+=slice.examined;removedEntries+=slice.removedEntries;removedFolders+=slice.removedFolders;cursor=slice.cursor;more=slice.more;
   if(more)await new Promise<void>(resolve=>{setImmediate(resolve);});
  }
@@ -223,5 +233,6 @@ export const leaseRegistryV1=Object.freeze({
   mkdirSync(folder,{recursive:true,mode:0o700});appendFileSync(path,JSON.stringify(row)+"\n");
   const lines=readFileSync(path,"utf8").split("\n").filter(Boolean);
   if(lines.length>policy.registry.maximumViolations*2)writeFileSync(path,lines.slice(-policy.registry.maximumViolations).join("\n")+"\n");
+  trimLeaseViolationsV1(folder,policy.registry.violationRetentionMilliseconds);
  },
 });

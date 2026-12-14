@@ -1,0 +1,82 @@
+{
+  "cases": [
+    {
+      "name": "empty",
+      "wire": "[]",
+      "accepted": true,
+      "rows": []
+    },
+    {
+      "name": "whitespace",
+      "wire": " \n [ [ \"a\" , \"data:x\" ] , [ \"b\", \"data:y\" ] ] \t",
+      "accepted": true,
+      "rows": [
+        [
+          "a",
+          "data:x"
+        ],
+        [
+          "b",
+          "data:y"
+        ]
+      ]
+    },
+    {
+      "name": "escaped",
+      "wire": "[[\"\\u0061\",\"data:\\u0078\"]]",
+      "accepted": true,
+      "rows": [
+        [
+          "a",
+          "data:x"
+        ]
+      ]
+    },
+    {
+      "name": "unicode",
+      "wire": "[[\"é🦀\",\"data:abc\"]]",
+      "accepted": true,
+      "rows": [
+        [
+          "é🦀",
+          "data:abc"
+        ]
+      ]
+    },
+    {
+      "name": "duplicate-decoded",
+      "wire": "[[\"a\",\"x\"],[\"\\u0061\",\"y\"]]",
+      "accepted": false
+    },
+    {
+      "name": "short-row",
+      "wire": "[[\"a\"]]",
+      "accepted": false
+    },
+    {
+      "name": "extra-row-field",
+      "wire": "[[\"a\",\"b\",\"c\"]]",
+      "accepted": false
+    },
+    {
+      "name": "trailing-comma",
+      "wire": "[[\"a\",\"b\"],]",
+      "accepted": false
+    },
+    {
+      "name": "non-string",
+      "wire": "[[\"a\",1]]",
+      "accepted": false
+    },
+    {
+      "name": "trailing-data",
+      "wire": "[] true",
+      "accepted": false
+    },
+    {
+      "name": "bad-escape",
+      "wire": "[[\"a\",\"\\q\"]]",
+      "accepted": false
+    }
+  ]
+}

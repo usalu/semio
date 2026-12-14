@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "variant": "generation3d",
+      "renderer": "wgpu",
+      "profile": "release",
+      "jobs": "1",
+      "offload": "never",
+      "enabled": true
+    },
+    {
+      "variant": "sourcing",
+      "renderer": "react",
+      "profile": "prototype",
+      "jobs": "1",
+      "offload": "never",
+      "enabled": true
+    },
+    {
+      "variant": "sourcing",
+      "renderer": "wgpu",
+      "profile": "prototype",
+      "jobs": "1",
+      "offload": "never",
+      "enabled": false
+    },
+    {
+      "variant": "sourcing",
+      "renderer": "react",
+      "profile": "release",
+      "jobs": "1",
+      "offload": "never",
+      "enabled": false
+    },
+    {
+      "variant": "sourcing",
+      "renderer": "react",
+      "profile": "prototype",
+      "jobs": "2",
+      "offload": "never",
+      "enabled": false
+    },
+    {
+      "variant": "sourcing",
+      "renderer": "react",
+      "profile": "prototype",
+      "jobs": "1",
+      "offload": "auto",
+      "enabled": false
+    },
+    {
+      "variant": "raster",
+      "renderer": "react",
+      "profile": "prototype",
+      "jobs": "1",
+      "offload": "never",
+      "enabled": false
+    }
+  ]
+}

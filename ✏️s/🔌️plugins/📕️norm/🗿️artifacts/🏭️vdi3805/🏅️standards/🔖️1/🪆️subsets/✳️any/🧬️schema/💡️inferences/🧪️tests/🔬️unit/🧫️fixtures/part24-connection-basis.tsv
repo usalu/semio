@@ -1,0 +1,10 @@
+case	sheet	profile	date	family	payload	expect
+current	24	current	202010	970.01	970.01	yes
+later	24	current	202611	970.01	970.01	yes
+before	24	current	202009	970.01	970.01	no
+bad-month	24	current	202013	970.01	970.01	no
+legacy	24	legacy	202010	970.01	970.01	no
+unselected	24	none	202010	970.01	970.01	no
+wrong-sheet	20	current	202010	970.01	970.01	no
+wrong-family	24	current	202010	970	970	no
+wrong-payload	24	current	202010	970.01	970	no

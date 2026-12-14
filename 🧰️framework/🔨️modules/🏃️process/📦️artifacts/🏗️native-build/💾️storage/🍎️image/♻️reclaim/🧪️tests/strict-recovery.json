@@ -1,0 +1,40 @@
+[
+  {
+    "inventory": "none",
+    "recoveryFailure": false,
+    "calls": [
+      "inventory",
+      "detach",
+      "inventory cleanup",
+      "attach cleanup"
+    ]
+  },
+  {
+    "inventory": "same",
+    "recoveryFailure": false,
+    "calls": [
+      "inventory",
+      "detach",
+      "inventory cleanup"
+    ]
+  },
+  {
+    "inventory": "different",
+    "recoveryFailure": false,
+    "calls": [
+      "inventory",
+      "detach",
+      "inventory cleanup"
+    ]
+  },
+  {
+    "inventory": "none",
+    "recoveryFailure": true,
+    "calls": [
+      "inventory",
+      "detach",
+      "inventory cleanup",
+      "attach cleanup"
+    ]
+  }
+]

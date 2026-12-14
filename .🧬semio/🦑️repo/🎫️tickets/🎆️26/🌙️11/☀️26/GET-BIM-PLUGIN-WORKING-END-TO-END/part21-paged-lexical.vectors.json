@@ -1,0 +1,213 @@
+{
+  "version": 1,
+  "scope": "bounded-part21-lexical-page-boundaries",
+  "unit": "UTF-8 byte",
+  "rules": {
+    "work_per_input_byte": 1,
+    "maximum_retained_items_per_turn": 1,
+    "page_end_is_eof": false,
+    "explicit_finish_required": true,
+    "cancel_is_terminal": true,
+    "denial_preserves_offset_and_output": true,
+    "source_identity_must_remain_stable": true,
+    "decode_semantics": "token payload bytes exclude delimiters; doubled quote decodes once; Unicode escape decodes to Unicode scalar"
+  },
+  "cases": [
+    {
+      "id": "identifier-boundary",
+      "input": "IFCCARTESIANPOINT(",
+      "tokens": [
+        [
+          "keyword",
+          "IFCCARTESIANPOINT"
+        ],
+        [
+          "punct",
+          "("
+        ]
+      ]
+    },
+    {
+      "id": "reference-and-integer",
+      "input": "#123=IFCX(4,-2);",
+      "tokens": [
+        [
+          "reference",
+          "123"
+        ],
+        [
+          "punct",
+          "="
+        ],
+        [
+          "keyword",
+          "IFCX"
+        ],
+        [
+          "punct",
+          "("
+        ],
+        [
+          "integer",
+          "4"
+        ],
+        [
+          "punct",
+          ","
+        ],
+        [
+          "integer",
+          "-2"
+        ],
+        [
+          "punct",
+          ")"
+        ],
+        [
+          "punct",
+          ";"
+        ]
+      ]
+    },
+    {
+      "id": "real-exponent",
+      "input": "-2.5E+12,1.,+0.0",
+      "tokens": [
+        [
+          "real",
+          "-2.5E+12"
+        ],
+        [
+          "punct",
+          ","
+        ],
+        [
+          "real",
+          "1."
+        ],
+        [
+          "punct",
+          ","
+        ],
+        [
+          "real",
+          "+0.0"
+        ]
+      ]
+    },
+    {
+      "id": "quoted-escape",
+      "input": "'O''Brien'",
+      "tokens": [
+        [
+          "string",
+          "O'Brien"
+        ]
+      ]
+    },
+    {
+      "id": "comment-boundary",
+      "input": "A/*x*y*/B",
+      "tokens": [
+        [
+          "keyword",
+          "A"
+        ],
+        [
+          "keyword",
+          "B"
+        ]
+      ]
+    },
+    {
+      "id": "enumeration",
+      "input": ".NOTDEFINED.,$,*",
+      "tokens": [
+        [
+          "enum",
+          "NOTDEFINED"
+        ],
+        [
+          "punct",
+          ","
+        ],
+        [
+          "unset",
+          "$"
+        ],
+        [
+          "punct",
+          ","
+        ],
+        [
+          "derived",
+          "*"
+        ]
+      ]
+    },
+    {
+      "id": "unicode-escape",
+      "input": "'\\X2\\00E4\\X0\\'",
+      "tokens": [
+        [
+          "string",
+          "ä"
+        ]
+      ]
+    },
+    {
+      "id": "utf8-byte-split",
+      "input": "'café'",
+      "tokens": [
+        [
+          "string",
+          "café"
+        ]
+      ]
+    }
+  ],
+  "finish_errors": [
+    {
+      "id": "unterminated-string",
+      "input": "'abc"
+    },
+    {
+      "id": "unterminated-comment",
+      "input": "/*abc"
+    },
+    {
+      "id": "truncated-reference",
+      "input": "#"
+    },
+    {
+      "id": "unicode-run",
+      "input": "'\\X2\\00E4"
+    }
+  ],
+  "schedule": {
+    "all_two_page_byte_splits": true,
+    "include_empty_first_and_last_page": true,
+    "one_byte_pages": true,
+    "denied_grants_before_each_step": true,
+    "cancel_after_every_prefix": true,
+    "foreign_source_substitution_rejected": true
+  },
+  "ifc_document": {
+    "name": "valid-page-boundary-ifc4",
+    "text": "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');\nFILE_NAME('paged.ifc','2026-01-01T00:00:00',('A'),('B'),'C','D','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n/* boundary test */\n#1=IFCCARTESIANPOINT((1.,-2.5E+1,3.));\n#2=IFCPERSON($,'O''Brien','\\X2\\00E4\\X0\\',$,$,$,$,$);\nENDSEC;\nEND-ISO-10303-21;\n",
+    "expect": {
+      "schema": "IFC4",
+      "entity_ids": [
+        1,
+        2
+      ],
+      "cartesian_point": [
+        1,
+        -25,
+        3
+      ],
+      "person_family": "O'Brien",
+      "person_given": "ä"
+    }
+  }
+}

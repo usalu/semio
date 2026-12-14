@@ -1,0 +1,9 @@
+# IFC issued slab point admission scratch ZAG
+
+ZAG is a one-file successor of zu-mounted composite d8e3e47b52623a9e4ca296a06fe54cafda436d5096e3718d395105134b80709d. IFC root preimage SHA-256 173305a08d75e3cc672374bca2bbf78061e7061c1669ec2385d00f82fb5dc6dd; postimage 0066bf4d55ac15a06d304996a4e3c5fcfe25c7c4fdc7dd2f709ca71fe710d37c.
+
+StagedExport::admit_flat_slab_point_issued verifies the existing issued snapshot binding and slab stage, obtains the completed ZY point payload through its source-checked proof, records operation/generation/source-parent on the first paid point turn and refuses changes on subsequent point turns. It probes ZAF against the actual suspended writer and, on a cache miss, calls ZAB to fund that writer's row backing. Outcomes distinguish pending, an existing writer-local row, and reserved backing. Every hit is revalidated by ZAF against the actual writer row. The entry does not move the donor or publish a row.
+
+This binds this admission entry's later turns to the first admitted operation; it does not retroactively fund Staged::new, seal the whole mutable graph, prevent unrelated legacy writer operations, or make the returned existing ID a durable publication permit. Before use, a controlled writer owner must exclusively hold the graph, bind its birth/operation source, fund cache key/map insertion, and atomically transfer the ZY donor into the reserved ZZ row while preserving Ifc::once semantics. The staged entry is not mounted. The conservative ZAF lookup can starve on small fuel grants.
+
+The source was reviewed for stage and type dependencies; no full source-bound integration regression, Cargo, compiler, syntax check, language-neutral fixture or third-party verification ran. Root's independent endpoint edit must be composed against this exact preimage; no editor/app command changed.

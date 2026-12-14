@@ -1,0 +1,11 @@
+{
+  "formula": "A2",
+  "cache": 2,
+  "cases": [
+    { "id": "successor", "anchor": "array", "revision": "successor", "cacheCount": 1, "accepted": true },
+    { "id": "old-revision", "anchor": "array", "revision": "original", "cacheCount": 1, "accepted": false },
+    { "id": "missing-anchor", "anchor": "absent", "revision": "successor", "cacheCount": 1, "accepted": false },
+    { "id": "wrong-namespace", "anchor": "array", "revision": "successor", "cacheCount": 1, "accepted": false },
+    { "id": "wrong-cache-size", "anchor": "array", "revision": "successor", "cacheCount": 2, "accepted": false }
+  ]
+}

@@ -314,7 +314,7 @@ gitTest.each(fixture.folds.map((fold,index)=>[fold.name,index] as const))("the f
  for(const entry of fold.base as Tree[])cli(root,["update-index","--add","--cacheinfo",`${entry.mode},${blobs.get(entry.file)},${entry.path}`],undefined,{GIT_INDEX_FILE:baseIndex});
  const baseTree=cli(root,["write-tree"],undefined,{GIT_INDEX_FILE:baseIndex}).trim();
  const registers=(fold.registers as {hlc:string;path:string;file?:string;mode?:string;remove?:true}[]).map(register=>[`${INDEX_PREFIX_V1}${register.path}`,register.remove?{hlc:register.hlc,operation:"delete" as const}:{hlc:register.hlc,operation:"link" as const,target:`${register.mode} ${blobs.get(register.file!)}`}] as const);
- const tree=await foldRegistersV1(root,{hlc:fold.baseHlc,operation:"link",target:`tree ${baseTree}`},registers);
+ const tree=await foldRegistersV1(root,{hlc:fold.baseHlc,operation:"link",target:`tree ${baseTree}`},registers,writeTreeV1);
  expect(name).toBeTruthy();
  expect(tree).toBe(expected);
  const listed=(await diffTreeV1(root,null,tree!))!.map(change=>`${change.mode} ${change.oid} ${change.path}`);
@@ -489,6 +489,29 @@ gitTest("a stage with no proof of its origin is replaced by the fold, the old in
  expect(files(root,{GIT_INDEX_FILE:join(root,".cache","f","lost",name)})).toEqual([`100644 ${local} a.txt`]);
  expect(host.queue.size).toBe(0);
  expect((await stageHealthV1(root)).state).toBe("shared");
+});
+
+gitTest("a member adopting the archivist stage writes no object below .git, publishes none, reads its stage tree through the observed directory and sees the archivist's tree, while the archivist keeps writing real trees",async()=>{
+ const server=repository("leaves-server"),root=repository("leaves-member"),host=fake(root);
+ const base=blobOf(root,"base\n"),entry=blobOf(root,"entry\n");
+ blobOf(server,"base\n");blobOf(server,"entry\n");
+ const baseTree=treeFrom(root,{"d/e/base.txt":base}),expected=treeFrom(server,{"d/e/base.txt":base,"d/e/f/entry.txt":entry});
+ host.receive(INDEX_BASE_V1,{hlc:stamp(1,"g1-server"),operation:"link",target:`tree ${baseTree}`});
+ host.receive(`${INDEX_PREFIX_V1}d/e/f/entry.txt`,{hlc:stamp(2,"g1-server"),operation:"link",target:`100644 ${entry}`});
+ const held=looseOf(root);
+ await applyIndexV1(host);
+ expect(files(root)).toEqual([`100644 ${base} d/e/base.txt`,`100644 ${entry} d/e/f/entry.txt`]);
+ expect(looseOf(root)).toEqual(held);
+ expect((await gitStateV1(root)).indexTree).toBe(expected);
+ expect((await verifyIndexV1(host)).ok).toBe(true);
+ expect((await publishIndexV1(host)).published).toBe(0);
+ expect(looseOf(root)).toEqual(held);
+ expect(existsSync(join(root,".cache","f","observed",expected.slice(0,2),expected.slice(2)))).toBe(true);
+ expect((await diffTreeV1(root,null,expected))!.map(change=>change.path)).toEqual(["d/e/base.txt","d/e/f/entry.txt"]);
+ const author=fake(server,{server:true}),before=looseOf(server);
+ staging(server,"d/x.txt",blobOf(server,"x\n"));
+ expect((await publishIndexV1(author)).base).toBe(true);
+ expect(looseOf(server).length).toBeGreaterThan(before.length);
 });
 
 gitTest("a guarded stage publish prepares each blob once before emitting and can retry the same index",async()=>{

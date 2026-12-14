@@ -40,7 +40,7 @@ fn snapshot_io_prerequisite_flow_gesture_journal_admits_or_restores_all_moves() 
         host.commit_gesture_history();
         let answer: serde_json::Value = serde_json::from_str(&host.take_graph_edits_json()).unwrap();
         let admitted = case["admitted"].as_bool().unwrap();
-        assert_eq!(answer["operations"].as_array().unwrap().len(), pending + if admitted { 2 } else { 0 });
+        assert_eq!(answer["operations"].as_array().unwrap().len(), if admitted { pending + 2 } else { 0 });
         if admitted {
             assert!(answer.get("refused").is_none());
             for movement in fixture["moves"].as_array().unwrap() {

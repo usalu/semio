@@ -30,13 +30,13 @@ function fakePorts(state:{calls:number;paths:string[];refuse?:ReadonlySet<string
  };
 }
 const build=()=>{
- put("selections/"+selection,"np/"+"1".repeat(24)+".json",JSON.stringify({refs:[source("c")],blocks:[block("d")]}));
+ put("selections/"+selection,"np/"+"1".repeat(24)+"-"+"a".repeat(12)+".json",JSON.stringify({refs:[source("c")],blocks:[block("d")]}));
  put("selections/"+selection,"ip/"+"2".repeat(24)+".json",JSON.stringify({refs:[]}));
  put("selections/"+selection,"ob/"+block("d")+".br","brotli");
  put("selections/"+selection,"mr/pk-1-"+"e".repeat(16)+".pack","pack-bytes");
  put("selections/"+selection,"mr/pk-1-"+"e".repeat(16)+".idx",'{"packBytes":10}');
- put("contexts/"+dataset,"np/"+"3".repeat(24)+".json",JSON.stringify({refs:[source("f")]}));
- shared("np/"+"6".repeat(24)+".json",JSON.stringify({refs:[source("a")]}));
+ put("contexts/"+dataset,"np/"+"3".repeat(24)+"-"+"a".repeat(12)+".json",JSON.stringify({refs:[source("f")]}));
+ shared("np/"+"6".repeat(24)+"-"+"a".repeat(12)+".json",JSON.stringify({refs:[source("a")]}));
  shared("inference/emoji-project-json.publication.json",JSON.stringify({refs:[]}));
  generation("o/"+"8".repeat(64)+".json.br",JSON.stringify({refs:[]}));
  generation("current.json",JSON.stringify({generation:0}));
@@ -68,27 +68,27 @@ test("groups are listed from the directory names only, the shared namespaces fir
 test("one pass gives every leaf a full row with its hash, references, links and size, and the next pass reads nothing",async()=>{
  build();const state={calls:0,paths:[]as string[]},first=await indexBuildGraphMembersV1(root,fakePorts(state),quiet);
  expect(first).toEqual({groups:4,skipped:0,busy:0,indexed:9,refused:0,compacted:0,cancelled:false});
- const picked=index("selections/"+selection),row=picked.rows.get("np/"+"1".repeat(24)+".json")!;
+ const picked=index("selections/"+selection),row=picked.rows.get("np/"+"1".repeat(24)+"-"+"a".repeat(12)+".json")!;
  expect(picked.rows.size).toBe(5);
- expect(row.h).toBe(sha(readFileSync(join(root,"inference","selections",selection,"np","1".repeat(24)+".json"))));
+ expect(row.h).toBe(sha(readFileSync(join(root,"inference","selections",selection,"np","1".repeat(24)+"-"+"a".repeat(12)+".json"))));
  expect(row.r).toEqual([source("c")]);expect(row.l).toEqual([{p:"np/ob/"+block("d")+".br",m:"block"}]);
  const pack=picked.rows.get("mr/pk-1-"+"e".repeat(16)+".pack")!,idx=picked.rows.get("mr/pk-1-"+"e".repeat(16)+".idx")!;
  expect(pack.l).toEqual([{p:"mr/pk-1-"+"e".repeat(16)+".idx"}]);expect(idx.r).toEqual([]);expect(idx.h).toBe(memberHashV1('{"packBytes":10}'));
  expect(index("contexts/"+dataset).rows.size).toBe(1);
- expect([...index("canonical").rows.keys()]).toEqual(["inference/emoji-project-json.publication.json","np/"+"6".repeat(24)+".json"]);expect([...index("generations").rows.keys()]).toEqual(["o/"+"8".repeat(64)+".json.br"]);expect(index("generations").rows.get("o/"+"8".repeat(64)+".json.br")!.k).toBe("generation-fragment");
+ expect([...index("canonical").rows.keys()]).toEqual(["inference/emoji-project-json.publication.json","np/"+"6".repeat(24)+"-"+"a".repeat(12)+".json"]);expect([...index("generations").rows.keys()]).toEqual(["o/"+"8".repeat(64)+".json.br"]);expect(index("generations").rows.get("o/"+"8".repeat(64)+".json.br")!.k).toBe("generation-fragment");
  expect(readdirSync(join(root,"inference")).includes("selections")).toBe(true);expect(()=>readFileSync(join(root,"generations","current.json"))).not.toThrow();
  const calls=state.calls,second=await indexBuildGraphMembersV1(root,fakePorts(state),quiet);
  expect(second).toEqual({groups:4,skipped:4,busy:0,indexed:0,refused:0,compacted:0,cancelled:false});expect(state.calls).toBe(calls);
 });
 
 test("a light row written at publication time is upgraded to a full row and a changed leaf is indexed again",async()=>{
- build();const group="selections/"+selection,leaf=join(root,"inference",group,"np","1".repeat(24)+".json");
- expect(recordMemberLeafV1(fs,root,leaf)).toBe(true);expect(index(group).rows.get("np/"+"1".repeat(24)+".json")!.r).toBeUndefined();
+ build();const group="selections/"+selection,leaf=join(root,"inference",group,"np","1".repeat(24)+"-"+"a".repeat(12)+".json");
+ expect(recordMemberLeafV1(fs,root,leaf)).toBe(true);expect(index(group).rows.get("np/"+"1".repeat(24)+"-"+"a".repeat(12)+".json")!.r).toBeUndefined();
  const state={calls:0,paths:[]as string[]};await indexBuildGraphMembersV1(root,fakePorts(state),quiet);
- expect(index(group).rows.get("np/"+"1".repeat(24)+".json")!.r).toEqual([source("c")]);
+ expect(index(group).rows.get("np/"+"1".repeat(24)+"-"+"a".repeat(12)+".json")!.r).toEqual([source("c")]);
  writeFileSync(leaf,JSON.stringify({refs:[source("9")]}));
  const later=await indexBuildGraphMembersV1(root,fakePorts(state),quiet);expect(later.indexed).toBe(1);
- expect(index(group).rows.get("np/"+"1".repeat(24)+".json")!.r).toEqual([source("9")]);
+ expect(index(group).rows.get("np/"+"1".repeat(24)+"-"+"a".repeat(12)+".json")!.r).toEqual([source("9")]);
 });
 
 test("a group whose writer lease is held is read without it, never appended to, and counted busy",async()=>{
@@ -141,9 +141,9 @@ test("deep verification re-hashes every indexed leaf and every closure inventory
  const labels:string[]=[],clean=await verifyBuildGraphMembersDeepV1(root,{cancelled:()=>false,progress:label=>{labels.push(label);}});
  expect(clean.groups).toBe(4);expect(clean.verified).toBe(9);expect(clean.mismatches).toBe(0);expect(clean.closures).toBe(2);expect(clean.closureMismatches).toBe(1);expect(clean.closureMismatched).toEqual(["build-input-closures/"+"f".repeat(64)+".json"]);
  expect(labels).toContain("selections/"+selection);
- const group="selections/"+selection,leaf=join(root,"inference",group,"np","1".repeat(24)+".json"),stamp=memberStampV1(lstatSync(leaf,{bigint:true})),target=join(root,"inference",group,MEMBER_INDEX_FILE_V1);
- appendFileSync(target,encodeMemberRowV1(lightMemberRowV1({n:"np/"+"1".repeat(24)+".json",b:statSync(leaf).size,h:memberHashV1("tampered"),k:"inference",s:stamp}))+"\n");
- const found=await verifyBuildGraphMembersDeepV1(root,quiet);expect(found.mismatches).toBe(1);expect(found.mismatched).toEqual([group+"/np/"+"1".repeat(24)+".json"]);
+ const group="selections/"+selection,leaf=join(root,"inference",group,"np","1".repeat(24)+"-"+"a".repeat(12)+".json"),stamp=memberStampV1(lstatSync(leaf,{bigint:true})),target=join(root,"inference",group,MEMBER_INDEX_FILE_V1);
+ appendFileSync(target,encodeMemberRowV1(lightMemberRowV1({n:"np/"+"1".repeat(24)+"-"+"a".repeat(12)+".json",b:statSync(leaf).size,h:memberHashV1("tampered"),k:"inference",s:stamp}))+"\n");
+ const found=await verifyBuildGraphMembersDeepV1(root,quiet);expect(found.mismatches).toBe(1);expect(found.mismatched).toEqual([group+"/np/"+"1".repeat(24)+"-"+"a".repeat(12)+".json"]);
  writeFileSync(leaf,JSON.stringify({refs:[],extra:1}));
  const stale=await verifyBuildGraphMembersDeepV1(root,quiet);expect(stale.stale).toBe(1);expect(stale.mismatches).toBe(0);
  rmSync(join(root,"inference","contexts"),{recursive:true});

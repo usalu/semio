@@ -1025,15 +1025,6 @@ impl protocol::RetainedDiffApply<XlsxSnapshot,XlsxDiff> for XlsxRootPreflight{
         Ok(if work<=maximum{work}else{0})
     }
 
-    fn preflight_item_demand(&self,diff:RetainedCloneRef<'_,XlsxDiff>,original:RetainedCloneRef<'_,XlsxSnapshot>,post:RetainedCloneRef<'_,XlsxSnapshot>,body:usize,maximum:u64)->Result<usize,ValueError>{
-        let (_,work)=self.root_preflight_quote(diff,original,post,body,maximum)?;if work==0||work>maximum{return Ok(0)}
-        match self.issued_root_shape(diff)?{
-            Some(RootShape::WorkbookCandidate)=>match self.workbook.0.get(){Some(owner)=>owner.preflight_item_demand(diff,original,post,body,maximum,&self.capture_metadata,&self.capture_rejection),None=>Ok(1)},
-            Some(RootShape::WorksheetCandidate)|None=>match self.worksheet_preflight_quote(original,diff,body,maximum)?.0{WorksheetPreflightStage::Indexed=>self.candidate_parts_ref().ok_or_else(close_changed)?.1.indexed_preparation_item_demand(),_=>Ok(1)},
-            _=>Ok(1),
-        }
-    }
-
     fn preflight_reply<'r>(&mut self,diff:RetainedCloneRef<'_,XlsxDiff>,original:RetainedCloneRef<'_,XlsxSnapshot>,post:RetainedCloneRef<'_,XlsxSnapshot>,body:usize,maximum:u64,effect:&mut RetainedAllocationEffect<'_>,receiving:&mut semio_framework_value::native_decoding::NativeDecodeControl<'_>,reply:RetainedReply<'r,RetainedDiffPreflightAdvance>,recover:bool)->Result<RetainedDone<'r,RetainedDiffPreflightAdvance>,ValueError>{
         let Some(shape)=self.issued_root_shape(diff)? else{
             return self.worksheet_preflight_into(original,diff,body,maximum,effect,receiving,reply,recover);
@@ -1273,6 +1264,17 @@ impl protocol::RetainedDiffApply<XlsxSnapshot,XlsxDiff> for XlsxRootPreflight{
     fn terminal_is_empty(&self)->bool{Self::terminal_is_empty(self)}
 }
 // END_CENTRAL_WORKSHEET_APPLY
+impl XlsxRootPreflight{
+    /// 📦 Quotes the retained items of the selected root preflight turn.
+    pub fn preflight_item_demand(&self,diff:RetainedCloneRef<'_,XlsxDiff>,original:RetainedCloneRef<'_,XlsxSnapshot>,post:RetainedCloneRef<'_,XlsxSnapshot>,body:usize,maximum:u64)->Result<usize,ValueError>{
+        let (_,work)=self.root_preflight_quote(diff,original,post,body,maximum)?;if work==0||work>maximum{return Ok(0)}
+        match self.issued_root_shape(diff)?{
+            Some(RootShape::WorkbookCandidate)=>match self.workbook.0.get(){Some(owner)=>owner.preflight_item_demand(diff,original,post,body,maximum,&self.capture_metadata,&self.capture_rejection),None=>Ok(1)},
+            Some(RootShape::WorksheetCandidate)|None=>match self.worksheet_preflight_quote(original,diff,body,maximum)?.0{WorksheetPreflightStage::Indexed=>self.candidate_parts_ref().ok_or_else(close_changed)?.1.indexed_preparation_item_demand(),_=>Ok(1)},
+            _=>Ok(1),
+        }
+    }
+}
 
 }
 
@@ -1309,7 +1311,7 @@ pub struct XlsxXmlPartDiff {
 
 semio_s_artifact_stdio_contract::stdio_list_delta! {
     /// 🪡️ The positional delta of the XML parts, keyed by part name.
-    pub XlsxXmlPartsDelta { removal: XlsxXmlPartRemoval, insertion: XlsxXmlPartInsertion, relocation: XlsxXmlPartRelocation, modification: XlsxXmlPartModification, row: XlsxXmlPart, patch: XlsxXmlPartDiff, key: path }
+    pub XlsxXmlPartsDelta { removal: XlsxXmlPartRemoval, insertion: XlsxXmlPartInsertion, relocation: XlsxXmlPartRelocation, modification: XlsxXmlPartModification, row: XlsxXmlPart, patch: XlsxXmlPartDiff, list: Vec<XlsxXmlPart>, keyed: String }
 }
 //#endregion 🔖️XmlPartDiffTypes
 

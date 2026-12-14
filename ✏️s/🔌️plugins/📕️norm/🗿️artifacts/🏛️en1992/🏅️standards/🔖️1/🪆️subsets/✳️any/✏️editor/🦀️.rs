@@ -248,7 +248,7 @@ fn render_body(body_key: &str, doc: &ArtifactView<'_, En1992Snapshot>, cfg: &Con
         interaction::BODY_INTERACTION => interaction::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, interaction::BODY_INTERACTION), view_state.locale),
         crack::BODY_CRACK => crack::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, crack::BODY_CRACK), view_state.locale),
         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
-        catalogue_panel::BODY_CATALOGUE => catalogue_panel::render(En1992PlayApp::examples(), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE)).and_then(|panel| semio_s_plugin_norm_app_surface::with_case_browser::<semio_s_artifact_norm_en1992_checks::En1992Cases>(panel, &host.document().cases, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE))),
+        catalogue_panel::BODY_CATALOGUE => catalogue_panel::render(En1992PlayApp::examples(), view_state.locale, CONTROLLER_ID, &windows, &host.document().cases, Some(semio_s_plugin_norm_app_surface::CatalogueAssessment { report: host.report(), settled: live.settled })),
         inspection_panel::BODY_INSPECTION => inspection_panel::render(&host, selected.as_deref(), view_state.locale, Some(CONTROLLER_ID)),
         _ => semio_s_plugin_norm_app_surface::render_unknown_body(body_key, view_state.locale),
     }

@@ -1,0 +1,7 @@
+# Structural Wall Input Mid-Run Retirement
+
+`StepContext::charge_retirement_retained_item` delegates to the same `charge_item` as ordinary retained work, passing `original_retirement` only as its deadline-bypass flag. It does not require an active retirement-only turn. It consumes one retained item and one fuel unit when admitted. `retirement_should_yield` is true on exhausted fuel or, outside a retirement loan, an elapsed ordinary deadline.
+
+A safe caller sequence is a dedicated cleanup phase after the current analytical wall member is complete. On fresh ordinary turns call `OriginalIfcStructuralWallInputs::close_slot` as the sole child action until its slot is `None`; then admit the next ordinal on a later turn. Forward `selected_close_demand` for the currently selected child and do not spend a parent retained item before the close action. Grid, restricted edge and sampled attachment each use their own `retirement_demands`/`close_step` and terminal slot release; the source-bound lookup/world bundle uses controlled retirement. On cancellation, the existing original-retirement loan can bypass the ordinary deadline while preserving funding and parent authority.
+
+The analytical wall source materializes its own member data, so its successful member receipt should be retained while the input owner retires. This is a static API analysis only: the largest child close quote, effective one-item progress and 64-work execution remain untested. No Cargo or live edits were used.

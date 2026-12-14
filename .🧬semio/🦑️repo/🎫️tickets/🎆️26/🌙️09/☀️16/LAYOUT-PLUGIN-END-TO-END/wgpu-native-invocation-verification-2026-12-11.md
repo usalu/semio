@@ -1,0 +1,15 @@
+# WGPU Invocation Fixture and Native Verification
+
+The full invocation fixture uses the staged WGPU `invocationResponseJson` and `jsonEffects` functions. It carries a mutation, inverse group, all three full-width HLC values, a full-width extension request, a signed boundary value and the former marker-like literal. Native raw JSON mode and the portable serializer emitted the same bytes. An independent Python decoder verified those bytes in `20261211T031937941Z-88808-52ruod`. No signed guest or WGPU canvas was launched.
+
+Current Rust WGPU action, command, extension and contribution callbacks read `InvocationResult` with `semio_framework_pack_json::from_json_str`. The current lexer accumulates integers with checked u64 arithmetic, and the typed HLC parser rejects strings and floats on u64 fields. The staged typed native fixture invokes that exact parser, validates the HLC and request and rejects quoted, negative and overflowing actor values. It has not been compiled or run. Operation publications and render documents use separate Rust JSON schemas.
+
+A supported managed toolchain query reached the pinned nightly compiler. An earlier extracted scanner harness reached compilation and failed because its copied `pub(super)` items were placed at the crate root. I corrected that isolation mistake in the source-backed replacement. It preserves the lexer and its borrowed string/number primitives in their proper module scopes. The replacement compile `20261211T031827781Z-84593-po68vc` remained queued for memory or swap admission at the latest poll. The compiled lexer, when available, validates the numeric and literal tokens only. Full typed and WASM validation still require the owning framework build.
+
+The five candidate files were read again with their current production sources. Their parsed declarations differ only at the identified invocation parser/type, WGPU serialization, effect projection and retained handle boundaries. The local overlay observation records both SHA-256 values for each pair so a later integration can detect drift. No staged file was applied to the live tree.
+
+The managed Graph closure descriptor refusal occurred before that proof could be used for retirement. Its retained message did not identify a changed leaf or a writer. The running collector later reported other work. At 03:23 UTC the host had 7,694,635,008 bytes free against the hard 14,495,514,624-byte build floor. No collector, image remount or external retry was started here.
+
+At 03:21 UTC all 32 checkpointed files matched again. The replica process and fresh lock heartbeat persisted, but the latest health still recorded `verifiedMs:null`, `lostKind:round`. Shared-source convergence remains unverified.
+
+The default Cargo-class lexer compile reached the governor's 300-second wait limit and never started. I cancelled that exact request and submitted the same small, source-backed fixture through the documented capacity command with a 768 MB reservation. Run `20261211T032423582Z-94238-29xgcw` is queued for memory and swap at the last observation. Both routes use the registered compiler and preserve host admission.

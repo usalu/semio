@@ -1,6 +1,6 @@
 //! 🧭️ Generated from `🔣️.json` by `⚖️compliance/🧭️spec-trace/🧰️codegen/🐍️.py`: edit the JSON, never this file. See [`semio_s_plugin_norm_compliance::spec_trace`].
 
-use semio_s_plugin_norm_compliance::spec_trace::{Realisation, SpecText, SpecTrace, SpecTraceTable};
+use semio_s_plugin_norm_compliance::spec_trace::{Realisation, SpecText, SpecTrace, SpecTraceSection, SpecTraceTable};
 
 /// 🧭️ Traceability of the EN 1992 target spec: 160 ids, each with its clause, entity and realisation.
 pub const TABLE: SpecTraceTable = SpecTraceTable { code: "en1992", standard: "EN 1992", spec: "📐️specs/en1992-target.md", spec_ids: SPEC_IDS, items: ITEMS };
@@ -168,4 +168,21 @@ const ITEMS: &[SpecTrace] = &[
     SpecTrace::new("BR-09", "EN 1992-2 6.8.4", "members[]", Realisation::Check(&["en1992-2.6.8."]), SpecText::new("Bridge reinforcement fatigue stress range as a document check; the catalogue counterpart is BR-04.", "Spannungsschwingbreite der Brückenbewehrung als Dokumentnachweis; die Katalogentsprechung ist BR-04.")),
     SpecTrace::new("LQ-08", "EN 1992-3 7.3", "members[]", Realisation::Check(&["en1992-3.crack."]), SpecText::new("Liquid-retaining crack width as a document check; the catalogue counterpart is LQ-03.", "Rissbreite flüssigkeitsdichter Bauwerke als Dokumentnachweis; die Katalogentsprechung ist LQ-03.")),
     SpecTrace::new("DI-01", "none (model integrity, EN 1992-1-1 NA edition)", "annex", Realisation::Data("🧬️schema/💡️inferences/🦀️.rs push_duplicate_ids and na_edition_check"), SpecText::new("Document-level rows of the inference root: duplicate ids and the national annex edition; not reachable from the checks crate.", "Zeilen auf Dokumentebene der Ableitungswurzel: doppelte Kennungen und Ausgabe des Nationalen Anhangs; vom Nachweis-Crate aus nicht erreichbar.")),
+];
+
+/// 📑️ Ordered overview sections and their associated trace rows.
+pub const SECTIONS: &[SpecTraceSection] = &[
+    SpecTraceSection { id: "spec-trace-materials", designation: None, title: SpecText::new("Materials and durability", "Werkstoffe und Dauerhaftigkeit"), rows: &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] },
+    SpecTraceSection { id: "spec-trace-analysis", designation: None, title: SpecText::new("Structural analysis", "Tragwerksberechnung"), rows: &[21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36] },
+    SpecTraceSection { id: "spec-trace-resistance", designation: None, title: SpecText::new("Section resistance and force transfer", "Querschnittswiderstand und Kraftübertragung"), rows: &[37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 66, 67, 68, 69, 70] },
+    SpecTraceSection { id: "spec-trace-shear", designation: None, title: SpecText::new("Shear, torsion and punching", "Querkraft, Torsion und Durchstanzen"), rows: &[47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65] },
+    SpecTraceSection { id: "spec-trace-reinforcement", designation: None, title: SpecText::new("Reinforcement and detailing", "Bewehrung und konstruktive Regeln"), rows: &[71, 72, 73, 74, 75, 76, 77, 78, 79, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119] },
+    SpecTraceSection { id: "spec-trace-serviceability", designation: None, title: SpecText::new("Serviceability", "Gebrauchstauglichkeit"), rows: &[80, 81, 82, 83, 84, 85, 86, 87, 88] },
+    SpecTraceSection { id: "spec-trace-fatigue", designation: None, title: SpecText::new("Fatigue", "Ermüdung"), rows: &[89, 90, 91, 92, 93, 94, 95] },
+    SpecTraceSection { id: "spec-trace-prestress", designation: None, title: SpecText::new("Prestressing", "Vorspannung"), rows: &[96, 97, 98, 99, 100, 101, 102, 103, 104, 105] },
+    SpecTraceSection { id: "spec-trace-fire", designation: None, title: SpecText::new("Fire design", "Brandschutzbemessung"), rows: &[120, 121, 122, 123, 124, 125, 126, 127] },
+    SpecTraceSection { id: "spec-trace-bridges", designation: None, title: SpecText::new("Bridges", "Brücken"), rows: &[128, 129, 130, 131, 132, 133, 134, 135, 157] },
+    SpecTraceSection { id: "spec-trace-liquid", designation: None, title: SpecText::new("Liquid-retaining structures", "Flüssigkeitsbehälter"), rows: &[136, 137, 138, 139, 140, 141, 142, 158] },
+    SpecTraceSection { id: "spec-trace-fasteners", designation: None, title: SpecText::new("Fastenings in concrete", "Befestigungen in Beton"), rows: &[143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156] },
+    SpecTraceSection { id: "spec-trace-integrity", designation: None, title: SpecText::new("Document integrity", "Dokumentintegrität"), rows: &[159] },
 ];

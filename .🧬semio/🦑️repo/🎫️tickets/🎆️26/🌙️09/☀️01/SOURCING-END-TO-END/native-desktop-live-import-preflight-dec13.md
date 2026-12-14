@@ -1,0 +1,7 @@
+# Native desktop live entry preflight — 2026-12-13
+
+The current root playground request parser accepts `dev playground sourcing native prototype` with exactly that variant, renderer and profile. Root `DevScript` checks the issued native Original and profile and enters the normal playground owner. That owner prepares the catalog/session and generated inputs, checks component freshness, holds a source for missing component builds, publishes the native runtime, builds the native WGPU host, then enters its real native run script.
+
+A no-build public `repo tools exec --light bun` import loaded the actual live playground module, native runtime publication module and native run entry, and verified their expected exported functions. A second import verified the real playground session reader and component freshness reader. The exact request parser also passed. An initial probe mistakenly requested the parser from the parent birth module, which does not reexport it; the corrected actual `📨️playground-request` path passed. That probe mistake is not a production missing-export finding. No new import defect was observed in the tested paths.
+
+This does not validate every dynamic import, current catalog/model freshness, source and binary receipts, native window readiness, clipboard, archive behavior or native acceptance. No source was captured, compiler started, GUI opened or window claimed. Follow `native-desktop-observation-runbook-dec13.md` for real process/window and cleanup evidence.

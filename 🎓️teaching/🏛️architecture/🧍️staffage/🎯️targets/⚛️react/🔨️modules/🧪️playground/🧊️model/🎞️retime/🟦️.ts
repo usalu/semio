@@ -1,25 +1,31 @@
-/** 🎞️ Retiming of animation channels: the clip of one placed model, laid on the shared timeline.
+/** 🎞️ Retiming of animation tracks: the clip of one placed model, laid on the shared timeline.
  *
- * A clip channel is keyed in clip time. The timeline asks for the clip at `offsetS + (T - startS) · speed` for every instant `T` of a window; `retimeChannel` returns the channel keyed in timeline time that gives exactly that, with the clip unrolled over its repeats (`loop`), held at its first frame before the window and at its last after it, or held at one clip time (`holdS`). It is the 3D twin of `readTrack` (`../../🎞️timeline/🟦️.ts`): the same window, the same repeats, so the 2D drawing and the 3D model show one instant.
- * Rotations interpolate by spherical linear interpolation, every other path linearly, `step` channels stay steps; keys of one channel that come out at the same instant keep the first.
+ * A clip track is keyed in clip time (see `timedOf`, the track against absolute key times). The timeline asks for the clip at `offsetS + (T - startS) · speed` for every instant `T` of a window; `retimeChannel` returns the track keyed in timeline time that gives exactly that, with the clip unrolled over its repeats (`loop`), held at its first frame before the window and at its last after it, or held at one clip time (`holdS`). It is the 3D twin of `readTrack` (`../../🎞️timeline/🟦️.ts`): the same window, the same repeats, so the 2D drawing and the 3D model show one instant.
+ * Rotations interpolate by spherical linear interpolation, every other path linearly, `step` tracks stay steps; keys of one track that come out at the same instant keep the first.
  *
  * @see ../../🎞️timeline/🟦️.ts — the reading this reproduces
  * @see ../🧩️compose/🟦️.ts — the composition that calls it
  */
-import { qSlerp, type Channel, type Q4 } from "../../../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
+import { qSlerp, trackTimes, type Animation, type Q4, type TimedTrack, type Track } from "../../../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 
 /** 🪟️ A window of the timeline: `[startS, endS]` plays a clip of `clipS` seconds from the clip time `offsetS` at `speed`; `holdS` freezes it at one clip time. */
 export type Window = { readonly startS: number; readonly endS: number; readonly speed: number; readonly offsetS: number; readonly loop: boolean; readonly holdS: number | null; readonly clipS: number };
 
-/** 🔑️ One channel keyed in timeline time. */
+/** ⏱️ A track of an animation against absolute key times (the keys of the animation's time table resolved). */
+export const timedOf = (animation: Pick<Animation, "times">, track: Track): TimedTrack => {
+  const { keys: _keys, ...rest } = track;
+  return { ...rest, times: trackTimes(animation, track), values: track.values };
+};
+
+/** 🔑️ One track keyed in timeline time. */
 export type Keyed = { readonly times: readonly number[]; readonly values: readonly number[] };
 
 const EPSILON = 1e-9;
-const isRotation = (channel: Channel): boolean => "node" in channel.target && channel.target.path === "rotation";
-const widthOf = (channel: Channel): number => (channel.times.length === 0 ? 0 : channel.values.length / channel.times.length);
+const isRotation = (channel: TimedTrack): boolean => "node" in channel.target && channel.target.path === "rotation";
+const widthOf = (channel: TimedTrack): number => (channel.times.length === 0 ? 0 : channel.values.length / channel.times.length);
 
 /** 🔍️ The value of a channel at clip time `timeS`, held before its first and after its last key. */
-export function sampleChannel(channel: Channel, timeS: number): readonly number[] {
+export function sampleChannel(channel: TimedTrack, timeS: number): readonly number[] {
   const width = widthOf(channel);
   const { times, values } = channel;
   const at = (index: number): number[] => values.slice(index * width, index * width + width);
@@ -43,7 +49,7 @@ export function sampleChannel(channel: Channel, timeS: number): readonly number[
 export const constant = (value: readonly number[], timelineS: number): Keyed => ({ times: [0, timelineS], values: [...value, ...value] });
 
 /** 🕰️ The channel in timeline time for one window; `timelineS` is the length of the timeline (the animation holds its last value up to it). */
-export function retimeChannel(channel: Channel, window: Window, timelineS: number): Keyed {
+export function retimeChannel(channel: TimedTrack, window: Window, timelineS: number): Keyed {
   if (channel.times.length === 0) return { times: [], values: [] };
   if (window.holdS !== null || window.clipS <= 0) {
     const clipS = Math.max(window.clipS, 0);

@@ -335,7 +335,8 @@ impl<P: Send + Sync + 'static, M: Send + 'static> ArtifactStoreOneItemSealer<P, 
         let mut wide=true;
         let (ran,work_demand)=loop{
         let work_demand=match self.native.as_ref(){Some(owner)if !owner.terminal_is_empty()&&!owner.ready()=>owner.next_work_demand_for(retained,wide)?,_=>1};
-        let ran=receiving.with_allocated_effect_reported(demand,work_demand,|_,effect|{
+        let quoted=match self.native.as_ref(){Some(owner)=>owner.widened_demand(demand,retained,wide),None=>demand};
+        let ran=receiving.with_allocated_effect_reported(quoted,work_demand,|_,effect|{
             let result=(||->Result<RetainedCloneProgress,ValueError>{
                 if let Some(owner)=self.native.as_mut(){
                     if owner.terminal_is_empty(){pay(effect,1)?;self.native=None;self.phase=5;return Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,released_bytes:demand.release_bytes,..Default::default()});}
@@ -361,7 +362,8 @@ impl<P: Send + Sync + 'static, M: Send + 'static> ArtifactStoreOneItemSealer<P, 
             if progress.retained_capacity_bytes!=0&&effect.actual().is_none(){*effect.actual()=Some(progress.retained_capacity_bytes);}
             result
         });
-        if wide&&matches!(&ran,Ok(None)){wide=false;continue}
+        if wide&&matches!(&ran,Ok(None)){crate::native_source::note_seal_window(1,work_demand);wide=false;continue}
+        crate::native_source::note_seal_window(if wide{0}else{2},work_demand);
         break (ran,work_demand)};
         let (result,work)=match ran{Ok(Some(ran))=>ran,Ok(None)=>{trace_sealer_block(1,"work",self.phase,self.turns,grant,demand,Some(work_demand));return Ok(ArtifactStoreOneItemPreparationStep::Blocked)},Err(error)=>{self.cancelled=true;self.ownership=error.retained_progress();return Err(error)}};
         self.last_work=u64::try_from(work).unwrap_or(u64::MAX);

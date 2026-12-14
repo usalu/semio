@@ -1,184 +1,83 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "semio.repository.cargo-membership-findings/v1",
-  "type": "object",
-  "additionalProperties": false,
-  "required": [
-    "schema",
-    "findings"
-  ],
-  "properties": {
-    "schema": {
-      "const": "semio.repository.cargo-membership-findings/v1"
-    },
-    "findings": {
-      "type": "array",
-      "items": {
-        "$ref": "#/definitions/Finding"
-      }
-    }
-  },
+  "title": "The typed findings of the verification of a Cargo workspace against the crate manifests on disk",
   "definitions": {
+    "Unhealable": {
+      "description": "EN: The kinds of finding regeneration of the member array cannot repair, because a human must decide (two crates claim one name, a crate has no name); the heal before admission refuses with them. DE: Die Arten von Befund, die das Neuerzeugen der Mitgliederliste nicht beheben kann, weil ein Mensch entscheiden muss (zwei Crates beanspruchen einen Namen, ein Crate hat keinen Namen); die Heilung vor der Zulassung lehnt mit ihnen ab.",
+      "const": ["nameless", "duplicate-name"]
+    },
     "Path": {
       "type": "string",
-      "minLength": 1,
-      "pattern": "^[^\\\\]+$"
+      "minLength": 1
     },
     "Finding": {
+      "description": "EN: One drift of an owner: a crate on disk the owner does not list (`missing`), a listed member without an admitted crate (`dangling`, `absent` when no manifest exists, `not-admitted` when one exists but the rules do not admit it), two crates claiming one name (`duplicate-name`), a crate without a name (`nameless`), a canonical order that differs (`order`) and a derived exclusion that is absent (`exclude-missing`). DE: Eine Abweichung eines Eigentuemers: ein Crate auf der Platte, den der Eigentuemer nicht auflistet (`missing`), ein aufgelistetes Mitglied ohne zugelassenen Crate (`dangling`, `absent` ohne Manifest, `not-admitted` mit Manifest, das die Regeln nicht zulassen), zwei Crates mit einem Namen (`duplicate-name`), ein Crate ohne Namen (`nameless`), eine abweichende kanonische Reihenfolge (`order`) und eine fehlende abgeleitete Ausnahme (`exclude-missing`).",
       "oneOf": [
         {
-          "$ref": "#/definitions/Missing"
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "workspace", "member"],
+          "properties": {
+            "kind": {"const": "missing"},
+            "workspace": {"$ref": "#/definitions/Path"},
+            "member": {"$ref": "#/definitions/Path"}
+          }
         },
         {
-          "$ref": "#/definitions/Dangling"
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "workspace", "member", "reason"],
+          "properties": {
+            "kind": {"const": "dangling"},
+            "workspace": {"$ref": "#/definitions/Path"},
+            "member": {"$ref": "#/definitions/Path"},
+            "reason": {"enum": ["not-admitted", "absent"]}
+          }
         },
         {
-          "$ref": "#/definitions/DuplicateName"
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "workspace", "name", "manifests"],
+          "properties": {
+            "kind": {"const": "duplicate-name"},
+            "workspace": {"$ref": "#/definitions/Path"},
+            "name": {"$ref": "#/definitions/Path"},
+            "manifests": {"type": "array", "minItems": 2, "uniqueItems": true, "items": {"$ref": "#/definitions/Path"}}
+          }
         },
         {
-          "$ref": "#/definitions/Nameless"
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "workspace", "manifest"],
+          "properties": {
+            "kind": {"const": "nameless"},
+            "workspace": {"$ref": "#/definitions/Path"},
+            "manifest": {"$ref": "#/definitions/Path"}
+          }
         },
         {
-          "$ref": "#/definitions/Order"
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "workspace"],
+          "properties": {
+            "kind": {"const": "order"},
+            "workspace": {"$ref": "#/definitions/Path"}
+          }
         },
         {
-          "$ref": "#/definitions/ExcludeMissing"
-        }
-      ]
-    },
-    "Missing": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "kind",
-        "workspace",
-        "member"
-      ],
-      "properties": {
-        "kind": {
-          "const": "missing"
-        },
-        "workspace": {
-          "$ref": "#/definitions/Path"
-        },
-        "member": {
-          "$ref": "#/definitions/Path"
-        }
-      }
-    },
-    "Dangling": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "kind",
-        "workspace",
-        "member",
-        "reason"
-      ],
-      "properties": {
-        "kind": {
-          "const": "dangling"
-        },
-        "workspace": {
-          "$ref": "#/definitions/Path"
-        },
-        "member": {
-          "$ref": "#/definitions/Path"
-        },
-        "reason": {
-          "enum": [
-            "absent",
-            "not-admitted"
-          ]
-        }
-      }
-    },
-    "DuplicateName": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "kind",
-        "workspace",
-        "name",
-        "manifests"
-      ],
-      "properties": {
-        "kind": {
-          "const": "duplicate-name"
-        },
-        "workspace": {
-          "$ref": "#/definitions/Path"
-        },
-        "name": {
-          "type": "string",
-          "minLength": 1
-        },
-        "manifests": {
-          "type": "array",
-          "minItems": 2,
-          "uniqueItems": true,
-          "items": {
-            "$ref": "#/definitions/Path"
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "workspace", "entry"],
+          "properties": {
+            "kind": {"const": "exclude-missing"},
+            "workspace": {"$ref": "#/definitions/Path"},
+            "entry": {"$ref": "#/definitions/Path"}
           }
         }
-      }
-    },
-    "Nameless": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "kind",
-        "workspace",
-        "manifest"
-      ],
-      "properties": {
-        "kind": {
-          "const": "nameless"
-        },
-        "workspace": {
-          "$ref": "#/definitions/Path"
-        },
-        "manifest": {
-          "$ref": "#/definitions/Path"
-        }
-      }
-    },
-    "Order": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "kind",
-        "workspace"
-      ],
-      "properties": {
-        "kind": {
-          "const": "order"
-        },
-        "workspace": {
-          "$ref": "#/definitions/Path"
-        }
-      }
-    },
-    "ExcludeMissing": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "kind",
-        "workspace",
-        "entry"
-      ],
-      "properties": {
-        "kind": {
-          "const": "exclude-missing"
-        },
-        "workspace": {
-          "$ref": "#/definitions/Path"
-        },
-        "entry": {
-          "type": "string",
-          "minLength": 1
-        }
-      }
+      ]
     }
-  }
+  },
+  "type": "array",
+  "items": {"$ref": "#/definitions/Finding"}
 }

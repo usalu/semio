@@ -1,0 +1,7 @@
+[
+  {"path":"café.ts","hlc":"001","other":{"path":"café.ts","hlc":"009"},"wins":true},
+  {"path":"café.ts","hlc":"009","other":{"path":"café.ts","hlc":"001"},"wins":false},
+  {"path":"B.ts","hlc":"009","other":{"path":"b.ts","hlc":"007"},"wins":true},
+  {"path":"B.ts","hlc":"007","other":{"path":"b.ts","hlc":"009"},"wins":false},
+  {"path":"B.ts","hlc":"009","other":{"path":"b.ts","hlc":"009"},"wins":false}
+]

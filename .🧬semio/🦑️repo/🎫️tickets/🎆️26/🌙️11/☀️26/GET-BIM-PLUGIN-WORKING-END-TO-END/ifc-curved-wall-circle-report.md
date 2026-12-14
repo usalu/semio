@@ -1,0 +1,5 @@
+# Curved Wall Circle Writer
+
+Private stage `ifc-curved-wall-circle`, updates SHA-256 `70b46114b10d6ef49a41f2261e0e6cafe1ae0e12578407278972695ffe88ccb9`, is based on `zzi-house-bcf-basement-bay-source`. It incrementally builds the adjacent axis-placement and circle rows with existing typed receivers, validates the center against the actual writer, and checks the axis and canonical radius on replay. The upper owner must revalidate the original curved-wall edge proof and the grouped typed point receipts each turn; this lower stage accepts the resulting scalar values and is not mounted.
+
+A work quote for the completed circle verifier and an axis-ID getter support the next trim stage. The private owner derives controlled retirement, but its integration and exact close path still need review. The one-item axis donor regression was staged, not compiled or run. Tree-sitter parsed both final Rust files in run `20261212T164317867Z-14646-l6n1h3`; this is syntax evidence only. Existing historical House oracle results do not independently test this new writer.

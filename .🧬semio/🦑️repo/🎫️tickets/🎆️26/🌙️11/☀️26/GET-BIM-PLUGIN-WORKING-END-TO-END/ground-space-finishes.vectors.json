@@ -1,0 +1,25 @@
+{
+  "source": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🏡️house/📸️snapshot.json",
+  "sourceSha256": "739888a95a3e846ebf2c05f64c93d4daf098527bfcff26eb01f72a4d69c15a7b",
+  "spaces": [
+    {
+      "key": "sp-b2",
+      "product": 3243,
+      "relation": null
+    },
+    {
+      "key": "sp-g1",
+      "product": 3251,
+      "set": 3255,
+      "relation": 3256,
+      "guid": "2GlVO48lrN0isutF3AiiAC"
+    },
+    {
+      "key": "sp-g2",
+      "product": 3263,
+      "set": 3267,
+      "relation": 3268,
+      "guid": "31Pc6X76kReL2_HYOGmffC"
+    }
+  ]
+}

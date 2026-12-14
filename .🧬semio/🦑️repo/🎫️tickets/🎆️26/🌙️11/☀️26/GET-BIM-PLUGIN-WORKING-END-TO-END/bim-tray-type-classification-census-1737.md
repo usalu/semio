@@ -1,0 +1,11 @@
+# IFC4 tray type classification census
+
+Canonical base bim-canonical-1737.json SHA-256 a536b2b0338d1180fca62e507163f0668d81f0bcb72ff59d3390bedb83e8075c. Private stage bim-paid-tray-type-classification-scoped-1737-delta manifest SHA-256 f6d22781c0e6c4050839054a6d47d5ccfe899813d5817e4ff18b8a07ab92a0e2. Native source extension verification parsed four Rust files in run 20261213T174631926Z-32463-ua12e7. No Cargo typecheck, funded fixture execution or global classification assembly was run.
+
+The snapshot source provides the actual MEP extent and the authored tray width and height. The census explicitly admits only one MEP element and requires it to be a tray; empty, multiple, duct, pipe and other unsupported inventories fail closed. It also requires a sealed same-graph tray type and completed tray type assignment that references that same type. This is a deliberately bounded House slice rather than a complete general MEP census.
+
+Warm inference calculates m = metres * 1000.0. If abs(m - round(m)) < 1e-6 it emits round(m) as i64; otherwise it emits Rust fixed one-decimal formatting. The warm type key is mep-type:tray: followed by width, x and height. The staged source uses the same branch and Rust formatting in a fixed 64-byte buffer after a bounded work charge. It restricts sections to finite values greater than 1e-9 and no greater than 1,000,000 metres, returning an unsupported error outside that range. It compares the resulting key bytewise with the issued IFC type Tag before comparing the classification holder. Only then can it return a typed match or an exhausted no-match result. Fixed-buffer formatting cost and admission budget still need funded runtime verification.
+
+Independent Python/IfcOpenShell oracle generated/ifc4-tray-type-label-oracle.py checked House type Tag mep-type:tray:100x50 and integer, near-integer and fractional examples in run 20261213T174520894Z-32058-hroais. This is an independent numerical check, not execution of the Rust census. The separate prior oracle confirms the same tray type exists in both pinned historical captures.
+
+The sealed repo command used its previously promoted generation because the live shared-worktree boundary module and schema were inconsistent; no live source was changed.

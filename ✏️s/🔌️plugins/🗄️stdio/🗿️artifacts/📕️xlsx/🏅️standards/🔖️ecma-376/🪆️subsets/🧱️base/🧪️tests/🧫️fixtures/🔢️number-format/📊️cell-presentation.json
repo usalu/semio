@@ -1,0 +1,43 @@
+{
+  "cells": [
+    {
+      "kind": "formula-number",
+      "input": "1/8",
+      "number": 0.125,
+      "en": "0.125",
+      "de": "0,125"
+    },
+    {
+      "kind": "formula-text",
+      "input": "TEXT(A1,0)",
+      "text": "hello",
+      "en": "hello",
+      "de": "hello"
+    },
+    {
+      "kind": "formula-error",
+      "input": "1/0",
+      "text": "#DIV/0!",
+      "en": "#DIV/0!",
+      "de": "#DIV/0!"
+    },
+    {
+      "kind": "inline",
+      "input": "123",
+      "en": "123",
+      "de": "123"
+    },
+    {
+      "kind": "shared",
+      "input": "=A1",
+      "en": "=A1",
+      "de": "=A1"
+    }
+  ],
+  "cacheWorksheet": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row r=\"1\"><c r=\"A1\" t=\"str\"><f>\"\"</f><v></v></c><c r=\"B1\" t=\"str\"><f>\"\"</f><v/></c><c r=\"C1\" t=\"str\"><f>\"\"</f></c></row></sheetData></worksheet>",
+  "cached": [
+    true,
+    true,
+    false
+  ]
+}

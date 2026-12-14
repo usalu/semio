@@ -1,13 +1,13 @@
 import {noticeLanguagesV1} from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
-import {readFile,stat} from "node:fs/promises";
+import {readFile,readdir,stat} from "node:fs/promises";
 import {tmpdir} from "node:os";
-import {join} from "node:path";
+import {dirname,join} from "node:path";
 import {isAbsolute,resolve} from "node:path";
 import {groupV1,peerStorePathV1,platformV1,readTopologyV1} from "../../🗺️topology/🟦️.ts";
-import {compactV1,dryOpenReplicaV1,localPathsV1,fleetCompactV1,joinV1,JoinRefusedV1,OriginTakenV1,ReplicaBusyV1,requestRepairV1,requireReplicaShapeV1,runV1,seedV1,setSyncEnabledV1,snapshotV1,statusV1,smokeBootV1,storeReachableV1,verifyV1,type ReplicaEventV1,type ReplicaOptionsV1,type StatusReportV1} from "../🟦️.ts";
+import {compactV1,dryOpenReplicaV1,localPathsV1,fleetCompactV1,joinV1,OriginTakenV1,ReplicaBusyV1,StateKeptV1,requestRepairV1,requireReplicaShapeV1,runV1,seedV1,setSyncEnabledV1,snapshotV1,statusV1,smokeBootV1,storeReachableV1,verifyV1,type ReplicaEventV1,type ReplicaOptionsV1,type StatusReportV1} from "../🟦️.ts";
 import {homedOriginsV1,relayOnceV1,relayV1} from "../🛰️relay/🟦️.ts";
 import {readinessReportV1,type ReadinessRowV1} from "../../🩺️attest/🚦️readiness/🟦️.ts";
-import {attestPathV1,codeDigestV1,fleetReportV1,freshSecondsV1,readAttestationV1,readRetirementV1,requireAttestShapeV1,viewDiffV1,writeRetirementV1,type FleetReportV1} from "../../🩺️attest/🟦️.ts";
+import {attestPathV1,readActivityV1,codeDigestV1,fleetReportV1,freshSecondsV1,readAttestationV1,readRetirementV1,requireAttestShapeV1,viewDiffV1,writeRetirementV1,type FleetReportV1} from "../../🩺️attest/🟦️.ts";
 import {formatHlcV1,listOriginsV1,parseHlcV1} from "../../📒️journal/🟦️.ts";
 import {installBootStageV1,readFallbackV1,readHealthV1,selfCheckV1} from "../../🛡️resilience/🟦️.ts";
 import type {LatencyReportV1} from "../../🎣️tiers/🟦️.ts";
@@ -22,8 +22,10 @@ import conflictTexts from "../📣️conflicts/📖️texts/🔣️.json" with {
 import breakerTexts from "../🧯️delete-breaker/📖️texts/🔣️.json" with {type:"json"};
 import undoTexts from "../↩️undo/📖️texts/🔣️.json" with {type:"json"};
 import {DELETE_TRASH_RETENTION_MILLISECONDS_V1,writeDeleteConfirmV1} from "../🧯️delete-breaker/🟦️.ts";
-import {listDeleteBatchesV1,writeDeleteIntentV1} from "../🧯️delete-breaker/🗑️ledger/🟦️.ts";
+import {listDeleteBatchesV1,readDeleteDecisionsV1,writeDeleteIntentV1} from "../🧯️delete-breaker/🗑️ledger/🟦️.ts";
 import {restoreDeletedV1,undoDeletesV1} from "../↩️undo/🟦️.ts";
+import quarantineTexts from "../🚧️quarantine/📖️texts/🔣️.json" with {type:"json"};
+import {gitHeadHashV1,quarantineStalePutsV1,releaseHeldPutsV1} from "../🚧️quarantine/🟦️.ts";
 import {randomBytes} from "node:crypto";
 import {acknowledgeConflictsV1,listConflictsV1,pendingNoticeV1,publicConflictV1,readLocalConflictsV1,retrieveConflictV1,type ConflictHomeV1} from "../📣️conflicts/🟦️.ts";
 import {adoptV1,AdoptRefusedV1,type AdoptCategoryV1,type AdoptPlanV1} from "../🧲️adopt/🟦️.ts";
@@ -41,7 +43,7 @@ export type ReplicaCommandResultV1=Readonly<{exitCode:number}>;
 /** 🗣️ The languages of all messages; there is no default among them. */
 export type ReplicaLanguageV1="en"|"de";
 
-type Operation="seed"|"join"|"run"|"status"|"snapshot"|"relay"|"compact"|"compaction"|"consolidate"|"verify"|"bootstrap-archive"|"bootstrap-settle"|"sync"|"fleet"|"rebase"|"repair"|"retire"|"self-check"|"touch"|"relocate"|"edit-health"|"conflicts"|"confirm"|"undo"|"intend"|"restore";
+type Operation="seed"|"join"|"run"|"status"|"snapshot"|"relay"|"compact"|"compaction"|"consolidate"|"verify"|"bootstrap-archive"|"bootstrap-settle"|"sync"|"fleet"|"rebase"|"repair"|"retire"|"self-check"|"touch"|"relocate"|"edit-health"|"conflicts"|"confirm"|"undo"|"intend"|"restore"|"quarantine";
 type Variables=Readonly<Record<string,string|number>>;
 
 const LANGUAGES=texts.languages as readonly ReplicaLanguageV1[],
@@ -65,19 +67,20 @@ const LANGUAGES=texts.languages as readonly ReplicaLanguageV1[],
   "edit-health":{valued:["--worktree","--store","--language","--wait"],plain:["--json","--own"]},
   repair:{valued:["--worktree","--language"],plain:[]},
   fleet:{valued:["--worktree","--store","--language","--wait"],plain:["--json","--diff"]},
-  retire:{valued:["--worktree","--store","--language","--reason"],plain:["--undo","--force"]},
+  retire:{valued:["--worktree","--store","--language","--reason"],plain:["--undo","--force","--stay"]},
   touch:{valued:["--worktree","--language"],plain:["--stdin","--hook"]},
   conflicts:{valued:["--worktree","--store","--language","--loser","--show","--out"],plain:["--json","--ack"]},
   confirm:{valued:["--worktree","--origin","--language"],plain:["--discard"]},
   undo:{valued:["--worktree","--store","--origin","--since","--until","--language"],plain:["--dry-run","--json"]},
-  intend:{valued:["--worktree","--store","--origin","--prefix","--max","--minutes","--reason","--agent","--language"],plain:[]},
-  restore:{valued:["--worktree","--store","--path","--batch","--language"],plain:["--dry-run","--json"]},
+  intend:{valued:["--worktree","--store","--origin","--prefix","--path","--max","--minutes","--reason","--agent","--language"],plain:["--revert"]},
+  quarantine:{valued:["--worktree","--store","--origin","--since","--language"],plain:["--dry-run","--json","--release"]},
+  restore:{valued:["--worktree","--store","--path","--batch","--language"],plain:["--audit","--dry-run","--json"]},
   "self-check":{valued:["--language","--boot-seconds"],plain:[]}
  };
 
 /** 💬️ Renders one catalogue message in one language. */
 export function replicaTextV1(language:ReplicaLanguageV1,key:string,variables:Variables={}):string{
- const message=({...texts.messages,...adoptTexts.messages,...conflictTexts.messages,...breakerTexts.messages,...undoTexts.messages} as Readonly<Record<string,Readonly<Record<ReplicaLanguageV1,string>>>>)[key];
+ const message=({...texts.messages,...adoptTexts.messages,...conflictTexts.messages,...breakerTexts.messages,...undoTexts.messages,...quarantineTexts.messages} as Readonly<Record<string,Readonly<Record<ReplicaLanguageV1,string>>>>)[key];
  if(!message)throw Error(`Declared replica message required: ${key}`);
  return message[language].replace(/\{([a-z0-9]+)\}/gu,(_,name:string)=>{const value=variables[name];if(value===undefined)throw Error(`Replica message variable missing: ${name}`);return String(value);});
 }
@@ -237,9 +240,36 @@ async function showPeerStores(groupId:string,originId:string,say:(key:string,var
  for(const [peer,path] of peers)if(!await storeReachableV1(path,3000))say("status.peer.unreachable",{group:peer,path,own:groupId});
 }
 
-function showFleet(report:FleetReportV1,say:(key:string,variables?:Variables)=>void,header:string):void{
+/** 🌱️ The boot fault of an origin (`origins/<origin>/boot-fault.json`, written by the boot program after identical failed ends in a row); `undefined` when there is none or it is unreadable. */
+async function readBootFaultV1(storeRoot:string,originId:string):Promise<Readonly<{count:number;reason:string}>|undefined>{
+ try{const value=JSON.parse(await readFile(join(dirname(attestPathV1(storeRoot,originId)),"boot-fault.json"),"utf8")) as {originId?:unknown;count?:unknown;reason?:unknown};return value.originId===originId&&Number.isSafeInteger(value.count)&&typeof value.reason==="string"?{count:value.count as number,reason:value.reason}:undefined;}catch{return undefined;}
+}
+
+/** 🛰️ Shows what the mesh sidecars probed: one table of the logins of every machine to every other machine of the roster (`probes` of `origins/<origin>/mesh.json`, one light call of the gate each, no status): the counts, then every pair that cannot log in with its reason, how long ago it was probed and the address tried; a store without any probe says so. @see ../🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json */
+export async function showMeshLoginsV1(storeRoot:string,say:(key:string,variables?:Variables)=>void,nowMs:number=Date.now()):Promise<void>{
+ const rows:{from:string;to:string;ok:boolean;reason:string;atMs:number;address?:string}[]=[],observers=new Set<string>();
+ let origins:string[]=[];
+ try{origins=(await readdir(join(storeRoot,"v1","origins"))).sort();}catch{}
+ for(const from of origins){
+  let probes:Record<string,{atMs?:unknown;ok?:unknown;reason?:unknown;address?:unknown}>|undefined;
+  try{probes=(JSON.parse(await readFile(join(storeRoot,"v1","origins",from,"mesh.json"),"utf8")) as {probes?:typeof probes}).probes;}catch{}
+  if(probes===undefined||probes===null||typeof probes!=="object")continue;
+  for(const [to,row] of Object.entries(probes).sort(([left],[right])=>left<right?-1:1))if(Number.isSafeInteger(row?.atMs)&&typeof row.ok==="boolean"&&typeof row.reason==="string"){observers.add(from);rows.push({from,to,ok:row.ok,reason:row.reason,atMs:row.atMs as number,...typeof row.address==="string"?{address:row.address}:{}});}
+ }
+ if(rows.length===0){say("fleet.mesh.none");return;}
+ say("fleet.mesh.header",{ok:rows.filter(row=>row.ok).length,total:rows.length,observers:observers.size,age:Math.max(0,Math.round((nowMs-Math.max(...rows.map(row=>row.atMs)))/1000))});
+ for(const row of rows.filter(item=>!item.ok))say("fleet.mesh.row",{from:row.from,to:row.to,reason:`@fleet.mesh.reason.${row.reason}`,age:`${Math.max(0,Math.round((nowMs-row.atMs)/1000))}s`,address:row.address??"-"});
+}
+
+async function showFleet(report:FleetReportV1,say:(key:string,variables?:Variables)=>void,header:string,storeRoot:string):Promise<void>{
  say(header);
  for(const row of report.rows)say("fleet.row",{origin:row.originId,platform:row.platform??"-",age:row.ageSeconds===null?"-":`${row.ageSeconds}s`,lag:row.behindOrigins===null?"-":`${row.behindOrigins}/${row.incoming}`,basis:row.basis===undefined?"now":`cp:${row.checkpointSeconds??"-"}${row.checkpointSeconds===null||row.checkpointSeconds===undefined?"":"s"}`,sync:row.sync===null?"-":row.sync?"@fleet.on":"@fleet.off",code:row.code??"-",view:row.view===null?"-":`${row.view.modified}/${row.view.deleted}/${row.view.untracked}`,latency:spellLatency(row.latency),verdict:`@fleet.verdict.${row.verdict}`});
+ for(const row of report.rows){
+  const [activity,fault]=await Promise.all([readActivityV1(storeRoot,row.originId).catch(()=>undefined),readBootFaultV1(storeRoot,row.originId)]);
+  if(activity!==undefined)say("fleet.activity",{origin:row.originId,stage:activity.stage,progress:activity.total>0?`${activity.done}/${activity.total}`:"-",age:`${Math.max(0,Math.round((Date.now()-activity.sinceMs)/1000))}s`,advanced:`${Math.max(0,Math.round((Date.now()-activity.progressMs)/1000))}s`});
+  if(fault!==undefined)say("fleet.boot-fault",{origin:row.originId,count:fault.count,reason:fault.reason});
+ }
+ await showMeshLoginsV1(storeRoot,say);
  for(const item of report.warnings){
   const kind=item.kind==="stage"&&item.detail.startsWith("observe-")?"stage-observation":item.kind;
   say(`fleet.warning.${kind}`,{origin:item.originId,detail:item.detail});
@@ -315,7 +345,7 @@ const nextHlc=(now:number,previous:string|undefined,originId:string):string=>{
 async function retire(parsed:ReplicaArgumentsV1,options:ReplicaOptionsV1,storeRoot:string,say:(key:string,variables?:Variables)=>void):Promise<ReplicaCommandResultV1>{
  const origin=parsed.target,undo=parsed.flags.has("--undo"),force=parsed.flags.has("--force"),reason=parsed.values["--reason"];
  if(origin===undefined)throw Error(both("error.retire.origin"));
- if(undo&&(force||reason!==undefined))throw Error(both("error.retire.options"));
+ if(undo&&(force||reason!==undefined||parsed.flags.has("--stay")))throw Error(both("error.retire.options"));
  if(origin===options.originId){say("error.retire.own",{origin});return {exitCode:1};}
  if(!await storeReachableV1(storeRoot)){say("error.retire.store",{store:storeRoot});return {exitCode:1};}
  if(!(await listOriginsV1(storeRoot)).includes(origin)){say("error.retire.unknown",{origin,store:storeRoot});return {exitCode:1};}
@@ -328,7 +358,7 @@ async function retire(parsed:ReplicaArgumentsV1,options:ReplicaOptionsV1,storeRo
   if(!force&&age!==undefined&&age<=freshSecondsV1){say("error.retire.alive",{origin,age});return {exitCode:1};}
  }
  const hlc=nextHlc(now,current?.hlc,options.originId);
- await writeRetirementV1(storeRoot,{version:1,originId:origin,by:options.originId,hlc,wallMs:parseHlcV1(hlc).ms,reason:undo?"":reason??"",retired:!undo});
+ await writeRetirementV1(storeRoot,{version:1,originId:origin,by:options.originId,hlc,wallMs:parseHlcV1(hlc).ms,reason:undo?"":reason??"",retired:!undo,...undo||parsed.flags.has("--stay")?{}:{autoLift:true}});
  say(undo?"retire.undone":"retire.done",{origin,by:options.originId});
  return {exitCode:0};
 }
@@ -373,14 +403,33 @@ async function undo(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1,sa
 }
 
 async function intend(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1,say:(key:string,variables?:Variables)=>void):Promise<ReplicaCommandResultV1>{
- const prefix=parsed.values["--prefix"]?.replace(/^\.\//u,"").replace(/\/+$/u,""),maximum=Number(parsed.values["--max"]),minutes=Number(parsed.values["--minutes"]??"60");
- if(prefix===undefined||prefix===""||isAbsolute(prefix)||prefix.includes("\\")||prefix.split("/").some(part=>part===""||part==="."||part==="..")){say("intend.prefix");return {exitCode:1};}
+ const revert=parsed.flags.has("--revert"),prefix=(parsed.values["--path"]??parsed.values["--prefix"])?.replace(/^\.\//u,"").replace(/\/+$/u,""),maximum=Number(parsed.values["--max"]??(revert?"1":"")),minutes=Number(parsed.values["--minutes"]??"60");
+ if(prefix===undefined||prefix===""||isAbsolute(prefix)||prefix.includes("\\")||prefix.split("/").some(part=>part===""||part==="."||part==="..")){say(revert?"intend.path":"intend.prefix");return {exitCode:1};}
  if(!Number.isSafeInteger(maximum)||maximum<1||maximum>10_000_000||!Number.isSafeInteger(minutes)||minutes<1||minutes>240){say("intend.maximum");return {exitCode:1};}
  const {worktree,storeRoot}=await storeOf(parsed,context),origin=parsed.values["--origin"]??(await machineOf(worktree))?.originId;
  if(origin===undefined){say("intend.origin");return {exitCode:1};}
  const now=Date.now(),id=`${now.toString(36)}-${randomBytes(3).toString("hex")}`,agent=parsed.values["--agent"];
- await writeDeleteIntentV1(storeRoot,{version:1,id,origin,prefix,maximum,wallMs:now,untilMs:now+minutes*60_000,reason:parsed.values["--reason"]??"",...agent===undefined?{}:{agent}});
- say("intend.recorded",{id,origin,maximum,prefix,until:new Date(now+minutes*60_000).toISOString()});
+ await writeDeleteIntentV1(storeRoot,{version:1,id,origin,prefix,maximum,wallMs:now,untilMs:now+minutes*60_000,reason:parsed.values["--reason"]??"",...agent===undefined?{}:{agent},...revert?{kind:"revert" as const}:{}});
+ say(revert?"intend.recorded.revert":"intend.recorded",{id,origin,maximum,prefix,until:new Date(now+minutes*60_000).toISOString()});
+ return {exitCode:0};
+}
+
+async function quarantine(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1,say:(key:string,variables?:Variables)=>void):Promise<ReplicaCommandResultV1>{
+ const origin=parsed.values["--origin"],since=parsed.values["--since"];
+ if(origin===undefined){say("quarantine.origin");return {exitCode:1};}
+ if(since===undefined){say("quarantine.window");return {exitCode:1};}
+ const {worktree,storeRoot}=await storeOf(parsed,context),origins=origin.split(",").filter(name=>name!==""),dryRun=parsed.flags.has("--dry-run");
+ if(parsed.flags.has("--release")){
+  const released=await releaseHeldPutsV1(storeRoot,worktree,{origins,sinceMs:timeOf(since,0),dryRun},{signal:context.signal});
+  if(parsed.flags.has("--json"))context.write(JSON.stringify(released));
+  for(const row of released.rows)say("quarantine.release.row",{path:row.path,origin:row.origin,hlc:row.hlc,outcome:row.outcome});
+  say("quarantine.release.report",{mode:dryRun?"@undo.mode.dry":"@undo.mode.apply",origins:origins.join(", "),released:released.released,stale:released.stale,applied:released.applied,deletes:released.deletes,scanned:released.scanned});
+  return {exitCode:0};
+ }
+ const report=await quarantineStalePutsV1(storeRoot,worktree,{origins,sinceMs:timeOf(since,0),dryRun,headSha256:gitHeadHashV1(worktree)},{signal:context.signal});
+ if(parsed.flags.has("--json"))context.write(JSON.stringify(report));
+ for(const row of report.rows)say("quarantine.row",{path:row.path,stale:row.stale.slice(0,8),restored:row.restored.slice(0,8),origin:row.origin,hlc:row.hlc,outcome:row.outcome});
+ say("quarantine.report",{mode:dryRun?"@undo.mode.dry":"@undo.mode.apply",candidates:report.candidates,origins:origins.join(", "),restored:report.restored,changed:report.changed,missing:report.missing,scanned:report.scanned});
  return {exitCode:0};
 }
 
@@ -388,11 +437,18 @@ async function restore(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
  const path=parsed.values["--path"],batch=parsed.values["--batch"];
  if(path!==undefined&&batch!==undefined){say("restore.target");return {exitCode:1};}
  const {worktree,storeRoot}=await storeOf(parsed,context);
+ if(parsed.flags.has("--audit")){
+  const rows=await readDeleteDecisionsV1(join(worktree,".cache","f"),200);
+  if(parsed.flags.has("--json"))context.write(JSON.stringify(rows));
+  if(rows.length===0)say("restore.audit.none");
+  for(const row of rows)say("restore.audit.row",{time:new Date(row.wallMs).toISOString(),kind:row.kind,count:row.count,origin:row.origin,machine:row.machine,pid:row.pid,reason:row.reason,paths:row.sample.join(", ")});
+  return {exitCode:0};
+ }
  if(path===undefined&&batch===undefined){
   const rows=await listDeleteBatchesV1(storeRoot,Date.now()-DELETE_TRASH_RETENTION_MILLISECONDS_V1);
   if(parsed.flags.has("--json"))context.write(JSON.stringify(rows));
   if(rows.length===0)say("restore.none",{hours:DELETE_TRASH_RETENTION_MILLISECONDS_V1/3_600_000});
-  for(const row of rows)say("restore.row",{id:row.id,count:row.count,origin:row.origin,time:new Date(row.wallMs).toISOString(),process:row.process??"@restore.unknown",intent:row.intent??"@restore.nointent",paths:row.sample.join(", ")});
+  for(const row of rows)say("restore.row",{id:row.id,count:row.count,origin:row.origin,machine:row.machine,pid:row.pid,reason:row.reason,time:new Date(row.wallMs).toISOString(),process:row.process??"@restore.unknown",intent:row.intent??"@restore.nointent",paths:row.sample.join(", ")});
   return {exitCode:0};
  }
  let last=0;
@@ -559,6 +615,7 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
  if(parsed.operation==="undo")return undo(parsed,context,say);
  if(parsed.operation==="intend")return intend(parsed,context,say);
  if(parsed.operation==="restore")return restore(parsed,context,say);
+ if(parsed.operation==="quarantine")return quarantine(parsed,context,say);
  const resolved=await resolveOptions(parsed,context),{options,storeRoot}=resolved;
  if(parsed.operation==="sync"){
   const on=parsed.flags.has("--on"),off=parsed.flags.has("--off");
@@ -593,7 +650,7 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
   }
   if(signal.aborted)return {exitCode:130};
   if(parsed.flags.has("--json")){requireAttestShapeV1("Report",report,"Closed fleet report required");context.write(JSON.stringify(report));}
-  else{showFleet(report,say,"fleet.header");showReadiness(await readinessReportV1(storeRoot),context,replicaLanguagesV1(parsed.values["--language"],context.environment));}
+  else{await showFleet(report,say,"fleet.header",storeRoot);showReadiness(await readinessReportV1(storeRoot),context,replicaLanguagesV1(parsed.values["--language"],context.environment));}
   const blocked=await listAccessV1(storeRoot);
   for(const item of blocked)say("fleet.access",{origin:item.originId,worktree:item.worktree,state:item.state});
   if(!parsed.flags.has("--json"))await showPeerStores(options.groupId,options.originId,say);
@@ -610,15 +667,11 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
  if(parsed.operation==="join"&&(parsed.flags.has("--dry-run")||parsed.flags.has("--force")||values["--sample"]!==undefined))throw Error(both("error.adopt.options"));
  if(parsed.operation==="join"){
   say("join.start",{worktree:resolved.worktree,store:storeRoot,origin:options.originId,group:options.groupId});
-  try{
-   const result=await joinV1(options,signal,sink);
-   await installBootStageV1(resolved.worktree,join(import.meta.dirname,"..","🛟️supervisor","🟦️.ts")).catch(()=>{});
-   say("join.done",{files:result.files,adopted:result.adopted,queued:result.queued});
-   return {exitCode:result.queued>0?1:0};
-  }catch(error){
-   if(error instanceof JoinRefusedV1){say("error.refused",{count:error.conflicts.length,paths:error.conflicts.slice(0,5).join(", ")});return {exitCode:1};}
-   throw error;
-  }
+  const result=await joinV1(options,signal,sink);
+  await installBootStageV1(resolved.worktree,join(import.meta.dirname,"..","🛟️supervisor","🟦️.ts")).catch(()=>{});
+  if(result.differing>0)say("join.rebaseline",{count:result.differing});
+  say("join.done",{files:result.files,adopted:result.adopted,queued:result.queued});
+  return {exitCode:result.queued>0?1:0};
  }
  if(parsed.operation==="run"){
   say("run.start",{worktree:resolved.worktree,store:storeRoot,origin:options.originId,group:options.groupId});
@@ -631,6 +684,8 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
    if(event.event==="code-reverted")say("event.code-reverted",{digest:(event.reason??"").slice(0,12),reason:event.message??"-"});
    if(event.event==="retired")say("event.retired",{origin:options.originId,by:event.origin??"-",reason:event.message===""?"-":event.message??"-"});
    if(event.event==="superseded")say("event.superseded",{path:event.path??"",winner:event.winner??"",reason:event.reason??"-"});
+   if(event.event==="stale-put-held")say("event.stale-put-held",{origin:event.origin??"",path:event.path??"",sha:(event.loser??"").slice(0,12),base:(event.message??"").split("base=")[1]?.split(" ")[0]??"-"});
+   if(event.event==="stale-base-write")say("event.stale-base-write",{path:event.path??"",sha:(event.loser??"").slice(0,12),base:event.hlc??"-"});
    if(event.event==="stale-republish")say("event.stale-republish",{path:event.path??""});
    if(event.event==="conflict")say("event.conflict",{path:event.path??"",winner:event.winner??"-",sha:(event.loser??"").slice(0,12)});
    if(event.event==="merged")say("event.merged",{path:event.path??"",lost:event.lost??""});
@@ -649,7 +704,7 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
   else{
    showStatus(report,say);
    await noticeConflicts(conflictHomeOf(options.worktree,options.storeRoot,options.originId),say);
-   if(report.reachable){const fleet=await fleetReportV1(storeRoot,Date.now(),signal).catch(()=>undefined);if(fleet!==undefined&&(fleet.rows.length>0||fleet.warnings.length>0))showFleet(fleet,say,"status.fleet.header");}
+   if(report.reachable){const fleet=await fleetReportV1(storeRoot,Date.now(),signal).catch(()=>undefined);if(fleet!==undefined&&(fleet.rows.length>0||fleet.warnings.length>0))await showFleet(fleet,say,"status.fleet.header",storeRoot);}
    await showPeerStores(options.groupId,options.originId,say);
   }
   return {exitCode:0};
@@ -663,7 +718,7 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
 
  if(parsed.operation==="consolidate"){
   const result=await consolidateGitV1({worktree:options.worktree,apply:parsed.flags.has("--apply"),storeRoot,signal,sink:event=>sink(event)});
-  say(`consolidate.${result.outcome}`,{packs:result.packsBefore,bytes:formatReplicaBytesV1(result.bytesBefore),retired:result.retired,freed:formatReplicaBytesV1(result.bytesFreed)});
+  say(`consolidate.${result.outcome}`,{packs:result.packsBefore,bytes:formatReplicaBytesV1(result.bytesBefore),retired:result.retired,freed:formatReplicaBytesV1(result.bytesFreed),objects:result.objects??0});
   return {exitCode:["failed","unpublished","space","locked"].includes(result.outcome)?1:0};
  }
  if(parsed.operation==="compaction"){
@@ -697,13 +752,17 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
  return {exitCode:report.ok?0:1};
 }
 
+/** 🔒️ The exit code of `run` when a live daemon already holds the worktree lock or the origin: the daemon does not start and the service shim waits for the holder to end instead of restarting (75 asks for an immediate restart, 0 and every other code are ordinary ends); the boot stage and the shims end with it unchanged. */
+export const replicaHeldExitV1=74;
+
 /** 🎬️ Routes `seed|join|run|status|snapshot|relay|compact|verify|bootstrap-archive|bootstrap-settle|sync|fleet|rebase|repair|retire|touch|self-check`; `self-check` loads every module of the replica, compiles every embedded schema, validates every text catalogue, opens the local state on a private mirror with the checked code and boots the checked daemon once in a scratch worktree and store (it never writes the real state or the real store), prints one report line and exits 0 only when all is well (the daemon runs it in a fresh process on new code before it restarts); `args` are the words after the script name. Streaming operations write NDJSON events to stdout and human messages to stderr; `status --json` and `verify --json` write one document; `verify` exits non-zero on drift. `sync --off` stops publish and apply on this machine until `sync --on`. `retire <origin> [--reason text] [--force]` writes the retirement record of a silent origin into its store directory (refused for the own origin, an unknown origin, or one that attested within 60 s unless `--force`); `retire <origin> --undo` re-admits it. `fleet --diff` compares the working-tree view (`git status`, `origins/<origin>/view.txt`) of this machine with every other origin that attests one and prints, per differing origin, the lines only there and only here (40 per side, then `+N more`); exit 1 when any differs or a view is unavailable. `touch <path>…`, `touch --stdin` (paths separated by newlines or NUL) and `touch --hook` (a Claude Code `PostToolUse` payload on stdin: `tool_input.file_path` and `tool_input.notebook_path`) drop a hint file into `.cache/f/hints/` of the worktree, which the running replica consumes within about 50 ms and publishes at once; relative paths are relative to the worktree, paths outside it are ignored, `touch` exits 1 when nothing is left to hand over, and `touch --hook` exits 0 whatever it reads or finds. */
 export async function runReplicaCommandV1(args:readonly string[],context:ReplicaCommandContextV1):Promise<ReplicaCommandResultV1>{
  const parsed=parseReplicaArgumentsV1(args),say=reporter(context,replicaLanguagesV1(parsed.values["--language"],context.environment));
  try{return await execute(parsed,context,say);}
  catch(error){
-  if(error instanceof ReplicaBusyV1){say("error.busy",{pid:error.pid});return {exitCode:parsed.operation==="run"?75:1};}
-  if(error instanceof OriginTakenV1){say("error.origin.taken",{origin:error.originId});return {exitCode:parsed.operation==="run"?75:1};}
+  if(error instanceof ReplicaBusyV1){say("error.busy",{pid:error.pid});return {exitCode:parsed.operation==="run"?replicaHeldExitV1:1};}
+  if(error instanceof StateKeptV1){say("error.state.kept",{reason:error.reason});return {exitCode:1};}
+  if(error instanceof OriginTakenV1){say("error.origin.taken",{origin:error.originId});return {exitCode:parsed.operation==="run"?replicaHeldExitV1:1};}
   if(context.signal.aborted)return {exitCode:130};
   throw error;
  }

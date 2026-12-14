@@ -24,6 +24,8 @@ pub fn handoff_verified_canvas2d_lane_digest(node: &mut UiComponentSceneNode, la
     match lane {
         ui_scene::Canvas2dSceneLane::Layers => { let prior = std::mem::replace(&mut scene.layers_json, source.take()?); *source = Some(prior); }
         ui_scene::Canvas2dSceneLane::ToolRunTrace => std::mem::swap(&mut scene.tool_run_trace, source),
+        ui_scene::Canvas2dSceneLane::RasterSources => std::mem::swap(&mut scene.raster_sources_json, source),
+        ui_scene::Canvas2dSceneLane::OverlayLayers => return None,
     }
     Some(semio_framework_value::retained_clone::RetainedCloneProgress { copied_items: 1, copied_bytes: copied, ..Default::default() })
 }
@@ -86,7 +88,7 @@ pub fn handoff_verified_world3d_lane_digest(node: &mut UiComponentSceneNode, lan
 /// A schema this target cannot decode yields a scene node with NO payload rather than `None`: the
 /// host paints its own empty viewport and the document keeps every sibling, which is the contract's
 /// "an unrecognised `doc_schema` must never reject the surrounding patch" rule.
-pub(super) fn surface_scene_node(document: &UiDocumentTree, record: &UiNodeRecord, props: &ui_contract::SurfaceProps, surface: &str, controller: &str) -> UiComponentSceneNode {
+pub fn surface_scene_node(document: &UiDocumentTree, record: &UiNodeRecord, props: &ui_contract::SurfaceProps, surface: &str, controller: &str) -> UiComponentSceneNode {
     let mut node = UiComponentSceneNode {
         host_id: String::new(),
         surface_id: surface.to_string(),
@@ -188,11 +190,11 @@ pub(super) fn surface_scene_node(document: &UiDocumentTree, record: &UiNodeRecor
     node
 }
 
-pub(super) fn drag_data(map: Option<&ui_contract::UiFixedMap<ui_contract::UiText>>) -> Option<HashMap<String, String>> {
+pub fn drag_data(map: Option<&ui_contract::UiFixedMap<ui_contract::UiText>>) -> Option<HashMap<String, String>> {
     map.map(|entries| entries.iter().map(|(key, value)| (key.as_str().to_string(), value.as_str().to_string())).collect())
 }
 
-pub(super) fn data_attributes(map: Option<&ui_contract::UiFixedMap<ui_contract::UiText>>) -> Option<HashMap<String, String>> {
+pub fn data_attributes(map: Option<&ui_contract::UiFixedMap<ui_contract::UiText>>) -> Option<HashMap<String, String>> {
     drag_data(map)
 }
 

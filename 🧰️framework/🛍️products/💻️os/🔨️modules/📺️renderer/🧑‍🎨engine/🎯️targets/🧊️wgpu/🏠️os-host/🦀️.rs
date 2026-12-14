@@ -966,13 +966,27 @@ impl Drop for OsHostRetirementState {
 }
 
 impl OsHostRetirement {
-    pub fn close_abandoned_step(_cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+    pub fn close_abandoned_step(cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         if OS_HOST_RETIREMENT_ABANDONMENT_OCCUPIED.load(Ordering::Acquire)==0{return Ok(true)}
-        Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"abandoned host requires its original supplied lifecycle context").into())
+        let index=match OS_HOST_RETIREMENT_ABANDONMENT_SCAN.try_update(Ordering::AcqRel,Ordering::Acquire,|index|Some(index.checked_add(1).map_or(0,|next|next%OS_HOST_RETIREMENT_ABANDONMENT_CAPACITY))){Ok(index)|Err(index)=>index%OS_HOST_RETIREMENT_ABANDONMENT_CAPACITY};
+        let slot=&OS_HOST_RETIREMENT_ABANDONMENTS[index];
+        let pointer=slot.owner.load(Ordering::Acquire);
+        if pointer.is_null()||pointer==os_host_retirement_reservation_marker(){return Ok(false)}
+        if slot.owner.compare_exchange(pointer,os_host_retirement_reservation_marker(),Ordering::AcqRel,Ordering::Acquire).is_err(){return Ok(false)}
+        let mut state=unsafe{Box::from_raw(pointer)};
+        match state.close_step(cx){
+            Ok(progress)=>{
+                if progress&&state.terminal_is_empty(){drop(state);slot.owner.store(std::ptr::null_mut(),Ordering::Release);let _=OS_HOST_RETIREMENT_ABANDONMENT_OCCUPIED.fetch_sub(1,Ordering::AcqRel);}
+                else{slot.owner.store(Box::into_raw(state),Ordering::Release)}
+                Ok(false)
+            }
+            Err(error)=>{slot.owner.store(Box::into_raw(state),Ordering::Release);Err(error)}
+        }
     }
 
     pub fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure> {
         let grant=cx.retained_grant();if cx.retirement_should_yield()||grant.maximum_items==0||grant.maximum_depth==0{return Ok(false)}
+        if !Self::close_abandoned_step(cx)?{return Ok(false)}
         if let Some(state)=self.state.as_mut(){
             if !state.close_step(cx)?||!state.terminal_is_empty(){return Ok(false)}
             let grant=cx.retained_grant();let release=std::mem::size_of::<OsHostRetirementState>();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_release_bytes<release{return Ok(false)}

@@ -1,0 +1,22 @@
+{
+  "canonical": "bim-canonical-2203.json",
+  "writer_sha256": "6f5b1f340f291c081ea5fd16c296c96101aca7f5ae45946883ea2e920b35d9ee",
+  "static_count": 16,
+  "simple_count": 9,
+  "static_fields": {
+    "string": 1,
+    "optional_strings": 3,
+    "vectors": 2,
+    "optional_vectors": 1,
+    "usize": 1
+  },
+  "simple_fields": {
+    "string": 1,
+    "optional_strings": 5,
+    "vectors": 2,
+    "optional_vectors": 1,
+    "usize": 1
+  },
+  "grant_bytes": 4096,
+  "expected_minimum_64bit": 4832
+}

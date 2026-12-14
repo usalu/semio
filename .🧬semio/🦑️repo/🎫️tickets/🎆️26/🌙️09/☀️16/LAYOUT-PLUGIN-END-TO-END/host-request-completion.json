@@ -1,0 +1,22 @@
+[
+  {
+    "req": "1",
+    "accepted": false
+  },
+  {
+    "req": "9007199254740991",
+    "accepted": true
+  },
+  {
+    "req": "9007199254740992",
+    "accepted": false
+  },
+  {
+    "req": "9007199254740993",
+    "accepted": true
+  },
+  {
+    "req": "18446744073709551615",
+    "accepted": false
+  }
+]

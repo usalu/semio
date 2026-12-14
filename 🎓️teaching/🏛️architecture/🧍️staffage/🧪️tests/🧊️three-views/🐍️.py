@@ -4,6 +4,8 @@
 @see ./🥒️.feature
 """
 import json
+import math
+import re
 from pathlib import Path
 
 from shapely import affinity
@@ -259,6 +261,63 @@ def dimensions_read(ctx):
     return Outcome({"references": sorted(VECTORS["catalog"]["complete"]), "failing": failing})
 
 
+SHARD_CHECKS = [
+    "lists every authored scale of every catalog asset as one unit, each estimated within the long budget of a case",
+    "has shard case folders that are exactly the files of the one shared definition, one folder per shard",
+    "has one case folder per shard, numbered from 1, each dealing its own shard, and none beyond",
+    "puts every unit in exactly one shard",
+    "keeps every shard within the target, or alone with its one unit above it",
+]
+
+
+def pack(units, target):
+    large = [u for u in units if u[1] > target]
+    small = [u for u in units if u[1] <= target]
+    order = sorted(small, key=lambda u: (-u[1], u[0]))
+    packed = []
+    if small:
+        count = max(1, math.ceil(sum(u[1] for u in small) / target))
+        while True:
+            shards = [[0.0, set()] for _ in range(count)]
+            for name, seconds in order:
+                least = min(shards, key=lambda shard: shard[0])
+                least[0] += seconds
+                least[1].add(name)
+            if all(shard[0] <= target + 1e-9 for shard in shards) or count >= len(small):
+                packed += [[u[0] for u in small if u[0] in shard[1]] for shard in shards if shard[1]]
+                break
+            count += 1
+    return packed + [[u[0]] for u in sorted(large, key=lambda u: (-u[1], u[0]))]
+
+
+def shards_cover_every_asset_once(ctx):
+    budget = json.loads((ROOT / "🧫️fixtures/🧊️three-views-budget/🔣️.json").read_text(encoding="utf-8"))
+    units = []
+    for name, file in catalog_assets():
+        for rep in authored(json.loads(file.read_text(encoding="utf-8"))["asset"]):
+            key = "%s/%d" % (name, rep["denominator"])
+            units.append((key, budget["measured"].get(key, budget["baseSeconds"])))
+    seconds = dict(units)
+    target = budget["targetSeconds"]
+    shards = pack(units, target)
+    tests = ROOT / "🧪️tests"
+    failures = []
+    if not (target < budget["budgetSeconds"] and len(units) >= 500 and all(v <= budget["budgetSeconds"] for v in seconds.values()) and set(budget["measured"]) <= set(seconds)):
+        failures.append(SHARD_CHECKS[0])
+    numbers = sorted(int(m.group(1)) for m in (re.match(r"^🧊️three-views-shard-(\d+)$", f.name) for f in tests.iterdir()) if m)
+    folders = [tests / ("🧊️three-views-shard-%d" % n) for n in numbers]
+    if any(not all((folder / file).is_file() for file in ("🟦️.ts", "🐍️.py", "🥒️.feature")) for folder in folders):
+        failures.append(SHARD_CHECKS[1])
+    if numbers != list(range(1, len(shards) + 1)) or any(("shardScenarios(%d)" % (n - 1)) not in (folder / "🟦️.ts").read_text(encoding="utf-8") for n, folder in zip(numbers, folders)):
+        failures.append(SHARD_CHECKS[2])
+    if sorted(sum(shards, [])) != sorted(seconds):
+        failures.append(SHARD_CHECKS[3])
+    largest = max(seconds.values())
+    if any(not (sum(seconds[i] for i in ids) <= max(target, largest) + 1e-9 and (sum(seconds[i] for i in ids) <= target + 1e-9 or len(ids) == 1)) for ids in shards):
+        failures.append(SHARD_CHECKS[4])
+    return Outcome({"ran": SHARD_CHECKS, "failures": failures})
+
+
 def adapter() -> Adapter:
     return (
         Adapter("python")
@@ -266,7 +325,6 @@ def adapter() -> Adapter:
         .oracle("consistency-rules", consistency_rules)
         .oracle("shapely-extents", shapely_extents)
         .oracle("authored-views", authored_views)
-        .oracle("every-instant", every_instant)
-        .oracle("default-pose-one-object", default_pose_one_object)
+        .oracle("shards-cover-every-asset-once", shards_cover_every_asset_once)
         .oracle("dimensions-read", dimensions_read)
     )

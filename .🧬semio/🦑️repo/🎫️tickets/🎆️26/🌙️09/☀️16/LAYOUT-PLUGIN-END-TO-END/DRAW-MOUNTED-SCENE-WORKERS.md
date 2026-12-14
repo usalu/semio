@@ -1,0 +1,7 @@
+# Draw Mounted Scene Workers
+
+Two missing mounted-scene workers were reconstructed after the historical search found no recoverable equivalent. The viewer framing worker incrementally unions authored artboard and visible prepared geometry, expands strokes in world space, skips invisible or transparent groups, and falls back to 1024-square bounds. The artboard worker walks original layers with a fixed 32-level index stack, processes bounded segment or text chunks, matches the existing geometry owner’s fallback resolution, and returns 1024-square dimensions when there are no positive bounds.
+
+Created `🧵️mounted/🖼framing-work/🦀️.rs` and `🧵️mounted/📐artboard-work/🦀️.rs`, after checking both live paths were absent and using exclusive file creation. Embedded unit laws compare framing with the real scene view owner and artboard with the real drawing geometry owner, check denied grants, empty defaults and excess-depth refusal. The required first-party Cargo dependencies were separately supplied by the root agent.
+
+The active pinned Rust formatter parsed both staged source files and reported formatting differences (exit 1), with no syntax diagnostic. No native build was started during this tranche. Once the other missing mounted modules are available, run `repo test-rust -- semio_s_artifact_draw_drawing_scene_mounted::artboard_work::tests::funded_artboard_matches_complete_geometry_owner` and `repo test-rust -- semio_s_artifact_draw_drawing_scene_mounted::framing_work::tests::funded_framing_matches_scene_view_bounds`, followed by the mounted suite.

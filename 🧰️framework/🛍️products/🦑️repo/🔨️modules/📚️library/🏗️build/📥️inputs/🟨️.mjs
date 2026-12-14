@@ -6,7 +6,7 @@ import limitsSchema from"./🧬️schema/🔣️.json"with{type:"json"};
 import managersV1 from "../../⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🟨️.cjs";
 const javascriptManagerV1 = managersV1.selectedManagerV1("javascript");
 import{captureSourceInputInventoryV1,captureCargoLockInventoryV1}from"./📋️data/📥️load/🟨️.mjs";
-import {projectSourcePathV1, repositoryBuildGraphWriterDirectoryV1, withBuildGraphOptionalPublicationV1, withBuildGraphOptionalPublicationsV1, noteBuildGraphStagedLeafV1} from "./💾️storage/🟨️.mjs";
+import {projectSourcePathV1, isBuildGraphOwnerRecordPathV1, repositoryBuildGraphWriterDirectoryV1, withBuildGraphOptionalPublicationV1, withBuildGraphOptionalPublicationsV1, noteBuildGraphStagedLeafV1} from "./💾️storage/🟨️.mjs";
 export {relieveBuildGraphOptionalQuotaV1} from "./💾️storage/🟨️.mjs";
 import { brotliDecompressSync } from "node:zlib";
 import { createRequire } from "node:module";
@@ -100,7 +100,7 @@ export function adoptStagedGraphLeavesV1(workspaceRoot, stagingRoot, names) {
       closures.push([namespace, leaf, bytes]);
       continue;
     }
-    const target = join(repositoryBuildGraphWriterDirectoryV1(workspaceRoot, "inference"), ...rest), block = /(?:^|\/)ob\/([a-f0-9]{64})\.br$/u.exec(leaf), record = /(?:^|\/)np\/[a-f0-9]{24}\.json$/u.test(leaf);
+    const target = join(repositoryBuildGraphWriterDirectoryV1(workspaceRoot, "inference", isBuildGraphOwnerRecordPathV1(leaf)), ...rest), block = /(?:^|\/)ob\/([a-f0-9]{64})\.br$/u.exec(leaf), record = /(?:^|\/)np\/[a-f0-9]{24}-[a-f0-9]{12}\.json$/u.test(leaf);
     let standing;
     try { standing = lstatSync(target); } catch (error) { if (error?.code !== "ENOENT") throw error; }
     if (standing !== undefined && !block && !record) { plan.present++; continue; }

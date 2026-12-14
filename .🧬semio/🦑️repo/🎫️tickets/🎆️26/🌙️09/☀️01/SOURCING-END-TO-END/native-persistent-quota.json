@@ -1,0 +1,87 @@
+[
+  {
+    "name": "separate-parent",
+    "workspace": 100,
+    "artifact": 40,
+    "persistent": 60,
+    "held": [],
+    "kind": "persistent-state",
+    "bytes": 60,
+    "allow": true
+  },
+  {
+    "name": "pure-state",
+    "workspace": 100,
+    "artifact": 0,
+    "persistent": 100,
+    "held": [],
+    "kind": "persistent-state",
+    "bytes": 100,
+    "allow": true
+  },
+  {
+    "name": "state-over",
+    "workspace": 100,
+    "artifact": 40,
+    "persistent": 60,
+    "held": [],
+    "kind": "persistent-state",
+    "bytes": 61,
+    "allow": false
+  },
+  {
+    "name": "state-aggregate",
+    "workspace": 100,
+    "artifact": 40,
+    "persistent": 60,
+    "held": [
+      {
+        "kind": "persistent-state",
+        "bytes": 30
+      }
+    ],
+    "kind": "persistent-state",
+    "bytes": 31,
+    "allow": false
+  },
+  {
+    "name": "other-aggregate",
+    "workspace": 100,
+    "artifact": 40,
+    "persistent": 60,
+    "held": [
+      {
+        "kind": "artifact-publication",
+        "bytes": 39
+      }
+    ],
+    "kind": "compiler-state",
+    "bytes": 2,
+    "allow": false
+  },
+  {
+    "name": "disjoint",
+    "workspace": 100,
+    "artifact": 40,
+    "persistent": 60,
+    "held": [
+      {
+        "kind": "artifact-publication",
+        "bytes": 40
+      }
+    ],
+    "kind": "persistent-state",
+    "bytes": 60,
+    "allow": true
+  },
+  {
+    "name": "invalid-envelope",
+    "workspace": 100,
+    "artifact": 50,
+    "persistent": 60,
+    "held": [],
+    "kind": "persistent-state",
+    "bytes": 1,
+    "allow": false
+  }
+]

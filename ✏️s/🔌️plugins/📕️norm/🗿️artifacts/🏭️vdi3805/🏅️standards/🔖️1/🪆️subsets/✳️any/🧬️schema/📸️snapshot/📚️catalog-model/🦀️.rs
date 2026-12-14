@@ -222,9 +222,14 @@ impl CatalogIndex {
     }
 }
 
+/// 🔁 Whether record 700 carries a localized title for this sheet.
+pub fn record_700_projects_title(sheet: SheetId) -> bool {
+    !matches!(sheet.0, 2 | 18 | 21 | 22 | 26 | 27 | 29)
+}
+
 /// 🔁 Writes the native title projection for sheets that use it.
 pub fn sync_titles_into_records(product: &mut CatalogueProduct) {
-    if product.sheet.0 == 22 {
+    if !record_700_projects_title(product.sheet) {
         return;
     }
     let de = text_in(&product.title, "de");

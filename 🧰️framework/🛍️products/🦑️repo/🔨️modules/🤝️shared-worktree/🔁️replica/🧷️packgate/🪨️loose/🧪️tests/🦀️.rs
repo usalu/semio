@@ -46,6 +46,10 @@ fn every_shared_vector_gives_the_same_object_id_budget_witness_and_verdict() {
         let verdict = loose_verdict(facts["path"].as_str().unwrap(), facts["witnessed"].as_bool().unwrap(), facts["ageMilliseconds"].as_i64().unwrap(), facts["queued"].as_bool().unwrap(), &policy);
         assert_eq!(verdict.name(), row["verdict"].as_str().unwrap(), "{}", row["id"]);
     }
+    for row in cases["publishVerdicts"].as_array().unwrap() {
+        let facts = &row["facts"];
+        assert_eq!(loose_publish_verdict(facts["path"].as_str().unwrap(), facts["held"].as_bool().unwrap()).name(), row["verdict"].as_str().unwrap(), "{}", row["id"]);
+    }
 }
 
 #[test]

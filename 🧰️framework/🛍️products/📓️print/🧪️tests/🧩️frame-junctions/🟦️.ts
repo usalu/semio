@@ -160,6 +160,16 @@ export function verifyFrameJunctions(): void {
     String.raw`\AddToHook{cmd/@makecol/before}{\semio@frame@page@end}`,
   ]) assert.ok(core.includes(text), text);
   for (const text of ["semio@frame@mark", "semio@frame@trim", "edge@found"]) assert.ok(!core.includes(text), text);
+  const clause = window.slice(window.indexOf("%region Clauses"), window.indexOf("%endregion Clauses"));
+  for (const text of [
+    String.raw`\newcommand{\SemioClause}[1]{%
+  \semio@frame@open{\semio@window@bodypad}%`,
+    String.raw`\semio@heading@frame{}{\semio@kind@number@bare{\thesubsubsection}}%`,
+    String.raw`\hangindent-\semio@clause@notch\hangafter-2`,
+    String.raw`\semio@frame@edge{\penalty\@endparpenalty}{\z@}{\columnwidth}%
+  \semio@frame@close{\semio@window@bodypad}%`,
+  ]) assert.ok(clause.includes(text), text);
+  assert.ok(!clause.includes("raisebox") && !clause.includes("semio@chip@pane"), "a clause chip belongs to the frame edge");
   const assignment = read("semio-assignment.sty");
   assert.equal((window.match(/semio@frame@seal/g) ?? []).length, 2);
   for (const text of [
@@ -187,7 +197,7 @@ export function verifyFrameJunctions(): void {
   assert.ok(row.includes(String.raw`\textcolor{semio-chrome-border-normal}{\vbox to \semio@heading@frame@h{\hrule`) && !row.includes(String.raw`\vss\hrule`));
   const edges = window.slice(window.indexOf(String.raw`\newcommand{\semio@chip@edges}`), window.indexOf(String.raw`\newcommand{\semio@chip@box}`));
   assert.equal((edges.match(/\\textcolor\{semio-chrome-border-normal\}\{\\vbox/g) ?? []).length, 2);
-  assert.equal((edges.match(/\\textcolor\{#2\}\{\\rule\{\\semio@stroke@hairline\}/g) ?? []).length, 2);
+  assert.equal((edges.match(/\\textcolor\{semio-chrome-border-normal\}\{\\rule\{\\semio@stroke@hairline\}/g) ?? []).length, 2);
   for (const source of [core, window, table]) assert.doesNotMatch(source, /frame@top@color|frame@bottom@color|frame@edge@neutral|window_top_color|frame@top@shared|long@shared@edge/);
   assert.match(table, /\\endhead\s*\\semio@table@long@break@foot\s*\\endfoot\s*\\endlastfoot/);
   assert.ok(table.includes(String.raw`\textcolor{semio-chrome-interior}{\rule{\dimexpr\linewidth-2\arrayrulewidth\relax}{\arrayrulewidth}}`));
@@ -270,6 +280,7 @@ export default defineTestAdapter({
     "list-opening": handlers["latex-frame-sources"],
     "release-record": handlers["latex-frame-sources"],
     "heading-chips": handlers["latex-frame-sources"],
+    "clause-cells": handlers["latex-frame-sources"],
     "table-break": handlers["latex-frame-sources"],
     "arrangement-height": handlers["latex-frame-sources"],
   },

@@ -1,21 +1,17 @@
 import { refuseNativeBuildV1 } from "../../../📖️texts/🟦️.ts";
-import{lstatSync,statfsSync}from"node:fs";
-import{readNativeImageInformationV1}from"../../🍎️image/📥️information/🟦️.ts";
+import{lstatSync}from"node:fs";
+import {nativeStatfsSyncV1} from "../../🌐️platform/📋️contract/📐️statfs/🟦️.ts";
 import{readNativeBootSessionV1,readNativeImageAncestryV1,requireNativeImageAncestryBindingV1}from"../../🌐️platform/🥾️boot/🟦️.ts";
 import{bindPublishedNativeImageMountDirectoryV1,captureNativeImageBackingAncestryV1,requireNativeImageMountDirectoryV1}from"../../🌐️platform/📋️contract/📂️mount/🟦️.ts";
 import type{ResourceLeaseControl}from"../../../../../🔒️leases/🟦️.ts";
 import{join}from"node:path";
 import{createHash}from"node:crypto";
-import{nativeStorageBackendOfDirectoryV1,nativeStorageMountedAtV1}from"../../🔌️backends/📋️contract/🟦️.ts";
+import{nativeStorageBackendOfDirectoryV1,nativeStorageMountedAtV1,nativeStoragePublicationReceiptViolationsV1,nativeStoragePublicationV1}from"../../🔌️backends/📋️contract/🟦️.ts";
 import{nativeImageRootV1,nativeImageAttachedV1}from"../../🌐️platform/📋️contract/🟦️.ts";
 import{nativeImageBackingAllocatedBytesV1}from"../../🪶️extent/🟦️.ts";
 import{readNativeImageRetirementFileV1}from"../../📄️retirement-file/🟦️.ts";
-import{validateJsonSchemaSubset}from"../../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import{readNativeImagePublicationRequestV1}from"../🟦️.ts";
 import type{NativeImagePublicationOptionsV1}from"../🎛️owner/🟦️.ts";
-import imageSchema from"../../🧬️schema/🔣️.json"with{type:"json"};
-import metadataSchema from"../../🧱️fixed/🧬️schema/🔣️.json"with{type:"json"};
-import mountSchema from"../../🌐️platform/📋️contract/📂️mount/🧬️schema/🔣️.json"with{type:"json"};
 type ObservationOptions=Pick<NativeImagePublicationOptionsV1,"directory"|"maximumPhysicalBytes">;
 
 function readObservedNativeImagePublicationV1(options:ObservationOptions,check:()=>void,bindMounted:boolean){
@@ -25,9 +21,9 @@ function readObservedNativeImagePublicationV1(options:ObservationOptions,check:(
  const backing=lstatSync(image,{bigint:true}),rootPath=nativeImageRootV1(options.directory),root=lstatSync(rootPath,{bigint:true});
  const allocated=nativeImageBackingAllocatedBytesV1(backing),receiptPath=join(options.directory,"image.json");
  const record=readNativeImageRetirementFileV1(receiptPath,4096);check();
- const mountedBackend=nativeStorageMountedAtV1(options.directory),schema=mountedBackend?imageSchema:metadataSchema;
+ const mountedBackend=nativeStorageMountedAtV1(options.directory);
  const receipt=JSON.parse(record.bytes.toString());
- if(validateJsonSchemaSubset(schema.definitions.ImageReceipt,receipt,schema,[mountSchema]).length||
+ if(nativeStoragePublicationReceiptViolationsV1(options.directory,receipt).length||
   !directory.isDirectory()||directory.isSymbolicLink()||!root.isDirectory()||root.isSymbolicLink()||
   !backing.isFile()||backing.isSymbolicLink()||backing.nlink!==1n||backing.dev!==directory.dev||
   (!(mountedBackend&&bindMounted)&&String(receipt.dev)!==String(backing.dev))||
@@ -91,8 +87,8 @@ export async function captureMountedNativeImagePublicationV1(
   if(String(receipt.dev)!==request.backing.dev&&await readNativeBootSessionV1(control,options.directory)===receipt.bootSession)
    throw refuseNativeBuildV1("failed","storage.original-published-device-changed-within-its-boot");
   if(request.initialState==="mounted"){
-   requireNativeImageMountAssociationV1(await readNativeImageInformationV1(options.directory,control),image,rootPath);
-   const capacity=statfsSync(rootPath,{bigint:true});
+   requireNativeImageMountAssociationV1(await nativeStoragePublicationV1(options.directory).information(options.directory,control),image,rootPath);
+   const capacity=nativeStatfsSyncV1(rootPath,{bigint:true});
    if(capacity.blocks*capacity.bsize!==BigInt(receipt.filesystemBytes))throw refuseNativeBuildV1("invalid","storage.exact-mounted-filesystem-capacity-required");
   }else requireNativeImageMountDirectoryV1(rootPath,underlying);
   checkAncestry();

@@ -20,7 +20,7 @@ def retire(case):
 def unit(name):
     if re.search(r"(^|/)ob/", name):
         return None
-    header = re.match(r"((?:np|ip|rr)/[a-f0-9]{24}\.json)(\.|$)", name)
+    header = re.match(r"((?:np/[a-f0-9]{24}-[a-f0-9]{12}|(?:ip|rr)/[a-f0-9]{24})\.json)(\.|$)", name)
     if header:
         return header.group(1)
     memory = re.match(r"(mr/[0-9a-z]+-[0-9]+-[a-f0-9]{16})\.(pack|idx)", name)

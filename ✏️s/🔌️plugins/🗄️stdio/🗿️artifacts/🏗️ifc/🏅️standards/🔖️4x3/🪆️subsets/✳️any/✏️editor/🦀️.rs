@@ -47,6 +47,9 @@ pub struct Ifc4x3AnyEditor;
 
 #[path = "render-work.rs"]
 pub mod render_work;
+#[cfg(test)]
+#[path = "tree-probe-tests.rs"]
+pub(crate) mod tree_probe;
 
 impl ArtifactEditor for Ifc4x3AnyEditor {
     fn examples() -> Vec<semio_plugin::ExampleSource> {

@@ -1,0 +1,7 @@
+# Paid energy real cursor
+
+Private delta `ifc2x3-paid-energy-real-cursor-2237-delta` has manifest `bdd06dc0a44ff1239139bce5c09f55c2b1f6b6d33b42906e434bd9169ea0bfec`, postimage `eb478520beda5a403059b0f5d7116001e15ebb33d5d738e8a93292a2157f93e8`, and 2237 preimage `0676e5504f13362cbbcd765a0ed7458ee5df1feb918e78a4be1bd0b425953976`. Hash, original bound-read, predecessor, funded write and subsequent funded read, graph write and paired retirement anchors verified; rustfmt passes. No compiled or runtime checks.
+
+The energy real property cursor previously lived inline both as active owner and inside its controlled retirement owner. It contains an inline simple donor holding at least 224 bytes of owned headers on this host. Both occurrences now use one-item paged-list headers; the donated cursor is created from scoped predecessor IDs and safely reconstructed on denied transfer. The subsequent property-set step charges the original page borrow before it reads and checks cursor identity. Existing source-scoped close retires the page and its cursor even after cancellation. No pointer is retained across turns.
+
+This materially removes two inline occurrences of that cursor, but full writer size and exact net reduction are unmeasured, and other inline families remain. Compilation, actual 4096-byte copy/capacity grants, reserved-empty and active-cursor cancellation and graph parity require runtime tests.

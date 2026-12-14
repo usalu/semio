@@ -1,7 +1,7 @@
 """🔄️ Independent oracle of the image rotation rules: the verdict of an image and the split of a wanted capacity into images within the cap, written from the rule text with the standard library only."""
 import json,sys
 GIB=1<<30
-CAPS={"darwin":32*GIB,"linux":128*GIB,"win32":64*GIB}
+CAPS={"darwin":32*GIB}
 MIN_SLACK=GIB;PERCENT=10;ALIGN=GIB
 def floor(allocated):
     return max(MIN_SLACK,-(-allocated*PERCENT//100))

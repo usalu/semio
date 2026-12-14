@@ -1,0 +1,5 @@
+# Tree Nested Provider — December 13
+
+The Tree section and sortable-item modules imported a missing `TreeNestedProvider`, blocking the ShellHost outcome test at module linkage. Existing inline Tree item and control-tree providers establish the same child transition: increment the level, append the child's last-sibling bit, and preserve the parent's line visibility, tree flag, indentation multiplier and direction. The row-alignment module now exports that shared provider using the same context and transition. No replica conflict row was available for that file.
+
+A language-neutral fixture and schema cover nested ancestry and both directions; Ajv validates the fixture, SQLite independently computes the ancestry and level, and actual React server rendering observes the child context without mutating its parent. The test was red on the missing export. After the repair it and the formerly blocked ShellHost document-outcome suite passed 6/6 (13 assertions; `20261213T023000072Z-23307-brtzfw`); logged cancellation and refusal messages are expected test cases. `repo limits` passed the production source. No browser or application build ran.

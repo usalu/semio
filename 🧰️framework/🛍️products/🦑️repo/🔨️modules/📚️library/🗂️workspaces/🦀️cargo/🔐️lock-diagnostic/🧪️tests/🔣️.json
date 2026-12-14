@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"name":"inside","stack":"Error\n    at run (/work/project/src/owner.ts:12:34)","root":"/work/project","frames":["src/owner.ts:12:34"]},{"name":"outside","stack":"Error\n    at run (/other/private.ts:8:2)","root":"/work/project","frames":[]},{"name":"escape","stack":"Error\n    at run (/work/project/../secret.ts:9:1)","root":"/work/project","frames":[]}]}

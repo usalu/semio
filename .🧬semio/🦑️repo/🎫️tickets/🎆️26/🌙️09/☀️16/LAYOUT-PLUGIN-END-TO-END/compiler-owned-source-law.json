@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "directoryLines": 131567,
+  "ownedLines": 900,
+  "bound": {
+    "source": "pdf-root",
+    "manifest": "pdf-manifest",
+    "target": "host",
+    "mode": "check",
+    "cfg": "cfg-a"
+  },
+  "cases": [
+    {
+      "name": "exact-owned",
+      "source": "pdf-root",
+      "manifest": "pdf-manifest",
+      "target": "host",
+      "mode": "check",
+      "cfg": "cfg-a",
+      "complete": true,
+      "expectedLines": 900
+    },
+    {
+      "name": "foreign-manifest",
+      "source": "pdf-root",
+      "manifest": "other",
+      "target": "host",
+      "mode": "check",
+      "cfg": "cfg-a",
+      "complete": true,
+      "expectedLines": 131567
+    },
+    {
+      "name": "foreign-cfg",
+      "source": "pdf-root",
+      "manifest": "pdf-manifest",
+      "target": "host",
+      "mode": "check",
+      "cfg": "cfg-b",
+      "complete": true,
+      "expectedLines": 131567
+    },
+    {
+      "name": "foreign-mode",
+      "source": "pdf-root",
+      "manifest": "pdf-manifest",
+      "target": "host",
+      "mode": "build",
+      "cfg": "cfg-a",
+      "complete": true,
+      "expectedLines": 131567
+    },
+    {
+      "name": "generated-pending",
+      "source": "pdf-root",
+      "manifest": "pdf-manifest",
+      "target": "host",
+      "mode": "check",
+      "cfg": "cfg-a",
+      "complete": false,
+      "expectedLines": 131567
+    }
+  ],
+  "scope": "synthetic crossing model, not measured source closure"
+}

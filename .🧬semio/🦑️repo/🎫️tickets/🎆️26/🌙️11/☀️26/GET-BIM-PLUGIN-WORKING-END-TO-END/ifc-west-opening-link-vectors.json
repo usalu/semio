@@ -1,0 +1,24 @@
+{
+  "sha256": "86eb1eb50f2bc316b46bbb7779b0a4770e77cd947856ef5d0950ad914d1b2025",
+  "key": "o-b-light-w",
+  "relations": [
+    {
+      "id": 1066,
+      "type": "IFCRELVOIDSELEMENT",
+      "guid": "29kgC6PKND9LcFwnqX$C7X",
+      "refs": [
+        685,
+        1065
+      ]
+    },
+    {
+      "id": 1077,
+      "type": "IFCRELFILLSELEMENT",
+      "guid": "1DNCtIKeeupYOwN3hvjtvj",
+      "refs": [
+        1065,
+        1076
+      ]
+    }
+  ]
+}

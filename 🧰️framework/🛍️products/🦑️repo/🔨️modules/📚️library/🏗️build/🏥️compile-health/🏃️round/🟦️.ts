@@ -5,6 +5,7 @@ import {brokenPeersV1,brokenSelfV1,type BrokenPeerV1,type BrokenSelfV1} from "..
 import {readRustPolicyV1,rustGraphV1,rustJobsV1,type RustGraphV1} from "../../🦀️rust-change/🟦️.ts";
 import {rustSourcePortV1} from "../../🦀️rust-change/🚦️gate/🟦️.ts";
 import {healthArgumentsV1,healthCountsV1,healthMergeV1,healthPlanV1,healthReadRecordsV1,healthRevisionV1,healthShareV1,healthWriteRecordV1,type HealthJobRowV1,type HealthJobV1,type HealthLandingV1,type HealthOutcomeV1,type HealthPolicyV1,type HealthRecordV1,type HealthRevisionV1,type HealthRowV1} from "../🟦️.ts";
+import {healthDigestV1,healthFailureHeldV1,healthFailureLatestV1,healthFailureNextV1,type HealthFailureMemoryV1} from "../🚧️failures/🟦️.ts";
 import {healthTextV1} from "../📖️texts/🟦️.ts";
 import {healthDetailsOfCargoV1,healthTicketFactsV1,healthTicketFindV1,healthTicketPlanV1,healthTicketSyncV1,type HealthDetailV1,type HealthTicketFactV1,type HealthTicketResultV1} from "../🎫️tickets/🟦️.ts";
 import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
@@ -85,8 +86,9 @@ export async function healthRoundV1(request:HealthRoundRequestV1,ports:HealthRou
  if(request.demand!==true&&current.length===0&&latestStart>0&&began-latestStart<limits.schedule.minimumRoundMinutes*60_000){say("round.limited",{minutes:Math.round((began-latestStart)/60_000),wait:Math.max(1,Math.round((limits.schedule.minimumRoundMinutes*60_000-(began-latestStart))/60_000))});return {state:"limited",revision,ran:0,left:0};}
  const startedAtMs=current.length>0?Math.min(...current.map(record=>record.startedAtMs)):began,busy=request.demand===true?async()=>false:ports.busy??(()=>healthBusyV1(environment)),sleep=ports.sleep??sleeper(ports.signal);
  if(await busy()){say("round.waiting",{left:planned===0?0:planned-done.size});return {state:"waiting",revision,ran:0,left:planned===0?0:planned-done.size};}
- const graph=(ports.graph??rustGraphV1)(request.root),plan=planOf(request.root+"\0"+revision.id,()=>healthPlanV1(graph,(ports.source??((root,value)=>{const port=rustSourcePortV1(root,value,rust);return crate=>port.text(crate);}))(request.root,graph),limits,rust));
- const self=ports.self??brokenSelfV1(request.origin),peers=(ports.peers??((store,at,me)=>brokenPeersV1(store,at,me)))(request.store,began,self),share=healthShareV1(request.family===undefined?plan:plan.filter(job=>job.family===request.family),done,request.origin,request.demand===true?[]:peers,{startedAtMs,nowMs:began},limits);
+ const graph=(ports.graph??rustGraphV1)(request.root),sourceOf=(ports.source??((root,value)=>{const port=rustSourcePortV1(root,value,rust);return crate=>port.text(crate);}))(request.root,graph),plan=planOf(request.root+"\0"+revision.id,()=>healthPlanV1(graph,sourceOf,limits,rust));
+ const digestOf=(job:HealthJobV1):string=>healthDigestV1([environment.SEMIO_REPO_BINARY??"",...job.crates.map(crate=>crate+"\0"+sourceOf(crate))]),latest=healthFailureLatestV1(current),held=new Set(plan.filter(job=>healthFailureHeldV1(latest.get(job.id),began,()=>digestOf(job))).map(job=>job.id));
+ const self=ports.self??brokenSelfV1(request.origin),peers=(ports.peers??((store,at,me)=>brokenPeersV1(store,at,me)))(request.store,began,self),share=healthShareV1(request.family===undefined?plan:plan.filter(job=>job.family===request.family),new Set([...done,...held]),request.origin,request.demand===true?[]:peers,{startedAtMs,nowMs:began},limits);
  if(request.demand===true)say("round.demand",language=>({revision:revision.id,jobs:plan.length,mine:share.mine.length,family:request.family===undefined?"":healthTextV1(language,"round.family",{family:request.family})}));else say("round.begin",{revision:revision.id,jobs:plan.length,mine:share.mine.length});
  const tickets=ports.tickets??(input=>healthTicketSyncV1({...input,actions:healthTicketPlanV1(input.facts,slug=>healthTicketFindV1(input.root,slug,limits.tickets))},{run:argv=>brokenRunCheckV1({argv,cwd:input.root,environment,timeoutMilliseconds:limits.tickets.commandTimeoutSeconds*1000,priority:0},environment.SEMIO_REPO_BINARY??"repo")},limits.tickets));
  const view=share.mine.length===0?{root:request.root,digest:""}:await (ports.snapshot??(async root=>({root,digest:""})))(request.root);
@@ -109,17 +111,23 @@ export async function healthRoundV1(request:HealthRoundRequestV1,ports:HealthRou
   const watch=healthYieldWatchV1(controller,busy,sleep,limits),begun=now();let timed:{queuedMilliseconds:number;runningMilliseconds:number}={queuedMilliseconds:0,runningMilliseconds:0};
   const free=Math.floor(self.freeMegabytes),argv=healthArgumentsV1(job,rustJobsV1(free,rust),rust),outcome=await (ports.run??(input=>brokenRunCheckV1(input,environment.SEMIO_REPO_BINARY??"repo")))({argv,cwd:view.root,environment:{...environment,SEMIO_AGENT:AGENT,...view.environment??{SEMIO_SOURCE_SNAPSHOT:view.digest===""?"live":view.digest}},signal:controller.signal,timeoutMilliseconds:limits.schedule.jobTimeoutSeconds*1000,waitMilliseconds:limits.schedule.jobWaitSeconds*1000,report:time=>{timed=time;},priority:limits.schedule.priority});
   watch.stop();ports.signal?.removeEventListener("abort",forward);
-  const seconds=Math.round((now()-begun)/10)/100,row=(jobState:HealthJobRowV1["state"],code:number):HealthJobRowV1=>({id:job.id,family:job.family,state:jobState,crates:job.crates.length,seconds,code,atMs:now()});
+  const seconds=Math.round((now()-begun)/10)/100,row=(jobState:HealthJobRowV1["state"],code:number,memory?:HealthFailureMemoryV1):HealthJobRowV1=>({id:job.id,family:job.family,state:jobState,crates:job.crates.length,seconds,code,atMs:now(),...memory===undefined?{}:{failures:memory.failures,digest:memory.digest,untilMs:memory.untilMs,fault:memory.fault}});
+  const remember=(fault:string):HealthFailureMemoryV1=>{
+   const memory=healthFailureNextV1(latest.get(job.id),{fault,digest:digestOf(job),nowMs:now()},limits.failures),reason=fault.slice(0,limits.limits.messageCharacters),minutes=Math.max(1,Math.round((memory.untilMs-now())/60000));
+   if(memory.retryable)say("job.retry",{id:job.id,names,reason,minutes});else if(memory.state==="blocked")say("job.blocked",{id:job.id,names,failures:memory.failures,reason,hours:Math.round(limits.failures.blockedSeconds/360)/10});else say("job.paused",{id:job.id,names,failures:memory.failures,reason,minutes});
+   return memory;
+  };
   if(ports.signal?.aborted){state="cancelled";break;}
   let result:HealthOutcomeV1,details:ReadonlyMap<string,readonly HealthDetailV1[]>=new Map();
   if(watch.yielded()){say("job.yielded",{id:job.id});jobs=[...jobs.filter(item=>item.id!==job.id),row("yielded",-1)];result={job,state:"yielded",seconds,code:-1,errors:new Map(),built:new Set()};}
-  else if(outcome===undefined){failedNow++;firstFault??="timeout";say("job.failed",{id:job.id,names,reason:"timeout"});jobs=[...jobs.filter(item=>item.id!==job.id),row("failed",-1)];result={job,state:"failed",seconds,code:-1,errors:new Map(),built:new Set(),fault:healthTimeoutFaultV1(limits.schedule.jobTimeoutSeconds,timed.runningMilliseconds,timed.queuedMilliseconds)};}
+  else if(outcome===undefined){failedNow++;firstFault??="timeout";say("job.failed",{id:job.id,names,reason:"timeout"});const timeout=healthTimeoutFaultV1(limits.schedule.jobTimeoutSeconds,timed.runningMilliseconds,timed.queuedMilliseconds),memory=remember(timeout);jobs=[...jobs.filter(item=>item.id!==job.id),row(memory.state,-1,memory)];result={job,state:"failed",seconds,code:-1,errors:new Map(),built:new Set(),fault:timeout};}
   else{
    const parsed=brokenParseCargoV1(outcome.stdout,[view.root,request.root]);
    details=healthDetailsOfCargoV1(outcome.stdout,[view.root,request.root],limits.tickets,limits.limits.messageCharacters);
    const fault=outcome.code!==0&&parsed.errors.size===0&&parsed.built.size===0?healthFaultV1(outcome.stderr):undefined;
-   if(fault!==undefined){failedNow++;firstFault??=fault.slice(0,limits.limits.messageCharacters);say("job.failed",{id:job.id,names,reason:fault.slice(0,limits.limits.messageCharacters)});}else say("job.done",{id:job.id,names,seconds,broken:parsed.errors.size});
-   jobs=[...jobs.filter(item=>item.id!==job.id),row(fault===undefined?"done":"failed",outcome.code)];
+   const memory=fault===undefined?undefined:(failedNow++,firstFault??=fault.slice(0,limits.limits.messageCharacters),say("job.failed",{id:job.id,names,reason:fault.slice(0,limits.limits.messageCharacters)}),remember(fault));
+   if(fault===undefined)say("job.done",{id:job.id,names,seconds,broken:parsed.errors.size});
+   jobs=[...jobs.filter(item=>item.id!==job.id),row(memory===undefined?"done":memory.state,outcome.code,memory)];
    result={job,state:fault===undefined?"done":"failed",seconds,code:outcome.code,errors:parsed.errors,built:parsed.built,...fault===undefined?{}:{fault}};
   }
   const merged=healthMergeV1({before:[...before.values()],covered,revision,outcomes:[result],landings,graph},limits);

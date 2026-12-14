@@ -476,7 +476,7 @@ export function modelDrawing(asset: Asset, denominator: number, drawingId: Slug,
   const lines: { readonly points: Point[]; readonly closed: boolean }[] = [];
   if (extent !== null && denominator <= DRAWING_MARKER_MAX_DENOMINATOR)
     for (const hosted of plan.markers) {
-      const marker = sectionMarker(hosted.viewpoint, hosted.section.plane, k, extent);
+      const marker = sectionMarker(hosted.viewpoint, hosted.section.plane, k, extent, hosted.section.angleDeg);
       const turned = hosted.section.retained === "near" ? nearMarker(marker) : marker;
       lines.push({ points: turned.line.map(metres), closed: false }, ...turned.ends.map((end) => ({ points: end.map(metres), closed: false })), ...turned.arrows.map(([tail, head]) => ({ points: [tail, head].map(metres), closed: false })));
       const letters = sectionLetters(hosted.section.label[options.language]);

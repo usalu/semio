@@ -75,6 +75,20 @@ pub fn loose_verdict(path: &str, witnessed: bool, age_milliseconds: i64, queued:
     if age_milliseconds < policy.minimum_age_milliseconds { LooseVerdict::Young } else { LooseVerdict::Drain }
 }
 
+/// 🛡️ The verdict on one file before the publish walk puts it (schema `LoosePublishVerdict`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LoosePublish { NotObject, Held, Publish }
+
+impl LoosePublish {
+    /// 🏷️ The schema name of the verdict.
+    pub fn name(self) -> &'static str { match self { Self::NotObject => "not-object", Self::Held => "held", Self::Publish => "publish" } }
+}
+
+/// 🛡️ Whether a loose object file is published: never when a kept pack of this machine contains it (`held`), because the pack carries it and a loose copy of it is the echo of a restart or a repack; a new object (no pack contains it) goes out; every other path is not an object and the walk decides as for any file.
+pub fn loose_publish_verdict(path: &str, held: bool) -> LoosePublish {
+    if loose_object_id(path).is_none() { LoosePublish::NotObject } else if held { LoosePublish::Held } else { LoosePublish::Publish }
+}
+
 /// 🗂️ The sorted object ids of one pack index (version 2, SHA-1) with its fan-out table.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PackNames { fanout: Vec<u32>, names: Vec<u8> }

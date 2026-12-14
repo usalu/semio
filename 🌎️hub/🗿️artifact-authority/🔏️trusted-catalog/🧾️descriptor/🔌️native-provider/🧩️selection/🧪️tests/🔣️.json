@@ -1,0 +1,392 @@
+[
+  {
+    "id": "complete",
+    "input": {
+      "profileId": "fixture",
+      "generationId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "packages": [
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:sourcing",
+          "version": "1.0.0"
+        },
+        {
+          "pluginId": "extension",
+          "packageId": "semio:extension",
+          "version": "1.0.0"
+        }
+      ],
+      "requirements": [
+        {
+          "package": {
+            "pluginId": "sourcing",
+            "packageId": "semio:sourcing",
+            "version": "1.0.0"
+          },
+          "kind": "document",
+          "schema": "document@1",
+          "hash": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "closure": [
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:sourcing",
+          "version": "1.0.0"
+        },
+        {
+          "pluginId": "extension",
+          "packageId": "semio:extension",
+          "version": "1.0.0"
+        }
+      ]
+    },
+    "accepted": true
+  },
+  {
+    "id": "zero-codec-extension",
+    "input": {
+      "profileId": "fixture",
+      "generationId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "packages": [
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:sourcing",
+          "version": "1.0.0"
+        },
+        {
+          "pluginId": "extension",
+          "packageId": "semio:extension",
+          "version": "1.0.0"
+        }
+      ],
+      "requirements": [
+        {
+          "package": {
+            "pluginId": "sourcing",
+            "packageId": "semio:sourcing",
+            "version": "1.0.0"
+          },
+          "kind": "document",
+          "schema": "document@1",
+          "hash": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "closure": [
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:sourcing",
+          "version": "1.0.0"
+        },
+        {
+          "pluginId": "extension",
+          "packageId": "semio:extension",
+          "version": "1.0.0"
+        }
+      ]
+    },
+    "accepted": true
+  },
+  {
+    "id": "missing-owner",
+    "input": {
+      "profileId": "fixture",
+      "generationId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "packages": [
+        {
+          "pluginId": "extension",
+          "packageId": "semio:extension",
+          "version": "1.0.0"
+        }
+      ],
+      "requirements": [
+        {
+          "package": {
+            "pluginId": "sourcing",
+            "packageId": "semio:sourcing",
+            "version": "1.0.0"
+          },
+          "kind": "document",
+          "schema": "document@1",
+          "hash": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "closure": [
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:sourcing",
+          "version": "1.0.0"
+        },
+        {
+          "pluginId": "extension",
+          "packageId": "semio:extension",
+          "version": "1.0.0"
+        }
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "id": "foreign-version",
+    "input": {
+      "profileId": "fixture",
+      "generationId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "packages": [
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:sourcing",
+          "version": "1.0.0"
+        },
+        {
+          "pluginId": "extension",
+          "packageId": "semio:extension",
+          "version": "1.0.0"
+        }
+      ],
+      "requirements": [
+        {
+          "package": {
+            "pluginId": "sourcing",
+            "packageId": "semio:sourcing",
+            "version": "2"
+          },
+          "kind": "document",
+          "schema": "document@1",
+          "hash": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "closure": [
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:sourcing",
+          "version": "1.0.0"
+        },
+        {
+          "pluginId": "extension",
+          "packageId": "semio:extension",
+          "version": "1.0.0"
+        }
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "id": "duplicate-package",
+    "input": {
+      "profileId": "fixture",
+      "generationId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "packages": [
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:sourcing",
+          "version": "1.0.0"
+        },
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:sourcing",
+          "version": "1.0.0"
+        },
+        {
+          "pluginId": "extension",
+          "packageId": "semio:extension",
+          "version": "1.0.0"
+        }
+      ],
+      "requirements": [
+        {
+          "package": {
+            "pluginId": "sourcing",
+            "packageId": "semio:sourcing",
+            "version": "1.0.0"
+          },
+          "kind": "document",
+          "schema": "document@1",
+          "hash": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "closure": [
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:sourcing",
+          "version": "1.0.0"
+        },
+        {
+          "pluginId": "extension",
+          "packageId": "semio:extension",
+          "version": "1.0.0"
+        }
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "id": "duplicate-requirement",
+    "input": {
+      "profileId": "fixture",
+      "generationId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "packages": [
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:sourcing",
+          "version": "1.0.0"
+        },
+        {
+          "pluginId": "extension",
+          "packageId": "semio:extension",
+          "version": "1.0.0"
+        }
+      ],
+      "requirements": [
+        {
+          "package": {
+            "pluginId": "sourcing",
+            "packageId": "semio:sourcing",
+            "version": "1.0.0"
+          },
+          "kind": "document",
+          "schema": "document@1",
+          "hash": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "package": {
+            "pluginId": "sourcing",
+            "packageId": "semio:sourcing",
+            "version": "1.0.0"
+          },
+          "kind": "document",
+          "schema": "document@1",
+          "hash": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "closure": [
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:sourcing",
+          "version": "1.0.0"
+        },
+        {
+          "pluginId": "extension",
+          "packageId": "semio:extension",
+          "version": "1.0.0"
+        }
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "id": "empty-requirements",
+    "input": {
+      "profileId": "fixture",
+      "generationId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "packages": [
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:sourcing",
+          "version": "1.0.0"
+        },
+        {
+          "pluginId": "extension",
+          "packageId": "semio:extension",
+          "version": "1.0.0"
+        }
+      ],
+      "requirements": [],
+      "closure": [
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:sourcing",
+          "version": "1.0.0"
+        },
+        {
+          "pluginId": "extension",
+          "packageId": "semio:extension",
+          "version": "1.0.0"
+        }
+      ]
+    },
+    "accepted": true
+  },
+  {
+    "id": "foreign-package-half",
+    "input": {
+      "profileId": "fixture",
+      "generationId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "packages": [
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:sourcing",
+          "version": "1.0.0"
+        },
+        {
+          "pluginId": "extension",
+          "packageId": "semio:extension",
+          "version": "1.0.0"
+        }
+      ],
+      "requirements": [
+        {
+          "package": {
+            "pluginId": "sourcing",
+            "packageId": "semio:extension",
+            "version": "1.0.0"
+          },
+          "kind": "document",
+          "schema": "document@1",
+          "hash": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "closure": [
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:sourcing",
+          "version": "1.0.0"
+        },
+        {
+          "pluginId": "extension",
+          "packageId": "semio:extension",
+          "version": "1.0.0"
+        }
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "id": "missing-zero-codec-extension",
+    "input": {
+      "profileId": "fixture",
+      "generationId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "packages": [
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:sourcing",
+          "version": "1.0.0"
+        }
+      ],
+      "requirements": [
+        {
+          "package": {
+            "pluginId": "sourcing",
+            "packageId": "semio:sourcing",
+            "version": "1.0.0"
+          },
+          "kind": "document",
+          "schema": "document@1",
+          "hash": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "closure": [
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:sourcing",
+          "version": "1.0.0"
+        },
+        {
+          "pluginId": "extension",
+          "packageId": "semio:extension",
+          "version": "1.0.0"
+        }
+      ]
+    },
+    "accepted": false
+  }
+]

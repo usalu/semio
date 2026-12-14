@@ -1,14 +1,17 @@
+import orphanSchema from "../../../🧹️cache-gc/🧟️orphan-state-roots/🧬️schema/🔣️.json" with {type:"json"};
 import recoverySchema from "../../🧹️disk-recovery/🧬️schema/🔣️.json" with {type:"json"};
 import {bootstrapRepoCommandV1,type RepoExecutableV1} from "../../../📥️caller/🚪️command/🟦️.ts";
 import {spawn} from "node:child_process";
-import {appendFileSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,statSync,statfsSync,writeFileSync} from "node:fs";
+import {appendFileSync,existsSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {nativeStatfsSyncV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {homedir,setPriority} from "node:os";
 import {dirname,join} from "node:path";
+import {machinePathV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {createInterface} from "node:readline";
 import {ownProcessIdentityV1,processPidExistsV1,processRecordAliveV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {hostCapacityDirectoryV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
 import {liveIdleCollectorV1} from "../../../🧹️cache-gc/🛌️idle/🔒️single/🟦️.ts";
-import {cacheLedgerV1,cacheRootDirectoryV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
+import {cacheAreaDirectoryV1,cacheLedgerV1,cacheRootDirectoryV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import {machinePolicyV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
 import {graphCollectorEnvironmentV1} from "../../../🧹️cache-gc/🚀️launch/🟦️.ts";
 import {repositoryCacheBudgetV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts";
@@ -20,7 +23,8 @@ import {casHomeOfV1} from "../../../🗄️cas/⌨️command/🟦️.ts";
 import {casMeasuredPathV1,measureCasPartitionV1} from "../../../🗄️cas/🌡️partition/🟦️.ts";
 import {readFreeSpaceV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/🟦️.ts";
 import {casRootV1} from "../../../🗄️cas/🗃️store/🟦️.ts";
-import {DISK_WATERMARK_POLICY_V1,diskWatermarkStatePathV1,readDiskWatermarkOverrideV1,type DiskImageFactsV1,type DiskWatermarkFactsV1,type DiskWatermarkOverrideV1,type DiskWatermarkPolicyV1} from "../🟦️.ts";
+import {nativeRepoLayoutV1} from "../../../../../💻️client/🔌️mcp/📥️installation/✅️verification/🟨️.mjs";
+import {DISK_WATERMARK_POLICY_V1,diskWatermarkStatePathV1,diskWatermarkTextV1,DISK_WATERMARK_DISPATCHER_FILE_V1,type DiskWatermarkRoleV1,type DiskWatermarkDispatcherV1,readDiskWatermarkOverrideV1,diskHostBoundV1,type DiskImageFactsV1,type DiskWatermarkFactsV1,type DiskWatermarkOverrideV1,type DiskWatermarkPolicyV1} from "../🟦️.ts";
 import {createDiskWatermarkV1,type DiskWatermarkControllerV1,type DiskWatermarkRunRequestV1} from "../🎛️controller/🟦️.ts";
 import {diskReliefScopeV1,enableDiskReliefV1,pendingDiskReliefV1,publishDiskReliefAuthorityV1} from "../📬️relief/🟦️.ts";
 
@@ -87,10 +91,25 @@ export function measureDiskImageFactsV1(workspace:string,partitions:readonly str
  return rows;
 }
 
+/** 🪢️ The facts with `hostBound` set when the volume is the mount of a floor sparse image that the host bounds (`diskHostBoundV1`); the facts unchanged when it is not, or when the backing or the host cannot be measured. */
+export function markDiskHostBoundV1(facts:DiskWatermarkFactsV1|undefined,policy:DiskWatermarkPolicyV1,home:string,ports:Readonly<{backing?:(path:string)=>Readonly<{size:number;blocks:number}>|undefined;hostFreeBytes?:(path:string)=>number|undefined}>={}):DiskWatermarkFactsV1|undefined{
+ if(facts===undefined)return undefined;
+ const backingOf=ports.backing??((path:string)=>{try{const row=statSync(path);return row.isFile()?{size:row.size,blocks:row.blocks}:undefined;}catch{return undefined;}});
+ const hostOf=ports.hostFreeBytes??((path:string)=>{try{const row=nativeStatfsSyncV1(path);return Number(row.bavail)*row.bsize;}catch{return undefined;}});
+ const host=hostOf(home);
+ if(host===undefined)return facts;
+ for(const image of policy.floor.sparseImages){
+  const backing=backingOf(image.backing.replace("{home}",home));
+  if(backing===undefined)continue;
+  if(diskHostBoundV1({partition:facts.partition,mounts:[image.mount.replace("{home}",home)],hostFreeBytes:host,capacityBytes:backing.size,allocatedBytes:backing.blocks*512}))return{...facts,hostBound:true};
+ }
+ return facts;
+}
+
 /** 🪶️ The sparse images of the floor policy outside the cache partitions (the snapshot overlay volume, the shared object store) as the lookahead sees them: the logical size of the backing file is the capacity it may still claim from the host, the blocks it holds are what it already took, and the bytes free inside come from its mounted volume; an image that is absent or not mounted is left out. @see ../🔣️.json */
 export function measureSparseImageFactsV1(policy:DiskWatermarkPolicyV1,home:string,ports:Readonly<{backing?:(path:string)=>Readonly<{size:number;blocks:number}>|undefined;freeBytes?:(mount:string)=>number|undefined}>={}):readonly DiskImageFactsV1[]{
  const backingOf=ports.backing??((path:string)=>{try{const row=statSync(path);return row.isFile()?{size:row.size,blocks:row.blocks}:undefined;}catch{return undefined;}});
- const freeOf=ports.freeBytes??((mount:string)=>{try{if(statSync(mount).dev===statSync(dirname(mount)).dev)return undefined;const row=statfsSync(mount);return Number(row.bavail)*row.bsize;}catch{return undefined;}});
+ const freeOf=ports.freeBytes??((mount:string)=>{try{if(statSync(mount).dev===statSync(dirname(mount)).dev)return undefined;const row=nativeStatfsSyncV1(mount);return Number(row.bavail)*row.bsize;}catch{return undefined;}});
  const rows:DiskImageFactsV1[]=[];
  for(const image of policy.floor.sparseImages){
   const backing=backingOf(image.backing.replace("{home}",home)),free=freeOf(image.mount.replace("{home}",home));
@@ -100,14 +119,70 @@ export function measureSparseImageFactsV1(policy:DiskWatermarkPolicyV1,home:stri
  return rows;
 }
 
+/** 🔎️ The fingerprint of what a host pass of one level may remove: for every area the pass is limited to (`levels.soft.areas` for a soft pass, `workerAreas` for the hard pass of a worker that collects no build cache) the modification time and the entry count of its directory, so a new collectable item changes it while nothing else does; an area whose directory does not exist counts as empty, an unreadable one and a pass that is not limited to areas (the hard pass of the coordinator) leave it unknown (`undefined`: unknown is never quiet). The files inside an existing entry are not read: their growth shows as a fall of the free space. @see ../🔣️.json */
+export function measureDiskCollectableV1(workspace:string,level:"soft"|"hard",role:DiskWatermarkRoleV1,policy:DiskWatermarkPolicyV1,ports:Readonly<{directory?:(workspace:string,id:string)=>string|null|undefined;stat?:(directory:string)=>Readonly<{mtimeMs:number;entries:number}>|null|undefined}>={}):string|undefined{
+ const ids=level==="soft"?policy.levels.soft.areas:role==="worker"&&!policy.workerBuildCaches?policy.workerAreas:undefined;
+ if(ids===undefined||ids.length===0)return undefined;
+ const ledger=cacheLedgerV1(),directoryOf=ports.directory??((root:string,id:string)=>{try{const area=ledger.areas.find(row=>row.id===id);return area===undefined?undefined:cacheAreaDirectoryV1(root,ledger,area);}catch{return undefined;}});
+ const statOf=ports.stat??((directory:string)=>{try{return{mtimeMs:statSync(directory).mtimeMs,entries:readdirSync(directory).length};}catch(error){return (error as NodeJS.ErrnoException).code==="ENOENT"?null:undefined;}});
+ const parts:string[]=[];
+ for(const id of ids){
+  const directory=directoryOf(workspace,id);
+  if(directory===undefined)return undefined;
+  if(directory===null){parts.push(id+":-");continue;}
+  const row=statOf(directory);
+  if(row===undefined)return undefined;
+  parts.push(row===null?id+":-":`${id}:${row.mtimeMs}:${row.entries}`);
+ }
+ return parts.join("|");
+}
+
 /** 🧾️ The size at which the reclaim log is cut back to its newest part. */
 const RECLAIM_LOG_MAXIMUM_BYTES_V1=1048576,RECLAIM_LOG_KEEP_BYTES_V1=262144;
+
+/** 🚪️ The executable of a reclaim: an explicit command stays explicit, otherwise the verified installed dispatcher the launcher of the warden recorded (never whatever `repo` a stale PATH names first), and without either the reclaim is refused at once with a typed line instead of failing silently at the hard watermark. */
+export function diskWatermarkRepoCommandV1(command:RepoExecutableV1|undefined,verified:()=>string|undefined):RepoExecutableV1{
+ if(command!==undefined)return command;
+ const dispatcher=verified();
+ if(dispatcher===undefined||dispatcher==="")throw Error(diskWatermarkTextV1("dispatcherMissing","both"));
+ return[dispatcher];
+}
+
+/** 🎭️ The role of this machine from its origin record (`.cache/f/identity/registration.json`): the coordinator holds the admin key, anything else, a missing or an unreadable record is a worker. */
+export function diskWatermarkRoleV1(workspace:string):DiskWatermarkRoleV1{
+ try{
+  const record=JSON.parse(readFileSync(machinePathV1(workspace,".cache","f","identity","registration.json"),"utf8")) as {keys?:Record<string,unknown>};
+  return typeof record.keys?.admin==="string"&&record.keys.admin!==""?"coordinator":"worker";
+ }catch{return "worker";}
+}
+
+/** 🏠️ The native public entry of the user installation, or nothing when it cannot be told. */
+export function nativeRepoEntryV1(home:string=homedir(),platform:NodeJS.Platform=process.platform,local:string=process.env.LOCALAPPDATA??""):string|undefined{
+ try{return nativeRepoLayoutV1(platform,home,local).executable;}catch{return undefined;}
+}
+
+/** 🔎️ The verified installed dispatcher: the one the environment names when it exists, else the native public entry of the user installation when it exists, else nothing; a path that does not exist is never trusted. */
+export function verifiedRepoDispatcherV1(environment:Readonly<Record<string,string|undefined>>,native:()=>string|undefined,exists:(path:string)=>boolean=existsSync):string|undefined{
+ const named=environment.SEMIO_REPO_BINARY;
+ if(named!==undefined&&named!==""&&exists(named))return named;
+ const entry=native();
+ return entry!==undefined&&exists(entry)?entry:undefined;
+}
+
+/** 🧾️ Records the dispatcher of the warden beside its state (schema `Dispatcher`): the path, or the typed finding `dispatcher-missing`, written atomically so the attestation can name it. */
+export function publishDiskWatermarkDispatcherV1(directory:string,dispatcher:string|undefined,now:()=>number=Date.now):DiskWatermarkDispatcherV1{
+ const record:DiskWatermarkDispatcherV1=dispatcher===undefined?{version:1,atMs:now(),finding:"dispatcher-missing"}:{version:1,atMs:now(),dispatcher};
+ mkdirSync(directory,{recursive:true});
+ const file=join(directory,DISK_WATERMARK_DISPATCHER_FILE_V1),temporary=`${file}.${process.pid}.tmp`;
+ writeFileSync(temporary,JSON.stringify(record));renameSync(temporary,file);
+ return record;
+}
 
 /** 🚚️ Runs one reclaim as `repo cache gc …` of this workspace in a child of this process (the same entry the idle compaction uses): a soft reclaim at low scheduling priority, a hard one at normal; every output line is a progress line and the signal ends it with SIGTERM, which the reclaim answers by leaving its images whole. */
 export function runDiskWatermarkReclaimV1(input:Readonly<{workspace:string;environment:Readonly<Record<string,string|undefined>>;command?:RepoExecutableV1;log?:string;now?:()=>number}>,request:DiskWatermarkRunRequestV1):Promise<Readonly<{exitCode:number|null}>>{
  return new Promise((accept,reject)=>{
   const ledger=request.arguments[0]==="cache"&&request.arguments[1]==="gc";
-  const [command,args,env]=bootstrapRepoCommandV1(input.workspace,request.arguments,{...graphCollectorEnvironmentV1(input.environment),...request.environment,...ledger?{[recoverySchema.definitions.Policy.const.environmentChild]:"1"}:{}},input.command??[input.environment.SEMIO_REPO_BINARY||"repo"]);
+  const [command,args,env]=bootstrapRepoCommandV1(input.workspace,request.arguments,{...graphCollectorEnvironmentV1(input.environment),...request.environment,...ledger?{[recoverySchema.definitions.Policy.const.environmentChild]:"1"}:{}},diskWatermarkRepoCommandV1(input.command,()=>verifiedRepoDispatcherV1(input.environment,nativeRepoEntryV1)));
   const child=spawn(command,args,{cwd:input.workspace,env,stdio:["ignore","pipe","pipe"],windowsHide:true,signal:request.signal});
   if(request.level==="soft"&&child.pid!==undefined)try{setPriority(child.pid,10);}catch{}
   const note=(line:string)=>{if(input.log===undefined)return;try{appendFileSync(input.log,`${new Date((input.now??Date.now)()).toISOString()} ${line}\n`);if(statSync(input.log).size>RECLAIM_LOG_MAXIMUM_BYTES_V1)writeFileSync(input.log,readFileSync(input.log,"utf8").slice(-RECLAIM_LOG_KEEP_BYTES_V1));}catch{}};
@@ -158,6 +233,7 @@ export function createUnmanagedDirectoryCensusV1(input:Readonly<{home:string;pol
  };
 }
 
+const ORPHAN_STATE_ROOT_POLICY_V1=orphanSchema.policy;
 /** 🏭️ The controller on the real machine: the volume of the host cache store and of the workspace through the partition measurement the disk admission uses, the replacements of the machine budget file (read again at most every `overrideReadMilliseconds`, by its modification time), the lease and the state file below the warden directory, and the reclaim as a child process. */
 export function createRealDiskWatermarkV1(input:Readonly<{workspace:string;wardenDirectory:string;environment?:Readonly<Record<string,string|undefined>>;platform?:string;write?:(line:string)=>void;policy?:DiskWatermarkPolicyV1;now?:()=>number}>):DiskWatermarkControllerV1{
  const environment=input.environment??process.env,policy=input.policy??DISK_WATERMARK_POLICY_V1,now=input.now??Date.now,home=casHomeOfV1(environment)??homedir();
@@ -165,14 +241,21 @@ export function createRealDiskWatermarkV1(input:Readonly<{workspace:string;warde
  const state=diskWatermarkStatePathV1(input.wardenDirectory,policy),lease=join(input.wardenDirectory,policy.state.leaseFile);
  return createDiskWatermarkV1({
   platform:input.platform??process.platform,pid:process.pid,policy,now,
-  facts:()=>measureDiskWatermarkFactsV1(paths),
+  role:()=>diskWatermarkRoleV1(input.workspace),
+  facts:()=>markDiskHostBoundV1(measureDiskWatermarkFactsV1(paths),policy,home),
   images:()=>measureDiskImageFactsV1(input.workspace),
   sparseImages:()=>measureSparseImageFactsV1(policy,home),
   override,
   run:request=>runDiskWatermarkReclaimV1({workspace:input.workspace,environment,log:join(input.wardenDirectory,"disk-watermark.reclaim.log")},request),
   lease:()=>takeDiskWatermarkLeaseV1(lease),
   idleCollectorAlive:()=>liveIdleCollectorV1(hostCapacityDirectoryV1(environment))!==undefined,
+  orphans:{intervalMilliseconds:ORPHAN_STATE_ROOT_POLICY_V1.intervalMilliseconds,sweep:async signal=>{
+   const{sweepOrphanStateRootsV1,realOrphanStateRootPortsV1,orphanStateRootLineV1}=await import("../../../🧹️cache-gc/🧟️orphan-state-roots/🟦️.ts");
+   const rows=await sweepOrphanStateRootsV1(realOrphanStateRootPortsV1({signal,checkout:input.workspace,home,capacity:hostCapacityDirectoryV1(environment),...environment.SEMIO_MACHINE_STATE_DIRECTORY===undefined?{}:{own:environment.SEMIO_MACHINE_STATE_DIRECTORY}}),{dryRun:false,signal});
+   return rows.flatMap(row=>{const line=orphanStateRootLineV1(row,"both");return line===undefined?[]:[line];});
+  }},
   unmanaged:createUnmanagedDirectoryCensusV1({home,policy,now}),
+  collectable:level=>measureDiskCollectableV1(input.workspace,level,diskWatermarkRoleV1(input.workspace),policy),
   holdLease:pid=>{const self=ownProcessIdentityV1();writeFileSync(lease,JSON.stringify({pid:self.pid,startMs:self.startMs,childPid:pid}));},
   write:input.write??(line=>{process.stderr.write(line+"\n");}),
   relief:{scope:facts=>{

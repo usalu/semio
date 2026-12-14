@@ -7,7 +7,7 @@ import{join}from"node:path";
 import{testPythonV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import{planFarmWorkersV1,PLAN_STAGE_POLICY_V1}from"../../../../🧠️memory/🪜️plan-stage/🟨️.mjs";
 import{readSizeMegabytesV1,readSizingPolicyV1}from"../../⏱️backoff/🟦️.ts";
-import{runWantedServerV1,type WantedInferV1}from"../../🛠️server/🟦️.ts";
+import{runWantedServerV1,serveStateFileV1,wantedServerPolicyV1,type WantedInferV1}from"../../🛠️server/🟦️.ts";
 import{readGraphReadRefusalV1}from"../../../../🌐️remote-execution/🛰️sidecar/🕸️graph/🔭️read/🟦️.ts";
 import type{GraphFleetClientV1}from"../../../🛰️exchange/🟦️.ts";
 
@@ -46,6 +46,57 @@ test("a refusal that carries the grantable megabytes is followed at once by an a
  await runWantedServerV1({client:{} as GraphFleetClientV1,owner:"g1-server",platform:"darwin-arm64",language:"en",steerDirectory:(()=>{const path=mkdtempSync(join(tmpdir(),"wanted-grantable-"));scratch.push(path);return path;})(),requesters:async()=>[],headroom:async()=>({freeMegabytes:60000,pressure:"normal" as const}),mayServe:async()=>false,quietMilliseconds:async()=>10**9,signal:new AbortController().signal,say:line=>lines.push(line),now:()=>1_000_000+round*600_000,sleep:async()=>{round++;},rounds:6,infer:async(_reason,_signal,_published,megabytes)=>{asked.push(megabytes);return asked.length===1?killed:{...killed,status:2,cause:"failed",peakMegabytes:undefined,grantableMegabytes:11872};}});
  expect(asked[0]).toBeUndefined();expect(asked[1]).toBe(19200);expect(asked[2]).toBe(11776);
  expect(lines.some(line=>line.includes("can grant 11872 MB")&&line.includes("19200")),lines.join("\n")).toBe(true);
+});
+
+test("a grantable limit learned from a refusal outlives the next headroom reading for its hold, then the reach decides again",async()=>{
+ const asked:(readonly[number,number|undefined])[]=[];let round=0;const at=()=>1_000_000+round*600_000;
+ await runWantedServerV1({client:{} as GraphFleetClientV1,owner:"g1-server",platform:"darwin-arm64",language:"en",steerDirectory:(()=>{const path=mkdtempSync(join(tmpdir(),"wanted-hold-"));scratch.push(path);return path;})(),requesters:async()=>[],headroom:async()=>({freeMegabytes:60000,pressure:"normal" as const,reachMegabytes:24000}),mayServe:async()=>false,quietMilliseconds:async()=>10**9,signal:new AbortController().signal,say:()=>{},now:at,sleep:async()=>{round++;},rounds:14,infer:async(_reason,_signal,_published,megabytes)=>{asked.push([at(),megabytes]);return asked.length===1?killed:asked.length===2?{...killed,status:2,cause:"failed",peakMegabytes:undefined,grantableMegabytes:11872}:{...killed,status:2,cause:"failed",peakMegabytes:undefined};}});
+ expect(asked[0]![1]).toBeUndefined();expect(asked[1]![1]).toBe(19200);
+ const refused=asked[1]![0],hold=wantedServerPolicyV1.grantableHoldMilliseconds,tick=600_000;
+ const within=asked.slice(2).filter(([time])=>time-refused<hold-tick),after=asked.slice(2).filter(([time])=>time-refused>=hold+tick);
+ expect(within.length).toBeGreaterThan(0);for(const[,megabytes]of within)expect(megabytes).toBe(11776);
+ expect(after.length).toBeGreaterThan(0);for(const[,megabytes]of after)expect(megabytes).toBe(19200);
+});
+
+test("a read the warden killed never raises the next ask: the footprint at the kill is bounded by the grant that was asked",async()=>{
+ const asked:(number|undefined)[]=[];let round=0;
+ await runWantedServerV1({client:{} as GraphFleetClientV1,owner:"g1-server",platform:"darwin-arm64",language:"en",steerDirectory:(()=>{const path=mkdtempSync(join(tmpdir(),"wanted-kill-"));scratch.push(path);return path;})(),requesters:async()=>[],headroom:async()=>({freeMegabytes:60000,pressure:"normal" as const,reachMegabytes:24000}),mayServe:async()=>false,quietMilliseconds:async()=>10**9,signal:new AbortController().signal,say:()=>{},now:()=>1_000_000+round*2_400_000,sleep:async()=>{round++;},rounds:12,infer:async(_reason,_signal,_published,megabytes)=>{asked.push(megabytes);return asked.length===1?killed:{...killed,peakMegabytes:30000};}});
+ expect(asked[0]).toBeUndefined();expect(asked[1]).toBe(19200);
+ for(const megabytes of asked.slice(2))expect(megabytes).toBeLessThanOrEqual(19200);
+});
+
+test("the reach that bounds the ask is the lowest the host showed within the hold, not its best moment",async()=>{
+ const asked:(readonly[number,number|undefined])[]=[];let round=0;const at=()=>1_000_000+round*600_000,reaches=[24000,24000,11000,24000,24000,24000,24000,24000,24000,24000,24000,24000];
+ await runWantedServerV1({client:{} as GraphFleetClientV1,owner:"g1-server",platform:"darwin-arm64",language:"en",steerDirectory:(()=>{const path=mkdtempSync(join(tmpdir(),"wanted-low-"));scratch.push(path);return path;})(),requesters:async()=>[],headroom:async()=>({freeMegabytes:60000,pressure:"normal" as const,reachMegabytes:reaches[Math.min(round,reaches.length-1)]}),mayServe:async()=>false,quietMilliseconds:async()=>10**9,signal:new AbortController().signal,say:()=>{},now:at,sleep:async()=>{round++;},rounds:12,infer:async(_reason,_signal,_published,megabytes)=>{asked.push([at(),megabytes]);return asked.length===1?killed:{...killed,status:2,cause:"failed",peakMegabytes:undefined};}});
+ const low=1_000_000+2*600_000,hold=wantedServerPolicyV1.grantableHoldMilliseconds,within=asked.slice(1).filter(([time])=>time>=low&&time<low+hold),after=asked.filter(([time])=>time>=low+hold+600_000);
+ expect(within.length).toBeGreaterThan(0);for(const[,megabytes]of within)expect(megabytes).toBeLessThanOrEqual(10752);
+ expect(after.length).toBeGreaterThan(0);for(const[,megabytes]of after)expect(megabytes).toBe(19200);
+});
+
+test("a peak that only a killed read recorded loses its force after its hold, so the ask falls back to no sized request",async()=>{
+ const asked:(readonly[number,number|undefined])[]=[];let round=0;const at=()=>1_000_000+round*2_400_000;
+ await runWantedServerV1({client:{} as GraphFleetClientV1,owner:"g1-server",platform:"darwin-arm64",language:"en",steerDirectory:(()=>{const path=mkdtempSync(join(tmpdir(),"wanted-old-"));scratch.push(path);return path;})(),requesters:async()=>[],headroom:async()=>({freeMegabytes:60000,pressure:"normal" as const,reachMegabytes:24000}),mayServe:async()=>false,quietMilliseconds:async()=>10**9,signal:new AbortController().signal,say:()=>{},now:at,sleep:async()=>{round++;},rounds:24,infer:async(_reason,_signal,_published,megabytes)=>{asked.push([at(),megabytes]);return asked.length===1?killed:{...killed,status:2,cause:"failed",peakMegabytes:undefined};}});
+ const hold=wantedServerPolicyV1.killedPeakHoldMilliseconds,first=asked[0]![0];
+ const young=asked.slice(1).filter(([time])=>time-first<hold-2_400_000),old=asked.slice(1).filter(([time])=>time-first>=hold+2_400_000);
+ expect(young.length).toBeGreaterThan(0);for(const[,megabytes]of young)expect(megabytes).toBeDefined();
+ expect(old.length).toBeGreaterThan(0);for(const[,megabytes]of old)expect(megabytes).toBeUndefined();
+});
+
+test("a finished read replaces the peak of a killed one, also downwards",async()=>{
+ const asked:(readonly[number,number|undefined])[]=[];let round=0;const at=()=>1_000_000+round*2_400_000;
+ await runWantedServerV1({client:{} as GraphFleetClientV1,owner:"g1-server",platform:"darwin-arm64",language:"en",steerDirectory:(()=>{const path=mkdtempSync(join(tmpdir(),"wanted-down-"));scratch.push(path);return path;})(),requesters:async()=>[],headroom:async()=>({freeMegabytes:60000,pressure:"normal" as const,reachMegabytes:24000}),mayServe:async()=>false,quietMilliseconds:async()=>10**9,signal:new AbortController().signal,say:()=>{},now:at,sleep:async()=>{round++;},rounds:6,infer:async(_reason,_signal,_published,megabytes)=>{asked.push([at(),megabytes]);return asked.length===1?killed:{ok:true,status:0,seconds:5,generation:1,detail:"refresh",peakMegabytes:1700};}});
+ expect(asked[1]![1]).toBe(19200);
+ for(const[,megabytes]of asked.slice(2))expect(megabytes).toBe(readSizeMegabytesV1(1700,undefined,24000));
+});
+
+test("a state file of the former format (no peakKilledAtMs) is not loaded and the server starts fresh with no sized ask",async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"wanted-former-"));scratch.push(directory);const file=join(directory,"serve-state.json");
+ writeFileSync(file,JSON.stringify({version:1,owner:"g1-server",platform:"darwin-arm64",savedMs:1,held:[],told:[],reading:"none",backoff:[{reason:"failed",failures:7,untilMs:Number.MAX_SAFE_INTEGER}],peakMegabytes:17328}));
+ const store=serveStateFileV1(file);expect(store.load()).toBeUndefined();
+ const asked:(number|undefined)[]=[];let round=0;
+ await runWantedServerV1({client:{} as GraphFleetClientV1,owner:"g1-server",platform:"darwin-arm64",language:"en",steerDirectory:directory,requesters:async()=>[],headroom:async()=>({freeMegabytes:60000,pressure:"normal" as const,reachMegabytes:24000}),mayServe:async()=>false,quietMilliseconds:async()=>10**9,signal:new AbortController().signal,say:()=>{},state:store,now:()=>1_000_000+round*2_400_000,sleep:async()=>{round++;},rounds:4,infer:async(_reason,_signal,_published,megabytes)=>{asked.push(megabytes);return{ok:true,status:0,seconds:5,generation:1,detail:"refresh",peakMegabytes:1700};}});
+ expect(asked.length).toBeGreaterThan(0);expect(asked[0]).toBeUndefined();
+ expect(store.load()).toMatchObject({peakMegabytes:1700,peakKilledAtMs:null});
 });
 
 test("the typed refusal file of the gate is read as a number and nothing else is",()=>{

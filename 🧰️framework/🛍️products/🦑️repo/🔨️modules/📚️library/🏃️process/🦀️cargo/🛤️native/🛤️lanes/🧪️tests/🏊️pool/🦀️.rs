@@ -165,16 +165,25 @@ fn the_embedded_unit_cache_subset_equals_the_full_schema() {
     assert!(covered(&native["definitions"]["UnitCache"]["const"], &unit["definitions"]["Policy"]["const"]));
 }
 
+#[test]
+fn a_lane_follows_the_incremental_mode_of_the_policy_for_every_subcommand_like_the_typescript_twin() {
+    let vectors = json(&disk("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🌱️incremental-mode/🧪️tests/🔣️.json"));
+    for row in vectors["rows"].as_array().unwrap() {
+        let (variable, value) = lanes::incremental_environment(row["subcommand"].as_str());
+        assert_eq!((variable, value), (row["variable"].as_str().unwrap(), row["value"].as_str().unwrap()), "{}", row["name"]);
+    }
+}
+
 fn room_of(row: &Value) -> Value {
     let lanes = lanes::bounded_pool(&lanes_of(&row["lanes"]));
     let bounds: PoolBounds = serde_json::from_value(row["bounds"].clone()).unwrap();
     let need = &row["need"];
     let requested: Vec<String> = list(&need["requested"]);
     let volume = need["volume"].as_array().map(|pair| (pair[0].as_u64().unwrap(), pair[1].as_u64().unwrap()));
-    let room = lanes::plan_room(&lanes, &bounds, &lanes::Need { capacity_bytes: need["capacityBytes"].as_u64().unwrap(), requested: &requested, flavour: need["flavour"].as_str(), wanted_bytes: need["wantedBytes"].as_u64().unwrap(), placing: need["placing"].as_bool().unwrap(), volume });
+    let room = lanes::plan_room(&lanes, &bounds, &lanes::Need { capacity_bytes: need["capacityBytes"].as_u64().unwrap(), requested: &requested, flavour: need["flavour"].as_str(), wanted_bytes: need["wantedBytes"].as_u64().unwrap(), placing: need["placing"].as_bool().unwrap(), volume, floor_bytes: need["floorBytes"].as_u64().unwrap_or(0) });
     serde_json::json!({
         "victims": room.victims,
-        "shortage": room.shortage.map(|row| serde_json::json!({"wantedBytes": row.wanted_bytes, "keptBytes": row.kept_bytes, "capacityBytes": row.capacity_bytes, "freeBytes": row.free_bytes, "reclaimableBytes": row.reclaimable_bytes})),
+        "shortage": room.shortage.map(|row| serde_json::json!({"wantedBytes": row.wanted_bytes, "keptBytes": row.kept_bytes, "capacityBytes": row.capacity_bytes, "freeBytes": row.free_bytes, "reclaimableBytes": row.reclaimable_bytes, "growthBytes": row.growth_bytes})),
         "cannotHold": room.cannot_hold.map(|(need, high)| serde_json::json!({"needBytes": need, "highBytes": high})),
     })
 }
@@ -184,7 +193,7 @@ fn the_room_the_pool_makes_equals_the_typescript_vectors() {
     let vectors = json(&ROOM);
     assert!(vectors["room"].as_array().unwrap().len() >= 15);
     for row in vectors["room"].as_array().unwrap() { assert_eq!(room_of(row), row["expect"], "{}", row["name"]); }
-    for row in vectors["expected"].as_array().unwrap() { assert_eq!(lanes::lane_expected_bytes(&lanes_of(&row["lanes"]), row["flavour"].as_str()), row["expect"].as_u64().unwrap(), "{}", row["name"]); }
+    for row in vectors["expected"].as_array().unwrap() { assert_eq!(lanes::lane_expected_bytes(&lanes_of(&row["lanes"]), row["flavour"].as_str(), row["crateKey"].as_str()), row["expect"].as_u64().unwrap(), "{}", row["name"]); }
 }
 
 #[test]
@@ -305,6 +314,7 @@ fn child_a_pool_that_cannot_hold_the_lane_even_fully_trimmed_refuses_it() {
     first.release();
     let held = take(&root, "a", capacity, &ledger, &mut said).unwrap().unwrap();
     let refused = take(&root, "b", capacity, &ledger, &mut said).err().expect("the pool refuses the lane");
+    assert_eq!(refused.kind(), std::io::ErrorKind::StorageFull, "a refusal is told apart from an unwritable pool");
     let text = refused.to_string();
     assert!(text.contains(" / ") && text.contains("cannot hold a new lane") && text.contains("kann keine neue Lane halten"), "{text}");
     assert!(exists(&root, &id) && lanes::lane_ids(&root).len() == 1, "nothing was removed and no lane was placed");

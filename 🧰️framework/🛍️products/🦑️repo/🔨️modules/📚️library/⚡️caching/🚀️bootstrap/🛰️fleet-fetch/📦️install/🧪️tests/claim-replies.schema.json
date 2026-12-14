@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Fleet install claim replies",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "claim",
+          "status",
+          "awaitState",
+          "decision"
+        ],
+        "properties": {
+          "claim": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "awaitState": {
+            "type": "string"
+          },
+          "decision": {
+            "enum": [
+              "restore",
+              "wait",
+              "local"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

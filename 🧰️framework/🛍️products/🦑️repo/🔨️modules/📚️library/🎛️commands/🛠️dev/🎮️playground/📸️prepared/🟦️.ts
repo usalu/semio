@@ -7,6 +7,7 @@ import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/�
 import wgpuReadySchema from "./🧬️schema/wgpu-ready.json" with {type:"json"};
 import {generatedScanPortsV1} from "../../📡️scan-feed/🟦️.ts";
 import {rootDevPlaygroundRequestV1} from "../../🌱️birth/📨️playground-request/🟦️.ts";
+import {sourceCutPluginsV1} from "../../🌱️birth/📸️cut-flag/🟦️.ts";
 import {readOwnedBuildInvocationV1} from "../../../../🏗️build/📥️caller/🟦️.ts";
 import {runOwnedBuildChildInvocationV1} from "../../../../🏗️build/📥️caller/📤️child/🟦️.ts";
 import {withRepositoryCacheStoreV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
@@ -20,9 +21,10 @@ import {prepareComponentCutSealV1,sealPreparedComponentCutV1,requirePreparedComp
 import {ensurePlaygroundCatalogV1,reactPlaygroundGeneratedArgumentsV1,retainedPlaygroundCatalogRootV1} from "../🟦️.ts";
 import {withPreparedComponentDemandV1} from "../🧩️demand/🏭️producer/🟦️.ts";
 import {descriptorEmitterPinArgumentsV1,descriptorEmitterPreparedSelectionV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/📋️contract/🟦️.ts";
-import {buildPreparedDescriptorEmitterV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/🟦️.ts";
+import {buildPreparedDescriptorEmitterV1,verifyPreparedDescriptorEmitterV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/🟦️.ts";
 import {SupportScript} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts";
 import {publishPreparedPlaygroundActivationV1} from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/📸️prepared/🟦️.ts";
+import {preparedBootCompleteV1} from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/📸️prepared/📋️held-policy.ts";
 import {publishPreparedFontArtifactV1} from "../../../../../../../💻️os/🔨️modules/♾️infinite/🔤️fonts/📸️prepared/🟦️.ts";
 import {concurrentEditV1,retryOnConcurrentEditV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import {withPreparationCutRetryMappingV1,isPreparationCutRetryV1} from "../../📸️cut/🔁️retry/🟦️.ts";
@@ -52,13 +54,13 @@ export async function withPreparedPlaygroundCutChildV1(workspace:string,invocati
  const emitterPin=request.publishedEmitter===undefined?undefined:descriptorEmitterPinArgumentsV1(request.publishedEmitter,original.buildMode,process.platform);
 
  const previousCatalog=process.env.SEMIO_PLUGIN_CATALOG;
- const select=()=>request.sourceCutComponent?scopedPlaygroundComponentClosureV1(request.variant,request.sourceCutComponent):playgroundComponentClosureV1(request.variant,"full");
+ const select=()=>request.sourceCutComponent?new Set(sourceCutPluginsV1(request.sourceCutComponent).flatMap(id=>[...scopedPlaygroundComponentClosureV1(request.variant,id)])):playgroundComponentClosureV1(request.variant,"full");
  const wgpu=request.renderer==="wgpu"?await import("../🟦️.ts"):undefined;
  const rendererEngines=preparedRendererRequestV1(request)?await import("../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/📸️prepared/📋️contract/🟦️.ts"):undefined;
  const selectionsFor=(sourceRoot:string,selected:ReadonlySet<string>)=>{
   const plan=componentSnapshotPlanV1(workspace,sourceRoot,selected,original.buildMode);
   const selections: {manifest:string;packages:readonly string[]}[]=plan.passes.map(pass=>({manifest:relative(workspace,pass.manifest).split(sep).join("/"),packages:pass.packages.map(row=>row.name)}));
-  const emitterSelection=descriptorEmitterPreparedSelectionV1(request.profile,emitterPin!==undefined,request.variant);if(emitterSelection)selections.push(emitterSelection);
+  const emitterSelection=descriptorEmitterPreparedSelectionV1(request.profile,emitterPin!==undefined&&!(request.variant==="cad"&&request.sourceCutDigest!==undefined),request.variant);if(emitterSelection)selections.push(emitterSelection);
   if(wgpu)selections.push(wgpu.preparedWgpuCargoSelectionV1());
   if(rendererEngines){if(!rendererEngines.preparedRendererRequestV1(request))throw refuseDevV1("invalid","playground.exact-prepared-renderer-request-required");selections.push(...rendererEngines.preparedRendererCargoSelectionsV1(sourceRoot,request));}
   return selections;
@@ -69,7 +71,7 @@ export async function withPreparedPlaygroundCutChildV1(workspace:string,invocati
   await preflightOwnedPlaygroundSourceOverlayV1(invocation,cut,cutControl);
   workStarted=true;
   if(rendererEngines){const {buildPreparedRendererEnginesV1}=await import("../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/📸️prepared/🟦️.ts");await buildPreparedRendererEnginesV1(workspace,invocation,cutControl,proof);}
-  const selectedEmitterPin=emitterPin??(descriptorEmitterPreparedSelectionV1(request.profile,false,request.variant)?await buildPreparedDescriptorEmitterV1(workspace,invocation,cutControl,proof):undefined);
+  const selectedEmitterPin=emitterPin!==undefined&&request.variant==="cad"&&request.sourceCutDigest!==undefined?await verifyPreparedDescriptorEmitterV1(workspace,invocation,cutControl,proof,emitterPin):emitterPin??(descriptorEmitterPreparedSelectionV1(request.profile,false,request.variant)?await buildPreparedDescriptorEmitterV1(workspace,invocation,cutControl,proof):undefined);
   const renderer=wgpu?await wgpu.ensurePreparedWgpuRendererV1(workspace,invocation,request.profile,cut,cutControl):undefined;
   const support=join(workspace,"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🟦️typescript");
   await new SupportScript(support,workspace,invocation).runWithPreparedComponentCutV1([],proof,cutControl);
@@ -77,7 +79,7 @@ export async function withPreparedPlaygroundCutChildV1(workspace:string,invocati
   if(request.variant==="sourcing")requireSourcingBootSelectionV1(selected,boot);
   const serialCompilerGrowth=request.variant==="generation3d"&&process.env.CARGO_BUILD_JOBS==="1"&&process.env.SEMIO_OFFLOAD==="never";
   const bootSelections=serialCompilerGrowth?requirePreparedIndependentComponentSelectionsV1(proof,invocation,cutControl,boot):[boot];
-  for(const selection of bootSelections){const outcome=await buildComponentClosureV1(workspace,selection,{facet:"browser",invocation,control:cutControl,network:repositoryCargoNetworkV1(invocation,workspace),preparedCut:proof,...selectedEmitterPin===undefined?{}:{emitterPin:selectedEmitterPin},...serialCompilerGrowth?{serialCompilerGrowth:true}:{}});if(request.variant==="sourcing"&&outcome.failed.length)throw refuseDevV1("invalid","playground.complete-sourcing-boot-driver-required");}
+  for(const selection of bootSelections){const outcome=await buildComponentClosureV1(workspace,selection,{facet:"browser",invocation,control:cutControl,network:repositoryCargoNetworkV1(invocation,workspace),preparedCut:proof,...selectedEmitterPin===undefined?{}:{emitterPin:selectedEmitterPin},...serialCompilerGrowth?{serialCompilerGrowth:true}:{}});if(!preparedBootCompleteV1(request.variant,outcome.failed.length)){if(request.variant==="sourcing")throw refuseDevV1("invalid","playground.complete-sourcing-boot-driver-required");throw Error(`Complete ${request.variant} held boot driver required`);}}
   await publishPreparedFontArtifactV1(workspace,invocation,cutControl,proof);
   await publishPreparedPlaygroundActivationV1(workspace,invocation,cutControl,proof,request.variant,request.profile,join(cut.sourceRoot,catalogRelative),selected);
   if(renderer){

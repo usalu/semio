@@ -1,0 +1,7 @@
+# Signed Original Raster Browser Verification
+
+The signed Layout browser journey now downloads PNG and PDF after checking the exact picked bytes in the SVG. The verifier isolates the directly painted exact SVG image and independently rasterizes it with sharp, decodes the picked fixture to obtain its two opaque colors, and checks that both colors occur at the same positions in the PNG and the first PDF page rendered with pdf.js and the canvas implementation. PDF page count and page dimensions are checked. Evidence accepts the new signed-original-png and signed-original-pdf steps.
+
+This proves appearance of the source fixture colors at the SVG-authored position if the complete journey passes. It does not prove exact encoded bytes or full image fidelity for the raster formats. The checkerboard is 80 by 80 pixels and is the actual signed paged source fixture. The isolated SVG supplies placement, so SVG and raster encoders sharing an incorrect placement would not be detected by this comparison alone. Package and committed frame checks remain separate.
+
+`repo tools exec --light node -- --test .../original-raster.test.mjs` passed the neutral positional comparator fixture, including placeholder, swapped-position, and wrong-dimension rejection. `node --check .../journey.mjs` passed. The signed journey and third-party raster oracle could not run here: sharp, jsdom, @napi-rs/canvas and pdfjs-dist are absent from this dependency image. Their runtime behavior and page count must be verified in the provisioned signed browser environment.

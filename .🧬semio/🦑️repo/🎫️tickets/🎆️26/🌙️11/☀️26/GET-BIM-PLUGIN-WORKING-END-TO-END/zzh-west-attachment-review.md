@@ -1,0 +1,3 @@
+# ZZH West Attachment Review
+
+Read-only review of inventory ad2fdf77a4ec437cac13dfd05ee222905e07344cba4dab418abc7913640e138c; no build. No concrete new interface, source-custody, sequencing or retirement deadlock was found in the inspected West route. The source mesh remains retained and the material offset comes from wall-3-scoped original shapes; the cohort dispatches to West-specific material/property checks and prechecks source payloads before transfer. Quote and close retire attachment, cohort and proof, material and product, then geometry in matching order. Replay and the exact row 583 fixture are uncompiled and unrun; ordinary donor retirement still requires its exposed progress demand.

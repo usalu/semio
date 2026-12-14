@@ -1,0 +1,7 @@
+# Swept-wall body preparation
+
+Private `ifc-swept-wall-body-draft` updates SHA-256 `6fb18d1adadba1bd1c7ed4383298e6b78d66a17b9d78c5a1d34fc920e1524723` adds a source-bound, paid canonical extrusion-depth owner under the IFC horizontal module. It first reserves its retained result slot, then copies the actual `OriginalRoofWallProfile` datums under the same issued read and empty-opening proof. It retains any funded datums before validating them and prepares the decimal using the existing canonical IFC real routine. Access rechecks source, wall, operation, revision and canonical value; cancellation quotes each owned retirement transition.
+
+`ifc-swept-wall-body-source-test` updates SHA-256 `8f39edc562602e4c8e486546b2760df90db9508acecd9de43391ffdb53625efb` extends the actual House north source fixture with denied admission and read, wrong wall and foreign operation, one-item progress, the independently established depth `3.650129672`, and denied/exact-quote retirement. All staged Rust files passed tree-sitter syntax parsing; the Rust fixture was not compiled or run.
+
+This is a scalar preparation only. It does not publish IFC placement, direction or extrusion rows. The next actual #521–523 handoff needs the completed same-writer #514 attachment relation receipt, a retained same-writer #519/#520 profile receipt, the correct source-issued storey placement and the existing upward-direction once-cache contract. The attachment-property writer remains under review and #514 is not yet a sealed receipt, so no raw predecessor or append bypass is exposed.

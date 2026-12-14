@@ -17,8 +17,9 @@ fn the_estimate_of_a_waiting_request_equals_the_oracle() {
     for (index, case) in fixture["cases"].as_array().unwrap().iter().enumerate() {
         let id = format!("ask-{index}xxxxxxxxxx");
         let waiter = json!({"request":{"id":id,"operation":"cargo","priority":"batch","minimumJobs":1,"preferredJobs":1,"fixedMegabytes":case["need"],"perJobMegabytes":0,"cpuPerJob":1},"arrivedAtMs":now - 60000.,"pid":99,"startMs":1});
+        let ahead: Vec<Value> = case["aheadMegabytes"].as_array().cloned().unwrap_or_default();
         let evaluation = json!({"floorMegabytes":4096,"unrealizedMegabytes":0,"headroomMegabytes":case["headroom"],"binding":"available","loadRoom":null,"reachableMegabytes":0,
-            "decisions":[{"id":id,"verdict":"wait","jobs":0,"reservedMegabytes":0,"reason":case["reason"]}]});
+            "decisions":ahead.iter().enumerate().map(|(at, megabytes)| json!({"id":format!("ahead-{at}xxxxxxxxxx"),"verdict":"admit","jobs":1,"reservedMegabytes":megabytes,"reason":"fits"})).chain([json!({"id":id,"verdict":"wait","jobs":0,"reservedMegabytes":0,"reason":case["reason"]})]).collect::<Vec<Value>>()});
         let reports = wait_reports(&policy, &json!({"totalMegabytes":32768}), &grants, &[waiter], &evaluation, now);
         let (report, answer) = (&reports[0], &expected[index]);
         assert_eq!(report["etaMilliseconds"], answer["eta"], "{}", case["name"]);

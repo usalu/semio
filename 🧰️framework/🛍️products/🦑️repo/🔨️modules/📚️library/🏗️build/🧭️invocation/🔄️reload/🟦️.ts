@@ -2,6 +2,7 @@ import {relative,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import {readSealedLoaderV1,readSealedPointerV1,readSealedReceiptV1,readSealedSnapshotV1,sealedEntryOfV1} from "../../🏛️sealed/🟦️.ts";
 import {hostImplementationV1,hostServiceRevisionPathsV1} from "../🛰️plan/🟦️.ts";
+import {sealedServiceRevisionV1} from "./🔖️equivalent/🟦️.ts";
 
 /** 🏷️ What the tree wants the host service to run: the digest of that implementation, and the reason it must not be loaded when it cannot be sealed (bilingual). */
 export type HostIdentityV1=Readonly<{implementation:string;blocked?:string}>;
@@ -29,6 +30,8 @@ export function hostReloadIdentityV1(root:string,environment:NodeJS.ProcessEnv,r
    const named=pointer.digest.slice(0,12);
    if(readSealedSnapshotV1(store,pointer)===undefined||readSealedLoaderV1(store,pointer)===undefined)return{implementation:pointer.digest,blocked:`the sealed snapshot ${named} is damaged or incomplete / der versiegelte Schnappschuss ${named} ist beschädigt oder unvollständig`};
    if(readSealedReceiptV1(store,pointer.digest)===undefined)return{implementation:pointer.digest,blocked:`the sealed snapshot ${named} has no seal receipt / der versiegelte Schnappschuss ${named} hat keine Siegelquittung`};
+   const kept=sealedServiceRevisionV1(root,store,running);
+   if(kept!==undefined&&kept===sealedServiceRevisionV1(root,store,pointer.digest))return{implementation:running};
    return{implementation:pointer.digest};
   }
   const wanted=hostImplementationV1(root,environment,ports.revision);

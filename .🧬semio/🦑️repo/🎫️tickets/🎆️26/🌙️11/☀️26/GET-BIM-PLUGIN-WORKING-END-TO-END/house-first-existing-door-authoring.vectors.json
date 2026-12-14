@@ -1,0 +1,21 @@
+[
+  [
+    5232,
+    961,
+    "1VgQ37zQqO6aQNd08nLdNa",
+    "Cellar Door",
+    "Semio_Authoring",
+    [
+      [
+        "Phase",
+        "IfcLabel",
+        "Existing"
+      ],
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_DoorCommon.ThermalTransmittance"
+      ]
+    ]
+  ]
+]

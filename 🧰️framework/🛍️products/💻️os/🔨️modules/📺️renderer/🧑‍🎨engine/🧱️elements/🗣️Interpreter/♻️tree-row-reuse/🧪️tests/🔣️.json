@@ -1,0 +1,86 @@
+{
+  "walks": [
+    {
+      "domain": "a",
+      "rows": [
+        [
+          "a",
+          1
+        ],
+        [
+          "b",
+          2
+        ]
+      ],
+      "builds": 2
+    },
+    {
+      "domain": "a",
+      "rows": [
+        [
+          "a",
+          1
+        ],
+        [
+          "b",
+          3
+        ]
+      ],
+      "builds": 1
+    },
+    {
+      "domain": "a",
+      "rows": [
+        [
+          "a",
+          1
+        ]
+      ],
+      "builds": 0
+    },
+    {
+      "domain": "a",
+      "rows": [
+        [
+          "b",
+          3
+        ]
+      ],
+      "builds": 1
+    },
+    {
+      "domain": "a",
+      "rows": [
+        [
+          "b",
+          3
+        ],
+        [
+          "b",
+          3
+        ]
+      ],
+      "builds": 1
+    },
+    {
+      "domain": "a",
+      "rows": [
+        [
+          "b",
+          3
+        ]
+      ],
+      "builds": 1
+    },
+    {
+      "domain": "b",
+      "rows": [
+        [
+          "b",
+          3
+        ]
+      ],
+      "builds": 1
+    }
+  ]
+}

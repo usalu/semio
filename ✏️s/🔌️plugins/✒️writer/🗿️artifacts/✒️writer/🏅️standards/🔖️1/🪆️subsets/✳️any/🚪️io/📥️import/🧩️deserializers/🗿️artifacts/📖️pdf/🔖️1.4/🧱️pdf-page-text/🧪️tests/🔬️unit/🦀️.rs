@@ -17,7 +17,7 @@ async fn pdf_page_text_vectors_match_the_json_oracle() {
         let value = serde_json::json!({"schema":"stdio.pdf","pages":vector["pages"]});
         let pdf: PdfSnapshot = semio_framework_pack_json::from_json_str(&value.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
         let bytes = <PdfSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&pdf);
-        let outcome = PdfIntoWriter::deserialize(&IoPayload::Binary(bytes)).await.expect("deserialize");
+        let outcome = semio_framework_test_original_snapshot_owners::with_decoding(|owner| semio_framework_async::poll::resolve_ready(PdfIntoWriter::deserialize(&IoPayload::Binary(bytes), &mut semio_os_kernel::io::io_mechanism::IoRunControl::decoding(owner.native(), semio_framework_test_original_snapshot_owners::original_grant())))).expect("deserialize");
         assert_eq!(crate::writer_text(&outcome.value), vector["expected"].as_str().unwrap(), "{}", vector["name"]);
         assert_eq!(pdf.pages.iter().map(|page| page.text.as_str()).collect::<Vec<_>>().join("\n"), vector["expected"].as_str().unwrap());
     }

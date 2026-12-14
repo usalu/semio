@@ -1,0 +1,5 @@
+# VP8L Source Boundary
+
+The production VP8L Rust closure exceeded the crate-owned 262144-byte Source limit because inline test bodies counted as bytes in every production source file. Sixteen trailing cfg(test) modules were moved unchanged to adjacent 🧪️tests.rs files and referenced with cfg(test) and path attributes. Module nesting and fixture-relative paths remain unchanged. No decoder or manifest limits changed.
+
+The actual readRustSourceClosureV1, run 20261213T004108439Z-94106-t9bp60, measured the non-test closure at 26 files, 225684 bytes and 1977 active lines, below limits 32, 262144 and 4000. The cfg(test) closure is 56 inputs including fixtures, 349649 bytes and 3124 active lines; this exceeds the existing per-crate file and byte limits and needs a cohesive separate test-owner partition for managed tests. Ordinary Cargo test semantics remain intended, but were not compiled in this task. A fixture path check verified all 16 module references and 29 literal include paths (run 20261213T004136905Z-94498-wk6kst). No Cargo or launch was started.

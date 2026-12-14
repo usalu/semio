@@ -1,0 +1,16 @@
+correction	symbol	position	parameter	unit	direction	return-characters
+29-0001	P29_Laengenausdehnung	1	InstallationsTemp	°C	in	256
+29-0001	P29_Laengenausdehnung	2	MaxAmbienteTemp	°C	in	256
+29-0001	P29_Laengenausdehnung	3	MinAmbienteTemp	°C	in	256
+29-0001	P29_Laengenausdehnung	4	MaxFlowTemp	°C	in	256
+29-0001	P29_Laengenausdehnung	5	MinFlowTemp	°C	in	256
+29-0001	P29_Laengenausdehnung	6	RelLaengenaenderung	mm/m	out	256
+29-0002	P29_LifeTime	1	MaxTemp	°C	in	256
+29-0002	P29_LifeTime	2	MaxPressure	hPa	in	256
+29-0002	P29_LifeTime	3	LifeTime	a	out	256
+29-0003	P29_MaxBetriebstemperatur	1	LifeTime	a	in	256
+29-0003	P29_MaxBetriebstemperatur	2	MaxPressure	hPa	in	256
+29-0003	P29_MaxBetriebstemperatur	3	MaxTemp	°C	out	256
+29-0004	P29_MaxBetriebsdruck	1	MaxTemp	°C	in	256
+29-0004	P29_MaxBetriebsdruck	2	MaxPressure	hPa	out	256
+29-0004	P29_MaxBetriebsdruck	3	LifeTime	a	in	256

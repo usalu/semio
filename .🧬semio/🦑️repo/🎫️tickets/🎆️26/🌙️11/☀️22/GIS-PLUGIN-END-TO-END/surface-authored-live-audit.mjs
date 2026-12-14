@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import {resolve,join} from "node:path";
+import {captureCargoAuthoredObservationsV1} from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🎟️admission/📋️authored/🟦️.ts";
+import {readPhysicalCargoSourceV1} from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🎟️admission/📖️read/🟦️.ts";
+import {recheckCargoSourceDiscoveryV1} from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🎟️admission/🔎️probes/👁️recheck/🟦️.ts";
+const root=resolve("."),workspace=join(root,"🧰️framework"),cwd=join(workspace,"🔨️modules/🗺️surface/🧩️component/📦️packages/🦀️rust"),config=join(root,".cargo/config.toml"),component=join(cwd,"Cargo.toml"),owner=join(workspace,"🔨️modules/🗺️surface/📦️packages/🦀️rust/Cargo.toml"),control={signal:new AbortController().signal,remainingMilliseconds:()=>60000,publish:async()=>{},yieldContinuation:async()=>{}};
+const selection={root,workspace,cwd,manifests:[component,owner],args:["build","--locked","--manifest-path",component,"--config",config,"--config",'build.build-dir="/managed/build"',"--config",'profile.prototype.opt-level=1']};
+const actual=await captureCargoAuthoredObservationsV1(selection,control,(path,maximumBytes)=>readPhysicalCargoSourceV1(path,{version:1,root,expectedBytes:null,maximumBytes,remainingFiles:1},control));
+assert.equal(actual.portable,true);assert.equal(actual.probes.length,5);assert.ok(actual.probes.every(row=>row.kind==="file"));
+await recheckCargoSourceDiscoveryV1(actual.probes,()=>root,control);
+console.log(JSON.stringify({version:1,paths:actual.probes.length,totalBytes:actual.probes.reduce((sum,row)=>sum+(row.kind==="file"?row.bytes:0),0),portable:actual.portable}));

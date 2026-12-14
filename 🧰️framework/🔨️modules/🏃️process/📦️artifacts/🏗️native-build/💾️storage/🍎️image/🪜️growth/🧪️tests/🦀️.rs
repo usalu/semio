@@ -17,7 +17,7 @@ fn the_growth_plan_equals_the_python_oracle_on_every_case() {
     let rule = corpus.get("rule").unwrap();
     let (cases, expected) = (corpus.get("growth").unwrap().as_array(), answers.get("growth").unwrap().as_array());
     assert_eq!(cases.len(), expected.len());
-    assert!(cases.len() > 300);
+    assert!(cases.len() > 150);
     for (case, want) in cases.iter().zip(expected) {
         let facts = case.get("facts").unwrap();
         let got = plan(case.get("platform").unwrap().as_str().unwrap(), rule, &Facts { capacity_bytes: number(facts, "capacityBytes").unwrap(), used_bytes: number(facts, "usedBytes").unwrap(), measured_bytes: number(facts, "measuredBytes"), host_free_bytes: number(facts, "hostFreeBytes").unwrap(), host_keep_bytes: number(facts, "hostKeepBytes"), budget_room_bytes: number(facts, "budgetRoomBytes"), held: facts.get("held").and_then(Json::as_bool).unwrap_or(false) });

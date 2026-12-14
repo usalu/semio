@@ -26,7 +26,7 @@ test("the policy constant of the code equals the schema constant",()=>{
 });
 
 test("a path a sweep found different is drift only when it is live-old, in scope and has no case twin, as in the fixture",()=>{
- for(const item of fixture.drift)expect(driftVerdictV1(item.path,item.ageMs,item.hot,item.caseTwin),item.name).toBe(item.expected);
+ for(const item of fixture.drift)expect(driftVerdictV1(item.path,item.ageMs,item.hot,item.caseTwin),item.name).toBe((item.expected) as never);
 });
 
 test("the scope of every path of the fixture is decided as declared",()=>{

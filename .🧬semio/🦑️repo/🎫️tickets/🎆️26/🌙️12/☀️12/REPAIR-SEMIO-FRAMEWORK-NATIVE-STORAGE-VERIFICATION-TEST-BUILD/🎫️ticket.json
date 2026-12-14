@@ -1,0 +1,33 @@
+{
+  "title": "Repair Semio Framework Native Storage Verification Test Build",
+  "emoji": "🩹",
+  "status": "closed",
+  "description": "`semio-framework-native-storage-verification` (Cargo.toml) no longer compiles its tests check at revision tree-20261212T1200: E0308 mismatched types (🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/⏱️verification/📦️packages/🦀️rust/../../🧪️tests/🦀️.rs:26). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-runtime-language -p semio-framework-pack-json-source -p semio-framework-kernel-json -p semio-framework-capacity-growth-client -p semio-framework-capacity-ledger -p semio-framework-capacity-run-admission -p semio-framework-capacity-run-child -p semio-framework-capacity-decision -p semio-framework-capacity-run-request -p semio-framework-capacity-estimates -p semio-framework-capacity-sampling -p semio-framework-warden-pause -p semio-framework-capacity-lanes -p semio-framework-host-capacity-growth-tests -p semio-framework-host-capacity-tests -p semio-framework-capacity-schema -p semio-framework-process-machine-state -p semio-framework-process-metrics -p semio-framework-repo-run-record -p semio-framework-repo-compiler-scheduler -p semio-framework-native-storage-verification -p semio-framework-native-storage-mount-directory -p semio-framework-native-storage-platform-contract -p semio-framework-native-storage-birth`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "summary": "Verified fixed on 2026-12-13 by the CLEAR-WORKFLEET-BLOCKERS wave: `repo cargo check --tests` for this crate is green (lane SWP, see 26/12/08/CLEAR-WORKFLEET-BLOCKERS/result-swp.md).",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-12 16:20:08",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "31ba7e90684320522afaee3ec225964d62e76ccf",
+      "prompt": "`semio-framework-native-storage-verification` (Cargo.toml) no longer compiles its tests check at revision tree-20261212T1200: E0308 mismatched types (🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/⏱️verification/📦️packages/🦀️rust/../../🧪️tests/🦀️.rs:26). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-runtime-language -p semio-framework-pack-json-source -p semio-framework-kernel-json -p semio-framework-capacity-growth-client -p semio-framework-capacity-ledger -p semio-framework-capacity-run-admission -p semio-framework-capacity-run-child -p semio-framework-capacity-decision -p semio-framework-capacity-run-request -p semio-framework-capacity-estimates -p semio-framework-capacity-sampling -p semio-framework-warden-pause -p semio-framework-capacity-lanes -p semio-framework-host-capacity-growth-tests -p semio-framework-host-capacity-tests -p semio-framework-capacity-schema -p semio-framework-process-machine-state -p semio-framework-process-metrics -p semio-framework-repo-run-record -p semio-framework-repo-compiler-scheduler -p semio-framework-native-storage-verification -p semio-framework-native-storage-mount-directory -p semio-framework-native-storage-platform-contract -p semio-framework-native-storage-birth`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-13 12:20:44",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "31ba7e90684320522afaee3ec225964d62e76ccf",
+      "summary": "Verified fixed on 2026-12-13 by the CLEAR-WORKFLEET-BLOCKERS wave: `repo cargo check --tests` for this crate is green (lane SWP, see 26/12/08/CLEAR-WORKFLEET-BLOCKERS/result-swp.md).",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/CLEAR-WORKFLEET-BLOCKERS/result-swp.md"
+        }
+      ]
+    }
+  ]
+}

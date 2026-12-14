@@ -14,6 +14,7 @@
       "hard",
       "pending",
       "inode",
+      "bound",
       "until"
     ],
     "properties": {
@@ -46,6 +47,9 @@
         "minimum": 0
       },
       "inode": {
+        "type": "boolean"
+      },
+      "bound": {
         "type": "boolean"
       },
       "until": {

@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "first": "o-g-wc-north",
+      "again": "o-u-bath-north",
+      "firstPlacement": 1432,
+      "againPlacement": 1470,
+      "axis": 1431,
+      "point": 1430
+    },
+    {
+      "first": "o-g-kitchen-east",
+      "again": "o-u-child-east",
+      "firstPlacement": 1261,
+      "againPlacement": 1562,
+      "axis": 1260,
+      "point": 1259
+    },
+    {
+      "first": "o-g-kitchen-north",
+      "again": "o-u-child-north-1",
+      "firstPlacement": 1289,
+      "againPlacement": 1580,
+      "axis": 1288,
+      "point": 1287
+    }
+  ]
+}

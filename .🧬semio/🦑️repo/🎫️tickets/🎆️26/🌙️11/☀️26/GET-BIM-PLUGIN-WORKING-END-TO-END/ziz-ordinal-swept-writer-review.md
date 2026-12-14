@@ -1,0 +1,3 @@
+# ZIZ Ordinal Swept Writer Review
+
+Read-only review of SHA d38457b34de61366a3d3aa512b87ea2df7658f076e52b9800442cab32d7a55f6; no build. No concrete south or late-north replay defect was found in the inspected lower paths. Wall 2 body verifies the wall 1 attachment receipt without requiring it to remain the graph tail; a separate continuation-tail guard precedes new rows. Shape ordering uses the maximum of body and actual point IDs, allowing earlier point reuse, and body uses the actual upward receiver ID. Late attachment receipt verification reads committed rows without requiring the relation to be the current tail. Upper ordinal wiring and historical rows after 540 remain untested.

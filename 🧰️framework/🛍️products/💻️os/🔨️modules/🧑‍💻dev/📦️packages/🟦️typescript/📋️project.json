@@ -453,10 +453,6 @@
     "two-human": {
       "metadata": {
         "semio": {
-          "workspaceCommand": [
-            "verify",
-            "two-human"
-          ],
           "dashboard": {
             "requires": [
               "os-hub:dev"

@@ -1,7 +1,7 @@
-import {copyFile,mkdir,readFile,rename,rm,writeFile} from "node:fs/promises";
+import {chmod,copyFile,mkdir,readFile,rename,rm,writeFile} from "node:fs/promises";
 import {createHash} from "node:crypto";
 import {dirname,join} from "node:path";
-import {listStoreCodeForUpgradeV1,verifyCodeSnapshotV1,type SealedCodeV1} from "../../🛡️resilience/🟦️.ts";
+import {codeDirectoryV1,listStoreCodeForUpgradeV1,runSelfCheckV1,verifyCodeSnapshotV1,type SealedCodeV1} from "../../🛡️resilience/🟦️.ts";
 import {adoptV1,planAdoptV1} from "../🧲️adopt/🟦️.ts";
 import {settleBootstrapV1} from "../🥾️bootstrap/🟦️.ts";
 import type {ReplicaOptionsV1} from "../🟦️.ts";
@@ -9,32 +9,73 @@ import type {ReplicaOptionsV1} from "../🟦️.ts";
 /** 🔁️ Attempts of one recovery are paced by these pauses; after the last the record says `exhausted` and only a new daemon boot tries again. */
 export const NEWER_CODE_BACKOFF_MILLISECONDS_V1:readonly number[]=[60_000,300_000,1_800_000];
 
-/** 📋️ The record of a recovery: `<worktree>/.cache/f/newer-code.json` and, for the fleet, `origins/<origin>/newer-code.json`. */
-export type NewerCodeRecordV1=Readonly<{version:1;originId:string;state:"recovering"|"recovered"|"waiting"|"exhausted";attempt:number;step:string;reason:string;error:string|null;atMs:number;nextMs:number|null;snapshot?:string|null}>;
+/** ⏱️ The deadline of every step of a recovery: a step that has not finished by then is abandoned (its signal aborts, the attempt fails as `waiting`) and the next attempt starts after the pause. A step on a wedged volume can never hold the recovery, and with it the daemon's upgrade check, for ever. */
+export const NEWER_CODE_STEP_DEADLINES_MILLISECONDS_V1:Readonly<Record<"fetch"|"validate"|"apply"|"settle"|"dryRun"|"adopt"|"restart",number>>={fetch:120_000,validate:120_000,apply:900_000,settle:300_000,dryRun:300_000,adopt:120_000,restart:60_000};
 
-/** 🪜️ The steps of one recovery in order; each throws to fail the attempt. `restart` runs once all others succeeded. */
-export type NewerCodeStepsV1=Readonly<{fetch:()=>Promise<unknown>;validate:()=>Promise<void>;apply:()=>Promise<void>;settle:()=>Promise<void>;dryRun:()=>Promise<void>;adopt:()=>Promise<void>;restart:()=>Promise<void>}>;
+/** 🪓️ The pause after which a daemon that was asked to exit for a restart and is still alive is killed. */
+export const NEWER_CODE_EXIT_GRACE_MILLISECONDS_V1=15_000;
+
+/** 📋️ The record of a recovery: `<worktree>/.cache/f/newer-code.json` and, for the fleet, `origins/<origin>/newer-code.json`. `deadlineMs` is the wall time by which the open `step` is abandoned; every state change rewrites `atMs`, so a record that stays `recovering` past its deadline is a dead recovery. */
+export type NewerCodeRecordV1=Readonly<{version:1;originId:string;state:"recovering"|"recovered"|"waiting"|"exhausted"|"cancelled";attempt:number;step:string;reason:string;error:string|null;atMs:number;nextMs:number|null;snapshot?:string|null;deadlineMs?:number|null}>;
+
+/** 🪜️ The steps of one recovery in order; each throws to fail the attempt and stops working when its `signal` aborts (deadline or cancellation). `restart` runs once all others succeeded. */
+export type NewerCodeStepsV1=Readonly<{fetch:(signal:AbortSignal)=>Promise<unknown>;validate:(signal:AbortSignal)=>Promise<void>;apply:(signal:AbortSignal)=>Promise<void>;settle:(signal:AbortSignal)=>Promise<void>;dryRun:(signal:AbortSignal)=>Promise<void>;adopt:(signal:AbortSignal)=>Promise<void>;restart:(signal:AbortSignal)=>Promise<void>}>;
+
+/** ⏱️ Arms one timer and returns its cancellation (injected by tests). */
+export type NewerCodeScheduleV1=(fire:()=>void,milliseconds:number)=>()=>void;
+
+const realSchedule:NewerCodeScheduleV1=(fire,milliseconds)=>{const timer=setTimeout(fire,milliseconds);timer.unref?.();return ()=>clearTimeout(timer);};
+
+/** 🏁️ Runs one step under its deadline and cancellation: resolves with the step, or rejects when the deadline passes (the step's signal aborts, the work is abandoned) or `cancel` aborts. */
+async function boundStepV1(name:string,work:(signal:AbortSignal)=>Promise<unknown>,milliseconds:number,cancel:AbortSignal|undefined,schedule:NewerCodeScheduleV1):Promise<void>{
+ const controller=new AbortController(),onCancel=()=>controller.abort(new Error("cancelled"));
+ let disarm:(()=>void)|undefined;
+ if(cancel?.aborted)throw new Error("cancelled");
+ cancel?.addEventListener("abort",onCancel,{once:true});
+ try{
+  await Promise.race([
+   work(controller.signal),
+   new Promise<never>((_,reject)=>{
+    disarm=schedule(()=>{const error=new Error(`step ${name} exceeded its deadline of ${milliseconds} ms / Schritt ${name} überschritt seine Frist von ${milliseconds} ms`);controller.abort(error);reject(error);},milliseconds);
+    controller.signal.addEventListener("abort",()=>reject(controller.signal.reason instanceof Error?controller.signal.reason:new Error("cancelled")),{once:true});
+   })
+  ]);
+ }finally{disarm?.();cancel?.removeEventListener("abort",onCancel);}
+}
+
+/** 🔌️ The restart step of a daemon: ends the process with exit code 75 so that the boot stage runs the new code. A process whose exit handlers hang is killed after `graceMilliseconds`, so the step can never leave the old daemon running with the upgrade marked as open. */
+export async function exitForRestartV1(ports:Readonly<{exit:(code:number)=>void;kill:()=>void;schedule?:NewerCodeScheduleV1;graceMilliseconds?:number}>):Promise<void>{
+ (ports.schedule??realSchedule)(ports.kill,ports.graceMilliseconds??NEWER_CODE_EXIT_GRACE_MILLISECONDS_V1);
+ ports.exit(75);
+}
+
+/** 🔌️ The real exit ports of this process. */
+export const processExitPortsV1:Parameters<typeof exitForRestartV1>[0]={exit:code=>{process.exit(code);},kill:()=>{process.kill(process.pid,"SIGKILL");}};
 
 /** 🔎️ Whether a follow error means "this code cannot read an event of the fleet": the closed shape or the version check refused it. */
 export function needsNewerCodeV1(message:string):boolean{return /unsupported event version|Closed fleet event/u.test(message);}
 
-/** 🔁️ Recovers a reader that stalls on an event it cannot validate: fetch, validate (nothing written), apply the sealed fleet code, bootstrap-settle, adopt dry run, adopt, restart. Attempts are bounded by `backoff`; every change of state is written to `record`. Returns the final state. */
-export async function recoverNewerCodeV1(options:Readonly<{originId:string;reason:string;steps:NewerCodeStepsV1;record:(record:NewerCodeRecordV1)=>Promise<void>;previous?:NewerCodeRecordV1;snapshot?:()=>string|null;backoff?:readonly number[];now?:()=>number;sleep?:(milliseconds:number)=>Promise<void>}>):Promise<NewerCodeRecordV1["state"]>{
- const backoff=options.backoff??NEWER_CODE_BACKOFF_MILLISECONDS_V1,now=options.now??Date.now,sleep=options.sleep??(milliseconds=>new Promise<void>(resolve=>setTimeout(resolve,milliseconds)));
+/** 🔁️ Recovers a reader that stalls on an event it cannot validate: fetch, validate (nothing written), apply the sealed fleet code, bootstrap-settle, adopt dry run, adopt, restart. Attempts are bounded by `backoff`, every step by its deadline (`deadlines`, default `NEWER_CODE_STEP_DEADLINES_MILLISECONDS_V1`) and the whole run by `signal` (state `cancelled`); a step that exceeds its deadline fails the attempt like a thrown error, so the next attempt starts after the pause instead of the recovery hanging in the step. Every step is recorded before it starts, with its deadline. Returns the final state.
+ * @see ../🟦️.ts `upgradeToSnapshot` */
+export async function recoverNewerCodeV1(options:Readonly<{originId:string;reason:string;steps:NewerCodeStepsV1;record:(record:NewerCodeRecordV1)=>Promise<void>;previous?:NewerCodeRecordV1;snapshot?:()=>string|null;backoff?:readonly number[];now?:()=>number;sleep?:(milliseconds:number)=>Promise<void>;deadlines?:Partial<typeof NEWER_CODE_STEP_DEADLINES_MILLISECONDS_V1>;signal?:AbortSignal;schedule?:NewerCodeScheduleV1}>):Promise<NewerCodeRecordV1["state"]>{
+ const backoff=options.backoff??NEWER_CODE_BACKOFF_MILLISECONDS_V1,now=options.now??Date.now,schedule=options.schedule??realSchedule,limits={...NEWER_CODE_STEP_DEADLINES_MILLISECONDS_V1,...options.deadlines};
+ const sleep=options.sleep??((milliseconds:number)=>new Promise<void>(resolve=>{const done=()=>{disarm();options.signal?.removeEventListener("abort",done);resolve();},disarm=schedule(done,milliseconds);options.signal?.addEventListener("abort",done,{once:true});}));
  let attempt=options.previous?.state==="exhausted"?0:options.previous?.attempt??0;
- const write=(state:NewerCodeRecordV1["state"],step:string,error:string|null,nextMs:number|null)=>options.record({version:1,originId:options.originId,state,attempt,step,reason:options.reason.slice(0,512),error,atMs:now(),nextMs,snapshot:options.snapshot?.()??null});
+ const write=(state:NewerCodeRecordV1["state"],step:string,error:string|null,nextMs:number|null,deadlineMs:number|null=null)=>options.record({version:1,originId:options.originId,state,attempt,step,reason:options.reason.slice(0,512),error,atMs:now(),nextMs,snapshot:options.snapshot?.()??null,deadlineMs});
  const order:readonly (keyof NewerCodeStepsV1)[]=["fetch","validate","apply","settle","dryRun","adopt","restart"];
  while(attempt<=backoff.length){
   attempt+=1;let step="fetch";
   try{
-   for(const name of order){step=name;await write("recovering",name,null,null);await options.steps[name]();}
+   for(const name of order){step=name;await write("recovering",name,null,null,now()+limits[name]);await boundStepV1(name,signal=>options.steps[name](signal),limits[name],options.signal,schedule);}
    await write("recovered","restart",null,null);return "recovered";
   }catch(error){
    const message=error instanceof Error?error.message:String(error),last=attempt>backoff.length;
+   if(options.signal?.aborted){await write("cancelled",step,message.slice(0,512),null);return "cancelled";}
    const wait=backoff[attempt-1];
    await write(last?"exhausted":"waiting",step,message.slice(0,512),last||wait===undefined?null:now()+wait);
    if(last||wait===undefined)return "exhausted";
    await sleep(wait);
+   if(options.signal?.aborted){await write("cancelled",step,"cancelled",null);return "cancelled";}
   }
  }
  return "exhausted";
@@ -47,9 +88,10 @@ export function newerCodeStepsV1(options:ReplicaOptionsV1,restart:()=>Promise<vo
  let snapshot:{directory:string;seal:SealedCodeV1}|undefined;
  const sink=()=>{},adopt=(dryRun:boolean)=>adoptV1(options,{dryRun,force:false,sample:5},undefined,sink).then(()=>undefined);
  return {
-  fetch:async()=>{
+  fetch:async(signal:AbortSignal)=>{
    for(const candidate of await listStoreCodeForUpgradeV1(options.storeRoot)){
-    if(await verifyCodeSnapshotV1(candidate.directory)!==null)continue;
+    signal.throwIfAborted();
+    if(await verifyCodeSnapshotV1(candidate.directory)!==null||!await carriesReplicaV1(candidate.directory))continue;
     snapshot={directory:candidate.directory,seal:JSON.parse(await readFile(join(candidate.directory,"sealed.json"),"utf8")) as SealedCodeV1};adopted?.(candidate.digest);return;
    }
    throw new Error("The store offers no intact sealed fleet code");
@@ -58,9 +100,10 @@ export function newerCodeStepsV1(options:ReplicaOptionsV1,restart:()=>Promise<vo
    if(snapshot===undefined)throw new Error("No sealed fleet code fetched");
    const broken=await verifyCodeSnapshotV1(snapshot.directory);if(broken!==null)throw new Error(broken);
   },
-  apply:async()=>{
+  apply:async(signal:AbortSignal)=>{
    const stamp=new Date(now()).toISOString().replace(/[^0-9]/gu,""),aside=join(options.worktree,".cache","f","lost",`newer-code-${stamp}`);
    for(const file of snapshot!.seal.files){
+    signal.throwIfAborted();
     if(agrees!==undefined&&!agrees(file.path,file.sha256))continue;
     const parts=file.path.split("/"),target=join(options.worktree,...parts),source=join(snapshot!.directory,"files",...parts);
     if(await digestOf(target).catch(()=>undefined)===file.sha256)continue;
@@ -85,18 +128,105 @@ export async function writeNewerCodeRecordV1(options:Readonly<{worktree:string;s
  }
 }
 
-/** 🛰️ The steps of a routine upgrade onto a sealed snapshot of the store: fetch, validate, apply and restart; the recovery steps `settle`, `dryRun` and `adopt` do nothing. Only files that the fleet journal agrees with (`agrees`) are written, so an older snapshot never reverts a newer file of the journal. */
-export function upgradeStepsV1(options:ReplicaOptionsV1,restart:()=>Promise<void>,agrees:(path:string,sha256:string)=>boolean,adopted:(digest:string)=>void,now:()=>number=Date.now):NewerCodeStepsV1{
+/** 🛰️ The steps of a routine upgrade onto a sealed snapshot of the store, complete and independent of what the replica knows: `apply` installs the snapshot content-addressed into `.cache/f/code/<digest>` (verified file by file, the worktree is never written), `dryRun` runs the self-check of that copy, `adopt` leaves the one-shot request `.cache/f/boot/sealed-run.json` and `restart` ends the daemon so that the boot stage runs the sealed copy until the worktree code starts again. `settle` does nothing. */
+export function stagedUpgradeStepsV1(options:ReplicaOptionsV1,restart:()=>Promise<void>,adopted:(digest:string)=>void,selfCheckMilliseconds:number=180_000):NewerCodeStepsV1{
  const nothing=async():Promise<void>=>{};
- return {...newerCodeStepsV1(options,restart,now,agrees,adopted),settle:nothing,dryRun:nothing,adopt:nothing};
+ let snapshot:{directory:string;seal:SealedCodeV1}|undefined,local:string|undefined;
+ const steps=newerCodeStepsV1(options,restart,Date.now,undefined,adopted);
+ return {
+  ...steps,
+  fetch:async(signal:AbortSignal)=>{await steps.fetch(signal);},
+  apply:async(signal:AbortSignal)=>{
+   for(const candidate of await listStoreCodeForUpgradeV1(options.storeRoot)){
+    signal.throwIfAborted();
+    if(await verifyCodeSnapshotV1(candidate.directory)!==null||!await carriesReplicaV1(candidate.directory))continue;
+    snapshot={directory:candidate.directory,seal:JSON.parse(await readFile(join(candidate.directory,"sealed.json"),"utf8")) as SealedCodeV1};break;
+   }
+   if(snapshot===undefined)throw new Error("The store offers no intact sealed fleet code");
+   const target=join(codeDirectoryV1(options.worktree),snapshot.seal.digest);
+   if(await verifyCodeSnapshotV1(target)!==null){
+    const temporary=`${target}.${process.pid}.tmp`;
+    await rm(temporary,{recursive:true,force:true});
+    try{
+     for(const file of snapshot.seal.files){signal.throwIfAborted();const parts=file.path.split("/"),destination=join(temporary,"files",...parts);await mkdir(dirname(destination),{recursive:true});await copyFile(join(snapshot.directory,"files",...parts),destination);if(file.executable)await chmod(destination,0o755);}
+     await copyFile(join(snapshot.directory,"sealed.json"),join(temporary,"sealed.json"));
+     await rm(target,{recursive:true,force:true});await rename(temporary,target);
+    }catch(error){await rm(temporary,{recursive:true,force:true});throw error;}
+    const broken=await verifyCodeSnapshotV1(target);if(broken!==null)throw new Error(broken);
+   }
+   local=target;
+  },
+  settle:nothing,
+  dryRun:async()=>{
+   if(snapshot===undefined||local===undefined)throw new Error("No sealed fleet code installed");
+   const result=await runSelfCheckV1({command:process.execPath,args:[join(local,"files",...snapshot.seal.moduleRoot.split("/"),"🔁️replica","📜️script.ts"),"self-check","--boot-seconds",String(Math.max(1,Math.floor(selfCheckMilliseconds*2/3000)))],cwd:options.worktree,timeoutMs:selfCheckMilliseconds});
+   if(!result.ok)throw new Error(`self-check of the sealed code failed: ${result.reason}`.slice(0,500));
+  },
+  adopt:async()=>{
+   if(snapshot===undefined)throw new Error("No sealed fleet code installed");
+   const file=join(options.worktree,".cache","f","boot","sealed-run.json"),temporary=`${file}.${process.pid}.tmp`;
+   await mkdir(dirname(file),{recursive:true});await writeFile(temporary,JSON.stringify({version:1,digest:snapshot.seal.digest,wallMs:Date.now()}));await rename(temporary,file);
+  }
+ };
 }
 
-/** 🔎️ The intact snapshot a running daemon should move to: the best snapshot of the store (the pin of the highest event version first) whose digest is not the running one and that was sealed after the daemon started; `undefined` when the daemon is on it, newer than it or the store offers none. A snapshot sealed before the daemon started can never pull it back, so a restart onto the snapshot ends the upgrade. */
-export async function upgradeCandidateV1(storeRoot:string,runningDigest:string,startedMs:number):Promise<Readonly<{digest:string;createdMs:number}>|undefined>{
- for(const candidate of await listStoreCodeForUpgradeV1(storeRoot)){
-  if(candidate.digest===runningDigest||candidate.createdMs<=startedMs)continue;
-  if(await verifyCodeSnapshotV1(candidate.directory)!==null)continue;
-  return {digest:candidate.digest,createdMs:candidate.createdMs};
+/** 🧱️ Whether a sealed snapshot holds the replica script of its module root: a snapshot that only delivers files (a bridge for daemons that cannot yet take a whole snapshot) is no code to run and never a candidate of a new daemon. */
+export async function carriesReplicaV1(directory:string):Promise<boolean>{
+ try{
+  const seal=JSON.parse(await readFile(join(directory,"sealed.json"),"utf8")) as SealedCodeV1,script=`${seal.moduleRoot}/🔁️replica/📜️script.ts`;
+  return seal.files.some(file=>file.path===script);
+ }catch{return false;}
+}
+
+/** ⏱️ The debounce of the snapshot upgrade: a newer snapshot of the fleet code is adopted only after the newest candidate has stayed the same for `quietMilliseconds` (peers seal a new snapshot on every edit of the module, so an upgrade at the first sighting restarted this machine on every one of them, seven times in an hour on 2026-12-11, each restart followed by a start-up pass) and the daemon has run for `minimumUptimeMilliseconds`. The newest code still arrives: at the latest one uptime period plus one quiet period after the last edit. */
+export const SNAPSHOT_UPGRADE_POLICY_V1:Readonly<{quietMilliseconds:number;minimumUptimeMilliseconds:number}>={quietMilliseconds:180_000,minimumUptimeMilliseconds:900_000};
+
+/** 👁️ The newest snapshot candidate and when it was first seen unchanged. */
+export type SnapshotSightingV1=Readonly<{digest:string;sinceMs:number}>|undefined;
+
+/** ⚖️ Pure verdict of the debounce: `none` without a candidate, `wait` while the candidate is new or the daemon is young, `upgrade` once the same candidate has been the newest for the quiet time and the daemon has run for the minimum uptime. Returns the sighting to keep for the next check. */
+export function snapshotUpgradeVerdictV1(seen:SnapshotSightingV1,candidate:string|undefined,nowMs:number,startedMs:number,policy:Readonly<{quietMilliseconds:number;minimumUptimeMilliseconds:number}>=SNAPSHOT_UPGRADE_POLICY_V1):Readonly<{verdict:"none"|"wait"|"upgrade";seen:SnapshotSightingV1}>{
+ if(candidate===undefined)return {verdict:"none",seen:undefined};
+ const sighting=seen?.digest===candidate?seen:{digest:candidate,sinceMs:nowMs};
+ const ready=nowMs-sighting.sinceMs>=policy.quietMilliseconds&&nowMs-startedMs>=policy.minimumUptimeMilliseconds;
+ return {verdict:ready?"upgrade":"wait",seen:sighting};
+}
+
+/** 🛰️ The time and cadence of the upgrade check: it runs on a timer of its own (the heartbeat of the daemon), never inside the follow loop, so a loop that sits for hours in a long follow never starves it. */
+export const SNAPSHOT_UPGRADE_CHECK_MILLISECONDS_V1=300_000;
+
+/** ⏱️ Whether the upgrade check is due: it never ran or `intervalMs` passed since the last one. Pure; the Rust twin and the Python oracle play the same fixture.
+ * @see ../🛟️supervisor/🧪️tests/🧫️fixtures/🔣️.json `upgradeTimer` */
+export function upgradeCheckDueV1(lastMs:number|undefined,nowMs:number,intervalMs:number=SNAPSHOT_UPGRADE_CHECK_MILLISECONDS_V1):boolean{return lastMs===undefined||nowMs-lastMs>=intervalMs;}
+
+/** 🏷️ Where the running code came from (`SEMIO_FLEET_BOOT_SOURCE` of the boot stage): `worktree` or a sealed `snapshot` / `store` generation. */
+export type RunningCodeSourceV1="worktree"|"snapshot"|"store";
+
+/** 🔎️ The first candidate (in list order: pin first, then newest) a running daemon moves to: not the running digest and sealed after the baseline. The baseline is the start of the daemon when it runs the code of its worktree (a snapshot sealed before it started can never pull it back, so a restart ends the upgrade) or when the age of the snapshot it runs is unknown; for a daemon on a sealed snapshot it is the sealed time of that snapshot, so a lagging machine on old code moves to a generation that was sealed before its daemon started. Pure; the Rust twin and the Python oracle play the same fixture.
+ * @see ../🛟️supervisor/🧪️tests/🧫️fixtures/🔣️.json `upgradeBaseline` */
+export function pickUpgradeCandidateV1(source:RunningCodeSourceV1,startedMs:number,runningDigest:string,runningCreatedMs:number|undefined,candidates:readonly Readonly<{digest:string;createdMs:number}>[]):string|undefined{
+ const baseline=source==="worktree"?startedMs:runningCreatedMs??startedMs;
+ return candidates.find(item=>item.digest!==runningDigest&&item.createdMs>baseline)?.digest;
+}
+
+/** 🕰️ The sealed time of the snapshot the daemon runs: its local copy, else the copy of the store; `undefined` when neither is readable. */
+export async function runningSealedMsV1(worktree:string,storeRoot:string,digest:string):Promise<number|undefined>{
+ for(const directory of [join(codeDirectoryV1(worktree),digest),join(storeRoot,"v1","bootstrap","code",digest)]){
+  try{const seal=JSON.parse(await readFile(join(directory,"sealed.json"),"utf8")) as {digest?:unknown;createdMs?:unknown};if(seal.digest===digest&&typeof seal.createdMs==="number")return seal.createdMs;}catch{}
  }
  return undefined;
+}
+
+/** 🔎️ The intact snapshot a running daemon should move to: the best snapshot of the store (the pin of the highest event version first) that `pickUpgradeCandidateV1` admits, that is intact and that carries the replica script; `undefined` when the daemon is on it, newer than it or the store offers none. */
+export async function upgradeCandidateV1(storeRoot:string,runningDigest:string,startedMs:number,running:Readonly<{source:RunningCodeSourceV1;sealedMs?:number}>={source:"worktree"}):Promise<Readonly<{digest:string;createdMs:number}>|undefined>{
+ const listed=await listStoreCodeForUpgradeV1(storeRoot),admitted=new Set<string>();
+ for(;;){
+  const digest=pickUpgradeCandidateV1(running.source,startedMs,runningDigest,running.sealedMs,listed.filter(item=>!admitted.has(item.digest)));
+  if(digest===undefined)return undefined;
+  const candidate=listed.find(item=>item.digest===digest)!;
+  admitted.add(digest);
+  if(await verifyCodeSnapshotV1(candidate.directory)!==null)continue;
+  if(!await carriesReplicaV1(candidate.directory))continue;
+  return {digest:candidate.digest,createdMs:candidate.createdMs};
+ }
 }

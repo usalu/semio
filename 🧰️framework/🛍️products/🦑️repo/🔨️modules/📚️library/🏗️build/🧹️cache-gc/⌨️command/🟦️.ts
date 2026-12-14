@@ -1,4 +1,6 @@
 import {existsSync,lstatSync} from "node:fs";
+import {nativeStatfsSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+import {NATIVE_IMAGE_ROTATION_V1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔄️rotation/🟦️.ts";
 import {tmpdir} from "node:os";
 import {resolve} from "node:path";
 import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
@@ -8,6 +10,7 @@ import {repositoryCacheBudgetV1,RepositoryCacheImageAbsentErrorV1,type Repositor
 import budgetPolicy from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json" with {type:"json"};
 import {join} from "node:path";
 import {CACHE_GC_LIMITS_V1} from "../🧬️schema/🟦️.ts";
+import {runCacheWithinV1} from "../🏃️runner/⏱️within/🟦️.ts";
 import {cacheSizeChargeV1,CACHE_RUNTIME_V1,cacheAreaDirectoryV1,cacheLedgerV1,cacheRootDirectoryV1,cacheTextV1,formatCacheBytesV1,formatCacheReportV1,type CacheLanguageV1,type CacheLedgerV1,type CachePartitionBudgetsV1,type CacheSizeRecordV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import type {MemberScanControlV1,MemberVerifyReportV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🟦️.ts";
 import {formatMachinePlanV1,machineHostReserveV1,machinePolicyV1,parseMachineBytesV1,planMachineBudgetV1,resolveMachineTotalV1,type MachinePolicyV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
@@ -25,10 +28,25 @@ import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../.
 import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
+/** ⏱️ One bounded collection (`--within=<seconds>`): the areas best first, each its own collection with its own time share and signal, so what an area frees is gone before the next one starts and the run ends once the reclaim target is met or the time is spent; what is left waits for the next run. The merged result reads like the one of an unbounded collection.
+ * @see ../🏃️runner/⏱️within/🟦️.ts */
+async function collectCacheWithinV1(withinMilliseconds:number,...[workspace,ledger,request,ports,output,partitions]:Parameters<typeof collectCacheV1>):Promise<Awaited<ReturnType<typeof collectCacheV1>>>{
+ const stages=[...ledger.areas.filter(area=>request.except?.has(area.id)!==true&&(area.collect!==undefined||area.managed!==undefined&&area.kind!=="partition"&&area.kind!=="control")).map(area=>({id:area.id,managed:area.managed!==undefined})),{id:"retired",managed:true},{id:"undeclared",managed:true}];
+ const merged={plans:[] as Awaited<ReturnType<typeof collectCacheV1>>["plans"][number][],removed:[] as Awaited<ReturnType<typeof collectCacheV1>>["removed"][number][],kept:0,failed:[] as Awaited<ReturnType<typeof collectCacheV1>>["failed"][number][],freedBytes:0,delegated:[] as Awaited<ReturnType<typeof collectCacheV1>>["delegated"][number][],machine:null as Awaited<ReturnType<typeof collectCacheV1>>["machine"],fleetStatePartial:false,sizeUpdates:{} as Record<string,never>,seconds:{} as Record<string,number>};
+ const hostFree=():number=>machineHostFreeBytesV1(workspace)??0,start=hostFree(),target=request.reclaimBytes??Number.POSITIVE_INFINITY;
+ const outcomes=await runCacheWithinV1({stages,withinMilliseconds,targetBytes:target,now:Date.now,freed:()=>Math.max(merged.freedBytes,hostFree()-start),signal:ports.signal,
+  run:async(id,signal)=>{
+   const managed=stages.find(stage=>stage.id===id)!.managed,result=await collectCacheV1(workspace,ledger,{...request,only:new Set([id]),...managed?{machine:undefined}:{}} as typeof request,{...ports,signal:AbortSignal.any([ports.signal,signal])},output,partitions);
+   merged.plans.push(...result.plans);merged.removed.push(...result.removed);merged.kept+=result.kept;merged.failed.push(...result.failed);merged.freedBytes+=result.freedBytes;merged.delegated.push(...result.delegated);merged.machine=result.machine??merged.machine;merged.fleetStatePartial||=result.fleetStatePartial;Object.assign(merged.sizeUpdates,result.sizeUpdates);Object.assign(merged.seconds,result.seconds);
+  }});
+ for(const row of outcomes)output.write(cacheTextV1(output.language,"gc.within."+row.outcome,{id:row.id,seconds:(row.milliseconds/1000).toFixed(1),freed:formatCacheBytesV1(row.freedBytes)}));
+ return Object.freeze({dryRun:request.dryRun,...merged});
+}
+
 /** 📝️ The closed arguments of `repo cache status|gc|verify`. */
-export type CacheArgumentsV1=Readonly<{operation:"status"|"gc"|"verify"|"dedupe";json:boolean;deep:boolean;remote:boolean;repair:boolean;dryRun:boolean;only:ReadonlySet<string>|undefined;language:string|undefined;budget:string|undefined;resource:"bytes"|"inodes";reclaimBytes?:number|undefined;reclaimFiles?:number|undefined}>;
+export type CacheArgumentsV1=Readonly<{operation:"status"|"gc"|"verify"|"dedupe";json:boolean;deep:boolean;remote:boolean;repair:boolean;dryRun:boolean;only:ReadonlySet<string>|undefined;except:ReadonlySet<string>|undefined;within?:number|undefined;language:string|undefined;budget:string|undefined;resource:"bytes"|"inodes";reclaimBytes?:number|undefined;reclaimFiles?:number|undefined}>;
 const both=(key:string,variables:Readonly<Record<string,string|number>>={}):string=>cacheTextV1("en",key,variables)+"\n"+cacheTextV1("de",key,variables);
-const valued=Object.freeze(["--area","--language","--budget","--reclaim","--resource"]),plain=Object.freeze(["--json","--dry-run","--deep","--remote","--repair"]);
+const valued=Object.freeze(["--area","--except","--within","--language","--budget","--reclaim","--resource"]),plain=Object.freeze(["--json","--dry-run","--deep","--remote","--repair"]);
 
 /** 🧷️ Reads `status|gc|verify` with its options; every unknown or repeated option is refused in both languages. */
 export function cacheArgumentsV1(args:readonly string[],ledger:CacheLedgerV1=cacheLedgerV1(),declared:MachinePolicyV1=machinePolicyV1()):CacheArgumentsV1{
@@ -38,18 +56,20 @@ export function cacheArgumentsV1(args:readonly string[],ledger:CacheLedgerV1=cac
   const argument=args[index]!,cut=argument.indexOf("="),name=cut<0?argument:argument.slice(0,cut);
   if(seen.has(name))throw Error(both("error.repeated",{option:name}));
   seen.add(name);
-  if(valued.includes(name)&&!(operation==="verify"&&(name==="--area"||name==="--budget"))&&!(operation==="dedupe"&&name==="--budget")&&!((name==="--reclaim"||name==="--resource")&&operation!=="gc")){const value=cut<0?args[++index]:argument.slice(cut+1);if(!value||value.startsWith("--"))throw Error(both("error.value",{option:name}));values[name]=value;}
+  if(valued.includes(name)&&!(operation==="verify"&&(name==="--area"||name==="--budget"))&&!(operation==="dedupe"&&name==="--budget")&&!((name==="--except"||name==="--within")&&operation!=="gc")&&!((name==="--reclaim"||name==="--resource")&&operation!=="gc")){const value=cut<0?args[++index]:argument.slice(cut+1);if(!value||value.startsWith("--"))throw Error(both("error.value",{option:name}));values[name]=value;}
   else if(plain.includes(name)&&cut<0&&(name!=="--dry-run"||operation==="gc"||operation==="dedupe")&&(name!=="--deep"||operation!=="gc"&&operation!=="dedupe")&&((name!=="--remote"&&name!=="--repair")||operation==="verify")){if(name==="--json")json=true;else if(name==="--deep")deep=true;else if(name==="--remote")remote=true;else if(name==="--repair")repair=true;else dryRun=true;}
   else throw Error(both("error.option",{option:argument}));
  }
  if(operation==="verify"&&!deep&&!remote)throw Error(both("error.verify"));
  if(repair&&!remote)throw Error(both("error.option",{option:"--repair"}));
  const ids=new Set(operation==="dedupe"?declared.dedupe.map(target=>target.id):[...ledger.areas.map(area=>area.id),"retired","undeclared"]),only=values["--area"]?new Set(values["--area"].split(",")):undefined;
- for(const id of only??[]){if(!id)throw Error(both("error.areaEmpty"));if(!ids.has(id))throw Error(both("error.area",{id}));}
+ const except=values["--except"]?new Set(values["--except"].split(",")):undefined;if(except&&only)throw Error(both("error.option",{option:"--except"}));
+ for(const id of [...only??[],...except??[]]){if(!id)throw Error(both("error.areaEmpty"));if(!ids.has(id))throw Error(both("error.area",{id}));}
+ if(values["--within"]!==undefined&&(!/^[1-9][0-9]{0,6}$/u.test(values["--within"])||only))throw Error(both("error.option",{option:"--within="+values["--within"]}));
  const resource=values["--resource"]??"bytes";
  if(resource!=="bytes"&&resource!=="inodes")throw Error(both("error.option",{option:"--resource="+resource}));
  if(resource==="inodes"&&values["--reclaim"]!==undefined&&!/^[1-9][0-9]{0,15}$/u.test(values["--reclaim"]))throw Error(both("error.option",{option:"--reclaim="+values["--reclaim"]}));
- return Object.freeze({operation,json,deep,remote,repair,dryRun,only,language:values["--language"],budget:values["--budget"],resource,...values["--reclaim"]===undefined?{}:resource==="inodes"?{reclaimFiles:Number(values["--reclaim"])}:{reclaimBytes:parseMachineBytesV1(values["--reclaim"])}});
+ return Object.freeze({operation,json,deep,remote,repair,dryRun,only,except,...values["--within"]===undefined?{}:{within:Number(values["--within"])*1000},language:values["--language"],budget:values["--budget"],resource,...values["--reclaim"]===undefined?{}:resource==="inodes"?{reclaimFiles:Number(values["--reclaim"])}:{reclaimBytes:parseMachineBytesV1(values["--reclaim"])}});
 }
 
 /** 🎛️ What the command needs besides the runner ports: the workspace, the environment, the output and the ledger. */
@@ -140,11 +160,11 @@ export async function runCacheLedgerCommandV1(args:readonly string[],context:Cac
   if(parsed.operation==="dedupe")return runDedupeV1(context,parsed,language,ports);
   const pressureText=context.environment[INODE_PRESSURE_V1.environment],inodePressure=pressureText===undefined?undefined:parseInodePressureV1(pressureText,[machinePathV1(context.workspace,".cache"),tmpdir()].map(path=>resolve(path)));
   if(inodePressure!==undefined&&(context.environment[INODE_PRESSURE_V1.developmentEnvironment]!=="1"||parsed.dryRun||parsed.only?.size!==1||!parsed.only.has(INODE_PRESSURE_V1.owner)||parsed.reclaimBytes!==undefined))throw refuseBuildV1("invalid","cache-gc.invalid-inode-pressure-scope");
-  const total=inodePressure===undefined?await machineTotalV1(context,parsed,ledger):undefined,result=await collectCacheV1(context.workspace,ledger,{dryRun:parsed.dryRun,only:parsed.only,...parsed.reclaimBytes===undefined?{}:{reclaimBytes:parsed.reclaimBytes},...parsed.reclaimFiles===undefined?{}:{reclaimFiles:parsed.reclaimFiles},...inodePressure===undefined?{}:{inodePressure},...total===undefined?{}:{machine:{totalBytes:total.bytes,source:total.source}}},ports,{language,write:parsed.json?()=>{}:context.write},context.partitions);
+  const total=inodePressure===undefined?await machineTotalV1(context,parsed,ledger):undefined,result=await(parsed.within===undefined?collectCacheV1:(...input:Parameters<typeof collectCacheV1>)=>collectCacheWithinV1(parsed.within!,...input))(context.workspace,ledger,{dryRun:parsed.dryRun,only:parsed.only,...parsed.except===undefined?{}:{except:parsed.except},...parsed.reclaimBytes===undefined?{}:{reclaimBytes:parsed.reclaimBytes},...parsed.reclaimFiles===undefined?{}:{reclaimFiles:parsed.reclaimFiles},...inodePressure===undefined?{}:{inodePressure},...total===undefined?{}:{machine:{totalBytes:total.bytes,source:total.source}}},ports,{language,write:parsed.json?()=>{}:context.write},context.partitions);
   const pruned=parsed.resource==="inodes"&&!parsed.dryRun&&parsed.reclaimFiles!==undefined&&(parsed.only===undefined||parsed.only.has("source-snapshots"))?await pruneSnapshotLanesForInodesV1(context,ledger,parsed.reclaimFiles,ports.signal):[];
   if(pruned.length>0&&!parsed.json)context.write(cacheTextV1(language,"gc.lanesRetired",{lanes:pruned.join(", ")}));
   const dedupeCode=parsed.only===undefined&&context.leaseDirectory!==undefined&&cacheDedupePressedV1(result.machine,context.machinePolicy??machinePolicyV1())?await runDedupeV1(parsed.json?{...context,write:()=>{}}:context,parsed,language,ports):0;
-  const host=parsed.only===undefined?await collectHostStoreV1(context,ledger,language,parsed,ports,result.sizeUpdates):undefined,bounds=parsed.only===undefined?await collectMachineBoundsOfCommandV1(context,language,parsed,ports):undefined;
+  const host=parsed.only===undefined&&parsed.within===undefined?await collectHostStoreV1(context,ledger,language,parsed,ports,result.sizeUpdates):undefined,bounds=parsed.only===undefined&&parsed.within===undefined?await collectMachineBoundsOfCommandV1(context,language,parsed,ports):undefined;
   if(parsed.json)context.write(JSON.stringify({version:1,dryRun:result.dryRun,freedBytes:result.freedBytes,kept:result.kept,removed:result.removed,failed:result.failed,delegated:result.delegated,machine:result.machine,...result.fleetStatePartial?{fleetStatePartial:true}:{},plans:result.plans,hostStore:host,machineBounds:bounds?.freed},null,2));
   else{for(const failure of result.failed)context.write(failure.target+"/"+failure.name+": "+failure.message);if(host)context.write(host.line);for(const line of bounds?.lines??[])context.write(line);}
   return result.failed.length||dedupeCode?1:0;
@@ -289,6 +309,7 @@ async function nxToolingReclaim(root:string,dryRun:boolean,language:CacheLanguag
 export async function runCacheLedgerV1(root:string,args:readonly string[],invocation:import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts").ScriptInvocation,phaseControl:import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts").ResourceLeaseControl):Promise<void>{
  const routing=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"),leases=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts"),opening=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts"),partitions=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts"),maintenance=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts"),headroom=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🧹️headroom/🟦️.ts"),directory=opening.repositoryLeaseDirectoryV1(root);
  const claimed=new Set<string>(),images=createCacheImagesV1({workspace:root,partitions:budgetPolicy.partitions,leaseDirectory:directory,signal:invocation.control.signal,timeoutMs:CACHE_GC_LIMITS_V1.imageReadLeaseWaitMilliseconds});
+ const{repositoryCacheChargeDriftsV1}=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🎟️reservation/🟦️.ts");
  const ports:CacheRunnerPortsV1=cacheRunnerPortsV1({
   signal:invocation.control.signal,
   images,
@@ -297,13 +318,14 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
    try{return await leases.acquireResourceLease({directory,resource,mode:"exclusive",signal:phaseControl.signal,control:phaseControl,timeoutMs:0});}
    catch(error){if(/timed out/iu.test(String((error as Error).message)))return undefined;throw error;}
   },
+  charges:()=>repositoryCacheChargeDriftsV1(root),
   delegate:(owner,id,dryRun,language,context)=>{
    if(owner==="nx-tooling"&&id==="nx-tooling")return nxToolingReclaim(root,dryRun,language,phaseControl,invocation,context?.machine??null,context?.selected??false).catch(error=>{if(invocation.control.signal.aborted)throw error;return "failed: "+String((error as Error).message);});
    if(owner==="graph"&&id==="graph-inference")return routing.withRequestedIssuedResourceControlV1(phaseControl,CACHE_GC_LIMITS_V1.phaseBudgetMilliseconds,control=>graphReclaim(root,dryRun,language,control,leases,opening,partitions,headroom));
    if(owner==="cargo"&&cacheCargoRouteV1(id,claimed)==="reclaim")return cargoIncrementalReclaim(root,dryRun,language,{...ports,signal:phaseControl.signal},phaseControl,context?.machine??null,context?.reclaimBytes??0).catch(error=>{if(phaseControl.signal.aborted)throw error;return "failed: "+String((error as Error).message);});
    if(owner==="test-evidence"&&id==="test-runs")return testRunsReclaim(root,dryRun,language,phaseControl,invocation).catch(error=>"failed: "+String((error as Error).message));
    if(owner==="remote-execution")return import("../../🌐️remote-execution/👷️worker/🟦️.ts").then(module=>module.collectRemoteExecutionForLedgerV1(root,dryRun,phaseControl.signal,id,images)).catch(error=>"failed: "+String((error as Error).message));
-   if(owner==="remote-cache")return import("../../🌐️remote-cache/⌨️command/🟦️.ts").then(module=>module.collectRemoteCacheForLedgerV1(root,dryRun,phaseControl.signal)).catch(error=>"failed: "+String((error as Error).message));
+   if(owner==="remote-cache")return import("../../🌐️remote-cache/⌨️command/🟦️.ts").then(module=>module.collectRemoteCacheForLedgerV1(root,dryRun,context?.signal===undefined?phaseControl.signal:AbortSignal.any([phaseControl.signal,context.signal]))).catch(error=>"failed: "+String((error as Error).message));
    return import("../../🔌️backends/🟦️.ts").then(async registry=>registry.buildBackendIdsV1().includes(owner)?routing.withRequestedIssuedResourceControlV1(phaseControl,CACHE_GC_LIMITS_V1.phaseBudgetMilliseconds,async control=>(await(await import("../../🔌️backends/🚚️loading/🟦️.ts")).loadBuildBackendV1(owner)).collectCache?.({root,invocation,phase:control,dryRun,signal:control.signal,area:id,language})):undefined);
   }
  });
@@ -353,7 +375,7 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
   const rustBusy=await(async():Promise<boolean>=>{
    if(!requested.includes("rust"))return false;
    const{compilersActiveV1}=await import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🛡️compilers/🟦️.ts"),{repositoryCacheBudgetV1:budgetOf,repositoryPartitionDrainMillisecondsV1:drainFor}=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts");
-   if(retirementMode==="foreground"&&drainFor(root,"rust",machineHostReserveV1(machinePolicyV1(),machineHostTotalBytesV1(root)))>0)return false;
+   if(retirementMode==="foreground"&&drainFor(root,"rust",(await import("../../🧺️fleet-collect/🖼️cache-images/🟦️.ts")).cacheImageReserveBytesV1(machineHostTotalBytesV1(root)))>0)return false;
    if(!compilersActiveV1(join(budgetOf(root).partitions.rust.directory,"m")))return false;
    writeResultLineV1("Image rust is not retired, relaid out, detached or refreshed while a compiler runs below it; only the online return of its freed blocks runs / Image rust wird nicht entfernt, umgelegt, abgehängt oder aufgefrischt, solange unter ihm ein Compiler läuft; nur die Online-Rückgabe seiner freien Blöcke läuft");
    return true;
@@ -361,11 +383,20 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
   const order=rustBusy?requested.filter(partition=>partition!=="rust"):requested;
   const reclaimDue=(await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts")).repositoryPartitionReclaimDueV1,{createHash}=await import("node:crypto"),{tmpdir}=await import("node:os"),{mkdirSync,readFileSync,writeFileSync}=await import("node:fs"),{compactOnIdleV1,oversizeRetirementDeferralV1,retireOversizeImagesV1}=await import("../🛌️idle/🟦️.ts");
   const stamps=join(tmpdir(),"semio-idle-compaction-"+createHash("sha256").update(root).digest("hex").slice(0,16));
-  const budgetModule=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts"),reserve=machineHostReserveV1(machinePolicyV1(),machineHostTotalBytesV1(root)),overBudget=await(async()=>{const{statfsSync}=await import("node:fs"),{nativeImageHostFloorBytesV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts");try{const host=statfsSync(root);return host.bavail*host.bsize<Math.max(reserve,nativeImageHostFloorBytesV1(host.blocks*host.bsize))?new Set<string>(budgetModule.repositoryImageBudgetV1(root,["graph","rust","products","dependencies"]).retire):new Set<string>();}catch{return new Set<string>();}})(),oversize=(partition:string)=>["graph","rust","products","dependencies"].includes(partition)&&(budgetModule.repositoryPartitionOversizeV1(root,partition as RepositoryCachePartitionIdV1)||overBudget.has(partition)),drainOf=(partition:string)=>retirementMode==="idle"?0:budgetModule.repositoryPartitionDrainMillisecondsV1(root,partition as RepositoryCachePartitionIdV1,reserve);
+  const budgetModule=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts"),reserve=(await import("../../🧺️fleet-collect/🖼️cache-images/🟦️.ts")).cacheImageReserveBytesV1(machineHostTotalBytesV1(root)),overBudget=await(async()=>{const{nativeImageHostFloorBytesV1,nativeImageSwapReserveBytesV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts");try{const host=nativeStatfsSyncV1(root);return host.bavail*host.bsize<Math.max(reserve,nativeImageHostFloorBytesV1(host.blocks*host.bsize))+nativeImageSwapReserveBytesV1((await import("node:os")).totalmem())?new Set<string>(budgetModule.repositoryImageBudgetV1(root,["graph","rust","products","dependencies"]).retire):new Set<string>();}catch{return new Set<string>();}})(),oversize=(partition:string)=>["graph","rust","products","dependencies"].includes(partition)&&(budgetModule.repositoryPartitionOversizeV1(root,partition as RepositoryCachePartitionIdV1)||overBudget.has(partition)),drainOf=(partition:string)=>retirementMode==="idle"?0:overBudget.has(partition)?Math.max(budgetModule.repositoryPartitionDrainMillisecondsV1(root,partition as RepositoryCachePartitionIdV1,reserve),NATIVE_IMAGE_ROTATION_V1.drainMilliseconds):budgetModule.repositoryPartitionDrainMillisecondsV1(root,partition as RepositoryCachePartitionIdV1,reserve);
   if(dryRun){for(const partition of order){if(oversize(partition))writeResultLineV1("Would retire the oversize image "+partition+" whole and birth it again within the 32 GiB unmap limit"+(drainOf(partition)>0?", draining running commands first because the host is below its free-space reserve":"")+" / Image "+partition+" über dem 32-GiB-Rückgabelimit würde ganz entfernt und darunter neu angelegt"+(drainOf(partition)>0?", laufende Befehle würden zuvor abgewartet, weil der Host unter seiner Reserve an freiem Platz liegt":""));if(reclaimDue(root,partition))writeResultLineV1("Would reclaim the host blocks of image "+partition);}return;}
   for(const row of await retireOversizeImagesV1({partitions:order,mode:retirementMode,signal:invocation.control.signal,ports:{oversize,pressureDrain:drainOf,dismantle:async(partition,wait)=>(await maintenance.dismantleRepositoryPartitionShardsIfQuiescentV1(invocation,phaseControl,partition as RepositoryCachePartitionIdV1,wait)).status,regrow:(partition,wait)=>maintenance.regrowElasticImageOutcomeV1(invocation,phaseControl,partition as "graph"|"rust"|"products"|"dependencies",false,undefined,wait)}})){
    const partition=row.partition;
    if(row.result==="retired")writeResultLineV1("Retired the oversize image "+partition+"; the next opener births it within the 32 GiB unmap limit / Image "+partition+" über dem 32-GiB-Rückgabelimit entfernt; der nächste Öffner legt es darunter neu an");
+   else if(row.result==="kept"&&row.message==="linked"&&await(async()=>{
+    const relink=await import("../🔁️relink/🟦️.ts");
+    if(!(relink.RELINK_POLICY_V1.partitions as readonly string[]).includes(partition))return false;
+    const{spawnSync}=await import("node:child_process"),directory=join(root,budgetModule.repositoryCacheBudgetV1(root).partitions[partition as "dependencies"].directory),link=join(root,relink.RELINK_POLICY_V1.linkName);
+    const ports=relink.realRelinkPortsV1({link,imageRoots:[directory],lsof:()=>spawnSync("lsof",[...relink.RELINK_POLICY_V1.lsofArguments,join(directory,"m")],{encoding:"utf8",timeout:relink.RELINK_POLICY_V1.lsofMilliseconds,maxBuffer:33554432}).stdout??"",retire:()=>maintenance.regrowElasticImageOutcomeV1(invocation,phaseControl,"dependencies",false,undefined,0)});
+    const outcome=await relink.relinkAndRetireV1({partition,link,replacement:relink.relinkReplacementV1(directory,partition,Date.now()),ports,signal:invocation.control.signal});
+    writeResultLineV1(outcome.message!==""?outcome.message:"Oversize image "+partition+" kept ("+outcome.reason+") / Image "+partition+" über dem Limit behalten ("+outcome.reason+")");
+    return true;
+   })()){}
    else if(row.result==="kept"&&row.message==="linked")writeResultLineV1("Oversize image "+partition+" kept: a live link of the checkout points into it, so it is not retired while the link exists; the collection goes on / Image "+partition+" über dem Limit behalten: ein lebender Link des Checkouts zeigt hinein, es wird nicht entfernt, solange der Link besteht; die Sammlung läuft weiter");
    else if(row.result==="kept"&&oversizeRetirementDeferralV1(row.message??"")==="never")writeResultLineV1("Oversize image "+partition+" kept ("+row.message+"): its journal does not admit whole retirement (persistent state, foreign charges or a failed retirement), so it is not retired by waiting; idle lanes, units and sessions inside it are evicted instead / Image "+partition+" über dem Limit behalten ("+row.message+"): sein Journal lässt keine vollständige Entfernung zu (dauerhafter Zustand, fremde Belastungen oder eine fehlgeschlagene Entfernung), Warten entfernt es nicht; untätige Spuren, Einheiten und Sitzungen darin werden stattdessen verdrängt");
    else if(row.result==="kept")writeResultLineV1("Oversize image "+partition+" kept ("+row.message+"): it retires at the next quiescent moment"+(drainOf(partition)>0?", but no quiescent turn came within the drain bound while the host is below its free-space reserve: evicting inside the image frees no host space":"")+" / Image "+partition+" über dem Limit behalten ("+row.message+"): es wird beim nächsten ruhigen Moment entfernt"+(drainOf(partition)>0?", doch innerhalb der Wartegrenze kam kein ruhiger Moment, während der Host unter seiner Reserve liegt: Entfernen im Image gibt keinen Host-Platz frei":""));
@@ -400,7 +431,7 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
    stamp:(partition,at)=>{try{mkdirSync(stamps,{recursive:true});writeFileSync(join(stamps,partition+".json"),JSON.stringify({at}));}catch{}},
    reclaim:async partition=>{
     const outcome=await maintenance.reclaimImageIfQuiescentV1(invocation,phaseControl,partition as RepositoryCachePartitionIdV1,(done,total)=>routing.advanceScriptInvocation(invocation,"cache:reclaim-"+partition+"-"+done+"-"+total,"running"),undefined,rustBusy&&partition==="rust"?{onlineOnly:true}:undefined);
-    return outcome.outcome==="skipped"?{outcome:"skipped",reason:outcome.reason}:{outcome:"reclaimed",beforeBytes:outcome.beforeBytes,afterBytes:outcome.afterBytes};
+    return outcome.outcome==="skipped"?{outcome:"skipped",reason:outcome.detail===undefined?outcome.reason:outcome.reason+": "+outcome.detail}:{outcome:"reclaimed",beforeBytes:outcome.beforeBytes,afterBytes:outcome.afterBytes};
    }}});
   for(const row of results){
    if(row.result==="compacted")writeResultLineV1("Reclaimed image "+row.partition+": "+formatCacheBytesV1(row.beforeBytes!)+" -> "+formatCacheBytesV1(row.afterBytes!)+" on the host");

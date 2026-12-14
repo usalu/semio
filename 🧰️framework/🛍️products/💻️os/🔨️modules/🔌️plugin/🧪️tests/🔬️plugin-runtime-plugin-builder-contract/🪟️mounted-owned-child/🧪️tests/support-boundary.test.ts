@@ -1,0 +1,5 @@
+import {test,expect} from "bun:test";
+import {readFileSync} from "node:fs";
+import Ajv from "ajv";
+import fixture from "../🧫️fixtures/support-boundary.json" with {type:"json"};
+test("mounted support uses a narrow shared fixture owner",()=>{const check=new Ajv().compile({type:"object",additionalProperties:false,required:["package","exports"],properties:{package:{const:"semio-plugin-tests-mounted-fixtures"},exports:{type:"array",minItems:7,uniqueItems:true,items:{type:"string"}}}});expect(check(fixture)).toBe(true);const root=new URL("../../../../",import.meta.url);const read=(path:string)=>readFileSync(new URL(path,root),"utf8");const manifest=read("🧷️companions/🥝️tests-16/📦️packages/🦀️rust/Cargo.toml");expect(manifest).toContain(fixture.package);expect(manifest).not.toContain("semio-plugin-tests-05-4");const support=read("🧪️tests/🔬️plugin-runtime-plugin-builder-contract/🧩️mounted-fixture/🦀️.rs");for(const symbol of fixture.exports)expect(support).toContain(symbol);const old=read("🧪️tests/🔬️plugin-runtime-plugin-builder-contract/🦀️.rs");expect(old).toContain("semio_plugin_tests_mounted_fixtures");});

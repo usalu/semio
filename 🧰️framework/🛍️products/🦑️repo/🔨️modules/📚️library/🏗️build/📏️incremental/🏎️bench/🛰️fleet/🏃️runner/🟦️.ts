@@ -106,7 +106,7 @@ async function offloadPressure(directory:string,root:string):Promise<FleetValues
  try{
   for(let index=0;index<policy.offload.workers;index++){
    const name="w"+index,work=join(directory,"worker-"+name);mkdirSync(work,{recursive:true});
-   const env=workerEnvironmentV1(idle),[command,args]=publicRepoCommandV1(root,[entry,"--join",services.server.workerUrl,"--name",name,"--origin",name,"--work-directory",join(work,"work"),"--concurrency","2"],env);
+   const [command,args,env]=publicRepoCommandV1(root,[entry,"--join",services.server.workerUrl,"--name",name,"--origin",name,"--work-directory",join(work,"work"),"--concurrency","2"],workerEnvironmentV1(idle));
    const child=spawn(command,args,{windowsHide:true,cwd:work,env,stdio:"ignore"});
    children.add(child);child.once("close",()=>children.delete(child));
    await new Promise<void>((ready,failed)=>{child.once("error",failed);child.once("spawn",ready);});
@@ -260,8 +260,8 @@ export async function runFleetScenarioChildV1(id:string,signal:AbortSignal,envir
  try{
   return await new Promise<FleetOutcomeV1>((accept,reject)=>{
    if(signal.aborted){reject(signal.reason);return;}
-   const [command,args]=publicRepoCommandV1(live,[self,id,directory,live],env);
-   const child=spawn(command,args,{cwd:directory,env,detached:process.platform!=="win32",stdio:["ignore","pipe","pipe"],windowsHide:true}),out:Buffer[]=[],err:Buffer[]=[],stop=()=>terminateOwnedChildTree(child),timer=setTimeout(stop,policy.scenarioTimeoutSeconds*1000);
+   const [command,args,own]=publicRepoCommandV1(live,[self,id,directory,live],env);
+   const child=spawn(command,args,{cwd:directory,env:own,detached:process.platform!=="win32",stdio:["ignore","pipe","pipe"],windowsHide:true}),out:Buffer[]=[],err:Buffer[]=[],stop=()=>terminateOwnedChildTree(child),timer=setTimeout(stop,policy.scenarioTimeoutSeconds*1000);
    signal.addEventListener("abort",stop,{once:true});
    child.stdout!.on("data",chunk=>out.push(chunk));child.stderr!.on("data",chunk=>err.push(chunk));
    child.on("error",error=>{clearTimeout(timer);signal.removeEventListener("abort",stop);reject(error);});

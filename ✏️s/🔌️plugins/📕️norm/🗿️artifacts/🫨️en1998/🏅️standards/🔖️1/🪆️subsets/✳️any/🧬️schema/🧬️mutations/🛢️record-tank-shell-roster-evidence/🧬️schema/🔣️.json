@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1998/mutation/record-tank-shell-roster-evidence/schema.json",
+  "title": "RecordTankShellRosterEvidence",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "assessmentId",
+    "source"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "recordTankShellRosterEvidence"
+    },
+    "assessmentId": {
+      "type": "string",
+      "minLength": 1,
+      "x-semio-ui": {
+        "label": {
+          "en": "Assessment",
+          "de": "Bewertung"
+        },
+        "role": "value"
+      }
+    },
+    "source": {
+      "type": "string",
+      "x-semio-ui": {
+        "label": {
+          "en": "Evidence source",
+          "de": "Nachweisquelle"
+        },
+        "role": "value"
+      }
+    }
+  }
+}

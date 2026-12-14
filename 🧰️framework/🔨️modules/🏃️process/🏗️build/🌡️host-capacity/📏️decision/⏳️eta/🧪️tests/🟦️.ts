@@ -29,8 +29,8 @@ test("the wait report follows the evaluator and keeps unobserved timing unknown"
       if (row.verdict === "admit") { expect(report, "an admitted request waits for nothing (see wait-eta)").toBeUndefined(); continue; }
       expect(report).toBeDefined();
       const value = { eta: report!.etaMilliseconds, basis: report!.basis, short: report!.shortMegabytes };
-      expect(value).toEqual({ eta: row.eta, basis: row.basis, short: row.short });
-      expect(value).toEqual(oracle.get(JSON.stringify(row))!);
+      expect(value as unknown).toEqual({ eta: row.eta, basis: row.basis, short: row.short });
+      expect(value as unknown).toEqual(oracle.get(JSON.stringify(row))!);
       for (const language of ["en", "de"] as const) {
         const description = describeHostWaitReportV1(language, report!);
         expect(description).toContain(row.id);

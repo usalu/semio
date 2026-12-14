@@ -15,7 +15,7 @@ use crate::standards::v1::subsets::any::io::export::serializers::artifacts::md::
 #[semio_framework_async_macros::async_test]
 async fn writer_into_md_carries_the_document_text() {
     let snapshot = crate::writer_snapshot_with_text("writer.document", "id", "plain", "writer://id", "hello world");
-    let outcome = WriterIntoMd::serialize(&snapshot, &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty()).await.expect("serialize");
+    let outcome = semio_framework_test_original_snapshot_owners::with_encoding(|owner| semio_framework_async::poll::resolve_ready(WriterIntoMd::serialize(&snapshot, &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty(), &mut semio_os_kernel::io::io_mechanism::IoRunControl::encoding(owner.native(), semio_framework_test_original_snapshot_owners::original_grant())))).expect("serialize");
     let IoPayload::Text(text) = outcome.value else { panic!("expected text payload") };
     assert!(text.contains("hello world"));
 }

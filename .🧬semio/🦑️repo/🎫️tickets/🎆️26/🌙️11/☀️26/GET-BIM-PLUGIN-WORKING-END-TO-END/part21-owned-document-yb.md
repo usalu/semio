@@ -1,0 +1,14 @@
+# Part-21 owned document seam YB
+
+YB stages two source files. The Part-21 writer is based on XY (`62b9fab7ebc8ed52732a45ea86fa8831e47bc3911651a2e691ccc0a6144e24a4`); the IFC root is based on WN (`4c08c122055c713d5db69ca560f808ad8c93ae1c9a156f51c6c1c1c404e7d399`) and requires WJ's borrowed provider. The staged hashes follow.
+
+- `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🏗️ifc/🦀️.rs`: `6d6c9b83975f61c9e3831b0467ed7ab82528ec44cab5ce3957e818a6f92f3ebe`
+- `✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/📐️part21/✍️writer/🦀️.rs`: `34fc1654ade6d8a99c5264cd98b34c531b3aa689e91e528d1e74999603bd675b`
+
+`Part21FrozenDocument` consumes an existing document without copying, exposes only shared access, and derives the existing `RetireOwned` contract. The actual IFC `finish_artifact` and document-consuming `encode` paths now move into that owner and lend its immutable view to the existing WJ provider. This owner is not itself an issued model-source proof.
+
+The cross-crate `Part21OwnedDocumentCursor` consumes that frozen owner, holds indexed document progress without a self-borrow, and has explicit preflight, Ready, output, Done and refused phases. Preflight traverses the actual immutable document before any output; unsupported header defaults/values/rows refuse and cannot start output. The no-preamble cursor ignores the empty preamble event and rejects non-LF/CRLF layouts. A selected preflight candidate or output byte stays pending on repeated prepare and advances only on commit. This is a real ownership and state interface, but no current IFC continuation invokes this cursor. The ordinary IFC path still encodes synchronously.
+
+Neither the constructor nor the owner establishes a `SnapshotRead` lease, operation/revision binding, work charge, page grant, actual-byte receipt, cancellation, or controlled retirement of the cursor and output. `Part21FrozenDocument` has a retirement trait but the new cursor has no controlled closing path; dropping it is not evidence of paid retirement. No funded publication or cold gate change is claimed. A real driver must bind this exact owned derived graph to the original issued source and allocation effects, admit each actual output page and byte before commit, retain receipts, and close both source and output under the ledger.
+
+Authored Rust tests exercise a real nested point, repeated denied preflight and output candidates, complete output parity and unsupported-row refusal; they are uncompiled and unrun. The language-neutral `part21-owned-turns.json` phase/denial fixture passed its independent state model (`20261212T070139399Z-75968-ylgb2q`), but does not execute Rust. The inherited IFC fixture passed pinned IfcOpenShell (`20261212T063319174Z-53002-8ps2tj`). XN and descendants remain syntax-unchecked; no compiler or rustfmt was started under host warning.

@@ -1,0 +1,5 @@
+# House Opening Axis Inventory
+
+The requested default-axis writer change was conditional on historical evidence. Language-neutral `ifc-house-opening-axis-inventory-vectors.json` covers all 35 openings of the pinned House snapshot (SHA-256 `739888a95a3e846ebf2c05f64c93d4daf098527bfcff26eb01f72a4d69c15a7b`): 9 straight doors, 19 straight windows, 6 curved windows and one straight void. IfcOpenShell checked both pinned exports in run `20261212T203204356Z-98593-ar016k`; every corresponding IFC opening placement axis has both explicit Axis and RefDirection.
+
+The ordinary warm exporter `🏗️ifc/🏰️walls/🦀️.rs` chooses an unset-axis placement for an unjoined line in its non-lifted plan path; its writer `axis3` preserves both unset arguments. The captured House has no such opening placement to validate against. The source-owned geometry can still produce `direction=None` for a standard host, but that general case needs a distinct fixture and an authenticated standard-host placement path before enabling it. No Rust source stage or build was produced.

@@ -90,7 +90,7 @@ test("disk admission selects whole, serial, or refusal at the physical boundary"
  const oracle=JSON.parse(run.stdout) as string[];
  serial.cases.forEach((row,index)=>{
   expect(decisionSchema.enum).toContain(row.expected);
-  expect(diskAdmissionDecisionV1({...row,partition:"/"},row.allowSerial),row.name).toBe(row.expected);
+  expect(diskAdmissionDecisionV1({...row,partition:"/"},row.allowSerial) as unknown,row.name).toBe(row.expected);
   expect(oracle[index],row.name).toBe(row.expected);
  });
 });

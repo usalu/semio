@@ -1,0 +1,29 @@
+[
+  {
+    "ordinal": 0,
+    "tag": "z-day",
+    "category": "Ventilation",
+    "density": 0.05,
+    "product": 3356,
+    "first": 5517,
+    "last": 5521
+  },
+  {
+    "ordinal": 1,
+    "tag": "z-night",
+    "category": "Ventilation",
+    "density": 0.03,
+    "product": 3361,
+    "first": 5522,
+    "last": 5526
+  },
+  {
+    "ordinal": 2,
+    "tag": "z-service",
+    "category": "Ventilation",
+    "density": 0.005,
+    "product": 3366,
+    "first": 5527,
+    "last": 5531
+  }
+]

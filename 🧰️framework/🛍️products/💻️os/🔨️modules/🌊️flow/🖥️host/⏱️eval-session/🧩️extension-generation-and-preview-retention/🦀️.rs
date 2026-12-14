@@ -16,7 +16,7 @@ impl FlowEvalSession {
         let mut original=Some(SessionCollectionOwner::Reset(SessionResetSources::take(&mut self.state,true)));
         let turn=self.state.retirement.admit(&mut original,effect);
         match turn.result{
-            Ok(Some(progress))=>{self.state.flow_extension_generation=generation;self.state.preview_cancelled=false;self.state.tick_scheduled=false;self.state.published_preview_mesh_digest=0;self.state.pending_host_cancelled=self.tick_host().is_some();Ok(Some((true,progress)))},
+            Ok(Some(progress))=>{self.neural_cache.as_deref().into_iter().for_each(|cache|{cache.begin_epoch();cache.sweep();});self.state.flow_extension_generation=generation;self.state.preview_cancelled=false;self.state.tick_scheduled=false;self.state.published_preview_mesh_digest=0;self.state.pending_host_cancelled=self.tick_host().is_some();Ok(Some((true,progress)))},
             result=>{let Some(SessionCollectionOwner::Reset(original))=original else{unreachable!("original registry invalidation returned a different source family")};original.restore(&mut self.state);result.map(|_|None)},
         }
     }

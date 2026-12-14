@@ -1,0 +1,85 @@
+{
+  "extent": [
+    -1,
+    -1,
+    7,
+    7
+  ],
+  "obstacles": [
+    [
+      0,
+      0,
+      6,
+      1
+    ],
+    [
+      0,
+      5,
+      6,
+      6
+    ],
+    [
+      0,
+      1,
+      1,
+      5
+    ],
+    [
+      5,
+      1,
+      6,
+      5
+    ],
+    [
+      2,
+      2,
+      3,
+      3
+    ]
+  ],
+  "cases": [
+    {
+      "name": "enclosed room with one island",
+      "seed": [
+        4,
+        3
+      ],
+      "expected": {
+        "status": "enclosed",
+        "area": 15,
+        "points": 4,
+        "holes": 1
+      }
+    },
+    {
+      "name": "seed inside the island",
+      "seed": [
+        2.5,
+        2.5
+      ],
+      "expected": {
+        "status": "seed-inside-wall"
+      }
+    },
+    {
+      "name": "seed in the exterior face",
+      "seed": [
+        -0.5,
+        3
+      ],
+      "expected": {
+        "status": "open"
+      }
+    },
+    {
+      "name": "seed inside a wall",
+      "seed": [
+        0.5,
+        3
+      ],
+      "expected": {
+        "status": "seed-inside-wall"
+      }
+    }
+  ]
+}

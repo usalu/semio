@@ -1,6 +1,6 @@
 import {randomUUID} from "node:crypto";
 import {mkdir,readFile,readdir,rename,rm,stat,writeFile} from "node:fs/promises";
-import {dirname,join} from "node:path";
+import {basename,dirname,join} from "node:path";
 import {spawn as spawnProcess,spawnSync} from "node:child_process";
 import {readFileSync} from "node:fs";
 import {createConnection,createServer} from "node:net";
@@ -174,9 +174,26 @@ export function fleetAddressPathV1(storeRoot:string,origin:string):string{
  return join(storeRoot,"v1","origins",origin,"addresses.json");
 }
 
+/** 🧹️ Removes the temporary files `<name>.<pid>-<uuid>.tmp` beside `path` that a writer left when it was killed between the write and the rename: those of a process that no longer runs, and those older than `maxAgeMs` whose pid was taken by another process since. The own pid is never touched. */
+export async function sweepFleetTemporariesV1(path:string,maxAgeMs=3_600_000,now=Date.now()):Promise<number>{
+ const directory=dirname(path),pattern=new RegExp(`^${basename(path).replace(/[.*+?^${}()|[\]\\]/gu,"\\$&")}\\.(\\d+)-[0-9a-f-]{36}\\.tmp$`,"u");
+ let names:string[]=[],removed=0;
+ try{names=await readdir(directory);}catch{return 0;}
+ for(const name of names){
+  const match=pattern.exec(name);if(match===null)continue;
+  const pid=Number(match[1]),alive=(()=>{try{process.kill(pid,0);return true;}catch(error){return (error as NodeJS.ErrnoException).code==="EPERM";}})();
+  if(pid===process.pid)continue;
+  const age=await stat(join(directory,name)).then(row=>now-row.mtimeMs,()=>0);
+  if(alive&&age<maxAgeMs)continue;
+  if(await rm(join(directory,name),{force:true}).then(()=>true,()=>false))removed+=1;
+ }
+ return removed;
+}
+
 const writeAtomic=async(path:string,text:string):Promise<void>=>{
  const temporary=`${path}.${process.pid}-${randomUUID()}.tmp`;
  await mkdir(dirname(path),{recursive:true});
+ await sweepFleetTemporariesV1(path);
  try{await writeFile(temporary,text,{mode:0o644});await rename(temporary,path);}catch(error){await rm(temporary,{force:true}).catch(()=>{});throw error;}
 };
 

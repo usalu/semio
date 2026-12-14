@@ -1,0 +1,28 @@
+{
+  "down": [
+    {
+      "files": 0,
+      "elapsed": 20,
+      "idle": 20,
+      "exit": true
+    },
+    {
+      "files": 0,
+      "elapsed": 19,
+      "idle": 20,
+      "exit": false
+    },
+    {
+      "files": 5,
+      "elapsed": 100,
+      "idle": 20,
+      "exit": false
+    },
+    {
+      "files": 0,
+      "elapsed": 0,
+      "idle": 0,
+      "exit": true
+    }
+  ]
+}

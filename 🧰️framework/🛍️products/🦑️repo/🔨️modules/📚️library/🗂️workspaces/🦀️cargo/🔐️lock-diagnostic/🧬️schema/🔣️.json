@@ -1,0 +1,1 @@
+{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","additionalProperties":false,"required":["phase","compilerStore","frames"],"properties":{"phase":{"enum":["selection-heal","membership-heal","refresh"]},"compilerStore":{"const":"unverified"},"frames":{"type":"array","maxItems":8,"items":{"type":"string","maxLength":216}}}}

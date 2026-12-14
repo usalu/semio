@@ -1,0 +1,8 @@
+{
+  "exportIdml": false,
+  "exportPackage": false,
+  "exportPdf": true,
+  "exportPng": true,
+  "exportStep": false,
+  "exportSvg": true
+}

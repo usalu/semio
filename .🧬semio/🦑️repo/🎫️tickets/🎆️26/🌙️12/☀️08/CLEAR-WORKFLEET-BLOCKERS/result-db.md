@@ -46,3 +46,6 @@ Compile errors reported at gate:42/79 and compaction: not reproducible; the last
 
 - TS promote succeeded: sealed snapshot 2b983d9a328e (promoted), exit 0 after the capacity queue cleared.
 - All three steps are green: breaker 10/10 and undo 5/5 (engine 20/20 earlier), `check -p semio-framework-repo-cli` exit 0, promote done. The ticket is left open for the coordinator.
+
+## Verified 12/10 (lane VP)
+Nothing was open: the Final 20:15 section already records breaker 10/10, undo 5/5, engine 20/20, `check -p semio-framework-repo-cli` exit 0 and the promotion. Not re-run.

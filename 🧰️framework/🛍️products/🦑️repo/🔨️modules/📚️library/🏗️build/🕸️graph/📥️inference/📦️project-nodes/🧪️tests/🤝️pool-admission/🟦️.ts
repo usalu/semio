@@ -32,6 +32,13 @@ test("an owner the admission selects no target for is filed with no targets (nul
  expect(projectRecordKeyV1(job.head,job.root,job.json,job.selectedTargets,job.selectedInputs).slice(-2)).toEqual([null,[]]);
 });
 
+test("the record of an owner is filed under the owner and the facts of its selection: another selection of the same owner has another record, the same selection the same one",()=>{
+ const of=(given:unknown)=>ownerJobV1(environment,globals,JSON.parse(JSON.stringify({name:"p",json,admission:ownerAdmissionOfV1(given as never,{name:"p",json})}))),build=of(admission),again=of({targets:{p:["build"]},inputs:{p:["a","b"]}}),test=of({targets:{p:["test"]},inputs:{p:["a","b"]}}),plain=ownerJobV1(environment,globals,{name:"p",json});
+ expect(build.cacheKey).toBe(again.cacheKey);
+ expect(new Set([build.cacheKey,test.cacheKey,plain.cacheKey]).size).toBe(3);
+ expect(new Set([build.cacheKey,test.cacheKey,plain.cacheKey].map(key=>key.slice(0,24))).size).toBe(1);
+});
+
 test("a unit without an admission is the job it always was",()=>{
  const job=ownerJobV1(environment,globals,{name:"p",json});
  expect(job.selectedTargets).toBeUndefined();

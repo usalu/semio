@@ -1,0 +1,280 @@
+{
+ "version": 1,
+ "description": "EN: cases of the verdict ledger `Judged`; every event is journalled, the dropped ones are kept out of the manifest by a local verdict; expect states the standing of the manifest against the plain fold. DE: Fälle des Urteilsbuchs `Judged`; jedes Ereignis steht im Journal, die verworfenen hält ein lokales Urteil aus dem Manifest; expect nennt den Stand des Manifests gegen den reinen Fold.",
+ "cases": [
+  {
+   "name": "nothing is judged",
+   "events": [
+    {
+     "path": "a",
+     "hlc": "1797000000001-000000-g1-m01",
+     "live": true,
+     "dropped": false
+    },
+    {
+     "path": "b",
+     "hlc": "1797000000002-000000-g1-m01",
+     "live": true,
+     "dropped": false
+    },
+    {
+     "path": "c",
+     "hlc": "1797000000003-000000-g1-m01",
+     "live": false,
+     "dropped": false
+    }
+   ],
+   "expect": {
+    "rows": 2,
+    "digest": "a298cf29c6e5d1d1",
+    "missing": 0,
+    "extra": 0,
+    "judged": "0000000000000000",
+    "foldRows": 2,
+    "foldDigest": "a298cf29c6e5d1d1"
+   }
+  },
+  {
+   "name": "a held delete keeps a path the journals deleted",
+   "events": [
+    {
+     "path": "a",
+     "hlc": "1797000000001-000000-g1-m01",
+     "live": true,
+     "dropped": false
+    },
+    {
+     "path": "a",
+     "hlc": "1797000000003-000000-g1-m01",
+     "live": false,
+     "dropped": true
+    },
+    {
+     "path": "b",
+     "hlc": "1797000000002-000000-g1-m01",
+     "live": true,
+     "dropped": false
+    }
+   ],
+   "expect": {
+    "rows": 2,
+    "digest": "a298cf29c6e5d1d1",
+    "missing": 0,
+    "extra": 1,
+    "judged": "ed8170de1919a24d",
+    "foldRows": 1,
+    "foldDigest": "4f19bff7dffc739c"
+   }
+  },
+  {
+   "name": "a held put keeps out a path the journals revived",
+   "events": [
+    {
+     "path": "b",
+     "hlc": "1797000000001-000000-g1-m01",
+     "live": true,
+     "dropped": false
+    },
+    {
+     "path": "b",
+     "hlc": "1797000000002-000000-g1-m01",
+     "live": false,
+     "dropped": false
+    },
+    {
+     "path": "b",
+     "hlc": "1797000000004-000000-g1-m01",
+     "live": true,
+     "dropped": true
+    }
+   ],
+   "expect": {
+    "rows": 0,
+    "digest": "0000000000000000",
+    "missing": 1,
+    "extra": 0,
+    "judged": "4f19bff7dffc739c",
+    "foldRows": 1,
+    "foldDigest": "4f19bff7dffc739c"
+   }
+  },
+  {
+   "name": "a held put over a live head changes no row",
+   "events": [
+    {
+     "path": "c",
+     "hlc": "1797000000001-000000-g1-m01",
+     "live": true,
+     "dropped": false
+    },
+    {
+     "path": "c",
+     "hlc": "1797000000005-000000-g1-m01",
+     "live": true,
+     "dropped": true
+    }
+   ],
+   "expect": {
+    "rows": 1,
+    "digest": "d8a23470d89983fc",
+    "missing": 0,
+    "extra": 0,
+    "judged": "0000000000000000",
+    "foldRows": 1,
+    "foldDigest": "d8a23470d89983fc"
+   }
+  },
+  {
+   "name": "a held put older than an applied delete is no verdict at all",
+   "events": [
+    {
+     "path": "d",
+     "hlc": "1797000000001-000000-g1-m01",
+     "live": true,
+     "dropped": false
+    },
+    {
+     "path": "d",
+     "hlc": "1797000000006-000000-g1-m01",
+     "live": true,
+     "dropped": true
+    },
+    {
+     "path": "d",
+     "hlc": "1797000000007-000000-g1-m01",
+     "live": false,
+     "dropped": false
+    }
+   ],
+   "expect": {
+    "rows": 0,
+    "digest": "0000000000000000",
+    "missing": 0,
+    "extra": 0,
+    "judged": "0000000000000000",
+    "foldRows": 0,
+    "foldDigest": "0000000000000000"
+   }
+  },
+  {
+   "name": "a held put newer than an applied delete revives the path of the journals",
+   "events": [
+    {
+     "path": "e",
+     "hlc": "1797000000001-000000-g1-m01",
+     "live": true,
+     "dropped": false
+    },
+    {
+     "path": "e",
+     "hlc": "1797000000005-000000-g1-m01",
+     "live": false,
+     "dropped": false
+    },
+    {
+     "path": "e",
+     "hlc": "1797000000008-000000-g1-m01",
+     "live": true,
+     "dropped": true
+    }
+   ],
+   "expect": {
+    "rows": 0,
+    "digest": "0000000000000000",
+    "missing": 1,
+    "extra": 0,
+    "judged": "aa425af7339e9855",
+    "foldRows": 1,
+    "foldDigest": "aa425af7339e9855"
+   }
+  },
+  {
+   "name": "git objects and local outputs never count",
+   "events": [
+    {
+     "path": ".git/objects/ab/cdef",
+     "hlc": "1797000000001-000000-g1-m01",
+     "live": true,
+     "dropped": true
+    },
+    {
+     "path": ".cache/f/x",
+     "hlc": "1797000000002-000000-g1-m01",
+     "live": true,
+     "dropped": true
+    },
+    {
+     "path": "f",
+     "hlc": "1797000000003-000000-g1-m01",
+     "live": true,
+     "dropped": false
+    }
+   ],
+   "expect": {
+    "rows": 1,
+    "digest": "4dab523c18efddad",
+    "missing": 0,
+    "extra": 0,
+    "judged": "0000000000000000",
+    "foldRows": 1,
+    "foldDigest": "4dab523c18efddad"
+   }
+  },
+  {
+   "name": "a replica that judges both ways still states the fold",
+   "events": [
+    {
+     "path": "g",
+     "hlc": "1797000000001-000000-g1-m01",
+     "live": true,
+     "dropped": false
+    },
+    {
+     "path": "g",
+     "hlc": "1797000000002-000000-g1-m01",
+     "live": false,
+     "dropped": true
+    },
+    {
+     "path": "h",
+     "hlc": "1797000000003-000000-g1-m01",
+     "live": false,
+     "dropped": false
+    },
+    {
+     "path": "h",
+     "hlc": "1797000000004-000000-g1-m01",
+     "live": true,
+     "dropped": true
+    },
+    {
+     "path": "i",
+     "hlc": "1797000000005-000000-g1-m01",
+     "live": true,
+     "dropped": false
+    },
+    {
+     "path": "j",
+     "hlc": "1797000000006-000000-g1-m08",
+     "live": true,
+     "dropped": true
+    },
+    {
+     "path": "j",
+     "hlc": "1797000000007-000000-g1-m01",
+     "live": false,
+     "dropped": false
+    }
+   ],
+   "expect": {
+    "rows": 2,
+    "digest": "afe343ef66d3146d",
+    "missing": 1,
+    "extra": 1,
+    "judged": "0b9ba7126b48bcf4",
+    "foldRows": 2,
+    "foldDigest": "a478e4fd0d9ba899"
+   }
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+{
+  "header_lists": 3,
+  "ids": 1,
+  "entity": "IFCSIUNIT",
+  "argument_count": 4,
+  "enum_values": [
+    "LENGTHUNIT",
+    "METRE"
+  ],
+  "expected_work": 33,
+  "limit": 64000000,
+  "depth_limit": 64
+}

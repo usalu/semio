@@ -1,50 +1,10 @@
 # 🩹 First Errors of `semio-s-artifact-mathematical-equation` (tests)
 
-Workspace `✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/Cargo.toml`, revision `FX6b-20261208T063603-e9e60f`, checked on g1-m06 at 2026-12-09T01:44:28Z.
+Workspace `✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/Cargo.toml`, revision `tree-20261213T0000`, checked on g1-server at 2026-12-13T08:16:51Z.
 
-Reproduce: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/Cargo.toml --jobs 1 -p semio-s-artifact-mathematical-equation-editor -p semio-s-artifact-mathematical-equation-examples -p semio-s-artifact-mathematical-equation-inferences -p semio-s-artifact-mathematical-equation-schema -p semio-s-artifact-mathematical-equation-snapshot -p semio-s-artifact-mathematical-equation-mutations -p semio-s-artifact-mathematical-equation-leaf-tests -p semio-s-artifact-mathematical-equation-mut-family -p semio-s-artifact-mathematical-equation-update-graph -p semio-s-artifact-mathematical-equation`
+Reproduce: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/Cargo.toml --jobs 4 -p semio-s-artifact-mathematical-equation-editor -p semio-s-artifact-mathematical-equation-examples -p semio-s-artifact-mathematical-equation-inferences -p semio-s-artifact-mathematical-equation-schema -p semio-s-artifact-mathematical-equation-snapshot -p semio-s-artifact-mathematical-equation-mutations -p semio-s-artifact-mathematical-equation-leaf-tests -p semio-s-artifact-mathematical-equation-mut-family -p semio-s-artifact-mathematical-equation-update-graph -p semio-s-artifact-mathematical-equation`
 
-## Error 1 (📦️packages/🦀️rust/../../🧪️tests/🔬️unit/🦀️.rs:162)
-
-```text
-error[E0061]: this function takes 3 arguments but 2 arguments were supplied
-   --> 📦️packages/🦀️rust/../../🧪️tests/🔬️unit/🦀️.rs:162:20
-    |
-162 | ... = export::txt::v_utf_8::any::EquationIntoTxt::serialize(&snapshot, &semio_os_kernel::io::io_mechanism::ArchiveChildren::default()).aw...
-    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^--------------------------------------------------------------------------- argument #3 of type `&mut IoRunControl<'_, '_>` is missing
-    |
-note: associated function defined here
-   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:33:8
-    |
- 33 |     fn serialize(from: &S, children: &ArchiveChildren, control: &mut IoRunControl<'_ , '_>) -> impl std::future::Future<Output = Io...
-    |        ^^^^^^^^^
-help: provide the argument
-    |
-162 |     let exported = export::txt::v_utf_8::any::EquationIntoTxt::serialize(&snapshot, &semio_os_kernel::io::io_mechanism::ArchiveChildren::default(), /* &mut IoRunControl<'_, '_> */).await.expect("dsl txt export");
-    |                                                                                                                                                   +++++++++++++++++++++++++++++++++
-```
-
-## Error 2 (📦️packages/🦀️rust/../../🧪️tests/🔬️unit/🦀️.rs:164)
-
-```text
-error[E0061]: this function takes 2 arguments but 1 argument was supplied
-   --> 📦️packages/🦀️rust/../../🧪️tests/🔬️unit/🦀️.rs:164:16
-    |
-164 |     let back = import::txt::v_utf_8::any::TxtIntoEquation::deserialize(&IoPayload::Text(text)).await.expect("dsl txt import");
-    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^------------------------ argument #2 of type `&mut IoRunControl<'_, '_>` is missing
-    |
-note: associated function defined here
-   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:51:8
-    |
- 51 |     fn deserialize(payload: &IoPayload, control: &mut IoRunControl<'_ , '_>) -> impl std::future::Future<Output = IoResult<S>>;
-    |        ^^^^^^^^^^^
-help: provide the argument
-    |
-164 |     let back = import::txt::v_utf_8::any::TxtIntoEquation::deserialize(&IoPayload::Text(text), /* &mut IoRunControl<'_, '_> */).await.expect("dsl txt import");
-    |                                                                                              +++++++++++++++++++++++++++++++++
-```
-
-## Error 3 (📦️packages/🦀️rust/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs:17)
+## Error 1 (📦️packages/🦀️rust/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs:17)
 
 ```text
 error[E0061]: this function takes 6 arguments but 5 arguments were supplied
@@ -60,7 +20,7 @@ help: provide the argument
    |
 ```
 
-## Error 4 (📦️packages/🦀️rust/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs:17)
+## Error 2 (📦️packages/🦀️rust/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs:17)
 
 ```text
 error[E0599]: no method named `unwrap` found for struct `RetainedWorkOutcome<T, E>` in the current scope
@@ -75,7 +35,7 @@ help: one of the expressions' fields has a method of the same name
    |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 +++++++
 ```
 
-## Error 5 (📦️packages/🦀️rust/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs:17)
+## Error 3 (📦️packages/🦀️rust/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs:17)
 
 ```text
 error[E0061]: this function takes 7 arguments but 6 arguments were supplied
@@ -91,7 +51,7 @@ help: provide the argument
    |
 ```
 
-## Error 6 (📦️packages/🦀️rust/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs:17)
+## Error 4 (📦️packages/🦀️rust/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs:17)
 
 ```text
 error[E0599]: no method named `unwrap` found for struct `RetainedWorkOutcome<T, E>` in the current scope
@@ -106,7 +66,7 @@ help: one of the expressions' fields has a method of the same name
    |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    +++++++
 ```
 
-## Error 7 (📦️packages/🦀️rust/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs:33)
+## Error 5 (📦️packages/🦀️rust/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs:33)
 
 ```text
 error[E0061]: this function takes 7 arguments but 6 arguments were supplied
@@ -122,7 +82,7 @@ help: provide the argument
    |
 ```
 
-## Error 8 (📦️packages/🦀️rust/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs:33)
+## Error 6 (📦️packages/🦀️rust/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs:33)
 
 ```text
 error[E0599]: no method named `unwrap` found for struct `RetainedWorkOutcome<T, E>` in the current scope
@@ -135,4 +95,35 @@ help: one of the expressions' fields has a method of the same name
    |
 33 |   for encoding in[SnapshotEncoding::Binary,SnapshotEncoding::Text]{let payload=original_owners::with_encoding(|native_owner|(provider.import)(crate::MATH_DOCUMENT_SCHEMA,&dialect, &mut Some(expected.clone()),encoding,&mut SqliteSnapshotControl::new(&mut |_|true,limits), native_owner)).result.unwrap().value;assert_eq!(original_owners::with_decoding(|native_owner|(provider.export)(crate::MATH_DOCUMENT_SCHEMA,&dialect,&payload,&mut SqliteSnapshotControl::new(&mut |_|true,limits), native_owner)).unwrap().value,expected);}
    |                                                                                                                                                                                                                                                                                               +++++++
+```
+
+## Error 7 (📦️packages/🦀️rust/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs:33)
+
+```text
+error[E0061]: this function takes 6 arguments but 5 arguments were supplied
+  --> 📦️packages/🦀️rust/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs:33:358
+   |
+33 | ...wner|(provider.export)(crate::MATH_DOCUMENT_SCHEMA,&dialect,&payload,&mut SqliteSnapshotControl::new(&mut |_|true,limits), native...
+   |         ^^^^^^^^^^^^^^^^^                                               ---------------------------------------------------- argument #4 of type `&mut std::option::Option<Result<IoOutcome<SqliteDatabase>, dsl::semio_framework_io_schema::IoError>>` is missing
+   |
+help: provide the argument
+   |
+33 -   for encoding in[SnapshotEncoding::Binary,SnapshotEncoding::Text]{let payload=original_owners::with_encoding(|native_owner|(provider.import)(crate::MATH_DOCUMENT_SCHEMA,&dialect, &mut Some(expected.clone()),encoding,&mut SqliteSnapshotControl::new(&mut |_|true,limits), native_owner)).unwrap().value;assert_eq!(original_owners::with_decoding(|native_owner|(provider.export)(crate::MATH_DOCUMENT_SCHEMA,&dialect,&payload,&mut SqliteSnapshotControl::new(&mut |_|true,limits), native_owner)).unwrap().value,expected);}
+33 +   for encoding in[SnapshotEncoding::Binary,SnapshotEncoding::Text]{let payload=original_owners::with_encoding(|native_owner|(provider.import)(crate::MATH_DOCUMENT_SCHEMA,&dialect, &mut Some(expected.clone()),encoding,&mut SqliteSnapshotControl::new(&mut |_|true,limits), native_owner)).unwrap().value;assert_eq!(original_owners::with_decoding(|native_owner|(provider.export)(crate::MATH_DOCUMENT_SCHEMA, &dialect, &payload, /* &mut std::option::Option<Result<IoOutcome<SqliteDatabase>, dsl::semio_framework_io_schema::IoError>> */, &mut SqliteSnapshotControl::new(&mut |_|true,limits), native_owner)).unwrap().value,expected);}
+   |
+```
+
+## Error 8 (📦️packages/🦀️rust/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs:33)
+
+```text
+error[E0599]: no method named `unwrap` found for struct `RetainedWorkOutcome<T, E>` in the current scope
+  --> 📦️packages/🦀️rust/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs:33:491
+   |
+33 | ...ue,limits), native_owner)).unwrap().value,expected);}
+   |                               ^^^^^^ method not found in `RetainedWorkOutcome<(), NativeSnapshotFailure>`
+   |
+help: one of the expressions' fields has a method of the same name
+   |
+33 |   for encoding in[SnapshotEncoding::Binary,SnapshotEncoding::Text]{let payload=original_owners::with_encoding(|native_owner|(provider.import)(crate::MATH_DOCUMENT_SCHEMA,&dialect, &mut Some(expected.clone()),encoding,&mut SqliteSnapshotControl::new(&mut |_|true,limits), native_owner)).unwrap().value;assert_eq!(original_owners::with_decoding(|native_owner|(provider.export)(crate::MATH_DOCUMENT_SCHEMA,&dialect,&payload,&mut SqliteSnapshotControl::new(&mut |_|true,limits), native_owner)).result.unwrap().value,expected);}
+   |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           +++++++
 ```

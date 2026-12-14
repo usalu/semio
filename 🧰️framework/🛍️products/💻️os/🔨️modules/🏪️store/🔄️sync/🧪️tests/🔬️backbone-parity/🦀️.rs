@@ -328,7 +328,7 @@ impl ParityHarness {
 }
 
 fn load_fixture() -> Value {
-    let root = fixture_path!("../../../../⚖️parity");
+    let root = fixture_path!("../../../../⚖️parity/🧪️tests");
     let fixtures = std::fs::read_dir(&root).expect("parity dir").filter_map(|entry| entry.ok()).find(|entry| entry.file_name().to_string_lossy().contains("fixture")).expect("fixtures dir");
     let text = std::fs::read_to_string(fixtures.path().join("🔣️.json")).expect("fixture json");
     serde_json::from_str(&text).expect("fixture parse")

@@ -7,7 +7,7 @@ fn invalid(reason:&'static str)->ValueError{ValueError::literal(ValueRefusalKind
 fn lane(value:u8)->Result<HistoryLane,ValueError>{match value{0=>Ok(HistoryLane::Document),1=>Ok(HistoryLane::Interaction),_=>Err(invalid("original history lane is invalid"))}}
 #[path="🪜️cursor/🦀️.rs"]
 mod cursor;
-pub use cursor::{RetainedArtifactCommandReceiving,RetainedCommandEnvelopeReceiving};
+pub use cursor::{CommandCloseFrame,RetainedArtifactCommandReceiving,RetainedCommandEnvelopeReceiving};
 #[cfg(test)]
 #[path="🧪️tests/🦀️.rs"]
 mod tests;

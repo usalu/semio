@@ -1,0 +1,64 @@
+{
+  "space": {
+    "name": "Pset_SpaceCommon",
+    "targets": [
+      "Space"
+    ],
+    "properties": [
+      "OccupancyType",
+      "Reference"
+    ],
+    "expected": {
+      "id": 34,
+      "guid": "32omahxYd6WoAMRe26Vvq2",
+      "type": "PSET_OCCURRENCEDRIVEN",
+      "applicable": "IfcSpace",
+      "property_refs": [
+        32,
+        33
+      ]
+    }
+  },
+  "wall": [
+    {
+      "source": {
+        "name": "IsExternal",
+        "kind": "Boolean",
+        "required": false,
+        "allowed": [],
+        "default_value": {
+          "Boolean": {
+            "value": false
+          }
+        }
+      },
+      "expected": {
+        "id": 35,
+        "guid": "3ISiuM804sy8CmD3bMWFcB",
+        "description": "required=false;default=false;",
+        "kind": "P_SINGLEVALUE",
+        "measure": "IfcBoolean"
+      }
+    },
+    {
+      "source": {
+        "name": "LoadBearing",
+        "kind": "Boolean",
+        "required": false,
+        "allowed": [],
+        "default_value": {
+          "Boolean": {
+            "value": false
+          }
+        }
+      },
+      "expected": {
+        "id": 36,
+        "guid": "1FKKdHGhAPtlvKjoVldI_F",
+        "description": "required=false;default=false;",
+        "kind": "P_SINGLEVALUE",
+        "measure": "IfcBoolean"
+      }
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# Leased IFC4 Entity Fields
+
+Private scanner stage `house-ifc4-leased-entity-field-scanner-delta` manifest `4ce33e360b8aaf67df70090faafe185efb83652853675063f2d3519d0ff41361` binds an original `SnapshotRead<DslValue>` entity root to the lease, revision, operation, generation and source parent. It scans one field per turn, rejects duplicates, unknown fields and shape mismatches, and lends the original id, name, args and optional complex array. Its fixture constructs a real registry lease and exercises denied admission and stepping.
+
+Corrective successor `house-ifc4-leased-entity-field-retirement-delta` manifest `34a3ed8d414b30826aaa10703e87efc9c7de18c733cb17ab7116444abe1b7247` refuses stale/cancelled views while permitting scoped retirement after issuer supersession; the fixture exercises stale view and denied/retried close. Absolute rustfmt parsed the successor successfully. `verify-entity-value-fields.py` independently checked the existing two entity fixture shapes. Rust source and lease fixture are uncompiled and unrun; this is not registered decoding or a paid nested-value receiver. No Cargo or live source changes.

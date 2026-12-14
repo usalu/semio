@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "exact",
+      "packages": [
+        "a",
+        "b"
+      ],
+      "profile": "release",
+      "accept": true
+    },
+    {
+      "name": "root",
+      "packages": [
+        "root"
+      ],
+      "profile": "release",
+      "accept": false
+    },
+    {
+      "name": "missing",
+      "packages": [
+        "a"
+      ],
+      "profile": "release",
+      "accept": false
+    },
+    {
+      "name": "extra",
+      "packages": [
+        "a",
+        "b",
+        "root"
+      ],
+      "profile": "release",
+      "accept": false
+    },
+    {
+      "name": "wrong-profile",
+      "packages": [
+        "a",
+        "b"
+      ],
+      "profile": "prototype",
+      "accept": false
+    },
+    {
+      "name": "wrong-workspace",
+      "packages": [
+        "a",
+        "b"
+      ],
+      "profile": "release",
+      "manifest": "other/Cargo.toml",
+      "accept": false
+    }
+  ]
+}

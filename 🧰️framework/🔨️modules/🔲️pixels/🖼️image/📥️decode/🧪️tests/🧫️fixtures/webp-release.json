@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "releaseDenied": {
+    "deficitBytes": 1,
+    "progress": "unchanged",
+    "retainedBytes": 0,
+    "releasedBytes": 0
+  },
+  "requirePositiveRelease": true
+}

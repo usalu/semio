@@ -69,7 +69,7 @@ test("the actual held Original reaches physical validation and retires its autho
       let retired: unknown, retiredControl: unknown;
       const owner = join(workspace, "renderer/🏗️compiler/🌐️wasm/📜️script.ts");
       const component = "renderer/🧩️component/📦️packages/🦀️rust/Cargo.toml";
-      await withOwnedPlaygroundSourceCutV1(workspace, invocation, argv, async (cut, control) => {
+      await withOwnedPlaygroundSourceCutV1(workspace, invocation, argv, async (cut: unknown, control: unknown) => {
         retired = cut; retiredControl = control;
         expect(requireOwnedPlaygroundSourceCutControlV1(invocation, cut, control)).toBe(cut);
         const outputDirectory = rendererWasmPublicationV1(repositoryCachePartitionRootDataV1(workspace, "products"), { version: 1, owner: "renderer/📦️packages/🦀️rust", mode: "prototype", sourceDigest: cut.sourceDigest }).directory;

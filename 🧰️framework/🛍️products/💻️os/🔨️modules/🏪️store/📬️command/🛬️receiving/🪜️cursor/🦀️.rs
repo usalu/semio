@@ -8,6 +8,13 @@ use semio_framework_value_native_owned::{OriginalReceivingPrimary,native_decodin
 use semio_framework_value_native_storage::NativeOwnedStorage;
 use std::mem::ManuallyDrop;
 
+/// 🧊️ The root-owned close frame lives beside the root owner so nested cursors never carry or move it.
+#[derive(Default)]
+pub struct CommandCloseFrame(NativeReceivingEffect<ValueError>);
+impl CommandCloseFrame{
+ /// 🧊️ Reports whether the root close frame has fully retired its native receiving effect.
+ pub fn is_empty(&self)->bool{self.0.phase()==NativeReceivingEffectPhase::Empty}
+}
 #[derive(Clone,Copy)]
 enum Text{First,Second,Message,MutationId,DocumentId,DiffSchema,InverseSchema,Verb,Line}
 #[derive(Clone,Copy)]
@@ -46,7 +53,7 @@ fn progressed_exit(poll:RetainedWorkPoll<RetainedCloneStep,ValueError>)->Result<
 
 
 /// 📬️ A fixed task frontier keeps the real typed command, current field and nested mutation continuation.
-pub struct RetainedArtifactCommandReceiving<M:OpBinaryReceiving>{last_work:u128,close_frame:NativeReceivingEffect<ValueError>,failed:bool,pending_list:Option<PendingList<M>>,nested_range:Option<(usize,usize,bool)>,child_storage:NativeOwnedStorage<Self>,command_storage:NativeOwnedStorage<ArtifactCommand<M>>,address:usize,extent:usize,start:usize,end:usize,position:usize,envelope_mode:bool,tasks:[Task;24],depth:usize,ordinal:u64,policy:u8,lane:u8,resolution:u8,count:usize,index:usize,timestamp:[u64;3],fields:ManuallyDrop<Option<Fields<M>>>,field:Option<RetainedWireFieldDecode>,binary:Option<RetainedWireBytesDecode>,operation:Option<M::Receiving>,child:Option<Box<Self>>,retiring:Option<ControlledRetirement<Fields<M>>>,ready:bool,closing:bool,closed:bool}
+pub struct RetainedArtifactCommandReceiving<M:OpBinaryReceiving>{last_work:u128,failed:bool,pending_list:Option<PendingList<M>>,nested_range:Option<(usize,usize,bool)>,child_storage:NativeOwnedStorage<Self>,command_storage:NativeOwnedStorage<ArtifactCommand<M>>,address:usize,extent:usize,start:usize,end:usize,position:usize,envelope_mode:bool,tasks:[Task;24],depth:usize,ordinal:u64,policy:u8,lane:u8,resolution:u8,count:usize,index:usize,timestamp:[u64;3],fields:ManuallyDrop<Option<Fields<M>>>,field:Option<RetainedWireFieldDecode>,binary:Option<RetainedWireBytesDecode>,operation:Option<M::Receiving>,child:Option<Box<Self>>,retiring_storage:NativeOwnedStorage<ControlledRetirement<Fields<M>>>,retiring:Option<Box<ControlledRetirement<Fields<M>>>>,ready:bool,closing:bool,closed:bool}
 
 /// 📨️ The same retained task machine receives the complete nested causal envelope.
 pub struct RetainedCommandEnvelopeReceiving<M:OpBinaryReceiving>(RetainedArtifactCommandReceiving<M>);
@@ -58,7 +65,7 @@ impl<M:OpBinaryReceiving> RetainedArtifactCommandReceiving<M>{
  pub fn domain_failure_demand(&self)->Result<RetirementDemand,ValueError>{if let Some(owner)=self.operation.as_ref().filter(|owner|owner.domain_failure().is_some()){return owner.domain_failure_demand()}if let Some(owner)=self.child.as_ref().filter(|owner|owner.domain_failure().is_some()){return owner.domain_failure_demand()}Ok(Default::default())}
  pub fn domain_failure_work_demand(&self)->Result<u64,ValueError>{if let Some(owner)=self.operation.as_ref().filter(|owner|owner.domain_failure().is_some()){return owner.domain_failure_work_demand()}if let Some(owner)=self.child.as_ref().filter(|owner|owner.domain_failure().is_some()){return owner.domain_failure_work_demand()}Ok(0)}
  pub fn take_domain_failure_into(&mut self,recipient:&mut Option<M::DomainFailure>,grant:RetainedCloneGrant)->RetainedWorkOutcome<RetainedCloneProgress>{if recipient.is_some(){return RetainedWorkOutcome{result:Err(ValueError::invariant("command domain failure requires its empty original recipient")),work:0}}if let Some(owner)=self.operation.as_mut().filter(|owner|owner.domain_failure().is_some()){return owner.take_domain_failure_into(recipient,grant)}if let Some(owner)=self.child.as_mut().filter(|owner|owner.domain_failure().is_some()){return owner.take_domain_failure_into(recipient,grant)}RetainedWorkOutcome{result:Ok(Default::default()),work:0}}
- fn bind(source:&[u8],range:(usize,usize),envelope_mode:bool)->Result<Self,ValueError>{if range.0>range.1||range.1>source.len(){return Err(invalid("original command receiving range escaped its source"))}let mut cursor=Self{last_work:0,close_frame:Default::default(),failed:false,pending_list:None,nested_range:None,child_storage:NativeOwnedStorage::empty(),command_storage:NativeOwnedStorage::empty(),address:source.as_ptr()as usize,extent:source.len(),start:range.0,end:range.1,position:range.0,envelope_mode,tasks:[Task::Finish;24],depth:0,ordinal:0,policy:0,lane:0,resolution:0,count:0,index:0,timestamp:[0;3],fields:ManuallyDrop::new(Some(Fields::empty())),field:None,binary:None,operation:None,child:None,retiring:None,ready:false,closing:false,closed:false};if envelope_mode{cursor.sequence(&[Task::Text(Text::MutationId),Task::Text(Text::DocumentId),Task::Text(Text::First),Task::SharedActor,Task::Count(List::Dependencies),Task::Flag(4),Task::Count(List::Target),Task::Text(Text::DiffSchema),Task::Bytes(false),Task::Text(Text::InverseSchema),Task::Bytes(true),Task::Scalar(3),Task::Scalar(4),Task::Scalar(5),Task::Flag(5),Task::Finish])?}else{cursor.sequence(&[Task::Format,Task::Ordinal])?}Ok(cursor)}
+ fn bind(source:&[u8],range:(usize,usize),envelope_mode:bool)->Result<Self,ValueError>{if range.0>range.1||range.1>source.len(){return Err(invalid("original command receiving range escaped its source"))}let mut cursor=Self{last_work:0,failed:false,pending_list:None,nested_range:None,child_storage:NativeOwnedStorage::empty(),command_storage:NativeOwnedStorage::empty(),address:source.as_ptr()as usize,extent:source.len(),start:range.0,end:range.1,position:range.0,envelope_mode,tasks:[Task::Finish;24],depth:0,ordinal:0,policy:0,lane:0,resolution:0,count:0,index:0,timestamp:[0;3],fields:ManuallyDrop::new(Some(Fields::empty())),field:None,binary:None,operation:None,child:None,retiring_storage:NativeOwnedStorage::empty(),retiring:None,ready:false,closing:false,closed:false};if envelope_mode{cursor.sequence(&[Task::Text(Text::MutationId),Task::Text(Text::DocumentId),Task::Text(Text::First),Task::SharedActor,Task::Count(List::Dependencies),Task::Flag(4),Task::Count(List::Target),Task::Text(Text::DiffSchema),Task::Bytes(false),Task::Text(Text::InverseSchema),Task::Bytes(true),Task::Scalar(3),Task::Scalar(4),Task::Scalar(5),Task::Flag(5),Task::Finish])?}else{cursor.sequence(&[Task::Format,Task::Ordinal])?}Ok(cursor)}
  /// 🎟️ Admits only metadata from the independently supplied original one-item turn.
  pub fn admit(source:&[u8],range:(usize,usize),grant:RetainedCloneGrant)->RetainedWorkOutcome<Option<(Self,RetainedCloneProgress)>>{if !funds(RetirementDemand{depth:1,..Default::default()},grant){return RetainedWorkOutcome{result:Ok(None),work:0}}let owner=match Self::bind(source,range,false){Ok(owner)=>owner,Err(e)=>return RetainedWorkOutcome{result:Err(e),work:0}};RetainedWorkOutcome{result:Ok(Some((owner,item()))),work:1}}
 
@@ -80,7 +87,7 @@ impl<M:OpBinaryReceiving> RetainedArtifactCommandReceiving<M>{
   if let Task::Nested(envelope)=task{
    if self.command_storage.reserved()||self.child.as_ref().is_some_and(|child|child.closed&&!envelope)&&self.fields.as_ref().ok_or_else(||ValueError::invariant("fields absent"))?.output.is_some(){return Ok(if self.command_storage.reserved(){NativeOwnedStorage::<ArtifactCommand<M>>::move_demand()}else{NativeOwnedStorage::<ArtifactCommand<M>>::reserve_demand()})}
    if let Some(child)=self.child.as_ref(){if child.terminal_is_empty(){return Ok(RetirementDemand{release_bytes:size_of::<Self>(),depth:1,..Default::default()})}let mut d=if child.closed{child.close_demands(copy)?}else{child.demands(source,copy)?};d.depth=d.depth.checked_add(1).ok_or_else(||invalid("original nested command depth overflow"))?;return Ok(d)}
-   return Ok(if self.nested_range.is_none()||self.child_storage.reserved(){NativeOwnedStorage::<Self>::move_demand()}else{NativeOwnedStorage::<Self>::reserve_demand()})
+   return Ok(if self.nested_range.is_none(){RetirementDemand{depth:1,..Default::default()}}else if !self.child_storage.reserved(){NativeOwnedStorage::<Self>::reserve_demand()}else if !self.child_storage.initialized(){NativeOwnedStorage::<Self>::seed_demand()}else{NativeOwnedStorage::<Self>::box_demand()})
   }
   Ok(RetirementDemand{capacity_bytes:if matches!(task,Task::SharedActor)&&self.fields.as_ref().ok_or_else(||ValueError::invariant("fields absent"))?.actor.is_none(){SharedUtf8::admission_demand().capacity_bytes}else{0},depth:1,..Default::default()})
  }
@@ -143,7 +150,7 @@ impl<M:OpBinaryReceiving> RetainedArtifactCommandReceiving<M>{
   if self.child.is_none(){
    if self.nested_range.is_none(){return Self::act(native,grant,demand,|_|{let before=self.position;let result=self.range(source).map(|range|{self.nested_range=Some((range.0,range.1,envelope));item()}).map_err(|e|e.with_retained_progress(if self.position!=before{item()}else{Default::default()}));(result,1)})}
    if !self.child_storage.reserved(){return Self::act(native,grant,demand,|effect|progressed(self.child_storage.reserve_empty(effect)))}
-   if !self.child_storage.initialized(){let Some(range)=self.nested_range else{return Self::refused(invariant("nested_range absent"))};return Self::act(native,grant,demand,|effect|match Self::bind(source,(range.0,range.1),range.2){Ok(value)=>{let mut value=Some(value);let turn=self.child_storage.put_from(&mut value,effect);if let Some(unplaced)=value{std::mem::forget(unplaced);return(Err(invariant("funded command initialization retains its original inline input")),turn.work)}outcome_progress(turn)},Err(error)=>(Err(error),0)})}
+   if !self.child_storage.initialized(){let Some(range)=self.nested_range else{return Self::refused(invariant("nested_range absent"))};return Self::act(native,grant,demand,|effect|progressed(self.child_storage.initialize_seed(effect,||Self::bind(source,(range.0,range.1),range.2))))}
    return Self::act(native,grant,demand,|effect|{let polled=progressed(self.child_storage.take_box_into(&mut self.child,effect));if self.child.is_some(){self.nested_range=None}polled})
   }
   let terminal=self.child.as_ref().is_some_and(|child|child.terminal_is_empty());
@@ -220,12 +227,12 @@ impl<M:OpBinaryReceiving> RetainedArtifactCommandReceiving<M>{
  /// 🔗️ The genuine source receives actual child work independently from its physical item receipt.
  pub fn receive_step(&mut self,source:&[u8],body:usize,cx:&mut StepContext<'_>,native:&mut OriginalNativeDecodeSource)->Result<Option<OriginalNativeDecodeOutcome<RetainedCloneProgress,OriginalReceivingPrimary>>,OriginalTurnFailure>{native.receive_step(cx,|control,grant|{let turn=self.step(source,control,body,grant);let progress=turn.result.as_ref().copied().unwrap_or_else(|e|e.retained_progress());OriginalNativeDecodeIssued{value:turn.result,grant,progress,work:narrow(turn.work)}})}
  /// 🪙️ Actual close effects remain owned before native allocation and receipt qualification.
- pub fn close_on_original(&mut self,cx:&mut StepContext<'_>,native:&mut OriginalNativeDecodeSource)->Result<Option<OriginalNativeDecodeOutcome<RetainedCloneProgress,OriginalReceivingPrimary>>,OriginalTurnFailure>{
-  let fuel=cx.fuel_remaining();let mut frame=std::mem::take(&mut self.close_frame);
+ pub fn close_on_original(&mut self,frame:&mut CommandCloseFrame,cx:&mut StepContext<'_>,native:&mut OriginalNativeDecodeSource)->Result<Option<OriginalNativeDecodeOutcome<RetainedCloneProgress,OriginalReceivingPrimary>>,OriginalTurnFailure>{
+  let fuel=cx.fuel_remaining();
   let outcome=native.close_producer_step(cx,|control,grant|{
    let mut work=0;let value=control.with_retirement(grant,|retirement|{
     let body=grant.maximum_copy_bytes;let demand=self.close_demands(body)?;if !funds(demand,grant){return Ok::<_,ValueError>(RetainedCloneProgress::default())}
-    match retirement.receive_effect(demand,fuel,&mut frame,|_,effect|settled(self.close_step(effect)))?{
+    match retirement.receive_effect(demand,fuel,&mut frame.0,|_,effect|settled(self.close_step(effect)))?{
      NativeReceivingEffectPoll::Pending{work:0}=>Ok(RetainedCloneProgress::default()),
      NativeReceivingEffectPoll::Pending{work:pending}=>{work=pending;Err(invariant("original command close stayed pending on a synchronous recipient"))},
      NativeReceivingEffectPoll::Complete(turn)=>{work=turn.work;turn.result.map(|step|step.progress()).map_err(|failure|{let progress=failure.retained_progress();failure.child.or(failure.producer_refusal).or(failure.work_refusal).unwrap_or_else(||invariant("original command close receiving refused")).with_retained_progress(progress)})}
@@ -233,19 +240,20 @@ impl<M:OpBinaryReceiving> RetainedArtifactCommandReceiving<M>{
    });
    let progress=value.as_ref().copied().unwrap_or_else(|e|e.retained_progress());OriginalNativeDecodeIssued{value:value.map_err(OriginalReceivingPrimary::from),grant,progress,work:narrow(work)}
   });
-  self.close_frame=frame;outcome
+  outcome
  }
  /// 📏️ Every quote describes the current live control or exact child frontier.
  pub fn close_demands(&self,copy:usize)->Result<RetirementDemand,ValueError>{
   if self.terminal_is_empty(){return Ok(Default::default())}if !self.closing{return Ok(RetirementDemand{depth:1,..Default::default()})}
   if let Some(p)=self.pending_list.as_ref(){return Ok(RetirementDemand{release_bytes:p.release_bytes(),depth:1,..Default::default()})}
   if self.command_storage.initialized(){return Ok(NativeOwnedStorage::<ArtifactCommand<M>>::move_demand())}if self.command_storage.reserved(){return Ok(self.command_storage.release_demand())}
-  if let Some(child)=self.child_storage.get(){if child.terminal_is_empty(){return Ok(NativeOwnedStorage::<Self>::move_demand())}let mut d=child.close_demands(copy)?;d.depth=d.depth.checked_add(1).ok_or_else(||invalid("original staged command close depth overflow"))?;return Ok(d)}if self.child_storage.reserved(){return Ok(self.child_storage.release_demand())}
+  if let Some(child)=self.child_storage.get(){if child.terminal_is_empty(){return Ok(NativeOwnedStorage::<Self>::box_demand())}let mut d=child.close_demands(copy)?;d.depth=d.depth.checked_add(1).ok_or_else(||invalid("original staged command close depth overflow"))?;return Ok(d)}if self.child_storage.reserved(){return Ok(self.child_storage.release_demand())}
   if self.nested_range.is_some(){return Ok(RetirementDemand{depth:1,..Default::default()})}
   if let Some(field)=self.field.as_ref(){return Ok(if field.terminal_is_empty(){RetirementDemand{depth:1,..Default::default()}}else{field.retirement_demands()})}if let Some(binary)=self.binary.as_ref(){return if binary.terminal_is_empty(){Ok(RetirementDemand{depth:1,..Default::default()})}else{binary.close_demands(copy)}}
   if let Some(operation)=self.operation.as_ref(){return if operation.terminal_is_empty(){Ok(RetirementDemand{depth:1,..Default::default()})}else{operation.close_demands(copy)}}
   if let Some(child)=self.child.as_ref(){if child.terminal_is_empty(){return Ok(RetirementDemand{release_bytes:size_of::<Self>(),depth:1,..Default::default()})}let mut d=child.close_demands(copy)?;d.depth=d.depth.checked_add(1).ok_or_else(||invalid("original nested close depth overflow"))?;return Ok(d)}
-  if let Some(owner)=self.retiring.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{depth:1,..Default::default()})}else{owner.next_demand(copy)}}
+  if let Some(owner)=self.retiring.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{release_bytes:size_of::<ControlledRetirement<Fields<M>>>(),depth:1,..Default::default()})}else{owner.next_demand(copy)}}
+  if self.retiring_storage.initialized(){return Ok(NativeOwnedStorage::<ControlledRetirement<Fields<M>>>::box_demand())}if self.retiring_storage.reserved(){return Ok(NativeOwnedStorage::<ControlledRetirement<Fields<M>>>::seed_demand())}if self.fields.is_some(){return Ok(NativeOwnedStorage::<ControlledRetirement<Fields<M>>>::reserve_demand())}
   Ok(RetirementDemand{depth:1,..Default::default()})
  }
  /// ♻️ A live close control, actual child turn and terminal header clear are funded by the turn's one effect.
@@ -267,12 +275,20 @@ impl<M:OpBinaryReceiving> RetainedArtifactCommandReceiving<M>{
   if let Some(field)=self.field.as_mut(){if field.terminal_is_empty(){self.field=None;return progress(item())}field.cancel();let result=field.close_step(effect);let settled=field.take_receipt().map_or_else(||result.as_ref().err().map_or(Default::default(),ValueError::retained_progress),|(_,p)|p);return result.map(|_|RetainedCloneStep::Progress(settled)).map_err(RetirementPollExit::from)}
   if let Some(operation)=self.operation.as_mut(){if operation.terminal_is_empty(){std::mem::forget(self.operation.take());return progress(item())}return closed_progress(operation.close_step(&mut effect.nested(grant)))}
   if let Some(child)=self.child.as_mut(){if !child.terminal_is_empty(){return closed_progress(child.close_step(&mut effect.nested(RetainedCloneGrant{maximum_depth:grant.maximum_depth.saturating_sub(1),..grant})))}let Some(owner)=self.child.take()else{return Err(invariant("child absent").into())};let pointer=Box::into_raw(owner);unsafe{std::alloc::dealloc(pointer.cast(),std::alloc::Layout::new::<Self>())};return progress(RetainedCloneProgress{released_bytes:size_of::<Self>(),..item()})}
-  if self.retiring.is_none(){if !Fields::<M>::controlled_retirement_supported(){return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original command fields lack controlled retirement").into())}if let Some(fields)=self.fields.take(){match ControlledRetirement::new(fields){Ok(owner)=>self.retiring=Some(owner),Err((error,fields))=>{*self.fields=Some(fields);return Err(error.into())}}return progress(item())}}
-  if let Some(owner)=self.retiring.as_mut(){if !owner.terminal_is_empty(){return closed_progress(owner.step(grant.maximum_copy_bytes,effect))}self.retiring=None;return progress(item())}
+  if self.retiring.is_none()&&(self.fields.is_some()||self.retiring_storage.reserved()){
+   if !Fields::<M>::controlled_retirement_supported(){return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original command fields lack controlled retirement").into())}
+   if !self.retiring_storage.reserved(){return progressed_exit(self.retiring_storage.reserve_empty(effect))}
+   if !self.retiring_storage.initialized(){let fields=&mut self.fields;return progressed_exit(self.retiring_storage.initialize_seed(effect,||{let owned=fields.take().ok_or_else(||invariant("fields absent"))?;match ControlledRetirement::new(owned){Ok(owner)=>Ok(owner),Err((error,owned))=>{**fields=Some(owned);Err(error)}}}))}
+   return progressed_exit(self.retiring_storage.take_box_into(&mut self.retiring,effect))
+  }
+  if let Some(owner)=self.retiring.as_mut(){if !owner.terminal_is_empty(){return closed_progress(owner.step(grant.maximum_copy_bytes,effect))}let Some(owner)=self.retiring.take()else{return Err(invariant("retirement owner absent").into())};let pointer=Box::into_raw(owner);unsafe{std::alloc::dealloc(pointer.cast(),std::alloc::Layout::new::<ControlledRetirement<Fields<M>>>())};return progress(RetainedCloneProgress{released_bytes:size_of::<ControlledRetirement<Fields<M>>>(),..item()})}
   self.closed=true;self.ready=false;Ok(RetainedCloneStep::Complete(item()))
  }
+ /// 📐️ Lists the inline member sizes that make up one nested cursor, so the size law names the member that outgrew its limit.
+ #[cfg(test)]
+ pub fn member_sizes()->Vec<(&'static str,usize)>{vec![("cursor",size_of::<Self>()),("fields",size_of::<Fields<M>>()),("retiring",size_of::<ControlledRetirement<Fields<M>>>()),("binary",size_of::<RetainedWireBytesDecode>()),("field",size_of::<RetainedWireFieldDecode>()),("operation",size_of::<M::Receiving>()),("child_storage",size_of::<NativeOwnedStorage<Self>>()),("command_storage",size_of::<NativeOwnedStorage<ArtifactCommand<M>>>()),("tasks",size_of::<[Task;24]>())]}
  /// 🔒️ Terminal custody includes all native fields, nested cursors, operations and final typed output.
- pub fn terminal_is_empty(&self)->bool{self.closed&&self.pending_list.is_none()&&self.nested_range.is_none()&&self.child_storage.terminal_is_empty()&&self.command_storage.terminal_is_empty()&&self.fields.is_none()&&self.field.is_none()&&self.binary.is_none()&&self.operation.is_none()&&self.child.is_none()&&self.retiring.is_none()&&self.close_frame.phase()==NativeReceivingEffectPhase::Empty}
+ pub fn terminal_is_empty(&self)->bool{self.closed&&self.pending_list.is_none()&&self.nested_range.is_none()&&self.child_storage.terminal_is_empty()&&self.command_storage.terminal_is_empty()&&self.fields.is_none()&&self.field.is_none()&&self.binary.is_none()&&self.operation.is_none()&&self.child.is_none()&&self.retiring.is_none()&&self.retiring_storage.terminal_is_empty()}
 }
 impl<M:OpBinaryReceiving> RetainedCommandEnvelopeReceiving<M>{
  pub fn domain_failure(&self)->Option<&M::DomainFailure>{self.0.domain_failure()}

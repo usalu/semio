@@ -1,0 +1,21 @@
+{
+  "template": "pt-energy",
+  "name": "Semio_Energy",
+  "targets": [
+    "Space"
+  ],
+  "properties": [
+    "HeatedZone",
+    "TargetTemperature"
+  ],
+  "expected": {
+    "id": 27,
+    "guid": "1gK2XZprIxEmQWyhqiAVj8",
+    "type": "PSET_OCCURRENCEDRIVEN",
+    "applicable": "IfcSpace",
+    "property_refs": [
+      25,
+      26
+    ]
+  }
+}

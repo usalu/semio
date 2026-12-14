@@ -14,7 +14,7 @@ type Start<'a> = &'a dyn Fn(&Options, &dyn Fn() -> bool, &mut dyn FnMut(Value)) 
 pub fn plan(context: &Context<'_>, args: &[String]) -> Result<Options, String> {
     let parsed = parse("run", args)?;
     let walk = parsed.values.get("--walk").map(|text| text.parse::<u64>().ok().filter(|seconds| *seconds > 0).ok_or_else(|| super::both("error.value", &[("option", "--walk".to_owned())]))).transpose()?;
-    Ok(Options { worktree: locate(&context.root, parsed.values.get("--worktree").map_or(".", String::as_str)), store: parsed.values.get("--store").map(|given| locate(&context.root, given)), handover: parsed.flags.contains("--handover"), walk_seconds: walk, exit_after_walk: false })
+    Ok(Options { worktree: locate(&context.root, parsed.values.get("--worktree").map_or(".", String::as_str)), store: parsed.values.get("--store").map(|given| locate(&context.root, given)), handover: parsed.flags.contains("--handover"), walk_seconds: walk, exit_after_walk: false, sealed_only: true })
 }
 
 /// ▶️ Runs the verb with a starter, so tests run without a real daemon.

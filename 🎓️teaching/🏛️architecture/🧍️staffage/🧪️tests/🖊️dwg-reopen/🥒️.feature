@@ -27,6 +27,23 @@ Feature: DWG export reopens in an independent reader
     And every layer keeps its ACI colour and lineweight
     And the LWPOLYLINE count, closed flags and coordinates equal the scene to 1e-9 and the TEXT keeps its string, position and height
 
+  @id-turned-texts
+  @level-quick
+  @mode-differential
+  Scenario: Turned texts keep their rotation in the DWG
+    Given a layer with one text without rotation, one turned by 90 degrees and one by -30 degrees
+    When it is written through the wasm module
+    Then ezdwg reads every text with its string, position, height and rotation in degrees
+    And the DXF of the same scene has as many turned texts as the scene, and a rotation that is not a finite number is refused
+
+  @id-house-turned-texts
+  @level-quick
+  @mode-differential
+  Scenario: The vertical dimensions of a real house stay turned
+    Given the second floor plan of the street court house at 1:50, whose vertical dimension texts are turned by 90 degrees
+    When it is written as DWG and as DXF
+    Then ezdwg reads every entity of the scene and the number of turned texts in the DWG and in the DXF equals the number in the scene
+
   @id-sheet-scene
   @level-quick
   @mode-differential

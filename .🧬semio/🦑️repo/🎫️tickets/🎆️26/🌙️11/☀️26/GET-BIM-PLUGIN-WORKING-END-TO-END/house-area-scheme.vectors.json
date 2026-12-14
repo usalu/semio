@@ -1,0 +1,28 @@
+{
+  "captureCuts": [
+    "🗑️generated/acceptance-1796803866284-2d4b3063/Family-House.ifc",
+    "🗑️generated/house-content-preview/ifc-flight-without-body.ifc"
+  ],
+  "groups": [
+    {
+      "key": "as-day",
+      "id": 3371,
+      "guid": "3edCZQRUsSJrJidFm2hZde"
+    },
+    {
+      "key": "as-gfa",
+      "id": 3372,
+      "guid": "0Z_8G3QVttBuFC32VQq4Ve"
+    },
+    {
+      "key": "as-living",
+      "id": 3373,
+      "guid": "1AsIyyW0VBSoYADfAl1R5n"
+    },
+    {
+      "key": "as-nfa",
+      "id": 3374,
+      "guid": "2s6cU9r3paN2vORR01S2gm"
+    }
+  ]
+}

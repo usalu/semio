@@ -131,7 +131,7 @@ def build(scale):
             add(id + "-insulation", ax, ins_poly, outer, outer + inward * T_INS, "insulation", bone=bone, holes=holes, region=region, face=face)
             add(id + "-concrete", ax, rc_poly, outer + inward * T_INS, outer + inward * T_WALL, "concrete", bone=bone, holes=rc_holes)
         else:
-            add(id, ax, ins_poly if ax == "z" else rc_poly, outer, outer + inward * T_WALL, "concrete", bone=bone, holes=holes if level < 3 else [h for h in holes if abs(h[2][0] - h[0][0]) > 0.5 or ax == "x"], region=region, face=face)
+            add(id, ax, ins_poly if ax == "z" else rc_poly, outer, outer + inward * T_WALL, "concrete", bone=bone, holes=holes, region=region, face=face)
 
     x0, x1 = X_PLOT
     z0, z1 = Z_PLOT
@@ -213,7 +213,7 @@ def build(scale):
         add("east-cellar-insulation", "z", rect(bx0, 0, Y_CELLAR_BASE, Y_GROUND_SLAB), bz1, bz1 - i, "insulation", inside=True)
         add("east-wall-concrete", "z", full(i), bz1 - i, bz1 - w, "concrete", holes=hb0 + doors_east)
     else:
-        add("east-wall", "z", plate, bz1, bz1 - w, "concrete", holes=(hb0 if level < 3 else []) + (doors_east if level < 3 else []), region="wall-east", face="+z")
+        add("east-wall", "z", plate, bz1, bz1 - w, "concrete", holes=hb0 + (doors_east if level < 3 else []), region="wall-east", face="+z")
 
     study = rect(4.25, 5.55, -0.2, 1.4)
     wall("north-wall", "x", bx0, 1, rect(Y_CELLAR_BASE, Y_PARAPET, bz0 + i, bz1 - i), rect(Y_CELLAR_BASE, Y_PARAPET, bz0 + w, bz1 - w), "wall-north", holes=[study], face="-x")
@@ -267,10 +267,10 @@ def build(scale):
     pane("bedroom-glazing", "x", at, (bed1[0][0], bed1[2][0]), (bed1[0][1], bed1[2][1]))
     pane("master-glazing", "x", at, (bed2[0][0], bed2[2][0]), (bed2[0][1], bed2[2][1]))
     pane("study-window", "x", bx0 + T_INS + 0.05, (study[0][0], study[2][0]), (study[0][1], study[2][1]))
-    if level <= 2:
-        for side_name, zc in (("west", bz0 + T_INS + 0.05), ("east", bz1 - T_INS - 0.05)):
-            for k, c in enumerate(tiny_centres(0, TINY_N - 3)):
-                add(f"tiny-window-{side_name}-{k + 1}", "z", rect(c - TINY / 2, c + TINY / 2, TINY_Y, TINY_Y + TINY), zc - 0.024, zc + 0.024, "glass", bone="house" if c < 0 else "cantilever", **glass)
+    half = 0.024 if level <= 2 else 0.05
+    for side_name, zc in (("west", bz0 + T_INS + 0.05), ("east", bz1 - T_INS - 0.05)):
+        for k, c in enumerate(tiny_centres(0, TINY_N - 1)):
+            add(f"tiny-window-{side_name}-{k + 1}", "z", rect(c - TINY / 2, c + TINY / 2, TINY_Y, TINY_Y + TINY), zc - half, zc + half, "glass", bone="house" if c < 0 else "cantilever", **glass)
     if level <= 2:
         box("entrance-door", (-T_INS - 0.11, -T_INS - 0.04), (door[0][0], door[2][0]), (door[0][1], door[2][1]), "oak", ax="x")
     else:

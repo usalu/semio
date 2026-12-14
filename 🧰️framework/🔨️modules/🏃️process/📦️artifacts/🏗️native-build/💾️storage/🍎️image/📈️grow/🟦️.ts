@@ -5,6 +5,7 @@ import schema from"./🧬️schema/🔣️.json" with { type: "json" };
 import{nativeImageGrowRetryV1,nativeImageSparseAdmissionBytesV1}from"../🪶️sparse/🟦️.ts";
 import{createNativeImageDarwinReclaimPortV1,nativeImageBoundedRunnerV1,type NativeImageReclaimHooksV1,type NativeImageReclaimPortV1}from"../♻️reclaim/🟦️.ts";
 import{invalidateNativeImageRosterV1}from"../📡️roster/🟦️.ts";
+import{nativeImageProgramV1}from"../🛠️hdiutil/🟦️.ts";
 const protocol=schema.definitions.Protocol.const,image=imageSchema.definitions.ImageProtocol.const,sparse=sparseSchema.definitions.Protocol.const;
 type CommandRunnerV1=(program:string,args:readonly string[],signal?:AbortSignal)=>Promise<string>;
 /** 📈️ Names the closed protocol of growing an existing image. */
@@ -29,7 +30,7 @@ export type NativeImageGrowPortV1=NativeImageReclaimPortV1&Readonly<{resize(file
 /** 🍎️ Builds the macOS port: the reclaim port (attach through `diskutil`, detach through `hdiutil`) plus `hdiutil resize`, retried while another image operation holds the backing (status 35). */
 export function createNativeImageDarwinGrowPortV1(given:Parameters<typeof createNativeImageDarwinReclaimPortV1>[0]):NativeImageGrowPortV1{
  const run:CommandRunnerV1=nativeImageBoundedRunnerV1(given.run,{milliseconds:given.commandMilliseconds,...given.signal===undefined?{}:{signal:given.signal}});
- return Object.freeze({...createNativeImageDarwinReclaimPortV1(given),async resize(filesystemBytes:number){await nativeImageGrowRetryV1(async()=>{await run(protocol.resizeProgram,[...nativeImageGrowArgumentsV1(filesystemBytes,given.image)]);});}});
+ return Object.freeze({...createNativeImageDarwinReclaimPortV1(given),async resize(filesystemBytes:number){await nativeImageGrowRetryV1(async()=>{await run(nativeImageProgramV1(protocol.resizeProgram),[...nativeImageGrowArgumentsV1(filesystemBytes,given.image)]);});}});
 }
 /** 📊️ Reports the backing size before and after one grow cycle. */
 export type NativeImageGrowOutcomeV1=Readonly<{beforeBytes:number;afterBytes:number}>;

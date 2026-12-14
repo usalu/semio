@@ -1,7 +1,7 @@
 {
   "version": 1,
   "role": "inference",
-  "path": "inference/fixture/np/000000000000000000000000.json",
+  "path": "inference/fixture/np/000000000000000000000000-aaaaaaaaaaaa.json",
   "cases": [
     {
       "id": "fixture-publication-roundtrip",
@@ -63,7 +63,7 @@
     {
       "id": "inference-output-bound",
       "kind": "inference",
-      "path": "inference/fixture/np/aaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "path": "inference/fixture/np/aaaaaaaaaaaaaaaaaaaaaaaa-aaaaaaaaaaaa.json",
       "maximumOutputBytes": 1
     },
     {

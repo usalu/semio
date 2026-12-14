@@ -5,9 +5,9 @@ use framework_schema::ArtifactSchema;
 //#region 🔖️Diff
 /// 🔺️ Sparse field delta for the VCS artifact; persistent entries apply via [`MutationDiff`](protocol::MutationDiff).
 #[derive(Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, ArtifactSchema)]
-#[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[value(rename_all = "camelCase", default)]
-#[cfg_attr(test, serde(rename_all = "camelCase", default))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase", default))]
 #[artifact_schema(id = "s.vcs.vcs")]
 pub struct VcsDiff {
     #[state(artifact)]
@@ -28,8 +28,8 @@ pub struct VcsDiff {
 //#region 🔖️DeltaHelpers
 protocol::plain_list_delta! {
     /// 🏷️ Tag-list sparse delta: positional rows — `removed: [{id, index}]` (base index), `inserted: [{index, row}]` (after index), `moved: [{id, from, to}]`.
-    #[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]
-    #[cfg_attr(test, serde(rename_all = "camelCase"))]
+    #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+    #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
     pub VcsTagsDelta { removal: VcsTagRemoval, insertion: VcsTagInsertion, relocation: VcsTagRelocation, row: String }
 }
 //#endregion 🔖️DeltaHelpers

@@ -1,0 +1,7 @@
+# Native Retry Readiness
+
+The full connected owner checks the grouped proof and activation before it builds MCP. Its snapshot producer requires the original release authority, a held snapshot and generated prerequisites, and retains the completed compiler output binding for comparison with the published executable. An independent build cannot transfer that in-memory binding into this owner. The existing MCP resume is restricted to the historical b016 digest and receipt; it does not apply to the 72450 cut. A separate managed build might warm shared compiler units, but neither a hit nor elimination of duplicate work is established. The authority check only loads providers.
+
+The scheduler inspection reported no queued or running jobs; the prior source-identity job was runner-lost. The existing retained snapshot holder is not a compiler. No native build was started by this inspection.
+
+After qualified proof and activation, the supported complete route is `run-fresh`, with the command and environment in PDF-STAGING-PLAN-1209.md. It holds a newly captured native source, performs overlay preflight, validates activation, produces MCP and Hub, and publishes the selected catalog before the connected journey. The current fresh path calls the retained mixed publication with the stdio-pdf group, requiring a fresh isolated Hub with no current catalog pointer. Ordinary `run` uses the live catalog route. Native and browser cuts have separately verified provenance.

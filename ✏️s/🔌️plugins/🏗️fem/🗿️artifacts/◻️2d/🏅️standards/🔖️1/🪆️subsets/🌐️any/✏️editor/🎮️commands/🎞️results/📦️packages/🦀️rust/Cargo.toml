@@ -22,7 +22,7 @@ semio-framework = { workspace = true }
 semio-framework-dsl-record = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
 semio-framework-dsl-record-derive = { workspace = true }
 semio-s-artifact-fem-2d-editor-panels = { workspace = true }
-semio-s-artifact-fem-2d-model = { workspace = true }
+semio-s-artifact-fem-2d-model = { workspace = true, features = ["testkit"] }
 semio-s-fem-analyses-model = { path = "../../../../../../../../../../../../../🔨️modules/🏗️fem/⚙️engine/🧮️analyses/🗂️model/📦️packages/🦀️rust" }
 semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }

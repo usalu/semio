@@ -1,0 +1,15 @@
+# Input presentation bridge audit
+
+The InputBuilder already accepts and constructs optional presentation; the Rust document limits estimator reads it. At audit time the InputProps struct, component field catalog, TypeScript projection schema and retained typed wire decoder omit that field. UiInputNode::idle_presentation refers to an absent node field, and retained tree widget reconciliation has no projection of it. These are distinct compile and transport seams.
+
+The live React InputView resolves a canonical mounted value, computes its published display, and supplies either that or the active draft to Input and Textarea; it does not read presentation. WGPU input paint likewise computes date/file/number/value/placeholder output and currently does not call idle_presentation. Restoring wire representation alone cannot produce idle display. A real rendering change must preserve the authored distinction between None and an explicitly empty presentation and enter editing with canonical typed value.
+
+The retained TypeScript document text enumeration includes input value and placeholder but not presentation, so resource accounting also needs to follow any accepted new field. SelectProps agrees with its field catalog, retained wire decoder and retained-node projection; no analogous SelectProps mismatch was identified in this bounded source scan. No compilation or edits were performed.
+
+## Table and React implementation
+
+XLSX authors locale/number formatted presentation separately from the canonical edit value in its main grid. WindowedEditableTableCell now carries that optional authored text and forwards it to short editable inputs and the row's displayed preview; read-only cells also use it. The table-kit test asserts the formatted row preview and input presentation while the input value remains canonical. React InputView shows a text input or textarea's presentation only while unfocused and the draft equals the published value; focus shows canonical edit text, a pending changed draft remains visible, and Some(empty) suppresses the placeholder. The pre-existing language-neutral idle-presentation fixture has an Intl.NumberFormat oracle and React focus, blur, edit and empty-presentation laws.
+
+Scoped limits reported only the unrelated missing guest-job-failure test module. The registered test-file command was canceled with exit 130 when it began a large sealed source capture, before any test. A direct registered light Vitest attempt loaded the real project config but refused before tests because SEMIO_VITEST_POLICY was absent; no policy bypass was attempted. TypeScript transpilation and the fixture's independent Intl oracle passed. The Rust table law and the mounted React laws remain unexecuted.
+
+After the missing capacity export was repaired, the exact registered test-file retry promoted runtime snapshot 15a35340e0c3 and then started a 186,030-entry source snapshot. It was canceled under the requested preparation limit and settled exit 130; no test verdict was produced.

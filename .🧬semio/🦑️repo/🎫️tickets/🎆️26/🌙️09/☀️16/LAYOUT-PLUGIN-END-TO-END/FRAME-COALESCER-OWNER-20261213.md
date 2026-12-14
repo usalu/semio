@@ -1,0 +1,11 @@
+# Frame Coalescer Owner
+
+The Renderer imports createFrameCoalescer and localDragPath from Canvas2dHost/👆️pointer-lane/🟦️.ts. The existing local-drag tests additionally import decimatePath and CANVAS_LOCAL_DRAG_PATH_MAX. None is exported by the present pointer-lane owner. No retained implementation of createFrameCoalescer was found among the .cache/f/lost copies at the pointer-lane, layers-session and Canvas2dHost monolith paths.
+
+The existing local-drag suite specifies one animation frame for repeated requests, later frames after execution, flush that cancels a pending callback and immediately paints, cancellation without painting, and no pending repaint after cancellation. The session separately calls cancel before a local-drag completion. The same suite requires rectangle endpoints and a bounded, ordered lasso preserving endpoints, but does not establish the numeric cap or exact decimation algorithm. Therefore restoring all missing exports is not a narrow recovery of a located implementation; no production files were changed and the prior replay remains blocked.
+
+## Follow-up
+
+Restored the frame coalescer with one scheduled callback, current-state paint, immediate flush, cancellation, stale-callback suppression and reentrant scheduling. Focused test run 20261213T061112584Z-1846-x480gj passed two tests and nine assertions. Scoped replay 20261213T061209722Z-2154-5u13sd passed 14 tests and advanced to the missing localDragPath export.
+
+The session accumulates each pointer movement in localPath, uses the helper for each painted preview and the release payload, and separately uses the unabridged lasso for local hit selection. Its call to the gesture lane carries local and path fields, but the current lane ignores those fields and dispatches the normal begin/end without path. Native WGPU Paint2d uses full lasso points plus the release, or two rectangle corners, and has no evidenced cap. An output cap alone cannot bound the session's accumulated memory or the local hit-selection scan. A complete bounded design needs a justified point/byte budget across live accumulation, preview, selection and wire, preserving press/release, ordering, rectangle corners, cancellation and consistent selection geometry. No path cap or helper was guessed.

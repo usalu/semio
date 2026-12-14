@@ -1,10 +1,10 @@
 import {afterEach,expect,setDefaultTimeout,test} from "bun:test";
 setDefaultTimeout(60_000);
 import {spawnSync} from "node:child_process";
-import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {join} from "node:path";
-import {healAcquireLeaseV1,healAssigneesV1,healDirectPlanV1,healDirectV1,healEnrolledV1,healUnmeshedV1,healHistoryV1,healLeaseVerdictV1,healNoticeV1,healPinnedV1,healPlanV1,healPolicyV1,healReleaseLeaseV1,healRoundV1,healSchemaV1,healStorePathsV1} from "../🟨️.mjs";
+import {dirname,join} from "node:path";
+import {healCollectBlockedV1,healFaultsV1,healActivityV1,healProgressingV1,healDigestKindV1,healDirectModeV1,healAcquireLeaseV1,healAssigneesV1,healDirectPlanV1,healDirectV1,healEnrolledV1,healPinnedBootVersionV1,healUnmeshedV1,healWakeV1,healHistoryV1,healStalledV1,healLeaseVerdictV1,healNoticeV1,healPinnedV1,healPlanV1,healPolicyV1,healReleaseLeaseV1,healRoundV1,healSchemaV1,healStorePathsV1} from "../🟨️.mjs";
 import {compileJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 
 import {directiveVerdictV1} from "../../../🛟️supervisor/🟦️.ts";
@@ -47,7 +47,7 @@ test("of many healers racing for one lease exactly one holds it, and only the ho
 
 test("the pinned snapshot is the first complete pin; a bridge pin is skipped for the newest complete snapshot",()=>{
  const store=temporary(),code=join(store,"v1","bootstrap","code"),module="🧰️framework/m";
- const seal=(digest:string,createdMs:number,complete:boolean)=>{mkdirSync(join(code,digest),{recursive:true});writeFileSync(join(code,digest,"sealed.json"),JSON.stringify({digest,createdMs,moduleRoot:module,files:complete?[{path:`${module}/🔁️replica/📜️script.ts`,sha256:"0".repeat(64)}]:[]}));};
+ const seal=(digest:string,createdMs:number,complete:boolean)=>{mkdirSync(join(code,digest),{recursive:true});writeFileSync(join(code,digest,"sealed.json"),JSON.stringify({digest,createdMs,moduleRoot:module,files:complete?[{path:`${module}/🔁️replica/📜️script.ts`,sha256:"0".repeat(64)}]:[]}));utimesSync(join(code,digest),1,1);};
  const [a,b,c]=["a","b","c"].map(letter=>letter.repeat(64));
  seal(a,1,true);seal(b,3,false);seal(c,2,true);
  writeFileSync(join(store,"v1","bootstrap","event-pins.json"),JSON.stringify({pins:{"1":b}}));
@@ -56,7 +56,7 @@ test("the pinned snapshot is the first complete pin; a bridge pin is skipped for
  expect(healPinnedV1(store)).toBe(a);
 });
 
-const entry=(originId:string)=>({version:1,originId,platform:"macos",user:"u",port:22977,addresses:["10.0.0.9"],macs:["aa:bb:cc:dd:ee:09"],userKeys:[],hostKeys:[],sequence:1,wallMs:Date.now()});
+const entry=(originId:string)=>({version:1,originId,platform:"macos",user:"u",port:22977,addresses:["10.0.0.9"],macs:["3c:9c:0f:81:4c:aa"],userKeys:[],hostKeys:[],sequence:1,wallMs:Date.now()});
 
 test("a round resumes a paused agent and restarts a silent replica through the mesh, audits before and after, and respects the cool-down next round",async()=>{
  const store=temporary(),directory=temporary(),now=Date.now(),origin=(name:string)=>join(store,"v1","origins",name);
@@ -89,6 +89,7 @@ test("a failing mesh call is audited as failed, a held lease as held, and the le
  const failed=await healRoundV1({storeRoot:store,self:"g1-server",directory,roster,revocations,pinned:null,call:failing,settleMs:10,nowMs:now});
  expect(failed.rows.map(row=>row.outcome)).toEqual(["started","failed"]);
  expect(failed.rows[1].notice.en).toContain("no replica daemon pid");
+ rmSync(healStorePathsV1(store).audit("g1-server"),{force:true});
  await healAcquireLeaseV1(store,"g1-m05","g1-m01","restart-replica",now,healPolicyV1,10);
  const held=await healRoundV1({storeRoot:store,self:"g1-server",directory:temporary(),roster,revocations,pinned:null,call:failing,settleMs:10,nowMs:now});
  expect(held.rows.map(row=>`${row.outcome} ${row.notice.en.includes("g1-m01")}`)).toEqual(["held true"]);
@@ -102,8 +103,51 @@ test("an unreachable peer with a stale attestation is woken, a fresh one is left
  expect(round.targets.map(row=>row.reachable)).toEqual([false,false]);
 });
 
+test("the boot version of the pinned snapshot is read from its sealed boot program, and is null without one",()=>{
+ const store=temporary(),code=join(store,"v1","bootstrap","code"),digest="d".repeat(64),module="🧰️framework/m",boot=`${module}/🔁️replica/🥾️entry/🟨️.mjs`;
+ mkdirSync(join(code,digest,"files",module,"🔁️replica","🥾️entry"),{recursive:true});
+ writeFileSync(join(code,digest,"sealed.json"),JSON.stringify({digest,createdMs:1,moduleRoot:module,files:[{path:boot,sha256:"0".repeat(64)}]}));
+ writeFileSync(join(code,digest,"files",boot),"/** boot */\nexport const bootVersionV1=25;\n");
+ expect(healPinnedBootVersionV1(store,digest)).toBe(25);
+ expect(healPinnedBootVersionV1(store,"e".repeat(64))).toBeNull();
+ expect(healPinnedBootVersionV1(store,null)).toBeNull();
+});
+
 const policy=healPolicyV1.actions["direct-restart"],DAY=86_400_000;
 const enroll=(store:string,name:string,attest:object|null,addresses:object|null=null)=>{const folder=join(store,"v1","origins",name);mkdirSync(folder,{recursive:true});if(attest!==null)writeFileSync(join(folder,"attest.json"),JSON.stringify(attest));if(addresses!==null)writeFileSync(join(folder,"addresses.json"),JSON.stringify(addresses));};
+
+test("a round adopts the pinned snapshot on a retired peer whose upgrade waits and on one without a record and an older boot, and never touches its retirement",async()=>{
+ const store=temporary(),directory=temporary(),now=Date.now(),origin=(name:string)=>join(store,"v1","origins",name),pinned="a".repeat(64),retired=JSON.stringify({version:1,originId:"x",by:"g1-server",hlc:"1-000000-g1-server",wallMs:1,reason:"stale",retired:true});
+ for(const name of ["g1-m02","g1-m03"]){
+  mkdirSync(origin(name),{recursive:true});
+  writeFileSync(join(origin(name),"attest.json"),JSON.stringify({wallMs:now-1000,daemonDigest:"b".repeat(64)}));
+  writeFileSync(join(origin(name),"retired.json"),retired.replace('"x"',`"${name}"`));
+  if(name==="g1-m02")writeFileSync(join(origin(name),"newer-code.json"),JSON.stringify({state:"waiting",atMs:now-2*3_600_000}));
+ }
+ const before=["g1-m02","g1-m03"].map(name=>readFileSync(join(origin(name),"retired.json"),"utf8")),calls:string[]=[];
+ const call=async(input:{peer:{originId:string};verb:string;args:string[]})=>{calls.push(`${input.peer.originId} ${input.verb} ${input.args.map(arg=>arg.slice(0,4)).join(" ")}`.trim());if(input.verb==="status")return {status:0,answer:{ok:true,result:{version:1,platform:"macos",wallMs:now,uptimeSeconds:1,load:1,diskFreeBytes:200*1073741824,bootVersion:input.peer.originId==="g1-m02"?25:18,replicaPid:1,stopped:[],zombies:[]}}};return {status:0,answer:{ok:true,result:{verb:input.verb}}};};
+ const round=await healRoundV1({storeRoot:store,self:"g1-server",directory,roster:[entry("g1-server"),entry("g1-m02"),entry("g1-m03")],revocations:{version:1,entries:[]},pinned,pinnedBootVersion:25,call,settleMs:10,nowMs:now});
+ expect(round.rows.map(row=>`${row.peer} ${row.action} ${row.outcome}`)).toEqual(["g1-m02 adopt-code started","g1-m02 adopt-code done","g1-m03 adopt-code started","g1-m03 adopt-code done"]);
+ expect(round.rows[2].notice.key).toBe("heal.adopt-boot");
+ expect(calls).toEqual(["g1-m02 status","g1-m03 status","g1-m02 adopt aaaa","g1-m03 adopt aaaa"]);
+ expect(["g1-m02","g1-m03"].map(name=>readFileSync(join(origin(name),"retired.json"),"utf8"))).toEqual(before);
+ expect(round.targets.map(row=>row.retired)).toEqual([true,true]);
+});
+
+test("a wake with only the placeholder or other unusable addresses is refused with a typed notice once per cool-down and never recorded as done; a usable address among them is the only one sent",async()=>{
+ const store=temporary(),directory=temporary(),now=Date.now();
+ mkdirSync(join(store,"v1","origins","g1-m06"),{recursive:true});writeFileSync(join(store,"v1","origins","g1-m06","attest.json"),JSON.stringify({wallMs:now-3_600_000,daemonDigest:""}));
+ const placeholder={...entry("g1-m06"),macs:["02:00:00:00:00:00"]},down=async()=>({status:255,answer:undefined,error:"timeout"});
+ const round=()=>healRoundV1({storeRoot:store,self:"g1-server",directory,roster:[entry("g1-server"),placeholder],revocations:{version:1,entries:[]},pinned:null,call:down,settleMs:10,nowMs:now});
+ const first=await round();
+ expect(first.rows.map(row=>`${row.peer} ${row.action} ${row.outcome}`)).toEqual(["g1-m06 wake refused"]);
+ expect(first.rows[0].notice.key).toBe("heal.wake-placeholder");
+ expect(first.rows[0].notice.en).toContain("02:00:00:00:00:00");expect(first.rows[0].notice.de).toContain("Platzhalter");
+ expect(validate("AuditRow",first.rows[0])).toBe(true);
+ expect((await round()).rows).toEqual([]);
+ expect(readFileSync(join(directory,"heal.jsonl"),"utf8")).not.toContain('"outcome":"done"');
+ expect(await healWakeV1(["02:00:00:00:00:00","0a:11:22:33:44:55","ff:ff:ff:ff:ff:ff","00:00:00:00:00:00","nonsense"])).toEqual([false,false,false,false,false]);
+});
 
 test("the enrollment is read from the origin folders of the store: fresh attestation or address row, valid origin names only",()=>{
  const store=temporary(),now=Date.now();
@@ -112,7 +156,7 @@ test("the enrollment is read from the origin folders of the store: fresh attesta
  enroll(store,"g1-m09",{wallMs:now-15*DAY});
  enroll(store,"Not_An_Origin",{wallMs:now});
  mkdirSync(join(store,"v1","origins","g1-m11"),{recursive:true});
- expect(healEnrolledV1(store,now)).toEqual([{originId:"g1-m02",attestAgeMs:60_000,clockAgeMs:7_200_000},{originId:"g1-m07",attestAgeMs:null,clockAgeMs:null}]);
+ expect(healEnrolledV1(store,now)).toEqual([{originId:"g1-m02",attestAgeMs:60_000,clockAgeMs:7_200_000,activity:null},{originId:"g1-m07",attestAgeMs:null,clockAgeMs:null,activity:null}]);
 });
 
 test("an enrolled origin without a usable roster entry, or with one nobody refreshes, is unmeshed",()=>{
@@ -163,4 +207,95 @@ test("a round orders a restart through the store for a stuck enrolled origin wit
  expect(order).toMatchObject({originId:"g1-m02",by:"heal-g1-server",drainMs:policy.drainMilliseconds});
  expect(directiveVerdictV1(order,"g1-m02",0).kind).toBe("due");
  expect((await round()).rows).toEqual([]);
+});
+
+test("a peer out of progress for the staleness horizon or never attested is restarted receive-only, a younger one plainly",()=>{
+ const now=Date.now(),horizon=policy.rebaselineAfterMilliseconds,row=(originId:string,attestAgeMs:number|null,clockAgeMs:number|null)=>({originId,reason:"no-roster-entry" as const,attestAgeMs,clockAgeMs});
+ expect(horizon).toBeGreaterThan(policy.hlcStaleMilliseconds);
+ expect([null,horizon-1,horizon,9175*60_000].map(age=>healDirectModeV1(age))).toEqual(["rebaseline","restart","rebaseline","rebaseline"]);
+ const plan=healDirectPlanV1({unmeshed:[row("g1-m13",9175*60_000,9175*60_000),row("g1-m11",1000,policy.hlcStaleMilliseconds),row("g1-m07",null,null)],healers:["g1-server"],self:"g1-server",history:{},nowMs:now,budget:10});
+ expect(Object.fromEntries(plan.map(step=>[step.peer,[step.mode,step.reason.key]]))).toEqual({"g1-m11":["restart","heal.direct-restart"],"g1-m13":["rebaseline","heal.direct-rebaseline"],"g1-m07":["rebaseline","heal.direct-rebaseline"]});
+ expect(healNoticeV1("heal.direct-rebaseline",{peer:"g1-m13",why:"x",minutes:"9175"}).de).toContain("g1-m13");
+});
+
+test("the rebaseline order is a closed order of the boot stage and a plain restart names no mode",()=>{
+ const store=temporary(),now=1_796_994_312_000,file=join(store,"v1","origins","g1-m13","supervisor-restart.json");
+ mkdirSync(join(store,"v1","origins","g1-m13"),{recursive:true});
+ healDirectV1(store,"g1-m13","heal-g1-server",now,"stale",healPolicyV1,"rebaseline");
+ const order=JSON.parse(readFileSync(file,"utf8"));
+ expect(order.mode).toBe("rebaseline");expect(directiveVerdictV1(order,"g1-m13",0).kind).toBe("due");
+ healDirectV1(store,"g1-m13","heal-g1-server",now,"stuck");
+ expect(JSON.parse(readFileSync(file,"utf8")).mode).toBeUndefined();
+});
+
+test("a snapshot sealed less than the stable time ago is never the pin, so a store that publishes every few minutes does not move every worker's target",()=>{
+ const store=temporary(),code=join(store,"v1","bootstrap","code"),module="🧰️framework/m",now=10_000_000;
+ const seal=(digest:string,createdMs:number)=>{mkdirSync(join(code,digest),{recursive:true});writeFileSync(join(code,digest,"sealed.json"),JSON.stringify({digest,createdMs,moduleRoot:module,files:[{path:`${module}/🔁️replica/📜️script.ts`,sha256:"0".repeat(64),bytes:1,executable:false}]}));utimesSync(join(code,digest),createdMs/1000,createdMs/1000);};
+ const [old,young]=["d","e"].map(letter=>letter.repeat(64));
+ seal(old,now-healPolicyV1.pinStableMilliseconds-1);seal(young,now-60_000);
+ writeFileSync(join(store,"v1","bootstrap","event-pins.json"),JSON.stringify({pins:{"1":young}}));
+ expect(healPinnedV1(store,now)).toBe(old);
+ expect(healPinnedV1(store,now+healPolicyV1.pinStableMilliseconds)).toBe(young);
+});
+
+test("a snapshot sealed from an old capture but landed in the store just now is not the pin, and the kind of a daemon digest is read from its sealed snapshot",()=>{
+ const store=temporary(),code=join(store,"v1","bootstrap","code"),module="🧰️framework/m",now=Date.now();
+ const seal=(digest:string,createdMs:number,landedMs:number,files:string[])=>{mkdirSync(join(code,digest),{recursive:true});writeFileSync(join(code,digest,"sealed.json"),JSON.stringify({digest,createdMs,moduleRoot:module,files:files.map(path=>({path,sha256:"0".repeat(64),bytes:1,executable:false}))}));utimesSync(join(code,digest),landedMs/1000,landedMs/1000);};
+ const [stable,fresh,binary]=["1","2","3"].map(letter=>letter.repeat(64)),script=`${module}/🔁️replica/📜️script.ts`;
+ seal(stable,now-3_600_000,now-3_000_000,[script]);
+ seal(fresh,now-2_400_000,now-60_000,[script]);
+ seal(binary,now-3_600_000,now-3_600_000,["bin/repo-darwin-aarch64"]);
+ writeFileSync(join(store,"v1","bootstrap","event-pins.json"),JSON.stringify({pins:{"1":fresh}}));
+ expect(healPinnedV1(store,now)).toBe(stable);
+ expect(healPinnedV1(store,now+healPolicyV1.pinStableMilliseconds)).toBe(fresh);
+ expect([stable,binary,"4".repeat(64),"x"].map(digest=>healDigestKindV1(store,digest))).toEqual(["script","native","unknown","unknown"]);
+});
+
+test("an action another healer started on a peer counts in the cool-down of every healer",()=>{
+ const store=temporary(),directory=temporary(),now=Date.now();
+ const row=(healer:string,action:string,atMs:number)=>JSON.stringify({version:1,atMs,healer,peer:"g1-m08",action,outcome:"started",notice:{key:"heal.x",params:{},en:"x",de:"x"}})+"\n";
+ mkdirSync(dirname(healStorePathsV1(store).audit("g1-m17")),{recursive:true});
+ writeFileSync(healStorePathsV1(store).audit("g1-m17"),row("g1-m17","restart-replica",now-60_000));
+ expect(healHistoryV1(directory,now).history["g1-m08|restart-replica"]).toBeUndefined();
+ expect(healHistoryV1(directory,now,store).history["g1-m08|restart-replica"]).toBe(now-60_000);
+ expect(healHistoryV1(directory,now,store).hourCount).toBe(0);
+});
+
+test("the stall of a loop is read from its own activity record in its own clock: the later of the stage entry and the last progress to the record's own wallMs",()=>{
+ const record={version:1,originId:"g1-m08",wallMs:2_000_000,sinceMs:500_000,progressMs:900_000};
+ expect(healStalledV1(record,"g1-m08")).toBe(1_100_000);
+ expect(healStalledV1({...record,progressMs:1_999_000},"g1-m08")).toBe(1_000);
+ expect(healStalledV1(record,"g1-m09")).toBeNull();
+ expect(healStalledV1(undefined,"g1-m08")).toBeNull();
+ expect(healStalledV1({...record,wallMs:"x"},"g1-m08")).toBeNull();
+});
+
+test("an unmeshed machine in its first pass whose activity is fresh and advances gets no directed restart, one that stands still or has an old record does",()=>{
+ const limit=1_200_000,now=1_800_000_000_000,activity={version:1,originId:"g1-m02",wallMs:now-4000,sinceMs:now-900_000,progressMs:now-30_000};
+ expect(healActivityV1(activity,"g1-m02",now)).toEqual({ageMs:4000,stalledMs:0+(activity.wallMs-activity.progressMs)});
+ expect(healActivityV1(activity,"g1-m09",now)).toBeNull();
+ expect(healProgressingV1({ageMs:4000,stalledMs:60_000},limit)).toBe(true);
+ expect(healProgressingV1({ageMs:4000,stalledMs:limit},limit)).toBe(false);
+ expect(healProgressingV1({ageMs:limit,stalledMs:0},limit)).toBe(false);
+ expect(healProgressingV1(null,limit)).toBe(false);
+ const policy=healPolicyV1,row=(originId:string,progress:{ageMs:number;stalledMs:number}|null)=>({originId,attestAgeMs:null,clockAgeMs:null,activity:progress,reason:"no-roster-entry"});
+ const plan=healDirectPlanV1({nowMs:now,self:"g1-server",budget:5,busy:[],history:{},healers:["g1-server"],unmeshed:[row("g1-m02",{ageMs:4000,stalledMs:60_000}),row("g1-m03",{ageMs:4000,stalledMs:limit+1}),row("g1-m04",null)]} as never,policy);
+ expect(plan.map(step=>step.peer).sort()).toEqual(["g1-m03","g1-m04"]);
+});
+
+test("a boot fault of an origin younger than an hour raises a notice in both languages, an old or foreign one does not",()=>{
+ const store=mkdtempSync(join(tmpdir(),"healer-fault-")),now=1_800_000_000_000,put=(name:string,body:object)=>{mkdirSync(join(store,"v1","origins",name),{recursive:true});writeFileSync(join(store,"v1","origins",name,"boot-fault.json"),JSON.stringify(body));};
+ put("g1-m08",{version:1,originId:"g1-m08",count:4,reason:"exit 137 (the event loop was blocked for 121 s)",wallMs:now-120_000});
+ put("g1-m09",{version:1,originId:"g1-m09",count:3,reason:"x",wallMs:now-7_200_000});
+ put("g1-m10",{version:1,originId:"g1-m99",count:3,reason:"x",wallMs:now});
+ const rows=healFaultsV1(store,now);
+ expect(rows.map(row=>row.peer)).toEqual(["g1-m08"]);
+ expect(rows[0]!.notice.en).toContain("4 times in a row");expect(rows[0]!.notice.de).toContain("4 Mal hintereinander");expect(rows[0]!.notice.en).toContain("blocked for 121 s");
+ rmSync(store,{recursive:true,force:true});
+});
+
+test("a collect that stays below the floor is a failure that names the freed bytes and what blocks it",()=>{
+ const text=healCollectBlockedV1({freedBytes:1_073_741_824,freeBeforeBytes:3_650_722_201,freeAfterBytes:4_724_464_025,floorBytes:25_769_803_776,blocked:[{name:"replica-state",bytes:21_474_836_480,reason:"census-only"},{name:"os-swap",bytes:3_221_225_472,reason:"census-only"}]});
+ expect(text).toBe("freed 1.0 GiB, free 3.4 -> 4.4 GiB of floor 24.0 GiB; blocked by: replica-state 20.0 GiB (census-only), os-swap 3.0 GiB (census-only)");
+ expect(healCollectBlockedV1({freedBytes:0,freeBeforeBytes:null,freeAfterBytes:null,floorBytes:1,blocked:[]})).toContain("nothing named");
 });

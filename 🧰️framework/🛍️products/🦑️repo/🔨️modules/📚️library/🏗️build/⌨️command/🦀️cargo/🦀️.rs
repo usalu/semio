@@ -40,11 +40,11 @@ pub(super) fn try_run(args: &[String]) -> Option<i32> {
         eprintln!("{}", if help { message("helpUnavailable", &[]) } else { match refusal { Some((build_request::ContractState::Stale, _)) => marked(STALE), Some((build_request::ContractState::Missing, path)) => marked(&missing(&path)), _ => UNAVAILABLE.to_owned() } });
         return Some(2);
     };
-    if !crate::repo_cli::capacity_observation::policy_admitted(&root) {
+    if crate::repo_cli::capacity_observation::contract_stale(&root) {
         if let Some(code) = build_request::reinstall::heal(args) { return Some(code); }
-        crate::repo_cli::capacity_observation::clear_refusal();
     }
     build_request::release_private_caller();
+    if let Some(code) = boundary(&root, &tail) { return Some(code); }
     if matches!(tail.first(), Some(&"test" | &"lint")) {
         let (kept, offload) = match take_offload(&tail) { Ok(taken) => taken, Err(refusal) => return build_request::refuse(&root, args, |language| diagnostic(&refusal, language)).or(Some(2)) };
         let held = |word: &&str| matches!(*word, "--capture" | "--hold") || word.starts_with("--capture=");
@@ -59,6 +59,19 @@ pub(super) fn try_run(args: &[String]) -> Option<i32> {
         Ok(request) => { semio_framework_repo_profile::mark("cargo.ingress.checked", None); Some(run(&root, &request)) }
         Err(refusal) => build_request::refuse(&root, args, |language| diagnostic(&refusal, language)).or(Some(2)),
     }
+}
+
+/// 🚧 Measures the crates a compiling Cargo command selects against their source boundary before anything is admitted: a crate over it prints its counts and, under the `refuse` enforcement of the limits policy, stops the command with status 2; under `report` the same line is printed as a warning and the command continues.
+/// @see ../../../🚧️limits/🚧️boundary/🧬️schema/🔣️.json
+fn boundary(root: &Path, tail: &[&str]) -> Option<i32> {
+    let words: Vec<String> = tail.iter().map(|word| (*word).to_owned()).collect();
+    let cwd = std::env::current_dir().ok()?;
+    let cancelled = crate::repo_cli::script_runtime::observe_cancellation();
+    let stop = || cancelled.as_ref().is_some_and(|check| check());
+    let resolve = |names: &[String]| semio_framework_repo_cargo_request::package_manifest::manifests(root, names);
+    let verdict = crate::repo_cli::limits::boundary::admit(root, &cwd, &words, &resolve, &stop);
+    for line in verdict.near.iter().chain(&verdict.over) { eprintln!("{line}"); }
+    verdict.refused().then_some(2)
 }
 
 const OWNER: &str = "owner";

@@ -275,6 +275,8 @@ def summarize(facts,language):
         elif w["liveness"]=="absent" and (w["heartbeatAgeSeconds"] is None or w["heartbeatAgeSeconds"]>=facts["workers"]["offlineSeconds"]): say("worker-absent","info",w["origin"],{"origin":w["origin"]})
         d=w.get("disk");dl=disk_level(d)
         if dl in ("low","critical"): say("worker-disk-low","alert" if dl=="critical" else "warn",w["origin"],{"origin":w["origin"],"free":disk_bytes(d["freeBytes"]),"total":disk_bytes(d["totalBytes"]),"threshold":disk_bytes(POLICY["findings"]["workerDiskCriticalBytes"] if dl=="critical" else POLICY["findings"]["workerDiskLowBytes"]),"images":disk_bytes(d["imagesBytes"]),"tickets":disk_bytes(d["ticketOutputBytes"]),"largest":"-" if d["largest"] is None else "%s %s"%(d["largest"]["name"],disk_bytes(d["largest"]["bytes"]))})
+        rf=sum(((facts.get("rates") or {}).get("origins",{}).get(w["origin"],{}).get(i) or [0])[0] for i in ("cache.refused.unauthorized","cache.refused.forbidden"))
+        if rf>=POLICY["findings"]["workerCacheRefusedMinimum"]: say("worker-cache-refused","warn",w["origin"],{"origin":w["origin"],"refused":rf,"window":duration(language,facts["rates"]["windowsSeconds"][0])})
         h=w.get("hostName")
         if h and h["state"] in ("duplicate","named-as"): say("worker-host-name-"+h["state"],"warn",w["origin"],{"origin":w["origin"],"label":h["label"] if h["label"] is not None else "-","others":", ".join(h["others"])})
     rows=(facts.get("workers") or {}).get("rows",[]);gone=[w for w in rows if w["liveness"] in ("offline","silent")];here=len([w for w in rows if w["liveness"] in ("ready","working","idle")])
@@ -499,7 +501,7 @@ def generate(seed,count):
             facts["offload"]={"local":sum(b["local"] for b in builds),"fleet":sum(b["fleet"] for b in builds),"builds":builds,"out":xr.randint(0,9999),"refused":xr.randint(0,99),"fellBack":xr.randint(0,99),"reasons":{name:xr.randint(1,40) for name in xr.sample(["deadline","operation-lost","silent","infrastructure","no-idle-machine","worker-policy"],xr.randint(0,6))}}
         rr=random.Random(seed*32452843+index)
         if rr.random()<0.6:
-            ids=["build.units.compiled","build.units.skipped","cache.local.hit","exec.offload.out","warden.cancelled","cache.skip.read-only","cache.skip.upload-expired-denied","exec.decline.cheap"]
+            ids=["build.units.compiled","build.units.skipped","cache.local.hit","exec.offload.out","warden.cancelled","cache.skip.read-only","cache.skip.upload-expired-denied","exec.decline.cheap","cache.refused.unauthorized","cache.refused.forbidden"]
             facts["rates"]={"windowsSeconds":[900,3600,86400],"origins":{o:{k:sorted(rr.randint(0,50) for _ in range(3)) for k in rr.sample(ids,rr.randint(0,5))} for o in rr.sample(["g1-m01","g1-m04","g1-m09","g1-m12","g1-server","g1-m20"],rr.randint(0,5))}}
         br=random.Random(seed*67867979+index)
         if br.random()<0.5:

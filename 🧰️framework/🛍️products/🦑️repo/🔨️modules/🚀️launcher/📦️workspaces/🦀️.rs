@@ -106,6 +106,9 @@ pub fn same_file(left: &Metadata, right: &Metadata) -> bool {
     })
 }
 
+#[cfg(not(any(unix, windows)))]
+pub fn same_file(_left: &Metadata, _right: &Metadata) -> bool { false }
+
 pub fn bounded_file(path: &Path, maximum: u64) -> Option<Vec<u8>> {
     if !allowed_path(path) { return None; }
     let before = fs::symlink_metadata(path).ok()?;

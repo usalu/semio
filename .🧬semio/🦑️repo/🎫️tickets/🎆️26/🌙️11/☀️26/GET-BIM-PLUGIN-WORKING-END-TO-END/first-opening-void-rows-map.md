@@ -1,0 +1,7 @@
+# First Opening Void Rows
+
+Both pinned historical captures agree: #926 is newly emitted direction (0,1,0); #927 is IFCAXIS2PLACEMENT3D(point #925, existing up #522, direction #926); #928 is IFCLOCALPLACEMENT(host placement #667, axis #927); #929 is a new IFCAXIS2PLACEMENT2D referencing existing 2D origin #468 and unset direction; #930 is AREA rectangle using #929 with dimensions .9 and .25; #931 extrudes #930 using existing #2 and #522 to depth 2; #932 uses body context #5; #933 is the product definition; #934 is the opening and #935 links actual wall #675 to #934. IDs are historical acceptance evidence.
+
+OriginalIfcDoorOpeningProof::geometry_in_scope supplies source anchor, direction, width, thickness and height. IfcFirstOpeningPoint3 and the host verifier bind the actual #925 frontier. Existing IfcAxis3Receiver, slab placement, IfcExtrusionReceiver and static donor primitives inform reusable typed transitions but alone do not prove first-opening authority or supply rectangle/void receivers. The independent verify-first-opening-history.py passed both captures and negative cases; the actual receiver still needs typed row, replay and denial checks.
+
+At 18:32 UTC the worker census reported 0 ready, 1 working, 9 silent, 8 offline and 1 absent; workers timed out and scheduler returned 401. Free was 3,527,524,352 bytes against floor 14,495,514,624; statfs reported 3,525,402,624. Managed run 20261212T183155272Z-94090-si2ksg. No build was run.

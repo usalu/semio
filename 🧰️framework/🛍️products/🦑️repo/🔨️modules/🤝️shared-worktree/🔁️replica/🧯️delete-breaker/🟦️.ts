@@ -15,7 +15,7 @@ export type DeleteReasonV1="rate"|"root"|"share";
 export type DeleteShareRuleV1=Readonly<{basisPoints:number;minimumDeletes:number;depth:number}>;
 export const DELETE_SHARE_RULE_V1:DeleteShareRuleV1=Object.freeze(schema.definitions.Share.const);
 /** 🕳️ The local fault rule of the schema: the tracked files from which a wipe counts and the share of them that may survive it. */
-export type DeleteVacantRuleV1=Readonly<{minimumTracked:number;survivorBasisPoints:number}>;
+export type DeleteVacantRuleV1=Readonly<{minimumTracked:number;survivorBasisPoints:number;minimumEmptyTracked:number;daemonEntries:readonly string[]}>;
 export const DELETE_VACANT_RULE_V1:DeleteVacantRuleV1=Object.freeze(schema.definitions.Vacant.const);
 /** 🗑️ How long a deleted file stays restorable. */
 export const DELETE_TRASH_RETENTION_MILLISECONDS_V1:number=schema.definitions.Trash.const.retentionMilliseconds;
@@ -91,21 +91,31 @@ export function judgeDeletesV1(policy:DeleteBreakerPolicyV1,state:DeleteBreakerS
  return {admit:false,reason,count:items.length,roots:flagged,sample};
 }
 
-/** 🕳️ Whether a publish is the wipe of an unmounted volume or an emptied directory and no intent: the worktree root is missing or not a directory, or the publish deletes all but at most `survivorBasisPoints` of `minimumTracked` or more tracked files. Nothing releases it but the files coming back. */
-export function deleteVacantV1(input:Readonly<{rootPresent:boolean;tracked:number;deleting:number}>,rule:DeleteVacantRuleV1=DELETE_VACANT_RULE_V1):boolean{
+/** 🕳️ Whether a publish is the wipe of an unmounted volume or an emptied directory and no intent: the worktree root is missing or not a directory, or the publish deletes all but at most `survivorBasisPoints` of `minimumTracked` or more tracked files, or every one of `minimumEmptyTracked` or more tracked files while the root holds nothing but the daemon's own entries. Nothing releases it but the files coming back. */
+export function deleteVacantV1(input:Readonly<{rootPresent:boolean;rootEmpty?:boolean;tracked:number;deleting:number}>,rule:DeleteVacantRuleV1=DELETE_VACANT_RULE_V1):boolean{
  if(input.deleting<=0)return false;
  if(!input.rootPresent)return true;
+ if(input.rootEmpty===true&&input.tracked>=rule.minimumEmptyTracked&&input.deleting>=input.tracked)return true;
  return input.tracked>=rule.minimumTracked&&(input.tracked-input.deleting)*10000<=rule.survivorBasisPoints*input.tracked;
 }
 
 /** 🏷️ A declared large delete: the origin may delete up to `maximum` paths at or below `prefix` until `untilMs`. */
-export type DeleteIntentV1=Readonly<{version:1;id:string;origin:string;prefix:string;maximum:number;wallMs:number;untilMs:number;reason:string;agent?:string}>;
+export type DeleteIntentV1=Readonly<{version:1;id:string;origin:string;prefix:string;maximum:number;wallMs:number;untilMs:number;reason:string;agent?:string;kind?:"delete"|"revert"}>;
 /** 🏷️ The paths an intent covers and the ones it does not, with the budget left per intent. */
 export type DeleteCoverV1=Readonly<{covered:string[];uncovered:string[];remaining:Record<string,number>}>;
 
 /** 🏷️ Splits `paths` of `origin` into the ones the intents in force at `nowMs` cover and the rest. A path is covered by the first intent of the origin whose prefix is the path or a directory above it, that is not expired and still has budget; so a root manifest, which has no directory above it, is covered only by an intent whose prefix is exactly its path. `used` holds the budget spent so far per intent and is updated in place. */
 export function coverDeletesV1(intents:readonly DeleteIntentV1[],origin:string,nowMs:number,paths:readonly string[],used:Map<string,number>):DeleteCoverV1{
- const live=intents.filter(intent=>intent.origin===origin&&intent.untilMs>nowMs),covered:string[]=[],uncovered:string[]=[];
+ return coverIntentsV1("delete",intents,origin,nowMs,paths,used);
+}
+
+/** ↩️ Splits `paths` of `origin` into the ones a revert intent in force at `nowMs` covers and the rest: the same rule as `coverDeletesV1` over the intents of kind `revert`, the budget `maximum` counting the paths published once. */
+export function coverRevertsV1(intents:readonly DeleteIntentV1[],origin:string,nowMs:number,paths:readonly string[],used:Map<string,number>):DeleteCoverV1{
+ return coverIntentsV1("revert",intents,origin,nowMs,paths,used);
+}
+
+function coverIntentsV1(kind:"delete"|"revert",intents:readonly DeleteIntentV1[],origin:string,nowMs:number,paths:readonly string[],used:Map<string,number>):DeleteCoverV1{
+ const live=intents.filter(intent=>intent.origin===origin&&intent.untilMs>nowMs&&(intent.kind??"delete")===kind),covered:string[]=[],uncovered:string[]=[];
  for(const path of paths){
   const match=live.find(intent=>(used.get(intent.id)??0)<intent.maximum&&(path===intent.prefix||path.startsWith(`${intent.prefix}/`)));
   if(match===undefined){uncovered.push(path);continue;}

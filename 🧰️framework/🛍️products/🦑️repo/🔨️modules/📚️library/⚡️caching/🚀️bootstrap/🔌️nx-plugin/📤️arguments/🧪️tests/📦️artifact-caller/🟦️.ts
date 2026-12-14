@@ -39,7 +39,7 @@ test("artifact scoped issued native caller retains exact authority", async () =>
       const before = JSON.stringify(original.capabilities);
       if (row.accepted) {
         const projected = readNativeCallerAuthorityV1(original.capabilities);
-        expect(projected.original).toBe(original.capabilities);
+        expect(projected.original).toBe((original.capabilities) as never);
         expect(projected.artifactDirectory).toBe(caller.native.artifactDirectory);
       } else {
         expect(() => readNativeCallerAuthorityV1(original.capabilities), row.id).toThrow();

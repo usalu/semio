@@ -511,13 +511,18 @@ pub type WriterDocumentEnvelope = store::os_store::store_schema::ArtifactEnvelop
 /// 🧹️ Closes one erased retirement to its terminal-empty witness, one self-funded exact grant per turn.
 #[cfg(test)]
 pub(crate) fn close_retirement(mut retirement: Box<dyn store::ErasedSnapshotRetirement>) {
+    let mut bank = semio_framework_value_testing_admission::stocked_bank();
     for _ in 0..1_000_000 {
         if retirement.terminal_is_empty() {
             return;
         }
         let demand = retirement.next_demand(WRITER_ENVELOPE_FIELD_BYTES).expect("the Writer retirement quotes its next turn");
         let grant = store::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes.max(WRITER_ENVELOPE_FIELD_BYTES), maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth.max(1) };
-        let step = retirement.close_step(grant).expect("the Writer retirement closes within its exact grant");
+        let (poll, _) = semio_framework_value_testing_admission::bank_run(&mut bank, grant, 1 << 20, |effect| retirement.close_step(grant.maximum_copy_bytes, effect));
+        let step = match poll {
+            semio_framework_value::RetainedWorkPoll::Complete(turn) => turn.result.expect("the Writer retirement closes within its exact grant"),
+            semio_framework_value::RetainedWorkPoll::Pending { .. } => panic!("the Writer retirement close stayed pending"),
+        };
         assert!(step.progress().fits(grant));
     }
     panic!("Writer retirement did not reach its terminal-empty witness")

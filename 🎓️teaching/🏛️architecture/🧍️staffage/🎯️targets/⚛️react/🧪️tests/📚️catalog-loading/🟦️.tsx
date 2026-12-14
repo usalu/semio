@@ -1,5 +1,7 @@
 /** 📚️ Category files load lazily, are validated asset by asset with progress, and a bad or missing asset never stops the rest.
  * @see ./🥒️.feature — the scenarios */
+import { readdirSync } from "node:fs";
+import { resolve, sep } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { revisionOfText, type Asset, type Issue, type Manifest, type ManifestEntry } from "@teaching/staffage";
 import { atTestLevel, testLevelBudgetMs } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
@@ -111,6 +113,16 @@ describe("catalog store", () => {
     expect(volume.status).toBe("authored");
     expect(asset.volumes["50"]).toBe(volume);
     expect(Object.getOwnPropertyDescriptor(asset.volumes, "500")?.get).toBeTypeOf("function");
+  });
+
+  it("knows the style files the catalog folder holds", async () => {
+    const root = resolve(import.meta.dirname, "../../../../🗂️catalog");
+    const onDisk = readdirSync(root, { recursive: true, encoding: "utf8" }).map((path) => path.split(sep)).filter((parts) => parts.length === 5 && parts[2] === "🎭️styles" && parts[4] === "🔣️.json").map((parts) => `${parts[1]}/${parts[3]}`);
+    const bundled = [...bundledCatalog.renditions!()].flatMap(([id, styles]) => styles.map((style) => `${id}/${style}`));
+    expect(onDisk.length).toBeGreaterThan(0);
+    expect(bundled.sort()).toEqual(onDisk.sort());
+    const declared = (await bundledCatalog.manifest()).entries.flatMap(({ id, styles }) => styles.filter((style) => style !== "realistic").map((style) => `${id}/${style}`));
+    expect(declared.sort()).toEqual(bundled);
   });
 
   atTestLevel(it, "long")("loads the authored archive as one ready row per manifest entry with an empty manifest check", async () => {

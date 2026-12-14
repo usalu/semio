@@ -19,3 +19,6 @@ path = "../../🦀️.rs"
 semio-s-artifact-stdio-ifc4x3-express = { workspace = true }
 semio-s-artifact-stdio-ifc4x3-schema = { workspace = true }
 semio-s-artifact-stdio-ifc-4-model = { workspace = true }
+
+[features]
+testkit = []

@@ -1,0 +1,98 @@
+[
+  {
+    "name": "exact picked bytes are embedded in one painted image",
+    "images": [
+      {
+        "href": "data:image/png;base64,AAECAw==",
+        "width": "40",
+        "height": "20",
+        "painted": true
+      }
+    ],
+    "accepted": true
+  },
+  {
+    "name": "an external link does not prove the exported Original",
+    "images": [
+      {
+        "href": "/orig/image.png",
+        "width": "40",
+        "height": "20",
+        "painted": true
+      }
+    ],
+    "accepted": false
+  },
+  {
+    "name": "a differing data URL does not prove the picked bytes",
+    "images": [
+      {
+        "href": "data:image/png;base64,AAECBA==",
+        "width": "40",
+        "height": "20",
+        "painted": true
+      }
+    ],
+    "accepted": false
+  },
+  {
+    "name": "matching bytes in a definition do not prove a painted image",
+    "images": [
+      {
+        "href": "data:image/png;base64,AAECAw==",
+        "width": "40",
+        "height": "20",
+        "painted": false
+      }
+    ],
+    "accepted": false
+  },
+  {
+    "name": "duplicate exact embeddings violate one placed image",
+    "images": [
+      {
+        "href": "data:image/png;base64,AAECAw==",
+        "width": "40",
+        "height": "20",
+        "painted": true
+      },
+      {
+        "href": "data:image/png;base64,AAECAw==",
+        "width": "40",
+        "height": "20",
+        "painted": true
+      }
+    ],
+    "accepted": false
+  },
+  {
+    "name": "an image with zero painted extent is refused",
+    "images": [
+      {
+        "href": "data:image/png;base64,AAECAw==",
+        "width": "0",
+        "height": "20",
+        "painted": true
+      }
+    ],
+    "accepted": false
+  },
+  {
+    "name": "an unrelated image can coexist with the exact Original",
+    "images": [
+      {
+        "href": "data:image/png;base64,AA==",
+        "width": "40",
+        "height": "20",
+        "painted": true
+      },
+      {
+        "href": "data:image/png;base64,AAECAw==",
+        "width": "40",
+        "height": "20",
+        "painted": true
+      }
+    ],
+    "accepted": true
+  }
+]

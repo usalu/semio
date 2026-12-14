@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "ordered",
+      "images": [
+        {
+          "partition": "dependencies",
+          "born": true,
+          "drainMilliseconds": 4000
+        },
+        {
+          "partition": "products",
+          "born": true,
+          "drainMilliseconds": 3000
+        },
+        {
+          "partition": "rust",
+          "born": true,
+          "drainMilliseconds": 2000
+        },
+        {
+          "partition": "graph",
+          "born": true,
+          "drainMilliseconds": 1000
+        },
+        {
+          "partition": "tools",
+          "born": true,
+          "drainMilliseconds": 5000
+        },
+        {
+          "partition": "missing",
+          "born": false,
+          "drainMilliseconds": 6000
+        }
+      ],
+      "outcomes": {
+        "graph": "drained",
+        "rust": "busy",
+        "products": "drained",
+        "dependencies": "busy"
+      },
+      "expected": [
+        "graph",
+        "rust",
+        "products",
+        "dependencies"
+      ]
+    },
+    {
+      "name": "born and positive only",
+      "images": [
+        {
+          "partition": "dependencies",
+          "born": true,
+          "drainMilliseconds": 4000
+        },
+        {
+          "partition": "products",
+          "born": true,
+          "drainMilliseconds": 0
+        },
+        {
+          "partition": "rust",
+          "born": false,
+          "drainMilliseconds": 2000
+        },
+        {
+          "partition": "graph",
+          "born": true,
+          "drainMilliseconds": 1000
+        },
+        {
+          "partition": "tools",
+          "born": true,
+          "drainMilliseconds": 5000
+        },
+        {
+          "partition": "missing",
+          "born": true,
+          "drainMilliseconds": 6000
+        }
+      ],
+      "outcomes": {
+        "graph": "busy",
+        "dependencies": "drained"
+      },
+      "expected": [
+        "graph",
+        "dependencies"
+      ]
+    },
+    {
+      "name": "no eligible",
+      "images": [
+        {
+          "partition": "dependencies",
+          "born": false,
+          "drainMilliseconds": 4000
+        },
+        {
+          "partition": "products",
+          "born": false,
+          "drainMilliseconds": 3000
+        },
+        {
+          "partition": "rust",
+          "born": false,
+          "drainMilliseconds": 2000
+        },
+        {
+          "partition": "graph",
+          "born": false,
+          "drainMilliseconds": 1000
+        },
+        {
+          "partition": "tools",
+          "born": false,
+          "drainMilliseconds": 5000
+        },
+        {
+          "partition": "missing",
+          "born": false,
+          "drainMilliseconds": 6000
+        }
+      ],
+      "outcomes": {},
+      "expected": []
+    }
+  ]
+}

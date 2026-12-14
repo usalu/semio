@@ -1,0 +1,38 @@
+[
+  {
+    "ordinal": 0,
+    "tag": "rl-cellar",
+    "product": 2094,
+    "text": "{\"storey\":\"st-ground\",\"path\":[{\"x\":2.25,\"y\":5.3},{\"x\":2.25,\"y\":7.8},{\"x\":3.15,\"y\":7.8},{\"x\":3.15,\"y\":5.3}],\"height\":1.0,\"post_spacing\":1.2,\"profile\":{\"Rectangle\":{\"width\":0.06,\"depth\":0.05}},\"post_profile\":{\"Rectangle\":{\"width\":0.07,\"depth\":0.07}},\"infill\":{\"Panel\":{\"thickness\":0.02}},\"material\":\"m-timber\",\"base_offset\":0.0,\"phase\":\"New\",\"name\":\"Cellar Stair Railing\"}",
+    "label": 5376,
+    "property_set": 5377,
+    "relation": 5378
+  },
+  {
+    "ordinal": 1,
+    "tag": "rl-main",
+    "product": 2106,
+    "text": "{\"storey\":\"st-upper\",\"path\":[{\"x\":2.1,\"y\":1.7},{\"x\":2.1,\"y\":4.5},{\"x\":0.2,\"y\":4.5}],\"height\":1.0,\"post_spacing\":1.2,\"profile\":{\"Rectangle\":{\"width\":0.05,\"depth\":0.04}},\"post_profile\":{\"Rectangle\":{\"width\":0.05,\"depth\":0.05}},\"baluster\":{\"profile\":{\"Rectangle\":{\"width\":0.02,\"depth\":0.02}},\"spacing\":0.12},\"infill\":\"None\",\"material\":\"m-steel\",\"base_offset\":0.0,\"phase\":\"New\",\"name\":\"Stair Opening Railing\"}",
+    "label": 5379,
+    "property_set": 5380,
+    "relation": 5381
+  },
+  {
+    "ordinal": 2,
+    "tag": "rl-ramp-left",
+    "product": 2118,
+    "text": "{\"storey\":\"st-ground\",\"path\":[],\"height\":0.9,\"post_spacing\":1.5,\"profile\":{\"Rectangle\":{\"width\":0.05,\"depth\":0.04}},\"post_profile\":{\"Rectangle\":{\"width\":0.05,\"depth\":0.05}},\"infill\":\"None\",\"material\":\"m-steel\",\"base_offset\":0.0,\"host\":{\"element\":\"rp-entry\",\"side\":\"Left\",\"edge\":0,\"inset\":0.05},\"phase\":\"New\",\"name\":\"Entrance Ramp Railing Left\"}",
+    "label": 5382,
+    "property_set": 5383,
+    "relation": 5384
+  },
+  {
+    "ordinal": 3,
+    "tag": "rl-ramp-right",
+    "product": 2124,
+    "text": "{\"storey\":\"st-ground\",\"path\":[],\"height\":0.9,\"post_spacing\":1.5,\"profile\":{\"Rectangle\":{\"width\":0.05,\"depth\":0.04}},\"post_profile\":{\"Rectangle\":{\"width\":0.05,\"depth\":0.05}},\"infill\":\"None\",\"material\":\"m-steel\",\"base_offset\":0.0,\"host\":{\"element\":\"rp-entry\",\"side\":\"Right\",\"edge\":0,\"inset\":0.05},\"phase\":\"New\",\"name\":\"Entrance Ramp Railing Right\"}",
+    "label": 5385,
+    "property_set": 5386,
+    "relation": 5387
+  }
+]

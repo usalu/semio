@@ -1,0 +1,7 @@
+# IFC4 Paged Entity Receipt and Consumer Frontier
+
+Private receipt delta 965daaa77af7b1852e80577b6170f60a4831ec637d199a506549772f9e93e182 and cancellation successor 2cfd811171944cf485a863006ed3d120930542e5cf926f9f4aa477dd31b88e43 follow the paged argument owner. The scoped simple-row receipt verifies ID and class, proves absence of complex constituents, takes only completed argument pages, and provides paid indexed argument loans. Its output remains a private type and must be retained without changing its transferred slot during replay.
+
+The real IfcEntity argument field remains Vec. Actual consumers include slice-based schema diff and SQLite projection, both native SQL reconstruction routes, Part21 document conversion and entity receivers, mutation rules, details and inference tests. Complex constituent arguments and aggregate or typed values separately retain Vec storage. A complete migration requires changing those readers, writers, query and mutation interfaces and fixture constructors together, including paged native SQL construction. Converting a complete vector is not a paid substitute.
+
+The IfcOpenShell and SQLite oracle verify-ifc4-sqlite-paged-entity.py passed for a simple IfcPerson row and ordered arguments. The Rust fixture uses the staged one-argument chain with denied receipt turns but was syntax-checked only. No compiler, live changes or registered decoder were used.

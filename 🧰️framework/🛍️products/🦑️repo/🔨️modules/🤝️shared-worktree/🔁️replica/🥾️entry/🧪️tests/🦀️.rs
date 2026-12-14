@@ -31,6 +31,16 @@ fn directories_hashes_decisions_and_reloads_get_the_verdict_of_the_fixture() {
         assert_eq!(graceful_reload(&receipt, pid, token), case["pid"] == "matching" && case["token"] == "matching", "{}", case["name"]);
     }
     assert!(!graceful_reload(&json!({"pid": 1, "waiting": false, "reloadToken": "t", "extra": 1}), 1, "t"));
+    for case in fixture["channel"].as_array().unwrap() {
+        let input = ChannelInput { pinned: case["pinned"].as_str(), complete: case["complete"].as_bool().unwrap(), snapshot_boot: case["snapshotBoot"].as_u64(), installed_boot: case["installedBoot"].as_u64().unwrap(), state_digest: case["stateDigest"].as_str(), attempts: case["attempts"].as_u64().unwrap(), next_ms: case["nextMs"].as_u64().unwrap(), now_ms: case["nowMs"].as_u64().unwrap() };
+        assert_eq!(channel_verdict(&input), (case["expected"]["action"].as_str().unwrap(), case["expected"]["reason"].as_str().unwrap()), "{}", case["name"]);
+    }
+    for case in fixture["channelPick"].as_array().unwrap() {
+        let pins: Vec<&str> = case["pins"].as_array().unwrap().iter().map(|pin| pin.as_str().unwrap()).collect();
+        let rows: Vec<(&str, u64, bool)> = case["snapshots"].as_array().unwrap().iter().map(|row| (row["digest"].as_str().unwrap(), row["createdMs"].as_u64().unwrap(), row["complete"].as_bool().unwrap())).collect();
+        assert_eq!(channel_pick(&pins, &rows), case["expected"].as_str(), "{}", case["name"]);
+    }
+    for case in fixture["channelBackoff"].as_array().unwrap() { assert_eq!(channel_backoff(case["attempts"].as_u64().unwrap()), case["expectedMs"].as_u64().unwrap()); }
 }
 
 #[test]
@@ -52,7 +62,7 @@ fn the_manifest_is_read_only_when_closed_and_the_live_shape_is_accepted() {
     let entry = scratch("manifest");
     assert!(read_manifest(&entry).is_none());
     let file = json!({"sha256": "a".repeat(64), "bytes": 3});
-    let manifest = json!({"version": 1, "bootVersion": 9, "files": {"boot.sh": file, "boot.ps1": file, "boot.mjs": file}, "previous": {"sha256": "b".repeat(64)}, "worktree": "/w", "module": "m", "store": null, "installedMs": 1});
+    let manifest = json!({"version": 1, "bootVersion": 9, "files": {"boot.sh": file, "boot.ps1": file, "boot.mjs": file, "💽️statfs/🟨️.mjs": file}, "previous": {"sha256": "b".repeat(64)}, "worktree": "/w", "module": "m", "store": null, "installedMs": 1});
     fs::write(entry.join("entry.json"), manifest.to_string()).unwrap();
     assert_eq!(read_manifest(&entry), Some(manifest));
     fs::write(entry.join("entry.json"), "{}").unwrap();

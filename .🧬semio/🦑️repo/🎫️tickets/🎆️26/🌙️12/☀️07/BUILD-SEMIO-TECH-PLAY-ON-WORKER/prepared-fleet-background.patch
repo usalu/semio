@@ -1,0 +1,37 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🧪️tests/🖼️cache-images/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🧪️tests/🖼️cache-images/🟦️.ts
+@@ -6,6 +6,7 @@
+ import{NATIVE_IMAGE_SHARD_V1 as shardProtocol}from"../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
+ import{CACHE_IMAGE_POLICY_V1,cacheImageAttachedV1,cacheImageHeldV1,cacheImageMissingBytesV1,cacheImageReserveBytesV1,collectCacheImagesV1,type CacheImagePortsV1}from"../../🖼️cache-images/🟦️.ts";
+ import{realFleetCollectorsV1}from"../../🔌️real/🟦️.ts";
++import{cacheImageRetirementModeV1}from"../../../🧹️cache-gc/🛌️idle/🟦️.ts";
+ import policy from"../../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🔣️policy.json"with{type:"json"};
+ 
+ const GiB=2**30,signal=new AbortController().signal;
+@@ -61,6 +62,15 @@
+  expect(fake.calls[0]!.environment.SEMIO_WORKSPACE_ROOT).toBe("/w");expect(fake.calls[0]!.environment.PATH).toBe("/x");
+  expect(outcome.bytes).toBe(100*GiB);expect(outcome.items?.map(row=>row.path)).toEqual(["rust","dependencies"]);
+  expect(lines.join("\n")).toContain("below its reserve");expect(lines.join("\n")).toContain("collected");
++});
++
++test("fleet cache image collection forces background retirement even when the inherited environment says otherwise",async()=>{
++ const fake=ports([{freeBytes:4*GiB,totalBytes:228*GiB}]);
++ await collectCacheImagesV1("/w",fake,{dryRun:false,signal,report:()=>{},environment:{PATH:"/x",SEMIO_CACHE_BACKGROUND:"0"}});
++ expect(fake.calls).toHaveLength(1);
++ expect(fake.calls[0]!.environment.SEMIO_CACHE_BACKGROUND).toBe("1");
++ expect(cacheImageRetirementModeV1(false,fake.calls[0]!.environment.SEMIO_CACHE_BACKGROUND)).toBe("idle");
++ expect(cacheImageRetirementModeV1(false,"0")).toBe("foreground");
+ });
+ 
+ test("a collection that gains nothing keeps the oversize images as the reason; a failed one fails the class",async()=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🖼️cache-images/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🖼️cache-images/🟦️.ts
+@@ -63,7 +63,7 @@
+  const repo=ports.repo();
+  if(repo===undefined)throw Error("no repo binary on this worker / kein repo-Programm auf diesem Worker");
+  input.report(fleetCollectBothV1("item.cache-images-inventory",{images:items.map(row=>`${row.path} ${formatDiskBytesV1(row.bytes)}`).join(", ")||"-"}));
+- const startedAt=Date.now(),done=await ports.start(repo,I.arguments,{...input.environment,SEMIO_WORKSPACE_ROOT:root,SEMIO_LANGUAGE:"en"},input.signal);
++ const startedAt=Date.now(),done=await ports.start(repo,I.arguments,{...input.environment,SEMIO_WORKSPACE_ROOT:root,SEMIO_LANGUAGE:"en",SEMIO_CACHE_BACKGROUND:"1"},input.signal);
+  input.report(done.tail);
+  if(done.code!==0)throw Error(`cache collection ended with ${done.code}: ${done.tail.slice(-300)}`);
+  const after=ports.volume(),gained=after===null?0:Math.max(0,after.freeBytes-before.freeBytes);

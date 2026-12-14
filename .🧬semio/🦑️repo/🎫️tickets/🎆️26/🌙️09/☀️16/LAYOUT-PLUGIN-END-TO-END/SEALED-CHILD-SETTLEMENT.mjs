@@ -1,0 +1,10 @@
+import {EventEmitter} from "node:events";
+import {strict as assert} from "node:assert";
+import {pathToFileURL} from "node:url";
+import {resolve} from "node:path";
+const {settleOwnedChildV1}=await import(pathToFileURL(resolve("🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🏁️settlement/🟦️.ts")));
+const child=()=>Object.assign(new EventEmitter(),{pid:12345,stdin:null,stdout:null,stderr:null});
+let c=child(),settled=false;const pending=settleOwnedChildV1(c,"neutral",{present:()=>true,livenessMilliseconds:5,graceMilliseconds:10}).then(value=>(settled=true,value));
+await new Promise(done=>setTimeout(done,25));assert.equal(settled,false);c.emit("close",null,"SIGTERM");assert.equal((await pending).kind,"closed");
+c=child();const force=settleOwnedChildV1(c,"neutral",{present:()=>true,livenessMilliseconds:5,graceMilliseconds:10});c.emit("exit",null,"SIGKILL");assert.equal((await force).kind,"force");
+console.log("Actual settlement owner held custody until terminal observation");

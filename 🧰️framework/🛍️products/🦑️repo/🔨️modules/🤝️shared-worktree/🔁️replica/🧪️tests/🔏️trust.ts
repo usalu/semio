@@ -36,6 +36,22 @@ test("a running daemon writes a trust statement that grants the trusted tier aft
  }finally{controller.abort();await done.catch(()=>{});}
 });
 
+test("a path the tree lacks loses the trust only when it is real drift: git objects, the cache and the missing member of a case pair do not, a source file does and is named",async()=>{
+ const store=temp("store"),worktree=temp("tree"),settings=options(store,worktree),events:ReplicaEventV1[]=[];
+ put(worktree,"a.txt","alpha\n",600);put(worktree,"Dir/B.txt","beta\n",600);
+ await seedV1(settings);
+ const replica=await openReplicaV1(settings,event=>{events.push(event);});
+ try{
+  replica.hot.expire(Date.now()+86_400_000);
+  const walk=await walkLocalV1(replica);
+  trustWalkV1(replica,walk.startedMs,walk.changed,[".git/objects/34/0c6c2c8db3ae275bef603db5027e4c158dd8cb",".cache/f/health.json"]);
+  expect(replica.trust.record()).toMatchObject({verifiedMs:walk.startedMs,lostMs:null,lostKind:null});
+  trustWalkV1(replica,walk.startedMs+1,walk.changed,["a.txt"]);
+  expect(replica.trust.record().lostKind).toBe("sweep-drift");
+  expect(events.some(event=>event.event==="error"&&event.message==="sweep-drift a.txt")).toBe(true);
+ }finally{await closeReplicaV1(replica);}
+});
+
 test("a walk of a tree that equals the manifest verifies it, a file that differs and is older than the grace without the hot set knowing it is drift, a young one is not, and a clean walk returns the trust",async()=>{
  const store=temp("store"),worktree=temp("tree"),settings=options(store,worktree);
  put(worktree,"a.txt","alpha\n",600);put(worktree,"b.txt","beta\n",600);

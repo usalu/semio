@@ -1,0 +1,47 @@
+[
+  {
+    "ordinal": 3,
+    "tag": "sp-g1",
+    "product": 3251,
+    "boundary": "{\"Bounded\":{\"seed\":{\"x\":3.0,\"y\":3.0}}}",
+    "finishes": [
+      "m-ceramic",
+      "m-paint",
+      "m-paint"
+    ],
+    "conditions": "{\"occupancy\":\"Circulation\",\"occupancy_density\":0.02,\"heating_setpoint\":18.0,\"ventilation_rate\":0.2,\"lighting_power_density\":4.0,\"equipment_power_density\":1.0,\"schedule\":\"Residential day\"}",
+    "derived": "Pset_SpaceThermalRequirements.SpaceTemperatureMin,Pset_SpaceThermalRequirements.SpaceTemperatureWinterMin,Pset_SpaceThermalRequirements.AirConditioning,Pset_SpaceThermalRequirements.MechanicalVentilationRate",
+    "first": 5445,
+    "last": 5452
+  },
+  {
+    "ordinal": 4,
+    "tag": "sp-g2",
+    "product": 3263,
+    "boundary": "{\"Bounded\":{\"seed\":{\"x\":0.9,\"y\":6.5}}}",
+    "finishes": [
+      "m-ceramic",
+      "m-ceramic",
+      "m-paint"
+    ],
+    "conditions": "{\"occupancy\":\"Sanitary\",\"occupancy_density\":0.02,\"heating_setpoint\":20.0,\"ventilation_rate\":0.5,\"lighting_power_density\":5.0,\"equipment_power_density\":1.0,\"schedule\":\"Residential day\"}",
+    "derived": "Pset_SpaceThermalRequirements.SpaceTemperatureMin,Pset_SpaceThermalRequirements.SpaceTemperatureWinterMin,Pset_SpaceThermalRequirements.AirConditioning,Pset_SpaceThermalRequirements.MechanicalVentilationRate",
+    "first": 5453,
+    "last": 5460
+  },
+  {
+    "ordinal": 5,
+    "tag": "sp-g3",
+    "product": 3276,
+    "boundary": "{\"Bounded\":{\"seed\":{\"x\":2.7,\"y\":6.5}}}",
+    "finishes": [
+      "m-ceramic",
+      "m-paint",
+      "m-paint"
+    ],
+    "conditions": "{\"occupancy\":\"Circulation\",\"occupancy_density\":0.02,\"heating_setpoint\":18.0,\"ventilation_rate\":0.2,\"lighting_power_density\":4.0,\"equipment_power_density\":1.0,\"schedule\":\"Residential day\"}",
+    "derived": "Pset_SpaceThermalRequirements.SpaceTemperatureMin,Pset_SpaceThermalRequirements.SpaceTemperatureWinterMin,Pset_SpaceThermalRequirements.AirConditioning,Pset_SpaceThermalRequirements.MechanicalVentilationRate",
+    "first": 5461,
+    "last": 5468
+  }
+]

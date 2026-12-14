@@ -22,7 +22,7 @@ for(const row of vectors)test(row.name,async()=>{
  expect(asks).toEqual(row.result.asks);
  expect(routes).toEqual(row.result.routes as jobs.PassJobSlotV1[]);
  if("refused" in row.result){
-  expect(refusal).toMatchObject({name:"ParentComponentGrowthUnattainableErrorV1",requiredMegabytes:row.result.refused.required,roomMegabytes:row.result.refused.room});
+  expect(refusal).toMatchObject({name:"ParentComponentGrowthUnattainableErrorV1",requiredMegabytes:row.result.refused!.required,roomMegabytes:row.result.refused!.room});
   expect((refusal as Error).message).toMatch(/free beyond its floor and interactive reserve.* \/ .*Rechner/su);
  }else expect(refusal).toBeUndefined();
  if(row.result.asks.length&&row.peak>5000)expect(lines.some(line=>/minimal step.* \/ .*kleinsten Schritt/su.test(line))).toBe(true);

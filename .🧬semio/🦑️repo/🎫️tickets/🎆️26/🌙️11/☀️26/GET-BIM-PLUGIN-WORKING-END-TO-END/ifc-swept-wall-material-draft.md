@@ -1,0 +1,7 @@
+# First swept wall material usage draft
+
+Private `zis-swept-wall-material` extends the existing paid IFC wall material usage owner to distinguish authored wall ordinal 0 from ordinal 1. The swept entry requires the typed swept body, axis curve, shape and product, replays the product against the same writer, resolves the occurrence's authored type against the retained wall type and material-layer receipts, then appends immediately after the actual product. Replay checks the retained source ordinal, material set, offset and committed row. The original first-wall entry retains its existing public interface.
+
+The historical House IFC has #529 Attic North, #530 IFCMATERIALLAYERSETUSAGE(#253,.AXIS2.,.NEGATIVE.,0.17,$), and #253 refers to the issued wt-attic-34 layer set. The authored north wall is Center-located with thickness 0.34 and original source key wt-attic-34. An independently captured IfcOpenShell roof-wall fixture is `ifc-house-roof-wall-extrusions.json`. The lower writer must receive its offset from the same original, source-issued wall-shape row; the raw scalar parameter alone is not proof. The carrier also must preserve the same writer, body, axis and source proof across turns.
+
+The source stage contains an unrun unit fixture for exact usage shape and wrong layer/offset rejection. It has not been compiled, mounted, or tested. Replay compounds the existing swept-product and material work charges; maximum live fuel and one-item progress require an integrated test before acceptance.

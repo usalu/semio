@@ -1,0 +1,12 @@
+import { readFileSync } from "node:fs";
+import { planCheck, resolutionMemo, runCheckTask } from "/Users/ueli/Documents/semio/🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🩺️check/🟦️.ts";
+const asset = JSON.parse(readFileSync(process.argv[2]!, "utf8")).asset;
+let t = performance.now();
+const plan = planCheck(asset, { samples: 9 }, {});
+console.log(`prelude (validate, suitability, drawings): ${((performance.now() - t) / 1000).toFixed(1)} s; tasks ${plan.tasks.length}`);
+const memo = resolutionMemo(asset, plan.context.authored);
+const acc: Record<string, { ms: number; n: number }> = {};
+const results = plan.tasks.map((task) => { const s = performance.now(); const r = runCheckTask(asset, plan.context, task, memo); const e = (acc[task.kind] ??= { ms: 0, n: 0 }); e.ms += performance.now() - s; e.n++; return r; });
+for (const [k, v] of Object.entries(acc)) console.log(k, (v.ms / 1000).toFixed(1) + " s", v.n, "tasks", (v.ms / v.n).toFixed(0) + " ms/task");
+const report = plan.finish(results);
+console.log("problems", report.problems.length, "rss MB", Math.round(process.memoryUsage().rss / 1e6));

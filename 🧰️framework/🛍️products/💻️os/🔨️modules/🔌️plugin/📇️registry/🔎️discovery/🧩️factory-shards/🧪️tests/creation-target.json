@@ -1,0 +1,13 @@
+{
+  "roster":[{"package":"editor","manifest":"f/Cargo.toml","component":"editor","apps":["example#editor","example#viewer"]}],
+  "cases":[
+    {"name":"exact","value":{"app":"example#editor","artifact":"example.kind","schema":"example.schema"},"valid":true},
+    {"name":"unknown-app","value":{"app":"other#editor","artifact":"example.kind","schema":"example.schema"},"valid":false},
+    {"name":"viewer","value":{"app":"example#viewer","artifact":"example.kind","schema":"example.schema"},"valid":false},
+    {"name":"missing-schema","value":{"app":"example#editor","artifact":"example.kind"},"valid":false},
+    {"name":"empty-kind","value":{"app":"example#editor","artifact":"","schema":"example.schema"},"valid":false},
+    {"name":"padded-schema","value":{"app":"example#editor","artifact":"example.kind","schema":" schema "},"valid":false},
+    {"name":"extra","value":{"app":"example#editor","artifact":"example.kind","schema":"example.schema","other":true},"valid":false},
+    {"name":"null","value":null,"valid":false}
+  ]
+}

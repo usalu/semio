@@ -51,11 +51,11 @@ Feature: Unified page chrome chip borders
   @id-heading-chip-edges
   @level-quick
   @mode-differential
-  Scenario: Heading depth accents the inner side of each chip
+  Scenario: Heading chips are neutral at every depth
     Given a heading at any depth
     When its title and number chips are rendered in light or dark print
     Then their fill is pane-level glass and their labels use the foreground
-    And the heading-depth accent appears on the inner vertical edge
+    And their inner edges use the neutral border colour of the frame
 
   @id-chip-frame-edges
   @level-quick

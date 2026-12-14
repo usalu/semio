@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1998/mutation/open-tank-shell-assessment/schema.json",
+  "title": "OpenTankShellAssessment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "assessment"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "openTankShellAssessment"
+    },
+    "index": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "x-semio-ui": {
+        "label": {
+          "en": "Position",
+          "de": "Position"
+        },
+        "role": "value"
+      }
+    },
+    "assessment": {
+      "allOf": [
+        {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1998/snapshot.json#/$defs/En1998TankShellAssessment"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "sections": {
+              "type": "array",
+              "maxItems": 0
+            }
+          }
+        }
+      ],
+      "type": "object",
+      "x-semio-ui": {
+        "label": {
+          "en": "Assessment",
+          "de": "Bewertung"
+        },
+        "role": "value"
+      }
+    }
+  }
+}

@@ -131,7 +131,7 @@ def slit_width(points, denominator, pen):
 def sliver(ctx):
     narrow = slit_width([[0, 0], [0.3, 0], [0.3, 0.5], [0.166, 0.5], [0.166, 0.05], [0.134, 0.05], [0.134, 0.5], [0, 0.5]], 50, 0.5)
     wide = slit_width([[0, 0], [0.3, 0], [0.3, 0.5], [0.2, 0.5], [0.2, 0.05], [0.1, 0.05], [0.1, 0.5], [0, 0.5]], 50, 0.5)
-    return Outcome({"belowMinimum": narrow["widthMm"] < PROFILE["minGapMm"], "xMm": round(narrow["xMm"]), "wide": [] if wide["widthMm"] >= PROFILE["minGapMm"] else [["negative-space"]]})
+    return Outcome({"belowMinimum": bool(narrow["widthMm"] < PROFILE["minGapMm"]), "xMm": round(float(narrow["xMm"])), "wide": [] if wide["widthMm"] >= PROFILE["minGapMm"] else [["negative-space"]]})
 
 
 def thin(ctx):

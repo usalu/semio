@@ -684,5 +684,6 @@
         "sha256": "4a1f040873cdda462016a0450d88c2c223157a2e84e906260b384277d7d7c11c"
       }
     ]
-  }
+  },
+  "assemblyDiagnosticTransfer": {"phase": "TakingPrepared", "sameTurnPreparationGrantReuse": false, "receipt": "checked-sum-of-three-original-handoffs", "preflight": "all-three-copy-extents-before-first-transfer"}
 }

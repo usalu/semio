@@ -1,0 +1,44 @@
+{
+  "cases": [
+    {
+      "width": 0.02,
+      "depth": 0.1,
+      "extents": [
+        0.02,
+        0.1
+      ]
+    },
+    {
+      "width": 0,
+      "depth": 0,
+      "extents": [
+        0,
+        0
+      ]
+    },
+    {
+      "width": -4,
+      "depth": 3,
+      "extents": [
+        4,
+        3
+      ]
+    },
+    {
+      "width": 10,
+      "depth": -6,
+      "extents": [
+        10,
+        6
+      ]
+    },
+    {
+      "width": 1e-100,
+      "depth": 3e+100,
+      "extents": [
+        1e-100,
+        3e+100
+      ]
+    }
+  ]
+}

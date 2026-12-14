@@ -1,0 +1,65 @@
+{
+  "schema": "house-first-structural-v1",
+  "captures": [
+    "\ud83d\uddd1\ufe0fgenerated/acceptance-1796803866284-2d4b3063/Family-House.ifc",
+    "\ud83d\uddd1\ufe0fgenerated/house-content-preview/ifc-flight-without-body.ifc"
+  ],
+  "model": {
+    "id": 3600,
+    "name": "Structural analysis"
+  },
+  "members": [
+    {
+      "id": 3606,
+      "class": "IfcStructuralCurveMember",
+      "name": "bm-b-support"
+    },
+    {
+      "id": 3612,
+      "class": "IfcStructuralCurveMember",
+      "name": "c-b-support"
+    }
+  ],
+  "membership": {
+    "id": 4115,
+    "count": 36,
+    "members": [
+      3606,
+      3612,
+      3620,
+      3630,
+      3640,
+      3650,
+      3658,
+      3666,
+      3674,
+      3682,
+      3816,
+      3824,
+      3832,
+      3840,
+      3848,
+      3856,
+      3864,
+      3933,
+      3941,
+      3947,
+      3953,
+      3959,
+      3965,
+      3973,
+      3981,
+      3987,
+      3995,
+      4001,
+      4070,
+      4078,
+      4084,
+      4090,
+      4096,
+      4102,
+      4108,
+      4114
+    ]
+  }
+}

@@ -36,6 +36,7 @@ path = "../../../../../../🛍️products/💻️os/🔨️modules/🏪️store/
 testkit = ["dep:semio-framework-trace", "dep:semio-framework-value-testing-presence-retirement"]
 
 [dependencies]
+semio-framework-value-snapshot-read-registry = { path = "../../../🔒️registry/📦️packages/🦀️rust" }
 semio-framework-value-factory = { path = "../../../../♻️retirement/🏭️factory/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../📦️packages/🦀️rust" }
 semio-framework-value-native-owned = { path = "../../../../🛬️decode/🧳️owned/📦️packages/🦀️rust" }

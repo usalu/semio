@@ -1,0 +1,21 @@
+{
+  "template": "pt-curtain",
+  "source": {
+    "name": "IsExternal",
+    "kind": "Boolean",
+    "required": false,
+    "allowed": [],
+    "default_value": {
+      "Boolean": {
+        "value": false
+      }
+    }
+  },
+  "expected": {
+    "id": 18,
+    "guid": "3i9X4JPbG1C5HOWJ9vOWYN",
+    "description": "required=false;default=false;",
+    "kind": "P_SINGLEVALUE",
+    "measure": "IfcBoolean"
+  }
+}

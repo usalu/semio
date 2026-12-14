@@ -21,7 +21,15 @@ use semio_framework_dsl_record::{FieldValue, Shape};
 use semio_os_store_envelope::owner::OwnerRef;
 use semio_os_pack::{PackDecodeOptions, PackEncodeOptions, PackVerificationLevel, pack_rt};
 
-macro_rules! advance_binding{($prepared:expr,$parent:expr,$drawing:expr,$value:expr,$grant:expr)=>{{let mut admitted=|_|true;let mut native=semio_framework_value::NativeEncodeControl::new(usize::MAX/2,&mut admitted);$prepared.advance_binding($parent,$drawing,$value,$grant,&mut native)}}}
+fn encode_turn<R>(operation: impl FnOnce(&mut semio_framework_value::NativeEncodeControl<'_>) -> R) -> R {
+    let mut observer = |_: semio_framework_value::native_encoding::NativeEncodeProgress| true;
+    let mut identity: semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_> = semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::<semio_os_vcs::io::binary::entity_identity::control::Observer<'_>>::new(usize::MAX / 2, &mut observer).expect("declared identity authority").with_work_lender(Box::new(semio_os_vcs::io::binary::entity_identity::testing::FixtureIdentityWork::new()));
+    let result = identity.encode(|native| -> Result<R, semio_framework_value::ValueError> { Ok(operation(native)) }).expect("identity turn");
+    drop(identity.pause().expect("identity receipt"));
+    result
+}
+macro_rules! advance_binding_observed{($prepared:expr,$parent:expr,$drawing:expr,$value:expr,$grant:expr)=>{encode_turn(|native|semio_framework_trace::observe_heap_allocations_on_this_thread(||$prepared.advance_binding($parent,$drawing,$value,$grant,native)))}}
+macro_rules! advance_binding{($prepared:expr,$parent:expr,$drawing:expr,$value:expr,$grant:expr)=>{encode_turn(|native|$prepared.advance_binding($parent,$drawing,$value,$grant,native))}}
 include!("🧰️group-outcome-and-store-fixtures/🦀️.rs");
 include!("📔️fake-journal-and-map-assembly-fixtures/🦀️.rs");
 include!("🗺️map-assembly-and-decision-laws/🦀️.rs");

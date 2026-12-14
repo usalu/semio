@@ -1,0 +1,40 @@
+{
+  "title": "Control Selector Foreign Identity",
+  "cases": [
+    {
+      "source": 7,
+      "receiver": 8,
+      "items": 1,
+      "authority": "live",
+      "expected": "drop"
+    },
+    {
+      "source": 7,
+      "receiver": 8,
+      "items": 0,
+      "authority": "live",
+      "expected": "pending"
+    },
+    {
+      "source": 7,
+      "receiver": 7,
+      "items": 1,
+      "authority": "busy",
+      "expected": "pending"
+    },
+    {
+      "source": 7,
+      "receiver": 7,
+      "items": 1,
+      "authority": "missing",
+      "expected": "drop"
+    },
+    {
+      "source": 7,
+      "receiver": 7,
+      "items": 1,
+      "authority": "live",
+      "expected": "continue"
+    }
+  ]
+}

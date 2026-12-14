@@ -21,7 +21,7 @@
 import { PLANAR_VIEWPOINTS, type ArchitecturalDrawing, type Asset, type DrawingKind, type Language, type Slug, type Text, type PlanarViewpoint, type Viewpoint } from "../../../🧬️schema/🟦️.ts";
 import { LAYERS, type AxonometricProjection, type AxonometricSpec, type DepictionOptions, type DrawingItem, type DrawingScene, type EvaluatedState, type EvaluationQuery, type LayerId, type ModelLayer, type ModelScene, type Fidelity, type PathCommand, type View } from "../../🔗️contracts/🟦️.ts";
 import { resolveViewpoints, type DrawOptions, type DrawingSource, type DrawingUnavailable } from "../../🔭️multiview/🟦️.ts";
-import { Canvas } from "../../🎨️depiction/🧱️canvas/🟦️.ts";
+import { Canvas, moveFill } from "../../🎨️depiction/🧱️canvas/🟦️.ts";
 import { type Analysis, AXONOMETRIC_NAMES, VIEW_TITLES, depict, depictDrawing, modelDrawing, modelScene, type DrawingOptions } from "../../🎨️depiction/🟦️.ts";
 import { drawingsAt } from "../../🎨️depiction/🏛️drawing/🟦️.ts";
 import { THEMES, tx } from "../../🎨️depiction/🖍️palette/🟦️.ts";
@@ -105,7 +105,7 @@ function place(canvas: Canvas, scene: DrawingScene, prefix: string, dx: number, 
     for (const item of layer.items as readonly DrawingItem[]) {
       const id = `${prefix}:${item.id}`;
       if (item.kind === "text") canvas.text(layer.id, id, { x: item.x + dx, y: item.y + dy }, item.text, item.sizeMm, item.color, { anchor: item.anchor, ...(item.weight ? { weight: item.weight } : {}), ...(item.rotationDeg ? { rotationDeg: item.rotationDeg } : {}) });
-      else canvas.path(layer.id, id, item.commands.map((c) => moved(c, dx, dy)), { ...(item.stroke ? { stroke: item.stroke } : {}), ...(item.fill ? { fill: item.fill } : {}), ...(item.value ? { value: item.value } : {}), ...(item.bone ? { bone: item.bone } : {}), ...(item.region ? { region: item.region } : {}) });
+      else canvas.path(layer.id, id, item.commands.map((c) => moved(c, dx, dy)), { ...(item.stroke ? { stroke: item.stroke } : {}), ...(item.fill ? { fill: moveFill(item.fill, dx, dy) } : {}), ...(item.value ? { value: item.value } : {}), ...(item.bone ? { bone: item.bone } : {}), ...(item.region ? { region: item.region } : {}) });
     }
 }
 

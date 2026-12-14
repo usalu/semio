@@ -34,3 +34,5 @@ semio-framework-job-worker = { path = "../../../../../../../🔨️modules/🧵�
 semio-framework-job-worker-authority = { path = "../../../../../../../🔨️modules/🧵️job/👷️worker/🎟️authority/📦️packages/🦀️rust" }
 semio-framework-trace = { workspace = true }
 serde_json = { workspace = true }
+semio-framework-value-control-contract = { workspace = true }
+semio-framework-value-testing-effect-bank = { path = "../../../../../../../🔨️modules/🌱️value/🧪️testing/📥️admission/🎟️effect/📦️packages/🦀️rust" }

@@ -115,10 +115,13 @@ export default defineTestAdapter({
         const out: Record<string, unknown> = {};
         for (const c of vectors.cases.filter((candidate) => candidate.transitionAt === undefined)) {
           const frames = solveFrames(asset.rig, offsetsOf(c.pose), root) ?? {};
+          const offsets = offsetsOf(c.pose);
+          const moved = new Set<string>();
+          for (const bone of sample.rig.bones) if ((offsets[bone.id]?.twistDeg ?? 0) !== 0 || (offsets[bone.id]?.abductionDeg ?? 0) !== 0 || (bone.parent !== null && moved.has(bone.parent))) moved.add(bone.id);
           const measured = extents(stateOf(c));
           out[c.pose] = {
             bones: Object.fromEntries(
-              Object.entries(frames).map(([id, f]) => {
+              Object.entries(frames).filter(([id]) => moved.has(id)).map(([id, f]) => {
                 const length = sample.rig.bones.find((bone) => bone.id === id)!.lengthM;
                 return [id, { origin: [f.affine[4]!, f.affine[5]!, f.originZ].map(r6), tip: [f.affine[0]! * length + f.affine[4]!, f.affine[1]! * length + f.affine[5]!, f.tipZ].map(r6) }];
               }),

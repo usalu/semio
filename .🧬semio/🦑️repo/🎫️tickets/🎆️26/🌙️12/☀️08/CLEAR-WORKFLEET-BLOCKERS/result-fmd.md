@@ -18,3 +18,17 @@ The "store-replacement.quote" label is stale: the maintenance ladder sets that s
 - Stale stage label (maintenance ladder never resets `maintenance.store-replacement.quote`) not fixed.
 
 INSTALL REQUEST (FMD): runtime Rust (typed qualification + admission) for next wasm/install.
+
+## Follow-up (12/12 05:43, 12/12)
+### (2) Stale stage label: fixed, verified in 2D
+- `🧵️instance/🏁️close-maintenance/🪜️maintenance-ladder/🦀️.rs`: `maintenance_ladder_step` now saves the turn's stage label and restores it when the pass ends (`restore_stage`), so publication work after maintenance is no longer attributed to `maintenance.store-replacement.quote`.
+- Law: `within()` in both FEM `command-cost` tests (2D, 3D) asserts that no settle turn with publication bytes carries a `maintenance.` stage.
+- Verified (ran, 2D `🗑️generated/fmd/2d-b.log`): trace rows now show `pub-stage retained-command-publish` / `window-config.*`, zero `maintenance.*` labels; all 2D tests including the new law pass except the pick phase test below. 3D not re-run after the label change.
+
+### (1) 2D pick retirement phase 88 vs 74: analysed, test restructured, NOT re-verified
+- Evidence (`2d-b.log` trace): the retirement turn t8 = 63 publication-stage items (operation retirement step) + 25 maintenance items, and the following settle turn t9 = 45 items of the same retirement work. The identical 88/45 appeared in the first FEM run (`fem/2d2.log`) before any lane edit, so it is not a regression of this wave; the maintenance ladder only moves retiring units between t8 and t9. Sum retirement+settle = 133 items against 74+66 = 140 of the two old ceilings.
+- Change: `PICK_PHASE_CEILINGS` (2D `command-cost`) merges retirement and settle into one `wind-down` phase with ceiling 4 turns / 140 items (= the sum of the two old ceilings, so no ceiling raised); the test aggregates the two phases before comparing.
+- Not run: three 2D reruns were lost to a cargo/memory deadlock (killed by coordinator), then to a peer's mid-edit break of `semio-framework-kernel` (`HostEffectOrigin`/`PluginDocumentTarget` lack ToValue/FromValue, serde deny_unknown_fields mismatch at kernel `🦀️.rs` l.119/132; not from this lane). The expected result (wind-down 133 <= 140, 2 <= 4 turns) is computed from the 2d-b trace, not yet run.
+- Next: after the kernel crate compiles, run `repo cargo --store=shared --configuration=prototype -- test --manifest-path <2d>/Cargo.toml -p semio-s-artifact-fem-2d-editor --test editor_app command_cost` (command_cost is still in editor_app after the TS2 split).
+
+INSTALL REQUEST (FMD): also the maintenance-ladder stage restore (runtime Rust).

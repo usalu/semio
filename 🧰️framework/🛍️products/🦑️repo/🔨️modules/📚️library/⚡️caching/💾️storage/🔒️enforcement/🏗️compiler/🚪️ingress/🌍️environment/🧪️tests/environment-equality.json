@@ -1,0 +1,9 @@
+[
+  {"name":"same in different order","left":{"RUSTFLAGS":"--cfg one","PATH":"/bin"},"right":{"PATH":"/bin","RUSTFLAGS":"--cfg one"},"same":true},
+  {"name":"group digest metadata","left":{"SEMIO_CARGO_CONFIGURATION_DIGEST":"a"},"right":{"SEMIO_CARGO_CONFIGURATION_DIGEST":"a","SEMIO_CARGO_CONFIGURATION_DIGESTS":"[a,b]"},"same":true},
+  {"name":"singular digest changed","left":{"SEMIO_CARGO_CONFIGURATION_DIGEST":"a"},"right":{"SEMIO_CARGO_CONFIGURATION_DIGEST":"b"},"same":false},
+  {"name":"shadowed flags changed","left":{"CARGO_ENCODED_RUSTFLAGS":"safe","RUSTFLAGS":"one"},"right":{"CARGO_ENCODED_RUSTFLAGS":"safe","RUSTFLAGS":"two"},"same":false},
+  {"name":"wrapper added","left":{"PATH":"/bin"},"right":{"PATH":"/bin","RUSTC_WRAPPER":"other"},"same":false},
+  {"name":"empty differs from absent","left":{},"right":{"RUSTFLAGS":""},"same":false},
+  {"name":"raw unicode bytes differ","left":{"RUSTFLAGS":"é"},"right":{"RUSTFLAGS":"é"},"same":false}
+]

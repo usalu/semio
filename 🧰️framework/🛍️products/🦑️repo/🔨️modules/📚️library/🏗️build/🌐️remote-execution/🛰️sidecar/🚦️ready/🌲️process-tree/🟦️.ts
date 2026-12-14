@@ -20,7 +20,9 @@ const near=(left:number,right:number,tolerance:number)=>Math.abs(left-right)<=to
 
 /** 🧭️ Whether the process `known` named is still in the table as the same process, gone, or its pid belongs to another process now. A start time of 0 in the record means the start was not known and only the pid counts. */
 export function readyIdentityV1(known:ReadyKnownV1,table:readonly ReadyProcessV1[],tolerance:number=P.toleranceMilliseconds):"same"|"gone"|"reused"{
- const verdict=processIdentityVerdictV1(known,table.find(each=>each.pid===known.pid)?.startMs??"gone",tolerance);
+ const row=table.find(each=>each.pid===known.pid);
+ if(known.startMs===0)return row===undefined?"gone":"same";
+ const verdict=processIdentityVerdictV1(known,row?.startMs??"gone",tolerance);
  return verdict==="same"||verdict==="reused"?verdict:"gone";
 }
 

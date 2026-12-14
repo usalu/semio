@@ -3,7 +3,7 @@
 @comparison-ordered-json-v1
 Feature: A style paints the shapes of a rendition as plain path items
   A style document names one paint per style: a fill (flat, wash, tone, bands, halftone), an outline texture (uniform, brush, pencil, glow) and a light azimuth.
-  Every item is a plain path, so SVG, PDF, PNG and MP4 frames and the viewer draw it unchanged. Every random choice is seeded from asset, style, shape and viewpoint.
+  Every item is a plain path, so SVG, PDF, PNG and MP4 frames and the viewer draw it unchanged; a screentone is a path whose fill is a dot screen, drawn by one pattern in SVG and one tiling pattern in PDF. Every random choice is seeded from asset, style, shape and viewpoint.
   The vectors are in 🧫️fixtures/🎭️style-paint/🔣️.json; shapely (band areas and the containment and coverage of the dots), an independent FNV-1a and mulberry32 and the MuPDF rasteriser are the third-party checks; the oracle answers with shapely, its own seeded streams and luminance and the vectors, the subject with the owned paint.
 
   @id-seeded-streams
@@ -27,6 +27,14 @@ Feature: A style paints the shapes of a rendition as plain path items
     Given a tone paint on the grey swatch #c8c8c8 between paper #ffffff and ink #000000
     Then the dots are inside the square (shapely), their union covers 42.3 % of it within 12 %, and the rendered pixels average the luminance of the swatch
     And a swatch of ink is spot black and a swatch of paper is plain paper
+
+  @id-screentone-site
+  @level-quick
+  @mode-differential
+  Scenario: A site-sized screentone stays cheap
+    Given a tone paint of 0.3 mm spacing on a lawn of 640 mm x 560 mm of paper with a pond, about four million dots, and a small copy of the same kind of outline
+    Then the dots are one screen of whole lattice cells plus the dots at the edge that shrink to fit, never more than three items and a bounded path, SVG and PDF, with exactly the dot count shapely finds
+    And on the small copy every dot is where the brute-force grid puts it with the same radius, and librsvg draws the SVG of the screen as the explicit dots within the pixel floor of the raster (the dots shifted by half a pixel in both axes), while the PDF is compared with an independent reference: pikepdf reads our tiling pattern (matrix, BBox, steps, 64 discs) and it equals the lattice numbers within 1e-6 px/mm, and PDFium draws our PDF and a pikepdf-written reference tiling pattern of the same shape, cell, matrix and discs to within one 8-bit level in the mean and in every square millimetre, aligned to whole pixels and not; PDFium against explicit dots is not asserted, because PDFium snaps every tile to whole pixels (measured 0.0103 aligned and 0.0271 unaligned in worst-block linear luminance, report round 4)
 
   @id-bands
   @level-quick

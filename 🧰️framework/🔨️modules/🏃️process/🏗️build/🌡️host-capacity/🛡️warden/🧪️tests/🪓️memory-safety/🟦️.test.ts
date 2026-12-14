@@ -1,15 +1,14 @@
-import {TEST_WARDEN_POLICY_V1} from "../🎛️policy/🟦️.ts";
 /** 🪓️ Law test of the memory safety of the host warden (2026-12-06): the TypeScript law, the independent Python oracle and the stored expectation of every case agree, and the invariants hold on every case: managed work is terminated (never only suspended) at a danger ceiling, suspension never outlasts the brief limit under a guard ceiling, interactive and system services are never victims, the freed memory is bounded by what the cases need.
  * @see ./🐍️.py
  * @see ./🔣️.json */
 import {expect,test} from "bun:test";
 import {fileURLToPath} from "node:url";
 import {testPythonV1} from "../../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
-import {type HostWardenDecisionV1,type HostWardenHostV1,type HostWardenSubjectV1} from "../../🟦️.ts";
+import {HOST_WARDEN_POLICY_V1,type HostWardenDecisionV1,type HostWardenHostV1,type HostWardenSubjectV1} from "../../🟦️.ts";
 import {applyHostMemorySafetyV1,decideHostMemorySafetyV1} from "../../🪓️memory-safety/🟦️.ts";
 import cases from "./🔣️.json";
 
-const policy=TEST_WARDEN_POLICY_V1;
+const policy=HOST_WARDEN_POLICY_V1;
 type CaseV1=(typeof cases.cases)[number];
 const run=(entry:CaseV1)=>{
  const subjects=entry.subjects as unknown as readonly HostWardenSubjectV1[],pending=new Map(Object.entries((entry.input as {pending?:Record<string,number>}).pending??{}));
@@ -64,16 +63,20 @@ test("the ceilings are defensible: guard below danger, danger leaves the interac
  expect(policy.memoryTerminateGraceMilliseconds).toBeLessThan(policy.memoryTerminateGiveUpMilliseconds);
 });
 
-test("invariant: a footprint below the victim floor, a run without admission and a compression our processes did not cause are never ended; the largest consumers go first",()=>{
+test("invariant: a footprint below the victim floor, a run that waits for its admission and a compression our processes did not cause are never ended (a refused unadmitted run is, at the hard swap line whoever owns the swap); the largest consumers go first",()=>{
  const ended=(prefix:string):string[]=>run(cases.cases.find(entry=>entry.name.startsWith(prefix))!).safety.terminate.map((victim:{id:string})=>victim.id);
  expect(ended("danger: the largest build consumers")).toEqual(["p3"]);
  expect(ended("guard: a long suspended subject with a footprint")).toEqual([]);
  expect(ended("danger: a run that holds no admission")).toEqual(["p2"]);
  expect(run(cases.cases.find(entry=>entry.name.startsWith("calm: a compression our own"))!).safety.depth).toBe(0);
  expect(ended("danger: a compression our own processes caused")).toEqual(["p2"]);
+ expect(ended("2026-12-10 07:15:")).toEqual(["s8949","s10166","s10587"]);
+ expect(ended("2026-12-10 07:14:")).toEqual(["s8949"]);
+ expect(ended("stale swap of the size of the memory")).toEqual([]);
+ expect(ended("a script whose gate claim is still pending")).toEqual([]);
  for(const entry of cases.cases)for(const victim of run(entry).safety.terminate){
   const subject=(entry.subjects as readonly HostWardenSubjectV1[]).find(candidate=>candidate.id===victim.id)!;
-  expect(subject.admission!==undefined&&subject.grantMegabytes===undefined,`${entry.name}: ${victim.id} holds no admission`).toBe(false);
+  expect(subject.admission!==undefined&&subject.grantMegabytes===undefined&&subject.unadmitted!=="refused",`${entry.name}: ${victim.id} waits for its admission`).toBe(false);
   expect(Math.max(subject.megabytes,subject.nonresidentMegabytes??0,subject.stoppedFootprintMegabytes??0),`${entry.name}: ${victim.id} footprint`).toBeGreaterThanOrEqual(policy.memoryVictimMinimumMegabytes);
  }
 });

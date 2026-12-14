@@ -1,0 +1,10 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/hub/trusted-mixed-profile-generation/v1",
+  "title": "Mixed trusted profile generation frame",
+  "description": "Domain; u64-length-framed profile ID; u64-length-framed decoded 32-byte selected closure digest; u32 closure count; each closure member in declared order encoded as a framed kind (group or singleton) and framed canonical UTF-8 JSON package; u32 target count followed by each framed canonical UTF-8 JSON target in declared order. All integers use big-endian. Canonical JSON recursively sorts object keys by UTF-8 bytes, uses compact syntax and well-formed UTF-8, accepts null, booleans, strings and safe nonnegative integers only, preserves array order, and uses standard JSON escaping. SHA-256 of this frame is the generation ID. No physical custody is implied.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["domain"],
+  "properties": {"domain":{"const":"semio/hub/trusted-profile-generation/mixed-v1\u0000"}}
+}

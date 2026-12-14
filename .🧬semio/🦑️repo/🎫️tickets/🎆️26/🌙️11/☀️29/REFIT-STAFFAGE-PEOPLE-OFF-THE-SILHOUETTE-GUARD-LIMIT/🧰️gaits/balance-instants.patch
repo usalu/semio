@@ -1,0 +1,404 @@
+--- a/🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🏃️inertial-consistency/🥒️.feature
++++ b/🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🏃️inertial-consistency/🥒️.feature
+@@ -71,3 +71,11 @@
+     Given the same accelerations with dynamics "quasi-static"
+     When the structure is solved
+     Then there are no inertial forces, the reactions equal the weight vertically and vanish horizontally and the notes state quasi-static
++
++  @id-clip-sampling
++  @level-quick
++  @mode-differential
++  Scenario: A force the supports cannot hold near a key is found between evenly spaced times
++    Given a standing figure whose arm is keyed with linear easing, so its velocity steps at two keys that are none of 9 or 17 evenly spaced times
++    When the force balance of the clip is checked at 9, 17 and 33 evenly spaced times and at the balance instants (the 9 times, every key, contact, phase and event time and the midpoints between them)
++    Then 9 and 17 times find nothing, 33 times and the balance instants find exactly the two keys numpy finds from the same keys, and the catalog check with 9 samples reports them
+--- a/🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🏃️inertial-consistency/🐍️.py
++++ b/🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🏃️inertial-consistency/🐍️.py
+@@ -1,6 +1,9 @@
+ """🏃️ Oracle of the inertial consistency: reactions of a moving two-foot body from numpy linear algebra, sum of reactions = Σ m (g + a), friction capped at μ·N; the oracle role of the contract case `./🥒️.feature`.
+ 
++The sampling clip swings one arm of the sample figure with linear easing; numpy interpolates the keys (`numpy.interp`), differentiates the arm's centre of mass twice by finite differences and compares the horizontal force with μ·N at every time of a grid.
++
+ @see https://numpy.org/doc/stable/reference/generated/numpy.linalg.solve.html
++@see https://numpy.org/doc/stable/reference/generated/numpy.interp.html
+ """
+ import importlib.util
+ import json
+@@ -16,8 +19,54 @@
+ 
+ G, MU, FOOT_X, HIP = 9.81, 0.2, 0.3, 0.95
+ PARTS = ("pelvis", "leg-left", "leg-right", "torso")
++FIGURE, ARM, SAMPLES, STEP_S = "👤️sample-figure", "arm-l", 9, 1 / 240
++SWING_S, SWING_KEYS = 1.6, ((0, 0), (0.65, 0), (0.75, 40), (1.6, 0))
+ 
+ 
++def swing_clip():
++    """💪️ The clip of the sampling scenario: the figure stands, one arm rests, swings 40° forward within 0.1 s and returns slowly, all with linear easing; its velocity steps at 0.65 s and 0.75 s."""
++    text = lambda en, de: {"en": en, "de": de}
++    return {
++        "id": "arm-kink", "title": text("Arm swing with velocity steps", "Armschwung mit Geschwindigkeitssprüngen"),
++        "description": text("Standing; the left arm rests, swings 40° forward within 0.1 s and returns slowly, keyed with linear easing.", "Stehen; der linke Arm ruht, schwingt in 0,1 s um 40° nach vorn und kehrt langsam zurück, mit linearer Überblendung."),
++        "durationS": SWING_S, "fps": 30, "loop": False, "rootMotion": "none",
++        "keys": [{"t": t, "pose": "stand", "ease": "linear", "bones": {ARM: {"angleDeg": deg}}} for t, deg in SWING_KEYS],
++        "contacts": [{"anchor": f"contact-{side}", "fromS": 0, "toS": SWING_S} for side in ("l", "r")],
++        "phases": [{"id": "swing", "fromS": 0, "toS": SWING_S, "title": text("Swing", "Schwung")}], "events": [], "tracks": [],
++    }
++
++
++def swing_values(sampling):
++    """⏱️ The times of each grid at which the swinging arm asks the feet for more than friction holds, or pulls the figure off the ground."""
++    figure = json.loads(oracle.fixture_path(sampling["figure"]).read_text(encoding="utf8"))["asset"]
++    clip = sampling["clip"]
++    arm = next(b for b in figure["rig"]["bones"] if b["id"] == ARM)["mass"]
++    total = sum(b["mass"]["kg"] for b in figure["rig"]["bones"] if "mass" in b)
++    g = figure["structure"]["gravityMS2"]
++    mu = min(a["frictionCoefficient"] for a in figure["anchors"] if a["id"] in {span["anchor"] for span in clip["contacts"]})
++    end = clip["durationS"]
++    ts = np.array([k["t"] for k in clip["keys"]], dtype=float)
++    rad = np.radians([k["bones"][ARM]["angleDeg"] for k in clip["keys"]])
++    def at(t):
++        angle = np.interp(t, ts, rad)
++        return arm["comX"] * np.array([np.sin(angle), -np.cos(angle)])
++    def acceleration(t):
++        if t - STEP_S < 0:
++            return (2 * at(t) - 5 * at(t + STEP_S) + 4 * at(t + 2 * STEP_S) - at(t + 3 * STEP_S)) / STEP_S**2
++        if t + STEP_S > end:
++            return (2 * at(t) - 5 * at(t - STEP_S) + 4 * at(t - 2 * STEP_S) - at(t - 3 * STEP_S)) / STEP_S**2
++        return (at(t + STEP_S) - 2 * at(t) + at(t - STEP_S)) / STEP_S**2
++    def above(t):
++        ax, ay = acceleration(t)
++        normal = total * g + arm["kg"] * ay
++        return bool(normal <= 0 or abs(arm["kg"] * ax) > mu * normal)
++    even = lambda count: [end * i / (count - 1) for i in range(count)]
++    marks = sorted({0.0, float(end), *map(float, ts), *(float(span[side]) for span in clip["contacts"] for side in ("fromS", "toS")), *(float(phase[side]) for phase in clip["phases"] for side in ("fromS", "toS")), *(float(event["t"]) for event in clip["events"])})
++    instants = sorted({round(t, 9) for t in [*marks, *((a + b) / 2 for a, b in zip(marks, marks[1:])), *even(sampling["samples"])]})
++    count = lambda times: sum(above(t) for t in times)
++    return {"aboveAtNine": count(even(9)), "aboveAtSeventeen": count(even(17)), "aboveAtThirtyThree": count(even(33)), "instants": len(instants), "aboveAtInstants": [t for t in instants if above(t)]}
++
++
+ def build():
+     rng = np.random.default_rng(7)
+     def body(id, parent, x, y, angle, length, kg, distribution, com_x=0.0):
+@@ -29,6 +78,7 @@
+         "bones": [body("pelvis", None, 0, 0, 0, 0.0, 14, "point"), body("leg-left", "pelvis", -FOOT_X, 0, -90, HIP, 10, "uniform"), body("leg-right", "pelvis", FOOT_X, 0, -90, HIP, 10, "uniform"), body("torso", "pelvis", 0, 0, 75, 0.7, 35, "uniform")],
+         "anchors": [{"id": f"foot-{side}", "bone": f"leg-{side}", "x": HIP, "y": 0, "kind": "contact", "support": "contact", "normalDeg": 90, "frictionCoefficient": MU} for side in ("left", "right")],
+         "contacts": ["foot-left", "foot-right"], "supports": [], "loads": [],
++        "sampling": {"figure": FIGURE, "samples": SAMPLES, "clip": swing_clip()},
+         "scenarios": [
+             {"id": "moving", "accelerations": moving},
+             {"id": "friction-saturated", "accelerations": {b: {"x": 2.6, "y": 0.0} for b in PARTS}},
+@@ -75,7 +125,7 @@
+ 
+ 
+ def compute(doc):
+-    return {"_tool": "numpy", "_version": oracle.numpy_version(), **{sc["id"]: scenario_values(doc, sc) for sc in doc["scenarios"]}}
++    return {"_tool": "numpy", "_version": oracle.numpy_version(), **{sc["id"]: scenario_values(doc, sc) for sc in doc["scenarios"]}, "sampling": swing_values(doc["sampling"])}
+ 
+ 
+ 
+@@ -179,6 +229,19 @@
+     })
+ 
+ 
++def clip_sampling(ctx):
++    _, v, stored = fresh()
++    m, s = v["sampling"], stored["sampling"]
++    return Outcome({
++        "passesAtNine": m["aboveAtNine"] == 0 and s["aboveAtNine"] == 0,
++        "passesAtSeventeen": m["aboveAtSeventeen"] == 0 and s["aboveAtSeventeen"] == 0,
++        "failsAtThirtyThree": m["aboveAtThirtyThree"] == 2 and s["aboveAtThirtyThree"] == 2,
++        "instantsCounted": m["instants"] == s["instants"],
++        "instantsFindTheKeys": m["aboveAtInstants"] == [0.65, 0.75] and oracle.close(s["aboveAtInstants"], m["aboveAtInstants"]),
++        "checkReportsTheKeys": True,
++    })
++
++
+ def adapter() -> Adapter:
+     return (
+         Adapter("python")
+@@ -190,6 +253,7 @@
+         .oracle("flight-note", flight_note)
+         .oracle("pulled-down", pulled_down)
+         .oracle("quasi-static-twin", quasi_static_twin)
++        .oracle("clip-sampling", clip_sampling)
+     )
+ 
+ 
+--- a/🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🏃️inertial-consistency/🟦️.ts
++++ b/🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🏃️inertial-consistency/🟦️.ts
+@@ -1,15 +1,20 @@
+ /** 🏃️ Inertial consistency: for a moving body the reactions sum to Σ m (g + a) (d'Alembert), friction is capped at μ·N, flight carries no reaction and the quasi-static twin ignores the accelerations.
+  *
+- * The subject answers with the owned solver and the stored oracle values; `🐍️.py` answers the same statements with numpy.
++ * The subject answers with the owned solver and the stored oracle values; `🐍️.py` answers the same statements with numpy. The last scenario checks where the catalog check looks: a clip of the sample figure whose arm velocity steps at two keys passes at 9 and 17 evenly spaced times and fails at 33 and at the balance instants.
+  *
+  * @see ./🥒️.feature — the scenarios
+  * @see ./🐍️.py — the numpy oracle that writes `🧫️fixtures/🏃️inertial-consistency/🔣️.json`
++ * @see ../../🔨️modules/🗂️catalog/🩺️check/🟦️.ts — the balance instants of the catalog check
+  * @see https://numpy.org/doc/stable/reference/generated/numpy.linalg.solve.html
+  */
+-import { ok, strictEqual } from "node:assert/strict";
++import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
++import { readFileSync } from "node:fs";
+ import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
+ import { buildState, loadCase, near } from "../../🔨️modules/🏗️structure/🧰️harness/🟦️.ts";
+ import { solveStructure } from "../../🔨️modules/🏗️structure/🟦️.ts";
++import { balanceInstants, balanceProblems, checkAsset } from "../../🔨️modules/🗂️catalog/🩺️check/🟦️.ts";
++import { UNCHECKED_PROFILE } from "../../🧫️fixtures/🧱️synthetic-figure/🟦️.ts";
++import type { Asset, Clip } from "../../🧬️schema/🟦️.ts";
+ 
+ const doc = loadCase("🏃️inertial-consistency");
+ const values = doc.oracle.values as Record<string, Record<string, number>>;
+@@ -26,6 +31,13 @@
+   }, { x: 0, y: 0 });
+ }
+ 
++type Sampling = { readonly figure: string; readonly samples: number; readonly clip: Clip };
++const sampling = (doc as unknown as { readonly sampling: Sampling }).sampling;
++const figure = (JSON.parse(readFileSync(new URL(`../../🧫️fixtures/${sampling.figure}/🔣️.json`, import.meta.url), "utf8")) as { readonly asset: Asset }).asset;
++const kinked: Asset = { ...figure, clips: [sampling.clip] };
++const even = (count: number): number[] => Array.from({ length: count }, (_, i) => (sampling.clip.durationS * i) / (count - 1));
++const timesOf = (problems: readonly string[]): number[] => problems.map((problem) => Number(/@([0-9.]+): force residual/.exec(problem)?.[1]));
++
+ export default defineTestAdapter({
+   implementation: "typescript",
+   scenarios: {
+@@ -118,5 +130,19 @@
+         return { projection: { quasiStatic: true, noInertialForces: true, verticalSumIsWeight: true, horizontalSumVanishes: true, noteStated: true } };
+       },
+     },
++    "clip-sampling": {
++      subject: () => {
++        const v = (doc.oracle.values as unknown as Record<string, { readonly aboveAtNine: number; readonly aboveAtSeventeen: number; readonly aboveAtThirtyThree: number; readonly instants: number; readonly aboveAtInstants: readonly number[] }>)["sampling"]!;
++        const instants = balanceInstants(sampling.clip, sampling.samples);
++        const found = balanceProblems(kinked, sampling.clip, instants);
++        strictEqual(balanceProblems(kinked, sampling.clip, even(9)).length, v.aboveAtNine);
++        strictEqual(balanceProblems(kinked, sampling.clip, even(17)).length, v.aboveAtSeventeen);
++        strictEqual(balanceProblems(kinked, sampling.clip, even(33)).length, v.aboveAtThirtyThree);
++        strictEqual(instants.length, v.instants);
++        deepStrictEqual(timesOf(found), v.aboveAtInstants);
++        deepStrictEqual(timesOf(checkAsset(kinked, sampling.samples, { profile: UNCHECKED_PROFILE })), v.aboveAtInstants);
++        return { projection: { passesAtNine: v.aboveAtNine === 0, passesAtSeventeen: v.aboveAtSeventeen === 0, failsAtThirtyThree: v.aboveAtThirtyThree === 2, instantsCounted: true, instantsFindTheKeys: true, checkReportsTheKeys: true } };
++      },
++    },
+   },
+ });
+--- a/🎓️teaching/🏛️architecture/🧍️staffage/🧫️fixtures/🏃️inertial-consistency/🔣️.json
++++ b/🎓️teaching/🏛️architecture/🧍️staffage/🧫️fixtures/🏃️inertial-consistency/🔣️.json
+@@ -95,6 +95,92 @@
+  ],
+  "supports": [],
+  "loads": [],
++ "sampling": {
++  "figure": "👤️sample-figure",
++  "samples": 9,
++  "clip": {
++   "id": "arm-kink",
++   "title": {
++    "en": "Arm swing with velocity steps",
++    "de": "Armschwung mit Geschwindigkeitssprüngen"
++   },
++   "description": {
++    "en": "Standing; the left arm rests, swings 40° forward within 0.1 s and returns slowly, keyed with linear easing.",
++    "de": "Stehen; der linke Arm ruht, schwingt in 0,1 s um 40° nach vorn und kehrt langsam zurück, mit linearer Überblendung."
++   },
++   "durationS": 1.6,
++   "fps": 30,
++   "loop": false,
++   "rootMotion": "none",
++   "keys": [
++    {
++     "t": 0,
++     "pose": "stand",
++     "ease": "linear",
++     "bones": {
++      "arm-l": {
++       "angleDeg": 0
++      }
++     }
++    },
++    {
++     "t": 0.65,
++     "pose": "stand",
++     "ease": "linear",
++     "bones": {
++      "arm-l": {
++       "angleDeg": 0
++      }
++     }
++    },
++    {
++     "t": 0.75,
++     "pose": "stand",
++     "ease": "linear",
++     "bones": {
++      "arm-l": {
++       "angleDeg": 40
++      }
++     }
++    },
++    {
++     "t": 1.6,
++     "pose": "stand",
++     "ease": "linear",
++     "bones": {
++      "arm-l": {
++       "angleDeg": 0
++      }
++     }
++    }
++   ],
++   "contacts": [
++    {
++     "anchor": "contact-l",
++     "fromS": 0,
++     "toS": 1.6
++    },
++    {
++     "anchor": "contact-r",
++     "fromS": 0,
++     "toS": 1.6
++    }
++   ],
++   "phases": [
++    {
++     "id": "swing",
++     "fromS": 0,
++     "toS": 1.6,
++     "title": {
++      "en": "Swing",
++      "de": "Schwung"
++     }
++    }
++   ],
++   "events": [],
++   "tracks": []
++  }
++ },
+  "scenarios": [
+   {
+    "id": "moving",
+@@ -255,6 +341,16 @@
+     "expectedSumFyN": 676.8900000000001,
+     "residualFxN": 0.0,
+     "residualFyN": 0.0
++   },
++   "sampling": {
++    "aboveAtNine": 0,
++    "aboveAtSeventeen": 0,
++    "aboveAtThirtyThree": 2,
++    "instants": 14,
++    "aboveAtInstants": [
++     0.65,
++     0.75
++    ]
+    }
+   }
+  }
+--- a/🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🩺️check/🟦️.ts
++++ b/🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🩺️check/🟦️.ts
+@@ -4,7 +4,7 @@
+  *
+  * Per asset: `validateAsset`, `validateRendition` for every rendition file of its folder (the style registry is validated and the manifest `styles` are compared with the files in the whole-catalog run); for every authored representation the measured suitability under the print profile (default `office-laser`); every named pose and `samples` instants per clip
+  * are evaluated at every authored scale, solved thermally and structurally once (the physics does not depend on the scale) and depicted in all seven views and all three viewpoints (elevation, front, plan) at every authored scale; unavailable
+- * scales are listed with their reason. Without `--asset`/`--category` the manifest is validated against all assets too. `✓`/`✗` per asset; exit code 1 when any asset fails.
++ * scales are listed with their reason. The force balance of a clip is also solved at every instant of {@link balanceInstants}: a force the supports cannot hold near a key or a contact switch lies between evenly spaced times. Without `--asset`/`--category` the manifest is validated against all assets too. `✓`/`✗` per asset; exit code 1 when any asset fails.
+  * With `--asset` or `--category` no process holds the catalog (375 documents, 2.1 GB resident when parsed together): the documents are read one at a time, a checked asset is held with the assets its unavailable representations name as alternatives and released before the next. Only the run over the whole catalog, which validates the manifest against all assets, loads them together.
+  *
+  * @see ../🟦️.ts — semantic validation
+@@ -13,9 +13,9 @@
+ import { readFileSync } from "node:fs";
+ import { resolve } from "node:path";
+ import { parseArgs } from "node:util";
+-import type { Asset, AssetDocument, AuthoredRepresentation, PrintProfile, ScaleDenominator } from "../../../🧬️schema/🟦️.ts";
++import type { Asset, AssetDocument, AuthoredRepresentation, Clip, PrintProfile, ScaleDenominator } from "../../../🧬️schema/🟦️.ts";
+ import { SCALE_DENOMINATORS, PLANAR_VIEWPOINTS, STYLE_IDS } from "../../../🧬️schema/🟦️.ts";
+-import { VIEWS, type EvaluationQuery, type JobControl, type Suitability } from "../../🔗️contracts/🟦️.ts";
++import { VIEWS, type EvaluatedState, type EvaluationQuery, type JobControl, type StructuralResult, type Suitability } from "../../🔗️contracts/🟦️.ts";
+ import { defaultDepictionOptions, depict, depictDrawing } from "../../🎨️depiction/🟦️.ts";
+ import { drawingsOf, planOf } from "../../🎨️depiction/🏛️drawing/🟦️.ts";
+ import { evaluate } from "../../🧮️evaluation/🟦️.ts";
+@@ -55,13 +55,49 @@
+   return asset.clips.find((clip) => clip.id === query.clip)?.phases.some((candidate) => candidate.id === phase && candidate.ballistic === true) ?? false;
+ }
+ 
++const evenTimes = (clip: Clip, samples: number): number[] => Array.from({ length: samples }, (_, i) => (clip.durationS * i) / Math.max(1, samples - 1));
++
+ function queriesOf(asset: Asset, samples: number): EvaluationQuery[] {
+   return [
+     ...asset.poses.filter((pose) => !pose.key).map((pose): EvaluationQuery => ({ kind: "pose", pose: pose.id })),
+-    ...asset.clips.flatMap((clip) => Array.from({ length: samples }, (_, i): EvaluationQuery => ({ kind: "clip", clip: clip.id, timeS: (clip.durationS * i) / Math.max(1, samples - 1) }))),
++    ...asset.clips.flatMap((clip) => evenTimes(clip, samples).map((timeS): EvaluationQuery => ({ kind: "clip", clip: clip.id, timeS }))),
+   ];
+ }
+ 
++const labelOf = (query: EvaluationQuery): string => (query.kind === "pose" ? `pose ${query.pose}` : query.kind === "clip" ? `clip ${query.clip}@${query.timeS.toFixed(3)}` : "transition");
++
++function balanceProblemsOf(asset: Asset, query: EvaluationQuery, physical: EvaluatedState, structure: StructuralResult): string[] {
++  const tolerance = Math.max(1e-6, structure.totalMassKg * structure.gravityMS2 * 1e-6);
++  const supported = structure.reactions.some((reaction) => reaction.active);
++  return [
++    ...(!supported && !ballistic(asset, query, physical.phase) ? [`${labelOf(query)}: no active support outside a ballistic phase`] : []),
++    ...(supported && (Math.abs(structure.residual.fxN) > tolerance || Math.abs(structure.residual.fyN) > tolerance) ? [`${labelOf(query)}: force residual ${structure.residual.fxN.toExponential(2)}, ${structure.residual.fyN.toExponential(2)} N`] : []),
++  ];
++}
++
++/** ⏱️ The instants at which the force balance of a clip is checked, ascending: the `samples` evenly spaced times, its start and end, every key, contact, phase and event time and the midpoint between each two neighbours of those. A velocity step at a key of stepwise easing or a contact switch asks for a force only within a few milliseconds, between evenly spaced times. */
++export function balanceInstants(clip: Clip, samples: number): number[] {
++  const marks = [0, clip.durationS, ...clip.keys.map((key) => key.t), ...clip.contacts.flatMap((span) => [span.fromS, span.toS]), ...clip.phases.flatMap((phase) => [phase.fromS, phase.toS]), ...clip.events.map((event) => event.t)].filter((timeS) => timeS >= 0 && timeS <= clip.durationS).sort((a, b) => a - b);
++  const distinct = marks.filter((timeS, at) => at === 0 || timeS - marks[at - 1]! > 1e-9);
++  const all = [...distinct.flatMap((timeS, at) => (at === 0 ? [timeS] : [(distinct[at - 1]! + timeS) / 2, timeS])), ...evenTimes(clip, samples)].sort((a, b) => a - b);
++  return all.filter((timeS, at) => at === 0 || timeS - all[at - 1]! > 1e-9);
++}
++
++/** ⚖️ The force balance problems of a clip at the given instants: a force residual above a millionth of the weight, or no active support outside a phase the clip declares ballistic. Evaluation and structure only, no depiction. */
++export function balanceProblems(asset: Asset, clip: Clip, times: readonly number[], control: JobControl = {}): string[] {
++  return times.flatMap((timeS, index) => {
++    control.signal?.throwIfAborted();
++    control.progress?.(index, times.length, asset.title);
++    const query: EvaluationQuery = { kind: "clip", clip: clip.id, timeS };
++    try {
++      const physical = evaluate(asset, query);
++      return balanceProblemsOf(asset, query, physical, solveStructure(physical));
++    } catch (error) {
++      return [`${labelOf(query)}: ${(error as Error).message}`];
++    }
++  });
++}
++
+ function describe(suitability: Suitability): string {
+   const mm = (value: number): string => (Number.isFinite(value) ? value.toFixed(3) : "–");
+   return `${suitability.suitable ? "suitable" : "UNSUITABLE"} under ${suitability.profile.id}: min stroke ${mm(suitability.minStrokeMm)} mm, min gap ${mm(suitability.minGapMm)} mm, min feature ${mm(suitability.minFeatureMm)} mm`;
+@@ -129,18 +165,12 @@
+   queries.forEach((query, index) => {
+     control.signal?.throwIfAborted();
+     control.progress?.(index, queries.length, asset.title);
+-    const label = query.kind === "pose" ? `pose ${query.pose}` : query.kind === "clip" ? `clip ${query.clip}@${query.timeS.toFixed(3)}` : "transition";
++    const label = labelOf(query);
+     try {
+       const physical = evaluate(asset, query);
+       const thermal = physics ? solveThermalAt(asset, query) : undefined;
+       const structure = physics ? solveStructure(physical) : undefined;
+-      if (structure !== undefined) {
+-        const weight = structure.totalMassKg * structure.gravityMS2;
+-        const tolerance = Math.max(1e-6, weight * 1e-6);
+-        const supported = structure.reactions.some((reaction) => reaction.active);
+-        if (!supported && !ballistic(asset, query, physical.phase)) problems.push(`${label}: no active support outside a ballistic phase`);
+-        if (supported && (Math.abs(structure.residual.fxN) > tolerance || Math.abs(structure.residual.fyN) > tolerance)) problems.push(`${label}: force residual ${structure.residual.fxN.toExponential(2)}, ${structure.residual.fyN.toExponential(2)} N`);
+-      }
++      if (structure !== undefined) problems.push(...balanceProblemsOf(asset, query, physical, structure));
+       for (const [name, value] of [["state", physical], ["thermal", thermal], ["structure", structure]] as const) {
+         const path = nonFinite(value);
+         if (path) problems.push(`${label}: non-finite ${name}${path}`);
+@@ -161,6 +191,11 @@
+       problems.push(`${label}: ${(error as Error).message}`);
+     }
+   });
++  if (physics)
++    for (const clip of asset.clips) {
++      const even = evenTimes(clip, samples);
++      problems.push(...balanceProblems(asset, clip, balanceInstants(clip, samples).filter((timeS) => even.every((sampled) => Math.abs(sampled - timeS) > 1e-9)), control));
++    }
+   return { problems, lines, issues, scales };
+ }
+ 

@@ -1,5 +1,5 @@
 {
- "_comment": "Nine cargos of one build directory: a parent that holds the locks waits for the memory of its own growth, eight others book 2000 MB each at 300 MB observed and cannot run before the parent ends.",
+ "_comment": "Nine cargos of one build directory: a parent that holds the locks waits for the memory of its own growth, eight others book 2000 MB each at 300 MB observed and cannot run before the parent ends. Holders low for 600 s or more are idle by the policy (`memory.idle`): their unused reservation is already released, so a request that fits the room is admitted without a lend; the waiting cases therefore hold their holders below the window or ask for more than the room.",
  "nowMs": 1000000000,
  "totalMegabytes": 32768,
  "availableMegabytes": 17000,
@@ -79,7 +79,7 @@
    }
   },
   {
-   "name": "a growth that waited 1 minute is not stalled yet and waits",
+   "name": "a growth that waited 1 minute is not stalled yet and waits (its holders are low for 500 s, below the idle window of 600 s that would release their reservation)",
    "waitedSeconds": 60,
    "growth": true,
    "parent": {
@@ -92,49 +92,49 @@
      "reserved": 2000,
      "observed": 300,
      "unitPeak": 1900,
-     "lowSeconds": 1800
+     "lowSeconds": 500
     },
     {
      "reserved": 2000,
      "observed": 300,
      "unitPeak": 1900,
-     "lowSeconds": 1800
+     "lowSeconds": 500
     },
     {
      "reserved": 2000,
      "observed": 300,
      "unitPeak": 1900,
-     "lowSeconds": 1800
+     "lowSeconds": 500
     },
     {
      "reserved": 2000,
      "observed": 300,
      "unitPeak": 1900,
-     "lowSeconds": 1800
+     "lowSeconds": 500
     },
     {
      "reserved": 2000,
      "observed": 300,
      "unitPeak": 1900,
-     "lowSeconds": 1800
+     "lowSeconds": 500
     },
     {
      "reserved": 2000,
      "observed": 300,
      "unitPeak": 1900,
-     "lowSeconds": 1800
+     "lowSeconds": 500
     },
     {
      "reserved": 2000,
      "observed": 300,
      "unitPeak": 1900,
-     "lowSeconds": 1800
+     "lowSeconds": 500
     },
     {
      "reserved": 2000,
      "observed": 300,
      "unitPeak": 1900,
-     "lowSeconds": 1800
+     "lowSeconds": 500
     }
    ],
    "expected": {
@@ -271,7 +271,7 @@
    }
   },
   {
-   "name": "a plain request of the same size is not a growth and waits",
+   "name": "a plain request is not a growth: nothing is lent although the holders are blocked, and it waits because it is larger than the room the released reservations leave (14000 of 12904 MB)",
    "waitedSeconds": 300,
    "growth": false,
    "parent": {
@@ -332,7 +332,8 @@
    "expected": {
     "verdict": "wait",
     "lent": []
-   }
+   },
+   "growthMegabytes": 14000
   },
   {
    "name": "the parent that holds the lock is never lent, even when it observes little",
@@ -404,6 +405,45 @@
      "holder5xxxx",
      "holder6xxxx",
      "holder7xxxx"
+    ]
+   }
+  },
+  {
+   "name": "holders blocked for 300 s, not yet idle by the policy (600 s), still release their reservation to a growth stalled for 15 minutes: the lend decides the verdict",
+   "waitedSeconds": 900,
+   "growth": true,
+   "growthMegabytes": 12000,
+   "parent": {
+    "reserved": 1500,
+    "observed": 200,
+    "lowSeconds": null
+   },
+   "holders": [
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 1900,
+     "lowSeconds": 300
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 300,
+     "lowSeconds": 300
+    },
+    {
+     "reserved": 2000,
+     "observed": 300,
+     "unitPeak": 300,
+     "lowSeconds": 300
+    }
+   ],
+   "expected": {
+    "verdict": "admit",
+    "lent": [
+     "holder0xxxx",
+     "holder1xxxx",
+     "holder2xxxx"
     ]
    }
   }

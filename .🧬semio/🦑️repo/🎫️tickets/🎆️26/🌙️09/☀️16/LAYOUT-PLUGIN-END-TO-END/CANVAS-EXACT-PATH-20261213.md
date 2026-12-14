@@ -1,0 +1,15 @@
+# Canvas Exact Path
+
+localDragPath retains every captured lasso point in order and returns rectangle press/release corners. The former test that expected an unspecified decimation cap now verifies all 5,000 samples. The frame coalescer still bounds preview paints to one per frame; it does not discard captured geometry. The live path and queued exact input can grow during a prolonged gesture or stalled guest: bounding them without losing input requires a separate durable or paged design.
+
+The pointer lane previously selected newest-only overflow, dropping the first 344 of 600 samples during a stalled begin. It now uses the gesture owner's existing split policy, limiting each wire batch to 256 samples while preserving their order and the release. Run 20261213T061731112Z-4100-2wp08l demonstrated the loss before the change; focused run 20261213T061811762Z-4419-fevblq passed four tests and fourteen assertions.
+
+The actual Layout canvas release accepts only cancelled and is a no-op; Draw release accepts coordinates, viewport and modifiers, not a local path, and commits its accumulated guest session. No localDrag declaration was found in the Draw subtree. A path-only release therefore cannot stand in for the existing guest sequence; no such guest receipt was invented. The current local-only metadata path remains an unverified separate behavior and is not claimed to persist through those guests.
+
+The scoped original-media replay 20261213T061704022Z-3899-6q9u8o advanced beyond source import errors, with 15 passing tests, and failed at Element is not defined in its Renderer jsdom setup when invoked by raw Bun. It needs the suite's browser/jsdom runner for a valid Renderer result.
+
+## Renderer jsdom and queue audit
+
+Reproduce the original-media and Canvas host integration with repo tools exec --light vitest -- run --config .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/LAYOUT-PLUGIN-END-TO-END/renderer-jsdom-20261213.config.ts. Run 20261213T062119633Z-6369-wvjcr9 passed all 23 cases including 600 ordered moves over three bounded batches and a cancel after owed moves. jsdom reports an unimplemented navigation warning but exits successfully. The original fixture lacked unsolicitedHostEffects, which createPluginHandleScope always initializes; it now uses the real createUnsolicitedHostEffectsV1 factory and retains its acknowledgement, abort and next-command assertions.
+
+GestureSampleLaneV1 bounds each batch to 256 and serializes begin/live/end/cancel with one send in flight; cancel closes active state and sends its cancelled release after owed moves. It neither aborts an in-flight send nor limits total owed batches, and drop only clears active state. The general input ledger names a queue-full refusal, but this sample lane has no pressure threshold, refusal receipt or abort mechanism linked to it. No existing bounded lossless storage or pressure-triggered cancellation contract was found in that owner. The implementation therefore retains exact samples rather than silently dropping them; prolonged stalls can grow the queue and require a separately designed backpressure or explicit-cancellation contract.

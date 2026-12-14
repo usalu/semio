@@ -1,0 +1,103 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/set-numeric-cells/schema.json",
+  "title": "SetNumericCells",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "worksheet",
+    "cells"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "setNumericCells"
+    },
+    "worksheet": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/cell-vacancy-address.json#/$defs/XlsxWorksheetAddress",
+      "x-semio-ui": {
+        "label": {
+          "en": "Worksheet",
+          "de": "Arbeitsblatt"
+        },
+        "description": {
+          "en": "Revision-bound worksheet containing the target cells.",
+          "de": "Revisionsgebundenes Arbeitsblatt mit den Zielzellen."
+        },
+        "widget": "hidden"
+      }
+    },
+    "cells": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/NumericCellLexeme"
+      },
+      "x-semio-ui": {
+        "label": {
+          "en": "Cells",
+          "de": "Zellen"
+        },
+        "description": {
+          "en": "Numeric text replacements for the addressed cells.",
+          "de": "Numerische Textersetzungen für die adressierten Zellen."
+        }
+      }
+    }
+  },
+  "$defs": {
+    "NumericCellLexeme": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "row",
+        "column",
+        "lexeme"
+      ],
+      "properties": {
+        "row": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576,
+          "x-semio-ui": {
+            "label": {
+              "en": "Row",
+              "de": "Zeile"
+            },
+            "description": {
+              "en": "One-based worksheet row.",
+              "de": "Einsbasierte Arbeitsblattzeile."
+            }
+          }
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16383,
+          "x-semio-ui": {
+            "label": {
+              "en": "Column",
+              "de": "Spalte"
+            },
+            "description": {
+              "en": "Zero-based worksheet column.",
+              "de": "Nullbasierte Arbeitsblattspalte."
+            }
+          }
+        },
+        "lexeme": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Numeric text",
+              "de": "Numerischer Text"
+            },
+            "description": {
+              "en": "Replacement numeric lexeme.",
+              "de": "Numerischer Ersetzungstext."
+            }
+          }
+        }
+      }
+    }
+  }
+}

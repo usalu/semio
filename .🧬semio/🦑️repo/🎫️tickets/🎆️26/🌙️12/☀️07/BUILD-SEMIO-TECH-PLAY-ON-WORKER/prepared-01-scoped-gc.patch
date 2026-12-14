@@ -1,0 +1,66 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts
+@@ -227,6 +227,12 @@
+  return Object.freeze(CACHE_IMAGE_ORDER_V1.filter(partition=>only===undefined||only.has(partition)||ledger.areas.some(area=>area.partition===partition&&only.has(area.id))));
+ }
+ 
++/** 🌍️ Runs host-wide orphan sweeps only for an unscoped collection. */
++export async function collectGlobalOrphansV1(unscoped:boolean,images:()=>Promise<void>,roots:()=>Promise<void>):Promise<void>{
++ if(!unscoped)return;
++ await images();await roots();
++}
++
+ /** 🧭️ Which cargo area answers for the rust image reclaim of one run: the first selected of the areas the image holds (`unit-cache`, `cargo-store`) runs it and every other leaves it to that one, so selecting only `unit-cache` reclaims the image as the whole run does and selecting both never reclaims twice; any other area is not the image's. */
+ export function cacheCargoRouteV1(id:string,claimed:Set<string>):"reclaim"|"leave"|"other"{
+  if(!CARGO_IMAGE_AREAS_V1.includes(id))return"other";
+@@ -401,7 +407,7 @@
+    else if(row.result==="kept")writeResultLineV1("Oversize image "+partition+" kept ("+row.message+"): it retires at the next quiescent moment"+(drainOf(partition)>0?", but no quiescent turn came within the drain bound while the host is below its free-space reserve: evicting inside the image frees no host space":"")+" / Image "+partition+" über dem Limit behalten ("+row.message+"): es wird beim nächsten ruhigen Moment entfernt"+(drainOf(partition)>0?", doch innerhalb der Wartegrenze kam kein ruhiger Moment, während der Host unter seiner Reserve liegt: Entfernen im Image gibt keinen Host-Platz frei":""));
+    else writeResultLineV1("Oversize image "+partition+" kept, retirement refused: "+row.message+"; the collection goes on / Image "+partition+" über dem Limit behalten, Entfernung verweigert: "+row.message+"; die Sammlung läuft weiter");
+   }
+-  {
++  await collectGlobalOrphansV1(wholeGc,async()=>{
+    const{sweepOrphanImagesV1,realOrphanImagePortsV1}=await import("../🧟️orphan-images/🟦️.ts");
+    for(const row of await sweepOrphanImagesV1(root,realOrphanImagePortsV1(invocation.control.signal),{dryRun,signal:invocation.control.signal})){
+     const devices=row.device??"no device";
+@@ -409,15 +415,14 @@
+     else if(row.reason==="dry-run")writeResultLineV1("Would detach the orphan image "+row.image+" ("+devices+"): its file is gone / Verwaistes Image "+row.image+" ("+devices+") würde abgehängt: seine Datei fehlt");
+     else writeResultLineV1("Orphan image "+row.image+" ("+devices+") kept ("+row.reason+"): its file is gone but it stays attached / Verwaistes Image "+row.image+" ("+devices+") behalten ("+row.reason+"): seine Datei fehlt, es bleibt angehängt");
+    }
+-  }
+-  {
++  },async()=>{
+    const{sweepOrphanStateRootsV1,realOrphanStateRootPortsV1}=await import("../🧟️orphan-state-roots/🟦️.ts");
+    for(const row of await sweepOrphanStateRootsV1(realOrphanStateRootPortsV1({signal:invocation.control.signal,...process.env.SEMIO_MACHINE_STATE_DIRECTORY===undefined?{}:{own:process.env.SEMIO_MACHINE_STATE_DIRECTORY}}),{dryRun,signal:invocation.control.signal})){
+     if(row.result==="removed")writeResultLineV1("Removed the orphan state root "+row.root+" ("+row.images+" images detached, no write for more than a day) / Verwaistes Zustandsverzeichnis "+row.root+" entfernt ("+row.images+" Images abgehängt, seit über einem Tag nicht beschrieben)");
+     else if(row.result==="would-remove")writeResultLineV1("Would remove the orphan state root "+row.root+" ("+row.images+" images attached) / Verwaistes Zustandsverzeichnis "+row.root+" würde entfernt ("+row.images+" Images angehängt)");
+     else if(row.result==="failed"||row.reason==="referenced"||row.reason==="held"||row.reason==="holders-unknown"||row.reason==="table-unknown")writeResultLineV1("Orphan state root "+row.root+" kept ("+row.reason+") / Verwaistes Zustandsverzeichnis "+row.root+" behalten ("+row.reason+")");
+    }
+-  }
++  });
+   const{refreshStaleImageIfQuiescentV1}=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🔄️refresh/🟦️.ts"),{repositoryCacheBudgetV1}=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts");
+   for(const partition of order){
+    const declared=repositoryCacheBudgetV1(root).partitions[partition];if(declared===undefined)continue;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🟦️.ts
+@@ -6,7 +6,7 @@
+ import {join} from "node:path";
+ import {CACHE_SIZE_FILE_V1,cacheTextV1,classifyCachePathV1,formatCacheBytesV1,readCacheLedgerV1,type CacheLedgerV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
+ import {cacheRunnerPortsV1,cacheSqliteFreeV1,collectCacheV1,createCacheImagesV1,type CacheImagesV1,measureCacheTreeV1,probeCacheHeldV1,removeCacheTreeV1,loadCacheSizesV1,recordCacheSizesV1,reportCacheLedgerV1,undeclaredEntriesV1,type CacheRunnerPortsV1} from "../🏃️runner/🟦️.ts";
+-import {cacheArgumentsV1,cacheCargoRouteV1,cacheDedupePressedV1,cacheSelectedImagesV1,runCacheLedgerCommandV1} from "../⌨️command/🟦️.ts";
++import {cacheArgumentsV1,cacheCargoRouteV1,cacheDedupePressedV1,cacheSelectedImagesV1,collectGlobalOrphansV1,runCacheLedgerCommandV1} from "../⌨️command/🟦️.ts";
+ import {cacheLedgerV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
+ import {testScratchRootV1} from "../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
+ import {acquireResourceLease} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+@@ -564,6 +564,12 @@
+  expect(cacheSelectedImagesV1(real,undefined)).toEqual(["rust","dependencies","graph","products","tools","diagnostics","nx"]);
+ });
+ 
++test("explicit areas never run either global orphan sweep",async()=>{
++ const oracle=new Database(":memory:");
++ try{for(const args of [["gc"],["gc","--area=unit-cache,cargo-store,source-snapshots"],["gc","--area=dependencies"]]){let images=0,roots=0;const only=cacheArgumentsV1(args).only;await collectGlobalOrphansV1(only===undefined,async()=>{images++;},async()=>{roots++;});const row=oracle.query("select case when ?1 is null then 1 else 0 end expected").get(only===undefined?null:[...only].join(",")) as {expected:number};expect([images,roots]).toEqual([row.expected,row.expected]);}}
++ finally{oracle.close();}
++});
++
+ test("a store over its quota with a declared dedupe place makes the collection deduplicate, the dependency generations being one",()=>{
+  const declared=machinePolicyV1(),GIB=1024**3,totalBytes=20*GIB;
+  const uses=(dependencies:number,rust:number)=>declared.stores.map(store=>({id:store.id,usedBytes:store.id==="dependencies"?dependencies:store.id==="rust"?rust:0,envelopeBytes:store.loose?null:64*GIB,evictableBytes:null}));

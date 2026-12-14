@@ -1,0 +1,5 @@
+# Native scope installation verification — 2026-12-13
+
+The ordinary unscoped `repo run repo-mcp:install` published and installed native generation `d4343e5f7fd8b7b74be139e09aec65c8bdfa5830373e07e719bb3a45b3731051`, binary `1bebf2ea050b391d17650bbe1ca8e216a35d566f03c2de2b5c07ddd98e3c5594`, from captured source `3746c1e4e339`. Its log reports the daemon restarting onto the staged binary. The outer command was still live after publication; publication is the observed result, not a claimed terminal wrapper verdict.
+
+Three actual installed `repo tools list --json` invocations exited zero. With Products scope the Bun command exactly matched the default live workspace Tools path. With a whole machine-state directory it resolved to the distinct global runtime path. The alternate state directory was absent before and after the checks. Raw command results are under `🗑️generated/native-scope-install-dec13/scope-{default,whole,products}.json`; installation output is `chromium-admission-retry.log` in that directory. This is native tool-routing evidence, not an app startup or Workflow result.

@@ -48,3 +48,11 @@ test("the request schema admits the install class marker",()=>{
  expect(validator(request),JSON.stringify(validator.errors)).toBe(true);
  expect(validator({...request,install:"true"})).toBe(false);
 });
+
+test("a loaded host cuts an ordinary request to the jobs the load allows but never the install request, whose nested cargo would otherwise compile on one core",()=>{
+ const row=fixture.loadCase,host:HostSampleV1=withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:row.cores,totalMegabytes:fixture.totalMegabytes,availableMegabytes:row.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:row.load,openFiles:1000,openFilesMaximum:245760,attachedImages:0},[]);
+ const asks=(install:boolean):HostWaiterV1[]=>[{request:{id:install?"install":"ordinary",operation:"command",priority:"batch" as const,minimumJobs:1,preferredJobs:row.jobs,fixedMegabytes:row.megabytes,perJobMegabytes:0,cpuPerJob:1,...install?{install:true}:{}},arrivedAtMs:now-1000,pid:1,startMs:1}];
+ const jobsOf=(install:boolean)=>evaluateHostCapacityV1(policy,host,[],asks(install),now).decisions.find(decision=>decision.verdict==="admit")?.jobs;
+ expect(jobsOf(false)).toBe(row.ordinaryJobs);
+ expect(jobsOf(true)).toBe(row.installJobs);
+});

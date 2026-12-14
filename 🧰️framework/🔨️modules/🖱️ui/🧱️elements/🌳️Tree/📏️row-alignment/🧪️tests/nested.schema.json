@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "level",
+      "ancestors",
+      "last",
+      "showLines",
+      "isTree",
+      "indentMultiplier",
+      "direction"
+    ],
+    "properties": {
+      "level": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "ancestors": {
+        "type": "array",
+        "items": {
+          "type": "boolean"
+        }
+      },
+      "last": {
+        "type": "boolean"
+      },
+      "showLines": {
+        "type": "boolean"
+      },
+      "isTree": {
+        "type": "boolean"
+      },
+      "indentMultiplier": {
+        "type": "number"
+      },
+      "direction": {
+        "enum": [
+          "up",
+          "down"
+        ]
+      }
+    }
+  }
+}

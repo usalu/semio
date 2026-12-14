@@ -1,0 +1,13 @@
+# First door request and frame checkpoint
+
+December 12, 2026 at 18:57 UTC.
+
+The private House writer reaches first door fill direction #936, axis #937, host-relative placement #938 and source-authored first frame corner #939. The opening source enumeration is now connected at this first door. It resolves the authored opening and host keys before dispatching into the existing paid straight-wall opening proof. The first request stays retained until the full fill has a completed writer receipt. Its retirement is paired with the original carrier.
+
+The composed stage is `house-bcf-first-door-request` with inventory `16b8aaffa4ef71acb6d072a02d98a4ce6b4c64531429bea11d30786f73747f04`. Guarded inspection verified 163 paths in run `20261212T185721435Z-16063-3xep15`. The collision audit parsed 148 Rust files and found zero unconditional method collisions in `20261212T185721446Z-16062-0yxxtg`. Fixture code covers denial, progression and replay for the first fill placement and corner. Cargo has not executed it. IfcOpenShell independently checked the expected historical first fill and all 35 openings' order, hosts and occupancy across two retained captures. [Source frontier](ifc-opening-frontier-proof.md) [First door fill](ifc-first-door-fill-proof.md)
+
+The detailed audit established that the actual editor caps the model-export loan at 64 work units per step. The parent loan can be smaller. Unmodified first-opening checks exceed the cap, and earlier basement and wall stages already require larger atomic charges. The writer point-once scan pays at least 1,200 units to construct its exact key. The engineering work now includes splitting validations across retained turns and preserving exact point donor custody throughout scan, append and retirement. A high-budget test fixture cannot prove mounted progress. [Mounted work quotes](mounted-ifc-work-quotes.md) [Opening fuel cap](mounted-opening-fuel-cap.md)
+
+Subagents staged the remaining indexed frame corners, the two closed polyline receivers and the voided frame profile receiver. Those are separate candidate stages pending upper frame sequencing and a viable work contract. The first staged profile must preserve the two original IFC polylines. The general shape receiver currently expects an outer composite curve. The remaining frame, filled-door product, subsequent openings and editor delivery are open.
+
+At 18:49 UTC the fleet still advertised zero ready workers. Local origin g1-m15 remained retired and the 18:52 physical sample reported 3.29 GB free against a 14.50 GB admission floor. Shared files and peer candidates were preserved. Fresh hosted and native acceptance remains pending. [Previous progress and development-speed report](bim-progress-and-development-speed-1849.md)

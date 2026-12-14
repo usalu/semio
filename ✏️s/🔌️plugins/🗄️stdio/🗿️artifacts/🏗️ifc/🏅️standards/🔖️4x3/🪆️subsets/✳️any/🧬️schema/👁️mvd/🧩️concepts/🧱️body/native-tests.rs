@@ -1,7 +1,7 @@
 //! 🧪️ The funded Body endpoint executes released clauses with a fixed policy and original preparation.
 use super::*;
 use super::tessellation_tests::{graph, loan, close, request};
-use semio_plugin::app_testing::OriginalWorkFixture;
+use semio_plugin::artifact_app_laws::OriginalWorkFixture;
 use semio_framework_value::retained_clone::RetainedCloneClose;
 use semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::{IfcComplexType, IfcValue};
 use std::sync::Arc;
@@ -21,7 +21,7 @@ pub(super) fn evaluate(policy: BodyPolicy, source: &Arc<IfcSnapshot>, input: &Ar
     let mut retire = RetainedCloneClose::default();
     while output.is_some() || !retire.is_empty() {
         let demand = retire.next_owner_demands::<IfcBodyConceptReport>(output.is_some(), &None, 4096).unwrap();
-        caller.turn(loan(), |cx| cx.with_original_retirement(|cx| semio_framework_job::close_original_retained_step(cx, demand, |grant| if retire.is_empty() { retire.begin_granted(&mut output, grant).map(|step| step.unwrap()) } else { retire.step_granted(grant) }))).unwrap();
+        caller.turn(loan(), |cx| cx.with_original_retirement(|cx| semio_framework_job::close_original_retained_effect_step(cx, demand, |effect| if retire.is_empty() { retire.begin_granted(&mut output, effect).result.map(|step| step.unwrap()).map_err(Into::into) } else { match retire.step_granted(effect.grant().maximum_copy_bytes, effect) { semio_framework_value::RetainedWorkPoll::Complete(turn) => turn.result, semio_framework_value::RetainedWorkPoll::Pending { .. } => Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default())) } }))).unwrap();
     }
     close(work, &mut caller);
     caller.finish();
@@ -84,7 +84,7 @@ fn native_body_construction_fixes_policy_across_moves_and_donation() {
     let mut retire = RetainedCloneClose::default();
     while output.is_some() || !retire.is_empty() {
         let demand = retire.next_owner_demands::<IfcBodyConceptReport>(output.is_some(), &None, 4096).unwrap();
-        caller.turn(loan(), |cx| cx.with_original_retirement(|cx| semio_framework_job::close_original_retained_step(cx, demand, |grant| if retire.is_empty() { retire.begin_granted(&mut output, grant).map(|step| step.unwrap()) } else { retire.step_granted(grant) }))).unwrap();
+        caller.turn(loan(), |cx| cx.with_original_retirement(|cx| semio_framework_job::close_original_retained_effect_step(cx, demand, |effect| if retire.is_empty() { retire.begin_granted(&mut output, effect).result.map(|step| step.unwrap()).map_err(Into::into) } else { match retire.step_granted(effect.grant().maximum_copy_bytes, effect) { semio_framework_value::RetainedWorkPoll::Complete(turn) => turn.result, semio_framework_value::RetainedWorkPoll::Pending { .. } => Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default())) } }))).unwrap();
     }
     close(work, &mut caller);
     caller.finish();

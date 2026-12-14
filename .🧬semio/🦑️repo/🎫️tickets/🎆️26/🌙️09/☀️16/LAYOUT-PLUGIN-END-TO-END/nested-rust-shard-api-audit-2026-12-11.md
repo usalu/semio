@@ -1,0 +1,13 @@
+# Nested Rust Shard API Audit
+
+The Rust partition is .cache/b/r. Its home image is fixed.dmg mounted at m, guarded by exclusive resource native-fixed-image:<partition>. The ledger is shards.jsonl and its exclusive resource is native-image-shards:<partition>. Under that lock, nativeImageShardFoldV1(readNativeImageShardLedgerV1(directory)) and nativeImageShardLayoutsV1 produce the live mapping. The reader ignores an incomplete final line; a safety inventory must independently reject torn ledger evidence.
+
+For each recorded shard, nativeImageShardLayoutV1 yields s/<id>/fixed.dmg, s/<id>/shard.json, m/<record.path>, and resource native-fixed-image:<partition>/s/<id>. Rust policy claims cargo and components at m/cargo and m/components, sealed at m/u/sealed, and lane keys at m/u/l/<key>. A path below m/u/sealed/d belongs to sealed, not another d shard. Recorded paths are authoritative across policy changes.
+
+The governed wait obtains a queued exclusive home lease, captures and rechecks writer proof and backing identity, and verifies its initial hdiutil inventory. It does not acquire the ledger or child leases or inventory nested mounts. Safety requires correlating complete OS mount inventory and ledger while holding exclusive ledger and every relevant nonwaiting exclusive child lease, refusing unknown or inconsistent mappings and retaining original backing and mapping evidence. Existing shard lifecycle detach can force and retire deletes storage, so neither is appropriate for persistent restoration.
+
+createNativeImageDarwinReclaimPortV1({image,cwd,mountPoint,run,cleanupRun,strictNonforced:true}) performs hdiutil detach <device> and diskutil image attach --nobrowse --mountOptions owners --mountPoint <mountPoint> <image>, without deleting the backing. Its attachedDevice finds an image row and returns only its first device, not a verified complete mapping. Revalidate exact backing and mount evidence before effects, and on every exit restore each possibly detached child after proving the parent canonical mapping; report recovery failures.
+
+reclaimNativeImageV1 restores a missing canonical parent in cleanup, but ordinary cleanup accepts any existing device without validating mount point or backing; failed initial detach checks the device against the prior one, not the full mapping. Thus it does not establish canonical parent mapping before child recovery.
+
+When a signal is supplied to the port, bound(cleanupRun, undefined) falls back to the default signal and attach passes the same signal even in cleanup. The governed Rust wait supplies no port signal and uses a cleanup runner without control. A recovery runner must be uncancellable and reconcile late command completion. No mount, detach, or build was performed.

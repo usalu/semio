@@ -50,6 +50,7 @@ semio-s-artifact-stdio-zip = { workspace = true }
 semio-s-artifact-vcs-vcs-inferences = { path = "../../../💡️inferences/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-s-artifact-vcs-vcs-inferences = { path = "../../../💡️inferences/📦️packages/🦀️rust", features = ["test-support"] }
 serde.workspace = true
 serde_json.workspace = true
 calamine = { version = "0.36.1", default-features = false }

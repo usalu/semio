@@ -1,0 +1,13 @@
+# BIM segmented download handoff
+
+The live renderer already drains segmented downloads, checks the active effect owner before and after each chunk, and cancels the sink when the owner retires. The BIM gbXML producer already passes a sealed original queue through `CompleteDownload`. The current staged IFC command still emits an inline String through `DownloadMediaExport` on both warm and cold paths. It has no funded output queue through that terminal step yet.
+
+YT stages a reusable bounded filename and download metadata owner in the model-export command and routes the existing gbXML segmented path through it. The source review found that the host completion applies a combined 4,096-byte cap to filename, MIME type and optional encoding. YT reserves the MIME and suffix bytes before scanning the project name and uses identity encoding for this owner. An independent Python regex oracle passed seven neutral vectors in `20261212T071636524Z-87310-z9ra58`. The Rust regression is staged and has not run. The two YT SHA-256 values are `4d02581e1327f148d420f40f7c216ef02cfe961e11e5ff17898315bcfd08749c` and `9ce73c6d3eb9096d78985e8eb1923b0e07c7a83977df15d60335f189f60a5c27`.
+
+[YQ](ifc-first-curve-point-yq.md) adds an original-funded first flat-slab point draft in IFC's native input type and routes the warm point writer through that input type. The draft does not publish an IFC entity. Nested graph allocation, deduplication, and row retention remain open.
+
+`compose-bim-stage.ts` built YS from unchanged YN plus YQ and corrected YT in `20261212T071636518Z-87309-moy37g`. Its 83-path inventory SHA-256 is `7cdfb856e7e0521f0b537b7e0c76ebbcf96de5d47a1950ba2628ea521d9e93d0`. Independent Python rechecked all 83 live and staged hashes in `20261212T071656107Z-87567-q8swp5`. The composer rejected both a wrong base inventory and an attempted repeat application of one patch. The physical overlay still points to XZ. No live source or coordinator state was edited.
+
+The stage has not compiled. The Warden reported warning pressure, −2,303 MiB effective spare, 8,700 MiB swap and zero active grants. Fleet status still showed zero ready workers. Compilation, issued graph ownership, and exact-current end-to-end acceptance remain open.
+
+The local installed `web-tree-sitter` and Rust WASM grammar provide a low-cost syntax pass while compiler admission is unavailable. The ticket harness checked known valid and invalid Rust controls before parsing all eight YS Rust files owned by YF, YP, YQ and YT in `20261212T071819948Z-88697-hr86s6`. It reported zero syntax errors. It cannot resolve imports, expand derives, check types or run regressions.

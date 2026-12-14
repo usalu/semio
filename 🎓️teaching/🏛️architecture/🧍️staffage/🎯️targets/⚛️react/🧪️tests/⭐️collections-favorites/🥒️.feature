@@ -14,6 +14,11 @@ Feature: Favorites and collections stay on this device
     When all are placed
     Then their centres are 0.6 m plus half of each width apart and the ground grows when they do not fit
 
+  Scenario: The ground grows to the extents of the placed assets
+    Given eight single-family houses 22 m to 49.6 m wide and up to 34 m deep and a playground of 24 m by 12 m
+    When all are placed and the ground is fitted to a given end and given depths
+    Then the ground is at least 264 m long and 34 m deep, is not shrunk when it already holds the assets and is capped at 1000 m
+
   Scenario: Browse a focused collection in a short pane
     Given a collection with more cards than fit in the pane
     When a reader scrolls its keyboard-accessible results

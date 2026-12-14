@@ -1,0 +1,7 @@
+# Completed Swept Wall Replay Quotes
+
+Private additive stages from `house-bcf-east-south-settled`: `ifc-completed-swept-product-quote` updates SHA-256 `9fe0c4108b51c1881131988c4bb46043f5014fdb7367b3b7d4f40dfb2610ede7`; `ifc-completed-swept-material-quote` updates SHA-256 `90521cb72c3b38140f1a4a04bca347a0f6f4eca9e01bb8831be9fef8380dfa96`. Each quote debits one work unit to read current metadata and returns pending until its receipt is committed.
+
+On valid same-source completed replay, the first quote covers the lower shape and product work using current axis coefficients and source key/name lengths; the pinned House vector is 637 units. The second covers only the additional material portion using source-indexed candidate and current coefficient lengths; the House vector is 30. The caller must separately quote the axis receipt, offset access and retained effects. Added pure formula tests contain the historical vectors and overflow checks.
+
+The requested complete phase-aware quote remains open: incomplete product and material donors have phase-dependent nested retained admissions. Reservation helpers first consume work and can post an allocation receipt, while a later retained-item attempt may deny; decimal preparation allocates against a live capacity loan. A scalar based only on phase and fuel cannot prove progress without binding the live retained grant and precise next transition. The safe completed-phase subset does not claim that guarantee. Scratch rustfmt syntax passed; no compilation or runtime test was performed.

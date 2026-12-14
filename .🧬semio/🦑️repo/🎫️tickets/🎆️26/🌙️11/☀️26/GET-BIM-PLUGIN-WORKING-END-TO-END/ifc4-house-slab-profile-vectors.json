@@ -1,0 +1,30 @@
+{
+  "sourceSha256": "739888a95a3e846ebf2c05f64c93d4daf098527bfcff26eb01f72a4d69c15a7b",
+  "schema": "IFC4",
+  "profiles": [
+    {
+      "source": "sl-a",
+      "profile": "IfcArbitraryClosedProfileDef",
+      "outer": "IfcPolyline",
+      "thickness": 0.3
+    },
+    {
+      "source": "sl-b",
+      "profile": "IfcArbitraryClosedProfileDef",
+      "outer": "IfcCompositeCurve",
+      "thickness": 0.49
+    },
+    {
+      "source": "sl-g",
+      "profile": "IfcArbitraryProfileDefWithVoids",
+      "outer": "IfcCompositeCurve",
+      "thickness": 0.3
+    },
+    {
+      "source": "sl-u",
+      "profile": "IfcArbitraryProfileDefWithVoids",
+      "outer": "IfcCompositeCurve",
+      "thickness": 0.3
+    }
+  ]
+}

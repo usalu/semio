@@ -1,0 +1,7 @@
+{
+  "width": 64,
+  "height": 32,
+  "patternMultiplier": 37,
+  "batch": 32,
+  "maximumTurns": 2000
+}

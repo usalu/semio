@@ -400,7 +400,7 @@ fn architect_window_ownership_runtime_isolates_renders_reloads_and_closes() {
                     let mut reopened = Box::new(artifact_app_laws::new_app_with_registry_and_members::<EditorApp<ArchitectPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>(manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await);
                     reopened.bind_instance_id(94).await;
                     for pack in packs {
-                        reopened.load_window_config_pack(pack).await.map_err(|error| format!("{error:?}"))?;
+                        semio_plugin::restore_fixture_window_config(&mut *reopened, pack, scope.cx()).await.map_err(|error| format!("{error:?}"))?;
                     }
                     let restored_left_register = register_config(&mut reopened, &register_left).await?;
                     let restored_right_register = register_config(&mut reopened, &register_right).await?;

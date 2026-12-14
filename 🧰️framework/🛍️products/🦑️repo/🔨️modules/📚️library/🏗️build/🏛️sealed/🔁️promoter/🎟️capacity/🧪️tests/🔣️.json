@@ -1,0 +1,46 @@
+[
+  {
+    "mode": "inherited",
+    "events": [
+      "work:parent"
+    ]
+  },
+  {
+    "mode": "granted",
+    "events": [
+      "reserve",
+      "work:new",
+      "release",
+      "ended"
+    ]
+  },
+  {
+    "mode": "refused",
+    "events": [
+      "reserve",
+      "release",
+      "ended"
+    ]
+  },
+  {
+    "mode": "small",
+    "events": []
+  },
+  {
+    "mode": "work-failed",
+    "events": [
+      "reserve",
+      "work:new",
+      "release",
+      "ended"
+    ]
+  },
+  {
+    "mode": "cancelled",
+    "events": [
+      "reserve",
+      "release",
+      "ended"
+    ]
+  }
+]

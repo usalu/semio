@@ -1,0 +1,5 @@
+# Guest Codec Budget Import
+
+Renderer check 20261212T175214652Z-24990-vr0ngk failed in guest-runtime because its `component_codec::issued_codec_budget` reexport named a function absent from the component-codec owner. A scoped live Rust search found exactly two references, both reexports: guest-runtime and the host facade. The current component-codec uses `GUEST_CODEC_BUDGET` directly for non-retained schema hash and mirror calls; no live Rust caller uses the missing helper. The stale reexport was removed from both facades; the canonical budget, codec calls, and retained actor admission remain untouched. No dummy helper or compatibility alias was introduced.
+
+The repository MCP capacity tool currently fails with the unrelated `hostAvailableOrFreeBytesV1` export error. The previously verified repo binary can inspect capacity and shows several concurrent builds and tests. A further native check was not independently started while those are active; the renderer owner should validate this boundary in its managed rerun.

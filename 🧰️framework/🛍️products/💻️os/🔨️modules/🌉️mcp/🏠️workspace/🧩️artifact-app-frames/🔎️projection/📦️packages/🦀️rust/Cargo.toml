@@ -1,0 +1,27 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-os-mcp-frame-projection"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Pure plugin frame and effect projections."
+
+[package.metadata.semio]
+role = "product"
+id = "os-mcp-frame-projection"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+doctest = false
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+semio-framework = { workspace = true }
+semio-framework-async = { workspace = true }
+semio-framework-diagnostic = { workspace = true }
+semio-framework-pack-json = { path = "../../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-os-kernel = { path = "../../../../../../../📦️packages/🦀️rust", features = ["sync", "ureq"] }
+semio-os-mcp-port = { path = "../../../../../🔌️channel-port/📦️packages/🦀️rust" }

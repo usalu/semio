@@ -22,9 +22,9 @@ import catalogue from "../../⚙️operations/🔣️catalog.json" with {type:"j
 import {declarationDriftV1,declarationExportsV1,declarationStubsV1,scriptExportsV1} from "../🧾️declarations/🟦️.ts";
 import {typecheckCompileV1,typecheckSplitFileListV1,importKeysV1,planTypecheckV1,readTypecheckPolicyV1,renderTypecheckResultV1,resolveTypecheckPathsV1,runTypecheckV1,typecheckAllPairsV1,typecheckArgumentsV1,typecheckCacheDirectoryV1,typecheckHeapMegabytesV1,typecheckConfigurationV1,typecheckDiagnosticsV1,typecheckDriftV1,typecheckImportersV1,typecheckOptionNamesV1,typecheckProjectOfV1,validateTypecheckDocumentV1,type TypecheckCompileV1,type TypecheckPortsV1} from "../🟦️.ts";
 import {TYPECHECK_TEXTS_V1,typecheckTextV1} from "../📖️texts/🟦️.ts";
-import {produceTypecheckInputsV1,runTypecheckCliV1} from "../⌨️command/🟦️.ts";
+import {failedProducerOwnersV1,planProducerBatchesV1,readProjectTargetsV1} from "../🏭️generated-inputs/📦️batches/🟦️.ts";
+import {childRunFolderV1,firstChildFailureLineV1,produceTypecheckInputsV1,runTypecheckCliV1} from "../⌨️command/🟦️.ts";
 import {cargoGeneratorSourcesV1,typecheckProgramOutputsV1,readAskedOwnersV1,typecheckPatternFilesV1,typecheckStaleTargetsV1,writeAskedOwnersV1,readGeneratorContractsV1,typecheckImportedOwnersV1,typecheckOutputStampV1,readWasmProducersV1,typecheckResolveDeclarationsV1,typecheckMissingModulesV1,typecheckPendingTargetsV1,typecheckProducersV1} from "../🏭️generated-inputs/🟦️.ts";
-import {requireTestToolV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 
 const root=(()=>{let directory=import.meta.dir;while(!existsSync(join(directory,"MODULE.bazel"))&&dirname(directory)!==directory)directory=dirname(directory);return directory;})();
 const ajv=new Ajv({strict:false,allowUnionTypes:true}),validator=(name:string)=>ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:`#/definitions/${name}`});
@@ -391,7 +391,7 @@ test("AMBIENT LAW programs: no program that `repo typecheck` composes for the pr
   let out="",err="";
   child.stdout.on("data",chunk=>{out+=chunk;});
   child.stderr.on("data",chunk=>{err+=chunk;});
-  child.on("close",status=>{expect(status,id+" "+err).toBe(0);finish(out.split(/\r?\n/u).filter(Boolean).map(file=>relative(root,file).split("\\").join("/")));});
+  child.on("close",status=>{expect(status,id+" "+err+out.split(/\r?\n/u).slice(0,20).join("\n")).toBe(0);finish(out.split(/\r?\n/u).filter(Boolean).map(file=>relative(root,file).split("\\").join("/")));});
  });
  expect([...plan.groups.keys()].sort()).toEqual([...policy.projects.map(row=>row.id),policy.fallback.id].sort());
  for(const [id,group] of plan.groups){
@@ -638,25 +638,65 @@ test("STALENESS: settled owner survives a later failed or cancelled producer",sc
  expect(Object.keys(readAskedOwnersV1(cache))).toEqual([targets[0]]);
  rmSync(cache,{recursive:true,force:true});await expect(run(async()=>{})).rejects.toMatchObject({key:"typecheck.generate.failed"});expect(readAskedOwnersV1(cache)).toEqual({});
 }));
-test("the public producer starts each owner in the live checkout and records successful children",scratch(async directory=>{
+test("the public producer starts the owners in the live checkout, one child for all of them, and settles each",scratch(async directory=>{
  const child=join(directory,"producer.mjs"),receipt=join(directory,"calls.jsonl");
  writeFileSync(child,`import {appendFileSync} from "node:fs";
  const args=process.argv.slice(2);
  appendFileSync(process.env.RECEIPT,JSON.stringify([args,process.cwd(),process.env.SEMIO_SOURCE_SNAPSHOT_ROOT??null,process.env.SEMIO_WORKSPACE_ROOT,process.env.REPO_ROOT])+"\\n");
- if(args.at(-1)==="b:build") process.exit(1);`);
+ if(args.join(" ").includes("--projects=a,b,c")&&process.env.RED==="b"){process.stdout.write("NX   Running target build for 3 projects failed\\n\\nFailed tasks:\\n\\n- b:build\\n");process.exit(1);}`);
  const env={...process.env,RECEIPT:receipt,SEMIO_SOURCE_SNAPSHOT_ROOT:"/old"},settled:string[]=[];
- const command=[process.execPath,child] as const;
- await expect(produceTypecheckInputsV1(directory,env,["a:build","b:build","c:build"],undefined,target=>settled.push(target),command)).rejects.toThrow("b:build");
- const calls=()=>readFileSync(receipt,"utf8").trim().split("\n").map(line=>JSON.parse(line));
- expect(calls()).toEqual(["a:build","b:build"].map(target=>[["run",target],realpathSync(directory),null,directory,directory]));
- expect(settled).toEqual(["a:build"]);
+ const command=[process.execPath,child] as const,unknown=()=>new Map<string,ReadonlySet<string>>();
+ const calls=()=>readFileSync(receipt,"utf8").trim().split("\n").filter(Boolean).map(line=>JSON.parse(line));
+ await produceTypecheckInputsV1(directory,env,["a:build","b:build","c:build"],undefined,target=>settled.push(target),command,undefined,unknown);
+ expect(calls()).toEqual([[["run-many","--targets=build","--projects=a,b,c"],realpathSync(directory),null,directory,directory]]);
+ expect(settled).toEqual(["a:build","b:build","c:build"]);
+ writeFileSync(receipt,"");settled.length=0;
+ const failure=await produceTypecheckInputsV1(directory,{...env,RED:"b"},["a:build","b:build","c:build"],undefined,target=>settled.push(target),command,undefined,unknown).then(()=>undefined,error=>error);
+ expect(failure.values.target).toBe("b:build");
+ expect(settled).toEqual(["a:build","c:build"]);
  writeFileSync(receipt,"");const stop=new AbortController();
- await expect(produceTypecheckInputsV1(directory,env,["a:build","b:build"],stop.signal,()=>stop.abort(),command)).rejects.toBeDefined();
- expect(calls()).toEqual([[["run","a:build"],realpathSync(directory),null,directory,directory]]);
+ await expect(produceTypecheckInputsV1(directory,env,["a:build","b:build"],stop.signal,()=>stop.abort(),command,undefined,unknown)).rejects.toBeDefined();
+ expect(calls()).toHaveLength(1);
  writeFileSync(receipt,"");const assetSettled:string[]=[];
- await produceTypecheckInputsV1(directory,env,["@semio-tech/assets:build"],undefined,target=>assetSettled.push(target),command,directory);
+ await produceTypecheckInputsV1(directory,env,["@semio-tech/assets:build"],undefined,target=>assetSettled.push(target),command,directory,unknown);
  expect(calls()).toEqual([[["run","@semio-tech/assets:build"],realpathSync(directory),null,directory,directory]]);
  expect(assetSettled).toEqual(["@semio-tech/assets:build"]);
+}));
+test("n stale owners of different generators start exactly one child when no unasked task would join, else one per target name",scratch(async directory=>{
+ const child=join(directory,"producer.mjs"),receipt=join(directory,"calls.jsonl");
+ writeFileSync(child,`import {appendFileSync} from "node:fs";appendFileSync(process.env.RECEIPT,JSON.stringify(process.argv.slice(2))+"\\n");`);
+ const env={...process.env,RECEIPT:receipt},command=[process.execPath,child] as const,calls=()=>readFileSync(receipt,"utf8").trim().split("\n").filter(Boolean).map(line=>JSON.parse(line));
+ const owners=["x/actor:typegen","x/core:generate","x/contract:generate","x/ui:generate"];
+ const own=new Map<string,ReadonlySet<string>>([["x/actor",new Set(["typegen","test"])],["x/core",new Set(["generate","check"])],["x/contract",new Set(["generate"])],["x/ui",new Set(["generate","test"])]]);
+ await produceTypecheckInputsV1(directory,env,owners,undefined,undefined,command,undefined,()=>own);
+ expect(calls()).toEqual([["run-many","--targets=typegen,generate","--projects=x/actor,x/core,x/contract,x/ui"]]);
+ writeFileSync(receipt,"");
+ const crossing=new Map(own);crossing.set("x/core",new Set(["generate","typegen"]));
+ await produceTypecheckInputsV1(directory,env,owners,undefined,undefined,command,undefined,()=>crossing);
+ expect(calls()).toEqual([["run","x/actor:typegen"],["run-many","--targets=generate","--projects=x/core,x/contract,x/ui"]]);
+ writeFileSync(receipt,"");
+ await produceTypecheckInputsV1(directory,env,owners,undefined,undefined,command,undefined,()=>new Map());
+ expect(calls()).toHaveLength(2);
+ expect(planProducerBatchesV1(["a:g","a:g"],new Map([["a",new Set(["g"])]]))).toEqual([{owners:["a:g"],arguments:["run","a:g"]}]);
+ expect(planProducerBatchesV1([],new Map())).toEqual([]);
+ expect(failedProducerOwnersV1("Failed tasks:\n\n- b:g\n",["a:g","b:g"])).toEqual(["b:g"]);
+ expect(failedProducerOwnersV1("boom",["a:g","b:g"])).toEqual(["a:g","b:g"]);
+ writeFileSync(receipt,"");
+ const manifests=readProjectTargetsV1(directory,["lib"],[],new Set(["p"]));
+ expect(manifests.size).toBe(0);
+}));
+test("a failed producer names the first failure of the child and its run folder",scratch(async directory=>{
+ const child=join(directory,"producer.mjs"),runs=join(directory,".cache","f","runs");
+ writeFileSync(child,`import {mkdirSync} from "node:fs";import {join} from "node:path";
+ mkdirSync(join(process.env.RUNS,"20260101T000000000Z-"+process.pid+"-abc123"),{recursive:true});
+ process.stderr.write("[implementation] promotion in flight\\nStrict inherited partition admission required\\nlater noise\\n");process.exit(1);`);
+ const env={...process.env,RUNS:runs},command=[process.execPath,child] as const;
+ const failure=await produceTypecheckInputsV1(directory,env,["a:build"],undefined,undefined,command).then(()=>undefined,error=>error);
+ expect(failure.values.first).toBe("Strict inherited partition admission required");
+ expect(failure.values.folder).toMatch(/20260101T000000000Z-\d+-abc123$/);
+ expect(firstChildFailureLineV1("")).toBe("");
+ expect(firstChildFailureLineV1("a\nb\n")).toBe("b");
+ expect(childRunFolderV1(directory,undefined)).toBe(runs);
 }));
 test("STALENESS: recursive catalog membership and grapheme source invalidate the owner",scratch(async directory=>{
  const assets=readGeneratorContractsV1().find(row=>row.target==="@semio-tech/assets:build")!,project=JSON.parse(readFileSync(join(root,"🧰️framework/🔨️modules/🖼️assets/📦️packages/🟦️typescript/📋️project.json"),"utf8"));
@@ -718,7 +758,7 @@ test("typecheck shares generated owner settlements across frozen lanes of the sa
  const compilerCaches=row.lanes.map(lane=>typecheckCacheDirectoryV1(realpathSync(join(directory,lane)),environment));
  expect(new Set(compilerCaches.filter(dir=>existsSync(dir))).size).toBe(row.expectedCompilerCaches);
  const receipt=join(typecheckCacheDirectoryV1(realpathSync(live),environment),"generated-asked.sqlite");
- const oracle=spawnSync(requireTestToolV1("python"),["-I","-c","import json,sqlite3,sys; db=sqlite3.connect('file:'+sys.argv[1]+'?mode=ro',uri=True); print(json.dumps(dict(db.execute('select target, stamp from settled'))))",receipt],{encoding:"utf8"});
+ const oracle=spawnSync("python3",["-I","-c","import json,sqlite3,sys; db=sqlite3.connect('file:'+sys.argv[1]+'?mode=ro',uri=True); print(json.dumps(dict(db.execute('select target, stamp from settled'))))",receipt],{encoding:"utf8"});
  expect(oracle.status,oracle.stderr).toBe(0);
  expect(JSON.parse(oracle.stdout)).toEqual({[row.target]:row.changedInputModifiedMs});
 }));
@@ -731,7 +771,7 @@ test("generator settlement is monotonic across concurrent callers and late compl
  expect(await Promise.all(fixture.batches.map(run))).toEqual([0,0,0]);
  writeAskedOwnersV1(directory,fixture.batches[0]!);
  expect(readAskedOwnersV1(directory)).toEqual(fixture.expected);
- const oracle=spawnSync(requireTestToolV1("python"),["-I","-c","import json,sys,sqlite3; db=sqlite3.connect(':memory:'); db.execute('create table events(target, stamp)'); db.executemany('insert into events values (?,?)',[(r['target'],r['newestInput']) for batch in json.load(sys.stdin) for r in batch]); print(json.dumps(dict(db.execute('select target,max(stamp) from events group by target'))))"],{input:JSON.stringify(fixture.batches),encoding:"utf8"});
+ const oracle=spawnSync("python3",["-I","-c","import json,sys,sqlite3; db=sqlite3.connect(':memory:'); db.execute('create table events(target, stamp)'); db.executemany('insert into events values (?,?)',[(r['target'],r['newestInput']) for batch in json.load(sys.stdin) for r in batch]); print(json.dumps(dict(db.execute('select target,max(stamp) from events group by target'))))"],{input:JSON.stringify(fixture.batches),encoding:"utf8"});
  expect(oracle.status,oracle.stderr).toBe(0);
  expect(JSON.parse(oracle.stdout)).toEqual(fixture.expected);
 }));

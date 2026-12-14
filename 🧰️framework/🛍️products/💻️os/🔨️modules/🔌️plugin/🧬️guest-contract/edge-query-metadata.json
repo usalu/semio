@@ -1,0 +1,23 @@
+{
+  "query": {
+    "parentArtifactId": "parent-1",
+    "parentSnapshotSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "owner": "",
+    "slot": "pages",
+    "childId": "child-1",
+    "target": {
+      "artifactId": "drawing-1",
+      "dialect": {
+        "artifactKind": "s.draw.drawing",
+        "standard": "1",
+        "subset": "*"
+      }
+    },
+    "sourceGeneration": 1,
+    "operationId": "operation-1",
+    "entryId": "page-1",
+    "entryIndex": 3,
+    "parentSprSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "hex": "45514d310008706172656e742d310000000570616765730006706167652d3100076368696c642d31000964726177696e672d31000e732e647261772e64726177696e6700013100012a000b6f7065726174696f6e2d31aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb000000000000000100000003"
+}

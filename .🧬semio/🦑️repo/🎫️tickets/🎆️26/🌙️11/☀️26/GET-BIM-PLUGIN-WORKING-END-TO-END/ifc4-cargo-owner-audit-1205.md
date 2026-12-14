@@ -1,0 +1,5 @@
+# IFC4 Cargo and Owner Audit: Canonical 1205
+
+No definite Cargo wiring or Rust type error was established by this source-only audit. The BIM editor's pinned manifest adds `semio-s-artifact-stdio-ifc-4-model` under `cfg(not(target_arch = "wasm32"))`; the new Stdio-dependent editor imports and owners use the same target condition. Both pinned BIM and hub lockfiles list that dependency in the BIM editor package and include the IFC4 model package. The IFC exporter publicly reexports `Part21Value` from the Stdio contract, and `IssuedIfc4HeaderRecord` is `Clone + Copy`, consistent with the new argument owner's stored header selector.
+
+The native staged entity, argument, document and nested typed fixture postimages were only parsed with rustfmt. This does not resolve trait bounds, target feature selection, borrow checking, test reachability, Cargo lock validation or runtime progress. A source-matched admitted Cargo check and the full issued graph fixture remain necessary. The current repo launcher still reports that its live module lacks `nativeImageBudgetNowBytesV1` and falls back to stored generation `45b3a2a68227`; no build was started in this audit.

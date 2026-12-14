@@ -1,0 +1,37 @@
+{
+  "schema": "house-lighting-v1",
+  "captures": [
+    "\ud83d\uddd1\ufe0fgenerated/acceptance-1796803866284-2d4b3063/Family-House.ifc",
+    "\ud83d\uddd1\ufe0fgenerated/house-content-preview/ifc-flight-without-body.ifc"
+  ],
+  "rows": [
+    {
+      "id": 2266,
+      "class": "IfcLightFixture",
+      "name": "Living Lamp 1",
+      "type_id": 2258,
+      "mesh_id": 2260,
+      "vertices": 16,
+      "triangles": 24
+    },
+    {
+      "id": 2274,
+      "class": "IfcLightFixture",
+      "name": "Living Lamp 2",
+      "type_id": 2258,
+      "mesh_id": 2268,
+      "vertices": 16,
+      "triangles": 24
+    },
+    {
+      "id": 2277,
+      "set": "Semio_ComponentOverrides",
+      "properties": [
+        [
+          "drop",
+          "0.7 m"
+        ]
+      ]
+    }
+  ]
+}

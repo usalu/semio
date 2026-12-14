@@ -1,0 +1,5 @@
+# React Shell Import Preflight — December 13
+
+Direct import of the live Interpreter entry succeeds. ShellHost initially failed parsing because `🏗️dock-assembly/🟦️.ts` destructured `sessionRef` twice from the same `useDockModel` result. The duplicate binding was removed; both downstream consumers retain the same single binding and `repo limits` passed. The import now reaches the independently owned missing AgentBridge `interruptConversation` export.
+
+Bounded direct-import isolation found 44 of 45 ShellHost relative dependencies importable, with only core blocked by that AgentBridge export. Of core's 22 direct relative dependencies, 18 imported and four failed on the same export; no other linkage error surfaced in those imports. This is not a full build, runtime boot or recursive proof beyond the attempted module graph. No browser, application or source holder was launched; Canvas and selected-file sources were not edited. Runs: `20261213T023107319Z-24782-vdyvg7`, `20261213T023127119Z-25012-dyeu9c`, `20261213T023134502Z-25114-z3czk3`.

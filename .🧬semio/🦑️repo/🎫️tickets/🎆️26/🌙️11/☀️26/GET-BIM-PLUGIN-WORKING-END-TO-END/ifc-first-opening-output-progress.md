@@ -1,0 +1,9 @@
+# First original opening output
+
+Private shape stage `ifc-first-opening-shape` manifest `3ea13e2aa42077c1567bedabd576ddba22cc36d172979e1692ec12a5e1d72ee5` uses the paid existing SweptSolid representation and one-body definition donors, bound to the typed opening extrusion and placement.
+
+Private product/void stage `ifc-first-opening-output` manifest `5563e1533df5e3cb18febeab79f5e493bc191ce82a47d82492b348a216606110` verifies the typed shape, typed original host, original opening ordinal-0 key/name and source host key on each turn. It incrementally funds the product GUID, strings and arguments and the existing void-link donor; both append with contiguous, reserved writer rows and are checked against actual rows on replay. The completed-output verifier successor is `ifc-first-opening-output-verify` manifest `5ce16c04ed10e7712912666e342d2beb83d9cd8c33d263015d7e58d3d245fbc9`.
+
+The void donor requires `ifc-opening-link-row` manifest `06a61b226a40f27e4f0b0751649721f1f458b4b602a9f078de36611920d38ae5`, sibling-access successor `2220d2af7fcb3fcb4d777d6c099ba6260fe8bee284792e9f50acf7ea5b9c027c`, and owner-history successor `49bde5d6d27d963cbfa737f33caf183872cdcec276a432a89a2ba46cc74b190a`. The source identity trait, typed extrusion stages and reexports remain separately integrated by the parent.
+
+Independent IfcOpenShell verified neutral `ifc-first-opening-output-vectors.json` against the pinned historical House capture in run `20261212T183923033Z-717-7nz3ga`. Shape, link and output children passed controlled tree-sitter syntax checks in runs `20261212T183902791Z-376-2hi8sv`, `20261212T184422012Z-4656-hd1se3`, and `20261212T184422002Z-4655-u41sk3`. The verifier successor and Rust unit tests have not been independently compiled or run. Source-proof/foreign-source, denial, replay, cancellation, retirement and cumulative fuel-fit runtime tests remain necessary before mounting.

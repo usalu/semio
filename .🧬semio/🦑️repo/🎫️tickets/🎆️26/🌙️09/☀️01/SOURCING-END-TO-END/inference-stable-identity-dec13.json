@@ -1,0 +1,20 @@
+[
+  {
+    "name": "same schema different callable",
+    "left": "s.test.inference",
+    "right": "s.test.inference",
+    "equal": true
+  },
+  {
+    "name": "different schema",
+    "left": "s.test.inference",
+    "right": "s.test.other",
+    "equal": false
+  },
+  {
+    "name": "same schema across kinds",
+    "left": "s.shared.inference",
+    "right": "s.shared.inference",
+    "equal": true
+  }
+]

@@ -1,0 +1,32 @@
+{
+  "ifcSha256": "86eb1eb50f2bc316b46bbb7779b0a4770e77cd947856ef5d0950ad914d1b2025",
+  "snapshotSha256": "739888a95a3e846ebf2c05f64c93d4daf098527bfcff26eb01f72a4d69c15a7b",
+  "issue": "is-1",
+  "rows": [
+    {
+      "key": "IFCPROJECTLIBRARY:library:library",
+      "id": 13,
+      "type": "IfcProjectLibrary",
+      "guid": "23ebOOho5Fg6cKC3bXlpBr",
+      "uuid": "83a25618af214fa86994303961bf32f5",
+      "contexts": [
+        4
+      ],
+      "units": 12
+    },
+    {
+      "key": "IFCWALL:w-b-south",
+      "tag": "w-b-south",
+      "type": "IfcWall",
+      "guid": "1vqatr$Pm4$cS0bcVOnyrR",
+      "uuid": "79d24df5fd9c04fe67009667d8c7cd5b"
+    },
+    {
+      "key": "IFCSTAIR:sr-main",
+      "tag": "sr-main",
+      "type": "IfcStair",
+      "guid": "3jPqHTe7Iyf5Ms3g0VRTEU",
+      "uuid": "ed67445da074bca455b60ea01f6dd39e"
+    }
+  ]
+}

@@ -7,8 +7,14 @@ import json
 from pathlib import Path
 
 import pymupdf as fitz
+from decimal import ROUND_HALF_UP, Decimal
 
 from semio_repo_test import Adapter, Outcome
+
+def half_up(value, places):
+    """🔤️ Rounds half up like the subject's `Math.round`, so an exact tie such as 6.5625 reads 6.563 on both sides (Python's `round` breaks ties to even)."""
+    return float(Decimal(repr(float(value))).quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP))
+
 
 CASE = Path(__file__).resolve().parent
 SUBSETS = ["🏛️latin", "➕️latin-ext", "🧮️math", "🔣️symbols"]
@@ -44,13 +50,13 @@ def both(strings):
 
 def helvetica_widths(ctx):
     ascii_ = [chr(32 + i) for i in range(95)]
-    return Outcome([round(helvetica_width(text, 10, bold), 3) for text, bold in both(ascii_ + GERMAN)])
+    return Outcome([half_up(helvetica_width(text, 10, bold), 3) for text, bold in both(ascii_ + GERMAN)])
 
 
 def anta_widths(ctx):
     fonts = anta_fonts(ctx)
     strings = [chr(32 + i) for i in range(95)] + [chr(160 + i) for i in range(96)] + SYMBOLS + ANTA_STRINGS
-    return Outcome([round(anta_width(fonts, text, 10), 3) for text, _ in both(strings)])
+    return Outcome([half_up(anta_width(fonts, text, 10), 3) for text, _ in both(strings)])
 
 
 def anta_face(ctx):

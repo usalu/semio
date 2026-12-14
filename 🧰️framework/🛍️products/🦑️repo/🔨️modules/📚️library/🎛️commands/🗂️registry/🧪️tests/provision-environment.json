@@ -1,0 +1,34 @@
+{
+  "input": {
+    "PATH": "/bin",
+    "SEMIO_SCRIPT_PROCESS_INVOCATION": "original",
+    "SEMIO_SCRIPT_POLICY": "policy",
+    "SEMIO_SCRIPT_CAPABILITIES": "caps",
+    "SEMIO_SEALED_PARTITION_PIN": "pin",
+    "SEMIO_SEALED_PARTITION_ROOT": "root",
+    "SEMIO_SEALED_PARTITION_DIGEST": "digest",
+    "SEMIO_SEALED_DOOR_DIGEST": "door",
+    "SEMIO_DEPENDENCIES_STATE_DIRECTORY": "/alternate/deps",
+    "SEMIO_MACHINE_STATE_DIRECTORY": "/alternate/products",
+    "SEMIO_MACHINE_STATE_SCOPE": "products",
+    "SEMIO_CAPACITY_GRANT": "grant",
+    "SEMIO_LANGUAGE": "de"
+  },
+  "unset": [
+    "SEMIO_SCRIPT_PROCESS_INVOCATION",
+    "SEMIO_SCRIPT_POLICY",
+    "SEMIO_SCRIPT_CAPABILITIES",
+    "SEMIO_SEALED_PARTITION_PIN",
+    "SEMIO_SEALED_PARTITION_ROOT",
+    "SEMIO_SEALED_PARTITION_DIGEST",
+    "SEMIO_SEALED_DOOR_DIGEST"
+  ],
+  "expected": {
+    "PATH": "/bin",
+    "SEMIO_DEPENDENCIES_STATE_DIRECTORY": "/alternate/deps",
+    "SEMIO_MACHINE_STATE_DIRECTORY": "/alternate/products",
+    "SEMIO_MACHINE_STATE_SCOPE": "products",
+    "SEMIO_CAPACITY_GRANT": "grant",
+    "SEMIO_LANGUAGE": "de"
+  }
+}

@@ -1,0 +1,3 @@
+# Layout Render Preview Authority
+
+Editor owner check 0006 reported two absent preview verification methods and a u128 work accounting mismatch. The source now requires the original retained parent pointer and selected member address, checks the exact handle pointer previously lent by LAYOUT_DRAWING_REFERENCE_LENDER, and compares current child and parent identities and revisions against the existing qualified stamp. The work receipt uses StepContext consume_work. Rustfmt parsed the edited source with formatting differences (run 20261213T100535458Z-77993-mz8pc2); no Rust build or runtime test was run while the managed pipeline held capacity.

@@ -1,0 +1,24 @@
+{
+  "schema": "semio.repository-publication-ceiling-provenance/v1",
+  "partition": "products",
+  "cases": [
+    {
+      "id": "implicit-filesystem",
+      "value": null,
+      "expectedBytes": 25768755200,
+      "authored": false
+    },
+    {
+      "id": "explicit-equal-to-filesystem",
+      "value": 25768755200,
+      "expectedBytes": 25768755200,
+      "authored": true
+    },
+    {
+      "id": "explicit-lower",
+      "value": 33554432,
+      "expectedBytes": 33554432,
+      "authored": true
+    }
+  ]
+}

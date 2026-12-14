@@ -1,0 +1,49 @@
+{
+  "sourceSha256": "86eb1eb50f2bc316b46bbb7779b0a4770e77cd947856ef5d0950ad914d1b2025",
+  "priorMaterial": 827,
+  "sharedAxis": 587,
+  "circlePairs": [
+    [
+      687,
+      828
+    ],
+    [
+      692,
+      833
+    ]
+  ],
+  "trimPairs": [
+    [
+      688,
+      829
+    ],
+    [
+      693,
+      834
+    ]
+  ],
+  "polylinePairs": [
+    [
+      690,
+      831
+    ],
+    [
+      695,
+      836
+    ]
+  ],
+  "supported": [
+    [
+      11,
+      10
+    ],
+    [
+      22,
+      21
+    ]
+  ],
+  "rejected": [
+    21,
+    23
+  ]
+}

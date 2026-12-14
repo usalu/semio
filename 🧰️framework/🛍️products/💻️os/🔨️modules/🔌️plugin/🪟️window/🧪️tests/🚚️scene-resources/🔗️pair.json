@@ -1,0 +1,75 @@
+{
+  "schema": "semio.canvas2d.borrowed-lanes.custody/v1",
+  "limits": {
+    "resourceBytes": 4194304,
+    "pageBytes": 131072
+  },
+  "lanes": [
+    {
+      "kind": "layers",
+      "payload": "[{\"id\":\"one\",\"image\":{\"assetId\":\"asset-A\",\"width\":1,\"height\":1}},{\"id\":\"two\",\"image\":{\"assetId\":\"asset-A\",\"width\":1,\"height\":1}}]"
+    },
+    {
+      "kind": "rasterSources",
+      "payload": "[[\"asset-A\",\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAABHNCSVQICAgIfAhkiAAAAAFzUkdCAK7OHOkAAAANSURBVAiZY2Bg+P8fAAMCAf/EIAA6AAAAAElFTkSuQmCC\"]]"
+    }
+  ],
+  "cases": [
+    {
+      "id": "both-current-complete",
+      "layers": "current",
+      "rasterSources": "current",
+      "action": "publish",
+      "expected": "publish"
+    },
+    {
+      "id": "missing-sources",
+      "layers": "current",
+      "rasterSources": "missing",
+      "action": "publish",
+      "expected": "refuse"
+    },
+    {
+      "id": "stale-sources",
+      "layers": "current",
+      "rasterSources": "stale",
+      "action": "publish",
+      "expected": "refuse"
+    },
+    {
+      "id": "stale-layers",
+      "layers": "stale",
+      "rasterSources": "current",
+      "action": "publish",
+      "expected": "refuse"
+    },
+    {
+      "id": "cancel-between-lanes",
+      "layers": "current",
+      "rasterSources": "current",
+      "action": "cancel",
+      "expected": "retire"
+    },
+    {
+      "id": "bad-source-digest",
+      "layers": "current",
+      "rasterSources": "corrupt",
+      "action": "publish",
+      "expected": "refuse"
+    },
+    {
+      "id": "foreign-window-request",
+      "layers": "current",
+      "rasterSources": "current",
+      "action": "foreign-window",
+      "expected": "ignore-request"
+    },
+    {
+      "id": "duplicate-lane",
+      "layers": "current",
+      "rasterSources": "current",
+      "action": "duplicate-layers",
+      "expected": "refuse"
+    }
+  ]
+}

@@ -2,8 +2,11 @@
 
 extern crate semio_os_kernel as store;
 
+mod clipboard;
+mod formula_paste;
 mod publish;
 mod shared;
+mod sumproduct;
 
 #[path = "worksheet-pin.rs"]
 mod worksheet_pin;
@@ -43,12 +46,17 @@ impl Drop for MountedXlsx {
     }
 }
 
-async fn mounted_dispatch(app: &mut MountedXlsx, action: &str, args: serde_json::Value) {
-    mounted_laws::dispatch_fixture_action(
-        &mut app.0, action, Some(semio_framework_value::DslValue::from(&args)),
-        &mounted_laws::meta("local"), &mut mounted_laws::fixture_identity(), app.1.cx(),
+async fn mounted_dispatch(app: &mut MountedXlsx, command: &str, args: serde_json::Value) {
+    let meta = mounted_laws::meta("local");
+    let address = semio_framework::manifest::CommandAddress {
+        owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: semio_plugin::ArtifactApp::instance_id(&app.0.app).await.to_string() },
+        command_id: command.to_owned(),
+    };
+    mounted_laws::dispatch_fixture_command(
+        &mut app.0, &address, Some(semio_framework_value::DslValue::from(&args)), None,
+        &meta, &mut mounted_laws::fixture_identity(), app.1.cx(),
         semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close,
-    ).await.expect("real mounted action admission");
+    ).await.expect("real mounted command admission");
 }
 
 async fn mounted_history_action(app: &mut MountedXlsx, action: &str) {
@@ -64,10 +72,15 @@ async fn mounted_history_action(app: &mut MountedXlsx, action: &str) {
 }
 
 async fn mounted_settle(app: &mut MountedXlsx) -> mounted_laws::TypedOperationFixtureReceipt {
-    mounted_laws::settle_registered_typed_operation(
+    let result = mounted_laws::settle_registered_typed_operation(
         &mut app.0, mounted_laws::meta("local").instance_id, mounted_laws::fixture_mounted_policy(),
         &mut mounted_laws::fixture_identity(), app.1.cx(),
-    ).await.expect("real mounted operation settles and retires")
+    ).await;
+    result.unwrap_or_else(|error| {
+        let progress = app.0.tools.operation_progress_snapshot();
+        let cx = app.1.cx();
+        panic!("mounted operation failed to settle in stage {} with {:?} lifetime authority and {progress:?}: {error:?}", cx.stage(), cx.original_total_retained_grant())
+    })
 }
 
 async fn mounted_edits(app: &mut MountedXlsx) -> usize {
@@ -108,7 +121,17 @@ async fn mounted_load_workbook_with(app: &mut MountedXlsx, case: &serde_json::Va
     ).into_owners();
     let spr = store::os_store::text_format::print_document_spr(&envelope).await.expect("workbook SPR");
     let files = store::os_store::serialization::ArtifactPackFiles { pack, spr, ops: String::new() };
-    mounted_laws::load_document(&mut app.0, &files, &mut mounted_laws::fixture_identity(), app.1.cx()).await.expect("workbook crosses Store archive door");
+    mounted_load_archive(app, &files).await;
+}
+
+async fn mounted_load_archive(app: &mut MountedXlsx, files: &store::os_store::serialization::ArtifactPackFiles) {
+    let (grant, _) = app.1.cx().original_turn_ceiling();
+    let mut identity = mounted_laws::fixture_identity();
+    if files.pack.capacity().max(files.spr.capacity()) > grant.maximum_release_bytes {
+        mounted_laws::load_paged_document(&mut app.0, files, &mut identity, app.1.cx()).await
+    } else {
+        mounted_laws::load_document(&mut app.0, files, &mut identity, app.1.cx()).await
+    }.expect("workbook crosses Store archive door");
 }
 
 /// 🧪️ Edits, undoes, and redoes a scalar through the mounted workbook's history.
@@ -748,27 +771,42 @@ async fn mounted_xlsx_array_creation_reopens_with_exact_range() {
 async fn mounted_array_edit_requests_calculation_and_reopens() {
     use calamine::Reader;
     use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::{
-        calculation_properties::plan_array_calculation_on_load, cell_address::xlsx_worksheet_address,
+        calculation_properties::plan_array_calculation_on_load, cell_address::xlsx_cell_address,
     };
 
     let case: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📊️mounted-workbook/🔣️.json")).unwrap();
-    let sheet = case["targetSheet"].as_str().unwrap();
+    let sheet = "Sheet1";
     let range = case["range"].as_str().unwrap();
     let expression = case["deferredArrayFormula"].as_str().unwrap();
     let row = u32::try_from(case["arrayBounds"][0].as_u64().unwrap()).unwrap();
     let column = u32::try_from(case["arrayBounds"][1].as_u64().unwrap()).unwrap();
     let mut app = mounted_xlsx().await;
-    mounted_load_workbook_with_empty_row(&mut app, &case, None).await;
-    mounted_dispatch(&mut app, "create-array-formula", serde_json::json!({
-        "sheetName": sheet, "range": range, "value": case["formula"],
+    mounted_load_workbook_with(&mut app, &case, |snapshot| {
+        use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+        *snapshot = XlsxEditor::decode_natural_file(include_bytes!("../../../🧪️tests/🧫️fixtures/🧮️array-creation/created.xlsx")).unwrap();
+        let path = snapshot.workbook_part_path().unwrap();
+        let workbook = snapshot.part_text(&path).unwrap().replace(r#"fullCalcOnLoad="1""#, r#"fullCalcOnLoad="0""#);
+        snapshot.xml_part_mut(&path).unwrap().document = xml_document_from_text(&workbook).unwrap();
+    }).await;
+    let loaded = app.0.snapshot().unwrap();
+    let address = xlsx_cell_address(&loaded, sheet, row, column).unwrap();
+    mounted_dispatch(&mut app, "set-array-formula", serde_json::json!({
+        "sheetName": sheet, "row": row, "column": column, "revision": address.revision,
+        "value": case["formula"], "range": range, "locale": "en",
     })).await;
     assert!(!mounted_settle(&mut app).await.lanes.contains(&TypedOperationResultLane::Fault));
     let before = app.0.snapshot().unwrap();
     assert!(plan_array_calculation_on_load(&before).unwrap().is_some(), "the supported array leaves no recalculation request");
-    let address = xlsx_worksheet_address(&before, sheet).unwrap();
-    mounted_dispatch(&mut app, "set-cell", serde_json::json!({
+    let bytes = XlsxEditor::encode_natural_file(&before).unwrap();
+    let mut oracle: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(&bytes)).unwrap();
+    let values = oracle.worksheet_range(sheet).unwrap();
+    for (offset, expected) in case["constantCachedValues"].as_array().unwrap().iter().enumerate() {
+        assert_eq!(values.get_value((row - 1 + offset as u32, column)), Some(&calamine::Data::Float(expected.as_f64().unwrap())));
+    }
+    let address = xlsx_cell_address(&before, sheet, row, column).unwrap();
+    mounted_dispatch(&mut app, "set-array-formula", serde_json::json!({
         "sheetName": sheet, "row": row, "column": column, "revision": address.revision,
-        "value": expression, "locale": "en",
+        "value": expression, "range": range, "locale": "en",
     })).await;
     assert!(!mounted_settle(&mut app).await.lanes.contains(&TypedOperationResultLane::Fault));
     let after = app.0.snapshot().unwrap();

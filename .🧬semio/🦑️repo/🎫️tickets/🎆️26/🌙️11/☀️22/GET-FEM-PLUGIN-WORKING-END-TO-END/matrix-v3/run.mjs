@@ -47,7 +47,7 @@ if (resume && existsSync(jsonl)) {
   console.log(`--resume: ${done.size} rows kept, ${checks.length} checks left`);
   if (checks.length === 0) process.exit(0);
 }
-const emit = row => { appendFileSync(jsonl, JSON.stringify(row) + "\n"); tally[row.status] = (tally[row.status] ?? 0) + 1; console.log(`${row.status.padEnd(9)} ${row.id} (${row.ms} ms${row.effectMs != null ? `, effect ${row.effectMs}/${row.interactiveMs} ms` : ""}) ${String(row.observed).slice(0, 160)}`); };
+const emit = row => { appendFileSync(jsonl, JSON.stringify(row) + "\n"); tally[row.status] = (tally[row.status] ?? 0) + 1; console.log(`${row.status.padEnd(9)} ${row.id} (${row.ms} ms${row.effectMs != null ? `, effect ${row.effectMs}/${row.interactiveMs} ms${row.effectStep ? ` [${row.effectStep}]` : ""}` : ""}) ${String(row.observed).slice(0, 160)}`); };
 const tally = {};
 const withTimeout = (p, ms) => new Promise((resolve, reject) => { const t = setTimeout(() => reject(new Error(`timeout after ${Math.round(ms / 1000)} s`)), ms); p.then(v => { clearTimeout(t); resolve(v); }, e => { clearTimeout(t); reject(e); }); });
 
@@ -88,7 +88,7 @@ try {
       const mark = x.mark(); x.freeLayout = false; x.resetEffects();
       try { res = await withTimeout(c.run(x), c.timeout ?? 120000); }
       catch (e) { res = { pass: false, observed: (process.env.MATRIX_STACK ? String(e.stack).split("\n").filter(l => /matrix-v3/.test(l)).slice(0, 4).map(l => l.replace(/^.*matrix-v3./, "")).join(" <- ") + " | " : "") + String(e.message ?? e).split("\n").map(l => l.trim()).filter((l, i) => i === 0 || /locator\(|intercepts|not visible|not enabled|not stable|outside of the viewport/.test(l)).slice(0, 5).join(" || ").slice(0, 700) }; if (/timeout after/.test(res.observed)) x.needsReload = true; }
-      row.measured = x.effectMs();
+      row.measured = x.effectMs(); row.effectStep = x.effectStep(); row.steps = x.effectSteps();
       if (c.after) await withTimeout(c.after(x), 60000).catch(() => {});
       const con = x.consoleSince(mark);
       if (res.pass === true && con.fatal > 0) { res.pass = false; res.observed += ` | CONSOLE FATAL: ${con.fatalFirst.join(" || ")}`; }
@@ -100,10 +100,11 @@ try {
       res = { pass: false, observed: `harness error ${String(e).slice(0, 300)}` };
       if (crashed(e) && !relaunched.has(c.id)) { relaunched.add(c.id); console.log(`browser crashed at ${row.id}: relaunching and retrying it`); await relaunch(); fresh = true; i--; continue; }
     }
-    const verdict = judge(c, res, row.measured ?? null);
+    const gateStep = (res.effectMs ?? row.measured) === row.measured ? row.effectStep : null;
+    const verdict = judge(c, res, row.measured ?? null, gateStep);
     row.observed = verdict.slow ? `${res.observed} | SLOW: ${verdict.slow}` : res.observed; row.pass = res.pass === true && !verdict.slow ? true : res.pass === null ? null : false; row.status = verdict.status;
     Object.assign(row, { interactiveMs: verdict.interactiveMs, effectMs: verdict.effectMs, settleMs: verdict.settleMs, settleBudgetMs: verdict.settleBudgetMs, latency: verdict.unmeasured ? "unmeasured" : c.static ? "static" : "measured" });
-    delete row.measured;
+    delete row.measured; row.effectStep = gateStep; if (!row.steps || row.steps.length < 2) delete row.steps;
     if (res.stall) row.stall = true;
     if ((row.status === "FAIL" || row.status === "SLOW") && code === 0) code = 1;
     row.ms = Date.now() - t; row.shot = await x.shot(row.id); emit(row);

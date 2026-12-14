@@ -41,6 +41,7 @@ unsafe extern "C" {
     fn FSEventStreamInvalidate(stream: Object);
     fn FSEventStreamRelease(stream: Object);
     fn dispatch_queue_create(label: *const c_char, attributes: *const c_void) -> Object;
+    fn dispatch_sync_f(queue: Object, context: *mut c_void, work: extern "C" fn(*mut c_void));
     fn dispatch_release(object: Object);
 }
 
@@ -60,6 +61,8 @@ const IS_DIRECTORY: u32 = 0x2_0000;
 struct Shared {
     state: Mutex<State>,
     wake: Condvar,
+    #[cfg(test)]
+    marked: bool,
 }
 
 #[derive(Default)]
@@ -79,6 +82,8 @@ extern "C" fn release(info: *const c_void) { unsafe { Arc::decrement_strong_coun
 extern "C" fn deliver(_: Object, info: *mut c_void, count: usize, paths: *mut c_void, flags: *const u32, _: *const u64) {
     let shared = unsafe { &*info.cast::<Shared>() };
     let paths = paths.cast::<*const c_char>();
+    #[cfg(test)]
+    let finishing = shared.marked && (0..count).any(|index| unsafe { *flags.add(index) } & HISTORY_DONE != 0);
     let mut state = shared.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     for index in 0..count {
         let flag = unsafe { *flags.add(index) };
@@ -94,7 +99,11 @@ extern "C" fn deliver(_: Object, info: *mut c_void, count: usize, paths: *mut c_
     }
     drop(state);
     shared.wake.notify_all();
+    #[cfg(test)]
+    { let held = crate::probe::enter(finishing); crate::probe::leave(held); }
 }
+
+extern "C" fn nothing(_: *mut c_void) {}
 
 fn volume(root: &Path) -> Option<String> {
     let device = std::fs::metadata(root).ok()?.dev();
@@ -117,7 +126,7 @@ pub(crate) fn replay(root: &Path, since: &Cursor, _: &Path, patience: Duration) 
     let canonical = std::fs::canonicalize(root).ok()?;
     let path = std::ffi::CString::new(canonical.as_os_str().as_bytes()).ok()?;
     let label = std::ffi::CString::new("tech.semio.folder-history").ok()?;
-    let shared = Arc::new(Shared::default());
+    let shared = Arc::new(Shared { #[cfg(test)] marked: canonical.to_string_lossy().contains(crate::probe::MARK), ..Shared::default() });
     unsafe {
         let text = CFStringCreateWithCString(std::ptr::null_mut(), path.as_ptr(), UTF8);
         if text.is_null() { return None; }
@@ -142,6 +151,7 @@ pub(crate) fn replay(root: &Path, since: &Cursor, _: &Path, patience: Duration) 
         drop(state);
         FSEventStreamStop(stream);
         FSEventStreamInvalidate(stream);
+        dispatch_sync_f(queue, std::ptr::null_mut(), nothing);
         FSEventStreamRelease(stream);
         dispatch_release(queue);
         drop(Arc::from_raw(info));

@@ -4,15 +4,15 @@
  "family": "tests",
  "workspace": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/Cargo.toml",
  "status": "broken",
- "revision": "FX6b-20261208T063603-e9e60f",
- "origin": "g1-m06",
- "atMs": 1796792601120,
- "digest": "f392371ae720ee21",
+ "revision": "tree-20261213T0000",
+ "origin": "g1-server",
+ "atMs": 1797161370435,
+ "digest": "3b0b86ef05aaa6c5",
  "firstError": {
-  "code": "E0407",
+  "code": "E0061",
   "target": "lib:semio_s_artifact_flow_flow_mutations",
-  "message": "method `retirement` is not a member of trait `semio_framework_value::RetireOwned`",
-  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/././../../../../✏️editor/🖥️host/../🪆️composed-source/🧵️assembly/🧪️scene.rs",
-  "line": 29
+  "message": "this function takes 4 arguments but 3 arguments were supplied",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/././../../../../✏️editor/🖥️host/🦀️.rs",
+  "line": 66
  }
 }

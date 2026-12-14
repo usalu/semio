@@ -211,12 +211,42 @@
       "description": "The authored data in the build policy: which variables override the defaults, the defaults and the server bounds.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "environment", "defaults", "server"],
+      "required": ["version", "environment", "defaults", "refusal", "server"],
       "properties": {
         "version": { "const": 1 },
         "environment": { "$ref": "#/definitions/Names" },
         "defaults": { "$ref": "#/definitions/Defaults" },
+        "refusal": { "$ref": "#/definitions/RefusalPolicy" },
         "server": { "$ref": "#/definitions/ServerPolicy" }
+      }
+    },
+    "RefusalPolicy": {
+      "description": "How a client of the remote cache backs off after the server refused its credential (401 or 403): the n-th refusal in a row holds the requests of that kind back for base times factor to the power n-1 milliseconds, never longer than the maximum; the hold ends at once when the credential of the machine changes or an answer is not a refusal. observeMilliseconds is how long a process trusts what it read of the holds of the machine.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["holdBaseMilliseconds", "holdMaximumMilliseconds", "holdFactor", "observeMilliseconds"],
+      "properties": {
+        "holdBaseMilliseconds": { "type": "integer", "minimum": 1000, "maximum": 3600000 },
+        "holdMaximumMilliseconds": { "type": "integer", "minimum": 1000, "maximum": 86400000 },
+        "holdFactor": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "observeMilliseconds": { "type": "integer", "minimum": 100, "maximum": 60000 }
+      }
+    },
+    "RefusalCause": {
+      "description": "Why the server refused this machine, from what the group store says about it alone: retired (the store retires this origin), credential (its registration in the store is missing or older than its own) or unknown.",
+      "enum": ["retired", "credential", "unknown"]
+    },
+    "RefusalHold": {
+      "description": "One hold of the file .cache/f/remote-cache-client/refusal.json, by kind of request (read or write).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["attempts", "sinceMs", "untilMs", "cause", "stamp"],
+      "properties": {
+        "attempts": { "type": "integer", "minimum": 1 },
+        "sinceMs": { "type": "integer", "minimum": 0 },
+        "untilMs": { "type": "integer", "minimum": 0 },
+        "cause": { "$ref": "#/definitions/RefusalCause" },
+        "stamp": { "type": "string", "maxLength": 128 }
       }
     },
     "Rendering": {

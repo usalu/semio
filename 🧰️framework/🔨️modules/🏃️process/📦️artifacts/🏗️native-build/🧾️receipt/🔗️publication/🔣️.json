@@ -1,0 +1,36 @@
+{
+  "good": {
+    "schema": "semio.cargo.native-publication-attestation/v1",
+    "sourceCutSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "provenanceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "executableName": "semio-wgpu-native",
+    "executableSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  },
+  "cases": [
+    {
+      "name": "exact",
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "name": "foreign-binary",
+      "mutation": "binary",
+      "accepted": false
+    },
+    {
+      "name": "foreign-name",
+      "mutation": "name",
+      "accepted": false
+    },
+    {
+      "name": "invalid-digest",
+      "mutation": "digest",
+      "accepted": false
+    },
+    {
+      "name": "extra-field",
+      "mutation": "extra",
+      "accepted": false
+    }
+  ]
+}

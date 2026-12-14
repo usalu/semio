@@ -1,0 +1,25 @@
+{
+  "component": "model-component",
+  "descriptor": "model-descriptor",
+  "merged": "merged-source-descriptor",
+  "actor": "closed-compilation-actor",
+  "compiler": "observed-actor-compiler",
+  "cases": [
+    {
+      "id": "exact",
+      "accept": true
+    },
+    {
+      "id": "compiler-mismatch",
+      "accept": false
+    },
+    {
+      "id": "component-edited",
+      "accept": false
+    },
+    {
+      "id": "consumer-threw",
+      "accept": false
+    }
+  ]
+}

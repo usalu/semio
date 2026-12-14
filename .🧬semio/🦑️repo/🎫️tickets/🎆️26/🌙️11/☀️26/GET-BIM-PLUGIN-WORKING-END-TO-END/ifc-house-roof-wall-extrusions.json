@@ -1,0 +1,100 @@
+[
+  {
+    "key": "w-a-north-1-0",
+    "guid": "2pSx$awo2kQhBprSv04_7S",
+    "wall": 529,
+    "points": [
+      515,
+      516,
+      517,
+      518,
+      515
+    ],
+    "footprint": [
+      [
+        10.17,
+        8.17
+      ],
+      [
+        -0.17,
+        8.17
+      ],
+      [
+        0.17,
+        7.83
+      ],
+      [
+        9.83,
+        7.83
+      ],
+      [
+        10.17,
+        8.17
+      ]
+    ],
+    "body": 526,
+    "axis": 527,
+    "shape": 528,
+    "footprintCurve": 519,
+    "profile": 520,
+    "placement": 521,
+    "direction": 522,
+    "extrusion": 523,
+    "outline": 525,
+    "axisPoints": [
+      498,
+      524
+    ],
+    "usage": 530,
+    "predecessor": 514
+  },
+  {
+    "key": "w-a-south",
+    "guid": "0moGNf3RtsAMU$PpzveRKH",
+    "wall": 553,
+    "points": [
+      541,
+      542,
+      543,
+      544,
+      541
+    ],
+    "footprint": [
+      [
+        -0.17,
+        -0.17
+      ],
+      [
+        10.17,
+        -0.17
+      ],
+      [
+        9.83,
+        0.17
+      ],
+      [
+        0.17,
+        0.17
+      ],
+      [
+        -0.17,
+        -0.17
+      ]
+    ],
+    "body": 550,
+    "axis": 551,
+    "shape": 552,
+    "footprintCurve": 545,
+    "profile": 546,
+    "placement": 547,
+    "direction": 522,
+    "extrusion": 548,
+    "outline": 549,
+    "axisPoints": [
+      468,
+      497
+    ],
+    "usage": 554,
+    "predecessor": 540
+  }
+]

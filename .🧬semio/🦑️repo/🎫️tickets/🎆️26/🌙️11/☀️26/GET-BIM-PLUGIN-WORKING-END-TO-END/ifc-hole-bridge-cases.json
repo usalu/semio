@@ -1,0 +1,174 @@
+[
+  {
+    "id": "ray-misses-outer-ring",
+    "outer": [
+      [
+        0,
+        0
+      ],
+      [
+        10,
+        0
+      ],
+      [
+        10,
+        10
+      ],
+      [
+        0,
+        10
+      ]
+    ],
+    "hole": [
+      [
+        14,
+        4
+      ],
+      [
+        14,
+        6
+      ],
+      [
+        15,
+        5
+      ]
+    ],
+    "rightmost": 2,
+    "intersectionX": null,
+    "rayNode": null,
+    "refinedNode": null
+  },
+  {
+    "id": "ray-hits-exact-outer-vertex",
+    "outer": [
+      [
+        0,
+        5
+      ],
+      [
+        5,
+        0
+      ],
+      [
+        10,
+        5
+      ],
+      [
+        5,
+        10
+      ]
+    ],
+    "hole": [
+      [
+        4,
+        4
+      ],
+      [
+        4,
+        6
+      ],
+      [
+        5,
+        5
+      ]
+    ],
+    "rightmost": 2,
+    "intersectionX": 10,
+    "rayNode": 2,
+    "refinedNode": 2
+  },
+  {
+    "id": "reflex-node-improves-the-bridge-angle",
+    "outer": [
+      [
+        0,
+        0
+      ],
+      [
+        10,
+        0
+      ],
+      [
+        10,
+        10
+      ],
+      [
+        8,
+        10
+      ],
+      [
+        7,
+        6
+      ],
+      [
+        6,
+        10
+      ],
+      [
+        0,
+        10
+      ]
+    ],
+    "hole": [
+      [
+        4,
+        4
+      ],
+      [
+        4,
+        6
+      ],
+      [
+        5,
+        5
+      ]
+    ],
+    "rightmost": 2,
+    "intersectionX": 10,
+    "rayNode": 2,
+    "refinedNode": 4
+  },
+  {
+    "id": "rightmost-tie-keeps-first-hole-node",
+    "outer": [
+      [
+        0,
+        0
+      ],
+      [
+        10,
+        0
+      ],
+      [
+        10,
+        10
+      ],
+      [
+        0,
+        10
+      ]
+    ],
+    "hole": [
+      [
+        5,
+        4
+      ],
+      [
+        4,
+        4
+      ],
+      [
+        4,
+        6
+      ],
+      [
+        5,
+        6
+      ]
+    ],
+    "rightmost": 0,
+    "intersectionX": 10,
+    "rayNode": 2,
+    "refinedNode": 2
+  }
+]

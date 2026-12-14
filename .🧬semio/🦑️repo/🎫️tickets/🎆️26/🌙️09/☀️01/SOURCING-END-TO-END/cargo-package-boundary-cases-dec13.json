@@ -1,0 +1,23 @@
+{
+  "workspace": "[workspace]\nexclude = [\"framework\", \"shadow\", \"wild/*\"]",
+  "manifests": {
+    "src/core/Cargo.toml": "[package]\nname = \"core\"",
+    "framework/Cargo.toml": "[workspace]\nmembers = [\"platform\", \"a\"]",
+    "framework/platform/Cargo.toml": "[package]\nname = \"platform\"",
+    "framework/a/Cargo.toml": "[package]\nname = \"ambiguous\"",
+    "framework/unlisted/Cargo.toml": "[package]\nname = \"unlisted\"",
+    "shadow/Cargo.toml": "[workspace]\nmembers = [\"b\"]",
+    "shadow/b/Cargo.toml": "[package]\nname = \"ambiguous\"",
+    "wild/internal/Cargo.toml": "[package]\nname = \"wild\""
+  },
+  "index": [
+    { "name": "core", "manifest": "src/core/Cargo.toml" },
+    { "name": "gone", "manifest": "gone/Cargo.toml" }
+  ],
+  "cases": [
+    { "names": ["platform", "core"], "expected": ["framework/platform/Cargo.toml", "src/core/Cargo.toml"] },
+    { "names": ["core", "platform"], "expected": ["src/core/Cargo.toml", "framework/platform/Cargo.toml"] },
+    { "names": ["gone", "unknown", "unlisted", "wild"], "expected": [] },
+    { "names": ["ambiguous", "core"], "expected": ["src/core/Cargo.toml"] }
+  ]
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "official": true,
+    "root": "checkout",
+    "managed": "verified/official/stdio-pdf",
+    "local": "checkout/.cache/b/p/m/browser/prototype/modules/📘️stdio-pdf"
+  },
+  {
+    "official": false,
+    "root": "checkout",
+    "managed": "verified/official/stdio-pdf",
+    "local": "checkout/.cache/b/p/m/browser/prototype/modules/📘️stdio-pdf"
+  }
+]

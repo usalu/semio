@@ -28,7 +28,8 @@ import {callerRepositoryRootV1,callerOriginalRootV1} from "../../../../../📦�
 import {ownedWorkspaceOfV1} from "../../../../../📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟦️.ts";
 import {openRepositoryCachePartitionAttemptV1,repositoryLeaseDirectoryV1,repositoryCachePartitionNativeImageV1} from "../🟦️.ts";
 import {repositoryCacheBudgetV1,repositoryPartitionBornV1,requireRepositoryPartitionFitsHostV1,RepositoryCacheImageAbsentErrorV1,type RepositoryCacheOpenModeV1,type RepositoryCachePartitionIdV1} from "../../🟦️.ts";
-import {lstatSync,statfsSync,statSync,readdirSync} from "node:fs";
+import {lstatSync,statSync,readdirSync} from "node:fs";
+import {nativeStatfsSyncV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {dirname,basename,join,resolve} from "node:path";
 const protocol=schema.$defs.InactivePublicationProtocol.const;
 export {protocol as inactivePublicationProtocolV1};
@@ -118,12 +119,12 @@ export function resetRepositoryCacheNamespaceV1(invocation:ScriptInvocation,cont
 await progress("resume");if((!existingOnly||nativeRecomputableRetirementPendingV1(declaration.directory))&&await resumeNativePlatformRecomputableRetirementV1(options,observe)){await progress("retired");return Object.freeze({version:1,partition:profile,operation:"reset-inactive",retiredImages:1,logicalBytes:declaration.maximumArtifactBytes});}checkResourceLeaseControl(phase);try{const row=lstatSync(declaration.directory);if(!row.isDirectory()||row.isSymbolicLink())throw Error("Ordinary canonical cache reset capsule required");}catch(error){if((error as NodeJS.ErrnoException)?.code==="ENOENT")return Object.freeze({version:1,partition:profile,operation:"reset-inactive",retiredImages:0,logicalBytes:0});throw error;}await progress("opening");if(existingOnly){
  const backing=lstatSync(join(options.directory,"fixed.dmg"),{throwIfNoEntry:false});
  if(!backing?.isFile()||backing.isSymbolicLink()||backing.nlink!==1||backing.dev!==recovery.device)return Object.freeze({version:1,partition:profile,operation:"reset-inactive",retiredImages:0,logicalBytes:0});
- const host=statfsSync(options.directory);
+ const host=nativeStatfsSyncV1(options.directory);
  if(!meetsImageRecoveryPressureV1({device:backing.dev,availableBytes:host.bavail*host.bsize,totalBytes:host.blocks*host.bsize},recovery))return Object.freeze({version:1,partition:profile,operation:"reset-inactive",retiredImages:0,logicalBytes:0});
  image=await openExistingNativePlatformImageV1(options,"maintenance");
  }else image=await openRepositoryCachePartitionV1(workspace,profile,phase);const opened=image,native=repositoryCachePartitionNativeImageV1(opened);let logicalBytes=0;const captured=await opened.withExclusiveMaintenance(repositoryResetMaintenanceRequestV1(existingOnly,fair),async(_port,custody)=>{if(custody.kind!=="kernel-ex")throw Error("Actual whole-cache reset writer required");requireIssuedResourceControlInvocationV1(custody.control,invocation);
  if(recovery){
-  const host=statfsSync(declaration.directory),backing=lstatSync(opened.image),root=lstatSync(opened.root),usedBytes=nativeImageVolumeUsedBytesSyncV1(opened.root,statfsSync(opened.root));
+  const host=nativeStatfsSyncV1(declaration.directory),backing=lstatSync(opened.image),root=lstatSync(opened.root),usedBytes=nativeImageVolumeUsedBytesSyncV1(opened.root,nativeStatfsSyncV1(opened.root));
    if(usedBytes===undefined)return "not-pressed" as const;
   const measured={device:backing.dev,mountDevice:root.dev,availableBytes:host.bavail*host.bsize,totalBytes:host.blocks*host.bsize,allocatedBytes:backing.blocks*512,usedBytes};
   if(!isImageRecoveryStillDueV1(measured,recovery))return "not-pressed" as const;

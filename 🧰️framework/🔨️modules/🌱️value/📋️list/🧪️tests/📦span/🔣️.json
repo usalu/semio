@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "pageItems": 4,
+  "cases": [
+    {
+      "initial": [
+        1,
+        2
+      ],
+      "source": [
+        7,
+        8,
+        9
+      ],
+      "items": 8,
+      "expected": [
+        1,
+        2,
+        7,
+        8
+      ],
+      "written": 2
+    },
+    {
+      "initial": [
+        1,
+        2
+      ],
+      "source": [
+        7,
+        8,
+        9
+      ],
+      "items": 1,
+      "expected": [
+        1,
+        2,
+        7
+      ],
+      "written": 1
+    },
+    {
+      "initial": [],
+      "source": [
+        1,
+        2,
+        3
+      ],
+      "items": 0,
+      "expected": [],
+      "written": 0
+    }
+  ]
+}

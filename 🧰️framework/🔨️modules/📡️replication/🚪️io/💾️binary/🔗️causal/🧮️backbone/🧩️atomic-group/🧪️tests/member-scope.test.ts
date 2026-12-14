@@ -1,0 +1,8 @@
+import {test,expect} from "bun:test";
+import {createHash} from "node:crypto";
+import {Database} from "bun:sqlite";
+import Ajv from "ajv";
+import rows from "./member-scope.json" with {type:"json"};
+import {AtomicDocumentAssembly} from "../🟦️.ts";
+
+test("parent actor assembly refuses ungranted child and mixed-member rows",async()=>{const schema={type:"array",minItems:1,items:{type:"object",additionalProperties:false,required:["name","documents","actor","tool","accepted"],properties:{name:{type:"string"},documents:{type:"array",minItems:1,items:{type:"string"}},actor:{type:"string"},tool:{type:"string"},accepted:{type:"boolean"}}}};expect(new Ajv({strict:true}).validate(schema,rows)).toBe(true);const db=new Database(":memory:");try{for(const law of rows){const edit=Uint8Array.of(0x80,0,0x47,0,1,0x65,0),digest=createHash("sha256").update(edit).digest(),frame=new Uint8Array(42+edit.length);frame.set([0x80,0,0x47,1]);frame.set(digest,4);new DataView(frame.buffer).setUint32(36,edit.length,true);frame.set(edit,42);const envelopes=law.documents.map((document_id,index)=>({mutation_id:"m"+index,document_id,actor:law.actor,transaction:{id:"t",tool:law.tool}})),scope={documentId:"parent",actor:"actor",generation:"g"},assembly=new AtomicDocumentAssembly(scope,()=>envelopes);const independent=(db.query("select ? = ? and ? = ? and ? = ? as ok").get(law.documents.every(x=>x==="parent")?1:0,1,law.actor,"actor",law.tool,"draw#original-media") as {ok:number}).ok===1;expect(independent,law.name).toBe(law.accepted);if(law.accepted)expect((await assembly.admit(scope,frame))?.envelopes).toEqual(envelopes);else await expect(assembly.admit(scope,frame)).rejects.toThrow();}}finally{db.close();}});

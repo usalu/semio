@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "scope": "part21-authenticated-text",
+  "valid": [
+    {
+      "raw": "'O''Brien'",
+      "kind": "quoted",
+      "value": "O'Brien"
+    },
+    {
+      "raw": "'\\X2\\00E4\\X0\\'",
+      "kind": "quoted",
+      "value": "ä"
+    },
+    {
+      "raw": "'\\X2\\D83DDE00\\X0\\'",
+      "kind": "quoted",
+      "value": "😀"
+    },
+    {
+      "raw": "'\\X4\\0001F600\\X0\\'",
+      "kind": "quoted",
+      "value": "😀"
+    },
+    {
+      "raw": "'\\\\'",
+      "kind": "quoted",
+      "value": "\\"
+    },
+    {
+      "raw": ".NOTDEFINED.",
+      "kind": "enumeration",
+      "value": "NOTDEFINED"
+    },
+    {
+      "raw": "\"0aB\"",
+      "kind": "binary",
+      "value": "0AB"
+    },
+    {
+      "raw": "IFCCARTESIANPOINT",
+      "kind": "word",
+      "value": "IFCCARTESIANPOINT"
+    }
+  ],
+  "invalid": [
+    "'\\X2\\D800\\X0\\'",
+    "'\\X4\\00110000\\X0\\'",
+    "\"3F\"",
+    "\"1\""
+  ]
+}

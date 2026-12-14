@@ -91,7 +91,7 @@ export function missingViews(asset: Asset, denominator: number): PlanarViewpoint
 }
 
 /** 🧹️ Sweeps every pose and clip instant of one authored representation (instants with a laterally spread or twisted bone must also keep the three views one object: `spread-*` checks): each view that is authored must evaluate to non-empty geometry with finite bounds; a view with no authored shape is reported once. */
-export function sweep(asset: Asset, denominator: number): Finding[] {
+export function sweep(asset: Asset, denominator: number, observe?: (name: string, state: EvaluatedState | undefined) => void): Finding[] {
   const findings: Finding[] = [];
   const add = (check: string, message: string): void => void findings.push({ asset: asset.id, scale: denominator, check, message });
   const missing = missingViews(asset, denominator);
@@ -101,9 +101,11 @@ export function sweep(asset: Asset, denominator: number): Finding[] {
     try {
       state = evaluate(asset, query, select(denominator));
     } catch (error) {
+      observe?.(name, undefined);
       add("evaluate", `1:${denominator} ${asset.id} ${name} fails to evaluate: ${(error as Error).message}`);
       continue;
     }
+    observe?.(name, state);
     if (missing.length === 0 && Object.values(state.bones).some((bone) => Math.abs(bone.offset.abductionDeg) > 1e-9 || Math.abs(bone.offset.twistDeg) > 1e-9)) {
       const e = extentOf(state.shapes.elevation);
       const f = extentOf(state.shapes.front);
@@ -127,12 +129,14 @@ export function sweep(asset: Asset, denominator: number): Finding[] {
   return findings;
 }
 
+/** 🎯️ The evaluated default pose of one authored representation, which {@link consistency} checks and the callers may reuse. */
+export const defaultState = (asset: Asset, denominator: number): EvaluatedState => evaluate(asset, { kind: "pose", pose: asset.presentation.defaultPose }, select(denominator));
+
 /** 🧭️ The orthographic consistency of the default pose of one authored representation: the three views are one object and match the dimensions. A missing view is reported by {@link sweep}, not here. */
-export function consistency(asset: Asset, denominator: number): Finding[] {
+export function consistency(asset: Asset, denominator: number, state: EvaluatedState = defaultState(asset, denominator)): Finding[] {
   const findings: Finding[] = [];
   const tolerance = toleranceM(asset);
   const add = (check: string, message: string): void => void findings.push({ asset: asset.id, scale: denominator, check, message });
-  const state = evaluate(asset, { kind: "pose", pose: asset.presentation.defaultPose }, select(denominator));
   const e = extentOf(state.shapes.elevation);
   const f = extentOf(state.shapes.front);
   const p = extentOf(state.shapes.plan);

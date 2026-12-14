@@ -1,0 +1,3 @@
+# ZZB Two Swept Walls Review
+
+Read-only review of inventory f2092664ad8bd51dee2ba84d761837874a460defc608b7786961554a919f51bd; no build. No concrete new borrow, type or retirement quote/action mismatch was found in the inspected route. The owner uses split_at_mut to separate the prior wall from the current wall; south admission requires the completed north relation and ordered slot. Retirement selects the last live owner and then pays the vector’s actual capacity release. The common vector reservation helper is public in the staged dependency. Lower replay validates retained north rows independently of the current writer tail. The fixture has not been compiled or run.

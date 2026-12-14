@@ -1,0 +1,5 @@
+# Layout Replay Admission Repair
+
+Managed layout-facade-check-0001 reported E0308 at replay-admission.rs lines 125 and 126: the OwnedSlot retirement owner returns RetainedWorkPoll<RetainedCloneProgress, OriginalRetirementFailure>, while close_original_effect_step accepts RetainedWorkPoll<RetainedCloneStep, E>. Both actual calls now use RetainedWorkPoll::map(RetainedCloneStep::Progress), which leaves Pending and its work unchanged and maps only a successful completed value, preserving completed work and original errors. Existing controlled close and demand routing remain in place.
+
+Rust 2021 parse passed 20261213T144538334Z-4423-0xhrya. Existing protected_actor_alias_rejects_foreign_source_and_closes_after_cancel fixture covers alias cleanup but was not run in this turn. No Cargo run. The same managed log has the separately assigned missing OriginalArtifactPackReceiving implementation and its resulting method-bound cascades, plus missing admit_original_envelope; no additional independent compiler error was identified.

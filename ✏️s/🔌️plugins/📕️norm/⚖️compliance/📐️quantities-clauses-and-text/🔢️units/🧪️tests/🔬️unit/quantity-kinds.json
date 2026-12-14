@@ -1,0 +1,18 @@
+[
+  {
+    "unit": "kg/m²",
+    "kind": "MassPerArea"
+  },
+  {
+    "unit": "MJ/m²",
+    "kind": "EnergyPerArea"
+  },
+  {
+    "unit": "kWh/(Person·a)",
+    "kind": "PowerPerPerson"
+  },
+  {
+    "unit": "W/(m³/s)",
+    "kind": "FanPower"
+  }
+]

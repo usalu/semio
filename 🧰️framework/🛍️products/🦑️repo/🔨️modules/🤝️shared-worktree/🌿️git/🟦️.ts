@@ -838,7 +838,7 @@ const registersOf=(host:IndexHostV1,visit:(each:(path:string,entry:FleetManifest
 
 async function foldAll(host:IndexHostV1,signal?:AbortSignal):Promise<string|null>{
  const base=host.base();
- return base===undefined?null:foldRegistersV1(host.worktree,base,registersOf(host,host.each),signal);
+ return base===undefined?null:foldRegistersV1(host.worktree,base,registersOf(host,host.each),observerOf(host),signal);
 }
 
 async function knownOf(host:IndexHostV1,signal?:AbortSignal):Promise<Known|null>{
@@ -846,7 +846,7 @@ async function knownOf(host:IndexHostV1,signal?:AbortSignal):Promise<Known|null>
  if(cached!==undefined)return cached;
  const held=registersOf(host,host.held),base=held.find(([path])=>path===INDEX_BASE_V1)?.[1];
  if(base===undefined||treeOf(base)===undefined)return {tree:null,baseHlc:null};
- const tree=await foldRegistersV1(host.worktree,base,held,signal);
+ const tree=await foldRegistersV1(host.worktree,base,held,observerOf(host),signal);
  if(tree===null)return null;
  const value:Known={tree,baseHlc:base.hlc};
  memory.set(host.worktree,value);
@@ -888,7 +888,7 @@ async function keepVoided(host:IndexHostV1,voided:readonly Readonly<{path:string
 }
 
 async function voidedBy(host:IndexHostV1,local:string,signal?:AbortSignal):Promise<readonly Readonly<{path:string;origin:string;was:string}>[]>{
- const base=host.base(),registers=registersOf(host,host.each),folded=base===undefined?null:await foldRegistersV1(host.worktree,base,registers,signal);
+ const base=host.base(),registers=registersOf(host,host.each),folded=base===undefined?null:await foldRegistersV1(host.worktree,base,registers,observerOf(host),signal);
  const delta=folded===null?null:await diffTreeV1(host.worktree,folded,local,signal);
  if(base===undefined||delta===null)return [];
  const changed=new Set(delta.map(change=>change.path)),voided:Readonly<{path:string;origin:string;was:string}>[]=[];
@@ -942,7 +942,7 @@ async function buildStage(host:IndexHostV1,tree:string,work:string,signal?:Abort
  await git(worktree,["update-index","-q","--refresh","--ignore-missing"],{index:work,signal});
  const absent=await stageMissingV1(worktree,work,signal);
  if(absent!==null&&absent.length>0)return {reason:"objects-missing",missing:absent};
- return absent!==null&&await writeTreeV1(worktree,{index:work,signal})===tree?null:{reason:"objects-missing"};
+ return absent!==null&&await observerOf(host)(worktree,{index:work,signal})===tree?null:{reason:"objects-missing"};
 }
 
 /** 🪞 Replaces the stage of this machine by `tree`, the stage of the archivist: the new index is built beside the old one (`buildStage`, the old file is only read), the old index file is copied once to `.cache/f/lost/index-*` (the newest three are kept) with an `overwritten` event, and the new file is written into `.git/index.lock`, taken with exclusive creation like git itself does, and renamed over `.git/index`, so a concurrent git sees either the old or the new stage and never a half one. The worktree is never touched. Returns `null` on success, else the reason the stage still waits: `index-busy` (git holds `index.lock`), `objects-missing` (the tree or an object of it has not arrived), `backup-failed` or `git-failed`. */
@@ -1001,7 +1001,7 @@ async function followStage(host:IndexHostV1,before:string,pending:ReadonlyMap<st
  if(known===null){await setHealth(host,"waiting","objects-missing",undefined,[treeOf(base)]);return {...none,waiting:true};}
  if(known.tree===null)return {...none,waiting:true};
  if(await stageApplyWaiting(host,pending,signal))return {...none,waiting:true};
- const local=before===""?null:await readIndexTreeSnapshotV1(worktree,before,{signal,requireLock:false}),settled=await signatureOf(worktree);
+ const local=before===""?null:await readIndexTreeSnapshotV1(worktree,before,{signal,requireLock:false,observeTree:observerOf(host)}),settled=await signatureOf(worktree);
  if(abortedV1(signal)||settled!==before)return {...none,waiting:true};
  if(local!==null&&local===known.tree){signatures.set(worktree,settled);retries.delete(worktree);await clearHealth(host,STAGE_OWNED);return none;}
  const failed=await adoptStage(host,known.tree,local,signal);
@@ -1167,7 +1167,7 @@ export async function applyIndexV1(host:IndexHostV1,signal?:AbortSignal,hydrateS
    if(gone===null||gone.size>0){await mark(worktree,null);return later("objects-missing",gone??[]);}
    ok=delta!==null&&await updateIndexV1(worktree,delta,{signal,hash:baseTree.length});
   }else{
-   const fold=async():Promise<IndexFold>=>recovering?foldIndex(worktree,baseTree,ready,signal,true):{tree:await foldAll(host,signal)};
+   const fold=async():Promise<IndexFold>=>recovering?foldIndex(worktree,baseTree,ready,observerOf(host),signal,true):{tree:await foldAll(host,signal)};
    let folded=await fold();
    if(folded.missing?.length&&await hydrate())folded=await fold();
    if(recovering&&abortedV1(signal)){await mark(worktree,null);return unchecked;}
@@ -1210,24 +1210,24 @@ async function missingBaseTrees(worktree:string,base:string,signal?:AbortSignal)
  return listing.out.toString("utf8").split("\n").filter(line=>line.startsWith("?")).map(line=>line.slice(1)).filter(oid=>oidPattern.test(oid));
 }
 
-async function foldIndex(worktree:string,baseTree:string,entries:readonly GitChangeV1[],signal?:AbortSignal,diagnose=false):Promise<IndexFold>{
+async function foldIndex(worktree:string,baseTree:string,entries:readonly GitChangeV1[],observe:typeof writeTreeV1,signal?:AbortSignal,diagnose=false):Promise<IndexFold>{
  const directory=join(worktree,".cache","f","tmp"),index=join(directory,`index-${token()}`);
  await mkdir(directory,{recursive:true});
  try{
   if(!await readTreeV1(worktree,baseTree,{index,signal}))return {tree:null,missing:diagnose?await missingBaseTrees(worktree,baseTree,signal):undefined};
   if(!await updateIndexV1(worktree,entries,{index,signal,hash:baseTree.length}))return {tree:null};
-  const tree=await writeTreeV1(worktree,{index,signal});
+  const tree=await observe(worktree,{index,signal});
   return {tree,missing:tree===null&&diagnose?await stageMissingV1(worktree,index,signal)??undefined:undefined};
  }finally{await rm(index,{force:true});await rm(`${index}.lock`,{force:true});}
 }
 
 /** 🧮 Folds the base tree and the entries newer than it in a temporary index (`GIT_INDEX_FILE`) and returns the resulting tree; `null` when a step fails or an object is missing. */
-export async function foldIndexV1(worktree:string,baseTree:string,entries:readonly GitChangeV1[],signal?:AbortSignal):Promise<string|null>{
- return (await foldIndex(worktree,baseTree,entries,signal)).tree;
+export async function foldIndexV1(worktree:string,baseTree:string,entries:readonly GitChangeV1[],observe:typeof writeTreeV1,signal?:AbortSignal):Promise<string|null>{
+ return (await foldIndex(worktree,baseTree,entries,observe,signal)).tree;
 }
 
 /** 🧮 Folds a base register and the entry registers into one tree: only entries with an hlc greater than the base's count, the rest are void; `null` when the base is no tree register or a git step fails. */
-export async function foldRegistersV1(worktree:string,base:FleetManifestEntryV1,registers:Iterable<readonly [string,FleetManifestEntryV1]>,signal?:AbortSignal):Promise<string|null>{
+export async function foldRegistersV1(worktree:string,base:FleetManifestEntryV1,registers:Iterable<readonly [string,FleetManifestEntryV1]>,observe:typeof writeTreeV1,signal?:AbortSignal):Promise<string|null>{
  const baseTree=treeOf(base);
  if(baseTree===undefined)return null;
  const entries:GitChangeV1[]=[];
@@ -1236,7 +1236,7 @@ export async function foldRegistersV1(worktree:string,base:FleetManifestEntryV1,
   const change=changeOf(path,entry);
   if(change!==undefined)entries.push(change);
  }
- return foldIndexV1(worktree,baseTree,entries,signal);
+ return foldIndexV1(worktree,baseTree,entries,observe,signal);
 }
 
 /** ✅ Verifies the stage against the registers: the fold of base and newer entries must equal `write-tree` of the local stage; skipped without git, a repository or a base. */
@@ -1244,7 +1244,7 @@ export async function verifyIndexV1(host:IndexHostV1,signal?:AbortSignal):Promis
  const skipped:IndexVerifyV1={ok:true,skipped:true,expected:null,actual:null},base=host.base();
  if(base===undefined||treeOf(base)===undefined||!await gitPresentV1(host.worktree,signal))return skipped;
  const registers=registersOf(host,host.each);
- const expected=await foldRegistersV1(host.worktree,base,registers,signal),actual=await observerOf(host)(host.worktree,{signal});
+ const expected=await foldRegistersV1(host.worktree,base,registers,observerOf(host),signal),actual=await observerOf(host)(host.worktree,{signal});
  if(expected===null||actual===null)return {...skipped,skipped:false,ok:false,expected,actual};
  return {ok:expected===actual,skipped:false,expected,actual};
 }

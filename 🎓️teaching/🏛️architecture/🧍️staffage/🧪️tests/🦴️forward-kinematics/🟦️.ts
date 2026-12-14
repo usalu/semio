@@ -19,7 +19,7 @@ const rig = fixture.rig as Rig;
 glMatrix.setMatrixArrayType(Array);
 const round = (value: number): number => Math.round(value * 1e9) / 1e9;
 const closeTo = (actual: number, expected: number, digits: number): void => assert.ok(Math.abs(actual - expected) < 0.5 * 10 ** -digits, `${actual} is not close to ${expected}`);
-const angleOf = (m: readonly number[]): number => (((Math.atan2(m[1]!, m[0]!) * 180) / Math.PI + 360) % 360);
+const angleOf = (m: ArrayLike<number>): number => (((Math.atan2(m[1]!, m[0]!) * 180) / Math.PI + 360) % 360);
 const BROKEN = (): { name: string; rig: Rig }[] => [
   { name: "missing-parent", rig: { ...rig, bones: rig.bones.map((b) => (b.id === "elbow" ? { ...b, parent: "nowhere" } : b)) } },
   { name: "root-with-parent", rig: { ...rig, bones: rig.bones.map((b) => (b.id === "shoulder" ? { ...b, parent: "plate" } : b)) } },

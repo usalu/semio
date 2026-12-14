@@ -19,6 +19,7 @@ from __future__ import annotations
 
 # region 🔖️Imports
 from importlib import import_module
+from pathlib import Path
 
 _vocabulary = import_module("🐍️")
 Subset = _vocabulary.Subset
@@ -313,5 +314,6 @@ def adapter():
     """🧭️ Registration is by FULL expanded scenario id, so this mirrors the feature's `Examples` tables
     exactly. Oracle role only: registering these handlers as subjects as well would make the reference
     its own subject and manufacture a guaranteed-green self-comparison."""
-    return build_adapter(Subset("EN 1994", KINDS, VECTORS, DSL_ASSET, ENVELOPE))
+    catalogue = _vocabulary.section_catalogue(Path(__file__).parents[8])
+    return build_adapter(Subset("EN 1994", KINDS, VECTORS, DSL_ASSET, ENVELOPE, catalogue=catalogue))
 # endregion 🔖️Registration

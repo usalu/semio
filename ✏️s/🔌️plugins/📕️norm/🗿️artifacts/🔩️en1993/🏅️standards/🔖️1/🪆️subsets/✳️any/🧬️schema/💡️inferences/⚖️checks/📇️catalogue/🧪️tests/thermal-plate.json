@@ -1,0 +1,53 @@
+{
+  "source": "https://ansyshelp.ansys.com/public/Views/Secured/corp/v261/en/pdf/Ansys_Fluid_Dynamics_Verification_Manual.pdf#page=177",
+  "id": "VMFL050",
+  "units": "SI; temperatures K",
+  "width": 0.75,
+  "height": 0.3,
+  "density": 8995.67,
+  "capacity": 381,
+  "conductivity": 401,
+  "initial": 293,
+  "duration": 120,
+  "flux": [
+    300000,
+    0,
+    0,
+    0
+  ],
+  "points": [
+    {
+      "x": 0,
+      "y": 0.15,
+      "target": 393,
+      "fluent": 392.95,
+      "tolerance": 1
+    },
+    {
+      "x": 0.15,
+      "y": 0.15,
+      "target": 318.4,
+      "fluent": 318.41,
+      "tolerance": 0.5
+    }
+  ],
+  "two_dimensional": {
+    "width": 0.2,
+    "height": 0.1,
+    "density": 7850,
+    "capacity": 600,
+    "conductivity": 40,
+    "initial": 293,
+    "duration": 300,
+    "flux": [
+      5000,
+      0,
+      2000,
+      0
+    ],
+    "x": 0.05,
+    "y": 0.03,
+    "temperature": 297.16524254868403,
+    "tolerance": 0.1
+  }
+}

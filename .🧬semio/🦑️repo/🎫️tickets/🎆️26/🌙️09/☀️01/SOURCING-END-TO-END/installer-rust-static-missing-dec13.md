@@ -1,0 +1,5 @@
+# Installer Rust Static Missing Inputs
+
+A bounded lexical check of repository product modules and framework process Rust files found one missing direct literal include_str!/include_bytes! input: the actual case-guard texts file reported by the installer, owned by the separate native repair. A direct #[path] mod check found one additional missing tests/🦀️.rs under repo-cli replica verification, but its declaration is explicitly cfg(test), so it is not a production installer finding. A bare mod check produced three apparent misses that were actually cfg-annotated explicit path attributes; all Linux, macOS and Windows files physically exist. The literal CARGO_MANIFEST_DIR concat pattern checked had no matches.
+
+This lexical check is not a complete compiler source-closure proof. It does not evaluate arbitrary macro expansion, concat expressions, generated OUT_DIR ownership, nested inline module bases or all crates outside the bounded directories. The managed installer's canonical cfg-aware admission remains the authoritative next check. No source was changed or installer restarted.

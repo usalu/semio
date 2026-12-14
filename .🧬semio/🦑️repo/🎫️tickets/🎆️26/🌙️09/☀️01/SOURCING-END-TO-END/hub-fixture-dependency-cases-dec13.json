@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "id": "production",
+      "feature": false,
+      "test": false,
+      "linked": false
+    },
+    {
+      "id": "testkit-only",
+      "feature": false,
+      "test": false,
+      "linked": false
+    },
+    {
+      "id": "integration-fixtures",
+      "feature": true,
+      "test": false,
+      "linked": true
+    },
+    {
+      "id": "unit-test",
+      "feature": false,
+      "test": true,
+      "linked": true
+    },
+    {
+      "id": "fixture-test",
+      "feature": true,
+      "test": true,
+      "linked": true
+    }
+  ]
+}

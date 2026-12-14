@@ -1,0 +1,23 @@
+{
+  "subcontexts": [
+    {
+      "id": 10,
+      "identifier": "Body",
+      "view": "MODEL_VIEW"
+    },
+    {
+      "id": 11,
+      "identifier": "Axis",
+      "view": "GRAPH_VIEW"
+    },
+    {
+      "id": 12,
+      "identifier": "FootPrint",
+      "view": "PLAN_VIEW"
+    }
+  ],
+  "material": {
+    "id": 13,
+    "name": "Clay Block"
+  }
+}

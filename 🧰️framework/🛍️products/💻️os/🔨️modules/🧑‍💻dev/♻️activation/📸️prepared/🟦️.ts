@@ -13,6 +13,7 @@ import {MODULE_SHARD_DIRECTORY,componentOwnerRootV1} from "../../../🔌️plugi
 import {PREVIEW2_VENDOR_RELATIVE} from "../../../🔌️plugin/🌐️browser-bundle/🕸️imports/🟦️.ts";
 import {activationFilesDigest,collectActivationArtifactsV1} from "../🔖️identity/🟦️.ts";
 import {stagedComponentFacts} from "../🔍️freshness/🟦️.ts";
+import {preparedActivationCompleteV1} from "./📋️held-policy.ts";
 import {publishActivatedExtension,publishPreparedActivatedExtensionV1} from "../📥️installation/🟦️.ts";
 import {withPreparedBrowserCompletionsV1,type PreparedBrowserCompletionGroupV1} from "../../../🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🏁️completion/👓️reading/🟦️.ts";
 import {ACTIVATION_RECEIPT_FILE,activationSourceFreshnessDirectory,builtPluginModulesRootIn,developmentRuntimeRoot,healthyPreparedComponents,nextActivationReceipt,preparedComponentVerdict,publishActivationReceipt,readActivationReceipt} from "../🟦️.ts";
@@ -30,6 +31,7 @@ export async function publishPreparedPlaygroundActivationV1(workspace:string,inv
  const publish=async(group?:PreparedBrowserCompletionGroupV1,recheck?:()=>Promise<void>)=>{
  const facts=session.plugins.map(row=>stagedComponentFacts(moduleRoot,row.pluginId,cut.sourceRoot)),verdicts=facts.map(row=>preparedComponentVerdict(row)),healthy=healthyPreparedComponents(verdicts,session.registryPluginId);if(healthy.refusal)throw Error(healthy.refusal);
  if(sourcing&&(healthy.prepared.length!==selected.size||healthy.prepared.some(id=>!selected.has(id))||facts.some(row=>row.sourceVerdict?.kind!=="current")))throw Error("Complete current Sourcing boot required");
+ if(!preparedActivationCompleteV1(variant,[...selected],session.plugins.map(row=>row.pluginId),healthy.prepared,facts.map(row=>row.sourceVerdict?.kind??"unattested")))throw Error("Complete current CAD held boot required");
  const support=new Map<string,string>();for(const directory of [PREVIEW2_VENDOR_RELATIVE,MODULE_SHARD_DIRECTORY])for(const[name,path]of artifactFiles(join(moduleRoot,directory)))support.set(join(directory,name),path);
  const supportDigest=await withPreparedInfiniteFontArtifactV1(workspace,invocation,control,proof,async artifact=>{support.set(FONT_ASSET,join(artifact.path,FONT_ASSET));return activationFilesDigest(support,control.signal);});check();
  const completed=await collectActivationArtifactsV1(healthy.prepared.map(pluginId=>{const target=catalog.get(pluginId);if(!target)throw Error("Prepared activation catalog entry required");return {pluginId,files:artifactFiles(join(moduleRoot,target.directoryName)),sourceRoot:join(cut.sourceRoot,componentOwnerRootV1(target.cratePath)),freshnessDirectory:activationSourceFreshnessDirectory(runtime,pluginId)};}),supportDigest,control.signal);

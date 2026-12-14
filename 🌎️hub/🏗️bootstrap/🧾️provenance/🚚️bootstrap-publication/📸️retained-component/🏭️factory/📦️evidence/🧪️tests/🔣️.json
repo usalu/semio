@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "exact",
+      "manifest": "/cut/a/Cargo.toml",
+      "hash": "a",
+      "bytes": 3,
+      "count": 1,
+      "expected": true
+    },
+    {
+      "name": "wrong-manifest",
+      "manifest": "/cut/other/Cargo.toml",
+      "hash": "a",
+      "bytes": 3,
+      "count": 1,
+      "expected": false
+    },
+    {
+      "name": "wrong-hash",
+      "manifest": "/cut/a/Cargo.toml",
+      "hash": "b",
+      "bytes": 3,
+      "count": 1,
+      "expected": false
+    },
+    {
+      "name": "wrong-size",
+      "manifest": "/cut/a/Cargo.toml",
+      "hash": "a",
+      "bytes": 4,
+      "count": 1,
+      "expected": false
+    },
+    {
+      "name": "duplicate-output",
+      "manifest": "/cut/a/Cargo.toml",
+      "hash": "a",
+      "bytes": 3,
+      "count": 2,
+      "expected": false
+    }
+  ]
+}

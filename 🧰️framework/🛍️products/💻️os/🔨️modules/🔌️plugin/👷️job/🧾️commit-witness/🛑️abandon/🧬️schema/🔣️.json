@@ -1,0 +1,272 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Operation Witness Abandonment",
+  "description": "The authenticated receiver retries requests until admitted, then polls the exact original operation until its paid witness owners are terminal empty, and acknowledges that retained receipt. Decimal identities must additionally fit u64. Each exchange echoes its unique request identity and action. The receiver confirms the exact action, status and request ID only after accepting the response. The guest sends the exact settled outcome only after accepting the confirmation. The host requests paid release of the final settled exchange after observing it.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "kind",
+        "receiver",
+        "operationId",
+        "admissionGeneration",
+        "action",
+        "requestId"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "kind": {
+          "const": "request"
+        },
+        "receiver": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "operationId": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "admissionGeneration": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "action": {
+          "enum": [
+            "request",
+            "poll",
+            "ack"
+          ]
+        },
+        "requestId": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "kind",
+        "receiver",
+        "operationId",
+        "admissionGeneration",
+        "status",
+        "requestId",
+        "action"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "kind": {
+          "const": "response"
+        },
+        "receiver": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "operationId": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "admissionGeneration": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "status": {
+          "enum": [
+            "rejected",
+            "retry",
+            "pending",
+            "ready",
+            "acknowledged"
+          ]
+        },
+        "requestId": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "action": {
+          "enum": [
+            "request",
+            "poll",
+            "ack"
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "kind",
+        "receiver",
+        "operationId",
+        "admissionGeneration",
+        "status",
+        "requestId",
+        "action"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "kind": {
+          "const": "accepted"
+        },
+        "receiver": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "operationId": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "admissionGeneration": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "status": {
+          "enum": [
+            "rejected",
+            "retry",
+            "pending",
+            "ready",
+            "acknowledged"
+          ]
+        },
+        "requestId": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "action": {
+          "enum": [
+            "request",
+            "poll",
+            "ack"
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "kind",
+        "receiver",
+        "operationId",
+        "admissionGeneration",
+        "status",
+        "requestId",
+        "action"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "kind": {
+          "const": "settled"
+        },
+        "receiver": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "operationId": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "admissionGeneration": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "status": {
+          "enum": [
+            "rejected",
+            "retry",
+            "pending",
+            "ready",
+            "acknowledged"
+          ]
+        },
+        "requestId": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "action": {
+          "enum": [
+            "request",
+            "poll",
+            "ack"
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "kind",
+        "receiver",
+        "operationId",
+        "admissionGeneration",
+        "status",
+        "requestId",
+        "action"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "kind": {
+          "const": "release"
+        },
+        "receiver": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "operationId": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "admissionGeneration": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "status": {
+          "enum": [
+            "rejected",
+            "retry",
+            "pending",
+            "ready",
+            "acknowledged"
+          ]
+        },
+        "requestId": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "action": {
+          "enum": [
+            "request",
+            "poll",
+            "ack"
+          ]
+        }
+      }
+    }
+  ]
+}

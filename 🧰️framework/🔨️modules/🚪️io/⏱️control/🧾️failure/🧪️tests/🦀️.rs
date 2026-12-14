@@ -1,5 +1,5 @@
 //! 🧳️ A typed primary and every independent refusal keep their original backing through settlement.
-use super::*;
+use semio_framework_io_control::*;
 use semio_framework_value::{RetainedCloneProgress,RetireOwned,ToValue,ValueError,ValueRefusalKind};
 use semio_framework_value_native_owned::OriginalReceivingPrimary;
 use semio_framework_value::retirement::controlled::ControlledRetirement;
@@ -48,7 +48,7 @@ fn measured_child_work_survives_its_original_refusal(){
  let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/📏️measured-work.json")).unwrap();
  for case in fixture["cases"].as_array().unwrap(){let allowance=case["allowance"].as_u64().unwrap();
   let mut accept=|_|true;let mut native=NativeDecodeControl::new(0,&mut accept);let mut authority=OriginalWorkAuthority::new(Loan{remaining:allowance});
-  let turn=authority.with_loan(&mut (),|loan|native.with_work_recipient(loan,|native|Ok::<_,ValueError>(crate::native_snapshot_turn(|work|{
+  let turn=authority.with_loan(&mut (),|loan|native.with_work_recipient(loan,|native|Ok::<_,ValueError>(semio_framework_io_control::native_snapshot_turn(|work|{
    work.measured(native,|native|{if !native.prepare_work(fixture["admitted"].as_u64().unwrap())?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"fixture loan denied"))}native.commit_work(u128::from(fixture["admitted"].as_u64().unwrap()))?;Err::<(),_>(ValueError::literal(ValueRefusalKind::Canceled,"fixture child refused"))})
   })))).unwrap().unwrap();
   assert_eq!(turn.work,u128::from(allowance));assert_eq!(native.actual_work(),u128::from(allowance));let failure=turn.result.unwrap_err();

@@ -1,0 +1,3 @@
+# House Fill Containment Roster
+
+Both retained IFC4 captures are compared by verify-house-fill-containment-census.py and saved in house-fill-containment-census.vectors.json. The production fixture exposes archived completed fills through containment_completed_opening_at_issued, including an explicit void response; the private roster visits the authenticated source opening extent without hard-coding the House count, retaining one typed occurrence per filled source ordinal. The complete opening checkpoint and live same-graph writer remain required. Source syntax and overlay preimages passed against canonical 1900. Rust type checking, allocation/funding and runtime execution remain outstanding.

@@ -1,0 +1,13 @@
+# BIM Analytical Slab Sources
+
+2026-12-13 06:02 UTC
+
+The warm analytical projection preserves the authored boundary vertices in source order, adds storey/building placement, and emits an open polyline. It calculates eligibility from slab solid and net area, but the IFC surface representation itself omits holes and arc tessellation. IfcOpenShell verified all four captured IFC4 slab member polylines, Reference/Curve3D and SHELL in two retained exports (run 20261213T055850190Z-29043-3b2xo2). The committed input script is bim-analytical-slabs-oracle.py.
+
+The four sorted source members are sl-a, sl-b, sl-g and sl-u. Their XY vertices are respectively [(6,9),(16,9),(16,17),(6,17)] then [(6,9),(16,9),(16,10),(16,13),(16,17),(6,17)] for each remaining slab. Their world Z values are 547.65, 539.455, 542.15 and 544.95.
+
+The private donor original-analytical-slab-source.rs consumes a completed OriginalFlatSlabPreparation and an OriginalSlabStoreyLookup. The latter is a paid bytewise, scoped slab adaptation of the existing wall lookup, in original-storeys-with-slab-lookup.rs; storey-levels must reexport it. The donor scans building keys one byte at a time using the resolved storey ordinal and reads level/placement by indexed receipt, avoiding unbounded direct key lookup per point. A bounded outer rectangle with one outward arc and at most one strictly enclosed straight rectangular hole proves this House subset; it fails closed on other geometry. It lends analytical ordinal 2 plus slab ordinal and source-ordered coordinates.
+
+The active 0558 source owners previously used get_in_scope before a work charge; this helper does a byte-comparison binary search and does not itself charge work. The proposed typed lookup resolves that issue for slabs. The similarly affected column placement needs an analogous index/placement receipt. The donor and lookup passed syntax formatting only; no compile or execution has occurred, and generalized capture fixtures, cancellation and one-item/64-work execution remain outstanding.
+
+The typed preparation routing donor slab-preparation-typed-routing-draft.rs adds OriginalSlabTypeLookup and shares the existing construction and advancement bodies between the current entry points and new scoped entry points. The type and storey cursors pay bytewise lookup, and the scoped path accesses type and level by index. The old House fixture drives slab preparations 1–3 under one-item turns but does not apply the later basin 64-work narrowing to those preparation turns. The scoped fixture usage is typed-analytical-slabs-fixture-snippet.rs; it has not executed.

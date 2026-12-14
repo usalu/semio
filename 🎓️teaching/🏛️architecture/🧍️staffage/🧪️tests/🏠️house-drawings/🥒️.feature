@@ -8,7 +8,9 @@ Feature: An architectural drawing is depicted mirrored, with its cut in the heav
 
   A text may carry `rotationDeg`, a counter-clockwise turn about its anchor in (-90, 90] (dimension text is read from the bottom or the right), so figures stand along vertical and slanted dimension chains. A reverse drawing mirrors the baseline and turns it back by 180 degrees where it would read upside down, which swaps start and end of the anchor.
 
-  THE REFERENCE is shapely: it mirrors the box and the text anchor with affinity.scale, places the cut line, its thick ends and its arrow tips with substring and translate, and measures the point to region distance with its own Polygon.distance. The hand-computed numbers of the fixture agree with it.
+  A section may be turned about the vertical axis by `angleDeg` in (-90, 90), counter-clockwise on plan, so that it runs along a wing that is not parallel to the axes of the house: the cut plane and the view turn together, paper x is the distance along the cut and the plan carries the marker along the turned cut line.
+
+  THE REFERENCE is shapely: it mirrors the box and the text anchor with affinity.scale, places the cut line, its thick ends and its arrow tips with substring and translate, and measures the point to region distance with its own Polygon.distance. For the turned section it intersects the turned cut line with the footprint of the house and with the extent of the plan and projects the pieces on the line. The hand-computed numbers of the fixture agree with it.
 
   @id-mirrored-elevation
   @level-quick
@@ -57,3 +59,27 @@ Feature: An architectural drawing is depicted mirrored, with its cut in the heav
     Given a box volume 6 m by 3 m by 4 m at 1:100 and floor plans whose wall ring is shifted by 0, 0.05 and 0.2 m or marked nothing as cut
     When the rule volumes-drawing-cut checks them
     Then the distance of the drawn cut from the cut of the volume in paper millimetres equals the shapely distance and only the shift of 0.2 m and the missing cut are findings
+
+  @id-turned-cut
+  @level-quick
+  @mode-differential
+  Scenario: A turned section plane cuts the volume along the turned line
+    Given a U-shaped volume of three boxes, 3 m high, and the section T-T turned by 15 degrees at 3 m from the vertical axis
+    When the volume is cut by the plane of the section in its turned view
+    Then the cut rectangles and their area equal the shapely intersection of the turned line with the footprint, projected on the line
+
+  @id-turned-marker
+  @level-quick
+  @mode-differential
+  Scenario: The plan hosts the marker of a turned section along the turned cut line
+    Given the U-shaped house with its plan of 8 m by 5 m and the section T-T turned by 15 degrees at 1:100
+    When the plan is depicted
+    Then the line, thick ends, arrow tips and letters equal the shapely chord of the turned line across the plan, extended and translated
+
+  @id-turned-cut-rule
+  @level-quick
+  @mode-differential
+  Scenario: The volumes-drawing-cut rule measures a turned section in its turned view
+    Given the U-shaped volume at 1:100 and sections T-T whose drawn cut is the turned cut, shifted by 0.05 and 0.2 m along it, or the cut of the unturned plane
+    When the rule volumes-drawing-cut checks them
+    Then the distance of the drawn cut from the turned cut of the volume in paper millimetres equals the shapely distance and only the shift of 0.2 m and the unturned cut are findings

@@ -3,6 +3,7 @@
  * @see ./🥒️.feature — the language-agnostic specification
  * @see ../../🧫️fixtures/🎭️style-paint/🔣️.json — the vectors */
 import { writeFileSync } from "node:fs";
+import sharp from "sharp";
 import { join } from "node:path";
 import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import { expect, suite } from "../🧰️support/✅️suite.ts";
@@ -12,17 +13,21 @@ import type { Asset } from "../../🧬️schema/🟦️.ts";
 import type { DrawingScene, PathCommand } from "../../🔨️modules/🔗️contracts/🟦️.ts";
 import { evaluate } from "../../🔨️modules/🧮️evaluation/🟦️.ts";
 import { depict, defaultDepictionOptions } from "../../🔨️modules/🎨️depiction/🟦️.ts";
+import { circleCommands } from "../../🔨️modules/🎨️depiction/📐️geometry/🟦️.ts";
 import { Canvas } from "../../🔨️modules/🎨️depiction/🧱️canvas/🟦️.ts";
-import { type PaintContext, type PaintItem, drawStyled, fillItems, outlineItems, prng, seedOf } from "../../🔨️modules/🎨️depiction/🎭️style/🟦️.ts";
+import { SCREEN_BLOCK } from "../../🔨️modules/🔗️contracts/🟦️.ts";
+import { type PaintContext, type PaintItem, dotsIn, drawStyled, fillItems, outlineItems, prng, seedOf } from "../../🔨️modules/🎨️depiction/🎭️style/🟦️.ts";
 import { StyleError } from "../../🔨️modules/🎨️depiction/🎭️style/🚫️error/🟦️.ts";
 import { sharedOf, type Prepared } from "../../🔨️modules/🎨️depiction/🧩️shapes/🟦️.ts";
 import { resolveSheet } from "../../🔨️modules/📤️export/📑️sheet/🟦️.ts";
 import { writeSvg } from "../../🔨️modules/📤️export/🖼️svg/🟦️.ts";
+import { writePdf } from "../../🔨️modules/📤️export/📕️pdf/🟦️.ts";
 import { drawingScene, fixture, pixel, requireTool, STAFFAGE_ROOT, withScratch } from "../🧰️support/🧰️.ts";
-import { python, renderSvg } from "../🧰️support/🐍️.ts";
+import { inspectPdf, python, renderPdf, renderSvg } from "../🧰️support/🐍️.ts";
 requireTool("uv");
 const { it, describe, group, run: runChecks } = suite();
 
+type SiteShape = { outer: number[][]; holes: number[][][] };
 type Vectors = {
   readonly square: { readonly minMm: number; readonly maxMm: number; readonly weightMm: number };
   readonly palette: { readonly paper: { readonly light: string; readonly dark: string }; readonly ink: { readonly light: string; readonly dark: string }; readonly swatches: Readonly<Record<string, string>> };
@@ -35,6 +40,7 @@ type Vectors = {
   readonly seeds: readonly string[];
   readonly knockoutOrder: readonly string[];
   readonly outlineRoles: { readonly roles: readonly Shape["role"][]; readonly bodyInSolid: number; readonly detailInSolid: number; readonly bodyInLine: number };
+  readonly site: { readonly fill: StylePaint["fill"]; readonly lawn: SiteShape; readonly small: SiteShape; readonly bounds: { readonly maxItems: number; readonly maxCommands: number; readonly maxSvgBytes: number; readonly maxPdfBytes: number; readonly maxSeconds: number } };
   readonly luminance: { readonly meanTolerance: number; readonly sampleMarginMm: number };
 };
 
@@ -84,39 +90,87 @@ const dotsOf = (item: PaintItem): { x: number; y: number; r: number }[] =>
     const ys = polygon.map((p) => p.y);
     return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2, r: (Math.max(...xs) - Math.min(...xs)) / 2 };
   });
+type Dot = { x: number; y: number; r: number };
+const cellsOf = (item: PaintItem): { screen: NonNullable<NonNullable<PaintItem["fill"]>["screen"]>; cells: { ia: number; ib: number; ja: number; jb: number }[] } => {
+  const screen = item.fill!.screen!;
+  const theta = (screen.angleDeg * Math.PI) / 180;
+  const [u, n] = [{ x: Math.cos(theta), y: -Math.sin(theta) }, { x: Math.sin(theta), y: Math.cos(theta) }];
+  const cells = polygons(item.commands).map((polygon) => {
+    const a = polygon.map((p) => ((p.x - screen.origin.x) * u.x + (p.y - screen.origin.y) * u.y) / screen.spacingMm);
+    const b = polygon.map((p) => ((p.x - screen.origin.x) * n.x + (p.y - screen.origin.y) * n.y) / screen.spacingMm);
+    return { ia: Math.round(Math.min(...a) + 0.5), ib: Math.round(Math.max(...a) - 0.5), ja: Math.round(Math.min(...b) + 0.5), jb: Math.round(Math.max(...b) - 0.5) };
+  });
+  return { screen, cells };
+};
+const screenCount = (items: readonly PaintItem[]): number => items.filter((item) => item.fill?.screen).reduce((sum, item) => sum + cellsOf(item).cells.reduce((n, c) => n + (c.ib - c.ia + 1) * (c.jb - c.ja + 1), 0), 0);
+const dotsOfPaint = (items: readonly PaintItem[]): Dot[] =>
+  items.flatMap((item) => {
+    if (!item.fill?.screen) return item.id.startsWith("tone-edge:") || item.id.startsWith("halftone:") ? dotsOf(item) : [];
+    const { screen, cells } = cellsOf(item);
+    const theta = (screen.angleDeg * Math.PI) / 180;
+    const [u, n] = [{ x: Math.cos(theta), y: -Math.sin(theta) }, { x: Math.sin(theta), y: Math.cos(theta) }];
+    const out: Dot[] = [];
+    for (const c of cells) for (let i = c.ia; i <= c.ib; i++) for (let j = c.ja; j <= c.jb; j++) out.push({ x: screen.origin.x + (u.x * i + n.x * j) * screen.spacingMm, y: screen.origin.y + (u.y * i + n.y * j) * screen.spacingMm, r: screen.radiusMm });
+    return out;
+  });
 const colours = (items: readonly PaintItem[]): string[] => items.flatMap((item) => [item.fill?.color, item.stroke?.color].filter((c): c is string => c !== undefined));
 
+type ScreenExpectation = { radius: number; inside: number; full: number; partial: number; total: number };
+const siteShape = (shape: SiteShape): Prepared => {
+  const rings = [shape.outer, ...shape.holes].map((r) => r.map(([x, y]) => ({ x: x!, y: y! })));
+  const all = rings.flat();
+  return { ...preparedOf("grey", "lawn"), rings, box: { minX: Math.min(...all.map((p) => p.x)), minY: Math.min(...all.map((p) => p.y)), maxX: Math.max(...all.map((p) => p.x)), maxY: Math.max(...all.map((p) => p.y)) } };
+};
+const siteItems = (shape: SiteShape): readonly PaintItem[] => fillItems(siteShape(shape), context(styleOf(V.site.fill)));
 const shadowSide = V.shadow;
 const toneItem = paintOf("tone", "grey");
 const halftoneItems = paintOf("halftone", "red");
 const bandItems = paintOf("bands", "red");
 const observed = {
   steps: 3,
-  toneDots: dotsOf(toneItem.find((item) => item.id.startsWith("tone:"))!),
+  toneDots: dotsOfPaint(toneItem),
+  smallDots: dotsOfPaint(siteItems(V.site.small)),
+  smallCells: polygons(siteItems(V.site.small).find((item) => item.fill?.screen)!.commands),
   halftoneDots: dotsOf(halftoneItems.find((item) => item.id.startsWith("halftone:"))!),
   halftoneShift: { x: shadowSide.x * (V.paints.halftone!.fill as { misregisterMm: number }).misregisterMm, y: shadowSide.y * (V.paints.halftone!.fill as { misregisterMm: number }).misregisterMm },
 };
-type Expected = { prng: { seed: string; hash: number; values: number[] }[]; squareArea: number; bandAreas: number[]; tone: { count: number; inside: boolean; unionArea: number }; halftone: { count: number; inside: boolean; shadowSide: boolean }; coverage: number; luminance: Record<string, number> };
+type Expected = { site: ScreenExpectation; small: ScreenExpectation & { report: { count: number; inside: boolean; cellsInside: boolean } }; prng: { seed: string; hash: number; values: number[] }[]; squareArea: number; bandAreas: number[]; tone: { count: number; inside: boolean; unionArea: number }; halftone: { count: number; inside: boolean; shadowSide: boolean }; coverage: number; luminance: Record<string, number> };
 const expected = await withScratch((directory) => {
   const file = join(directory, "observed.json");
   writeFileSync(file, JSON.stringify(observed));
   return JSON.parse(python(ORACLE, "geometry", [join(STAFFAGE_ROOT, "🧫️fixtures/🎭️style-paint/🔣️.json"), file])) as Expected;
 });
 
-const sceneOf = (items: readonly PaintItem[]): DrawingScene => ({
+const sceneOf = (items: readonly PaintItem[], widthMm = 30, heightMm = 30): DrawingScene => ({
   ...drawingScene(),
   metadata: { ...drawingScene().metadata, representation: { kind: "scale", denominator: 50, requested: 50, exact: true }, resolution: "authored", profile: "style-paint", omittedValues: 0, style: "goofy" },
-  widthMm: 30,
-  heightMm: 30,
+  widthMm,
+  heightMm,
   background: V.palette.paper.light,
   legends: [],
   layers: [{ id: "fill", title: { en: "Fill", de: "Füllung" }, items: items.map((item) => ({ kind: "path" as const, id: item.id, commands: item.commands, ...(item.fill ? { fill: item.fill } : {}), ...(item.stroke ? { stroke: item.stroke } : {}) })) }],
 });
-const raster = (items: readonly PaintItem[], perMm = 20) =>
+const raster = (items: readonly PaintItem[], perMm = 20, widthMm = 30, heightMm = 30) =>
   withScratch((directory) => {
     const file = join(directory, "scene.svg");
-    writeFileSync(file, writeSvg(sceneOf(items)));
+    writeFileSync(file, writeSvg(sceneOf(items, widthMm, heightMm)));
     return renderSvg(file, perMm);
+  });
+const rasterPdf = (items: readonly PaintItem[], perMm = 20, widthMm = 30, heightMm = 30) =>
+  withScratch((directory) => {
+    const file = join(directory, "scene.pdf");
+    writeFileSync(file, writePdf([sceneOf(items, widthMm, heightMm)]));
+    return renderPdf(file, perMm * 25.4);
+  });
+const tone = (items: readonly PaintItem[]): PaintItem => items.find((item) => item.fill?.screen !== undefined)!;
+const referencePdf = (item: PaintItem, perMm: number, widthMm: number, heightMm: number) =>
+  withScratch((directory) => {
+    const screen = item.fill!.screen!;
+    const spec = join(directory, "spec.json");
+    const file = join(directory, "reference.pdf");
+    writeFileSync(spec, JSON.stringify({ widthMm, heightMm, paper: V.palette.paper.light, ink: item.fill!.color, commands: item.commands, spacingMm: screen.spacingMm, angleDeg: screen.angleDeg, radiusMm: screen.radiusMm, origin: screen.origin, block: SCREEN_BLOCK }));
+    python(join(STAFFAGE_ROOT, "🧪️tests/🧰️support/🐍️oracles/📕️pdf-reference.py"), "documents", [spec, file]);
+    return renderPdf(file, perMm * 25.4);
   });
 const linear = (c: number): number => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const lum = ([r, g, b]: readonly [number, number, number]): number => 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
@@ -178,7 +232,7 @@ describe("🎨️ fills", () => {
   it("tone: spot black for ink, paper for white, a paper base with ink dots for 42 % grey", () => {
     expect(paintOf("tone", "black").map((item) => [item.id, item.fill?.color])).toEqual([["shape:block", V.palette.ink.light]]);
     expect(paintOf("tone", "white").map((item) => [item.id, item.fill?.color])).toEqual([["shape:block", V.palette.paper.light]]);
-    expect(toneItem.map((item) => [item.id, item.fill?.color])).toEqual([["shape:block", V.palette.paper.light], ["tone:block", V.palette.ink.light]]);
+    expect(toneItem.map((item) => [item.id, item.fill?.color])).toEqual([["shape:block", V.palette.paper.light], ["tone:block", V.palette.ink.light], ["tone-edge:block", V.palette.ink.light]]);
     expect(expected.coverage).toBeCloseTo(V.greyCoverage.expected, 3);
   });
 
@@ -189,12 +243,13 @@ describe("🎨️ fills", () => {
     expect(Math.abs(ratio - V.greyCoverage.expected) / V.greyCoverage.expected).toBeLessThan(V.greyCoverage.areaTolerance);
   });
 
-  it("tone: a large shape is covered completely at the exact spacing, in one compound item", () => {
+  it("tone: a large shape is covered completely at the exact spacing, by one screen of a single rectangle and the dots along the edge", () => {
     const side = 100;
     const big = { ...preparedOf("grey"), rings: [[{ x: 0.5, y: 0.5 }, { x: side + 0.5, y: 0.5 }, { x: side + 0.5, y: side + 0.5 }, { x: 0.5, y: side + 0.5 }]], box: { minX: 0.5, minY: 0.5, maxX: side + 0.5, maxY: side + 0.5 } };
     const items = fillItems(big, context(styleOf({ kind: "tone", dotMm: 0.5, spacingMm: 1, angleDeg: 0 })));
-    expect(items.map((item) => item.id)).toEqual(["shape:block", "tone:block"]);
-    const dots = dotsOf(items[1]!);
+    expect(items.map((item) => item.id)).toEqual(["shape:block", "tone:block", "tone-edge:block"]);
+    expect(items[1]!.commands.length).toBe(5);
+    const dots = dotsOfPaint(items);
     expect(dots.length).toBe(side * side);
     expect(Math.max(...dots.map((d) => d.x))).toBeCloseTo(side, 6);
     expect(Math.max(...dots.map((d) => d.y))).toBeCloseTo(side, 6);
@@ -220,6 +275,12 @@ describe("🎨️ fills", () => {
   });
 
   group("flat-wash");
+  it("halftone: every dot is drawn out, so no tile and no seam exists in the SVG or the PDF at any zoom", () => {
+    expect(halftoneItems.some((item) => item.fill?.screen !== undefined)).toBe(false);
+    expect(writeSvg(sceneOf(halftoneItems), { compact: true })).not.toContain("<pattern");
+    expect(Buffer.from(writePdf([sceneOf(halftoneItems)])).toString("latin1")).not.toContain("/PatternType");
+  });
+
   it("a line view fills with the paper of the style and a glazing shape in a line view with nothing and in a solid view with its opaque swatch", () => {
     const line = fillItems(preparedOf("red"), context(styleOf(V.paints.wash!.fill), false));
     expect(line.map((item) => [item.id, item.fill?.color])).toEqual([["shape:block", V.palette.paper.light]]);
@@ -320,6 +381,196 @@ describe("🎨️ the palette", () => {
   });
 });
 
+describe("🧮️ a site-sized screentone", () => {
+  group("screentone-site");
+  const bounds = V.site.bounds;
+  const fill = V.site.fill as { spacingMm: number; angleDeg: number };
+  const key = (d: Dot): string => `${d.x.toFixed(6)},${d.y.toFixed(6)}`;
+  const lum2 = (image: ReturnType<typeof renderSvg>): number => {
+    let sum = 0;
+    for (let y = 0; y < image.height; y++) for (let x = 0; x < image.width; x++) sum += lum(pixel(image, x, y));
+    return sum / (image.width * image.height);
+  };
+  const apart = (a: ReturnType<typeof renderSvg>, b: ReturnType<typeof renderSvg>, block = 20): number => {
+    let worst = 0;
+    for (let y0 = 0; y0 + block <= a.height; y0 += block)
+      for (let x0 = 0; x0 + block <= a.width; x0 += block) {
+        let sum = 0;
+        for (let y = y0; y < y0 + block; y++) for (let x = x0; x < x0 + block; x++) sum += lum(pixel(a, x, y)) - lum(pixel(b, x, y));
+        worst = Math.max(worst, Math.abs(sum / (block * block)));
+      }
+    return worst;
+  };
+  const small = siteItems(V.site.small);
+  const reference = dotsIn(siteShape(V.site.small).rings, fill.spacingMm, fill.angleDeg, () => expected.small.radius);
+  const explicit = [small[0]!, { layer: "fill", id: "reference", commands: reference.flatMap((d) => circleCommands(d.at, d.r)), fill: { color: V.palette.ink.light } } as PaintItem];
+  const sizeMm: [number, number] = [45, 35];
+  const ONE_LEVEL = 1 / 255;
+  const shiftedDots = (perMm: number): PaintItem[] => explicit.map((item, index) => (index === 0 ? item : { ...item, commands: item.commands.map((c) => (c.op === "Z" ? c : "x1" in c ? { ...c, x: c.x + 0.5 / perMm, y: c.y + 0.5 / perMm, x1: c.x1 + 0.5 / perMm, y1: c.y1 + 0.5 / perMm, x2: c.x2 + 0.5 / perMm, y2: c.y2 + 0.5 / perMm } : { ...c, x: c.x + 0.5 / perMm, y: c.y + 0.5 / perMm })) }));
+
+  it("the screen and its edge dots are exactly the dots of the brute-force grid: same positions, same radii, same count as shapely", () => {
+    const mine = dotsOfPaint(small);
+    expect(mine.length).toBe(reference.length);
+    expect(mine.length).toBe(expected.small.total);
+    const byKey = new Map(reference.map((d) => [key({ x: d.at.x, y: d.at.y, r: d.r }), d.r]));
+    for (const d of mine) expect(Math.abs(byKey.get(key(d))! - d.r)).toBeLessThan(1e-6);
+    expect(expected.small.report.inside).toBe(true);
+    expect(expected.small.report.cellsInside).toBe(true);
+    expect(small.map((item) => item.id)).toEqual(["shape:lawn", "tone:lawn", "tone-edge:lawn"]);
+    expect(small[1]!.fill!.screen).toMatchObject({ spacingMm: fill.spacingMm, angleDeg: fill.angleDeg, origin: { x: 0, y: 0 } });
+  });
+
+  it("a lawn of about four million dots costs a handful of items, a bounded path and a bounded SVG and PDF, and keeps the dot count shapely finds", async () => {
+    const start = performance.now();
+    const items = siteItems(V.site.lawn);
+    expect(items.length).toBeLessThanOrEqual(bounds.maxItems);
+    expect(items.reduce((sum, item) => sum + item.commands.length, 0)).toBeLessThanOrEqual(bounds.maxCommands);
+    const count = screenCount(items) + items.filter((item) => item.id.startsWith("tone-edge:")).reduce((sum, item) => sum + dotsOf(item).length, 0);
+    expect(expected.site.total).toBeGreaterThan(3_000_000);
+    expect(count).toBe(expected.site.total);
+    const svg = writeSvg(sceneOf(items, 700, 600), { compact: true });
+    const pdf = writePdf([sceneOf(items, 700, 600)]);
+    expect((performance.now() - start) / 1000).toBeLessThan(bounds.maxSeconds);
+    expect(svg.length).toBeLessThanOrEqual(bounds.maxSvgBytes);
+    expect(pdf.length).toBeLessThanOrEqual(bounds.maxPdfBytes);
+    expect(svg).toContain("<pattern");
+    const report = await withScratch((directory) => {
+      const file = join(directory, "lawn.pdf");
+      writeFileSync(file, pdf);
+      return inspectPdf(file);
+    });
+    expect(report.problems).toEqual([]);
+  });
+
+  it("an SVG reader finds the dots of the screen where the grid puts them: pattern tile, pattern transform and the cells of the path", async () => {
+    const screen = small.filter((item) => item.fill?.screen);
+    const read = await withScratch((directory) => {
+      const file = join(directory, "small.svg");
+      writeFileSync(file, writeSvg(sceneOf(screen, ...sizeMm), { compact: true }));
+      return JSON.parse(python(ORACLE, "geometry", ["svg-screen", file])) as { patterns: number; radius: number; dots: [number, number][] };
+    });
+    const mine = dotsOfPaint(screen);
+    expect(read.patterns).toBe(1);
+    expect(Math.abs(read.radius - expected.small.radius)).toBeLessThan(1e-4);
+    expect(read.dots.length).toBe(mine.length);
+    const placed = new Map(mine.map((d) => [`${d.x.toFixed(2)},${d.y.toFixed(2)}`, d]));
+    for (const [x, y] of read.dots) expect(placed.has(`${x!.toFixed(2)},${y!.toFixed(2)}`), `${x},${y}`).toBe(true);
+  });
+
+  it("librsvg (the rasteriser of the frames and the video) draws the pattern of the screen as the explicit dots: the same ink per square millimetre at the size of a frame, the same dots in a patch when they can be told apart", async () => {
+    const [w, h] = sizeMm;
+    const raster = async (items: readonly PaintItem[], perMm: number) => {
+      const { data, info } = await sharp(Buffer.from(writeSvg(sceneOf(items, w, h), { compact: true })), { density: Math.sqrt(perMm * 72 * 25.4) }).flatten({ background: "#ff00ff" }).raw().toBuffer({ resolveWithObject: true });
+      return { width: info.width, height: info.height, data: new Uint8Array(data) } as ReturnType<typeof renderSvg>;
+    };
+    const grey = (image: ReturnType<typeof renderSvg>, x: number, y: number): number => (pixel(image, x, y)[0] + pixel(image, x, y)[1] + pixel(image, x, y)[2]) / 765;
+    const inkApart = (a: ReturnType<typeof renderSvg>, b: ReturnType<typeof renderSvg>, block: number): { mean: number; worst: number } => {
+      let total = 0;
+      let worst = 0;
+      for (let y0 = 0; y0 + block <= a.height; y0 += block)
+        for (let x0 = 0; x0 + block <= a.width; x0 += block) {
+          let sum = 0;
+          for (let y = y0; y < y0 + block; y++) for (let x = x0; x < x0 + block; x++) sum += grey(a, x, y) - grey(b, x, y);
+          total += sum;
+          worst = Math.max(worst, Math.abs(sum / (block * block)));
+        }
+      return { mean: Math.abs(total / (a.width * a.height)), worst };
+    };
+    const floorFrame = inkApart(await raster(explicit, 8), await raster(shiftedDots(8), 8), 8);
+    const floorFine = inkApart(await raster(explicit, 40), await raster(shiftedDots(40), 40), 40);
+    const frame = inkApart(await raster(small, 8), await raster(explicit, 8), 8);
+    expect(frame.mean).toBeLessThan(ONE_LEVEL);
+    expect(frame.worst).toBeLessThan(floorFrame.worst);
+    const perMm = 40;
+    const [screen, dots] = [await raster(small, perMm), await raster(explicit, perMm)];
+    expect(Math.abs(screen.width - w * perMm)).toBeLessThanOrEqual(1);
+    expect(screen.width).toBe(dots.width);
+    const fine = inkApart(screen, dots, 40);
+    expect(fine.mean).toBeLessThan(ONE_LEVEL);
+    expect(fine.worst).toBeLessThan(floorFine.worst);
+    const middle = (lum(hex(V.palette.ink.light)) + lum(hex(V.palette.paper.light))) / 2;
+    const patch = { x0: 12, y0: 10, x1: 22, y1: 20 };
+    const blobs = (image: ReturnType<typeof renderSvg>): number => {
+      const seen = new Uint8Array(image.width * image.height);
+      let count = 0;
+      for (let y = (patch.y0 - 1) * perMm; y < (patch.y1 + 1) * perMm; y++)
+        for (let x = (patch.x0 - 1) * perMm; x < (patch.x1 + 1) * perMm; x++) {
+          if (seen[y * image.width + x] || lum(pixel(image, x, y)) >= middle) continue;
+          const stack = [[x, y]] as [number, number][];
+          let [n, sx, sy] = [0, 0, 0];
+          seen[y * image.width + x] = 1;
+          while (stack.length) {
+            const [cx, cy] = stack.pop()!;
+            n++;
+            sx += cx;
+            sy += cy;
+            for (const [nx, ny] of [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]] as [number, number][])
+              if (nx >= 0 && ny >= 0 && nx < image.width && ny < image.height && !seen[ny * image.width + nx] && lum(pixel(image, nx, ny)) < middle) { seen[ny * image.width + nx] = 1; stack.push([nx, ny]); }
+          }
+          const [mx, my] = [(sx / n + 0.5) / perMm, (sy / n + 0.5) / perMm];
+          if (mx >= patch.x0 && mx < patch.x1 && my >= patch.y0 && my < patch.y1) count++;
+        }
+      return count;
+    };
+    const inside = dotsOfPaint(small).filter((d) => d.x >= patch.x0 && d.x < patch.x1 && d.y >= patch.y0 && d.y < patch.y1).length;
+    expect(inside).toBeGreaterThan(50);
+    const [counted, reference] = [blobs(screen), blobs(dots)];
+    expect(counted).toBe(reference);
+    expect(counted).toBe(inside);
+  });
+
+  it("two figures inlined in one page cannot collide on a pattern id: one id is one definition, other parameters or inks are other ids", () => {
+    const withScreen = (item: PaintItem, spacingMm: number, color: string): PaintItem => ({ ...item, fill: { color, screen: { ...item.fill!.screen!, spacingMm } } });
+    const tone = small.find((item) => item.fill?.screen)!;
+    const definitions = (svg: string): Map<string, string> => new Map([...svg.matchAll(/<pattern id="([^"]+)".*?<\/pattern>/gsu)].map((match) => [match[1]!, match[0]]));
+    const first = definitions(writeSvg(sceneOf([tone, withScreen(tone, 1.5, "#112233")], ...sizeMm), { compact: true }));
+    const second = definitions(writeSvg(sceneOf([withScreen(tone, 1.5, "#112233"), tone, withScreen(tone, 2, tone.fill!.color)], ...sizeMm), { compact: true }));
+    expect(first.size).toBe(2);
+    expect(second.size).toBe(3);
+    for (const [id, definition] of first) if (second.has(id)) expect(second.get(id)).toBe(definition);
+    expect([...first.keys()].filter((id) => second.has(id)).length).toBe(2);
+    expect(new Set([...first.keys(), ...second.keys()]).size).toBe(3);
+  });
+
+  it("PDFium, tiles on whole pixels: a lattice at 0 degrees whose tile is a whole number of pixels and whose tile corner lies on a pixel is drawn by PDFium as the independent pikepdf reference tiling pattern, within one 8-bit level", async () => {
+    const [w, h] = sizeMm;
+    const perMm = 20;
+    const whole = (value: number): boolean => Math.abs(value - Math.round(value)) < 1e-9;
+    expect(whole(SCREEN_BLOCK * fill.spacingMm * perMm)).toBe(true);
+    expect(whole((fill.spacingMm / 2) * perMm)).toBe(true);
+    const aligned = fillItems(siteShape(V.site.small), context(styleOf({ ...V.site.fill, angleDeg: 0 } as StylePaint["fill"])));
+    const laid = await withScratch((directory) => {
+      const file = join(directory, "aligned.pdf");
+      writeFileSync(file, writePdf([sceneOf(aligned, w, h)]));
+      return JSON.parse(python(join(STAFFAGE_ROOT, "🧪️tests/🧰️support/🐍️oracles/📕️pdf-pattern.py"), "documents", [file, String(perMm), String(expected.small.radius)])) as { patterns: number; discs: number; corner: number[]; firstCentre: number[]; stepX: number[]; stepY: number[]; bboxSize: number[] };
+    });
+    const pixels = fill.spacingMm * perMm;
+    const near = (a: number, b: number): void => expect(Math.abs(a - b)).toBeLessThan(1e-6 * perMm);
+    expect(laid.patterns).toBe(1);
+    expect(laid.discs).toBe(SCREEN_BLOCK * SCREEN_BLOCK);
+    near(laid.corner[0]!, -pixels / 2);
+    near(laid.corner[1]!, -pixels / 2);
+    near(laid.firstCentre[0]!, 0);
+    near(laid.firstCentre[1]!, 0);
+    near(laid.stepX[0]!, SCREEN_BLOCK * pixels);
+    near(laid.stepX[1]!, 0);
+    near(laid.stepY[0]!, 0);
+    near(laid.stepY[1]!, SCREEN_BLOCK * pixels);
+    near(laid.bboxSize[0]! * perMm, SCREEN_BLOCK * pixels);
+    near(laid.bboxSize[1]! * perMm, SCREEN_BLOCK * pixels);
+    const [pattern, reference] = [await rasterPdf([tone(aligned)], perMm, w, h), await referencePdf(tone(aligned), perMm, w, h)];
+    expect(Math.abs(lum2(pattern) - lum2(reference))).toBeLessThan(ONE_LEVEL);
+    expect(apart(pattern, reference)).toBeLessThan(ONE_LEVEL);
+  });
+
+  it("PDFium draws our PDF of the screen as the independent pikepdf reference pattern: the same mean and the same luminance in every square millimetre, within one 8-bit level", async () => {
+    const [w, h] = sizeMm;
+    const [pdfScreen, pdfReference] = [await rasterPdf([tone(small)], 20, w, h), await referencePdf(tone(small), 20, w, h)];
+    expect(Math.abs(lum2(pdfScreen) - lum2(pdfReference))).toBeLessThan(ONE_LEVEL);
+    expect(apart(pdfScreen, pdfReference)).toBeLessThan(ONE_LEVEL);
+  });
+});
+
 describe("🖼️ rendered by MuPDF", () => {
   group("palette-raster");
   const perMm = 20;
@@ -336,7 +587,7 @@ describe("🖼️ rendered by MuPDF", () => {
   });
 
   it("the screentone averages the luminance of its swatch and uses paper and ink only", async () => {
-    const image = await raster(toneItem);
+    const image = await rasterPdf(toneItem);
     const m = V.luminance.sampleMarginMm;
     let sum = 0;
     let count = 0;
@@ -440,6 +691,14 @@ export default defineTestAdapter({
       subject: async () => {
         await runChecks("screentone");
         return { projection: { black: pairs(paintOf("tone", "black")), white: pairs(paintOf("tone", "white")), grey: pairs(toneItem), coverage: r6((lum(hex(V.greyCoverage.swatch)) - lum(hex(V.palette.paper.light))) / (lum(hex(V.palette.ink.light)) - lum(hex(V.palette.paper.light)))), greyLuminance: r6(lum(hex(V.palette.swatches.grey!))) } };
+      },
+    },
+    "screentone-site": {
+      subject: async () => {
+        await runChecks("screentone-site");
+        const lawn = siteItems(V.site.lawn);
+        const count = screenCount(lawn) + lawn.filter((item) => item.id.startsWith("tone-edge:")).reduce((sum, item) => sum + dotsOf(item).length, 0);
+        return { projection: { smallCount: dotsOfPaint(siteItems(V.site.small)).length, lawnItemsBounded: lawn.length <= V.site.bounds.maxItems, lawnCountExact: count === expected.site.total } };
       },
     },
     bands: {

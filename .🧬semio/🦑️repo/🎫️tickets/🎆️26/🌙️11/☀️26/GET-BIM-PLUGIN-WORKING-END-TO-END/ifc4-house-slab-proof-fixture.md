@@ -1,0 +1,7 @@
+# IFC4 House original slab proof fixture
+
+`ifc4-house-slab-proof-fixture` adds a reusable callback driver in the upper IFC4 test. It issues the committed House snapshot and drives source-bound storey levels, flat slab preparation, boundary, triangulation replay and ear clipping, extrusion, mesh and completed IFC proof. After the callback, it retires each retained owner, snapshot read and issuer under the original job. The initial test checks positive completed area and refuses a different slab ordinal.
+
+The schema4 source is pinned to `zce-house-door-property` inventory `351a86a593f1b41aed45af736faf970c9365acdc06f8c0c0c8c31bda9fbffdc5`; `updates.json` SHA-256 `f07f3c5da0e2a50a9a78df20a902b93ec44fb3202c3efa07061eafe011c20fd2`, inventory `7f2b1def8fe007121cd10516c1a52db00e860111277975364c47133dd3186a75`. The separate `ifc4-house-slab-fixture-deps` stage adds the existing lower storey-level crate and explicit job testkit to viewer dev dependencies, updating the model and hub lock entries. Its updates SHA-256 is `ba614094cce2e354af3820b33b41825f011a536da1d36b7c81fde8279d8e9be4`, inventory `f4cdf168e493c8a53df1c49177f44ad9c599405558f3605946bf0b7e16b83c71`.
+
+The staged Rust source passed the tree-sitter parser with positive and negative controls; Python tomllib parsed the manifest and both lockfiles. The test has not been type-checked or executed. It does not assert arc ownership, cancellation, or foreign reads; those remain subsequent work.

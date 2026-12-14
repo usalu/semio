@@ -3,7 +3,7 @@ use super::*;
 use super::clause::IfcBodyClause;
 use super::preparation::IfcMvdPreparation;
 use super::tessellation_tests::{graph, loan, request};
-use semio_plugin::app_testing::OriginalWorkFixture;
+use semio_plugin::artifact_app_laws::OriginalWorkFixture;
 use semio_framework_value::{retained_clone::RetainedCloneClose, retirement::RetireOwned};
 fn prepare(caller: &mut OriginalWorkFixture, source: &Arc<IfcSnapshot>, input: &Arc<IfcBodyConceptRequest>) -> IfcMvdPreparation<IfcBodyConceptRequest> {
     let mut work = IfcMvdPreparation::default();
@@ -16,7 +16,7 @@ fn retire<T: RetireOwned>(caller: &mut OriginalWorkFixture, owner: &mut Option<T
         if owner.is_none() && close.is_empty() { return; }
         caller.turn(loan(), |cx| cx.with_original_retirement(|cx| {
             let demand = close.next_owner_demands::<T>(owner.is_some(), &None, 32768)?;
-            semio_framework_job::close_original_retained_step(cx, demand, |grant| if close.is_empty() { close.begin_granted(owner, grant)?.ok_or_else(|| invalid("mvd.body.test-close")) } else { close.step_granted(grant) })?;
+            semio_framework_job::close_original_retained_effect_step(cx, demand, |effect| if close.is_empty() { close.begin_granted(owner, effect).result.and_then(|step| step.ok_or_else(|| invalid("mvd.body.test-close"))).map_err(Into::into) } else { match close.step_granted(effect.grant().maximum_copy_bytes, effect) { semio_framework_value::RetainedWorkPoll::Complete(turn) => turn.result, semio_framework_value::RetainedWorkPoll::Pending { .. } => Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default())) } })?;
             Ok(())
         })).unwrap();
     }

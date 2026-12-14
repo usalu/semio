@@ -13,7 +13,7 @@ test("Wasm policy retains and validates exact Cargo source-unit allowances",()=>
  for(const row of fixture.cases){
   const policy={...base.policy,sourceBoundary:{...base.policy.sourceBoundary,unitLimits:[row.unit]}};
   expect(validate(policy),row.id).toBe(row.valid);
-  if(row.valid)expect(readWasmBuildPolicyV1({SEMIO_WASM_BUILD_POLICY:JSON.stringify(policy)},policy.cwd)).toEqual(policy);
+  if(row.valid)expect(readWasmBuildPolicyV1({SEMIO_WASM_BUILD_POLICY:JSON.stringify(policy)},policy.cwd) as unknown).toEqual(policy);
   else expect(()=>readWasmBuildPolicyV1({SEMIO_WASM_BUILD_POLICY:JSON.stringify(policy)},policy.cwd),row.id).toThrow();
  }
 });

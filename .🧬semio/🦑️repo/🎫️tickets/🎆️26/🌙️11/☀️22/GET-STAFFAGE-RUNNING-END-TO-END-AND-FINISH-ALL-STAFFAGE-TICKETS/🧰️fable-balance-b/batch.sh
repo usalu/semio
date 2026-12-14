@@ -1,0 +1,3 @@
+#!/bin/zsh
+# 🧺️ Runs several benches one after the other inside one capacity grant: batch.sh "<asset id> <clip id> [--write] [--profile …]"…
+cd /Users/ueli/Documents/semio && repo capacity run --memory=600 --language=en -- zsh -c 'k="$1"; shift; for a in "$@"; do repo tools exec bun -- "$k/lab.ts" ${=a} || echo "FAILED $a"; done' - "${0:A:h}" "$@" 2>&1 | grep -v '^\[capacity\]\|^Run \|^Queued\|^Waiting\|^\[tools\]'

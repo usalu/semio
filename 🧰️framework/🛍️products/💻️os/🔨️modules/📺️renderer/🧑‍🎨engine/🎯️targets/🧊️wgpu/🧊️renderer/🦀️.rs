@@ -250,4 +250,6 @@ pub fn semio_wgpu_dispatch_media_action(action_json: String) -> Result<(), JsVal
 pub(crate) use semio_renderer_wgpu_host_plumbing::native_launch;
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) use semio_renderer_wgpu_host_plumbing::native_io::{RendererIoPath, RendererSourceIoHandle, RendererSourceIoError, RendererSourceIoFailureKind, open_renderer_source_io, read_renderer_source_bytes, read_renderer_resident_bytes, find_renderer_wasm_path, start_renderer_modified, renderer_source_io_pending, pump_renderer_io_sessions};
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub(crate) use semio_renderer_wgpu_host_plumbing::native_io::original_native_source_test_guard;
 

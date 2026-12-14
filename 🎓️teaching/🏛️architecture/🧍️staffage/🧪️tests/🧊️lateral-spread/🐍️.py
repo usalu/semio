@@ -230,7 +230,7 @@ def offsets_of(pose):
 
 def shapely_extents(rig, offsets, shapes):
     document = {"rig": rig, "cases": {"c": {"offsets": offsets, "root": ROOT_BONE, "lift": 0.96, "shapes": shapes}}}
-    return compute(document)["c"]
+    return compute(document)["c"]["extents"]
 
 
 def picked(got, wanted):
@@ -342,7 +342,7 @@ def herring_gull_wings(ctx):
     rows = {}
     for pose in ("gliding", "gliding-up", "gliding-down", "approach-a", "flare-key", "landing", "touchdown"):
         near, far = wide(pose)
-        rows[pose] = {"nearWider": near > standing[0] + 0.1, "farWider": far > standing[1] + 0.1, "mirrored": abs(near - far) < 0.08}
+        rows[pose] = {"nearWider": bool(near > standing[0] + 0.1), "farWider": bool(far > standing[1] + 0.1), "mirrored": bool(abs(near - far) < 0.08)}
     return Outcome({"front": rows, "plan": rows})
 
 

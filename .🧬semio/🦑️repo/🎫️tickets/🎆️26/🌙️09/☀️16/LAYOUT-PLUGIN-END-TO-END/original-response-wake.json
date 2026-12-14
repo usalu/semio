@@ -1,0 +1,309 @@
+{
+  "schema": "semio.original-response-readiness-law/v1",
+  "cases": [
+    {
+      "name": "response before registration",
+      "steps": [
+        [
+          "open",
+          "a"
+        ],
+        [
+          "enqueue",
+          "a"
+        ],
+        [
+          "register",
+          "a"
+        ],
+        [
+          "take",
+          "a"
+        ],
+        [
+          "take",
+          "a"
+        ],
+        [
+          "read",
+          "a"
+        ]
+      ],
+      "expect": {
+        "wakes": 1,
+        "ready": false,
+        "pending": 0,
+        "advances": 1
+      }
+    },
+    {
+      "name": "registration before response",
+      "steps": [
+        [
+          "open",
+          "a"
+        ],
+        [
+          "register",
+          "a"
+        ],
+        [
+          "enqueue",
+          "a"
+        ],
+        [
+          "take",
+          "a"
+        ],
+        [
+          "read",
+          "a"
+        ],
+        [
+          "take",
+          "a"
+        ]
+      ],
+      "expect": {
+        "wakes": 1,
+        "ready": false,
+        "pending": 0,
+        "advances": 1
+      }
+    },
+    {
+      "name": "coalesced response wake",
+      "steps": [
+        [
+          "open",
+          "a"
+        ],
+        [
+          "register",
+          "a"
+        ],
+        [
+          "enqueue",
+          "a"
+        ],
+        [
+          "enqueue",
+          "a"
+        ],
+        [
+          "take",
+          "a"
+        ],
+        [
+          "read",
+          "a"
+        ],
+        [
+          "register",
+          "a"
+        ],
+        [
+          "take",
+          "a"
+        ],
+        [
+          "read",
+          "a"
+        ]
+      ],
+      "expect": {
+        "wakes": 2,
+        "ready": false,
+        "pending": 0,
+        "advances": 2
+      }
+    },
+    {
+      "name": "cancel suppresses stale enqueue",
+      "steps": [
+        [
+          "open",
+          "a"
+        ],
+        [
+          "register",
+          "a"
+        ],
+        [
+          "cancel",
+          "a"
+        ],
+        [
+          "enqueue",
+          "a"
+        ],
+        [
+          "take",
+          "a"
+        ]
+      ],
+      "expect": {
+        "wakes": 0,
+        "ready": false,
+        "pending": 0,
+        "advances": 0
+      }
+    },
+    {
+      "name": "replacement refuses old route",
+      "steps": [
+        [
+          "open",
+          "a"
+        ],
+        [
+          "register",
+          "a"
+        ],
+        [
+          "cancel",
+          "a"
+        ],
+        [
+          "open",
+          "b"
+        ],
+        [
+          "register",
+          "b"
+        ],
+        [
+          "enqueue",
+          "a"
+        ],
+        [
+          "enqueue",
+          "b"
+        ],
+        [
+          "take",
+          "a"
+        ],
+        [
+          "take",
+          "b"
+        ],
+        [
+          "read",
+          "b"
+        ]
+      ],
+      "expect": {
+        "wakes": 1,
+        "ready": false,
+        "pending": 0,
+        "advances": 1
+      }
+    },
+    {
+      "name": "refused enqueue does not wake",
+      "steps": [
+        [
+          "open",
+          "a"
+        ],
+        [
+          "register",
+          "a"
+        ],
+        [
+          "reject",
+          "a"
+        ],
+        [
+          "take",
+          "a"
+        ]
+      ],
+      "expect": {
+        "wakes": 0,
+        "ready": false,
+        "pending": 0,
+        "advances": 0
+      }
+    },
+    {
+      "name": "ready revoked on cancel",
+      "steps": [
+        [
+          "open",
+          "a"
+        ],
+        [
+          "register",
+          "a"
+        ],
+        [
+          "enqueue",
+          "a"
+        ],
+        [
+          "cancel",
+          "a"
+        ],
+        [
+          "take",
+          "a"
+        ]
+      ],
+      "expect": {
+        "wakes": 1,
+        "ready": false,
+        "pending": 0,
+        "advances": 0
+      }
+    },
+    {
+      "name": "rearm after consumed response",
+      "steps": [
+        [
+          "open",
+          "a"
+        ],
+        [
+          "register",
+          "a"
+        ],
+        [
+          "enqueue",
+          "a"
+        ],
+        [
+          "take",
+          "a"
+        ],
+        [
+          "read",
+          "a"
+        ],
+        [
+          "register",
+          "a"
+        ],
+        [
+          "enqueue",
+          "a"
+        ],
+        [
+          "take",
+          "a"
+        ],
+        [
+          "read",
+          "a"
+        ]
+      ],
+      "expect": {
+        "wakes": 2,
+        "ready": false,
+        "pending": 0,
+        "advances": 2
+      }
+    }
+  ]
+}

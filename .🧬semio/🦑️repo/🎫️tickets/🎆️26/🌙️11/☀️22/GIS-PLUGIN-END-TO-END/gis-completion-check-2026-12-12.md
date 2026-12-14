@@ -1,0 +1,37 @@
+# GIS Completion Check
+
+The ticket calls for the GIS bridge and TypeScript package, Map and Terrain editors and viewers in s, successful builds and all relevant tests. The browser playground, native MCP and signed s checks have distinct runtime entry points.
+
+| Requirement | Checked evidence | Remaining observation |
+| --- | --- | --- |
+| Map interactive browser | Desktop Chrome run `20261212T092041724Z-48722-3ur2mz` painted the map, fetched 49 tiles, verified pan, zoom, keyboard, feature creation and exact Undo, and exercised Vector, Image and Combined modes. | The signed s shell must open Map Editor and Viewer from its workspace. |
+| Terrain interactive browser | Desktop Chrome runs `20261212T190436822Z-26029-ixkgv9` and `20261212T205928756Z-64323-812y1t` passed the 64 KiB picker, brush click and drag, Escape, history, exact raster replay and GeoJSON round trip. Surface published the newer ordinary runtime and passed its six browser tests. | The signed s shell must exercise Terrain Editor and Viewer, the archive and maximum-size exchange against the corrected signed source. |
+| Native MCP catalog and execution | JSON-RPC initialized and listed 28 tools. A bound read-only workspace exposed the stale executable's GIS descriptor decoding error. The current producer and current native icon schema agree. | Verify the new executable receipt and repeat catalog discovery. Then run the disposable Map creation, snapshot, and inference oracle. |
+| Authored suite coverage | Three brush tests passed with 64 assertions and all six directly discovered GIS Bun tests passed with 53 assertions. Earlier targeted parser, mounted source-path and schema checks are in the verification records. | The normal named TypeScript targets and complete native package tests need authoritative results. |
+| Coordinator convergence | The local replica keeps a fresh heartbeat. Recovery archives are byte-verified, including the latest brush changes. The launcher refresh preserved the old binary and workspace dependency generation. | Shared-source trust remains unverified. The daemon must prove convergence without overwriting local or peer work. |
+
+- [Main verification record](gis-verification-2026-12-10.md)
+- [Terrain brush verification](terrain-brush-viewport-input-2026-12-12.md)
+- [Native MCP discovery record](native-gis-mcp-discovery-2026-12-12.md)
+- [Signed Studio record](signed-restart-2026-12-12.md)
+- [Replica convergence record](coordinator-convergence-2026-12-11.md)
+
+The signed supervisor admitted the corrected source cut and started its real release Cargo build as run `20261212T210257255Z-80959-pq66yo`. The serial local job cap leaves the ordinary compiler admission and source checks in force. The three authored JavaScript test targets were submitted together under the named Semio scheduler as `20261212T210502003Z-86779-r6e69j`. The brush fixture and GIS Bun runs were `20261212T210328454Z-82556-9rm1qh` and `20261212T210430687Z-85543-dwsmyf`.
+
+All source suites declared by the three GIS TypeScript owners also passed through the registered Bun test runner. The root GIS package ran eight tests across five suites in `20261212T212901039Z-51756-kcaa9h`. Map and Terrain ran 22 tests across seven suites in `20261212T212932454Z-53243-w3938n`, with 261 assertions including independent SQLite and JSON Patch checks. These runs verified the authored test bodies while the named target and its package orchestration were still waiting for the graph memory grant.
+
+The native GIS package owners declare `@semio-tech/gis-gismap-rs:test` and `@semio-tech/gis-gisterrain-rs:test`. Their registered wrappers select 15 Map crates and seven Terrain crates, plus the respective SQLite snapshot test. Terrain includes its four editor integration suites (`mounted`, `commands`, `windows`, and `history`) and relocated engine coverage. The separate Rust mutation bridge is outside both Cargo workspaces and is exercised by the named root GIS TypeScript test target. Source inventory runs `20261212T213841011Z-78381-zqdc6p`, `20261212T213914978Z-80066-27fysx`, and `20261212T213919442Z-80352-hg1to4` establish these entry points and their scope.
+
+The strict TypeScript check of both document schemas, snapshot and diff codecs, and window contracts passed as run `20261212T214008471Z-82673-5fuwyq`. Both window ownership oracles passed in `20261212T214008471Z-82674-e1wb82`, including six accepted and nine rejected Terrain configurations. The Map inference client source oracle passed its 35 checks in `20261212T214019101Z-83069-rv5mck`.
+
+The signed Hub build reached 543 compiler artifacts. Local dependency and lease mounts began timing out, and the task-owned MCP restart exited with the workspace observation error before serving. Both filesystem checks passed, and the supported dependency image reattach restored its original mount and identity while the read timeouts persisted. The signed cut's custody was renewed. The affected verification paths remain open. [Local image incident](gis-local-image-stall-2026-12-12.md)
+
+The standard signed `shell` acceptance now requires the Terrain stroke test along with exact raster exchange. The signed test waits for the Actions panel history change before measuring the gesture, then checks Escape, one committed drag, and exact Undo and Redo raster bytes. This uses the same history boundary as the browser run that passed. The two updated entry points passed Node syntax checks in `20261212T221245424Z-22184-6bif5a` and `20261212T221245419Z-22185-i7q8ld`; signed runtime evidence is pending. The exact mounted native picker test was submitted through `repo test-rust` as `20261212T221043943Z-20573-ejohb0` and is waiting for its Cargo reservation.
+
+All 33 browser-acceptance harness tests passed in `20261212T221408220Z-23384-nfmrla`, including signed routing, snapshot archive ownership, exact raster fixtures, picker diagnostics, and brush observation helpers. The routing fixture now asserts that the standard signed shell runs the stroke check with either archive setting. The fleet worker census showed zero ready or idle workers, so the exact mounted test stays in the local scheduler.
+
+The mounted native test request ended before test execution. Run `20261212T221043943Z-20573-ejohb0` waited for Cargo's capacity reservation and then reported that it could not describe the workspace targets. A fresh byte comparison in `20261212T221451478Z-23996-xs69zt` matched all four production parser, import and brush files to the retained signed cut. The signed compiler, named TypeScript targets and native publication and recovery watchers were confirmed live.
+
+The generic Surface publisher now retains and rechecks the compiler bodies used to prove deferred edits through package consumption. The focused case failed on the old consumer and passed after the fix. Registered Node probes passed eight package cases and nine retained-source cases. The official owner fixture run and rebuilt Surface publication remain pending while the mounted store reads time out. [Publication custody evidence](wasm-retained-scope-2026-12-12.md)
+
+Surface publication now repeats the package and retained-source checks under the destination writer before changing the published files. Four ordering cases and three focused filesystem cases passed. The full managed publisher suite and rebuild remain pending. [Commit guard evidence](wasm-commit-hook-review-2026-12-12.md)

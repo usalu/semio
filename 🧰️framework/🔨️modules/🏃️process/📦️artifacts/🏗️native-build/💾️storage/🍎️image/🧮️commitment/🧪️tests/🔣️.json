@@ -90,16 +90,6 @@
       "platform": "darwin",
       "capacityBytes": 103079256064,
       "fits": false
-    },
-    {
-      "platform": "linux",
-      "capacityBytes": 103079256064,
-      "fits": true
-    },
-    {
-      "platform": "win32",
-      "capacityBytes": 103079256064,
-      "fits": false
     }
   ],
   "sum": [

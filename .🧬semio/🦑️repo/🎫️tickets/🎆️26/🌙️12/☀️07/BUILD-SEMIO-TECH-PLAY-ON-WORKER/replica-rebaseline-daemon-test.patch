@@ -1,0 +1,30 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
+@@ -305,3 +305,27 @@
+     assert!(turns > 2, "the walk was cut into turns, took {turns}");
+     for index in 0..300 { assert_eq!(fs::read_to_string(b.join(format!("rows/f{index}.txt"))).unwrap(), format!("row {index}")); }
+ }
++
++#[test]
++fn a_daemon_finishes_a_receive_only_rebaseline_after_its_sliced_walk() {
++    let _serial = serial();
++    let (store, a, _b) = world();
++    let boot = a.join(".cache").join("f").join("boot");
++    fs::create_dir_all(&boot).unwrap();
++    let marker = boot.join("rebaseline.json");
++    let receipt = boot.join("resynced.json");
++    let hlc = "1797164919517-000000-g1-server";
++    fs::write(&marker, serde_json::json!({"version": 1, "sequence": 0, "by": "lift", "hlc": hlc}).to_string()).unwrap();
++    for index in 0..2048 {
++        let file = a.join(format!("walk/row-{index}.txt"));
++        fs::create_dir_all(file.parent().unwrap()).unwrap();
++        fs::write(file, format!("row {index}")).unwrap();
++    }
++    let daemon = start(&a);
++    until("the normal daemon completes the rebaseline walk", 120, || !marker.exists() && receipt.exists());
++    let done: Value = serde_json::from_slice(&fs::read(&receipt).unwrap()).unwrap();
++    assert_eq!(done["hlc"], hlc);
++    let (outcome, _) = daemon.finish();
++    assert!(outcome.is_ok(), "daemon did not stop cleanly: {outcome:?}");
++    assert!(store.exists());
++}

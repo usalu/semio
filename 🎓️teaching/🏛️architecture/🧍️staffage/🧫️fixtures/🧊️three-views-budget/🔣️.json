@@ -1,0 +1,27 @@
+{
+  "budgetSeconds": 900,
+  "targetSeconds": 400,
+  "baseSeconds": 0.4,
+  "measured": {
+    "agave/100": 9,
+    "agave/50": 33,
+    "bamboo-clump/100": 17,
+    "bamboo-clump/50": 31,
+    "beach-volleyball-player/100": 21,
+    "beach-volleyball-player/50": 63,
+    "cyclist/50": 6,
+    "dancer/50": 8,
+    "date-palm/50": 10,
+    "hosta-clump/100": 6,
+    "hosta-clump/50": 20,
+    "labrador-dog/50": 6,
+    "norway-maple/50": 6,
+    "saguaro-cactus/100": 7,
+    "saguaro-cactus/50": 18,
+    "sycamore-maple/50": 11,
+    "volleyball-player/100": 154,
+    "volleyball-player/200": 57,
+    "volleyball-player/50": 292,
+    "volleyball-player/500": 36
+  }
+}

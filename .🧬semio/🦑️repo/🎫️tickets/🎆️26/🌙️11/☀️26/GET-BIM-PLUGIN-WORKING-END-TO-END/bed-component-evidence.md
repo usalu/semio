@@ -1,0 +1,17 @@
+# First bed component evidence
+
+Both historical captures emit the child bed after the Basin. Family authoring properties are #2170–2172, property set #2173 and IFCFURNITURETYPE #2174. The child bed body uses point list #2175, face set #2176, shape #2177–2178, point/axis/placement #2179–2181 and IFCFURNITURE #2182. The length and width override properties, override set and relation occupy #2183–2186. The master bed reuses the same family type and occupies #2187–2194.
+
+The source child bed is component ordinal 1, hosted on w-u-bedrooms, with a width override of 0.9 m and length override of 1.9 m. The family has three visible cuboids in source solid-ID order: base, headboard and mattress. A separate JavaScript triangle-and-weld calculation matched all 36 captured face indices and the 22 point count in both captures. It did not execute the Rust candidate or compare floating coordinates.
+
+The private multi-cuboid weld candidate consumes a source-authenticated evaluated cuboid sequence; it has no runtime fixture vertices. Formula and override evaluation, type/occurrence writers and the override relationship remain to be integrated. Rustfmt parsed the candidate; no typecheck or build was run.
+
+An independent JavaScript evaluation from the actual source formulas and component overrides yielded the Basin bowl and all three Child Bed cuboids, matching capture geometry to decimal tolerance. The staged bounded evaluator accepts up to eight parameters and solids, requires selected parameter keys to match their authored names and rejects unsupported visibility/shape or dependency ordering. It and its expression and weld bridge files were syntax parsed only; source-effect accounting and Rust execution remain unverified.
+
+A private writer delta adds the first furniture labels transition after the sealed Basin, a furniture type with two NOTDEFINED tail enums, and the child furniture occurrence. Independent GUID and full-row comparisons match #2173, #2174 and #2182 in both witnesses. The Source adapter must provide the Furniture category proof; master-bed type reuse requires an additional source-bound same-family proof. All delta files passed syntax parsing; no Rust typecheck or fixture was run.
+
+A private upper adapter delta against inventory 622e0375… wires the Child Bed labels, furniture type, storey, multi-cuboid weld/body and occurrence; a separate fixture splice asserts through #2182. The splice and adapter have not been typechecked or executed. The existing Basin receipts must remain alive through the furniture label transition, and combined predecessor/JSON work under the mounted 64-unit budget needs a liveness check.
+
+A private writer delta selects the two source-bound child-bed override formulas, reuses the IFC label and property-link donors, and appends the set and relation. Independent GUID and full-row comparisons for #2183–2186 matched both retained captures. The files passed syntax parsing only; mounted-budget liveness and Rust execution remain unverified.
+
+Master Bed is component ordinal 2, hosted by w-u-spine at (3.7025, 2.8, 0) in storey coordinates, with yaw -π/2 and no overrides. The existing paid multi-cuboid source can evaluate its three family solids. A separate source-driven JavaScript verifier matched 22 ordered points within 1e-9, all 36 faces, placement and IFC rows #2187–2194 in both retained captures. The private fixture splice targets the planned same-family proof and has not been typechecked or executed.

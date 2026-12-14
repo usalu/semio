@@ -1,0 +1,5 @@
+# IFC4 Paged Component Codec
+
+Private delta `house-ifc4-paged-component-value-codec-delta` has manifest SHA-256 `287a5818be204bb1e10f2931ef657e8a03f5ae3a16a7083d91f0a63d369299dc`. It adds the existing value derives directly to `Ifc4PagedEntityComponent`, whose name and paged ordered argument fields match an existing semantic complex member. Its fixture consumes both complex members from the existing after-mutation JSON and checks each exact JSON value after decode and encode. This depends on the earlier test-only serde_json successor.
+
+The full entity is not yet encoded by this delta. The existing row owns the primary component as either the simple member or the first member in a paged complex group, while the schema stores that component in top-level name and args and only the later members in the complex array. A funded row decoder must construct that primary in order and retain all pages without a temporary contiguous entity. Nested `IfcValue` aggregate and typed-value contents also still use vectors. The test is uncompiled and unrun; no live source was changed and no Cargo command was started.

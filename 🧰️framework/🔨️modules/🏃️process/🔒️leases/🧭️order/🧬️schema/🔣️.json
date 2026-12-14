@@ -330,6 +330,7 @@
             "flushMilliseconds",
             "maximumEntryBytes",
             "maximumViolations",
+            "violationRetentionMilliseconds",
             "prune"
           ],
           "properties": {
@@ -347,6 +348,11 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 10000
+            },
+            "violationRetentionMilliseconds": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 31536000000
             },
             "prune": {
               "type": "object",

@@ -1,0 +1,7 @@
+# Indexed SQLite snapshot delivery boundary
+
+The staged SQLite row collection owns PagedList<Ifc4PagedEntityRow> and a NumericIndex. Each row owns PagedList<IfcValue> and rejects complex entities. It is private to the SQLite reconstruction module. The paged model snapshot instead owns PagedList<IfcEntity>; IfcEntity has Vec<IfcValue> arguments and Vec<IfcComplexType> complex components. The snapshot receiver admits Option<IfcEntity> one row at a time, and has no operation to receive the indexed row collection or transfer its index.
+
+The installed SQLite reconstruction still builds contiguous catalog and argument vectors through NativeDecodeControl. Registering the existing receiver with the staged indexed collection therefore cannot produce the installed snapshot without changing the domain model and all entity consumers or flattening and duplicating row arguments. The historical House corpus has a list of 908 values, so flattening is not a valid general solution under a 4096-byte retained turn.
+
+A complete no-copy seam requires a single domain-owned paged entity representation with paid complex and nested value ownership; the indexed source must issue that representation, and the snapshot must accept ownership of the same rows and index. Its serializers, mutations, schema and registered decode contract must all consume that representation before activation. Header transfer alone was staged in the combined-header fixture; it does not solve the entity representation or decoder transport. No registration change has been staged.

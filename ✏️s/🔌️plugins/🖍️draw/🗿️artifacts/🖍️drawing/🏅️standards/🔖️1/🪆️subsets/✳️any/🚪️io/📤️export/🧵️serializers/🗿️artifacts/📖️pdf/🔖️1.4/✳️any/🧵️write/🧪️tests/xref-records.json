@@ -1,0 +1,22 @@
+{
+  "vectorCount": 32,
+  "opacity": 1,
+  "grants": [
+    1,
+    7,
+    4096
+  ],
+  "maximumOverheadSteps": 24,
+  "fuel": 1,
+  "pageCapacity": 3072,
+  "pixels": [
+    255,
+    0,
+    0,
+    255,
+    255,
+    0,
+    0,
+    255
+  ]
+}

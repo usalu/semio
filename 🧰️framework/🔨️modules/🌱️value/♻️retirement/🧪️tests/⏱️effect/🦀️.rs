@@ -11,9 +11,11 @@ impl OriginalWorkRecipient for Producer{
  fn recover_partial<'reply,'turn,'source>(&mut self,context:&mut (),check:OriginalWorkPartialCheck<'reply>)->OriginalWorkPartialCheckComplete<'reply>where 'source:'turn{check.complete(self.validate_context(context))}
 }
 /// 🪢️ Runs one operation inside one actual original effect over the caller's allocation marker.
-pub fn with_effect<R>(grant:RetainedCloneGrant,maximum:u64,actual:&mut Option<usize>,operation:impl FnOnce(&mut RetainedAllocationEffect<'_>)->R)->R{
+pub fn with_effect<R>(grant:RetainedCloneGrant,maximum:u64,actual:&mut Option<usize>,operation:impl FnOnce(&mut RetainedAllocationEffect<'_>)->R)->R{with_loan_effect(grant,maximum,maximum,0,actual,operation)}
+/// 💸️ Like [`with_effect`] with the action quoted at `maximum` but the effect loaned only `loan` plus its `allowance` overdraft.
+pub fn with_loan_effect<R>(grant:RetainedCloneGrant,maximum:u64,limit:u64,allowance:u64,actual:&mut Option<usize>,operation:impl FnOnce(&mut RetainedAllocationEffect<'_>)->R)->R{
  let mut authority=OriginalWorkAuthority::new(Producer{maximum});
- let result=authority.with_loan(&mut (),|loan|{let mut loan=loan.reborrow();let mut work=OriginalWork::empty();work.recipient=Some(&mut loan);let mut action=None;let mut proof=None;assert_eq!(work.prepare_for_action(maximum,&mut action).unwrap(),Some(true));let mut receipt=None;work.issue_performed_for_action(action,&mut receipt).unwrap();let output={let mut effect=RetainedAllocationEffect::new(grant,maximum,actual,receipt.as_mut().unwrap());operation(&mut effect)};let performed=OriginalWorkSink::observed_work(receipt.as_ref().unwrap());work.claim_performed_for_action(action,&mut receipt).unwrap();if performed==0{work.cancel_for_action(&mut action).unwrap()}else{let mut partial=None;assert!(work.settle_partial_for_action_into(action,&mut partial).unwrap());let partial=partial.take().unwrap();assert_eq!(partial.total(),performed);assert!(work.commit_for_action(performed,action,&mut proof).unwrap());work.finish_for_action(&mut proof,&mut action).unwrap()}output}).unwrap();
+ let result=authority.with_loan(&mut (),|loan|{let mut loan=loan.reborrow();let mut work=OriginalWork::empty();work.recipient=Some(&mut loan);let mut action=None;let mut proof=None;assert_eq!(work.prepare_for_action(maximum,&mut action).unwrap(),Some(true));let mut receipt=None;work.issue_performed_for_action(action,&mut receipt).unwrap();let output={let mut effect=RetainedAllocationEffect::new(grant,limit,actual,receipt.as_mut().unwrap()).with_overdraft(allowance);operation(&mut effect)};let performed=OriginalWorkSink::observed_work(receipt.as_ref().unwrap());work.claim_performed_for_action(action,&mut receipt).unwrap();if performed==0{work.cancel_for_action(&mut action).unwrap()}else{let mut partial=None;assert!(work.settle_partial_for_action_into(action,&mut partial).unwrap());let partial=partial.take().unwrap();assert_eq!(partial.total(),performed);assert!(work.commit_for_action(performed,action,&mut proof).unwrap());work.finish_for_action(&mut proof,&mut action).unwrap()}output}).unwrap();
  assert!(!authority.has_live_actions());result
 }
 /// 🏁️ Fixtures drive every retirement turn to completion, so a suspended poll is a fixture fault.
@@ -39,3 +41,18 @@ pub fn drove(grant:RetainedCloneGrant,call:impl FnMut(&mut RetainedAllocationEff
 pub fn step_poll(step:crate::retirement::RetirementStep)->crate::OriginalRetirementPoll{use crate::retirement::RetirementStep as S;use crate::retained_clone::RetainedCloneStep as C;let(result,work)=match step{S::Progress(progress,work)=>(Ok(C::Progress(progress)),work),S::Complete(work)=>(Ok(C::Complete(Default::default())),work),S::BudgetExhausted=>(Ok(C::Progress(Default::default())),0),S::Failure(error,work)=>(Err(error),work),_=>panic!("fixture cursor step is not a poll outcome")};RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work})}
 /// 🧱️ Drives like `drove` while reporting platform bytes freed outside the receipts.
 pub fn drove_external(grant:RetainedCloneGrant,external:&std::cell::Cell<usize>,call:impl FnMut(&mut RetainedAllocationEffect<'_>)->crate::OriginalRetirementPoll)->(RetainedWorkOutcome<crate::retained_clone::RetainedCloneStep,crate::OriginalRetirementFailure>,(usize,usize)){semio_framework_value_clone_source_testing::drive::warm();crate::observe_retirement_allocations(||semio_framework_value_clone_source_testing::drive::drive_external(grant,1<<16,external,call))}
+
+#[cfg(test)]
+mod overdraft{
+ use super::*;use crate::{RetirementDemand,retained_clone::MAXIMUM_ATOMIC_WORK_QUOTE};
+ fn grant()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:4,maximum_copy_bytes:1<<16,maximum_capacity_bytes:1<<16,maximum_release_bytes:1<<16,maximum_depth:8}}
+ fn demand()->RetirementDemand{RetirementDemand{depth:1,..Default::default()}}
+ #[test]
+ fn an_indivisible_quote_above_the_loan_is_refused_without_an_overdraft(){with_loan_effect(grant(),7,1,0,&mut None,|effect|{assert!(!effect.funds(demand(),7).unwrap());assert!(effect.funds(demand(),1).unwrap())})}
+ #[test]
+ fn a_first_action_runs_in_full_on_a_one_unit_loan_and_reports_its_excess(){with_loan_effect(grant(),7,1,MAXIMUM_ATOMIC_WORK_QUOTE,&mut None,|effect|{assert!(effect.funds(demand(),7).unwrap());assert!(effect.performed(7).unwrap());assert_eq!(effect.remaining_work_units().unwrap(),0);assert_eq!(effect.overdrawn(),6);assert!(!effect.funds(demand(),1).unwrap())})}
+ #[test]
+ fn a_spent_effect_stops_before_the_overdraft_action(){with_loan_effect(grant(),8,2,MAXIMUM_ATOMIC_WORK_QUOTE,&mut None,|effect|{assert!(effect.performed(1).unwrap());assert!(!effect.funds(demand(),7).unwrap());assert_eq!(effect.overdrawn(),0)})}
+ #[test]
+ fn the_overdraft_never_exceeds_the_largest_atomic_quote(){with_loan_effect(grant(),7,1,u64::MAX,&mut None,|effect|{assert!(!effect.funds(demand(),MAXIMUM_ATOMIC_WORK_QUOTE+1).unwrap())})}
+}

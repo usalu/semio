@@ -1,0 +1,125 @@
+[
+  [
+    "o-g-entry",
+    "Pset_DoorCommon",
+    5646,
+    1231,
+    "03hS7YPAwYb7PUec5jTUkc",
+    {
+      "IsExternal": [
+        "IfcBoolean",
+        true
+      ],
+      "SecurityRating": [
+        "IfcLabel",
+        "RC2"
+      ]
+    }
+  ],
+  [
+    "o-g-living",
+    "Pset_WindowCommon",
+    5650,
+    1354,
+    "0YpbcCZr3tuWogEy$K86$e",
+    {
+      "GlazingAreaFraction": [
+        "IfcReal",
+        0.78
+      ],
+      "ThermalTransmittance": [
+        "IfcReal",
+        0.9
+      ]
+    }
+  ],
+  [
+    "rf-main",
+    "Pset_RoofCommon",
+    5654,
+    1979,
+    "0loWS_p9oDI3HeYfdk9Q7M",
+    {
+      "FireRating": [
+        "IfcLabel",
+        "RF1"
+      ],
+      "ThermalTransmittance": [
+        "IfcReal",
+        0.12
+      ]
+    }
+  ],
+  [
+    "sp-g4",
+    "Pset_SpaceCommon",
+    5658,
+    3289,
+    "1xhep0dm1DsCXoBzkXfhBJ",
+    {
+      "OccupancyType": [
+        "IfcLabel",
+        "Living"
+      ],
+      "Reference": [
+        "IfcLabel",
+        "0.04"
+      ]
+    }
+  ],
+  [
+    "sp-g4",
+    "Semio_Energy",
+    5662,
+    3289,
+    "1xhep0dm1DsCXoBzkXfhBJ",
+    {
+      "HeatedZone": [
+        "IfcBoolean",
+        true
+      ],
+      "TargetTemperature": [
+        "IfcReal",
+        21
+      ]
+    }
+  ],
+  [
+    "w-g-south",
+    "Pset_WallCommon",
+    5666,
+    762,
+    "0X4GHZLiiRWZyL2si_jfnK",
+    {
+      "IsExternal": [
+        "IfcBoolean",
+        true
+      ],
+      "ThermalTransmittance": [
+        "IfcReal",
+        0.18
+      ]
+    }
+  ],
+  [
+    "w-g-spine",
+    "Pset_WallCommon",
+    5672,
+    776,
+    "08FvBHsSQ9VO79fAJHFYte",
+    {
+      "FireRating": [
+        "IfcLabel",
+        "REI 60"
+      ],
+      "IsExternal": [
+        "IfcBoolean",
+        false
+      ],
+      "LoadBearing": [
+        "IfcBoolean",
+        true
+      ]
+    }
+  ]
+]

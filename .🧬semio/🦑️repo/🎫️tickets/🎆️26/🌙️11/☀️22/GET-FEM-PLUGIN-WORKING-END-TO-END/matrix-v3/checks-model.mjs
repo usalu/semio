@@ -18,7 +18,7 @@ export function modelChecks(a) {
       if (!f) return { pass: false, observed: `field ${label} missing` };
       if (f.role === "combobox") { const o = await x.options(f.loc); await x.page.keyboard.press("Escape"); if (o.length < 2) return SKIP(`only ${o.length} option(s) for ${label}`); }
     }
-    return x.editField(a.rows[row] ?? row, label, { keys, value, group, witness: wit?.(x) ?? null, rowAfter });
+    return x.editField(a.rows[row] ?? row, label, { keys, value, group, rowAfter });
   }, { timeout: 400000 });
 
   edit("node-x", { 2: [56], 3: [56] }, "node", "Nodes", "X", ["node.x"], 5.5, undefined, nodeAt(0, 5.5));
@@ -33,7 +33,7 @@ export function modelChecks(a) {
   else add("edit.element-section", "inspection", "Add a section and assign it to the inspected member", "The inspected member reads back the new section", { 3: [61] }, async x => {
     const name = "Inspection section";
     const created = await x.runAction("addSection", { name, area: 0.007, iy: 0.00003, iz: 0.00004, j: 0.00005 }, {
-      verify: { pre: () => x.groupCount("Sections"), post: async before => before !== null && await x.groupCount("Sections") === before + 1 },
+      measure: false, verify: { pre: () => x.groupCount("Sections"), post: async before => before !== null && await x.groupCount("Sections") === before + 1 },
     });
     if (!created.pass) return created;
     return x.editField(a.rows.element, "Section", { keys: ["element.section"], value: name, group: "Elements" });
@@ -69,7 +69,7 @@ export function modelChecks(a) {
   }
   edit("load-nodal-value", { 2: [76], 3: [82] }, "loadNodal", "Load Cases", "Value", ["load.value"], 7000, undefined, rowShows(/\b7000\b/));
   if (d === 3) { edit("load-nodal-dof", { 3: [83] }, "loadNodal", "Load Cases", "Degree of Freedom", ["load.dof"]); edit("load-nodal-node", { 3: [83] }, "loadNodal", "Load Cases", "Node", ["load.node-id"], undefined, undefined, undefined, v => new RegExp("@ " + esc(v) + "\\b")); }
-  edit("load-area-pressure", { 2: [78], 3: [86] }, "loadArea", "Load Cases", "Pressure", ["load.pressure", "load.value"], 1800, undefined, rowShows(/\b1800\b/));
+  edit("load-area-pressure", { 2: [78], 3: [86] }, "loadArea", "Load Cases", "Pressure", ["load.pressure", "load.value"], 1800, undefined, rowShows(/\b1800\b/), d === 2 ? v => new RegExp("^" + esc(v) + " Pa @ r1") : undefined);
   const MEMBER_ROW = new RegExp(String.raw`N/m @ ${a.memberTarget}\b`);
   for (const w of d === 2 ? ["Wx", "Wy"] : ["Wx", "Wy", "Wz"]) add(`edit.load-member-${w.toLowerCase()}`, "inspection", `Member load > ${w}`, `Member load ${w} applies after adding a member UDL by action`, { 2: [77], 3: [w === "Wz" ? 84 : 85] }, async x => {
     await x.workbench(); await x.expandGroup("Load Cases");
@@ -86,11 +86,13 @@ export function modelChecks(a) {
   edit("combination-name", { 2: [81], 3: [90] }, "combination", "Combinations", "Name", ["combination.name"], "ULS v3", undefined, named("ULS v3"));
   edit("combination-term", { 2: [82], 3: [91] }, "combination", "Combinations", /dead|live/i, ["combination.term.dead", "combination.term.live"], 1.4);
   const terms = x => x.inspTree().getByRole("spinbutton").count();
+  const TERM_COUNT = op => ({ metric: { name: "count", arg: '[id="framework.panelTab.framework.panel.inspection"] input', op, n: "base" } });
+  const ROWS = "[role=tree] [role=treeitem],[role=tree] [role=button]";
   const pickTerm = async (x, label) => { const f = await x.field(label, []); if (!f) return { ok: false, observed: `no "${label}" control` }; const r = await x.chooseOption(f.loc, undefined, { other: "" }); return r.ok ? { ok: true, picked: r.picked } : { ok: false, observed: `"${label}" has no options (${r.options.length})` }; };
   if (d === 3) add("edit.combination-delete-term", "inspection", "Combination > Delete Term", "A term row is removed", { 3: [93] }, async x => {
     await x.selectRow(a.rows.combination, { group: "Combinations" }); const n0 = await terms(x);
-    const r = await pickTerm(x, "Delete Term"); if (!r.ok) return { pass: false, observed: r.observed };
-    const ms = await x.until(async () => (await terms(x)) < n0, 25000, 40); if (ms >= 0) x.lat(ms);
+    x.fxEdit = { spec: TERM_COUNT("lt"), armed: false }; const r = await pickTerm(x, "Delete Term"); if (!r.ok) { x.fxEdit = null; return { pass: false, observed: r.observed }; }
+    x.fxEdit = null; const dr = await x.fxAfter(() => x.until(async () => (await terms(x)) < n0, 25000, 40), { wait: 20000 }); await x.fxOff(); const ms = dr.v; if (ms >= 0) x.record(dr.probe, "delete term", dr.harnessMs);
     return { pass: ms >= 0, observed: `Delete Term ${r.picked}: term inputs ${n0} -> ${await terms(x)} (${ms} ms)` };
   }, { timeout: 90000, fresh: true });
   add("edit.combination-add-term", "inspection", "Combination > Add Term", "A term row is added (the select lists the cases the combination does not yet superpose)", { 2: [83], 3: [92] }, async x => {
@@ -102,25 +104,24 @@ export function modelChecks(a) {
       if (!r.ok) return { pass: false, observed: `precondition: ${r.observed}` };
       await x.until(async () => (await terms(x)) < n0, 25000, 40); n0 = await terms(x); pre = `after dropping ${r.picked}: `;
     }
-    const r = await pickTerm(x, d === 2 ? /add term/i : "Add Term"); if (!r.ok) return { pass: false, observed: r.observed };
-    const ms = await x.until(async () => (await terms(x)) > n0, 25000, 40); if (ms >= 0) x.lat(ms);
+    x.fxEdit = { spec: TERM_COUNT("gt"), armed: false }; const r = await pickTerm(x, d === 2 ? /add term/i : "Add Term"); if (!r.ok) { x.fxEdit = null; return { pass: false, observed: r.observed }; }
+    x.fxEdit = null; const ar = await x.fxAfter(() => x.until(async () => (await terms(x)) > n0, 25000, 40), { wait: 20000 }); await x.fxOff(); const ms = ar.v; if (ms >= 0) x.record(ar.probe, "add term", ar.harnessMs);
     return { pass: ms >= 0, observed: `${pre}Add Term ${r.picked}: term inputs ${n0} -> ${await terms(x)} (${ms} ms)` };
   }, { timeout: 90000 });
 
   if (d === 3) add("inspect.loadcase-pick-load", "inspection", "Load Case inspection: click an entry of the Loads list", "Selection switches to that load (load form shown)", { 3: [89] }, async x => {
     await x.selectRow(a.rows.loadCase, { group: "Load Cases" }); const before = await x.insp();
     const b = x.inspTree().getByRole("button", { name: /^l\d+ · / }).first(); if (!(await b.count())) return { pass: false, observed: `no load pick buttons; inspection="${before.slice(0, 120)}"` };
-    await b.click(); const ms = await x.until(async () => /Value|Pressure|Wx|Wy|Wz/.test(await x.insp()) && (await x.insp()) !== before, 15000, 40); if (ms >= 0) x.lat(ms);
+    const t = Date.now(), probe = await x.effect({ sel: { op: "picked" } }, () => b.click(), { wait: 8000 }); const ms = await x.until(async () => /Value|Pressure|Wx|Wy|Wz/.test(await x.insp()) && (await x.insp()) !== before, 15000, 40); if (ms >= 0) x.record(probe, "load entry click", Date.now() - t);
     return { pass: ms >= 0, observed: `inspection now "${(await x.insp()).slice(0, 120)}" (${ms} ms)` };
   });
   add("tree.groups-expand", "tree", "Expand Materials, Sections, Analysis groups", "Child rows shown", { 2: [86], 3: [125] }, async x => {
     await x.panel("Artifact", true); const res = [];
-    for (const [g, re] of [["Materials", / Material$/], ["Sections", / Section$/]]) { const t = Date.now(); await x.expandGroup(g); await x.until(async () => (await x.rowLoc(re).count()) > 0, 3000, 40); x.lat(Date.now() - t); res.push(`${g}=${(await x.rowLoc(re).count())}`); }
+    for (const [g, re] of [["Materials", / Material$/], ["Sections", / Section$/]]) { await x.findRow(new RegExp(`^${esc(g)}( \\(\\d+\\))?$`)); const t = Date.now(); await x.expandGroup(g, { fx: { newRow: { sel: ROWS, re: re.source } } }); const er = await x.fxAfter(() => x.until(async () => (await x.rowLoc(re).count()) > 0, 3000, 40), { wait: x.expandClicked ? 5000 : 1 }); await x.fxOff(); const ms = er.v; if (ms >= 0 && x.expandClicked) x.record(er.probe, `expand ${g}`, er.harnessMs); res.push(`${g}=${(await x.rowLoc(re).count())}`); }
     return { pass: res.every(s => !/=0$/.test(s)), observed: res.join(" ") };
 }, { fresh: true });
   add("tree.loadcase-children", "tree", "Load Cases children", "Loads listed under cases within 8 s", { 2: [85], 3: [126] }, async x => {
-    await x.panel("Artifact", true); const t = Date.now(); await x.expandGroup("Load Cases");
-    const ms = await x.until(async () => (await x.rowLoc(/ Load$/).count()) > 0, 8000, 40); if (ms >= 0) x.lat(Date.now() - t);
+    await x.panel("Artifact", true); await x.findRow(/^Load Cases( \(\d+\))?$/); const t = Date.now(); await x.expandGroup("Load Cases", { fx: { newRow: { sel: ROWS, re: " Load$" } } }); const lr = await x.fxAfter(() => x.until(async () => (await x.rowLoc(/ Load$/).count()) > 0, 8000, 40), { wait: x.expandClicked ? 8000 : 1 }); await x.fxOff(); const ms = lr.v; if (ms >= 0 && x.expandClicked) x.record(lr.probe, "expand Load Cases", lr.harnessMs);
     return { pass: ms >= 0, observed: `loads rows=${await x.rowLoc(/ Load$/).count()} (${ms} ms)` };
   });
   const SEL = [["node", "Nodes", /\bX\b/], ["element", "Elements", /Kind/], [d === 2 ? "region" : "solid", d === 2 ? "Regions" : "Solids", d === 2 ? /Thickness/ : /Axis/], ["support", "Supports", /Tx/], ["loadCase", "Load Cases", /Self Weight/], [d === 2 ? "loadNodal" : "loadNodal", "Load Cases", /Value|Pressure|wz/], ["combination", "Combinations", /Name/], ["material", "Materials", /Young/], ["section", "Sections", /Area/]];
@@ -145,13 +146,13 @@ export function modelChecks(a) {
     return { pass: c.sw <= c.cw + 1, observed: JSON.stringify(c) };
   });
 
-  const cnt = (x, g) => ({ pre: async () => x.groupCount(g), post: async p => (await x.groupCount(g)) === p + 1 });
+  const cnt = (x, g) => ({ fx: { metric: { name: "groupCount", arg: g, op: "eq", n: { base: 1 } } }, pre: async () => x.groupCount(g), post: async p => (await x.groupCount(g)) === p + 1 });
   const loadKeys = async x => {
     await x.expandGroup("Load Cases"); await x.openCases(); const keys = new Set();
     for (const dy of [-9000, 700, 700, 700, 700, 700, 700]) { await x.scrollTree(dy); (await x.rowLoc(/ Load$/).evaluateAll(es => es.map(e => (e.innerText ?? "").replace(/\s+/g, " ").trim()))).filter(t => / Load$/.test(t) && !/Case$/.test(t)).forEach(t => keys.add(t)); }
     return keys;
   };
-  const newLoad = async x => { const pre = await loadKeys(x); return { pre: async () => pre, post: async p => [...(await loadKeys(x))].some(k => !p.has(k)) }; };
+  const newLoad = async x => { const pre = await loadKeys(x); return { fx: { any: [{ newRow: { sel: "[role=tree] [role=treeitem],[role=tree] [role=button]", re: " Load$" } }, { appears: a.pending.source }] }, pre: async () => pre, post: async p => [...(await loadKeys(x))].some(k => !p.has(k)) }; };
   const uniq = () => 1000 + Math.floor(Math.random() * 8000);
   const act = (id, label, args, inv, expected, verifyFn, o = {}) => add(`act.${id}`, "actions", `Palette ${label}`, expected, inv, async x => {
     await x.panel("Artifact", true); const v = await verifyFn(x); const r = await x.runAction(id, args, { verify: v, timeout: o.vt ?? 70000 }); return r;
@@ -228,11 +229,11 @@ export function modelChecks(a) {
   const selected = async (x, ok, ms = 40000) => { const t = await x.until(async () => ok(await x.selection()), ms, 50); return { ms: t, s: await x.selection() }; };
   add("act.clearSelection", "actions", "Palette Clear Selection", "A selected node is deselected: Inspection falls back to the Summary", { 2: [101], 3: [27] }, async x => {
     await x.selectRow(a.rows.node, { group: "Nodes" }); const s0 = await selected(x, s => !s.summary && s.n >= 1);
-    const r = await x.runAction("clearSelection", {}, { verify: { pre: async () => 0, post: async () => (await x.selection()).summary }, timeout: 40000 }); const s1 = await selected(x, s => s.summary);
+    const r = await x.runAction("clearSelection", {}, { verify: { fx: { sel: { op: "summary" } }, pre: async () => 0, post: async () => (await x.selection()).summary }, timeout: 40000 }); const s1 = await selected(x, s => s.summary);
     return { pass: s0.ms >= 0 && r.pass && s1.ms >= 0, observed: `${r.observed}; before=${JSON.stringify(s0.s.id ?? s0.s.text)}; cleared after ${s1.ms} ms selection=${JSON.stringify(s1.s)}` };
   }, { timeout: 200000 });
   add("act.selectAll", "actions", "Palette Select All", "Every element is selected: N SELECTED equals the Elements count of the Summary", { 2: [102], 3: [26, 122] }, async x => {
-    const c = await x.counts(); const r = await x.runAction("selectAll", {}, { verify: { pre: async () => 0, post: async () => (await x.selection()).n > 1 }, timeout: 40000 }); const s = await selected(x, s => s.n > 1);
+    const c = await x.counts(); const r = await x.runAction("selectAll", {}, { verify: { fx: { sel: { op: "gte", n: 2 } }, pre: async () => 0, post: async () => (await x.selection()).n > 1 }, timeout: 40000 }); const s = await selected(x, s => s.n > 1);
     return { pass: r.pass && s.ms >= 0 && s.s.n === c?.Elements, observed: `${r.observed}; elements=${c?.Elements}; selected after ${s.ms} ms ${JSON.stringify(s.s)}` };
   }, { timeout: 200000 });
   add("act.setSelectionMode", "actions", "Palette Set Selection Mode (Single, then Multiple)", "Single: Shift+click still leaves exactly 1 selected; Multiple: Shift+click grows the selection to 2 or more", { 2: [103], 3: [31] }, async x => {
@@ -247,9 +248,9 @@ export function modelChecks(a) {
     const counts = await x.counts(); const domainId = d === 2 ? "fem2d" : "fem3d"; const outcomes = [];
     for (const [granularityId, group, kind] of [["node", "Nodes", /\bNode\b/], ["element", "Elements", /\bElement\b/]]) {
       const set = await x.runAction("setInteractionGranularity", { domainId, granularityId });
-      const clear = await x.runAction("clearSelection", {}, { verify: { pre: async () => 0, post: async () => (await x.selection()).summary }, timeout: 30000 });
+      const clear = await x.runAction("clearSelection", {}, { verify: { optional: true, fx: { sel: { op: "summary" } }, pre: async () => 0, post: async () => (await x.selection()).summary }, timeout: 30000 });
       let selection;
-      const select = await x.runAction("selectAll", {}, { verify: { pre: async () => 0, post: async () => {
+      const select = await x.runAction("selectAll", {}, { verify: { optional: true, fx: { sel: { op: "gte", n: 2 } }, pre: async () => 0, post: async () => {
         selection = await x.selection(); return selection.n === counts?.[group] && kind.test(selection.text);
       } }, timeout: 35000 });
       outcomes.push({ granularityId, pass: Boolean(set.pass && clear.pass && select.pass), expected: counts?.[group], selection, set: set.observed, select: select.observed });
@@ -258,7 +259,7 @@ export function modelChecks(a) {
   }, { fresh: true, timeout: 250000 });
   const xform = (id, label, args, inv) => add(`act.${id}`, "actions", `Palette ${label}`, "Selected entity changes: Model image changes and History gains a command", inv, async x => {
     await x.selectRow(a.rows.element, { group: "Elements" }); await x.panel("History", false); await x.stable(); const h0 = await x.hash(); const n0 = (await x.commands()).length; await x.panel("History", false); await x.stable();
-    const r = await x.runAction(id, args, { verify: { pre: async () => 0, post: async () => (await x.commands()).length > n0 }, timeout: 30000 }); const ms = r.pass ? 0 : -1; await x.panel("History", false); await x.canvasLayout(); await x.stable(); const h1 = await x.hash();
+    const r = await x.runAction(id, args, { verify: { fx: { drew: true }, pre: async () => 0, post: async () => (await x.commands()).length > n0 }, timeout: 30000 }); const ms = r.pass ? 0 : -1; await x.panel("History", false); await x.canvasLayout(); await x.stable(); const h1 = await x.hash();
     return { pass: r.pass && ms >= 0 && h0 !== h1, observed: `${r.observed}; commands ${n0}->${(await x.commands()).length} imageChanged=${h0 !== h1}` };
   }, { timeout: 200000 });
   xform("translateSelection", "Translate Selection", d === 2 ? { dx: 0.5, dy: 0 } : { dx: 0.5, dy: 0, dz: 0 }, n(106, 110));
@@ -275,7 +276,7 @@ export function modelChecks(a) {
     await x.openPalette("model");
     const inModel = await x.modelPanel().getByRole("button", { name: x.actionLabel("setResultDisplay") }).count();
     const before = await x.hash(a.resultsClip);
-    const action = await x.runAction("setResultDisplay", { sourceId: id }, { win: "results", verify: { pre: async () => 0, post: async () => (await source()) !== name }, timeout: 60000 });
+    const action = await x.runAction("setResultDisplay", { sourceId: id }, { win: "results", verify: { fx: { any: [{ appears: a.pending.source }, { drew: true }] }, pre: async () => 0, post: async () => (await source()) !== name }, timeout: 60000 });
     let caption;
     const elapsed = await x.until(async () => {
       caption = await x.caption();

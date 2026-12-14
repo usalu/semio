@@ -3,18 +3,19 @@ import {awaitBrokerHeadroomV1} from "../🛰️broker/🟦️.ts";
 import {laneMessageV1} from "../🚪️launch/🟦️.ts";
 import {UNIT_CACHE_POLICY_V1,type AdmitFactsV1} from "../🔏️key/🟦️.ts";
 import type {FleetHoldV1} from "../🛰️fleet/🟦️.ts";
+import {ADMISSION_BOUNDS_V1} from "../🔁️refused-unit/🟦️.ts";
 
 type Environment=Readonly<Record<string,string|undefined>>;
-type Kind="slotTimeout"|"aloneTimeout"|"headroomTimeout"|"claimParked"|"claimLostAfterPark"|"recheckHit";
+type Kind="tempfail"|"slotTimeout"|"aloneTimeout"|"headroomTimeout"|"claimParked"|"claimLostAfterPark"|"recheckHit";
 
 /** ⌚️ The bounds of the local admission wait, from the unit cache policy (`slot`, `broker`); every field can be narrowed for a test. */
-export type CompileWaitBoundsV1=Readonly<{slotMaximumWaitMilliseconds:number;aloneMaximumWaitMilliseconds:number;parkAfterMilliseconds:number;recheckAfterMilliseconds:number;headroomMaximumWaitMilliseconds:number;headroomPauseMilliseconds:number}>;
+export type CompileWaitBoundsV1=Readonly<{slotMaximumWaitMilliseconds:number;aloneMaximumWaitMilliseconds:number;parkAfterMilliseconds:number;recheckAfterMilliseconds:number;headroomMaximumWaitMilliseconds:number;headroomPauseMilliseconds:number;tempfailMilliseconds:number}>;
 
 /** 🕰️ The authored bounds. */
-export const COMPILE_WAIT_BOUNDS_V1:CompileWaitBoundsV1=Object.freeze({slotMaximumWaitMilliseconds:UNIT_CACHE_POLICY_V1.slot.maximumWaitMilliseconds,aloneMaximumWaitMilliseconds:UNIT_CACHE_POLICY_V1.slot.aloneMaximumWaitMilliseconds,parkAfterMilliseconds:UNIT_CACHE_POLICY_V1.slot.parkAfterMilliseconds,recheckAfterMilliseconds:UNIT_CACHE_POLICY_V1.slot.recheckAfterMilliseconds,headroomMaximumWaitMilliseconds:UNIT_CACHE_POLICY_V1.broker.headroomMaximumWaitMilliseconds,headroomPauseMilliseconds:UNIT_CACHE_POLICY_V1.broker.headroomPauseMilliseconds});
+export const COMPILE_WAIT_BOUNDS_V1:CompileWaitBoundsV1=Object.freeze({slotMaximumWaitMilliseconds:UNIT_CACHE_POLICY_V1.slot.maximumWaitMilliseconds,aloneMaximumWaitMilliseconds:UNIT_CACHE_POLICY_V1.slot.aloneMaximumWaitMilliseconds,parkAfterMilliseconds:UNIT_CACHE_POLICY_V1.slot.parkAfterMilliseconds,recheckAfterMilliseconds:UNIT_CACHE_POLICY_V1.slot.recheckAfterMilliseconds,headroomMaximumWaitMilliseconds:UNIT_CACHE_POLICY_V1.broker.headroomMaximumWaitMilliseconds,headroomPauseMilliseconds:UNIT_CACHE_POLICY_V1.broker.headroomPauseMilliseconds,tempfailMilliseconds:ADMISSION_BOUNDS_V1.tempfailMilliseconds});
 
 /** 🎟️ How the wait ended: the compile slot (`undefined` when its bound passed, the unit then compiles without it and the memory broker still admits it), the time spent waiting, and what became of the fleet claim the unit held (`kept`, `lost` to another machine while it waited, `none` when it held none). */
-export type CompileAdmissionV1=Readonly<{slot:ClaimV1|undefined;waitedMs:number;timedOut:"slot"|"alone"|"headroom"|undefined;claim:"kept"|"lost"|"none";served:boolean}>;
+export type CompileAdmissionV1=Readonly<{slot:ClaimV1|undefined;waitedMs:number;timedOut:"slot"|"alone"|"headroom"|undefined;claim:"kept"|"lost"|"none";served:boolean;tempfail:boolean}>;
 
 /** 🪂️ Runs `work` (a wait for local admission) and, when it lasts longer than `afterMilliseconds`, gives the fleet claim of the unit back for the rest of the wait (`hold.park`) and takes it again when the wait is over (`hold.resume`), whatever way the wait ended: a unit that waits does not compile, so it must not keep other machines waiting for it. `claim` says what became of the claim; `onParked` and `onLost` report the two moments.
  * @see ../🛰️fleet/🟦️.ts (`FleetHoldV1`) */
@@ -46,11 +47,13 @@ export async function awaitCompileAdmissionV1(world:Readonly<{root:string;slots:
  const text=(kind:Kind,parameters:Readonly<Record<string,string|number>>={}):string=>(["en","de"] as const).map(language=>laneMessageV1(kind,{crate:world.crate,...parameters},language)).join(" / ");
  const say=(kind:Kind,parameters:Readonly<Record<string,string|number>>={}):void=>{try{world.report(text(kind,parameters));}catch{void 0;}};
  const seconds=():number=>Math.round((Date.now()-started)/1000);
- let slot:ClaimV1|undefined,timedOut:CompileAdmissionV1["timedOut"];
+ let slot:ClaimV1|undefined,timedOut:CompileAdmissionV1["timedOut"],tempfail=false;
+ const slotLimit=Math.min(bounds.slotMaximumWaitMilliseconds,bounds.tempfailMilliseconds),aloneLimit=Math.min(bounds.aloneMaximumWaitMilliseconds,bounds.tempfailMilliseconds);
+ const tempfailed=(waited:number,limit:number,configured:number):boolean=>limit<configured&&waited>=limit;
  const wait=async():Promise<void>=>{
   if(world.alone){
-   try{slot=await acquireAloneV1(world.root,world.slots,{since:world.since,...world.signal?{signal:world.signal}:{},maximumWaitMilliseconds:bounds.aloneMaximumWaitMilliseconds,onWait:waited=>world.event(waited,"alone")});}
-   catch(error){if(!(error instanceof SlotWaitTimeoutV1))throw error;timedOut="alone";say("aloneTimeout",{seconds:seconds(),bound:Math.round(bounds.aloneMaximumWaitMilliseconds/1000)});world.event(error.waitedMs,"timeout: compiled without being alone");world.count?.("alone-timeout");}
+   try{slot=await acquireAloneV1(world.root,world.slots,{since:world.since,...world.signal?{signal:world.signal}:{},maximumWaitMilliseconds:aloneLimit,onWait:waited=>world.event(waited,"alone")});}
+   catch(error){if(!(error instanceof SlotWaitTimeoutV1))throw error;timedOut="alone";if(tempfailed(error.waitedMs,aloneLimit,bounds.aloneMaximumWaitMilliseconds)){tempfail=true;say("tempfail",{seconds:seconds(),bound:Math.round(aloneLimit/1000)});world.event(error.waitedMs,"tempfail: waited too long to be alone while Cargo holds its unit locks");return;}say("aloneTimeout",{seconds:seconds(),bound:Math.round(bounds.aloneMaximumWaitMilliseconds/1000)});world.event(error.waitedMs,"timeout: compiled without being alone");world.count?.("alone-timeout");}
    return;
   }
   if(world.facts!==undefined&&await awaitBrokerHeadroomV1(world.environment,world.facts,{maximumWaitMilliseconds:bounds.headroomMaximumWaitMilliseconds,pauseMilliseconds:bounds.headroomPauseMilliseconds})==="timeout"){
@@ -58,8 +61,8 @@ export async function awaitCompileAdmissionV1(world:Readonly<{root:string;slots:
    return;
   }
   slot=tryAcquireSlotV1(world.root,world.slots);
-  if(slot===undefined)try{slot=await acquireSlotV1(world.root,world.slots,{since:world.since,maximumWaitMilliseconds:bounds.slotMaximumWaitMilliseconds,...world.signal?{signal:world.signal}:{},onWait:waited=>world.event(waited)});}
-  catch(error){if(!(error instanceof SlotWaitTimeoutV1))throw error;timedOut="slot";say("slotTimeout",{seconds:seconds(),bound:Math.round(bounds.slotMaximumWaitMilliseconds/1000)});world.event(error.waitedMs,"timeout: compiled without the slot");world.count?.("slot-timeout");}
+  if(slot===undefined)try{slot=await acquireSlotV1(world.root,world.slots,{since:world.since,maximumWaitMilliseconds:slotLimit,...world.signal?{signal:world.signal}:{},onWait:waited=>world.event(waited)});}
+  catch(error){if(!(error instanceof SlotWaitTimeoutV1))throw error;timedOut="slot";if(tempfailed(error.waitedMs,slotLimit,bounds.slotMaximumWaitMilliseconds)){tempfail=true;say("tempfail",{seconds:seconds(),bound:Math.round(slotLimit/1000)});world.event(error.waitedMs,"tempfail: waited too long for the compile slot while Cargo holds its unit locks");return;}say("slotTimeout",{seconds:seconds(),bound:Math.round(bounds.slotMaximumWaitMilliseconds/1000)});world.event(error.waitedMs,"timeout: compiled without the slot");world.count?.("slot-timeout");}
  };
  const outcome=await whileClaimParkedV1(world.hold,bounds.parkAfterMilliseconds,wait,{onParked:()=>world.event(Date.now()-started,"claim-parked: "+text("claimParked")),onLost:()=>say("claimLostAfterPark")});
  let served=false;
@@ -67,5 +70,5 @@ export async function awaitCompileAdmissionV1(world:Readonly<{root:string;slots:
   served=await world.recheck().catch(()=>false);
   if(served){slot?.release();slot=undefined;say("recheckHit");world.event(Date.now()-started,"recheck-hit: the unit was stored by another machine while this one waited");}
  }
- return Object.freeze({slot,waitedMs:Date.now()-started,timedOut,claim:outcome.claim,served});
+ return Object.freeze({slot,waitedMs:Date.now()-started,timedOut,claim:outcome.claim,served,tempfail});
 }

@@ -1,0 +1,56 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "repo",
+        "cache",
+        "gc",
+        "--reclaim=31675383808",
+        "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs"
+      ],
+      "current": true
+    },
+    {
+      "argv": [
+        "repo",
+        "--language=en",
+        "cache",
+        "gc",
+        "--dry-run"
+      ],
+      "current": true
+    },
+    {
+      "argv": [
+        "repo",
+        "cache",
+        "status"
+      ],
+      "current": false
+    },
+    {
+      "argv": [
+        "repo",
+        "cache",
+        "verify"
+      ],
+      "current": false
+    },
+    {
+      "argv": [
+        "repo",
+        "run",
+        "repo:install"
+      ],
+      "current": true
+    },
+    {
+      "argv": [
+        "repo",
+        "run",
+        "repo:build"
+      ],
+      "current": false
+    }
+  ]
+}

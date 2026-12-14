@@ -20,7 +20,7 @@
     "📤️publication/🎛️owner/🟦️.ts -> directory-partition: 🧱️fixed/🧬️schema/🔣️.json",
     "📤️publication/🎛️owner/🟦️.ts -> mounted-image: 🍎️image/👤️owners/🟦️.ts",
     "📤️publication/🎛️owner/🟦️.ts -> mounted-image: 🍎️image/📥️information/🟦️.ts",
-    "📤️publication/🎛️owner/🟦️.ts -> mounted-image: 🍎️image/🛠️hdiutil/🟦️.ts",
+    "📤️publication/🎛️owner/🟦️.ts -> mounted-image: 🍎️image/🛠️hdiutil/🧾️command/🟦️.ts",
     "📤️publication/🎛️owner/🟦️.ts -> mounted-image: 📤️publication/📚️witness/🍎️events/🟦️.ts",
     "📤️publication/📚️witness/🟦️.ts -> mounted-image: 📤️publication/📚️witness/🍎️events/🟦️.ts",
     "🧹️cleanup/♻️retirement/💾️durability/🟦️.ts -> directory-partition: 📁️directory/🟦️.ts",

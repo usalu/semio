@@ -1,0 +1,22 @@
+{
+  "template": "pt-door",
+  "name": "Pset_DoorCommon",
+  "targets": [
+    "Door",
+    "DoorType"
+  ],
+  "properties": [
+    "IsExternal",
+    "SecurityRating"
+  ],
+  "expected": {
+    "id": 24,
+    "guid": "1mnAG3KrjaMFA1KI4M$s7r",
+    "type": "PSET_TYPEDRIVENOVERRIDE",
+    "applicable": "IfcDoor,IfcDoorType",
+    "property_refs": [
+      21,
+      23
+    ]
+  }
+}

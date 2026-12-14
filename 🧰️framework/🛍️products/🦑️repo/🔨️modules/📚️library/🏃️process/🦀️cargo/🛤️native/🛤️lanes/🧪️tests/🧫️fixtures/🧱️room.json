@@ -766,7 +766,8 @@
      "keptBytes": 3000,
      "capacityBytes": 5000,
      "freeBytes": null,
-     "reclaimableBytes": 2000
+     "reclaimableBytes": 2000,
+     "growthBytes": 0
     },
     "cannotHold": null
    }
@@ -811,7 +812,8 @@
      "keptBytes": 0,
      "capacityBytes": 100000,
      "freeBytes": 1000,
-     "reclaimableBytes": 2000
+     "reclaimableBytes": 2000,
+     "growthBytes": 0
     },
     "cannotHold": null
    }
@@ -898,46 +900,798 @@
      "highBytes": 875
     }
    }
+  },
+  {
+   "name": "the state of 01:26: four running lanes of 10, 11, 11 and 19 GiB on a 72 GiB volume with 7 GiB free, a fifth lane of the estimated 19 GiB waits instead of dying when the lanes keep growing",
+   "lanes": [
+    {
+     "id": "a",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "ka",
+     "bytes": 10737418240,
+     "flavour": "r"
+    },
+    {
+     "id": "b",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "kb",
+     "bytes": 11811160064,
+     "flavour": "r"
+    },
+    {
+     "id": "c",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "kc",
+     "bytes": 11811160064,
+     "flavour": "r"
+    },
+    {
+     "id": "d",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "kd",
+     "bytes": 20401094656,
+     "flavour": "r"
+    }
+   ],
+   "bounds": {
+    "maximumLanes": 16,
+    "maximumLiveLanes": 32,
+    "quotaBytes": 214748364800
+   },
+   "need": {
+    "capacityBytes": 85899345920,
+    "requested": [],
+    "flavour": "r",
+    "wantedBytes": 20401094656,
+    "placing": true,
+    "volume": [
+     77309411328,
+     7516192768
+    ],
+    "floorBytes": 2147483648
+   },
+   "expect": {
+    "victims": [],
+    "shortage": {
+     "wantedBytes": 20401094656,
+     "keptBytes": 54760833024,
+     "capacityBytes": 85899345920,
+     "freeBytes": 7516192768,
+     "reclaimableBytes": 0,
+     "growthBytes": 26843545600
+    },
+    "cannotHold": null
+   }
+  },
+  {
+   "name": "the same lanes with the volume free enough for the lanes still to grow, the fifth is admitted",
+   "lanes": [
+    {
+     "id": "a",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "ka",
+     "bytes": 10737418240,
+     "flavour": "r"
+    },
+    {
+     "id": "b",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "kb",
+     "bytes": 11811160064,
+     "flavour": "r"
+    },
+    {
+     "id": "c",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "kc",
+     "bytes": 11811160064,
+     "flavour": "r"
+    },
+    {
+     "id": "d",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "kd",
+     "bytes": 20401094656,
+     "flavour": "r"
+    }
+   ],
+   "bounds": {
+    "maximumLanes": 16,
+    "maximumLiveLanes": 32,
+    "quotaBytes": 214748364800
+   },
+   "need": {
+    "capacityBytes": 85899345920,
+    "requested": [],
+    "flavour": "r",
+    "wantedBytes": 20401094656,
+    "placing": true,
+    "volume": [
+     77309411328,
+     64424509440
+    ],
+    "floorBytes": 2147483648
+   },
+   "expect": {
+    "victims": [],
+    "shortage": null,
+    "cannotHold": null
+   }
+  },
+  {
+   "name": "a lane that is already as large as the estimate adds no growth",
+   "lanes": [
+    {
+     "id": "a",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "ka",
+     "bytes": 20401094656,
+     "flavour": "r"
+    },
+    {
+     "id": "b",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "kb",
+     "bytes": 20401094656,
+     "flavour": "r"
+    }
+   ],
+   "bounds": {
+    "maximumLanes": 16,
+    "maximumLiveLanes": 32,
+    "quotaBytes": 214748364800
+   },
+   "need": {
+    "capacityBytes": 85899345920,
+    "requested": [],
+    "flavour": "r",
+    "wantedBytes": 20401094656,
+    "placing": true,
+    "volume": [
+     77309411328,
+     32212254720
+    ],
+    "floorBytes": 2147483648
+   },
+   "expect": {
+    "victims": [],
+    "shortage": null,
+    "cannotHold": null
+   }
+  },
+  {
+   "name": "the free floor of the volume counts: exactly the room for the lane and its growth is not enough",
+   "lanes": [
+    {
+     "id": "a",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "ka",
+     "bytes": 10737418240,
+     "flavour": "r"
+    }
+   ],
+   "bounds": {
+    "maximumLanes": 16,
+    "maximumLiveLanes": 32,
+    "quotaBytes": 214748364800
+   },
+   "need": {
+    "capacityBytes": 85899345920,
+    "requested": [],
+    "flavour": "r",
+    "wantedBytes": 20401094656,
+    "placing": true,
+    "volume": [
+     77309411328,
+     32212254719
+    ],
+    "floorBytes": 2147483648
+   },
+   "expect": {
+    "victims": [],
+    "shortage": {
+     "wantedBytes": 20401094656,
+     "keptBytes": 10737418240,
+     "capacityBytes": 85899345920,
+     "freeBytes": 32212254719,
+     "reclaimableBytes": 0,
+     "growthBytes": 9663676416
+    },
+    "cannotHold": null
+   }
+  },
+  {
+   "name": "throughput 01:05 today: five lanes are claimed, three of their holders only wait for memory; the sixth build is refused",
+   "lanes": [
+    {
+     "id": "t0",
+     "claimed": true,
+     "lastUsedMs": 0,
+     "crateKey": "kt0",
+     "bytes": 9437184000,
+     "flavour": "r"
+    },
+    {
+     "id": "t1",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "kt1",
+     "bytes": 9437184000,
+     "flavour": "r"
+    },
+    {
+     "id": "t2",
+     "claimed": true,
+     "lastUsedMs": 2,
+     "crateKey": "kt2",
+     "bytes": 7340032000,
+     "flavour": "r"
+    },
+    {
+     "id": "t3",
+     "claimed": true,
+     "lastUsedMs": 3,
+     "crateKey": "kt3",
+     "bytes": 7340032000,
+     "flavour": "r"
+    },
+    {
+     "id": "t4",
+     "claimed": true,
+     "lastUsedMs": 4,
+     "crateKey": "kt4",
+     "bytes": 7031750656,
+     "flavour": "r"
+    }
+   ],
+   "bounds": {
+    "maximumLanes": 16,
+    "maximumLiveLanes": 32,
+    "quotaBytes": 214748364800
+   },
+   "need": {
+    "capacityBytes": 46384807936,
+    "requested": [],
+    "flavour": "r",
+    "wantedBytes": 7340032000,
+    "placing": true,
+    "volume": [
+     77309411328,
+     13147045888
+    ],
+    "floorBytes": 2147483648
+   },
+   "expect": {
+    "victims": [],
+    "shortage": {
+     "wantedBytes": 7340032000,
+     "keptBytes": 40586182656,
+     "capacityBytes": 46384807936,
+     "freeBytes": 13147045888,
+     "reclaimableBytes": 0,
+     "growthBytes": 308281344
+    },
+    "cannotHold": null
+   }
+  },
+  {
+   "name": "throughput 01:05 after the change: the three waiting holders hold no lane (claim after the grant), their lanes are idle and reclaimable, the next build is admitted",
+   "lanes": [
+    {
+     "id": "t0",
+     "claimed": true,
+     "lastUsedMs": 0,
+     "crateKey": "kt0",
+     "bytes": 9437184000,
+     "flavour": "r"
+    },
+    {
+     "id": "t1",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "kt1",
+     "bytes": 9437184000,
+     "flavour": "r"
+    },
+    {
+     "id": "t2",
+     "claimed": false,
+     "lastUsedMs": 2,
+     "crateKey": "kt2",
+     "bytes": 7340032000,
+     "flavour": "r"
+    },
+    {
+     "id": "t3",
+     "claimed": false,
+     "lastUsedMs": 3,
+     "crateKey": "kt3",
+     "bytes": 7340032000,
+     "flavour": "r"
+    },
+    {
+     "id": "t4",
+     "claimed": false,
+     "lastUsedMs": 4,
+     "crateKey": "kt4",
+     "bytes": 7031750656,
+     "flavour": "r"
+    }
+   ],
+   "bounds": {
+    "maximumLanes": 16,
+    "maximumLiveLanes": 32,
+    "quotaBytes": 214748364800
+   },
+   "need": {
+    "capacityBytes": 46384807936,
+    "requested": [],
+    "flavour": "r",
+    "wantedBytes": 7340032000,
+    "placing": true,
+    "volume": [
+     77309411328,
+     13147045888
+    ],
+    "floorBytes": 2147483648
+   },
+   "expect": {
+    "victims": [],
+    "shortage": null,
+    "cannotHold": null
+   }
+  },
+  {
+   "name": "throughput 01:26 after the change: four running lanes of 10, 11, 11 and 19 GiB, 7 GiB free, the median estimate of 11 GiB: the fifth build still waits",
+   "lanes": [
+    {
+     "id": "u0",
+     "claimed": true,
+     "lastUsedMs": 0,
+     "crateKey": "ku0",
+     "bytes": 10737418240,
+     "flavour": "r"
+    },
+    {
+     "id": "u1",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "ku1",
+     "bytes": 11811160064,
+     "flavour": "r"
+    },
+    {
+     "id": "u2",
+     "claimed": true,
+     "lastUsedMs": 2,
+     "crateKey": "ku2",
+     "bytes": 11811160064,
+     "flavour": "r"
+    },
+    {
+     "id": "u3",
+     "claimed": true,
+     "lastUsedMs": 3,
+     "crateKey": "ku3",
+     "bytes": 20401094656,
+     "flavour": "r"
+    }
+   ],
+   "bounds": {
+    "maximumLanes": 16,
+    "maximumLiveLanes": 32,
+    "quotaBytes": 214748364800
+   },
+   "need": {
+    "capacityBytes": 46384807936,
+    "requested": [],
+    "flavour": "r",
+    "wantedBytes": 11811160064,
+    "placing": true,
+    "volume": [
+     77309411328,
+     7516192768
+    ],
+    "floorBytes": 2147483648
+   },
+   "expect": {
+    "victims": [],
+    "shortage": {
+     "wantedBytes": 11811160064,
+     "keptBytes": 54760833024,
+     "capacityBytes": 46384807936,
+     "freeBytes": 7516192768,
+     "reclaimableBytes": 0,
+     "growthBytes": 1073741824
+    },
+    "cannotHold": null
+   }
+  },
+  {
+   "name": "the 01:40 incident: five claimed lanes keep 50913 MiB of a 44236 MiB image and a sixth lane of the old maximum estimate of 22326 MiB with 3985 MiB free is refused, nothing is removed",
+   "lanes": [
+    {
+     "id": "r0",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "k0",
+     "bytes": 11811160064,
+     "flavour": "r"
+    },
+    {
+     "id": "r1",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "k1",
+     "bytes": 11811160064,
+     "flavour": "r"
+    },
+    {
+     "id": "r2",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "k2",
+     "bytes": 10737418240,
+     "flavour": "r"
+    },
+    {
+     "id": "r3",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "k3",
+     "bytes": 9961472000,
+     "flavour": "r"
+    },
+    {
+     "id": "r4",
+     "claimed": true,
+     "lastUsedMs": 1,
+     "crateKey": "k4",
+     "bytes": 9064939520,
+     "flavour": "r"
+    }
+   ],
+   "bounds": {
+    "maximumLanes": 16,
+    "maximumLiveLanes": 32,
+    "quotaBytes": 214748364800
+   },
+   "need": {
+    "capacityBytes": 46384807936,
+    "requested": [],
+    "flavour": "r",
+    "wantedBytes": 23410507776,
+    "placing": true,
+    "volume": [
+     77309411328,
+     4178575360
+    ],
+    "floorBytes": 2147483648
+   },
+   "expect": {
+    "victims": [],
+    "shortage": {
+     "wantedBytes": 23410507776,
+     "keptBytes": 53386149888,
+     "capacityBytes": 46384807936,
+     "freeBytes": 4178575360,
+     "reclaimableBytes": 0,
+     "growthBytes": 63666388992
+    },
+    "cannotHold": null
+   }
   }
  ],
  "expected": [
   {
-   "name": "the largest size of the lanes of the flavour",
+   "name": "one outlier of the flavour does not set the estimate: the high percentile of nineteen lanes of 9 GiB and one of 16 GiB is 9 GiB",
+   "lanes": [
+    {
+     "id": "l00",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k0",
+     "bytes": 9663676416,
+     "flavour": "r"
+    },
+    {
+     "id": "l01",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k1",
+     "bytes": 9663676416,
+     "flavour": "r"
+    },
+    {
+     "id": "l02",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k2",
+     "bytes": 9663676416,
+     "flavour": "r"
+    },
+    {
+     "id": "l03",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k3",
+     "bytes": 9663676416,
+     "flavour": "r"
+    },
+    {
+     "id": "l04",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k4",
+     "bytes": 9663676416,
+     "flavour": "r"
+    },
+    {
+     "id": "l05",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k5",
+     "bytes": 9663676416,
+     "flavour": "r"
+    },
+    {
+     "id": "l06",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k6",
+     "bytes": 9663676416,
+     "flavour": "r"
+    },
+    {
+     "id": "l07",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k7",
+     "bytes": 9663676416,
+     "flavour": "r"
+    },
+    {
+     "id": "l08",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k8",
+     "bytes": 9663676416,
+     "flavour": "r"
+    },
+    {
+     "id": "l09",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k9",
+     "bytes": 9663676416,
+     "flavour": "r"
+    },
+    {
+     "id": "l10",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k10",
+     "bytes": 9663676416,
+     "flavour": "r"
+    },
+    {
+     "id": "l11",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k11",
+     "bytes": 9663676416,
+     "flavour": "r"
+    },
+    {
+     "id": "l12",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k12",
+     "bytes": 9663676416,
+     "flavour": "r"
+    },
+    {
+     "id": "l13",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k13",
+     "bytes": 9663676416,
+     "flavour": "r"
+    },
+    {
+     "id": "l14",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k14",
+     "bytes": 9663676416,
+     "flavour": "r"
+    },
+    {
+     "id": "l15",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k15",
+     "bytes": 9663676416,
+     "flavour": "r"
+    },
+    {
+     "id": "l16",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k16",
+     "bytes": 9663676416,
+     "flavour": "r"
+    },
+    {
+     "id": "l17",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k17",
+     "bytes": 9663676416,
+     "flavour": "r"
+    },
+    {
+     "id": "l18",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k18",
+     "bytes": 9663676416,
+     "flavour": "r"
+    },
+    {
+     "id": "big",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "kb",
+     "bytes": 17179869184,
+     "flavour": "r"
+    }
+   ],
+   "flavour": "r",
+   "expect": 9663676416
+  },
+  {
+   "name": "below ten samples the median rank decides, not the maximum: three lanes of 5, 7 and 9 GiB give 7 GiB",
    "lanes": [
     {
      "id": "a",
      "claimed": false,
      "lastUsedMs": 1,
      "crateKey": "ka",
-     "bytes": 10,
+     "bytes": 5368709120,
      "flavour": "f"
     },
     {
      "id": "b",
      "claimed": false,
-     "lastUsedMs": 2,
+     "lastUsedMs": 1,
      "crateKey": "kb",
-     "bytes": 30,
+     "bytes": 7516192768,
      "flavour": "f"
     },
     {
      "id": "c",
      "claimed": false,
-     "lastUsedMs": 3,
+     "lastUsedMs": 1,
      "crateKey": "kc",
-     "bytes": 99,
+     "bytes": 9663676416,
+     "flavour": "f"
+    }
+   ],
+   "flavour": "f",
+   "expect": 7516192768
+  },
+  {
+   "name": "the lanes of the same crate set decide when one exists",
+   "lanes": [
+    {
+     "id": "a",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "ka",
+     "bytes": 5368709120,
+     "flavour": "f"
+    },
+    {
+     "id": "b",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "kb",
+     "bytes": 12884901888,
+     "flavour": "f"
+    },
+    {
+     "id": "c",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "kc",
+     "bytes": 6442450944,
+     "flavour": "f"
+    }
+   ],
+   "flavour": "f",
+   "crateKey": "ka",
+   "expect": 5368709120
+  },
+  {
+   "name": "a crate set without a lane falls back to the flavour, whose two lanes of 5 and 12 GiB give the median rank 5 GiB",
+   "lanes": [
+    {
+     "id": "a",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "ka",
+     "bytes": 5368709120,
+     "flavour": "f"
+    },
+    {
+     "id": "b",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "kb",
+     "bytes": 12884901888,
+     "flavour": "f"
+    }
+   ],
+   "flavour": "f",
+   "crateKey": "kz",
+   "expect": 5368709120
+  },
+  {
+   "name": "a small lane is raised to the floor",
+   "lanes": [
+    {
+     "id": "a",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "ka",
+     "bytes": 1073741824,
+     "flavour": "f"
+    }
+   ],
+   "flavour": "f",
+   "expect": 4294967296
+  },
+  {
+   "name": "lanes of another flavour and lanes without a flavour are not samples",
+   "lanes": [
+    {
+     "id": "a",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "ka",
+     "bytes": 10737418240,
+     "flavour": "f"
+    },
+    {
+     "id": "c",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "kc",
+     "bytes": 106300440576,
      "flavour": "g"
     },
     {
      "id": "d",
      "claimed": false,
-     "lastUsedMs": 4,
+     "lastUsedMs": 1,
      "crateKey": "kd",
-     "bytes": 50
+     "bytes": 53687091200
     }
    ],
    "flavour": "f",
-   "expect": 30
+   "expect": 10737418240
   },
   {
    "name": "no lane of the flavour",
@@ -947,7 +1701,7 @@
      "claimed": false,
      "lastUsedMs": 1,
      "crateKey": "ka",
-     "bytes": 10,
+     "bytes": 10737418240,
      "flavour": "f"
     }
    ],
@@ -962,25 +1716,230 @@
      "claimed": false,
      "lastUsedMs": 1,
      "crateKey": "ka",
-     "bytes": 10,
+     "bytes": 10737418240,
      "flavour": "f"
     },
     {
      "id": "d",
      "claimed": false,
-     "lastUsedMs": 4,
+     "lastUsedMs": 1,
      "crateKey": "kd",
-     "bytes": 50
+     "bytes": 53687091200
     },
     {
      "id": "e",
      "claimed": false,
-     "lastUsedMs": 5,
+     "lastUsedMs": 1,
      "crateKey": "ke",
      "bytes": null
     }
    ],
-   "expect": 50
+   "expect": 53687091200
+  },
+  {
+   "name": "the 01:27 lanes of 10, 11, 11 and 19 GiB give 11 GiB, not the outlier of 19",
+   "lanes": [
+    {
+     "id": "a",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "ka",
+     "bytes": 10737418240,
+     "flavour": "r"
+    },
+    {
+     "id": "b",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "kb",
+     "bytes": 11811160064,
+     "flavour": "r"
+    },
+    {
+     "id": "c",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "kc",
+     "bytes": 11811160064,
+     "flavour": "r"
+    },
+    {
+     "id": "d",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "kd",
+     "bytes": 20401094656,
+     "flavour": "r"
+    }
+   ],
+   "flavour": "r",
+   "expect": 11811160064
+  },
+  {
+   "name": "nine lanes still use the median rank",
+   "lanes": [
+    {
+     "id": "l0",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k0",
+     "bytes": 1073741824,
+     "flavour": "r"
+    },
+    {
+     "id": "l1",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k1",
+     "bytes": 2147483648,
+     "flavour": "r"
+    },
+    {
+     "id": "l2",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k2",
+     "bytes": 3221225472,
+     "flavour": "r"
+    },
+    {
+     "id": "l3",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k3",
+     "bytes": 4294967296,
+     "flavour": "r"
+    },
+    {
+     "id": "l4",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k4",
+     "bytes": 5368709120,
+     "flavour": "r"
+    },
+    {
+     "id": "l5",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k5",
+     "bytes": 6442450944,
+     "flavour": "r"
+    },
+    {
+     "id": "l6",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k6",
+     "bytes": 7516192768,
+     "flavour": "r"
+    },
+    {
+     "id": "l7",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k7",
+     "bytes": 8589934592,
+     "flavour": "r"
+    },
+    {
+     "id": "big",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "kb",
+     "bytes": 42949672960,
+     "flavour": "r"
+    }
+   ],
+   "flavour": "r",
+   "expect": 5368709120
+  },
+  {
+   "name": "ten lanes use the high percentile: the largest of ten",
+   "lanes": [
+    {
+     "id": "l0",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k0",
+     "bytes": 1073741824,
+     "flavour": "r"
+    },
+    {
+     "id": "l1",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k1",
+     "bytes": 2147483648,
+     "flavour": "r"
+    },
+    {
+     "id": "l2",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k2",
+     "bytes": 3221225472,
+     "flavour": "r"
+    },
+    {
+     "id": "l3",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k3",
+     "bytes": 4294967296,
+     "flavour": "r"
+    },
+    {
+     "id": "l4",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k4",
+     "bytes": 5368709120,
+     "flavour": "r"
+    },
+    {
+     "id": "l5",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k5",
+     "bytes": 6442450944,
+     "flavour": "r"
+    },
+    {
+     "id": "l6",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k6",
+     "bytes": 7516192768,
+     "flavour": "r"
+    },
+    {
+     "id": "l7",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k7",
+     "bytes": 8589934592,
+     "flavour": "r"
+    },
+    {
+     "id": "l8",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "k8",
+     "bytes": 9663676416,
+     "flavour": "r"
+    },
+    {
+     "id": "big",
+     "claimed": false,
+     "lastUsedMs": 1,
+     "crateKey": "kb",
+     "bytes": 42949672960,
+     "flavour": "r"
+    }
+   ],
+   "flavour": "r",
+   "expect": 42949672960
   }
  ]
 }

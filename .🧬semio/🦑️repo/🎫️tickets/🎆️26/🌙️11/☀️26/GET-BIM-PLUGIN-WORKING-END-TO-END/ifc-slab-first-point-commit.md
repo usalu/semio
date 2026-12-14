@@ -1,0 +1,7 @@
+# Original slab first point receipts
+
+`ifc-slab-first-point-commit` is a private successor of zcp inventory `1f69bd754c8c8b7bdd1bb028a515f884506c1ed3734ba85b333d3a7727a3d8f6`. Updates SHA-256 `6eb74821a03c48523168826be058ae9a8341c8d09909baed378b7fddfe062a2d`. It replaces the separately charged authored-edge metadata copy with a source-bound loan before the single ring-entry admission. Writer-owned typed point receipts remain the only stored IDs; a new boolean observation reports whether an ordered point receipt exists without exposing an ID. The horizontal file also carries the prior private atomic-donor and exact endpoint-match work.
+
+`ifc4-house-slab-first-point-test` updates SHA-256 `60e2e97640ceffb43347c00b02a0e79909f2b403a475ea33bda802814fefaea5`. It stages a House source-backed fixture that drives authored points 0 and 1, checks their straight bulges, exercises denied and funded admissions and confirms actual writer receipt slots in order, then retires the ring. It initializes the writer and preceding stages using the warm fixture, so this is not evidence that the whole graph was source funded. The test inherits the separate experimental arc and endpoint fixture changes.
+
+Both staged Rust cuts passed the controlled tree-sitter parser. No type check or Rust execution was run. No IFC polyline or composite segment has been built; further writer work must record those row receipts in order before beginning the next edge.

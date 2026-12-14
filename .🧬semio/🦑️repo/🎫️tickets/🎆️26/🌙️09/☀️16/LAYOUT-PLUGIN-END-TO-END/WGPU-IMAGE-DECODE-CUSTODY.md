@@ -1,0 +1,5 @@
+# WGPU Image Decode Source Custody
+
+The raster reservation owns the base64-decoded source Vec and retains it through decoder refusal, decoded-size refusal, and publication/retirement. Its decode callback only borrows a slice. `decode_encoded_blocking` requires an owned Vec, moves it into a PNG/JPEG/GIF job, retires that job including its source, and returns neither source on success nor on failure. Moving the reservation Vec into this API would therefore lose the retained original needed by its refusal/finalization contract.
+
+Avoiding the copy requires either a shared borrowed encoded-byte source accepted by all relevant decoders with caller-held immutable custody and funded incremental lookups, or an owned decode API that explicitly returns the same source owner on every success, admission refusal, cancellation and decode error, with source handoff and private retirement separately funded. PNG already has a generic source owner and paged admission, but its blocking facade and the JPEG/GIF jobs do not expose this shared borrowed contract. No implementation was changed.

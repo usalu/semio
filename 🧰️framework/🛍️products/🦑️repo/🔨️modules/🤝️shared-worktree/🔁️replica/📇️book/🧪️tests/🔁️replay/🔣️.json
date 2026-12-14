@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "generation": 5,
+  "cases": [
+    {
+      "id": "both-generation-five",
+      "previous": {
+        "generation": 5,
+        "state": "clean"
+      },
+      "current": {
+        "generation": 5,
+        "state": "clean"
+      },
+      "expected": "current"
+    },
+    {
+      "id": "next-generation",
+      "previous": {
+        "generation": 5,
+        "state": "clean"
+      },
+      "current": {
+        "generation": 6,
+        "state": "clean"
+      },
+      "expected": "current"
+    },
+    {
+      "id": "missing-previous",
+      "previous": null,
+      "current": {
+        "generation": 6,
+        "state": "clean"
+      },
+      "expected": "current"
+    },
+    {
+      "id": "unrelated-generations",
+      "previous": {
+        "generation": 4,
+        "state": "clean"
+      },
+      "current": {
+        "generation": 7,
+        "state": "clean"
+      },
+      "expected": null
+    },
+    {
+      "id": "torn-accepted-previous-stops-current",
+      "previous": {
+        "generation": 5,
+        "state": "torn"
+      },
+      "current": {
+        "generation": 6,
+        "state": "clean"
+      },
+      "expected": "previous"
+    },
+    {
+      "id": "torn-skipped-previous-does-not-stop-current",
+      "previous": {
+        "generation": 4,
+        "state": "torn"
+      },
+      "current": {
+        "generation": 6,
+        "state": "clean"
+      },
+      "expected": "current"
+    },
+    {
+      "id": "corrupt-wrong-generation",
+      "previous": {
+        "generation": 4,
+        "state": "corrupt"
+      },
+      "current": {
+        "generation": 6,
+        "state": "clean"
+      },
+      "error": true
+    },
+    {
+      "id": "corrupt-current-after-torn-previous",
+      "previous": {
+        "generation": 5,
+        "state": "torn"
+      },
+      "current": {
+        "generation": 7,
+        "state": "corrupt"
+      },
+      "error": true
+    }
+  ]
+}

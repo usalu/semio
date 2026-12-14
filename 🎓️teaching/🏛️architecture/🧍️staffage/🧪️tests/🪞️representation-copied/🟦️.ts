@@ -1,10 +1,14 @@
-/** 🪞️ Copy detection between representations and the plausibility of paper quantities; oracle: `structuredClone` + vitest deep equality for the unchanged remainder, hand-made mutations of the fixture figure.
+/** 🪞️ Copy detection between representations and the plausibility of paper quantities: the owned `compareRepresentations` and `validateAsset` judge hand-made mutations of the fixture figure.
  *
+ * THE REFERENCE is shapely (`🐍️.py`): it applies the same mutations with its own code, reads the extent of the drawings with shapely and decides copy, overlap, pen and limiting-size verdicts from the raw documents.
+ *
+ * @see https://shapely.readthedocs.io/en/stable/manual.html
  * @see ./🥒️.feature — the scenarios
  * @see ../../🧫️fixtures/👤️sample-figure/🔣️.json — the figure
  */
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { expect } from "vitest";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import type { Asset, AssetDocument, AuthoredRepresentation, Shape } from "../../🧬️schema/🟦️.ts";
 import { validateAsset } from "../../🔨️modules/🗂️catalog/🟦️.ts";
 import { withUnavailableScale } from "../🧰️support/🧰️.ts";
@@ -27,62 +31,93 @@ const scaleShape = (shape: any, f: number): Shape => {
   return s;
 };
 
-describe("🪞️ representation copies", () => {
-  it("accepts a figure whose scales are separately authored", () => {
-    const found = codes(original);
-    for (const code of ["representation-copied", "valid-range-overlap", "pen-units", "limiting-size"]) expect(found).not.toContain(code);
-    expect(compareRepresentations(rep(original, "200"), rep(original, "100")).kind).toBe("distinct");
-  });
+const views = ["elevation", "front", "plan"];
+const arcShape: Shape = { id: "arc", bone: "torso", role: "body", z: 0, filled: false, tone: 0.5, kind: "path", d: "M 0 0 A 0.1 0.2 30 0 1 0.2 0.1 L 0.3 0.1" };
+const smallShape: Shape = { id: "small", bone: "torso", role: "body", z: 0, filled: false, tone: 0.5, kind: "path", d: "M 0 0 C -8.333e-05 0.1 0.2 0.1 0.3 0.1" };
+const doubled = (a: any): void => {
+  a.representations["200"].geometry = Object.fromEntries(views.map((view) => [view, a.representations["100"].geometry[view].map((shape: Shape) => scaleShape(shape, 2))]));
+};
 
-  it("flags an identical copy", () => {
-    const asset = edit((a) => (a.representations["100"].geometry = structuredClone(a.representations["50"].geometry)));
-    expect(compareRepresentations(rep(asset, "100"), rep(asset, "50")).kind).toBe("identical");
-    expect(codes(asset)).toContain("representation-copied");
-  });
-
-  it("flags a finer drawing with shapes deleted", () => {
-    const asset = edit((a) => (a.representations["100"].geometry = Object.fromEntries(["elevation", "front", "plan"].map((view) => [view, structuredClone(a.representations["50"].geometry[view].slice(0, 6))]))));
-    const similarity = compareRepresentations(rep(asset, "100"), rep(asset, "50"));
-    expect(similarity.kind).toBe("subset");
-    expect(similarity.sharedShapes).toBe(18);
-    expect(codes(asset)).toContain("representation-copied");
-  });
-
-  it("flags a scaled copy", () => {
-    const asset = edit((a) => (a.representations["200"].geometry = Object.fromEntries(["elevation", "front", "plan"].map((view) => [view, a.representations["100"].geometry[view].map((shape: Shape) => scaleShape(shape, 2))]))));
-    expect(compareRepresentations(rep(asset, "200"), rep(asset, "100")).kind).toBe("scaled");
-    expect(codes(asset)).toContain("representation-copied");
-  });
-
-  it("flags a scaled copy whose path uses arcs, scaling radii and end points but not rotation and flags", () => {
-    const arc: Shape = { id: "arc", bone: "torso", role: "body", z: 0, filled: false, tone: 0.5, kind: "path", d: "M 0 0 A 0.1 0.2 30 0 1 0.2 0.1 L 0.3 0.1" };
-    const asset = edit((a) => {
-      for (const view of ["elevation", "front", "plan"]) a.representations["100"].geometry[view].push(arc);
-      a.representations["200"].geometry = Object.fromEntries(["elevation", "front", "plan"].map((view) => [view, a.representations["100"].geometry[view].map((shape: Shape) => scaleShape(shape, 2))]));
-    });
-    expect(compareRepresentations(rep(asset, "200"), rep(asset, "100")).kind).toBe("scaled");
-    expect((rep(asset, "200").geometry.elevation.at(-1) as { d: string }).d).toBe("M 0 0 A 0.2 0.4 30 0 1 0.4 0.2 L 0.6 0.2");
-  });
-
-  it("scales a path whose numbers use an exponent without reading the exponent letter as a command", () => {
-    const small: Shape = { id: "small", bone: "torso", role: "body", z: 0, filled: false, tone: 0.5, kind: "path", d: "M 0 0 C -8.333e-05 0.1 0.2 0.1 0.3 0.1" };
-    const asset = edit((a) => {
-      for (const view of ["elevation", "front", "plan"]) a.representations["100"].geometry[view].push(small);
-      a.representations["200"].geometry = Object.fromEntries(["elevation", "front", "plan"].map((view) => [view, a.representations["100"].geometry[view].map((shape: Shape) => scaleShape(shape, 2))]));
-    });
-    expect(() => compareRepresentations(rep(asset, "200"), rep(asset, "100"))).not.toThrow();
-  });
-
-  it("flags overlapping valid ranges and pens in model metres", () => {
-    const asset = edit((a) => {
-      a.representations["100"].validRange = { minDenominator: 60, maxDenominator: 200 };
-      a.representations["100"].pens.body = 0.0003;
-    });
-    expect(codes(asset)).toEqual(expect.arrayContaining(["valid-range-overlap", "pen-units"]));
-  });
-
-  it("flags an unavailable decision without a real limiting size", () => {
-    const asset = edit((a) => (a.representations["500"].limitingSizeM = 0));
-    expect(codes(asset)).toContain("limiting-size");
-  });
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "separately-authored": {
+      subject: () => {
+        const found = codes(original);
+        for (const code of ["representation-copied", "valid-range-overlap", "pen-units", "limiting-size"]) expect(found).not.toContain(code);
+        const kind = compareRepresentations(rep(original, "200"), rep(original, "100")).kind;
+        expect(kind).toBe("distinct");
+        return { projection: { copied: found.includes("representation-copied"), overlap: found.includes("valid-range-overlap"), penUnits: found.includes("pen-units"), limitingSize: found.includes("limiting-size"), kind } };
+      },
+    },
+    "identical-copy": {
+      subject: () => {
+        const asset = edit((a) => (a.representations["100"].geometry = structuredClone(a.representations["50"].geometry)));
+        const kind = compareRepresentations(rep(asset, "100"), rep(asset, "50")).kind;
+        expect(kind).toBe("identical");
+        expect(codes(asset)).toContain("representation-copied");
+        return { projection: { kind, copied: true } };
+      },
+    },
+    "shapes-deleted": {
+      subject: () => {
+        const asset = edit((a) => (a.representations["100"].geometry = Object.fromEntries(views.map((view) => [view, structuredClone(a.representations["50"].geometry[view].slice(0, 6))]))));
+        const similarity = compareRepresentations(rep(asset, "100"), rep(asset, "50"));
+        expect(similarity.kind).toBe("subset");
+        expect(similarity.sharedShapes).toBe(18);
+        expect(codes(asset)).toContain("representation-copied");
+        return { projection: { kind: similarity.kind, shared: similarity.sharedShapes, copied: true } };
+      },
+    },
+    "scaled-copy": {
+      subject: () => {
+        const asset = edit(doubled);
+        const kind = compareRepresentations(rep(asset, "200"), rep(asset, "100")).kind;
+        expect(kind).toBe("scaled");
+        expect(codes(asset)).toContain("representation-copied");
+        return { projection: { kind, copied: true } };
+      },
+    },
+    "scaled-arc-copy": {
+      subject: () => {
+        const asset = edit((a) => {
+          for (const view of views) a.representations["100"].geometry[view].push(arcShape);
+          doubled(a);
+        });
+        const kind = compareRepresentations(rep(asset, "200"), rep(asset, "100")).kind;
+        expect(kind).toBe("scaled");
+        const d = (rep(asset, "200").geometry.elevation.at(-1) as { d: string }).d;
+        expect(d).toBe("M 0 0 A 0.2 0.4 30 0 1 0.4 0.2 L 0.6 0.2");
+        return { projection: { kind, d } };
+      },
+    },
+    "scaled-exponent-path": {
+      subject: () => {
+        const asset = edit((a) => {
+          for (const view of views) a.representations["100"].geometry[view].push(smallShape);
+          doubled(a);
+        });
+        expect(() => compareRepresentations(rep(asset, "200"), rep(asset, "100"))).not.toThrow();
+        return { projection: { threw: false, kind: compareRepresentations(rep(asset, "200"), rep(asset, "100")).kind } };
+      },
+    },
+    "overlap-and-pens": {
+      subject: () => {
+        const asset = edit((a) => {
+          a.representations["100"].validRange = { minDenominator: 60, maxDenominator: 200 };
+          a.representations["100"].pens.body = 0.0003;
+        });
+        const found = codes(asset);
+        expect(found).toEqual(expect.arrayContaining(["valid-range-overlap", "pen-units"]));
+        return { projection: { overlap: found.includes("valid-range-overlap"), penUnits: found.includes("pen-units") } };
+      },
+    },
+    "limiting-size": {
+      subject: () => {
+        const asset = edit((a) => (a.representations["500"].limitingSizeM = 0));
+        expect(codes(asset)).toContain("limiting-size");
+        return { projection: { limitingSize: codes(asset).includes("limiting-size") } };
+      },
+    },
+  },
 });

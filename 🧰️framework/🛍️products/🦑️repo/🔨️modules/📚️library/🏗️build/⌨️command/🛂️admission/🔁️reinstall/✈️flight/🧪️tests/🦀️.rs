@@ -1,5 +1,5 @@
 //! 🔬 Concurrent stale callers of one machine install once and all observe that install's result; a failed install waits for a changed source snapshot.
-use super::{compile_error_files, held, holder, last, proven, recent_edit, single_flight, snapshot};
+use super::{compile_error_files, held, holder, last, proven, recent_edit, single_flight, snapshot, judge_holder, parse_cpu_time, subtree, subtree_cpu, tree_waits, HolderState, Progress};
 use super::super::Outcome;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -183,4 +183,63 @@ fn the_closure_follows_path_dependencies_to_their_module_directories() {
 fn compile_errors_name_their_files_and_ignore_the_summary_and_warnings() {
     let output = "warning: unused\n  --> a/warn.rs:1:1\nerror[E0425]: cannot find value\n  --> b/one.rs:206:35\n   |\nerror[E0061]: arguments\n --> c/two.rs:2:1\nerror[E0425]: again\n  --> b/one.rs:9:9\nerror: could not compile `x`\n";
     assert_eq!(compile_error_files(output), vec!["b/one.rs".to_owned(), "c/two.rs".to_owned()]);
+}
+
+/// Replays the incident of run 20261212T201846064Z-32285-r36t0m: after "published to the fleet" the tree held a 0 % bun and an idle growth holder while heartbeats were printed every few seconds; the CPU of the tree stood still.
+fn replay(samples: &[(u64, u64)], step: u64) -> Progress {
+    let mut progress = Progress::begin(samples[0].0, samples[0].1);
+    for (now, cpu) in &samples[1..] { progress = progress.observe(*now, *cpu, step); }
+    progress
+}
+
+#[test]
+fn heartbeats_are_not_progress_but_a_running_compiler_is() {
+    let (stall, step) = (300u64, 2000u64);
+    let idle: Vec<(u64, u64)> = (0..=240).map(|tick| (tick * 5_000, 612_000 + tick)).collect();
+    let stuck = replay(&idle, step);
+    assert_eq!(stuck.since_ms, 0);
+    assert!(stuck.stalled(1_200_000, stall));
+    assert!(!stuck.stalled(299_999, stall));
+    let linking: Vec<(u64, u64)> = (0..=240).map(|tick| (tick * 5_000, 612_000 + tick * 4_000)).collect();
+    let working = replay(&linking, step);
+    assert_eq!(working.since_ms, 1_200_000);
+    assert!(!working.stalled(1_200_000 + 299_000, stall));
+    let paused: Vec<(u64, u64)> = (0..=100).map(|tick| (tick * 5_000, if tick < 40 { 612_000 + tick * 4_000 } else { 612_000 + 40 * 4_000 + tick })).collect();
+    assert!(replay(&paused, step).stalled(500_000, stall));
+}
+
+#[test]
+fn only_a_fresh_record_without_progress_names_the_holder_and_a_queued_one_is_not_called_stuck() {
+    let stuck = Progress { since_ms: 0, cpu_ms: 1 };
+    assert_eq!(judge_holder(Some((stuck, 400_000, false)), 400_000, 300, 5), HolderState::Stalled);
+    assert_eq!(judge_holder(Some((stuck, 390_000, false)), 400_000, 300, 5), HolderState::Stalled);
+    assert_eq!(judge_holder(Some((stuck, 100_000, false)), 400_000, 300, 5), HolderState::Quiet);
+    assert_eq!(judge_holder(Some((Progress { since_ms: 200_000, cpu_ms: 1 }, 400_000, false)), 400_000, 300, 5), HolderState::Quiet);
+    assert_eq!(judge_holder(None, 400_000, 300, 5), HolderState::Quiet);
+    assert_eq!(judge_holder(Some((stuck, 400_000, true)), 400_000, 300, 5), HolderState::Queued);
+    assert_eq!(judge_holder(Some((stuck, 100_000, true)), 400_000, 300, 5), HolderState::Quiet);
+}
+
+#[test]
+fn an_install_whose_tree_stands_in_the_capacity_queue_waits_for_capacity() {
+    let rows = [(1, 0, 0), (10, 1, 0), (11, 10, 0), (12, 11, 0), (20, 1, 0)];
+    let tree = subtree(&rows, 10);
+    assert_eq!(tree, vec![10, 11, 12]);
+    assert!(tree_waits(&[12], &tree));
+    assert!(tree_waits(&[99, 11], &tree));
+    assert!(!tree_waits(&[20, 1], &tree));
+    assert!(!tree_waits(&[], &tree));
+}
+
+#[test]
+fn the_cpu_of_a_process_tree_counts_its_descendants_only() {
+    let rows = [(1, 0, 100), (10, 1, 5_000), (11, 10, 7_000), (12, 11, 300), (20, 1, 9_999), (13, 12, 1)];
+    assert_eq!(subtree_cpu(&rows, 10), 5_000 + 7_000 + 300 + 1);
+    assert_eq!(subtree_cpu(&rows, 20), 9_999);
+    assert_eq!(subtree_cpu(&rows, 99), 0);
+    assert_eq!(parse_cpu_time("0:05.44"), Some(5_440));
+    assert_eq!(parse_cpu_time("10:12.35"), Some(612_350));
+    assert_eq!(parse_cpu_time("01:35:44"), Some(5_744_000));
+    assert_eq!(parse_cpu_time("2-00:00:01"), Some(172_801_000));
+    assert_eq!(parse_cpu_time("x"), None);
 }

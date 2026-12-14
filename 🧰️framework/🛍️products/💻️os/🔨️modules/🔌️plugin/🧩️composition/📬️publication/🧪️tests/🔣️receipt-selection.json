@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "queued": [
+        11,
+        22,
+        33
+      ],
+      "requested": 22,
+      "taken": 22,
+      "remaining": [
+        11,
+        33
+      ]
+    },
+    {
+      "queued": [
+        11,
+        22,
+        33
+      ],
+      "requested": 44,
+      "taken": null,
+      "remaining": [
+        11,
+        22,
+        33
+      ]
+    },
+    {
+      "queued": [],
+      "requested": 11,
+      "taken": null,
+      "remaining": []
+    }
+  ]
+}

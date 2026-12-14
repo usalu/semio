@@ -1,0 +1,52 @@
+[
+  {
+    "name": "exact disjoint owners",
+    "capacity": 33284947968,
+    "product": 32209108992,
+    "state": 1075838976,
+    "exactProduct": true,
+    "exactState": true,
+    "unknown": 0,
+    "expected": true
+  },
+  {
+    "name": "unknown foreign owner",
+    "capacity": 33284947968,
+    "product": 32209108992,
+    "state": 1075838976,
+    "exactProduct": true,
+    "exactState": true,
+    "unknown": 1,
+    "expected": false
+  },
+  {
+    "name": "wrong state identity",
+    "capacity": 33284947968,
+    "product": 32209108992,
+    "state": 1075838976,
+    "exactProduct": true,
+    "exactState": false,
+    "unknown": 0,
+    "expected": false
+  },
+  {
+    "name": "wrong product identity",
+    "capacity": 33284947968,
+    "product": 32209108992,
+    "state": 1075838976,
+    "exactProduct": false,
+    "exactState": true,
+    "unknown": 0,
+    "expected": false
+  },
+  {
+    "name": "overcommitted full product",
+    "capacity": 33284947968,
+    "product": 33284947968,
+    "state": 1075838976,
+    "exactProduct": true,
+    "exactState": true,
+    "unknown": 0,
+    "expected": false
+  }
+]

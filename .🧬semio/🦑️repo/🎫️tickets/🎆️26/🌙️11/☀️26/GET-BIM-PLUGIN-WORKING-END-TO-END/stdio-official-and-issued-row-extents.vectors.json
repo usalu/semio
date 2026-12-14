@@ -1,0 +1,46 @@
+{
+  "official": [
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏛️official/tessellation-with-individual-colors.ifc",
+      "sha256": "3ab1290207d8538da9d8ebc14826b769eeb79fce7d75aaa85c35ed7a5a8dbd92",
+      "rowCount": 32,
+      "firstId": 1,
+      "lastId": 302,
+      "orderedIssuedRows": false
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏛️official/column-straight-rectangle-tessellation.ifc",
+      "sha256": "58bb9b2cae96edf2c368de95f526650f3f282e4e7fc37c0065c501bdbeed00a1",
+      "rowCount": 26,
+      "firstId": 12,
+      "lastId": 288,
+      "orderedIssuedRows": false
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏛️official/polygonal-face-tessellation.ifc",
+      "sha256": "a76afccde57b9c5e21d797352beb309106037fcaed261ce61fbee413c9460bea",
+      "rowCount": 52,
+      "firstId": 1,
+      "lastId": 3070,
+      "orderedIssuedRows": false
+    }
+  ],
+  "issuedHouse": [
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/GET-BIM-PLUGIN-WORKING-END-TO-END/🗑️generated/acceptance-1796803866284-2d4b3063/Family-House.ifc",
+      "sha256": "86eb1eb50f2bc316b46bbb7779b0a4770e77cd947856ef5d0950ad914d1b2025",
+      "rowCount": 6052,
+      "firstId": 1,
+      "lastId": 6052,
+      "orderedIssuedRows": true
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/GET-BIM-PLUGIN-WORKING-END-TO-END/🗑️generated/house-content-preview/ifc-flight-without-body.ifc",
+      "sha256": "086009f7b431d1599100a2f9360da21428ac8a69122a747503e6777c07043195",
+      "rowCount": 6052,
+      "firstId": 1,
+      "lastId": 6052,
+      "orderedIssuedRows": true
+    }
+  ]
+}

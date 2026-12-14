@@ -1,0 +1,7 @@
+# Basement Bay connector point draft
+
+Private `zzp-curved-connector-point` targets `zzo-house-bcf-basement-bay-first-arc`. It adds an End(1) point handoff after the retained typed outer trim/segment. The writer verifier binds that receipt to the exact original edge-0 start, end and bulge, validates the actual circle/trim/segment rows, and requires the segment at the writer tail before a point-once turn. Committed-point replay rechecks the same source and rows without requiring the obsolete tail. The initial three-point APIs and original controlled point retirement are unchanged.
+
+The historical House row #591 is IFC Cartesian point (9.815,3.904457191) after #590; #594 is (9.815,1.095542809) after the later line segment #593. The staged source fixture exercises both point roles, but the #594 writer handoff awaits a typed #593 connector receipt. The prior independent IfcOpenShell oracle is `ifc-house-basement-bay-vectors.json`.
+
+The upper carrier must retain and authenticate the same curved-wall proof, west attachment, typed outer segment and physical writer. The outer verifier charges 88 work units; the point writer preflights that cost and the existing point-once quote before mutating. The staged fixture and writer code are uncompiled, untested and not mounted. Same-source negative cases, wrong predecessor, one-item progress, replay after later rows and cancellation need an integrated test.

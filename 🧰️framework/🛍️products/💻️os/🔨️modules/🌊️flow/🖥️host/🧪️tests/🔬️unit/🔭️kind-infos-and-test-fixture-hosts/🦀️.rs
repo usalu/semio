@@ -66,7 +66,7 @@ fn test_kind_infos_json() -> String {
 }
 
 fn host_with_test_fixture() -> FlowHost {
-    let mut host = FlowHost::default().with_history_store_factory(::semio_framework_artifact_flow_flow::FLOW_HISTORY_STORE_FACTORY);
+    let mut host = with_history_work(FlowHost::default().with_history_store_factory(::semio_framework_artifact_flow_flow::FLOW_HISTORY_STORE_FACTORY));
     host.set_neuron_kind_infos_json(&test_kind_infos_json());
     host.set_host_catalogue_json(
         &serde_json::to_string(&[CatalogueSection {

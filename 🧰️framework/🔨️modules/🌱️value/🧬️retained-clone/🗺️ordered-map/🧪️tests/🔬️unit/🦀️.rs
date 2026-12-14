@@ -64,7 +64,7 @@ fn ordered_wire_cold_context_map_matches_serde_and_bun() {
     assert_eq!(map.page_count(),3);
     let original=map.pages.capacity()*size_of::<Vec<(String,String)>>()+map.pages.iter().map(|page|page.capacity()*size_of::<(String,String)>()).sum::<usize>()+map.iter().map(|(key,value)|key.capacity()+value.capacity()).sum::<usize>();
     let mut bank=bank_support::stock_bank();let heap=bank_support::retire_observed(map,&mut bank,7,10000);assert_eq!(original+heap.0,heap.1);
-    let mut oracle=std::process::Command::new("repo").args(["--service=off","tools","exec","bun","--","-e","const f=JSON.parse(await Bun.stdin.text());console.log(JSON.stringify(f.cases.map(c=>Object.fromEntries(c.entries))));"]).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).spawn().unwrap();
+    let mut oracle=std::process::Command::new("repo").args(["tools","exec","bun","--","-e","const f=JSON.parse(await Bun.stdin.text());console.log(JSON.stringify(f.cases.map(c=>Object.fromEntries(c.entries))));"]).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).spawn().unwrap();
     use std::io::Write;oracle.stdin.take().unwrap().write_all(fixture.to_string().as_bytes()).unwrap();
     let result=oracle.wait_with_output().unwrap();assert!(result.status.success());
     let independent:Vec<serde_json::Value>=serde_json::from_slice(&result.stdout).unwrap();

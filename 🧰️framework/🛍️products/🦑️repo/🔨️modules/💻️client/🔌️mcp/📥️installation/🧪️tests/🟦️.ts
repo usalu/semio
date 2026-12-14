@@ -5,7 +5,8 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { nativeRepoActiveFrontendV1 } from "../🟦️.ts";
 import { posix, win32 } from "node:path";
-import { nativeRepoLayoutV1 } from "../✅️verification/🟨️.mjs";
+import { nativeRepoLayoutV1, registryHandoffRefusedV1 } from "../✅️verification/🟨️.mjs";
+import launcherSchema from "../../../../🚀️launcher/📥️install/🧬️schema/🔣️.json" with { type: "json" };
 import { Database } from "bun:sqlite";
 import Ajv from "ajv";
 import ts from "typescript";
@@ -63,6 +64,7 @@ test("the installer retains Original authority through probes and publishes the 
    },
    randomBytes:()=>Buffer.alloc(16, 1),generationPolicy,process:{platform:"darwin",env:{PATH:"/bin",SEMIO_BUILD_MODE:"release"}},homedir:()=>home,nativeRepoInstallationPlanV1:()=>plan,
    scriptInvocationBudget:(value:unknown,budget:number)=>{expect(value).toBe(original);return budget;},compilerAdmissionBudgetV1:()=>900,
+   replacementEnvironmentV1:(env:object)=>env,
    scriptInvocationEnvironment:(value:unknown,env:object)=>({...env,original:value}),
    scriptResourceProcessEnvironmentV1:(phase:unknown,env:object)=>({...env,phase}),
    captureOwnedCommandResultV1:async(program:string,args:string[],cwd:string,options:any)=>{
@@ -80,14 +82,14 @@ test("the installer retains Original authority through probes and publishes the 
     if(args[0]===generationPolicy.publishFlag&&!destination.accepted)throw failure;
     if(program==="repo")expect(options.env.PATH).toBe(directory+":/bin");
    },
-   join:posix.join,installationPolicy:policy,Buffer,console:{log:()=>{}},nativeRepoActiveFrontendV1:()=>({generation:"g".repeat(64),frontend:"a".repeat(64),path:"/active/repo"}),
+   join:posix.join,installationPolicy:policy,Buffer,console:{log:()=>{}},startGraphServiceAfterInstallV1:async()=>{},stageNativeDaemonAfterInstallV1:async()=>true,nativeRepoActiveFrontendV1:()=>({generation:"g".repeat(64),frontend:"a".repeat(64),path:"/active/repo"}),
   };
-  const text=declaration.replace(/^export /u,""),code=compiler==="typescript"?ts.transpileModule(text,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText:transformSync(text,{loader:"ts",target:"es2022"}).code;
+  const text=declaration.replace(/^export /u,"").replace(/await Promise\.all\(\[import\(.*?\)\]\)/u,"[{requireGreenPublicationV1:async()=>{}},{fleetFetchContextV1:()=>({})}]"),code=compiler==="typescript"?ts.transpileModule(text,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText:transformSync(text,{loader:"ts",target:"es2022"}).code;
   const verifyTool=actual("probeNativeRepoToolDispatchV1",ports,compiler);
   const Command=new Function("probeNativeRepoToolDispatchV1",...Object.keys(ports),code+";return InstallScript;")(verifyTool,...Object.values(ports));
   const command=Object.assign(new Command(),{invocation:original,repoRoot:"/workspace",...(incoming?{incomingControl:control}:{})});
   const ready=row.published&&destination.accepted;
-  const probeRefusal={"wrong-tool-output":"produced an incorrect response","tool-exit":"exited with 1","tool-signal":"stopped by SIGTERM"}[row.mode as string];
+  const probeRefusal={"wrong-tool-output":"produced an incorrect response","tool-exit":"exited with 1 / Repo-Werkzeugaufruf endete mit 1: progress","tool-signal":"stopped by SIGTERM"}[row.mode as string];
   if(ready)await command.run([]);else if(probeRefusal)await expect(command.run([])).rejects.toThrow(probeRefusal);else await expect(command.run([])).rejects.toBe(failure);
   const probe=[...policy.toolProbe,"01".repeat(16)];
   const expected=[[source,"--help"],[source,...probe],[source,...policy.nativeProbe],[source,generationPolicy.publishFlag,"a".repeat(64),"release",generationPolicy.userPathFlag],["repo","--help"],["repo",...probe]];
@@ -181,6 +183,15 @@ test("the install target is fixed to release and no launcher or publication path
 test("the stale-repo install wait is bounded by its declared policy and its scenarios hold in an independent implementation",()=>{
  const admission="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/",read=(path:string)=>JSON.parse(readFileSync(process.cwd()+"/"+admission+path,"utf8"));
  const policy=read("🧬️schema/🔁️reinstall.json"),vector=read("🧪️tests/🔁️reinstall/🔣️.json");
+ const source=["🔁️reinstall/🦀️.rs","🔁️reinstall/✈️flight/🦀️.rs"].map(path=>readFileSync(process.cwd()+"/"+admission+path,"utf8")).join("\n");
+ const read_=(kind:"text"|"number")=>[...new Set([...source.matchAll(new RegExp(`\\b${kind}\\("([^"]+)"\\)`,"g"))].map(match=>match[1]!))];
+ const text=read_("text"),number=read_("number");
+ expect(text.length+number.length).toBeGreaterThan(0);
+ const properties=Object.fromEntries([...text.map(key=>[key,{type:"string",minLength:1}]),...number.map(key=>[key,{type:"integer",minimum:1}])]);
+ const validate=new Ajv().compile({type:"object",required:[...text,...number],properties});
+ expect(validate(policy)).toBe(true);
+ for(const key of [...text,...number]){const missing={...policy};delete missing[key];expect(validate(missing)).toBe(false);}
+ expect(typeof policy.argvEnvironment==="string"&&policy.argvEnvironment.length>0).toBe(true);
  for(const key of ["maximumWaitSeconds","maximumHandoffs","timedOutExitCode","pollMilliseconds","progressSeconds"])expect(Number.isInteger(policy[key])&&policy[key]>0).toBe(true);
  type Look={elapsed:number;active:string|null;cancelled?:boolean};
  const step=(baseline:string|null,maximum:number,look:Look):string=>{
@@ -193,4 +204,34 @@ test("the stale-repo install wait is bounded by its declared policy and its scen
   expect([row.name,step(row.baseline,row.maximum,row.observations[ended]),ended]).toEqual([row.name,row.step,row.at]);
  }
  expect(new Set(vector.cases.map((row:{step:string})=>row.step))).toEqual(new Set(["handoff","timed-out","cancelled"]));
+});
+
+test.skipIf(process.platform==="win32")("a command whose launcher refuses the registry handoff is not reused",()=>{
+ const root=mkdtempSync(join(tmpdir(),"semio-handoff-")),registry=join(root,launcherSchema.const.registry),registryBytes='{"registry":1}\n';
+ const command=(name:string,body:string)=>{const file=join(root,name);writeFileSync(file,"#!/bin/sh\n"+body+"\n",{mode:0o755});return file;};
+ try{
+  mkdirSync(join(registry,".."),{recursive:true});writeFileSync(registry,registryBytes);
+  const proof=createHash("sha256").update(registryBytes).digest("hex");
+  const accepting=command("accepting",`case "$1" in --semio-repo-registry-handoff=*) printf '%s' "$1" > "${root}/flag";exit 0;; esac;exit 3`);
+  expect(registryHandoffRefusedV1(accepting,root)).toBe(false);
+  expect(readFileSync(join(root,"flag"),"utf8")).toBe("--semio-repo-registry-handoff="+JSON.stringify({root,sha256:proof}));
+  expect(registryHandoffRefusedV1(command("stale","echo 'Repository runtime registry handoff refused. / x' >&2;exit 2"),root)).toBe(true);
+  expect(registryHandoffRefusedV1(command("stale-de","echo 'Übergabe der Repo-Laufzeitregistratur verweigert.' >&2;exit 2"),root)).toBe(true);
+  expect(registryHandoffRefusedV1(command("other","echo 'boom' >&2;exit 1"),root)).toBe(false);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("a refused tool dispatch names the first stderr line of the installed command",async()=>{
+ const seen:Record<string,string>[]=[];
+ for(const compiler of ["typescript","esbuild"] as const){
+  const run=(stderr:string,status:number)=>actual("probeNativeRepoToolDispatchV1",{
+   requireIssuedResourceControlInvocationV1:()=>{},checkScriptInvocation:()=>{},checkResourceLeaseControl:()=>{},randomBytes:()=>Buffer.alloc(16,1),
+   installationPolicy:policy,scriptInvocationEnvironment:(_:unknown,env:object)=>env,scriptResourceProcessEnvironmentV1:(_:unknown,env:object)=>env,
+   replacementEnvironmentV1:(env:Record<string,string>)=>Object.fromEntries(Object.entries(env).filter(([name])=>!name.startsWith("SEMIO_SEALED_"))),
+   captureOwnedCommandResultV1:async(_:string,__:string[],___:string,options:{env:Record<string,string>})=>{seen.push(options.env);return{status,signal:null,stdout:"",stderr};},
+  },compiler)("repo","/workspace",{SEMIO_SEALED_PARTITION_PIN:"pin",SEMIO_SEALED_DOOR_DIGEST:"door",KEEP:"1"},{},{});
+  await expect(run("\n  Usage: repo tools exec <tool>\nmore",1)).rejects.toThrow("exited with 1 / Repo-Werkzeugaufruf endete mit 1: Usage: repo tools exec <tool>");
+  await expect(run("",2)).rejects.toThrow(/endete mit 2$/u);
+  expect(seen.every(env=>env.SEMIO_SEALED_PARTITION_PIN===undefined&&env.SEMIO_SEALED_DOOR_DIGEST===undefined&&env.KEEP==="1"),"the probed command never inherits the pin of the door that runs the install").toBe(true);
+ }
 });

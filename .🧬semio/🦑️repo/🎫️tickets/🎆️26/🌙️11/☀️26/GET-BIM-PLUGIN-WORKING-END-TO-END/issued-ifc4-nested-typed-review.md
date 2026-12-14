@@ -1,0 +1,5 @@
+# Issued IFC4 Nested Typed Review
+
+The private successor adds typed receivers to the existing bounded breadcrumb frame stack, including empty typed child vectors. Entity typed roots delegate to the same argument owner; the subsequent private delta removes the obsolete specialized entity typed phases. The staged fixture selects an issued property enumeration with typed string labels and checks the complete entity and foreign-lease refusal. Independent IfcOpenShell evidence is provided by `verify-stdio-issued-ifc4-nested-type-oracle.py`.
+
+At depth 16, Real decoding statically costs one driver unit, 17 path units, 45 parser units and one retained transfer unit, totaling 64. Text append similarly costs one driver, 17 path and 46 receiver units. Parent entity and document dispatch add no work before the child turn. Frame creation, receiver transfer and cleanup occur in separate turns; source loans remain immutable for each call. The code and fixture pass rustfmt syntax parsing. They have not been compiled or run, and the zero-child typed case has not been independently executed.

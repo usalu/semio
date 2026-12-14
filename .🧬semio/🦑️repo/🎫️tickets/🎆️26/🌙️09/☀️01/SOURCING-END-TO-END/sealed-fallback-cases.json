@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "id": "current",
+      "language": "en",
+      "store": "current",
+      "exit": 23,
+      "lines": [
+        "linkFailed"
+      ]
+    },
+    {
+      "id": "no-store-en",
+      "language": "en",
+      "store": "missing",
+      "exit": 75,
+      "lines": [
+        "none"
+      ]
+    },
+    {
+      "id": "no-store-de",
+      "language": "de",
+      "store": "missing",
+      "exit": 75,
+      "lines": [
+        "none"
+      ]
+    },
+    {
+      "id": "no-store-both",
+      "language": "",
+      "store": "missing",
+      "exit": 75,
+      "lines": [
+        "none"
+      ]
+    },
+    {
+      "id": "corrupt-loader",
+      "language": "en",
+      "store": "corrupt",
+      "exit": 75,
+      "lines": [
+        "none"
+      ]
+    }
+  ]
+}

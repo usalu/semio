@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {
+      "name": "matching",
+      "foreign": false,
+      "accepted": true
+    },
+    {
+      "name": "foreign-user",
+      "foreign": true,
+      "accepted": false
+    }
+  ]
+}

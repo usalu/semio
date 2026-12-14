@@ -1,10 +1,10 @@
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
-import {chmodSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
+import {chmodSync,mkdtempSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createConsentStallSamplerV1,createConsentStallWatcherV1,consentStallDueV1,consentStallRefusalV1,consentStallWindowV1,nativeStallWindowV1,nativeStepV1,processStateV1,startNativeStallWatchV1,CONSENT_STALL_POLICY_V1,type ConsentStallVerdictV1} from "../🟦️.ts";
-import {runOwnedCommand} from "../../🟦️.ts";
+import {registerConsentStallDefaultV1,runOwnedCommand} from "../../🟦️.ts";
 import {renderRepoErrorV1,repoErrorExitCodeV1,isRepoErrorV1} from "../../../🏗️build/🗣️language/🚨️error/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
@@ -20,10 +20,10 @@ test("the cases fit the schema (validated with a third-party validator)",()=>{
 });
 
 for(const row of fixture.cases)test(`consent stall rule: ${row.name}`,async()=>{
-  let clock=0,current:Step={at:0,work:true};const checked:number[]=[];let refused:number|null=null;
+  let clock=0,current:Step={at:0,work:true};const checked:number[]=[];let refused=null as number|null;
   const watcher=createConsentStallWatcherV1({now:()=>clock,noProgressMilliseconds:row.noProgressMilliseconds,checkCooldownMilliseconds:row.checkCooldownMilliseconds,sample:()=>current.work,check:async()=>{checked.push(clock);const state=current.consent??"ok";return state==="ok"?undefined:{state,folder} as ConsentStallVerdictV1;},onVerdict:()=>{refused??=clock;}});
   for(const step of row.steps as readonly Step[]){clock=step.at;current=step;await watcher.step();}
-  expect(checked).toEqual(row.checkedAt);expect(refused).toBe(row.refusedAt);
+  expect(checked).toEqual(row.checkedAt);expect(refused as unknown).toBe(row.refusedAt);
 });
 
 test("the pure rule asks only after the window and outside the cooldown",()=>{
@@ -64,6 +64,28 @@ test("the refusal is the retryable consent code with both languages and exit sta
 });
 
 const idleChild="setTimeout(()=>{},60000)";
+
+test("the registered consent watch applies to its checkout and yields to explicit command policy",async()=>{
+  const validate=new Ajv({strict:true}).compile(schema.definitions.OwnedDefaultCase);
+  const root=process.cwd(),bin=mkdtempSync(join(tmpdir(),"consent-native-")),native=join(bin,"rustc");
+  symlinkSync(process.execPath,native);
+  const accepted=(state:"waiting"|"denied")=>({root,noProgressMilliseconds:300,sampleMilliseconds:100,check:async()=>({state,folder})});
+  try{
+    for(const row of fixture.ownedDefaults){
+      expect(validate(row),JSON.stringify(validate.errors)).toBe(true);
+      let lookedUp=0;
+      registerConsentStallDefaultV1(cwd=>{lookedUp++;return cwd===root&&row.scope==="registered"?accepted("waiting"):undefined;});
+      const code=row.refusal===null?"":idleChild;
+      const error=await runOwnedCommand(native,["-e",code],root,"default-consent-fixture",0,{stdout:"ignore",progressIntervalMs:60000,...row.override?{consentStall:accepted("denied")}:{} }).then(()=>undefined,reason=>reason);
+      expect(lookedUp).toBe(row.override?0:1);
+      if(row.refusal===null)expect(error).toBeUndefined();
+      else{
+        expect(isRepoErrorV1(error)).toBe(true);
+        expect(error.key).toBe(`process.execution.consent-${row.refusal}`);
+      }
+    }
+  }finally{registerConsentStallDefaultV1(undefined);rmSync(bin,{recursive:true,force:true});}
+},30000);
 
 test("an idle child whose consent is pending is ended with the retryable refusal instead of hanging",async()=>{
   const directory=mkdtempSync(join(tmpdir(),"consent-stall-")),began=Date.now();let asked=0;

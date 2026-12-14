@@ -1,0 +1,21 @@
+# Workflow Archive Authority Recovery
+
+The live source bundle read only separate Pack/SPR pairs, while the runner constructed an archive without members and requested a parent-only document. The Sourcing reference artifacts/sourcing resolves to artifacts/artifacts/sourcing.semio. The versioned DocumentArchivePack contains the parent Pack/SPR and owned member envelopes. Absence selects guest genesis; malformed or oversized archives are errors. Config remains a Pack/SPR pair. Computed archives are written to run-owned immutable generations selected by an atomic head; the source archive is not rewritten.
+
+The retained distinct-inode snapshot /Users/ueli/.lv/o/3f08/s/repo-2 held the previously authored bundle and runner, including member-aware fingerprinting, stepped archive load and acknowledgement, and ReadDocumentArchive. The live context and generation modules already held archive-aware contracts. Restored the snapshot bundle, runner, regression test source and neutral fixtures while retaining the later extracted run-base crate and adapting imports. Restored content-address validation for binary media and the duplicate-edge error required by live topology. An absent Puzzle source permits its guest to start from genesis; the result is persisted as a separate archive. This is a source trace, not an executed guest or evidence of a pristine Puzzle genesis archive.
+
+The restored native tests include changed-member-only recomputation and archive round trip, absent/malformed/oversized source, ownership, cancellation and generation reopen. Existing neutral fixture and independent SQLite preflight are documented in catalog-child-archive.md and archive-atomic-storage-audit.md; historical passes are not new native execution receipts. Public runner laws were moved to a separate integration target; private watch tests remain in the original unit.
+
+Focused repo limits reports the runner test unit at 3,964 of 4,000 active lines, down from 4,270 after restoration. Six global Cargo.lock dependency drifts outside this change prevent the manifest limits check from succeeding. Native compilation and execution were not run while the concurrent React owner occupied capacity. Bootstrap and watch restoration are independently owned and must be considered together with this change.
+## Lock and source admission at 09:07 UTC
+
+The scoped Repo limits initially found six stale root lock edges for declaration emission, interpreter runtime and plugin testing. The three direct interpreter packages and window transient package already had unique lock entries. Updated those exact root dependency lists and the corresponding emission list in the S workspace. Hub had all applicable edges already. Independent Python TOML evaluation passed seven affected package rows across the three locks. The scoped Repo limits now show zero over and one near, the host `semio-os-run` test target at 3,964 of 4,000 active lines. This checks source and lock admission, not a compiled Workflow or executed test.
+
+The Repo file-route dry run resolves the new public laws to `semio-os-run --test runner_public_laws` with the authored Cargo manifest. This is separate target discovery. No test binary was started.
+
+
+## Follow-up closure inspection
+
+The bootstrap host constructor, archive reader, watch capture, plan and run arguments and prior-generation completeness calls match the corresponding live declarations by source inspection. Fixed missing integration-test imports for Mutex and RunNodeStatus, restored its archive fixture helper, and kept its fingerprint-dependent law in the private unit. Four public stepped-load laws moved to the integration target without widening production APIs. Both the selected sources and the runner manifest now pass repo limits: 0 over, with the runner test unit near at 3,941 of 4,000 active lines. The earlier lock findings no longer appear after the root owner corrected them.
+
+An in-memory SQLite query sorted the two neutral archive-member vectors from reverse insertion into ordinals 0,1. Independent SHA-256 over length-framed parent and member fields changed when only the first member envelope changed. This synthetic oracle demonstrates the fixture semantics only; it does not execute or validate the production archive codec or the native workflow. No native build or test was started during this inspection.

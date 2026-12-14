@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "lines": [
+    "pub const A: u8 = 1;",
+    "pub const B: u8 = 2;"
+  ],
+  "activeLines": 2
+}

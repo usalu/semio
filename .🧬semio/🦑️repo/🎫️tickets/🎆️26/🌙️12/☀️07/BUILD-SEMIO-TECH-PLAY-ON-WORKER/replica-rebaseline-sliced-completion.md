@@ -1,0 +1,17 @@
+# Replica Rebaseline Sliced Completion
+
+## Observed contract gap
+
+The Rust engine calls `rebaseline_lift` only at the end of `publish_all`, but the normal native daemon runs a `WalkRun` in slices and calls `publish_paths`, never `publish_all`. A completed content comparison and zero apply queue therefore do not themselves call the lift. The TypeScript implementation also requires a whole-tree publish with no retry and an empty queue.
+
+`publish_paths` can return every requested path as a retry while it waits for catch-up or comparison. The daemon currently carries walk retries into `touched`, and a retired walk uses `publish_new_paths`; neither a completed cursor nor a completed comparison proves that the whole rebaseline pass succeeded. The engine can also return an empty report when publishing is blocked.
+
+## Candidate ownership and guard
+
+Introduce one engine-owned completion operation shared by `publish_all` and the normal daemon whole-walk completion, preserving marker identity. A daemon walk must start under the same active rebaseline marker it finishes under; all walk slices must actually run through the normal non-retired publication route, complete successfully without actionable retries, and not be paused or cancelled. At completion the engine must independently check publication authority, active marker identity, completed compare and its post-compare head requeue (`head_compared`), refreshed fleet catch-up and empty apply queue, plus absence of actionable pending retries from all slices and the daemon touched list. Only then invoke the existing `rebaseline_lift`. A blocked, retired, incomplete, changed-marker or failed pass leaves the marker intact and schedules a later normal full pass. Do not lift from an arbitrary `publish_paths` call, and do not infer success from an empty `Report` returned while publication is blocked.
+
+This is a candidate contract rather than a ready-to-apply patch: `WalkRun` does not currently retain marker identity or cumulative actionable retries, so those must be represented explicitly and verified against concurrent notifications, follow updates, cancellation, and publication ownership. Calling the helper once at scan completion without those inputs would be unsafe. Current replica status alone does not establish that the normal walk was completed after comparison or that all retries were resolved.
+
+## Focused regression before implementation
+
+Use the actual native daemon sliced-walk and engine with a temporary worktree/store and controlled head, marker and authority; choose multiple small chunks. A full ready pass with matching marker, no actionable retries and caught-up queue must write the lift resync receipt and remove the marker exactly once. Test each withheld condition independently: compare unfinished, post-compare requeue not completed, incoming queue/head lag, any actionable retry from an earlier chunk or concurrent touched paths, publication blocked or retired, cancellation or error, incomplete walk, changed marker, and new-only retired walk. The marker must survive each withheld case and a later successful whole pass must lift it. Include a permitted unappliable retry case only if it matches the existing engine contract and the daemon can prove all other paths settled. Exercise `publish_all` with the same completion routine so its behavior cannot silently diverge. Do not run this test or restart the active daemon during the current rebaseline.

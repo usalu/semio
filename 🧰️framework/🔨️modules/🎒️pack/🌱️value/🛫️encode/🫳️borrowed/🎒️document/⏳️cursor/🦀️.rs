@@ -150,9 +150,10 @@ impl BorrowedPackDocumentCursor{
  /// 📦️ Performs up to `maximum_events` consecutive bounded events as ONE owner action: every event is still quoted, funded and recorded as its own work unit, byte currencies sum exactly, and the batch is one copied item because a byte-level codec event owns no item of its own. It stops before an event the remaining grant, output or work cannot fund, so an allocating or releasing event always starts the next action.
  pub fn advance_batch(&mut self,source:&dyn FieldProjectionSource,spec:BorrowedRecordSpec,output:&mut[u8],effect:&mut RetainedAllocationEffect<'_>,maximum_events:usize,mut should_yield:impl FnMut()->bool)->Result<BorrowedPackDocumentProgress,BorrowedPackDocumentFailure>{
   let grant=effect.grant();let mut total=BorrowedPackDocumentProgress::default();let mut events=0usize;
-  while events<maximum_events&&(events==0||!should_yield())&&total.written_bytes<output.len()&&effect.remaining_work_units().is_ok_and(|left|left>0){
+  while events<maximum_events&&(events==0||!should_yield())&&(output.is_empty()||total.written_bytes<output.len())&&effect.remaining_work_units().is_ok_and(|left|left>0){
    let spent=total.progress;
    let left=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes.saturating_sub(spent.copied_bytes),maximum_capacity_bytes:grant.maximum_capacity_bytes.saturating_sub(spent.retained_capacity_bytes),maximum_release_bytes:grant.maximum_release_bytes.saturating_sub(spent.released_bytes),..grant};
+   if events!=0&&!(self.demands().is_ok_and(|(capacity,copy,depth)|capacity==0&&copy<=left.maximum_copy_bytes&&depth<=left.maximum_depth)&&self.next_work_demand().is_ok_and(|work|effect.remaining_work_units().is_ok_and(|rest|work<=rest))){break}
    let step=match self.advance(source,spec,&mut output[total.written_bytes..],&mut effect.nested(left)){
     Ok(step)=>step,
     Err(mut failure)=>{let held=failure.reason.retained_progress();failure.reason=failure.reason.with_retained_progress(RetainedCloneProgress{copied_items:held.copied_items,copied_bytes:held.copied_bytes+spent.copied_bytes,retained_capacity_bytes:held.retained_capacity_bytes+spent.retained_capacity_bytes,released_bytes:held.released_bytes+spent.released_bytes});failure.written_bytes+=total.written_bytes;return Err(failure)}
@@ -284,4 +285,6 @@ impl BorrowedPackDocumentCursor{
   Ok(BorrowedPackDocumentProgress{progress,written_bytes:0,complete:self.terminal_is_empty()})
  }
 }
-
+#[cfg(test)]
+#[path="🧪️tests/🦀️.rs"]
+mod tests;

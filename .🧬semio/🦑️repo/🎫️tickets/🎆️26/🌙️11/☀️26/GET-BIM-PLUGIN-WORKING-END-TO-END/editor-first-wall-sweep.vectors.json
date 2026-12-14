@@ -1,0 +1,16 @@
+{
+  "snapshot": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🏡️house/📸️snapshot.json",
+  "tag": "ws-cross-wall",
+  "member": 1733,
+  "relation": 1743,
+  "properties": [
+    "SweepId",
+    "Run",
+    "Host",
+    "Side",
+    "Height",
+    "Inset",
+    "Material",
+    "Profile"
+  ]
+}

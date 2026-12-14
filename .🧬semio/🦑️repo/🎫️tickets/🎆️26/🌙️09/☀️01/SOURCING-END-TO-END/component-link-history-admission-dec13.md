@@ -1,0 +1,7 @@
+# Component Link History Admission
+
+The hot path was missing the native build admission functions already used by the component job scheduler. The same captured cut that supplied the prior compiler evidence contained the coherent history policy. The live admission transport still supplies `emitsLink`, and the existing fixtures already distinguish the actual link, metadata-only check, and old unclassified observations. Narrow regression reproduction showed the missing named export, a metadata-only WASI `cdylib` forecast at 6,442,450,944 bytes instead of 644,245,094 bytes, and observed history leaking across emission classes.
+
+Restored the original two schema-owned history prefixes and their matching producer, sibling index, fleet peak seed and actual broker forecast. The job scheduler reads only the link family. Host and other crate kinds keep their existing keys. The physical admission rule for cross-target `cdylib` retains its existing bound. This is a source reconciliation against current callers and checked-in fixtures, with no scheduler installation or History recreation.
+
+The three focused admission suites passed 22 tests and 506 assertions, including the independent Python cold estimation oracle and sibling scan. Scoped limits passed. The Workflow owner suite could then load the real planner and pass its request law. Its deeper release invocation test independently found a missing export in root command birth, followed up separately. No browser, encoder or complete Workflow job was run by this work.

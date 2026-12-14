@@ -1,0 +1,122 @@
+[
+  {
+    "ordinal": 0,
+    "tag": "cmp-basin",
+    "product": 2169,
+    "type": "IfcSanitaryTerminal",
+    "text": "{\"storey\":\"st-ground\",\"family\":\"fam-basin\",\"position\":{\"x\":1.6,\"y\":6.4},\"elevation\":0.8,\"rotation\":0.0,\"mirrored\":false,\"host\":\"w-g-wc\",\"name\":\"Basin\"}",
+    "label": 5391,
+    "property_set": 5392,
+    "relation": 5393
+  },
+  {
+    "ordinal": 1,
+    "tag": "cmp-bed-child",
+    "product": 2182,
+    "type": "IfcFurniture",
+    "text": "{\"storey\":\"st-upper\",\"family\":\"fam-bed\",\"position\":{\"x\":8.5,\"y\":5.0},\"elevation\":0.0,\"rotation\":0.0,\"mirrored\":false,\"host\":\"w-u-bedrooms\",\"name\":\"Child Bed\"}",
+    "label": 5394,
+    "property_set": 5395,
+    "relation": 5396
+  },
+  {
+    "ordinal": 2,
+    "tag": "cmp-bed-master",
+    "product": 2194,
+    "type": "IfcFurniture",
+    "text": "{\"storey\":\"st-upper\",\"family\":\"fam-bed\",\"position\":{\"x\":3.8,\"y\":2.8},\"elevation\":0.0,\"rotation\":0.0,\"mirrored\":false,\"host\":\"w-u-spine\",\"name\":\"Master Bed\"}",
+    "label": 5397,
+    "property_set": 5398,
+    "relation": 5399
+  },
+  {
+    "ordinal": 3,
+    "tag": "cmp-chair-1",
+    "product": 2207,
+    "type": "IfcFurniture",
+    "text": "{\"storey\":\"st-ground\",\"family\":\"fam-chair\",\"position\":{\"x\":5.3,\"y\":5.2},\"elevation\":0.0,\"rotation\":0.0,\"mirrored\":false,\"name\":\"Dining Chair 1\"}",
+    "label": 5400,
+    "property_set": 5401,
+    "relation": 5402
+  },
+  {
+    "ordinal": 4,
+    "tag": "cmp-chair-2",
+    "product": 2218,
+    "type": "IfcFurniture",
+    "text": "{\"storey\":\"st-ground\",\"family\":\"fam-chair\",\"position\":{\"x\":6.0,\"y\":5.2},\"elevation\":0.0,\"rotation\":0.0,\"mirrored\":false,\"name\":\"Dining Chair 2\"}",
+    "label": 5403,
+    "property_set": 5404,
+    "relation": 5405
+  },
+  {
+    "ordinal": 5,
+    "tag": "cmp-chair-3",
+    "product": 2226,
+    "type": "IfcFurniture",
+    "text": "{\"storey\":\"st-ground\",\"family\":\"fam-chair\",\"position\":{\"x\":5.75,\"y\":6.85},\"elevation\":0.0,\"rotation\":3.141592653589793,\"mirrored\":false,\"name\":\"Dining Chair 3\"}",
+    "label": 5406,
+    "property_set": 5407,
+    "relation": 5408
+  },
+  {
+    "ordinal": 6,
+    "tag": "cmp-chair-4",
+    "product": 2237,
+    "type": "IfcFurniture",
+    "text": "{\"storey\":\"st-ground\",\"family\":\"fam-chair\",\"position\":{\"x\":6.45,\"y\":6.85},\"elevation\":0.0,\"rotation\":3.141592653589793,\"mirrored\":false,\"name\":\"Dining Chair 4\"}",
+    "label": 5409,
+    "property_set": 5410,
+    "relation": 5411
+  },
+  {
+    "ordinal": 7,
+    "tag": "cmp-kitchen-unit",
+    "product": 2250,
+    "type": "IfcBuildingElementProxy",
+    "text": "{\"storey\":\"st-ground\",\"family\":\"fam-kitchen\",\"position\":{\"x\":7.6,\"y\":7.6},\"elevation\":0.0,\"rotation\":0.0,\"mirrored\":false,\"host\":\"w-g-north\",\"name\":\"Kitchen Unit\"}",
+    "label": 5412,
+    "property_set": 5413,
+    "relation": 5414
+  },
+  {
+    "ordinal": 8,
+    "tag": "cmp-lamp-1",
+    "product": 2266,
+    "type": "IfcLightFixture",
+    "text": "{\"storey\":\"st-ground\",\"family\":\"fam-lamp\",\"position\":{\"x\":5.5,\"y\":2.5},\"elevation\":2.6,\"rotation\":0.0,\"mirrored\":false,\"system\":\"Lighting\",\"name\":\"Living Lamp 1\"}",
+    "label": 5415,
+    "property_set": 5416,
+    "relation": 5417
+  },
+  {
+    "ordinal": 9,
+    "tag": "cmp-lamp-2",
+    "product": 2274,
+    "type": "IfcLightFixture",
+    "text": "{\"storey\":\"st-ground\",\"family\":\"fam-lamp\",\"position\":{\"x\":8.0,\"y\":2.5},\"elevation\":2.6,\"rotation\":0.0,\"mirrored\":false,\"system\":\"Lighting\",\"name\":\"Living Lamp 2\"}",
+    "label": 5418,
+    "property_set": 5419,
+    "relation": 5420
+  },
+  {
+    "ordinal": 10,
+    "tag": "cmp-table-dining",
+    "product": 2290,
+    "type": "IfcFurniture",
+    "text": "{\"storey\":\"st-ground\",\"family\":\"fam-table\",\"position\":{\"x\":5.0,\"y\":5.6},\"elevation\":0.0,\"rotation\":0.0,\"mirrored\":false,\"name\":\"Dining Table\"}",
+    "label": 5421,
+    "property_set": 5422,
+    "relation": 5423
+  },
+  {
+    "ordinal": 11,
+    "tag": "cmp-wc",
+    "product": 2307,
+    "type": "IfcSanitaryTerminal",
+    "text": "{\"storey\":\"st-ground\",\"family\":\"fam-wc\",\"position\":{\"x\":0.5,\"y\":7.0},\"elevation\":0.0,\"rotation\":0.0,\"mirrored\":false,\"host\":\"w-g-west\",\"name\":\"WC\"}",
+    "label": 5424,
+    "property_set": 5425,
+    "relation": 5426
+  }
+]

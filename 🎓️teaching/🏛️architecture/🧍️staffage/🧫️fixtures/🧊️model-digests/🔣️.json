@@ -465,8 +465,8 @@
  },
  "fbx": {
   "sample-figure.walk.s50.light-solid.fbx": {
-   "byteLength": 549212,
-   "sha256": "fe49f7eb00c8f59e29d9bdb9f75d09a3094feeb1ea3dbd885ff2f9799c608c88",
+   "byteLength": 549180,
+   "sha256": "1876594d10506a870f4562d749bad0aed4fe065db46bd8984c6a9a3b6fe84bf5",
    "objectCounts": {
     "AnimationCurve": 30,
     "AnimationCurveNode": 10,
@@ -496,8 +496,8 @@
    ]
   },
   "sample-figure.walk.s50.thermal.fbx": {
-   "byteLength": 737964,
-   "sha256": "5915e34177726a72b8d1291feaa94d2a2503dc3fddf57ba18ffda1dfd3c4a661",
+   "byteLength": 737340,
+   "sha256": "75b2e0fa161119f17a059ac4382b6d479e5d1151eee3937c489374dd84af2958",
    "objectCounts": {
     "AnimationCurve": 33,
     "AnimationCurveNode": 11,
@@ -580,8 +580,8 @@
    ]
   },
   "sample-figure.walk.s50.forces.fbx": {
-   "byteLength": 1074908,
-   "sha256": "bf69d54ba7ae871175f4f1c131b3f63c62da174f476dc9c44df81a276de78b1c",
+   "byteLength": 1060156,
+   "sha256": "47d271a38aeecfd8ed3ca651d60431d1b94226450f34ad0e8f929391e80c28ac",
    "objectCounts": {
     "AnimationCurve": 225,
     "AnimationCurveNode": 75,
@@ -648,8 +648,8 @@
    ]
   },
   "sample-figure.walk.s100.light-solid.fbx": {
-   "byteLength": 305932,
-   "sha256": "95d325058a2ff38d92df03e34ac7269e74d0cb87933b5e6b70b1bf059a8e8003",
+   "byteLength": 305916,
+   "sha256": "e869eceb2bea5758d4d68e2f9614bfd3241306e379b845de68b7fc11c5a34236",
    "objectCounts": {
     "AnimationCurve": 30,
     "AnimationCurveNode": 10,
@@ -679,8 +679,8 @@
    ]
   },
   "sample-figure.walk.s100.thermal.fbx": {
-   "byteLength": 507852,
-   "sha256": "33cb8ea889a0bc1ed66d1a5c3b1e56c081e283a9fe797504f017d52387736c96",
+   "byteLength": 507228,
+   "sha256": "7ae40c099e25167d3946ec498c99ccef7eb0bd64c7d713052a18719ded94ada0",
    "objectCounts": {
     "AnimationCurve": 33,
     "AnimationCurveNode": 11,
@@ -755,8 +755,8 @@
    ]
   },
   "sample-figure.walk.s100.forces.fbx": {
-   "byteLength": 697452,
-   "sha256": "1b7ee8119d7de0b683144eeedd1dcc77a2a3c3d8392e1cd1e2c47b333d596d20",
+   "byteLength": 680092,
+   "sha256": "3ac35578870cbf3516cde6dde70c2a9b8882387a83dffb47d667dec5e381ad7d",
    "objectCounts": {
     "AnimationCurve": 207,
     "AnimationCurveNode": 69,
@@ -819,8 +819,8 @@
    ]
   },
   "sample-figure.walk.s200.light-solid.fbx": {
-   "byteLength": 182684,
-   "sha256": "3c41ccb3c5ddff544acc066756650f6edecfb2a607ac92a5c2ab11c2ed5cf326",
+   "byteLength": 182652,
+   "sha256": "a78341ef4bac6f9804b4caf07c88ab165bdb765d3c5fddb03c270abd6fb07cda",
    "objectCounts": {
     "AnimationCurve": 30,
     "AnimationCurveNode": 10,
@@ -846,8 +846,8 @@
    ]
   },
   "sample-figure.walk.s200.thermal.fbx": {
-   "byteLength": 271260,
-   "sha256": "c9fd5d8f85780efce14d8386001f02229d4c19d938861c7e8e9f7a4fee68a7af",
+   "byteLength": 270636,
+   "sha256": "799fd62e72c04aaa85f3b85ce7d1e0de2ced1bab8254b5e5601e97cdf40fe698",
    "objectCounts": {
     "AnimationCurve": 33,
     "AnimationCurveNode": 11,
@@ -900,8 +900,8 @@
    ]
   },
   "sample-figure.walk.s200.forces.fbx": {
-   "byteLength": 538492,
-   "sha256": "ab2912da2d2ca942d1f5e04ae02af89ff07da7f37e70a0a98d2076e408e33ef3",
+   "byteLength": 520140,
+   "sha256": "3fd67365dde11b0963bc58195a2868b80450cab72c9996a111f35da1d9b99778",
    "objectCounts": {
     "AnimationCurve": 195,
     "AnimationCurveNode": 65,
@@ -960,8 +960,8 @@
    ]
   },
   "sample-figure.walk.s500.light-solid.fbx": {
-   "byteLength": 87420,
-   "sha256": "0e5a50919d0116ee0672781a8cae1aa906cbadea0e41e8afd569e130b05e1d33",
+   "byteLength": 87388,
+   "sha256": "77b42820079f2020a7e3860fc95f8e89a01b4271a5c669de901d60b19c2cb2ef",
    "objectCounts": {
     "AnimationCurve": 30,
     "AnimationCurveNode": 10,
@@ -987,8 +987,8 @@
    ]
   },
   "sample-figure.walk.s500.thermal.fbx": {
-   "byteLength": 121356,
-   "sha256": "bbb59e4d1041b08c66e3281ed73f878e72f4b4a8a99e8c7cd9d88e4bf8af6cce",
+   "byteLength": 120732,
+   "sha256": "4b3310893cf156ac0b7a27f7b085262b8cb47a945b23c8e8076c380ebfa7e325",
    "objectCounts": {
     "AnimationCurve": 33,
     "AnimationCurveNode": 11,
@@ -1028,8 +1028,8 @@
    ]
   },
   "sample-figure.walk.s500.forces.fbx": {
-   "byteLength": 457004,
-   "sha256": "52260dfefa51a1bdbd993e7ddcc046b839f128a1633ac7f01159aa64c4517dd2",
+   "byteLength": 438732,
+   "sha256": "2ed8ade2881e32de75125dfd09b7dfcb336544b0867012a832d457c861c6cff1",
    "objectCounts": {
     "AnimationCurve": 192,
     "AnimationCurveNode": 64,
@@ -1088,8 +1088,8 @@
    ]
   },
   "sample-figure.idle-breathing.s50.light-solid.fbx": {
-   "byteLength": 535948,
-   "sha256": "a55d43965f118bbcd41f8edb108831d0ff9bbb536797a5bfc6bf1b035b25324c",
+   "byteLength": 533932,
+   "sha256": "0f5db227e8a29c4e3a6a5d3fc4679ef18006d6532752de2de9d1fb1464844ee9",
    "objectCounts": {
     "AnimationCurve": 9,
     "AnimationCurveNode": 3,
@@ -1118,8 +1118,8 @@
    ]
   },
   "sample-figure.idle-breathing.s50.thermal.fbx": {
-   "byteLength": 1208444,
-   "sha256": "54b3e05bc308d47682c8468b8bdbb89316c2130821b7715ec02515965d4e0170",
+   "byteLength": 1206428,
+   "sha256": "4f5d8af633cee9cc48f8135318547a19f58944174a6f984bbc33d838a9e77013",
    "objectCounts": {
     "AnimationCurve": 9,
     "AnimationCurveNode": 3,
@@ -1281,8 +1281,8 @@
    ]
   },
   "sample-figure.idle-breathing.s50.forces.fbx": {
-   "byteLength": 944492,
-   "sha256": "843c2f617f7d248e4834c4f4e6480a6facf168b9104f5bef62fc5a99f72ec33f",
+   "byteLength": 913260,
+   "sha256": "7debd48caf5a0b7f163f727be6b537af4cbda5bab1ffdc77d9cd2f5f3f785adb",
    "objectCounts": {
     "AnimationCurve": 78,
     "AnimationCurveNode": 26,
@@ -1346,8 +1346,8 @@
    ]
   },
   "sample-figure.idle-breathing.s100.light-solid.fbx": {
-   "byteLength": 292684,
-   "sha256": "39a64ef7e6a3cd946f15fb4b6d26ab2e17310b45711113e2fb447c17b49aa7e0",
+   "byteLength": 290668,
+   "sha256": "b47738ab15a5de8d7b94d371c2cd806d000730b3a766f24cafbe6e1abcde60d6",
    "objectCounts": {
     "AnimationCurve": 9,
     "AnimationCurveNode": 3,
@@ -1376,8 +1376,8 @@
    ]
   },
   "sample-figure.idle-breathing.s100.thermal.fbx": {
-   "byteLength": 734316,
-   "sha256": "333bfcd19c1903aabe3dbbc22ee721d7499f867ee32d392cd336f704b30a11e5",
+   "byteLength": 732300,
+   "sha256": "1885fc551e044242bb06f782015727475428c6437943f9ac398e2c97b5cddd26",
    "objectCounts": {
     "AnimationCurve": 9,
     "AnimationCurveNode": 3,
@@ -1506,8 +1506,8 @@
    ]
   },
   "sample-figure.idle-breathing.s100.forces.fbx": {
-   "byteLength": 542508,
-   "sha256": "99fe6c9ededcf15a45c672024c126a549e6aac9e291863545f50e0a154f6fe92",
+   "byteLength": 529500,
+   "sha256": "9b32b4f494ff15ccbee9439495c7ce24916519313de3ec2b5a734ada45097198",
    "objectCounts": {
     "AnimationCurve": 42,
     "AnimationCurveNode": 14,
@@ -1567,8 +1567,8 @@
    ]
   },
   "sample-figure.idle-breathing.s200.light-solid.fbx": {
-   "byteLength": 169420,
-   "sha256": "88ea8938bd6396c95f149198517e7a80bc02f3460da02f229ccf98f7e25bfbfd",
+   "byteLength": 167404,
+   "sha256": "5783a8c845e1db4859d5b738a8f71008c851dae67c0a87543f287b185ef691d3",
    "objectCounts": {
     "AnimationCurve": 9,
     "AnimationCurveNode": 3,
@@ -1593,8 +1593,8 @@
    ]
   },
   "sample-figure.idle-breathing.s200.thermal.fbx": {
-   "byteLength": 416396,
-   "sha256": "0a45a69d0e88a2aee73089f2b3cb93dd3d76a43d7919107ba5ea888a12014829",
+   "byteLength": 414380,
+   "sha256": "2e83c74f269d205528d3463f99c1c4d0ae16cd31db342f95f13d48101546c946",
    "objectCounts": {
     "AnimationCurve": 9,
     "AnimationCurveNode": 3,
@@ -1700,8 +1700,8 @@
    ]
   },
   "sample-figure.idle-breathing.s200.forces.fbx": {
-   "byteLength": 396908,
-   "sha256": "e7f743f5c91b2b797497f445edd00b89458919066cf0282d9bbae4ef02a8a4d1",
+   "byteLength": 382620,
+   "sha256": "4565c9fd35fdfabfb4548aa924b7bcccf64f583491b4b048787ca6db58cbb093",
    "objectCounts": {
     "AnimationCurve": 42,
     "AnimationCurveNode": 14,
@@ -1757,8 +1757,8 @@
    ]
   },
   "sample-figure.idle-breathing.s500.light-solid.fbx": {
-   "byteLength": 74172,
-   "sha256": "8b7313abc1d9f6de8d95ca706513e5c7b23001ba7bab14cc53514456812501f7",
+   "byteLength": 72140,
+   "sha256": "e8582c72e3bc33c747f057c22c7b156daef3cb9b8252ed7d2723f79f58d7e31f",
    "objectCounts": {
     "AnimationCurve": 9,
     "AnimationCurveNode": 3,
@@ -1783,8 +1783,8 @@
    ]
   },
   "sample-figure.idle-breathing.s500.thermal.fbx": {
-   "byteLength": 186028,
-   "sha256": "f8c0881953926e2e241aad6fcc4a1546a5dd0130ad9ae6cfa7166690b5802e9d",
+   "byteLength": 183996,
+   "sha256": "04d25e986a8e735b28d5746a294299651536d6a40bde037a97684e85d8497f10",
    "objectCounts": {
     "AnimationCurve": 9,
     "AnimationCurveNode": 3,
@@ -1848,8 +1848,8 @@
    ]
   },
   "sample-figure.idle-breathing.s500.forces.fbx": {
-   "byteLength": 323436,
-   "sha256": "df3eca397e17e2d24d392718005c78cc3980b05c701ecc47720adaa5cd7ad6e5",
+   "byteLength": 309164,
+   "sha256": "dd36ab965e9692b299f6143bd16acd9d1794593c48841ff4f1298e039554f6c2",
    "objectCounts": {
     "AnimationCurve": 42,
     "AnimationCurveNode": 14,
@@ -1905,8 +1905,8 @@
    ]
   },
   "sample-figure.bag-swing.s50.light-solid.fbx": {
-   "byteLength": 535244,
-   "sha256": "df68f632f37b3c91791fcbda3acf90c8a0cd13c4ce580c674af4fca757e054fb",
+   "byteLength": 532028,
+   "sha256": "5f7cc5ccf371a4749bfc4b7334d6530d5de8f35adb47afeecb6a3501379e1b05",
    "objectCounts": {
     "AnimationCurve": 12,
     "AnimationCurveNode": 4,
@@ -1936,8 +1936,8 @@
    ]
   },
   "sample-figure.bag-swing.s50.thermal.fbx": {
-   "byteLength": 1963308,
-   "sha256": "dfd3c2b64d42cfcbd2fa5cac1cd8b7505c0d79c1c73f35f9ce30ba086dccefd4",
+   "byteLength": 1960092,
+   "sha256": "212b9c9e21bc37b41b39491be4a52d7c17b5901a47aabee79bb73d2123b864dc",
    "objectCounts": {
     "AnimationCurve": 12,
     "AnimationCurveNode": 4,
@@ -2230,8 +2230,8 @@
    ]
   },
   "sample-figure.bag-swing.s50.forces.fbx": {
-   "byteLength": 951068,
-   "sha256": "7e411c06ae292d70da73341590dab0a0a8aa82d5a3a7743d2a958bcf07d9384e",
+   "byteLength": 935340,
+   "sha256": "0816571a4d16a729c46f4ca7bb92a5ac1a67be17785f05cadca322ecbeaca841",
    "objectCounts": {
     "AnimationCurve": 108,
     "AnimationCurveNode": 36,
@@ -2298,8 +2298,8 @@
    ]
   },
   "sample-figure.bag-swing.s100.light-solid.fbx": {
-   "byteLength": 291980,
-   "sha256": "eadb600555759b38e1d7ab231664374c41d832f102b90313a9bddfb06e038401",
+   "byteLength": 288764,
+   "sha256": "7989a8a2d79db5542dbcea7427244a73007b7357889295e1267d6047d1091436",
    "objectCounts": {
     "AnimationCurve": 12,
     "AnimationCurveNode": 4,
@@ -2329,8 +2329,8 @@
    ]
   },
   "sample-figure.bag-swing.s100.thermal.fbx": {
-   "byteLength": 1096524,
-   "sha256": "a469a57d5f83c3eba9107913c55b401bb3715beffd83f87b8a75419dde3daad2",
+   "byteLength": 1093308,
+   "sha256": "6714c1f16fadbded927b02d91b9ebd0d2d2eee39b94cdc56ad4a3af4933c28fa",
    "objectCounts": {
     "AnimationCurve": 12,
     "AnimationCurveNode": 4,
@@ -2544,8 +2544,8 @@
    ]
   },
   "sample-figure.bag-swing.s100.forces.fbx": {
-   "byteLength": 564332,
-   "sha256": "e7fed1e47c0214b151ca3ccd2e9fc985b3d7581ceefdcf5a292b6db52587e8d6",
+   "byteLength": 550204,
+   "sha256": "915fa242a7572c607eef21e5c442211549d6fb71d92bd881d68850953f5b4488",
    "objectCounts": {
     "AnimationCurve": 75,
     "AnimationCurveNode": 25,
@@ -2608,8 +2608,8 @@
    ]
   },
   "sample-figure.bag-swing.s200.light-solid.fbx": {
-   "byteLength": 168716,
-   "sha256": "ed77837a44ebffbed22ec21a423609886f9f29e2697fc92191b6a23be3b59f58",
+   "byteLength": 165500,
+   "sha256": "e8f101c3cdeccb223dfa1406bcf405d4d2becf526a75484fe0dcaae3f2752178",
    "objectCounts": {
     "AnimationCurve": 12,
     "AnimationCurveNode": 4,
@@ -2635,8 +2635,8 @@
    ]
   },
   "sample-figure.bag-swing.s200.thermal.fbx": {
-   "byteLength": 612460,
-   "sha256": "38849dd60edf16b30aa29475cc16e2c5d79d0a93ca225aad1a9a82527d234673",
+   "byteLength": 609244,
+   "sha256": "6e0038fca97da34b70c3d1052c9238c3d8ee0813bbcefba914cd2acbd31e8196",
    "objectCounts": {
     "AnimationCurve": 12,
     "AnimationCurveNode": 4,
@@ -2808,8 +2808,8 @@
    ]
   },
   "sample-figure.bag-swing.s200.forces.fbx": {
-   "byteLength": 405404,
-   "sha256": "95f3f75df4d04b7dc1408cab98ba2812e32e66612dae6123c51974d84d545fcd",
+   "byteLength": 395036,
+   "sha256": "cf9b51c2d1d2d0d70b7043aa79450b8d77d96b5289a41fb644a96f86cd70b384",
    "objectCounts": {
     "AnimationCurve": 60,
     "AnimationCurveNode": 20,
@@ -2868,8 +2868,8 @@
    ]
   },
   "sample-figure.bag-swing.s500.light-solid.fbx": {
-   "byteLength": 73468,
-   "sha256": "18bcb3da51c91f51d3b7845b0cefc745b474932d04bdc2487c37820f458e447c",
+   "byteLength": 70252,
+   "sha256": "2bf6bb5ad9b088973f86ac10e325fa7bf996a7a2279f74d15cb150bffa4344a3",
    "objectCounts": {
     "AnimationCurve": 12,
     "AnimationCurveNode": 4,
@@ -2895,8 +2895,8 @@
    ]
   },
   "sample-figure.bag-swing.s500.thermal.fbx": {
-   "byteLength": 289116,
-   "sha256": "da2a6fc6ce4096680d1b5d6a6ad6f79ebaa5a58f2ac0d2d72b4cba27be8eaf7b",
+   "byteLength": 285900,
+   "sha256": "e796b01d99f7355f909047f6e8f1e0fc1b069ed7ad1826219cbbe6a5c109ba81",
    "objectCounts": {
     "AnimationCurve": 12,
     "AnimationCurveNode": 4,
@@ -2996,8 +2996,8 @@
    ]
   },
   "sample-figure.bag-swing.s500.forces.fbx": {
-   "byteLength": 331804,
-   "sha256": "24624c25ef70e82a3711f822f35e0bb2bf027b24a06c54529d2ac51bebeca0bb",
+   "byteLength": 321436,
+   "sha256": "413a42c14a684f42f4069eb66bb03874029a7649edbc643aa6e06e4b15cafb77",
    "objectCounts": {
     "AnimationCurve": 60,
     "AnimationCurveNode": 20,

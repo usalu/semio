@@ -1,0 +1,62 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "actor",
+    "payload",
+    "cases"
+  ],
+  "properties": {
+    "actor": {
+      "type": "string"
+    },
+    "payload": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "address",
+          "expected"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "backbone",
+              "shell",
+              "topic"
+            ]
+          },
+          "address": {
+            "type": "string"
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 255
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

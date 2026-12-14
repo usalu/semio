@@ -130,7 +130,7 @@
         "reason": "diagnostic-fact"
       },
       {
-        "path": "🧰️framework/🔨️modules/🏃️process/🆓️free-space/🟦️.ts",
+        "path": "🧰️framework/🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader/🟨️.mjs",
         "reason": "default-reader"
       },
       {
@@ -156,10 +156,6 @@
       {
         "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🟦️.ts",
         "reason": "mounted-image"
-      },
-      {
-        "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📐️statfs/🟦️.ts",
-        "reason": "platform-contract"
       },
       {
         "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/💾️storage/🟦️.ts",

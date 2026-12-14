@@ -147,5 +147,113 @@
     "knockout:c",
     "shape:c",
     "shape:a2"
-  ]
+  ],
+  "site": {
+    "description": {
+      "en": "A lawn of 32 m x 28 m at 1:50 (640 mm x 560 mm of paper) in the grey swatch with a pond, drawn as a screentone of 0.3 mm spacing: about 4 million dots that must cost a handful of items, and a small copy of the same kind of outline whose dots the brute-force grid enumerates.",
+      "de": "Eine Wiese von 32 m x 28 m im Massstab 1:50 (640 mm x 560 mm Papier) im grauen Farbton mit einem Teich als Rasterton von 0,3 mm Abstand: rund 4 Millionen Punkte, die eine Handvoll Elemente kosten dürfen, und eine kleine Kopie derselben Art Umriss, deren Punkte das Rastergitter einzeln aufzählt."
+    },
+    "fill": {
+      "kind": "tone",
+      "dotMm": 0.22,
+      "spacingMm": 0.3,
+      "angleDeg": 45
+    },
+    "lawn": {
+      "outer": [
+        [
+          10,
+          12
+        ],
+        [
+          650,
+          0
+        ],
+        [
+          640,
+          572
+        ],
+        [
+          310,
+          560
+        ],
+        [
+          0,
+          572
+        ]
+      ],
+      "holes": [
+        [
+          [
+            200,
+            200
+          ],
+          [
+            300,
+            230
+          ],
+          [
+            280,
+            330
+          ],
+          [
+            190,
+            300
+          ]
+        ]
+      ]
+    },
+    "small": {
+      "outer": [
+        [
+          1,
+          1.5
+        ],
+        [
+          41,
+          0
+        ],
+        [
+          40,
+          31
+        ],
+        [
+          18,
+          29
+        ],
+        [
+          0,
+          31
+        ]
+      ],
+      "holes": [
+        [
+          [
+            12,
+            10
+          ],
+          [
+            20,
+            12
+          ],
+          [
+            18,
+            18
+          ],
+          [
+            11,
+            16
+          ]
+        ]
+      ]
+    },
+    "bounds": {
+      "maxItems": 3,
+      "maxCommands": 150000,
+      "maxSvgBytes": 3000000,
+      "maxPdfBytes": 3000000,
+      "maxSeconds": 10,
+      "countTolerance": 0.0005
+    }
+  }
 }

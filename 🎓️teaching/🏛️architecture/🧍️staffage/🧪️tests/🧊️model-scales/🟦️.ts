@@ -87,7 +87,7 @@ export default defineTestAdapter({
       oracle: () => {
         const count = (scale: number, list: "body" | "structure") => fixtureVolumes[`${scale}`]![list].length;
         const thermalHead = fixtureVolumes["50"]!.thermal.find((s: any) => s.id === "t-head") as any;
-        return { projection: { bodyFalls: [count(50, "body"), count(100, "body"), count(200, "body")], structureFalls: count(50, "structure") > count(500, "structure"), structureDiffersFromBody: count(50, "structure") !== count(50, "body"), thermalHeadSharesBody: thermalHead !== undefined && JSON.stringify(thermalHead.tags).includes("region-head") } };
+        return { projection: { bodyFalls: [count(50, "body"), count(100, "body"), count(200, "body")], structureFalls: count(50, "structure") > count(500, "structure"), structureDiffersFromBody: count(50, "structure") !== count(50, "body"), thermalHeadSharesBody: thermalHead !== undefined && thermalHead.region === "head" } };
       },
     },
     "thermal-structural-looks": {

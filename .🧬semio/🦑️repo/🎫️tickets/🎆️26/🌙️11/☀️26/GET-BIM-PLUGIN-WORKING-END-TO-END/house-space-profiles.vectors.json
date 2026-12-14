@@ -1,0 +1,62 @@
+[
+  {
+    "key": "sp-a1",
+    "space": 2328,
+    "references": 5
+  },
+  {
+    "key": "sp-b1",
+    "space": 2335,
+    "references": 5
+  },
+  {
+    "key": "sp-b2",
+    "space": 3243,
+    "references": 908
+  },
+  {
+    "key": "sp-g1",
+    "space": 3251,
+    "references": 5
+  },
+  {
+    "key": "sp-g2",
+    "space": 3263,
+    "references": 5
+  },
+  {
+    "key": "sp-g3",
+    "space": 3276,
+    "references": 5
+  },
+  {
+    "key": "sp-g4",
+    "space": 3289,
+    "references": 908
+  },
+  {
+    "key": "sp-g5",
+    "space": 3302,
+    "references": 5
+  },
+  {
+    "key": "sp-u1",
+    "space": 3314,
+    "references": 7
+  },
+  {
+    "key": "sp-u2",
+    "space": 3326,
+    "references": 5
+  },
+  {
+    "key": "sp-u3",
+    "space": 3338,
+    "references": 908
+  },
+  {
+    "key": "sp-u4",
+    "space": 3350,
+    "references": 5
+  }
+]

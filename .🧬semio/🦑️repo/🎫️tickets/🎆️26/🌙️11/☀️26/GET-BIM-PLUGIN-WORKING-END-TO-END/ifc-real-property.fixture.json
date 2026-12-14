@@ -1,0 +1,19 @@
+{
+  "template": "pt-curtain",
+  "source": {
+    "name": "ThermalTransmittance",
+    "kind": "Real",
+    "required": false,
+    "allowed": [],
+    "unit": "W/(m2.K)",
+    "minimum": 0,
+    "maximum": 5
+  },
+  "expected": {
+    "id": 19,
+    "guid": "1h6cMxGWSzWmtQaDNf7JQ7",
+    "description": "unit=W/(m2.K);required=false;minimum=0;maximum=5;",
+    "kind": "P_SINGLEVALUE",
+    "measure": "IfcReal"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Original query terminal job result",
+  "description": "The completed job returns canonical compact UTF-8 JSON with state first and blake3 second. It is not the synchronous invocation Result envelope.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "absent",
+            "missing"
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "blake3"
+      ],
+      "properties": {
+        "state": {
+          "const": "available"
+        },
+        "blake3": {
+          "type": "array",
+          "minItems": 32,
+          "maxItems": 32,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "canonicalMaximumBytes": {
+      "const": 160
+    }
+  }
+}

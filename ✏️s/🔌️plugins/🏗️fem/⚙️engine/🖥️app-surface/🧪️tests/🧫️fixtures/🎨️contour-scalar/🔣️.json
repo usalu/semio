@@ -1,0 +1,11 @@
+{
+  "scalars": [
+    { "key": "vonMises", "stressScalar": "VonMises", "unit": "Pa" },
+    { "key": "principal1", "stressScalar": "Principal1", "unit": "Pa" },
+    { "key": "principal2", "stressScalar": "Principal2", "unit": "Pa" },
+    { "key": "principal3", "stressScalar": "Principal3", "unit": "Pa" },
+    { "key": "maxShear", "stressScalar": "MaxShear", "unit": "Pa" },
+    { "key": "principalAngle", "stressScalar": "PrincipalAngle", "unit": "°" }
+  ],
+  "invalid": ["", "VonMises", "von_mises", "sxx", "zzError"]
+}

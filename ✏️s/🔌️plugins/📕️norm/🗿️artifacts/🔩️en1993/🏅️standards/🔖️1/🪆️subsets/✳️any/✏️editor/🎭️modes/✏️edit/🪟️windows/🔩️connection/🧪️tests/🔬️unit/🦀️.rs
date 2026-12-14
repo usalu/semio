@@ -1,5 +1,5 @@
 use crate::modes::edit::windows::connection::*;
-use crate::modes::edit::windows::signature::tests::{document, render_text, report_of};
+use crate::signature_tests::{document, render_text, report_of};
 use semio_ui_locale::{Locale, Terminology};
 
 #[test]

@@ -6,9 +6,9 @@
     "Policy": {
       "const": {
         "version": 1,
-        "noProgressMilliseconds": 90000,
+        "noProgressMilliseconds": 30000,
         "noProgressEnvironment": "SEMIO_CONSENT_STALL_MS",
-        "sampleMilliseconds": 10000,
+        "sampleMilliseconds": 5000,
         "checkCooldownMilliseconds": 60000,
         "abandonGraceMilliseconds": 3000,
         "accessProbeMilliseconds": 5000,
@@ -51,6 +51,16 @@
         "steps": { "type": "array", "items": { "$ref": "#/definitions/Step" } },
         "checkedAt": { "type": "array", "items": { "type": "integer" }, "description": "The clocks at which the consent check is asked." },
         "refusedAt": { "type": ["integer", "null"], "description": "The clock at which the tree is ended, null when it never is." }
+      }
+    },
+    "OwnedDefaultCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scope", "override", "refusal"],
+      "properties": {
+        "scope": { "enum": ["registered", "outside"], "description": "Whether the working directory of the command is the checkout the registered default applies to." },
+        "override": { "type": "boolean", "description": "Whether the command carries an explicit consent policy, which the registered default yields to." },
+        "refusal": { "enum": ["waiting", "denied", null], "description": "The consent refusal the idle command ends with, null when the command is not parked." }
       }
     }
   }

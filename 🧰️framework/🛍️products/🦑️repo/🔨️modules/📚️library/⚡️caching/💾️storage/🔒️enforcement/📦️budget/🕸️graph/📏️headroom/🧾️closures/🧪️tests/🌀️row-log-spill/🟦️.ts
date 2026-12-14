@@ -35,7 +35,7 @@ test("nothing near a spill is one",()=>{
 });
 
 test("every file name the writers of the store can produce is exactly one of a closure role or a spill",()=>{
- const roles=["inference/members.jsonl","build-input-closures/"+"a".repeat(64)+".json","snapshots/"+"a".repeat(64)+".gz","authority.json","graph.json","generations/current.json","inference/selections/"+hash+"/np/"+"a".repeat(24)+".json","inference/selections/"+hash+"/np/"+"a".repeat(24)+".json.fleet","inference/selections/"+hash+"/ob/"+"a".repeat(64)+".br"];
+ const roles=["inference/members.jsonl","build-input-closures/"+"a".repeat(64)+".json","snapshots/"+"a".repeat(64)+".gz","authority.json","graph.json","generations/current.json","inference/selections/"+hash+"/np/"+"a".repeat(24)+"-"+"a".repeat(12)+".json","inference/selections/"+hash+"/np/"+"a".repeat(24)+"-"+"a".repeat(12)+".json.fleet","inference/selections/"+hash+"/ob/"+"a".repeat(64)+".br"];
  for(const name of roles){expect(()=>load.role(name),name).not.toThrow();expect(load.spill(name),name).toBe(false);}
  for(const serial of[0,1,4096])for(const pid of[1,38258,4194304])expect(load.spill("inference/selections/"+hash+"/rl/"+rowLogFileNameV1(pid,Date.now(),serial))).toBe(true);
  const token="952099430c7a7f41bd3d7102",tmp=".0123456789abcdef.tmp";

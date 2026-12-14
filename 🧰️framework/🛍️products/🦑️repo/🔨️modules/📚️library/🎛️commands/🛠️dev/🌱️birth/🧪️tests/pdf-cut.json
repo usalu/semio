@@ -1,0 +1,7 @@
+{"cases":[
+  {"renderer":"react","profile":"prototype","flag":"--source-cut=06d37e86ce0b70c6e9b5662b1e554a80db942fe81e2c353a6531becd2975e16f","accepted":true},
+  {"renderer":"react","profile":"prototype","flag":"--source-cut","accepted":true},
+  {"renderer":"react","profile":"prototype","flag":"--source-cut=ABC","accepted":false},
+  {"renderer":"wgpu","profile":"prototype","flag":"--source-cut=06d37e86ce0b70c6e9b5662b1e554a80db942fe81e2c353a6531becd2975e16f","accepted":false},
+  {"renderer":"react","profile":"release","flag":"--source-cut=06d37e86ce0b70c6e9b5662b1e554a80db942fe81e2c353a6531becd2975e16f","accepted":false}
+]}

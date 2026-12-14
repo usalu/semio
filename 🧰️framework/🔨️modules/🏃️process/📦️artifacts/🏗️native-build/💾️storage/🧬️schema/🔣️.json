@@ -416,38 +416,14 @@
           "owners"
         ],
         "attachMountPointFlag": "--mountPoint",
-        "attachFallbackProgram": "/usr/bin/hdiutil",
+        "attachFallbackProgram": "disk-image-utility",
         "attachFallbackArguments": ["attach", "-nobrowse", "-owners", "on"],
         "attachFallbackMountPointFlag": "-mountpoint",
         "reclaim": {
           "version": 1,
-          "description": "Freed blocks reach the host only when the image is attached through an UNMAP-capable stack. macOS: `diskutil image attach` (diskimagesd) forwards the APFS trim of a mounted volume to the raw file as hole punching, so a detached idle image is reclaimed by one attach and detach cycle; the legacy `hdiutil attach` stack never unmaps, which is why every image attaches through diskutil. Linux: the backing is a sparse loop file mounted with `discard` (or `fstrim`), which punches holes with FALLOC_FL_PUNCH_HOLE. Windows: the backing is a dynamic VHDX compacted with Optimize-VHD -Mode Full after the volume trimmed.",
+          "description": "Freed blocks reach the host only when the image is attached through an UNMAP-capable stack. macOS: `diskutil image attach` (diskimagesd) forwards the APFS trim of a mounted volume to the raw file as hole punching, so a detached idle image is reclaimed by one attach and detach cycle; the legacy disk image utility attach stack never unmaps, which is why every image attaches through diskutil. Linux: the backing is a sparse loop file mounted with `discard` (or `fstrim`), which punches holes with FALLOC_FL_PUNCH_HOLE. Windows: the backing is a dynamic VHDX compacted with Optimize-VHD -Mode Full after the volume trimmed.",
           "mechanisms": {
-            "darwin": {"mechanism": "unmap-on-attach", "program": "/usr/sbin/diskutil", "detachProgram": "/usr/bin/hdiutil", "imageName": "fixed.dmg"},
-            "linux": {"mechanism": "punch-hole-fstrim", "program": "/usr/sbin/fstrim", "detachProgram": "/usr/bin/umount", "imageName": "fixed.img"},
-            "windows": {"mechanism": "optimize-vhd-full", "program": "powershell.exe", "detachProgram": "powershell.exe", "imageName": "fixed.vhdx"}
-          },
-          "linux": {
-            "losetup": "/usr/sbin/losetup",
-            "mount": "/usr/bin/mount",
-            "umount": "/usr/bin/umount",
-            "findmnt": "/usr/bin/findmnt",
-            "fstrim": "/usr/sbin/fstrim",
-            "associatedArguments": ["--associated", "<image>", "--noheadings", "--output", "NAME"],
-            "attachArguments": ["--find", "--show", "<image>"],
-            "detachArguments": ["--detach", "<device>"],
-            "mountArguments": ["-o", "discard,noatime", "<device>", "<mountPoint>"],
-            "mountsArguments": ["--source", "<device>", "--noheadings", "--output", "TARGET"],
-            "unmountArguments": ["<mountPoint>"],
-            "trimArguments": ["--verbose", "<mountPoint>"]
-          },
-          "windows": {
-            "program": "powershell.exe",
-            "arguments": ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command"],
-            "attachedScript": "(Get-VHD -Path '<image>').Attached",
-            "attachScript": "Mount-VHD -Path '<image>' -ReadOnly -NoDriveLetter",
-            "detachScript": "Dismount-VHD -Path '<image>'",
-            "optimizeScript": "Optimize-VHD -Path '<image>' -Mode Full"
+            "darwin": {"mechanism": "unmap-on-attach", "program": "/usr/sbin/diskutil", "detachProgram": "disk-image-utility", "imageName": "fixed.dmg"}
           },
           "settlePollMilliseconds": 500,
           "settleStablePolls": 4,
@@ -463,7 +439,7 @@
             "latchedHostFreeBytes": 1073741824,
             "forceDetachArguments": ["detach", "-force"],
             "refresh": {
-              "description": "A quiescent image whose volume reports less than its container can take is returned to a true figure by one detach and attach cycle, because the volume samples the host free space only when it attaches. Only the operating systems of `mechanisms` have such a volume; the others refuse the action. The caller holds the exclusive image lease nonwaiting, which proves that no repository process uses the image, so a busy refusal may be escalated: `hdiutil detach -force`, then `diskutil unmount force` of the mount point and `hdiutil detach -force` again. The volume is probed only while it reports less than `probeBelowBytes`; a cycle that did not cure the figure is not repeated within `retryMilliseconds`. The reserve is a file of real bytes inside every image that is released before the cycle (and by any writer that meets ENOSPC) so the volume has room to flush its transactions and to delete, and is created again while the image has `creationFreeMultiplier` times its size free.",
+              "description": "A quiescent image whose volume reports less than its container can take is returned to a true figure by one detach and attach cycle, because the volume samples the host free space only when it attaches. Only the operating systems of `mechanisms` have such a volume; the others refuse the action. The caller holds the exclusive image lease nonwaiting, which proves that no repository process uses the image, so a busy refusal may be escalated: a forced detach by the disk image utility, then `diskutil unmount force` of the mount point and a forced detach again. The volume is probed only while it reports less than `probeBelowBytes`; a cycle that did not cure the figure is not repeated within `retryMilliseconds`. The reserve is a file of real bytes inside every image that is released before the cycle (and by any writer that meets ENOSPC) so the volume has room to flush its transactions and to delete, and is created again while the image has `creationFreeMultiplier` times its size free.",
               "mechanisms": {
                 "darwin": {
                   "forceUnmountProgram": "/usr/sbin/diskutil",
@@ -2107,6 +2083,7 @@
       "required": [
         "version",
         "text",
+        "root",
         "capacityBytes"
       ],
       "properties": {
@@ -2115,7 +2092,13 @@
         },
         "text": {
           "type": "string",
-          "maxLength": 1048576
+          "maxLength": 1048576,
+          "description": "The journal bytes: every child directory is written relative to the image root."
+        },
+        "root": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The image root the relative directories of the journal are read under; the projected state names them absolute."
         },
         "capacityBytes": {
           "type": "integer",

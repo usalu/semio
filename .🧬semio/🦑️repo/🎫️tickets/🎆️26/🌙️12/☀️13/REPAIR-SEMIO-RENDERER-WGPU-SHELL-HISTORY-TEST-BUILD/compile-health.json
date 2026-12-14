@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-renderer-wgpu-shell-history",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261213T1200",
+ "origin": "g1-server",
+ "atMs": 1797186879060,
+ "digest": "bab3e6e791d716eb",
+ "firstError": {
+  "code": "E0432",
+  "target": "lib:semio_renderer_wgpu_shell_history",
+  "message": "unresolved import `semio_renderer_wgpu_shell_async::FilePrefsFlushState`",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⏪️shell-history/📦️packages/🦀️rust/../../🦀️.rs",
+  "line": 7
+ }
+}

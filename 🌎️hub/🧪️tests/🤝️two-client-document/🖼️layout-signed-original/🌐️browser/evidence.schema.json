@@ -1,0 +1,151 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "kind",
+    "sourceDigest",
+    "activationSha256",
+    "scopeSha256",
+    "complete",
+    "steps"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "kind": {
+      "enum": [
+        "original",
+        "pointer"
+      ]
+    },
+    "sourceDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "activationSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "scopeSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "steps": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "detail"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "object"
+          }
+        },
+        "if": {
+          "properties": {
+            "name": {
+              "const": "exact-committed-witness"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "detail": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sha256",
+                "count"
+              ],
+              "properties": {
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "canvasSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "canvasSamples": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "baseline",
+        "issuing",
+        "otherBefore",
+        "otherAfter"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "baseline": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "issuing": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "otherBefore": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "otherAfter": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "steps": {
+        "type": "array",
+        "contains": {
+          "type": "object",
+          "required": [
+            "name"
+          ],
+          "properties": {
+            "name": {
+              "const": "exact-committed-witness"
+            }
+          }
+        }
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "kind": {
+        "const": "pointer"
+      }
+    }
+  }
+}

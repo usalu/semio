@@ -1,0 +1,5 @@
+[
+  {"name":"verified dispatcher wins over stale PATH","verified":"/home/u/.local/bin/repo","expected":["/home/u/.local/bin/repo"]},
+  {"name":"explicit test port remains explicit","verified":"/home/u/.local/bin/repo","command":["/runtime/bun","/fixture/child.ts"],"expected":["/runtime/bun","/fixture/child.ts"]},
+  {"name":"missing verified dispatcher refuses","verified":"","expected":null}
+]

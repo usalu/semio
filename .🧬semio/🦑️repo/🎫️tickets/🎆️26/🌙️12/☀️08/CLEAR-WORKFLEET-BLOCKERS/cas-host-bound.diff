@@ -1,0 +1,106 @@
+--- /Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🌡️partition/🟦️.ts	2026-12-06 13:41:56
++++ /private/tmp/claude-501/s/wmbcas/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🌡️partition/🟦️.ts	2026-12-13 05:43:19
+@@ -8,7 +8,7 @@
+ import {CAS_BUDGET_V1,CAS_POLICY_V1,CAS_RESERVE_FACTOR_V1,type CasBudgetV1,type CasPolicyV1,type CasRoleSizingV1,type CasRoleV1} from "../🧬️schema/🟦️.ts";
+ 
+ /** 🌡️ The partition that holds a path: its mount point, size, the bytes a writer may still use, the role of the machine for the store and, for a store root on its own volume, the size of the host partition that holds the volume image (read where the partition is measured, so every cap computed from it agrees). */
+-export type CasPartitionV1=Readonly<{partition:string;totalBytes:number;freeBytes:number;role?:CasRoleV1;hostTotalBytes?:number;ownedVolume?:Readonly<{freeBytes:number;backingFreeBytes:number}>}>;
++export type CasPartitionV1=Readonly<{partition:string;totalBytes:number;freeBytes:number;role?:CasRoleV1;hostTotalBytes?:number;ownedVolume?:Readonly<{freeBytes:number;backingFreeBytes:number}>;hostBound?:boolean}>;
+ /** 🧑‍🏭️ The environment variable that names the role of a machine explicitly (`worker`, `builder` or `cache-host`). */
+ export const CAS_ROLE_ENVIRONMENT_V1="SEMIO_CAS_ROLE";
+ 
+@@ -25,10 +25,15 @@
+  role:root=>readCasRoleV1(root)
+ });
+ 
+-/** 🧊️ The partition of a store root that is mounted from its own volume image: the volume itself (its size, so the cap, the collection watermarks and the hard reserve derive from the bytes the store can really use, never from the host partition around the image), with the free bytes bounded by the growth of the sparse image: `volume free` or, when smaller, the slack plus what the host partition can still give above its own hard reserve plus the reserve of the volume. The slack is what the host already holds for the image beyond the volume's used bytes (`allocatedBytes` - used, never negative): writing into it grows the host by nothing, so a host below its reserve no longer collapses the free bytes to the volume's reserve (the cap in force is then `store + free - reserve` = the store itself and every write is refused, however many bytes the allocated image holds free). The volume never grows the host into its reserve; the machine budget's ceiling (`hostSharePercent`) applies to the host partition (`hostTotalBytes`), because nothing else lives on the volume. One budget: the same functions judge it as any partition. @see ../🧊️volume/🧬️schema/🔣️.json */
++/** 🪢️ Whether the volume is bound by its host: the host has less free room than the image may still claim (its size minus the blocks it already holds), so a byte deleted inside gives the host nothing back and free space inside is only what the host can still give. Pure and language-agnostic.
++ * @see casEffectiveCapBytesV1 */
++export const casHostBoundV1=(input:Readonly<{totalBytes:number;allocatedBytes:number;hostFreeBytes:number}>):boolean=>input.hostFreeBytes<Math.max(0,input.totalBytes-input.allocatedBytes);
++
++/** 🧊️ The partition of a store root that is mounted from its own volume image: the volume itself (its size, so the cap, the collection watermarks and the hard reserve derive from the bytes the store can really use, never from the host partition around the image), with the free bytes bounded by the growth of the sparse image: `volume free` or, when smaller, the slack plus what the host partition can still give above its own hard reserve plus the reserve of the volume. The slack is what the host already holds for the image beyond the volume's used bytes (`allocatedBytes` - used, never negative): writing into it grows the host by nothing, so a host below its reserve no longer collapses the free bytes to the volume's reserve (the cap in force is then `store + free - reserve` = the store itself and every write is refused, however many bytes the allocated image holds free). The volume never grows the host into its reserve; the machine budget's ceiling (`hostSharePercent`) applies to the host partition (`hostTotalBytes`), because nothing else lives on the volume. One budget: the same functions judge it as any partition. @see ../🧊️volume/🧬️schema/🔣️.json `hostBound` marks a volume whose free room is the host's.
++ * @see casHostBoundV1 */
+ export function casOwnedVolumePartitionV1(volumeSpace:Pick<CasPartitionV1,"partition"|"totalBytes"|"freeBytes">,host:Pick<CasPartitionV1,"totalBytes"|"freeBytes">,role:CasRoleV1,policy:Pick<CasPolicyV1,"sizing">=CAS_POLICY_V1,allocatedBytes:number=0):CasPartitionV1{
+  const inner=casReserveBytesV1(policy,{totalBytes:volumeSpace.totalBytes,role}),outer=casReserveBytesV1(policy,{totalBytes:host.totalBytes,role}),slack=Math.max(0,Math.floor(allocatedBytes)-(volumeSpace.totalBytes-volumeSpace.freeBytes));
+- return Object.freeze({partition:volumeSpace.partition,totalBytes:volumeSpace.totalBytes,freeBytes:Math.min(volumeSpace.freeBytes,slack+Math.max(0,host.freeBytes-outer)+inner),role,hostTotalBytes:host.totalBytes,ownedVolume:Object.freeze({freeBytes:volumeSpace.freeBytes,backingFreeBytes:host.freeBytes})});
++ return Object.freeze({partition:volumeSpace.partition,totalBytes:volumeSpace.totalBytes,freeBytes:Math.min(volumeSpace.freeBytes,slack+Math.max(0,host.freeBytes-outer)+inner),role,hostTotalBytes:host.totalBytes,ownedVolume:Object.freeze({freeBytes:volumeSpace.freeBytes,backingFreeBytes:host.freeBytes}),...casHostBoundV1({totalBytes:volumeSpace.totalBytes,allocatedBytes,hostFreeBytes:host.freeBytes})?{hostBound:true}:{}});
+ }
+ 
+ /** 🔭️ Measures the partition of a path (of its nearest existing ancestor); a root mounted from its own volume image is measured as that volume (`casOwnedVolumePartitionV1`); `undefined` when the host cannot say how large the partition is, so that no collection starts on a guess. @see ../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/🟦️.ts */
+@@ -127,12 +132,13 @@
+ export const casBudgetCapBytesV1=(policy:Pick<CasPolicyV1,"capBytes">,partition:(Pick<CasPartitionV1,"totalBytes">&Partial<Pick<CasPartitionV1,"hostTotalBytes">>)|undefined):number=>Math.min(policy.capBytes,machineHostCapV1(machinePolicy,partition?.hostTotalBytes??partition?.totalBytes));
+ 
+ /** 🧯️ The proportional cap on this partition for the machine's role (`partition.role`, else the default role): the larger of the role's share of the partition, its floor (`casRoleFloorBytesV1`: transient inputs + the release caches of its checkouts + the server blobs on the cache host) and its claim on free room (`freePercent` of the room below, so the cache host's cap follows the free space of its partition and is recomputed on every judgement), at most what the store holds plus what the partition can still give above its free headroom (the larger of the machine budget's host floor `machineHostFloorV1` and the reserve below its high watermark, so the store's own growth never pushes the partition over it), never below `minimumCapBytes` and never above the ceiling of the machine budget `casBudgetCapBytesV1` (the declared `capBytes` or `hostSharePercent` of the partition), aligned down to the alignment step of the machine budget so that the cap does not move with every written byte. The store therefore shrinks as the disk fills instead of waiting for the critical share. An unknown store size leaves the room out. The fleet cache server's blob bound is a share of this number (`remoteCacheBlobBoundV1`) and so follows it. @see ../🧬️schema/🔣️.json */
+-export function casProportionalCapBytesV1(policy:Pick<CasPolicyV1,"capBytes"|"minimumCapBytes"|"sizing"|"partition">,partition:Pick<CasPartitionV1,"totalBytes"|"role">&Partial<Pick<CasPartitionV1,"freeBytes"|"hostTotalBytes">>,storeBytes?:number,budget:CasBudgetV1=CAS_BUDGET_V1,factor:number=CAS_RESERVE_FACTOR_V1):number{
++export function casProportionalCapBytesV1(policy:Pick<CasPolicyV1,"capBytes"|"minimumCapBytes"|"sizing"|"partition">,partition:Pick<CasPartitionV1,"totalBytes"|"role">&Partial<Pick<CasPartitionV1,"freeBytes"|"hostTotalBytes"|"hostBound">>,storeBytes?:number,budget:CasBudgetV1=CAS_BUDGET_V1,factor:number=CAS_RESERVE_FACTOR_V1):number{
+  const role=policy.sizing.roles.find(entry=>entry.id===(partition.role??policy.sizing.defaultRole))??policy.sizing.roles.find(entry=>entry.id===policy.sizing.defaultRole)!,derived=casPartitionBudgetV1(partition.totalBytes,budget,factor);
+  const hostFloor=machineHostFloorV1(machinePolicy,partition.totalBytes),watermarkFree=derived.derivable?derived.reserveBytes:Math.ceil(partition.totalBytes*(1-policy.partition.highUsedFraction)),headroom=Math.max(hostFloor,watermarkFree);
+  const share=Math.floor(partition.totalBytes*role.sharePercent/100),room=storeBytes===undefined?Infinity:storeBytes+Math.max(0,(partition.freeBytes??0)-headroom),claim=Number.isFinite(room)?Math.floor(room*role.freePercent/100):0,wantedBytes=Math.max(share,casRoleFloorBytesV1(policy,role.id),claim),step=machinePolicy.alignBytes;
+  const wanted=Math.max(policy.minimumCapBytes,Math.min(wantedBytes,room)),aligned=Math.max(policy.minimumCapBytes,Math.floor(wanted/step)*step);
+- return Math.min(casBudgetCapBytesV1(policy,partition),aligned);
++ const capped=Math.min(casBudgetCapBytesV1(policy,partition),aligned);
++ return partition.hostBound===true&&storeBytes!==undefined?Math.max(capped,Math.min(storeBytes,casBudgetCapBytesV1(policy,partition))):capped;
+ }
+ 
+ 
+@@ -151,9 +157,10 @@
+ export const casReserveStateV1=(policy:Pick<CasPolicyV1,"sizing">,partition:Pick<CasPartitionV1,"totalBytes"|"freeBytes"|"role">):CasReserveStateV1=>{const reserveBytes=casReserveBytesV1(policy,partition);return Object.freeze({reserveBytes,freeBytes:partition.freeBytes,distanceBytes:partition.freeBytes-reserveBytes});};
+ 
+ /** 🧯️ The cap in force: the smaller of the proportional cap (`casProportionalCapBytesV1`) and what keeps the free room at the role's hard reserve, `store bytes + free - reserve` (aligned down, never below `minimumCapBytes`): the store never grows into the reserve, and when the free room falls below it the cap falls below the store, so the collector frees expired inputs and unreferenced data in bounded steps (never a held entry: the planner judges those against `heldCapBytes`, the proportional cap). Without a known store size or free room only the proportional cap applies. @see ../🧬️schema/🔣️.json */
+-export function casEffectiveCapBytesV1(policy:Pick<CasPolicyV1,"capBytes"|"minimumCapBytes"|"sizing"|"partition">,partition:Pick<CasPartitionV1,"totalBytes"|"role">&Partial<Pick<CasPartitionV1,"freeBytes"|"hostTotalBytes">>,storeBytes?:number,budget:CasBudgetV1=CAS_BUDGET_V1,factor:number=CAS_RESERVE_FACTOR_V1):number{
++export function casEffectiveCapBytesV1(policy:Pick<CasPolicyV1,"capBytes"|"minimumCapBytes"|"sizing"|"partition">,partition:Pick<CasPartitionV1,"totalBytes"|"role">&Partial<Pick<CasPartitionV1,"freeBytes"|"hostTotalBytes"|"hostBound">>,storeBytes?:number,budget:CasBudgetV1=CAS_BUDGET_V1,factor:number=CAS_RESERVE_FACTOR_V1):number{
+  const proportional=casProportionalCapBytesV1(policy,partition,storeBytes,budget,factor);
+  if(storeBytes===undefined||partition.freeBytes===undefined)return proportional;
+  const hard=storeBytes+partition.freeBytes-casReserveBytesV1(policy,partition),step=machinePolicy.alignBytes;
+- return Math.min(proportional,Math.max(policy.minimumCapBytes,Math.floor(hard/step)*step));
++ const capped=Math.min(proportional,Math.max(policy.minimumCapBytes,Math.floor(hard/step)*step));
++ return partition.hostBound===true?Math.max(capped,Math.min(storeBytes,casBudgetCapBytesV1(policy,partition))):capped;
+ }
+--- /dev/null	2026-12-13 05:44:18
++++ /private/tmp/claude-501/s/wmbcas/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧪️tests/🪢️host-bound-cap/vectors.json	2026-12-13 05:43:46
+@@ -0,0 +1,9 @@
++{
++ "$comment": "Numbers of g1-server on 2026-12-13: cas.dmg declares 111999959040 bytes, holds 29262000000 host bytes (27.25 GiB) while the store holds 0.9 GiB; the host (926 GiB) has 76 GiB free at 05:41, 53 GiB at 05:17; the volume reports at most what the host can give. At 04:47 the store fell from 4.5 GB to 0.9 GB with the cap at its 1 GiB minimum although a deletion inside gives the host nothing back (the image is above the 32 GiB unmap limit).",
++ "role": "cache-host",
++ "rows": [
++  {"name":"05:26 guard log free 12.5 GB below the 13.4 GB reserve, store 4.5 GB: the cap keeps what is stored","total":111999959040,"allocated":29262000000,"hostTotal":994000000000,"hostFree":81604378624,"volumeFree":12499902464,"store":4500000000,"bound":true},
++  {"name":"05:17 host 53 GiB free: still bound, store 4.5 GB","total":111999959040,"allocated":29262000000,"hostTotal":994000000000,"hostFree":56908316672,"volumeFree":0,"store":4500000000,"bound":true},
++  {"name":"host with room for the whole image: not bound, the free-space rule shrinks the cap as before","total":111999959040,"allocated":29262000000,"hostTotal":994000000000,"hostFree":300000000000,"volumeFree":100000000000,"store":4500000000,"bound":false}
++ ]
++}
+--- /dev/null	2026-12-13 05:44:18
++++ /private/tmp/claude-501/s/wmbcas/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧪️tests/🪢️host-bound-cap/oracle.py	2026-12-13 05:43:30
+@@ -0,0 +1,3 @@
++import json,sys
++v=json.load(sys.stdin)
++print(json.dumps([r["hostFree"]<max(0,r["total"]-r["allocated"]) for r in v["rows"]]))
+--- /dev/null	2026-12-13 05:44:18
++++ /private/tmp/claude-501/s/wmbcas/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧪️tests/🪢️host-bound-cap/🟦️.test.ts	2026-12-13 05:43:37
+@@ -0,0 +1,27 @@
++import {readFileSync} from "node:fs";
++import {spawnSync} from "node:child_process";
++import {expect,test} from "bun:test";
++import {fileURLToPath} from "node:url";
++import {casEffectiveCapBytesV1,casHostBoundV1,casOwnedVolumePartitionV1,casProportionalCapBytesV1} from "../../🌡️partition/🟦️.ts";
++import {CAS_POLICY_V1} from "../../🧬️schema/🟦️.ts";
++
++const path=fileURLToPath(new URL("./vectors.json",import.meta.url)),vectors=JSON.parse(readFileSync(path,"utf8")) as {role:"cache-host";rows:{name:string;total:number;allocated:number;hostTotal:number;hostFree:number;volumeFree:number;store:number;bound:boolean}[]};
++const oracle=spawnSync("python3",["-I",fileURLToPath(new URL("./oracle.py",import.meta.url))],{input:readFileSync(path),encoding:"utf8"});
++
++test("a volume is host bound when the host has less room than the image may still claim, equal to the independent oracle",()=>{
++ expect(oracle.status,oracle.stderr).toBe(0);
++ expect(JSON.parse(oracle.stdout)).toEqual(vectors.rows.map(row=>row.bound));
++ for(const row of vectors.rows)expect(casHostBoundV1({totalBytes:row.total,allocatedBytes:row.allocated,hostFreeBytes:row.hostFree}),row.name).toBe(row.bound);
++});
++
++test("a host bound volume never shrinks the cap below what is stored, a free volume still does",()=>{
++ for(const row of vectors.rows){
++  const partition=casOwnedVolumePartitionV1({partition:"/cas",totalBytes:row.total,freeBytes:row.volumeFree},{totalBytes:row.hostTotal,freeBytes:row.hostFree},vectors.role,CAS_POLICY_V1,row.allocated);
++  expect(partition.hostBound===true,row.name).toBe(row.bound);
++  const effective=casEffectiveCapBytesV1(CAS_POLICY_V1,partition,row.store),proportional=casProportionalCapBytesV1(CAS_POLICY_V1,partition,row.store);
++  if(row.bound){expect(effective,row.name).toBeGreaterThanOrEqual(row.store);expect(proportional,row.name).toBeGreaterThanOrEqual(row.store);}
++  const free={...partition,hostBound:undefined};
++  if(row.bound)expect(casEffectiveCapBytesV1(CAS_POLICY_V1,free,row.store),row.name).toBeLessThan(row.store);
++  else{expect(effective,row.name).toBe(casEffectiveCapBytesV1(CAS_POLICY_V1,free,row.store));expect(proportional,row.name).toBe(casProportionalCapBytesV1(CAS_POLICY_V1,free,row.store));}
++ }
++});

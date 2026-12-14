@@ -404,21 +404,28 @@ pub struct ArtifactCapability {
     localizations: Vec<ArtifactLocalization>,
 }
 
-/// ⚙️ Stable identity of a capability executable: a hash of its explicit id, never a code address, so it is equal in every build profile and process.
+/// ⚙️ Stable process-local identity of a non-capturing capability executable.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct ArtifactExecutableIdentity(u64);
+pub struct ArtifactExecutableIdentity(usize);
 
 impl ArtifactExecutableIdentity {
-    /// 🪪️ Derives the identity from the executable's explicit id (64-bit FNV-1a).
-    pub const fn named(id: &str) -> Self {
-        let bytes = id.as_bytes();
+    /// 🧷️ Captures executable identity without exposing a runtime dependency type.
+    pub fn from_function(function: fn()) -> Self {
+        Self(function as usize)
+    }
+
+    /// 🏷️ Derives the identity of an executable bound by explicit schema id (64-bit FNV-1a of the id), stable across processes and distinct per id.
+    pub fn named(identity: &str) -> Self {
         let mut hash = 0xcbf2_9ce4_8422_2325_u64;
-        let mut index = 0;
-        while index < bytes.len() {
-            hash = (hash ^ bytes[index] as u64).wrapping_mul(0x0100_0000_01b3);
-            index += 1;
+        for byte in identity.as_bytes() {
+            hash = (hash ^ u64::from(*byte)).wrapping_mul(0x0000_0100_0000_01b3);
         }
-        Self(hash)
+        Self(hash as usize)
+    }
+
+    /// 🧬️ Captures an actual typed function pointer erased to its process-local code address.
+    pub fn from_function_pointer(function: *const ()) -> Self {
+        Self(function as usize)
     }
 }
 
@@ -777,3 +784,7 @@ pub fn require_declared_capability_or_record(definition: &ArtifactDefinition, de
 #[cfg(test)]
 #[path = "🧪️tests/composition-route.rs"]
 mod composition_route_tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/executable-identity.rs"]
+mod executable_identity_tests;

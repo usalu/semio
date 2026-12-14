@@ -1,0 +1,3 @@
+# Bay Material Review
+
+Quick source-only audit of inventory a77bff06e4620d51d697eb010facef7caeec07d242a41eca9c3927add4f3a066 found no concrete upper material/shape argument or retirement mismatch. Shape inputs bind retained profile and body, exterior center and radius, actual authored axis pair and trim, and same-proof vertical datums. The material offset comes from wall 4 through shapes.get_in_scope against the same snapshot, after the product receives an ID. Close selector and action agree on material, product, shape, trim, circle, points, and body order. No compilation or runtime test was performed.

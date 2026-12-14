@@ -1,0 +1,25 @@
+{
+  "lines": [
+    "[TRACE] renderer raster-residency stage=committed scene=3 preview=2 operation=4 key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "[TRACE] renderer raster-residency stage=committed scene=3 preview=2 operation=4 key=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "[TRACE] renderer raster-residency stage=committed scene=3 preview=2 operation=4 count=2",
+    "[TRACE] renderer raster-residency stage=pruned scene=3 preview=2 operation=4 key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "[TRACE] renderer raster-residency stage=pruned scene=3 preview=2 operation=4 count=1",
+    "[TRACE] renderer raster-residency stage=committed scene=3 preview=2 operation=5 key=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "[TRACE] renderer raster-residency stage=committed scene=3 preview=2 operation=5 count=2",
+    "[TRACE] renderer raster-residency stage=pruned scene=3 preview=2 operation=5 count=0"
+  ],
+  "expected": [
+    {
+      "scene": "3",
+      "preview": "2",
+      "operation": "4",
+      "retained": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "retired": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ]
+    }
+  ]
+}

@@ -33,7 +33,7 @@ pub(crate) fn idle(memory:&Value,grant:&Value,now:Number)->Option<Number>{
     Some(reserved(grant).min(keep.max(fraction(used,rules.number("keepBasisPoints")).ceil())))
 }
 
-/// 📉️ The least a settled or idle ramping grant is charged above what it holds: the constant `rampIdleKeepMegabytes`, or, for a class with a measured curve, only the growth margin of that curve above what it holds.
+/// 📉️ The least a settled or idle ramping grant is charged above what it holds: the constant `rampIdleKeepMegabytes`, or, for a class with a measured curve, only that curve's growth margin above what it holds.
 fn keep_floor(memory:&Value,grant:&Value)->Number{
     let constant=memory.number("rampIdleKeepMegabytes");
     match (memory.get("elastic"),grant.optional("curveMegabytes")){
@@ -45,12 +45,29 @@ fn keep_floor(memory:&Value,grant:&Value)->Number{
     }
 }
 
-/// 🪨️ The least a grant that carries a measured `unitPeakMegabytes` is ever charged: its peak plus `memory.unitPeak.marginBasisPoints`, never more than it reserved; zero without the rule, without a peak, for a quiet grant. Every shrink (settled, elastic, idle, the resident-only charge after the ramp) stays above it, so a later unit spike never meets a budget a shrink gave away.
+/// 🪨️ The least a grant that carries a measured `unitPeakMegabytes` is ever charged: its peak plus `memory.unitPeak.marginBasisPoints`, never more than it reserved; zero without the rule, without a peak, for a quiet grant. Every shrink (settled, elastic, idle, resident-only) stays above it, so a later spike never meets a budget a shrink gave away.
 /// @see ../🟦️.ts (`unitPeakHostMegabytesV1`)
 pub(super) fn unit_peak(memory:&Value,grant:&Value)->Number{
     let Some(rules)=memory.get("unitPeak") else{return 0.};
     if grant.yes("quiet"){return 0.;}
     grant.optional("unitPeakMegabytes").map_or(0.,|peak|reserved(grant).min((peak*(10_000.+rules.number("marginBasisPoints"))/10_000.).ceil()))
+}
+
+/// 🪨️ Releases the unit-peak floor of every idle grant that no waiting growth belongs to: it runs no unit and cannot start one without asking a growth request first, so its peak is not memory it can use; the idle charge applies as to a grant without a peak. A grant a growth waits for keeps its floor, the share of that growth. Returns the ledger itself when nothing is released.
+/// @see ../🟦️.ts (`shedIdleUnitPeaksV1`)
+pub(super) fn shed_unit_peaks(policy:&Value,ledger:Vec<Value>,waiters:&[Value],now:Number)->Vec<Value>{
+    let memory=&policy["memory"];
+    if memory.get("unitPeak").is_none()||memory.get("idle").is_none(){return ledger;}
+    let growing:std::collections::HashSet<&str>=waiters.iter().filter_map(|waiter|{
+        let parent=waiter["request"].text("label").strip_prefix("unit-growth:")?;
+        ledger.iter().any(|grant|grant.text("id")==parent&&!grant.has("lentSinceMs")).then_some(parent)
+    }).collect();
+    let shed:Vec<bool>=ledger.iter().map(|grant|grant.has("unitPeakMegabytes")&&!growing.contains(grant.text("id"))&&idle(memory,grant,now).is_some()).collect();
+    if !shed.contains(&true){return ledger;}
+    ledger.into_iter().zip(shed).map(|(mut grant,shed)|{
+        if shed{if let Some(row)=grant.as_object_mut(){row.remove("unitPeakMegabytes");}}
+        grant
+    }).collect()
 }
 
 fn kept_before_idle(memory:&Value,grant:&Value,now:Number)->Number{
@@ -73,7 +90,7 @@ fn kept_by_age(memory:&Value,grant:&Value,now:Number)->Number{
 }
 
 pub(super) fn kept(memory:&Value,grant:&Value,now:Number)->Number{
-    kept_before_idle(memory,grant,now).min(idle(memory,grant,now).unwrap_or(Number::INFINITY)).max(unit_peak(memory,grant))
+    kept_before_idle(memory,grant,now).min(idle(memory,grant,now).unwrap_or(Number::INFINITY)).min(unobserved(memory,grant,now).unwrap_or(Number::INFINITY)).max(unit_peak(memory,grant))
 }
 
 fn settled(memory:&Value,grant:&Value,now:Number)->Number{
@@ -86,9 +103,9 @@ fn settled(memory:&Value,grant:&Value,now:Number)->Number{
     reserved(grant)
 }
 
-/// 🫥️ What the ledger charges a grant whose tree was never measured once it is older than `memory.unobserved.afterMilliseconds`: the larger of `keepMegabytes` and `keepBasisPoints` of its reservation, never more than it reserved; `None` while the grant is young, measured, a graph plan, a farm child, quiet or fixed-scope.
+/// 🫥️ What the ledger charges a grant whose tree was never measured once it is older than `memory.unobserved.afterMilliseconds`: the larger of `keepMegabytes` and `keepBasisPoints` of its reservation, capped by it; `None` while young, measured, a graph plan, a farm child, quiet or fixed-scope.
 /// @see ../🟦️.ts (`unobservedHostMegabytesV1`)
-fn unobserved(memory:&Value,grant:&Value,now:Number)->Option<Number>{
+pub(super) fn unobserved(memory:&Value,grant:&Value,now:Number)->Option<Number>{
     let rules=memory.get("unobserved")?;
     if grant.optional("observedMegabytes").is_some()||fixed_scope(grant)||grant.text("operation")=="graph-plan"||grant.has("holder")||grant.text("label")=="graph-farm"||grant.yes("quiet")
         ||age(grant,now)<rules.number("afterMilliseconds"){return None;}
@@ -160,6 +177,6 @@ impl Charge<'_>{
 
     pub fn committed_with(&self,grant:&Value,held:Option<Number>)->Number{
         if retains(grant)||ramping(self.memory,grant,self.now){self.reservation(grant).max(held.unwrap_or(0.))}
-        else{held.unwrap_or_else(||reserved(grant)).max(unit_peak(self.memory,grant))}
+        else{held.unwrap_or_else(||unobserved(self.memory,grant,self.now).unwrap_or_else(||reserved(grant))).max(unit_peak(self.memory,grant))}
     }
 }

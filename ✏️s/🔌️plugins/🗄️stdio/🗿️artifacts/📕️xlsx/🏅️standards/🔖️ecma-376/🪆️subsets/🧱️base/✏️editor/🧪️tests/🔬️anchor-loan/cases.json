@@ -1,0 +1,7 @@
+{
+  "cases": [
+    "foreign-owner-refused",
+    "zero-grant-retains-input",
+    "original-borrow-and-return"
+  ]
+}

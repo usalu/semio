@@ -90,6 +90,12 @@ impl RegistryRetirement {
         self.registry.as_ref().map_or(Ok(0),ControlledRetirement::next_release_byte_demand)
     }
     pub fn next_depth_demand(&self)->Result<usize,ValueError> {if self.final_root.is_some(){Ok(1)}else{self.registry.as_ref().map_or(Ok(0),ControlledRetirement::next_depth_demand)}}
+    /// 🧩️ Builds the one-item grant that exactly funds the next action at the given body width: the release and depth quotes of the inline registry depend on that width, so they are read at the width the step runs with.
+    pub fn exact_grant(&self,page:usize)->Result<RetainedCloneGrant,ValueError> {
+        let copy=page.max(self.next_copy_byte_demand()?);
+        let (release,depth)=match (self.final_root.is_some(),self.registry.as_ref()) {(false,Some(registry))=>{let demand=registry.next_demand(copy)?;(demand.release_bytes,demand.depth)},_=>(self.next_release_byte_demand()?,self.next_depth_demand()?)};
+        Ok(RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:self.next_capacity_byte_demand(copy)?,maximum_release_bytes:release,maximum_depth:depth})
+    }
     /// ⛽️ Quotes the selected shell release or inline registry handoff.
     pub fn next_computational_work(&self,body:usize)->Result<u64,ValueError> {
         if self.terminal_is_empty() {return Ok(0);}

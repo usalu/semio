@@ -12,7 +12,7 @@ import closures from"../../../🧬️schema/🔣️.json";
 const sha=(value:string|Uint8Array)=>createHash("sha256").update(value).digest("hex"),worker=fileURLToPath(new URL("../../../👷️closure-read-worker/🟨️.mjs",import.meta.url)),P=closures.definitions.Protocol.const;
 const SESSION_CREDIT_V1=16764800;
 const readSessionV1=(worker:string,cwd:string,packets:readonly string[]):string[]=>{
- const input=packets.map(packet=>JSON.stringify({version:1,maximumReplyBytes:SESSION_CREDIT_V1})+"\n"+packet+"\n").join("")+"null\n",run=spawnSync(process.versions.bun?"node":process.execPath,["--max-old-space-size="+P.heapMiB,"--input-type=module","-e","const module=await import(process.argv[1]);await module.runCapturedBuildSourceV1();",pathToFileURL(worker).href],{input,cwd,encoding:"utf8",maxBuffer:P.maximumResultBytes});
+ const input=packets.map(packet=>JSON.stringify({version:1,maximumReplyBytes:SESSION_CREDIT_V1})+"\n"+packet+"\n").join("")+"null\n",run=spawnSync(process.versions.bun?"node":process.execPath,["--max-old-space-size="+P.heapMiB,"--experimental-transform-types","--no-warnings","--input-type=module","-e","const module=await import(process.argv[1]);await module.runCapturedBuildSourceV1();",pathToFileURL(worker).href],{input,cwd,encoding:"utf8",maxBuffer:P.maximumResultBytes});
  if(run.status!==0)throw Error(run.stderr);
  return run.stdout.split("\n").filter(Boolean);
 };
@@ -22,7 +22,7 @@ test("the closure read child answers a one-leaf request with that leaf's own has
  const root=mkdtempSync(join(tmpdir(),"mc-")),group=join(root,"inference","selections","a".repeat(64)),block=sha("block"),closure=sha("closure");
  try{
   mkdirSync(join(group,"np"),{recursive:true});mkdirSync(join(group,"rr"),{recursive:true});
-  const body=JSON.stringify({value:"SEMIO_SOURCE_CLOSURE_"+closure}),header=JSON.stringify({authorityObservations:[],blocks:[block],digest:sha("d"),observations:[],resultSha256:sha(body)}),leaf=join(group,"np","1".repeat(24)+".json"),plain=join(group,"np","2".repeat(24)+".json");
+  const body=JSON.stringify({value:"SEMIO_SOURCE_CLOSURE_"+closure}),header=JSON.stringify({authorityObservations:[],blocks:[block],digest:sha("d"),observations:[],resultSha256:sha(body)}),leaf=join(group,"np","1".repeat(24)+"-"+"a".repeat(12)+".json"),plain=join(group,"np","2".repeat(24)+"-"+"a".repeat(12)+".json");
   writeFileSync(leaf,brotliCompressSync(Buffer.from(header+"\n"+body)));
   const secondBody=JSON.stringify({value:"nothing"}),secondHeader=JSON.stringify({authorityObservations:[],blocks:[],digest:sha("e"),observations:[],resultSha256:sha(secondBody)});writeFileSync(plain,brotliCompressSync(Buffer.from(secondHeader+"\n"+secondBody)));
   const requests=[leaf,plain].map(path=>({path,stamp:stamp(path),kind:"inference",bytes:lstatSync(path).size})),lines=readSessionV1(worker,root,requests.map(request=>JSON.stringify({files:[request],imageRoot:root,remainingBytes:P.maximumProofBytes,root:process.cwd()})));
@@ -57,7 +57,7 @@ test("the real closure child distinguishes descriptor stamp, type and size witho
    }
    const packet=JSON.stringify({files:[file],imageRoot:root,remainingBytes:P.maximumProofBytes,root:process.cwd()});
    const input=JSON.stringify({version:1,maximumReplyBytes:SESSION_CREDIT_V1})+"\n"+packet+"\nnull\n";
-   const run=spawnSync(process.versions.bun?"node":process.execPath,["--input-type=module","-e","const module=await import(process.argv[1]);await module.runCapturedBuildSourceV1();",pathToFileURL(worker).href],{input,cwd:root,encoding:"utf8",maxBuffer:P.maximumResultBytes});
+   const run=spawnSync(process.versions.bun?"node":process.execPath,["--experimental-transform-types","--no-warnings","--input-type=module","-e","const module=await import(process.argv[1]);await module.runCapturedBuildSourceV1();",pathToFileURL(worker).href],{input,cwd:root,encoding:"utf8",maxBuffer:P.maximumResultBytes});
    expect(run.status,run.stderr).toBe(1);
    const reply=JSON.parse(run.stdout.split("\n").find(Boolean)!);
    expect(reply.failure).toMatchObject({code,messageTruncated:false,messageRedacted:false});

@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "missing dependency backing blocks owned loader link",
+      "ordered": false,
+      "facts": {
+        "version": 1,
+        "atMs": 1792545600000,
+        "platform": "darwin",
+        "probes": [],
+        "storage": {
+          "loaderBlocked": true,
+          "partitions": [
+            {
+              "id": "dependencies",
+              "state": "absent",
+              "backing": "none",
+              "image": "none",
+              "publication": "none"
+            },
+            {
+              "id": "graph",
+              "state": "absent",
+              "backing": "none",
+              "image": "none",
+              "publication": "none"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "findings": [
+          [
+            "storage.loader-backing-missing",
+            "error",
+            "dependencies"
+          ]
+        ],
+        "waits": [],
+        "processes": [],
+        "verdict": "blocked",
+        "counts": {
+          "error": 1,
+          "warn": 0,
+          "info": 0
+        }
+      }
+    },
+    {
+      "name": "optional absent partitions with no blocked loader stay quiet",
+      "ordered": false,
+      "facts": {
+        "version": 1,
+        "atMs": 1792545600000,
+        "platform": "darwin",
+        "probes": [],
+        "storage": {
+          "loaderBlocked": false,
+          "partitions": [
+            {
+              "id": "dependencies",
+              "state": "absent",
+              "backing": "none",
+              "image": "none",
+              "publication": "none"
+            },
+            {
+              "id": "graph",
+              "state": "absent",
+              "backing": "none",
+              "image": "none",
+              "publication": "none"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "findings": [],
+        "waits": [],
+        "processes": [],
+        "verdict": "ok",
+        "counts": {
+          "error": 0,
+          "warn": 0,
+          "info": 0
+        }
+      }
+    }
+  ]
+}

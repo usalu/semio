@@ -5,14 +5,15 @@
  * @see ../../../🧪️tests/🏠️house-building/🟦️.ts — the vectors
  */
 import { BUILDING_FEATURES, SCALE_DENOMINATORS, SITE_PLAN_ANNOTATIONS } from "../../../🧬️schema/🟦️.ts";
-import type { ArchitecturalDrawing, Asset, AuthoredRepresentation, AuthoredVolume, DrawingText, Slug, Text, VolumeSolid } from "../../../🧬️schema/🟦️.ts";
+import type { ArchitecturalDrawing, Asset, AuthoredRepresentation, AuthoredVolume, DrawingText, Text, VolumeSolid } from "../../../🧬️schema/🟦️.ts";
 import { evaluateDrawing } from "../../🧮️evaluation/🟦️.ts";
 import type { EvaluatedState } from "../../🔗️contracts/🟦️.ts";
+import { sectionFrame, turnAboutVertical } from "../../🎨️depiction/🔭️views/🟦️.ts";
 import { restBounds } from "../../🧊️volume/📦️bounds/🟦️.ts";
 import type { Issue } from "../🟦️.ts";
 
 /** 🏷️ The ids of the issue codes of this module, in rule order. */
-export const HOUSE_CODES = ["building-forbidden", "house-building-required", "house-tag-missing", "house-storeys", "house-storey-unknown", "house-cantilever-span", "house-roof-flat", "house-court", "house-feature-unknown", "house-terrain-solid-unknown", "house-drawings", "drawing-section-plane-outside", "drawing-storey-unknown", "drawing-facing-invalid"] as const;
+export const HOUSE_CODES = ["building-forbidden", "house-building-required", "house-tag-missing", "house-storeys", "house-storey-unknown", "house-cantilever-span", "house-roof-flat", "house-court", "house-feature-unknown", "house-terrain-solid-unknown", "house-drawings", "drawing-section-plane-outside", "drawing-section-angle", "drawing-storey-unknown", "drawing-facing-invalid"] as const;
 
 /** 📉️ The largest fall of a roof drawn as flat (2 %). */
 export const ROOF_FALL_MAX = 0.02;
@@ -128,14 +129,14 @@ function drawingIssues(asset: Asset, representation: AuthoredRepresentation, pat
     });
     if (drawing.section === undefined) return;
     const plane = drawing.section.plane;
-    const range = drawing.viewpoint === "elevation" ? plan && [plan.minY, plan.maxY] : drawing.viewpoint === "front" ? plan && [plan.minX, plan.maxX] : elevation && [elevation.minY, elevation.maxY];
+    const angleDeg = drawing.section.angleDeg;
+    if (angleDeg !== undefined && (drawing.viewpoint === "plan" || !(angleDeg > -90 && angleDeg < 90)))
+      add(`${here}.section.angleDeg`, "drawing-section-angle", `Drawing "${drawing.id}" turns its cut plane by ${angleDeg} degrees; only a vertical section (viewpoint "elevation" or "front") is turned about the vertical axis, by an angle in (-90, 90).`, `Zeichnung "${drawing.id}" dreht ihre Schnittebene um ${angleDeg} Grad; nur ein senkrechter Schnitt (Blickrichtung "elevation" oder "front") wird um die senkrechte Achse gedreht, um einen Winkel in (-90, 90).`, { angleDeg });
+    const range = drawing.viewpoint === "plan" ? elevation && [elevation.minY, elevation.maxY] : plan && planeRange(drawing.viewpoint, angleDeg ?? 0, [plan.minY, plan.maxY], [plan.minX, plan.maxX]);
     if (range !== undefined && (plane < range[0]! - SECTION_TOLERANCE_M || plane > range[1]! + SECTION_TOLERANCE_M))
       add(`${here}.section.plane`, "drawing-section-plane-outside", `Drawing "${drawing.id}" cuts at ${plane} m, outside the body, which spans ${range[0]!.toFixed(3)} to ${range[1]!.toFixed(3)} m along that axis.`, `Zeichnung "${drawing.id}" schneidet bei ${plane} m, ausserhalb des Körpers, der entlang dieser Achse von ${range[0]!.toFixed(3)} bis ${range[1]!.toFixed(3)} m reicht.`, { plane, from: range[0]!, to: range[1]! });
   });
 }
-
-/** 🏳️ The houses whose 1:500 section is exempt from the cantilever rule until their modelling is fixed (request 7 of the ticket `SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY`): the section plane of `hillside-badminton-house` lies 0.6 m beside its cantilever walls. The test of the rule demands that exactly these houses fail it, so the entry goes when the house is fixed. */
-export const SECTION_CANTILEVER_DEFERRED: readonly Slug[] = ["hillside-badminton-house"];
 
 const CANTILEVER_TOLERANCE_M = 1e-3;
 
@@ -155,13 +156,25 @@ export function cantileverSolids(asset: Asset): readonly VolumeSolid[] {
   return [...found.values()].filter((solid) => solid.kind === "extrude" || solid.kind === "box");
 }
 
-/** ✂️ Whether the plane of a section runs through a member of a cantilever of the house at 1:500: the plane of a `elevation` section is a world z, that of a `front` section a world x (the planar views name them `left` and `ahead`), and it must lie within 1 mm of the rest bounds of one cantilever solid. */
+/** 📐️ The stretch a box spanning `left` (world z) and `ahead` (world x) covers along the axis the plane of a vertical section is measured on: world z for an `elevation` section and world x for a `front` section at 0°, the axis turned with the plane by `angleDeg` otherwise ((−sin, cos) and (cos, sin) in (x, z)), where the stretch is that of the four corners. */
+export function planeRange(viewpoint: "elevation" | "front", angleDeg: number, left: readonly [number, number], ahead: readonly [number, number]): readonly [number, number] {
+  if (angleDeg === 0) return viewpoint === "elevation" ? left : ahead;
+  const { yawDeg } = sectionFrame(viewpoint, 0, angleDeg);
+  const sign = viewpoint === "elevation" ? -1 : 1;
+  const along = ahead.flatMap((x) => left.map((z) => sign * turnAboutVertical(yawDeg, x, z)[0]));
+  return [Math.min(...along), Math.max(...along)];
+}
+
+/** ✂️ Whether the plane of a section runs through a member of a cantilever of the house at 1:500: the plane of a `elevation` section is a world z, that of a `front` section a world x (the planar views name them `left` and `ahead`), and it must lie within 1 mm of the rest bounds of one cantilever solid; the plane of a turned section (`angleDeg`) is measured along its turned axis against the corners of those bounds ({@link planeRange}). */
 export function sectionThroughCantilever(asset: Asset, drawing: ArchitecturalDrawing): boolean {
   if (drawing.section === undefined || (drawing.viewpoint !== "elevation" && drawing.viewpoint !== "front")) return false;
-  const axis = drawing.viewpoint === "elevation" ? 0 : 2;
+  const { plane, angleDeg } = drawing.section;
+  const viewpoint = drawing.viewpoint;
   return cantileverSolids(asset).some((solid) => {
     const bounds = restBounds(asset, [solid], 500);
-    return bounds !== null && drawing.section!.plane >= bounds.min[axis]! - CANTILEVER_TOLERANCE_M && drawing.section!.plane <= bounds.max[axis]! + CANTILEVER_TOLERANCE_M;
+    if (bounds === null) return false;
+    const [low, high] = planeRange(viewpoint, angleDeg ?? 0, [bounds.min[0], bounds.max[0]], [bounds.min[2], bounds.max[2]]);
+    return plane >= low - CANTILEVER_TOLERANCE_M && plane <= high + CANTILEVER_TOLERANCE_M;
   });
 }
 
@@ -190,7 +203,7 @@ function requiredDrawings(asset: Asset, denominator: number, drawings: readonly 
   const floorPlans: Required[] = (asset.building?.storeys ?? []).map((storey) => ({ key: `floor-plan:${storey.id}`, name: `floor plan of storey "${storey.id}"`, de: `Grundriss des Geschosses "${storey.id}"`, met: (drawing) => drawing.kind === "floor-plan" && drawing.facing === "forward" && drawing.storey === storey.id }));
   const elevations: Required[] = ELEVATION_FACES.map(([viewpoint, facing]) => ({ key: `elevation:${viewpoint}:${facing}`, name: `elevation ${viewpoint} ${facing}`, de: `Ansicht ${viewpoint} ${facing}`, met: (drawing) => drawing.kind === "elevation" && drawing.viewpoint === viewpoint && drawing.facing === facing }));
   if (denominator === 500) {
-    const enforced = !SECTION_CANTILEVER_DEFERRED.includes(asset.id) && drawings.some((drawing) => drawing.kind === "section") && cantileverSolids(asset).length > 0;
+    const enforced = drawings.some((drawing) => drawing.kind === "section") && cantileverSolids(asset).length > 0;
     const cantilever: Required[] = enforced ? [{ key: "section-cantilever", name: "section through the cantilever (the plane runs through a cantilever member)", de: "den Schnitt durch die Auskragung (die Schnittebene verläuft durch ein Auskragungsbauteil)", met: (drawing) => drawing.kind === "section" && sectionThroughCantilever(asset, drawing) }] : [];
     const annotated: Required[] = drawings.some(isSite) ? [
       { key: "site-plan-name", name: "house name (both languages) on the site plan", de: "den Hausnamen (in beiden Sprachen) im Lageplan", met: (drawing) => isSite(drawing) && sitePlanAnnotations(drawing, asset.title).includes("name") },
@@ -217,7 +230,8 @@ function requiredDrawings(asset: Asset, denominator: number, drawings: readonly 
 
 /** 🗒️ The keys of the drawings a house lacks at a scale, in rule order: `site-plan`, `site-plan-name`, `site-plan-north-arrow`, `site-plan-levels`, `floor-plan:<storey>`, `section`, `section-cantilever` (1:500) or `roof-plan`, `section:elevation`, `section:front` (finer scales), `elevation:<viewpoint>:<facing>`. */
 export function missingDrawings(asset: Asset, denominator: number): readonly string[] {
-  const drawings = asset.representations?.[String(denominator) as "50"]?.drawings ?? [];
+  const representation = asset.representations?.[String(denominator) as "50"];
+  const drawings = representation?.status === "authored" ? (representation.drawings ?? []) : [];
   return requiredDrawings(asset, denominator, drawings).filter((item) => !drawings.some(item.met)).map((item) => item.key);
 }
 

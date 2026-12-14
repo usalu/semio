@@ -18,7 +18,7 @@ impl RetainedMachine {
         }
         if frame.stage == 20 {
             let declaration = self.store().entities[frame.b].declaration;
-            if let Some(attribute) = declaration.attributes.get(frame.position) {
+            if let Some(attribute) = declaration.all_attributes.get(frame.position) {
                 let value = self.item(&mut frame.cursor, env)?.ok_or_else(|| refusal("express.call-arity"))?;
                 let entity = &mut self.store_mut().entities[frame.b];
                 if entity.length == entity.fields.len() {
@@ -76,6 +76,7 @@ impl RetainedMachine {
                 }
                 frame.b = a;
                 frame.stage = 1;
+                frame.position = 0;
                 frame.i = 0;
                 self.push(frame)?;
             }
@@ -99,7 +100,7 @@ impl RetainedMachine {
                     return self.push(frame);
                 }
                 if let Some(declaration) = metadata::entity(frame.name) {
-                    if length != declaration.attributes.len() {
+                    if length != declaration.all_attributes.len() {
                         return Err(refusal("express.call-arity"));
                     }
                     frame.b = self.store().entities.len();

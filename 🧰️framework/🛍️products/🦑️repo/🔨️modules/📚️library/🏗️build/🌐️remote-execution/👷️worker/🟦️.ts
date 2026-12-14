@@ -32,6 +32,10 @@ import type {NativeImageSharedReaderV1} from "../../../../../../../🔨️module
 import {followAbort,sleepUnlessAborted,withDeadline} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import {createWorkerMaintenanceV1} from "./🧹️maintenance/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+import {readRemoteCachePolicyV1} from "../../🌐️remote-cache/🟦️.ts";
+
+/** ⏳️ The longest pause between two registration attempts: five seconds while the scheduler is away, the hold ceiling of the remote cache policy (`remoteCache.refusal.holdMaximumMilliseconds`) once it answered 401 or 403, because a refused credential only changes when somebody changes it and asking every five seconds helps nobody. */
+export const remoteExecutionRegistrationCeilingMillisecondsV1=(message:string,refusedMilliseconds:number=readRemoteCachePolicyV1().refusal.holdMaximumMilliseconds):number=>/^Scheduler answered (401|403)\b/u.test(message)?refusedMilliseconds:5000;
 
 const EMPTY_HASH="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
@@ -593,7 +597,7 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
  const heldUnits=(tasks:readonly string[]):readonly RemoteExecutionHeldUnitV1[]=>{const used=new Map(meter.usage().map(row=>[row.task,row.megabytes]));return tasks.map(task=>({megabytes:demands.get(task)??0,usedMegabytes:used.get(task)??0}));};
  let registering:Promise<void>|undefined;
  const registerOnce=async():Promise<void>=>{
-  for(let delay=250;!options.signal.aborted;delay=Math.min(delay*2,5000)){
+  for(let delay=250,ceiling=5000;!options.signal.aborted;delay=Math.min(delay*2,ceiling)){
    try{
     const answer=await call<RemoteExecutionWorkerRegisteredV1>("POST","/v1/workers",{version:1,name,host:hostname(),platform,properties,concurrency:options.concurrency,sandbox:sandbox.name,runtime:`${runtimeIdentityV1().id} ${runtimeIdentityV1().version}`,origin,startedMs:Math.round(Date.now()-process.uptime()*1000),...resumable.size>0?{resumed:[...resumable].map(([task,row])=>({task,instance:row.instance,action:row.action}))}:{},capacity:options.capacity??{cores:Math.max(1,availableParallelism()),memoryMegabytes:Math.max(1,Math.floor(totalmem()/1048576))},confinement,network},options.signal);
     requireRemoteExecutionShapeV1("WorkerRegistered",answer,"Closed registration answer required");
@@ -605,7 +609,7 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
     say("registered",`${answer!.id} cache ${answer!.cache.url}`);return;
    }catch(error){
     if(options.signal.aborted)return;
-    say("reconnecting",(error as Error).message);await sleepUnlessAborted(delay,options.signal);
+    ceiling=remoteExecutionRegistrationCeilingMillisecondsV1((error as Error).message);say("reconnecting",(error as Error).message);await sleepUnlessAborted(delay,options.signal);
    }
   }
  };

@@ -1,0 +1,8849 @@
+{
+ "assets": {
+  "agave": {
+   "bones": 59,
+   "defaultPose": "summer-turgid",
+   "poses": [
+    "summer-turgid",
+    "night-stomata-open",
+    "drought-infolded",
+    "frost-sag",
+    "fresh-breeze"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     30
+    ],
+    [
+     "gust",
+     151
+    ]
+   ]
+  },
+  "apple-tree": {
+   "bones": 23,
+   "defaultPose": "summer-fruit-set",
+   "poses": [
+    "summer-fruit-set",
+    "breeze-with-fruit",
+    "harvest-laden",
+    "gale-windfall"
+   ],
+   "clips": [
+    [
+     "breeze-sway",
+     73
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "atlas-cedar": {
+   "bones": 27,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     103
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "bamboo-clump": {
+   "bones": 25,
+   "defaultPose": "summer-calm",
+   "poses": [
+    "summer-calm",
+    "fresh-breeze",
+    "storm-bent",
+    "wet-snow",
+    "winter-overcast"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     88
+    ],
+    [
+     "gust",
+     196
+    ]
+   ]
+  },
+  "banana-plant": {
+   "bones": 38,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "midday-wilt"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     73
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "bar-stool": {
+   "bones": 5,
+   "defaultPose": "unoccupied",
+   "poses": [
+    "unoccupied",
+    "occupied",
+    "turned-90",
+    "seat-proof-load"
+   ],
+   "clips": [
+    [
+     "swivel-turn",
+     181
+    ],
+    [
+     "sit-and-turn",
+     151
+    ],
+    [
+     "stand-up",
+     91
+    ]
+   ]
+  },
+  "barista": {
+   "bones": 56,
+   "defaultPose": "pouring-latte-art",
+   "poses": [
+    "pouring-latte-art",
+    "steaming-milk",
+    "serving-cup"
+   ],
+   "clips": [
+    [
+     "latte-art-pour",
+     181
+    ],
+    [
+     "idle-breathing",
+     151
+    ],
+    [
+     "serve-to-guest",
+     139
+    ]
+   ]
+  },
+  "basketball-player": {
+   "bones": 35,
+   "defaultPose": "dribbling",
+   "poses": [
+    "dribbling",
+    "jump-shot-set",
+    "jump-shot-release",
+    "standing-with-ball"
+   ],
+   "clips": [
+    [
+     "dribble",
+     16
+    ],
+    [
+     "idle-breathing",
+     121
+    ]
+   ]
+  },
+  "beach-volleyball": {
+   "bones": 26,
+   "defaultPose": "resting",
+   "poses": [
+    "resting",
+    "in-flight",
+    "spike-contact",
+    "floor-bounce"
+   ],
+   "clips": [
+    [
+     "spin-topspin",
+     31
+    ],
+    [
+     "spin-float",
+     73
+    ],
+    [
+     "squash-contact",
+     21
+    ],
+    [
+     "bounce",
+     57
+    ],
+    [
+     "wind-drift",
+     61
+    ]
+   ]
+  },
+  "beach-volleyball-court": {
+   "bones": 5,
+   "defaultPose": "played",
+   "poses": [
+    "played",
+    "raked",
+    "settled",
+    "match-play",
+    "watered"
+   ],
+   "clips": [
+    [
+     "wind-ripple",
+     451
+    ],
+    [
+     "sand-settle",
+     481
+    ]
+   ]
+  },
+  "beach-volleyball-player": {
+   "bones": 37,
+   "defaultPose": "standing",
+   "poses": [
+    "ready",
+    "standing",
+    "spike-contact",
+    "tip-contact",
+    "cut-contact",
+    "roll-contact",
+    "pokey-contact",
+    "block-ready",
+    "block-penetrate",
+    "serve-stance",
+    "float-contact",
+    "topspin-contact",
+    "skyball-contact",
+    "set-contact",
+    "pass-contact",
+    "dig-contact",
+    "sprawl-down",
+    "dive-flight",
+    "signal-line",
+    "signal-angle",
+    "signal-no-block",
+    "signal-ball",
+    "celebrate-arms-up"
+   ],
+   "clips": [
+    [
+     "ready-stance",
+     37
+    ],
+    [
+     "walk",
+     31
+    ],
+    [
+     "jog",
+     23
+    ],
+    [
+     "run",
+     19
+    ],
+    [
+     "backpedal",
+     25
+    ],
+    [
+     "shuffle-left",
+     13
+    ],
+    [
+     "shuffle-right",
+     13
+    ],
+    [
+     "crossover-left",
+     15
+    ],
+    [
+     "crossover-right",
+     15
+    ],
+    [
+     "approach-spike",
+     75
+    ],
+    [
+     "tip",
+     75
+    ],
+    [
+     "cut-shot",
+     75
+    ],
+    [
+     "roll-shot",
+     75
+    ],
+    [
+     "pokey",
+     75
+    ],
+    [
+     "block-jump",
+     53
+    ],
+    [
+     "float-serve",
+     49
+    ],
+    [
+     "topspin-serve",
+     58
+    ],
+    [
+     "jump-serve",
+     78
+    ],
+    [
+     "jump-float-serve",
+     64
+    ],
+    [
+     "sky-ball-serve",
+     46
+    ],
+    [
+     "overhand-set",
+     37
+    ],
+    [
+     "back-set",
+     39
+    ],
+    [
+     "bump-set",
+     37
+    ],
+    [
+     "forearm-pass",
+     33
+    ],
+    [
+     "dig",
+     33
+    ],
+    [
+     "sprawl",
+     63
+    ],
+    [
+     "sand-dive",
+     73
+    ],
+    [
+     "hand-signal",
+     151
+    ],
+    [
+     "celebrate",
+     73
+    ],
+    [
+     "side-switch-walk",
+     34
+    ],
+    [
+     "underhand-serve",
+     55
+    ],
+    [
+     "pancake",
+     67
+    ],
+    [
+     "swing-block-close",
+     28
+    ],
+    [
+     "swing-block-jump",
+     53
+    ]
+   ]
+  },
+  "bicycle-stand": {
+   "bones": 7,
+   "defaultPose": "empty-sun",
+   "poses": [
+    "empty-shade",
+    "empty-sun",
+    "bike-leaning",
+    "lock-pulled"
+   ],
+   "clips": [
+    [
+     "bike-parked",
+     121
+    ],
+    [
+     "sun-and-shade",
+     145
+    ]
+   ]
+  },
+  "black-alder": {
+   "bones": 33,
+   "defaultPose": "summer-calm",
+   "poses": [
+    "summer-calm",
+    "fresh-breeze",
+    "gale",
+    "summer-flood",
+    "early-wet-snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     127
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "black-locust": {
+   "bones": 47,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "flowering"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     115
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "bookshelf": {
+   "bones": 17,
+   "defaultPose": "empty",
+   "poses": [
+    "empty",
+    "loaded",
+    "shelf-adjusted"
+   ],
+   "clips": [
+    [
+     "load-the-shelves",
+     151
+    ],
+    [
+     "re-pin-shelf",
+     121
+    ],
+    [
+     "unload-shelves",
+     91
+    ]
+   ]
+  },
+  "boxwood-ball": {
+   "bones": 3,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     25
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "cafe-chair": {
+   "bones": 6,
+   "defaultPose": "upright-empty",
+   "poses": [
+    "upright-empty",
+    "pulled-out",
+    "tilted-on-two-legs",
+    "seated-occupied"
+   ],
+   "clips": [
+    [
+     "pull-out-and-sit",
+     85
+    ],
+    [
+     "tip-back",
+     91
+    ]
+   ]
+  },
+  "cantilever-balcony": {
+   "bones": 3,
+   "defaultPose": "distributed-live-load",
+   "poses": [
+    "self-weight",
+    "distributed-live-load",
+    "point-load-tip"
+   ],
+   "clips": [
+    [
+     "loading-ramp",
+     181
+    ],
+    [
+     "moving-point-load",
+     181
+    ],
+    [
+     "sun-and-shade",
+     241
+    ]
+   ]
+  },
+  "cargo-bike": {
+   "bones": 13,
+   "defaultPose": "loaded-on-stand",
+   "poses": [
+    "parked-on-stand",
+    "loaded-on-stand",
+    "rolling-loaded",
+    "turning-left"
+   ],
+   "clips": [
+    [
+     "roll-by",
+     181
+    ],
+    [
+     "load-box",
+     301
+    ]
+   ]
+  },
+  "ceiling-diffuser": {
+   "bones": 1,
+   "defaultPose": "design",
+   "poses": [
+    "off",
+    "half",
+    "design"
+   ],
+   "clips": [
+    [
+     "switch-on",
+     301
+    ],
+    [
+     "modulate",
+     901
+    ]
+   ]
+  },
+  "chalkboard": {
+   "bones": 3,
+   "defaultPose": "leaf-left",
+   "poses": [
+    "leaf-left",
+    "leaf-middle",
+    "leaf-right"
+   ],
+   "clips": [
+    [
+     "slide-leaf",
+     271
+    ],
+    [
+     "sun-on-board",
+     601
+    ]
+   ]
+  },
+  "charcoal-grill": {
+   "bones": 8,
+   "defaultPose": "grilling-closed",
+   "poses": [
+    "cold-closed",
+    "lit-lid-open",
+    "grilling-closed",
+    "embers-vents-low",
+    "wheeled-tilted"
+   ],
+   "clips": [
+    [
+     "light-and-close",
+     1801
+    ],
+    [
+     "lid-lift-cycle",
+     241
+    ],
+    [
+     "tilt-on-wheels",
+     73
+    ]
+   ]
+  },
+  "cherry-laurel": {
+   "bones": 11,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "wet-snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     73
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "child-on-kick-scooter": {
+   "bones": 28,
+   "defaultPose": "gliding",
+   "poses": [
+    "gliding",
+    "pushing-off",
+    "braking"
+   ],
+   "clips": [
+    [
+     "kick-and-glide",
+     67
+    ],
+    [
+     "glide-and-brake",
+     121
+    ]
+   ]
+  },
+  "circulation-pump": {
+   "bones": 4,
+   "defaultPose": "high",
+   "poses": [
+    "off",
+    "low",
+    "high"
+   ],
+   "clips": [
+    [
+     "run-high",
+     31
+    ],
+    [
+     "run-low",
+     61
+    ],
+    [
+     "start-and-throttle",
+     241
+    ]
+   ]
+  },
+  "city-bicycle": {
+   "bones": 8,
+   "defaultPose": "riding",
+   "poses": [
+    "parked-on-stand",
+    "riding",
+    "riding-night",
+    "braking-stop"
+   ],
+   "clips": [
+    [
+     "ride-loop",
+     33
+    ],
+    [
+     "brake-and-park",
+     151
+    ]
+   ]
+  },
+  "city-bus": {
+   "bones": 11,
+   "defaultPose": "level-cruise",
+   "poses": [
+    "level-cruise",
+    "at-stop-level",
+    "kneeling-at-stop",
+    "braking"
+   ],
+   "clips": [
+    [
+     "arrive-kneel-doors",
+     421
+    ],
+    [
+     "depart",
+     331
+    ],
+    [
+     "layover-shutdown",
+     181
+    ]
+   ]
+  },
+  "city-car": {
+   "bones": 7,
+   "defaultPose": "parked",
+   "poses": [
+    "parked",
+    "driving",
+    "hatch-open",
+    "bonnet-open",
+    "braking-nose-down"
+   ],
+   "clips": [
+    [
+     "drive-by",
+     145
+    ],
+    [
+     "park-and-open-hatch",
+     271
+    ]
+   ]
+  },
+  "common-ash": {
+   "bones": 30,
+   "defaultPose": "summer-calm",
+   "poses": [
+    "summer-calm",
+    "summer-breeze",
+    "gale",
+    "spring-flush",
+    "seed-keys",
+    "wet-snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     127
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "common-lilac": {
+   "bones": 31,
+   "defaultPose": "flowering-calm",
+   "poses": [
+    "flowering-calm",
+    "flowering-breeze",
+    "storm",
+    "rain-laden"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     43
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "common-reed": {
+   "bones": 31,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     55
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "concrete-mixer-truck": {
+   "bones": 24,
+   "defaultPose": "transit-agitating",
+   "poses": [
+    "transit-agitating",
+    "parked-off",
+    "charging",
+    "discharging"
+   ],
+   "clips": [
+    [
+     "agitate-at-rest",
+     301
+    ],
+    [
+     "discharge-sequence",
+     481
+    ]
+   ]
+  },
+  "construction-worker-with-shovel": {
+   "bones": 24,
+   "defaultPose": "driving-blade",
+   "poses": [
+    "driving-blade",
+    "prying-soil",
+    "lifting-soil",
+    "resting-on-shovel"
+   ],
+   "clips": [
+    [
+     "dig-cycle",
+     109
+    ],
+    [
+     "idle-breathing",
+     121
+    ]
+   ]
+  },
+  "cooking-pot": {
+   "bones": 5,
+   "defaultPose": "boiling",
+   "poses": [
+    "cold",
+    "heating",
+    "boiling"
+   ],
+   "clips": [
+    [
+     "heat-to-boil",
+     380
+    ],
+    [
+     "boil",
+     24
+    ]
+   ]
+  },
+  "corner-football-house": {
+   "bones": 7,
+   "defaultPose": "self-weight",
+   "poses": [
+    "self-weight",
+    "live-load",
+    "snow",
+    "wind",
+    "glazing-open",
+    "swing-out"
+   ],
+   "clips": [
+    [
+     "sun-and-shade",
+     361
+    ],
+    [
+     "swing",
+     92
+    ],
+    [
+     "doors-open",
+     151
+    ],
+    [
+     "load-ramp",
+     181
+    ]
+   ]
+  },
+  "courier-with-hand-truck": {
+   "bones": 54,
+   "defaultPose": "waiting",
+   "poses": [
+    "waiting",
+    "tilted-back",
+    "parked-upright",
+    "walking-contact"
+   ],
+   "clips": [
+    [
+     "push-walk",
+     37
+    ],
+    [
+     "tilt-and-settle",
+     151
+    ]
+   ]
+  },
+  "courtyard-pool-house": {
+   "bones": 8,
+   "defaultPose": "self-weight",
+   "poses": [
+    "self-weight",
+    "live-load",
+    "snow",
+    "wind",
+    "glazing-open"
+   ],
+   "clips": [
+    [
+     "sun-and-shade",
+     361
+    ],
+    [
+     "doors-open",
+     241
+    ],
+    [
+     "load-ramp",
+     181
+    ]
+   ]
+  },
+  "crab-apple": {
+   "bones": 21,
+   "defaultPose": "autumn-fruit",
+   "poses": [
+    "summer-green-fruit",
+    "autumn-fruit",
+    "fruit-breeze",
+    "autumn-gale"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     73
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "curtain-wall-bay": {
+   "bones": 4,
+   "defaultPose": "dead-load",
+   "poses": [
+    "dead-load",
+    "cradle-at-mid",
+    "seismic-in-plane",
+    "wind-suction",
+    "shaded-by-overhang"
+   ],
+   "clips": [
+    [
+     "cradle-pass",
+     241
+    ],
+    [
+     "shadow-rise",
+     361
+    ],
+    [
+     "seismic-pulse",
+     181
+    ],
+    [
+     "wind-suction-gust",
+     181
+    ]
+   ]
+  },
+  "cyclist": {
+   "bones": 32,
+   "defaultPose": "riding-upright",
+   "poses": [
+    "riding-upright",
+    "standing-on-pedals",
+    "coasting",
+    "dismounted-astride"
+   ],
+   "clips": [
+    [
+     "pedal-cycle",
+     121
+    ],
+    [
+     "brake-and-stop",
+     49
+    ],
+    [
+     "dismount",
+     73
+    ]
+   ]
+  },
+  "dairy-cow": {
+   "bones": 39,
+   "defaultPose": "standing-chewing",
+   "poses": [
+    "standing-chewing",
+    "grazing-head-down",
+    "lying-resting",
+    "kneeling-front"
+   ],
+   "clips": [
+    [
+     "walk-cycle",
+     43
+    ],
+    [
+     "cud-chewing",
+     151
+    ],
+    [
+     "lie-down",
+     331
+    ],
+    [
+     "graze-and-chew",
+     361
+    ]
+   ]
+  },
+  "dancer": {
+   "bones": 27,
+   "defaultPose": "arabesque",
+   "poses": [
+    "arabesque",
+    "releve-first",
+    "passe-releve",
+    "preparation-fourth",
+    "first-position"
+   ],
+   "clips": [
+    [
+     "pirouette",
+     85
+    ],
+    [
+     "plies-and-rises",
+     121
+    ],
+    [
+     "idle-breathing",
+     151
+    ]
+   ]
+  },
+  "date-palm": {
+   "bones": 39,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     133
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "dawn-redwood": {
+   "bones": 47,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "rain-laden"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     100
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "decentralised-hrv-fan": {
+   "bones": 4,
+   "defaultPose": "extract",
+   "poses": [
+    "off",
+    "extract",
+    "supply"
+   ],
+   "clips": [
+    [
+     "pendulum-cycle",
+     6301
+    ],
+    [
+     "reverse-spin",
+     121
+    ]
+   ]
+  },
+  "delivery-van": {
+   "bones": 8,
+   "defaultPose": "parked",
+   "poses": [
+    "parked",
+    "side-door-open",
+    "rear-doors-open",
+    "driving-loaded",
+    "braking-nose-down"
+   ],
+   "clips": [
+    [
+     "drive-loop",
+     32
+    ],
+    [
+     "stop-and-unload",
+     361
+    ]
+   ]
+  },
+  "desktop-monitor": {
+   "bones": 3,
+   "defaultPose": "on",
+   "poses": [
+    "on",
+    "standby",
+    "off"
+   ],
+   "clips": [
+    [
+     "power-on-warm-up",
+     601
+    ],
+    [
+     "standby-cool-down",
+     601
+    ]
+   ]
+  },
+  "diesel-generator": {
+   "bones": 6,
+   "defaultPose": "off",
+   "poses": [
+    "off",
+    "idle",
+    "half-load",
+    "rated-load"
+   ],
+   "clips": [
+    [
+     "load-cycle",
+     361
+    ],
+    [
+     "start-run-stop",
+     781
+    ]
+   ]
+  },
+  "dining-table": {
+   "bones": 5,
+   "defaultPose": "closed",
+   "poses": [
+    "closed",
+    "extended",
+    "set-for-dinner",
+    "edge-test-load"
+   ],
+   "clips": [
+    [
+     "extend-table",
+     121
+    ],
+    [
+     "retract-table",
+     121
+    ],
+    [
+     "lay-the-table",
+     181
+    ]
+   ]
+  },
+  "doctor-with-clipboard": {
+   "bones": 54,
+   "defaultPose": "reading-clipboard",
+   "poses": [
+    "reading-clipboard",
+    "writing-note",
+    "talking-to-patient"
+   ],
+   "clips": [
+    [
+     "read-and-note",
+     241
+    ],
+    [
+     "idle-breathing",
+     121
+    ],
+    [
+     "look-up-and-talk",
+     151
+    ]
+   ]
+  },
+  "domestic-cat": {
+   "bones": 37,
+   "defaultPose": "standing-alert",
+   "poses": [
+    "standing-alert",
+    "sitting-tail-wrapped",
+    "stretch-stance",
+    "play-bow",
+    "stretch-deep"
+   ],
+   "clips": [
+    [
+     "walk-cycle",
+     25
+    ],
+    [
+     "stalk-cycle",
+     73
+    ],
+    [
+     "stretch",
+     241
+    ]
+   ]
+  },
+  "drinking-fountain": {
+   "bones": 5,
+   "defaultPose": "drinking",
+   "poses": [
+    "idle-sun",
+    "drinking",
+    "idle-shade"
+   ],
+   "clips": [
+    [
+     "press-and-drink",
+     337
+    ],
+    [
+     "shade-to-sun",
+     73
+    ]
+   ]
+  },
+  "duct-fan": {
+   "bones": 3,
+   "defaultPose": "high",
+   "poses": [
+    "off",
+    "low",
+    "high"
+   ],
+   "clips": [
+    [
+     "spin",
+     91
+    ],
+    [
+     "speed-steps",
+     361
+    ]
+   ]
+  },
+  "e-scooter-rider": {
+   "bones": 30,
+   "defaultPose": "cruising",
+   "poses": [
+    "cruising",
+    "kicking-off",
+    "waiting-foot-down",
+    "braking"
+   ],
+   "clips": [
+    [
+     "ride-cruise",
+     89
+    ],
+    [
+     "kick-start",
+     97
+    ],
+    [
+     "idle-breathing",
+     140
+    ]
+   ]
+  },
+  "elderly-person-knitting": {
+   "bones": 35,
+   "defaultPose": "knitting",
+   "poses": [
+    "knitting",
+    "inspecting-work",
+    "reaching-for-yarn",
+    "resting-hands-in-lap",
+    "standing"
+   ],
+   "clips": [
+    [
+     "knit-stitches",
+     73
+    ],
+    [
+     "idle-breathing",
+     114
+    ],
+    [
+     "stand-up",
+     166
+    ],
+    [
+     "check-and-fetch-yarn",
+     211
+    ]
+   ]
+  },
+  "elderly-with-cane": {
+   "bones": 55,
+   "defaultPose": "stooped-standing",
+   "poses": [
+    "stooped-standing",
+    "cane-planted",
+    "resting-on-cane",
+    "contact-left",
+    "passing-left"
+   ],
+   "clips": [
+    [
+     "cane-gait",
+     52
+    ],
+    [
+     "rest-on-cane",
+     181
+    ]
+   ]
+  },
+  "electric-fan-heater": {
+   "bones": 3,
+   "defaultPose": "heating",
+   "poses": [
+    "off",
+    "heating-low",
+    "heating"
+   ],
+   "clips": [
+    [
+     "warm-up",
+     13501
+    ],
+    [
+     "step-down-and-off",
+     27001
+    ],
+    [
+     "fan-spin",
+     91
+    ]
+   ]
+  },
+  "electric-kettle": {
+   "bones": 6,
+   "defaultPose": "boiling",
+   "poses": [
+    "off",
+    "filling",
+    "heating",
+    "boiling"
+   ],
+   "clips": [
+    [
+     "boil",
+     3001
+    ],
+    [
+     "rattle",
+     19
+    ]
+   ]
+  },
+  "electric-kick-scooter": {
+   "bones": 5,
+   "defaultPose": "riding-cruise",
+   "poses": [
+    "riding-cruise",
+    "braking-stop",
+    "standby-unfolded",
+    "folded-charging"
+   ],
+   "clips": [
+    [
+     "ride-loop",
+     23
+    ],
+    [
+     "fold-and-charge",
+     151
+    ]
+   ]
+  },
+  "electricity-meter": {
+   "bones": 2,
+   "defaultPose": "full-load",
+   "poses": [
+    "idle",
+    "half-load",
+    "full-load"
+   ],
+   "clips": [
+    [
+     "run",
+     91
+    ],
+    [
+     "daily-load",
+     5401
+    ]
+   ]
+  },
+  "english-oak": {
+   "bones": 50,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "wet-snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     121
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "english-yew": {
+   "bones": 25,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     52
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "etics-brick-wall-12": {
+   "bones": 1,
+   "defaultPose": "winter-night",
+   "poses": [
+    "winter-night",
+    "winter-sun",
+    "half-shaded"
+   ],
+   "clips": [
+    [
+     "sunrise",
+     241
+    ],
+    [
+     "cloud-shadow",
+     241
+    ]
+   ]
+  },
+  "etics-brick-wall-30": {
+   "bones": 1,
+   "defaultPose": "winter-night",
+   "poses": [
+    "winter-night",
+    "winter-sun",
+    "half-shaded"
+   ],
+   "clips": [
+    [
+     "sunrise",
+     241
+    ],
+    [
+     "cloud-shadow",
+     241
+    ]
+   ]
+  },
+  "european-beech": {
+   "bones": 52,
+   "defaultPose": "summer-calm",
+   "poses": [
+    "summer-calm",
+    "summer-breeze",
+    "gale",
+    "wet-snow",
+    "autumn-copper",
+    "mast-year"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     157
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "european-larch": {
+   "bones": 39,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "autumn"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     118
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "evaporative-humidifier": {
+   "bones": 5,
+   "defaultPose": "running",
+   "poses": [
+    "dry",
+    "wetting",
+    "running"
+   ],
+   "clips": [
+    [
+     "drip",
+     19
+    ],
+    [
+     "start-wetting",
+     4501
+    ]
+   ]
+  },
+  "excavator": {
+   "bones": 16,
+   "defaultPose": "stowed",
+   "poses": [
+    "stowed",
+    "digging",
+    "raised-boom"
+   ],
+   "clips": [
+    [
+     "dig-cycle",
+     271
+    ],
+    [
+     "dump-and-stow",
+     271
+    ],
+    [
+     "start-and-idle",
+     241
+    ]
+   ]
+  },
+  "expansion-valve": {
+   "bones": 4,
+   "defaultPose": "open",
+   "poses": [
+    "closed",
+    "half-open",
+    "open"
+   ],
+   "clips": [
+    [
+     "modulate",
+     46
+    ],
+    [
+     "open-up",
+     121
+    ]
+   ]
+  },
+  "external-venetian-blind": {
+   "bones": 75,
+   "defaultPose": "lowered-horizontal",
+   "poses": [
+    "lowered-horizontal",
+    "retracted",
+    "lowered-cut-off-45",
+    "lowered-closed",
+    "closed-in-gust"
+   ],
+   "clips": [
+    [
+     "raise-lower",
+     661
+    ],
+    [
+     "tilt-sweep",
+     661
+    ],
+    [
+     "sun-and-shade",
+     301
+    ]
+   ]
+  },
+  "fiddle-leaf-fig": {
+   "bones": 48,
+   "defaultPose": "still-air",
+   "poses": [
+    "still-air",
+    "ventilation-draught",
+    "freshly-watered",
+    "drought-drooping"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     61
+    ],
+    [
+     "gust",
+     181
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "field-maple": {
+   "bones": 24,
+   "defaultPose": "summer-calm",
+   "poses": [
+    "summer-calm",
+    "summer-breeze",
+    "storm",
+    "summer-downpour",
+    "autumn-colour"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     67
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "fig-tree": {
+   "bones": 53,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "fruit-laden",
+    "storm"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     55
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "finned-heat-exchanger": {
+   "bones": 3,
+   "defaultPose": "hot",
+   "poses": [
+    "cold",
+    "idle",
+    "hot"
+   ],
+   "clips": [
+    [
+     "reverse",
+     121
+    ],
+    [
+     "warm-up",
+     121
+    ]
+   ]
+  },
+  "folding-deck-chair": {
+   "bones": 8,
+   "defaultPose": "unfolded",
+   "poses": [
+    "unfolded",
+    "folded",
+    "reclined-seated",
+    "sling-proof-load"
+   ],
+   "clips": [
+    [
+     "fold-chair",
+     121
+    ],
+    [
+     "unfold-chair",
+     121
+    ],
+    [
+     "sit-and-recline",
+     121
+    ]
+   ]
+  },
+  "forklift": {
+   "bones": 16,
+   "defaultPose": "lowered-forks",
+   "poses": [
+    "lowered-forks",
+    "lifted-load",
+    "tilted-mast"
+   ],
+   "clips": [
+    [
+     "lift-pallet",
+     301
+    ],
+    [
+     "drive-with-load",
+     226
+    ]
+   ]
+  },
+  "garden-veranda-house": {
+   "bones": 5,
+   "defaultPose": "self-weight",
+   "poses": [
+    "self-weight",
+    "live-load",
+    "snow",
+    "wind",
+    "glazing-open"
+   ],
+   "clips": [
+    [
+     "sun-and-shade",
+     361
+    ],
+    [
+     "doors-open",
+     181
+    ],
+    [
+     "load-ramp",
+     181
+    ]
+   ]
+  },
+  "gas-boiler": {
+   "bones": 6,
+   "defaultPose": "hot-water",
+   "poses": [
+    "off",
+    "heating",
+    "hot-water"
+   ],
+   "clips": [
+    [
+     "heating-cycle",
+     13501
+    ],
+    [
+     "hot-water-priority",
+     7201
+    ],
+    [
+     "steady-burn",
+     61
+    ]
+   ]
+  },
+  "gas-hob": {
+   "bones": 7,
+   "defaultPose": "high",
+   "poses": [
+    "off",
+    "simmer",
+    "high"
+   ],
+   "clips": [
+    [
+     "flicker",
+     31
+    ],
+    [
+     "light-and-burn",
+     301
+    ]
+   ]
+  },
+  "gas-meter": {
+   "bones": 2,
+   "defaultPose": "rated-flow",
+   "poses": [
+    "off",
+    "low-flow",
+    "rated-flow"
+   ],
+   "clips": [
+    [
+     "run",
+     61
+    ],
+    [
+     "day-profile",
+     5401
+    ]
+   ]
+  },
+  "ginkgo": {
+   "bones": 33,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "autumn-gold"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     103
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "glass-balustrade": {
+   "bones": 2,
+   "defaultPose": "handrail-line-load",
+   "poses": [
+    "self-weight-unloaded",
+    "handrail-line-load",
+    "crowd-impact-point",
+    "wind-pressure"
+   ],
+   "clips": [
+    [
+     "handrail-push",
+     91
+    ],
+    [
+     "impact-pulse",
+     61
+    ]
+   ]
+  },
+  "glulam-beam": {
+   "bones": 2,
+   "defaultPose": "distributed-live-load",
+   "poses": [
+    "self-weight",
+    "distributed-live-load",
+    "point-load-midspan"
+   ],
+   "clips": [
+    [
+     "moving-point-load",
+     181
+    ],
+    [
+     "loading-ramp",
+     151
+    ]
+   ]
+  },
+  "goat": {
+   "bones": 33,
+   "defaultPose": "standing-alert",
+   "poses": [
+    "standing-alert",
+    "browsing-upright",
+    "climbing-ledge"
+   ],
+   "clips": [
+    [
+     "walk-cycle",
+     34
+    ],
+    [
+     "browse-rear",
+     211
+    ]
+   ]
+  },
+  "grapevine-row": {
+   "bones": 24,
+   "defaultPose": "summer-calm",
+   "poses": [
+    "summer-calm",
+    "breezy",
+    "storm",
+    "ripe-harvest"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     79
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "hawthorn": {
+   "bones": 17,
+   "defaultPose": "summer-calm",
+   "poses": [
+    "summer-calm",
+    "may-blossom",
+    "fresh-breeze",
+    "gale",
+    "autumn-haws",
+    "wet-snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     52
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "heat-pump-outdoor-unit": {
+   "bones": 3,
+   "defaultPose": "heating",
+   "poses": [
+    "heating",
+    "cooling",
+    "defrosting",
+    "off",
+    "serviced"
+   ],
+   "clips": [
+    [
+     "heating-modulation",
+     601
+    ],
+    [
+     "defrost-sequence",
+     901
+    ]
+   ]
+  },
+  "hedgehog": {
+   "bones": 25,
+   "defaultPose": "foraging",
+   "poses": [
+    "foraging",
+    "alert",
+    "rolled"
+   ],
+   "clips": [
+    [
+     "forage-walk",
+     25
+    ],
+    [
+     "roll-up",
+     73
+    ]
+   ]
+  },
+  "height-adjustable-desk": {
+   "bones": 8,
+   "defaultPose": "seated-height",
+   "poses": [
+    "seated-height",
+    "mid-height",
+    "standing-height"
+   ],
+   "clips": [
+    [
+     "raise-and-lower",
+     901
+    ],
+    [
+     "load-on-surface",
+     121
+    ],
+    [
+     "adjust-screen-tilt",
+     97
+    ]
+   ]
+  },
+  "herring-gull": {
+   "bones": 78,
+   "defaultPose": "standing",
+   "poses": [
+    "standing",
+    "gliding",
+    "landing"
+   ],
+   "clips": [
+    [
+     "soar",
+     121
+    ],
+    [
+     "landing",
+     97
+    ]
+   ]
+  },
+  "hiker-with-trekking-poles": {
+   "bones": 54,
+   "defaultPose": "standing-with-poles",
+   "poses": [
+    "standing-with-poles",
+    "resting-on-poles",
+    "uphill-stride"
+   ],
+   "clips": [
+    [
+     "uphill-walk",
+     43
+    ],
+    [
+     "idle-breathing",
+     139
+    ]
+   ]
+  },
+  "hillside-badminton-house": {
+   "bones": 7,
+   "defaultPose": "self-weight",
+   "poses": [
+    "self-weight",
+    "live-load",
+    "snow",
+    "wind",
+    "glazing-open"
+   ],
+   "clips": [
+    [
+     "sun-and-shade",
+     721
+    ],
+    [
+     "doors-open",
+     241
+    ],
+    [
+     "load-ramp",
+     181
+    ]
+   ]
+  },
+  "honey-locust": {
+   "bones": 39,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "autumn-gold"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     109
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "hornbeam-hedge": {
+   "bones": 13,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     49
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "horse": {
+   "bones": 40,
+   "defaultPose": "standing-alert",
+   "poses": [
+    "standing-alert",
+    "standing-rest",
+    "grazing-head-down"
+   ],
+   "clips": [
+    [
+     "walk-cycle",
+     30
+    ],
+    [
+     "graze-and-swish",
+     193
+    ]
+   ]
+  },
+  "horse-chestnut": {
+   "bones": 67,
+   "defaultPose": "candle-bloom",
+   "poses": [
+    "candle-bloom",
+    "summer-calm",
+    "summer-breeze",
+    "gale",
+    "conker-fruit",
+    "wet-snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     139
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ],
+    [
+     "candle-emergence",
+     151
+    ]
+   ]
+  },
+  "hosta-clump": {
+   "bones": 55,
+   "defaultPose": "summer-full",
+   "poses": [
+    "summer-full",
+    "spring-emerging",
+    "rain-bowed",
+    "autumn-collapse"
+   ],
+   "clips": [
+    [
+     "wind-flutter",
+     37
+    ],
+    [
+     "gust",
+     181
+    ]
+   ]
+  },
+  "hot-water-cylinder": {
+   "bones": 8,
+   "defaultPose": "half-charged",
+   "poses": [
+    "cold",
+    "half-charged",
+    "charged"
+   ],
+   "clips": [
+    [
+     "charge-up",
+     901
+    ],
+    [
+     "draw-off",
+     601
+    ]
+   ]
+  },
+  "hydrangea": {
+   "bones": 41,
+   "defaultPose": "flowering-calm",
+   "poses": [
+    "flowering-calm",
+    "flowering-breeze",
+    "storm",
+    "rain-laden"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     28
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "italian-cypress": {
+   "bones": 37,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "wet-snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     73
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "ivy-on-trellis": {
+   "bones": 18,
+   "defaultPose": "summer-calm",
+   "poses": [
+    "summer-calm",
+    "summer-night",
+    "breezy",
+    "storm",
+    "winter-snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     49
+    ],
+    [
+     "gust",
+     211
+    ]
+   ]
+  },
+  "japanese-cherry": {
+   "bones": 22,
+   "defaultPose": "full-bloom",
+   "poses": [
+    "full-bloom",
+    "bloom-breeze",
+    "spring-gale",
+    "april-snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     79
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "japanese-maple": {
+   "bones": 20,
+   "defaultPose": "summer-calm",
+   "poses": [
+    "summer-calm",
+    "summer-breeze",
+    "autumn-colour",
+    "autumn-snow",
+    "storm"
+   ],
+   "clips": [
+    [
+     "breeze-sway",
+     55
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "jogger": {
+   "bones": 27,
+   "defaultPose": "initial-contact-l",
+   "poses": [
+    "initial-contact-l",
+    "midstance-l",
+    "flight-l",
+    "stretch-stand",
+    "stretch-quad-r",
+    "stretch-hamstring"
+   ],
+   "clips": [
+    [
+     "run-cycle",
+     24
+    ],
+    [
+     "stretch",
+     361
+    ]
+   ]
+  },
+  "kitchen-extractor-hood": {
+   "bones": 6,
+   "defaultPose": "extracting",
+   "poses": [
+    "off",
+    "low",
+    "medium",
+    "extracting"
+   ],
+   "clips": [
+    [
+     "switch-on-warm-up",
+     9001
+    ],
+    [
+     "step-down-and-off",
+     4501
+    ],
+    [
+     "blower-inspection",
+     49
+    ]
+   ]
+  },
+  "kneeling-gardener": {
+   "bones": 29,
+   "defaultPose": "kneeling-weeding",
+   "poses": [
+    "kneeling-weeding",
+    "kneeling-upright",
+    "reaching-trug"
+   ],
+   "clips": [
+    [
+     "dig-cycle",
+     49
+    ],
+    [
+     "reach-to-trug",
+     121
+    ]
+   ]
+  },
+  "labrador-dog": {
+   "bones": 33,
+   "defaultPose": "standing-alert",
+   "poses": [
+    "standing-alert",
+    "sitting-waiting",
+    "sniffing-head-down"
+   ],
+   "clips": [
+    [
+     "walk-cycle",
+     22
+    ],
+    [
+     "trot-cycle",
+     15
+    ],
+    [
+     "sniff-ground",
+     121
+    ],
+    [
+     "sit-and-pant",
+     181
+    ]
+   ]
+  },
+  "laptop": {
+   "bones": 2,
+   "defaultPose": "open",
+   "poses": [
+    "open",
+    "open-idle",
+    "closed"
+   ],
+   "clips": [
+    [
+     "open-lid",
+     37
+    ],
+    [
+     "work-and-sleep",
+     9001
+    ]
+   ]
+  },
+  "lavender-bush": {
+   "bones": 16,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     37
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "leaning-person": {
+   "bones": 57,
+   "defaultPose": "leaning-shoulder-wall",
+   "poses": [
+    "leaning-shoulder-wall",
+    "leaning-arms-folded",
+    "phone-call",
+    "pushing-off",
+    "standing-away"
+   ],
+   "clips": [
+    [
+     "phone-call-idle",
+     181
+    ],
+    [
+     "push-off",
+     106
+    ]
+   ]
+  },
+  "lombardy-poplar": {
+   "bones": 38,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     97
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "london-plane-pollarded": {
+   "bones": 21,
+   "defaultPose": "summer-calm",
+   "poses": [
+    "summer-calm",
+    "summer-breeze",
+    "midday-heat",
+    "autumn-leaf-fall",
+    "gale"
+   ],
+   "clips": [
+    [
+     "breeze-sway",
+     91
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "maize-row": {
+   "bones": 74,
+   "defaultPose": "tasseling-calm",
+   "poses": [
+    "tasseling-calm",
+    "windy",
+    "storm",
+    "ripe-ears"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     61
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "mallard-duck": {
+   "bones": 45,
+   "defaultPose": "standing",
+   "poses": [
+    "standing",
+    "swimming",
+    "dabbling",
+    "wing-stretch",
+    "resting-ashore"
+   ],
+   "clips": [
+    [
+     "waddle",
+     25
+    ],
+    [
+     "paddle",
+     22
+    ],
+    [
+     "dabble",
+     121
+    ]
+   ]
+  },
+  "market-parasol": {
+   "bones": 85,
+   "defaultPose": "open-still",
+   "poses": [
+    "open-still",
+    "tilted-to-sun",
+    "furled"
+   ],
+   "clips": [
+    [
+     "wind-flap",
+     181
+    ],
+    [
+     "sun-tilt",
+     241
+    ]
+   ]
+  },
+  "masonry-wall-with-lintel": {
+   "bones": 4,
+   "defaultPose": "dead-load",
+   "poses": [
+    "dead-load",
+    "floor-line-load",
+    "beam-over-opening",
+    "shaded-morning"
+   ],
+   "clips": [
+    [
+     "load-build-up",
+     181
+    ],
+    [
+     "beam-sweep",
+     241
+    ],
+    [
+     "sun-and-shade",
+     361
+    ]
+   ]
+  },
+  "miscanthus-grass": {
+   "bones": 25,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     67
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "mobility-scooter-user": {
+   "bones": 26,
+   "defaultPose": "driving",
+   "poses": [
+    "driving",
+    "parked",
+    "greeting",
+    "reaching-into-basket"
+   ],
+   "clips": [
+    [
+     "drive-cruise",
+     73
+    ],
+    [
+     "idle-breathing",
+     121
+    ],
+    [
+     "stop-and-wave",
+     151
+    ],
+    [
+     "reach-into-basket",
+     181
+    ]
+   ]
+  },
+  "motor-scooter": {
+   "bones": 7,
+   "defaultPose": "cruising",
+   "poses": [
+    "parked-on-stand",
+    "cruising",
+    "braking-nose-down",
+    "idling-seat-open",
+    "turning-left"
+   ],
+   "clips": [
+    [
+     "ride-loop",
+     22
+    ],
+    [
+     "stop-and-shut-down",
+     211
+    ]
+   ]
+  },
+  "multi-stem-birch": {
+   "bones": 22,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "ice"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     85
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "mvhr-unit": {
+   "bones": 3,
+   "defaultPose": "normal",
+   "poses": [
+    "off",
+    "normal",
+    "boost"
+   ],
+   "clips": [
+    [
+     "boost-spin",
+     91
+    ],
+    [
+     "normal-spin",
+     46
+    ],
+    [
+     "day-cycle",
+     54001
+    ]
+   ]
+  },
+  "norway-maple": {
+   "bones": 40,
+   "defaultPose": "summer-calm",
+   "poses": [
+    "summer-calm",
+    "summer-breeze",
+    "storm",
+    "autumn-colour",
+    "early-wet-snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     97
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "norway-spruce": {
+   "bones": 51,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     127
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "nurse-walking": {
+   "bones": 53,
+   "defaultPose": "contact-left",
+   "poses": [
+    "standing",
+    "contact-left",
+    "passing-right"
+   ],
+   "clips": [
+    [
+     "brisk-walk",
+     31
+    ],
+    [
+     "idle-breathing",
+     121
+    ]
+   ]
+  },
+  "office-swivel-chair": {
+   "bones": 20,
+   "defaultPose": "seat-low",
+   "poses": [
+    "seat-low",
+    "swivel-quarter",
+    "seat-high",
+    "reclined",
+    "castors-scattered",
+    "rolled-sideways"
+   ],
+   "clips": [
+    [
+     "swivel-rotation",
+     121
+    ],
+    [
+     "height-adjust",
+     181
+    ]
+   ]
+  },
+  "office-worker-carrying-laptop": {
+   "bones": 54,
+   "defaultPose": "standing",
+   "poses": [
+    "standing",
+    "contact-left",
+    "passing-right"
+   ],
+   "clips": [
+    [
+     "walk-cycle",
+     37
+    ],
+    [
+     "idle-breathing",
+     121
+    ]
+   ]
+  },
+  "oil-pumpjack": {
+   "bones": 17,
+   "defaultPose": "mid-stroke",
+   "poses": [
+    "stopped",
+    "mid-stroke",
+    "bottom-of-stroke"
+   ],
+   "clips": [
+    [
+     "pump-cycle",
+     91
+    ],
+    [
+     "start-up",
+     241
+    ]
+   ]
+  },
+  "olive-tree": {
+   "bones": 23,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "fruit-laden",
+    "storm"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     73
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "operating-table": {
+   "bones": 7,
+   "defaultPose": "light-on",
+   "poses": [
+    "light-off",
+    "light-on",
+    "head-down"
+   ],
+   "clips": [
+    [
+     "switch-on-warm-up",
+     601
+    ],
+    [
+     "tilt-table",
+     301
+    ]
+   ]
+  },
+  "painter-at-easel": {
+   "bones": 64,
+   "defaultPose": "painting",
+   "poses": [
+    "painting",
+    "mixing-paint",
+    "stepping-back-to-look"
+   ],
+   "clips": [
+    [
+     "painting-strokes",
+     61
+    ],
+    [
+     "idle-breathing",
+     151
+    ]
+   ]
+  },
+  "pampas-grass": {
+   "bones": 37,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     79
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "panel-radiator": {
+   "bones": 2,
+   "defaultPose": "rated",
+   "poses": [
+    "off",
+    "night",
+    "comfort",
+    "rated",
+    "leaned-on"
+   ],
+   "clips": [
+    [
+     "heat-up",
+     1801
+    ],
+    [
+     "thermostat-cycle",
+     1201
+    ]
+   ]
+  },
+  "parent-carrying-toddler": {
+   "bones": 50,
+   "defaultPose": "standing-carry",
+   "poses": [
+    "standing-carry",
+    "heel-strike-l",
+    "hoisting"
+   ],
+   "clips": [
+    [
+     "walk-carrying",
+     31
+    ],
+    [
+     "shift-toddler",
+     91
+    ]
+   ]
+  },
+  "parent-with-child-on-shoulders": {
+   "bones": 51,
+   "defaultPose": "shoulder-carry",
+   "poses": [
+    "shoulder-carry",
+    "child-waving",
+    "heel-strike-l"
+   ],
+   "clips": [
+    [
+     "walk-with-child-on-shoulders",
+     31
+    ],
+    [
+     "wave-to-the-parade",
+     61
+    ]
+   ]
+  },
+  "parent-with-stroller": {
+   "bones": 44,
+   "defaultPose": "pushing-stroller",
+   "poses": [
+    "pushing-stroller",
+    "pausing-with-stroller",
+    "checking-child",
+    "kerb-tilt",
+    "front-wheels-on-kerb"
+   ],
+   "clips": [
+    [
+     "push-walk",
+     28
+    ],
+    [
+     "stop-and-check-child",
+     241
+    ],
+    [
+     "kerb-tilt-up",
+     91
+    ]
+   ]
+  },
+  "park-bench": {
+   "bones": 5,
+   "defaultPose": "unloaded",
+   "poses": [
+    "unloaded",
+    "occupied-one",
+    "occupied-two"
+   ],
+   "clips": [
+    [
+     "occupant-sit-down",
+     61
+    ],
+    [
+     "sun-exposure-cycle",
+     1801
+    ]
+   ]
+  },
+  "patient-with-iv-pole": {
+   "bones": 55,
+   "defaultPose": "standing-with-pole",
+   "poses": [
+    "standing-with-pole",
+    "contact-left",
+    "passing-right"
+   ],
+   "clips": [
+    [
+     "slow-walk",
+     52
+    ],
+    [
+     "idle-breathing",
+     121
+    ]
+   ]
+  },
+  "patio-heater": {
+   "bones": 8,
+   "defaultPose": "high",
+   "poses": [
+    "off-afternoon",
+    "low",
+    "high",
+    "high-in-breeze",
+    "bottle-change"
+   ],
+   "clips": [
+    [
+     "ignite-and-warm-up",
+     13501
+    ],
+    [
+     "turn-down-and-shut-off",
+     27001
+    ],
+    [
+     "open-for-bottle-change",
+     121
+    ]
+   ]
+  },
+  "pendant-lamp": {
+   "bones": 5,
+   "defaultPose": "on",
+   "poses": [
+    "on",
+    "dimmed",
+    "off",
+    "swinging"
+   ],
+   "clips": [
+    [
+     "switch-on-warm-up",
+     301
+    ],
+    [
+     "switch-off-cool-down",
+     301
+    ],
+    [
+     "pendulum-swing",
+     43
+    ]
+   ]
+  },
+  "person-carrying-ladder": {
+   "bones": 25,
+   "defaultPose": "carrying",
+   "poses": [
+    "carrying",
+    "standing-shouldered",
+    "tipping-up"
+   ],
+   "clips": [
+    [
+     "carry-walk",
+     34
+    ],
+    [
+     "tip-and-settle",
+     103
+    ]
+   ]
+  },
+  "person-carrying-shopping-bags": {
+   "bones": 55,
+   "defaultPose": "standing",
+   "poses": [
+    "standing",
+    "contact-left",
+    "passing-right"
+   ],
+   "clips": [
+    [
+     "walk-cycle",
+     37
+    ],
+    [
+     "idle-breathing",
+     121
+    ]
+   ]
+  },
+  "person-checking-watch": {
+   "bones": 23,
+   "defaultPose": "checking-watch",
+   "poses": [
+    "checking-watch",
+    "tapping-foot",
+    "waiting",
+    "hand-on-hip"
+   ],
+   "clips": [
+    [
+     "impatient-tapping",
+     73
+    ],
+    [
+     "glance-at-watch",
+     121
+    ],
+    [
+     "idle-breathing",
+     151
+    ]
+   ]
+  },
+  "person-cooking": {
+   "bones": 26,
+   "defaultPose": "stirring",
+   "poses": [
+    "stirring",
+    "tasting",
+    "standing-by"
+   ],
+   "clips": [
+    [
+     "stirring",
+     61
+    ],
+    [
+     "stir-and-taste",
+     121
+    ]
+   ]
+  },
+  "person-drinking-coffee": {
+   "bones": 54,
+   "defaultPose": "holding-cup",
+   "poses": [
+    "holding-cup",
+    "sipping",
+    "blowing-on-coffee",
+    "warming-hands"
+   ],
+   "clips": [
+    [
+     "sip-cycle",
+     301
+    ],
+    [
+     "idle-breathing",
+     151
+    ]
+   ]
+  },
+  "person-eating-standing": {
+   "bones": 25,
+   "defaultPose": "taking-a-bite",
+   "poses": [
+    "taking-a-bite",
+    "drinking-from-bottle",
+    "chewing"
+   ],
+   "clips": [
+    [
+     "bite-and-chew",
+     301
+    ],
+    [
+     "idle-breathing",
+     151
+    ]
+   ]
+  },
+  "person-hanging-laundry": {
+   "bones": 27,
+   "defaultPose": "pegging-shirt",
+   "poses": [
+    "pegging-shirt",
+    "shaking-out",
+    "lifting-from-basket"
+   ],
+   "clips": [
+    [
+     "hang-shirt",
+     211
+    ],
+    [
+     "idle-breathing",
+     151
+    ]
+   ]
+  },
+  "person-in-rain-poncho": {
+   "bones": 53,
+   "defaultPose": "standing",
+   "poses": [
+    "standing",
+    "head-bowed",
+    "contact-left",
+    "passing-right"
+   ],
+   "clips": [
+    [
+     "walk-in-rain",
+     37
+    ],
+    [
+     "idle-breathing",
+     133
+    ]
+   ]
+  },
+  "person-in-winter-coat": {
+   "bones": 53,
+   "defaultPose": "hands-in-pockets",
+   "poses": [
+    "hands-in-pockets",
+    "arms-at-sides",
+    "stamping-feet",
+    "contact-left",
+    "passing-right"
+   ],
+   "clips": [
+    [
+     "walk-hands-in-pockets",
+     37
+    ],
+    [
+     "idle-breathing",
+     127
+    ],
+    [
+     "stamp-feet",
+     73
+    ]
+   ]
+  },
+  "person-on-crutches": {
+   "bones": 54,
+   "defaultPose": "tripod-stand",
+   "poses": [
+    "tripod-stand",
+    "crutches-forward",
+    "body-swing"
+   ],
+   "clips": [
+    [
+     "three-point-gait",
+     55
+    ],
+    [
+     "rest-on-crutches",
+     181
+    ]
+   ]
+  },
+  "person-pushing-bicycle": {
+   "bones": 33,
+   "defaultPose": "pushing-bicycle",
+   "poses": [
+    "pushing-bicycle",
+    "standing-with-bicycle",
+    "parking-touchdown",
+    "parking-takes-weight",
+    "parking-raises-wheel",
+    "parking-rocks-back",
+    "parking-over-centre",
+    "parking-settles",
+    "lifting-onto-stand"
+   ],
+   "clips": [
+    [
+     "push-walk",
+     568
+    ],
+    [
+     "park-on-stand",
+     121
+    ],
+    [
+     "idle-breathing",
+     121
+    ]
+   ]
+  },
+  "person-queuing": {
+   "bones": 54,
+   "defaultPose": "hands-in-pockets",
+   "poses": [
+    "hands-in-pockets",
+    "weight-on-left",
+    "weight-on-right",
+    "hands-in-hoodie-pocket",
+    "looking-ahead"
+   ],
+   "clips": [
+    [
+     "weight-shift",
+     241
+    ],
+    [
+     "idle-breathing",
+     151
+    ]
+   ]
+  },
+  "person-signing": {
+   "bones": 53,
+   "defaultPose": "signing-ready",
+   "poses": [
+    "relaxed",
+    "signing-ready",
+    "sign-house",
+    "sign-thank-you",
+    "sign-you"
+   ],
+   "clips": [
+    [
+     "signing-phrase",
+     169
+    ],
+    [
+     "idle-breathing",
+     151
+    ]
+   ]
+  },
+  "person-stretching": {
+   "bones": 53,
+   "defaultPose": "quad-stretch",
+   "poses": [
+    "quad-stretch",
+    "side-bend",
+    "hamstring-stretch",
+    "ready",
+    "heel-step"
+   ],
+   "clips": [
+    [
+     "stretch-routine",
+     571
+    ],
+    [
+     "idle-breathing",
+     151
+    ]
+   ]
+  },
+  "person-sweeping": {
+   "bones": 56,
+   "defaultPose": "pushing",
+   "poses": [
+    "push-start",
+    "pushing",
+    "push-end",
+    "broom-lifted",
+    "resting-on-broom"
+   ],
+   "clips": [
+    [
+     "sweep-stroke",
+     49
+    ],
+    [
+     "idle-breathing",
+     151
+    ]
+   ]
+  },
+  "person-taking-selfie": {
+   "bones": 25,
+   "defaultPose": "selfie-arm-out",
+   "poses": [
+    "selfie-arm-out",
+    "selfie-high-angle",
+    "selfie-with-backdrop",
+    "checking-photo"
+   ],
+   "clips": [
+    [
+     "selfie-posing",
+     91
+    ],
+    [
+     "take-and-check",
+     151
+    ],
+    [
+     "idle-breathing",
+     151
+    ]
+   ]
+  },
+  "person-with-arm-sling": {
+   "bones": 53,
+   "defaultPose": "standing",
+   "poses": [
+    "standing",
+    "check-watch",
+    "contact-left",
+    "passing-right"
+   ],
+   "clips": [
+    [
+     "walk-cycle",
+     37
+    ],
+    [
+     "glance-at-watch",
+     121
+    ],
+    [
+     "idle-breathing",
+     121
+    ]
+   ]
+  },
+  "person-with-guide-dog": {
+   "bones": 87,
+   "defaultPose": "standing-with-guide-dog",
+   "poses": [
+    "standing-with-guide-dog",
+    "walking-with-guide-dog",
+    "waiting-dog-sitting"
+   ],
+   "clips": [
+    [
+     "guided-walk",
+     37
+    ],
+    [
+     "kerb-stop-and-sit",
+     151
+    ]
+   ]
+  },
+  "person-with-rollator": {
+   "bones": 28,
+   "defaultPose": "stand-at-grips",
+   "poses": [
+    "stand-at-grips",
+    "walking-midstance",
+    "seated-rest",
+    "stoop-to-basket"
+   ],
+   "clips": [
+    [
+     "rollator-walk",
+     40
+    ],
+    [
+     "rest-at-the-grips",
+     181
+    ]
+   ]
+  },
+  "person-with-umbrella": {
+   "bones": 74,
+   "defaultPose": "umbrella-up-still",
+   "poses": [
+    "umbrella-up-still",
+    "umbrella-tilted-to-wind",
+    "umbrella-furled"
+   ],
+   "clips": [
+    [
+     "rain-gust-sway",
+     241
+    ],
+    [
+     "close-umbrella",
+     121
+    ]
+   ]
+  },
+  "person-with-white-cane": {
+   "bones": 53,
+   "defaultPose": "constant-contact-stance",
+   "poses": [
+    "constant-contact-stance",
+    "diagonal-technique",
+    "walking-midstance",
+    "cane-parked"
+   ],
+   "clips": [
+    [
+     "constant-contact-walk",
+     34
+    ],
+    [
+     "listen-and-scan",
+     181
+    ]
+   ]
+  },
+  "photographer-with-camera": {
+   "bones": 25,
+   "defaultPose": "shooting-standing",
+   "poses": [
+    "shooting-standing",
+    "shooting-crouched",
+    "checking-screen",
+    "standing-ready"
+   ],
+   "clips": [
+    [
+     "shutter-burst",
+     73
+    ],
+    [
+     "crouch-and-shoot",
+     181
+    ],
+    [
+     "idle-breathing",
+     151
+    ]
+   ]
+  },
+  "picnic-table": {
+   "bones": 5,
+   "defaultPose": "deployed",
+   "poses": [
+    "deployed",
+    "stowed",
+    "occupied",
+    "bench-proof-load"
+   ],
+   "clips": [
+    [
+     "fold-benches",
+     91
+    ],
+    [
+     "deploy-benches",
+     91
+    ],
+    [
+     "sit-down-together",
+     151
+    ]
+   ]
+  },
+  "picnicker-sitting-on-ground": {
+   "bones": 57,
+   "defaultPose": "cross-legged-eating",
+   "poses": [
+    "cross-legged-eating",
+    "cross-legged-resting",
+    "leaning-back"
+   ],
+   "clips": [
+    [
+     "eating-an-apple",
+     271
+    ],
+    [
+     "idle-breathing",
+     151
+    ]
+   ]
+  },
+  "pig": {
+   "bones": 32,
+   "defaultPose": "standing-pig",
+   "poses": [
+    "standing-pig",
+    "rooting",
+    "lying-wallowing"
+   ],
+   "clips": [
+    [
+     "walk-cycle",
+     31
+    ],
+    [
+     "root-cycle",
+     121
+    ]
+   ]
+  },
+  "pigeon": {
+   "bones": 65,
+   "defaultPose": "standing-alert",
+   "poses": [
+    "standing-alert",
+    "wings-half-open",
+    "pecking-strike",
+    "takeoff-crouch",
+    "takeoff-liftoff",
+    "airborne-wings-up",
+    "airborne-wings-down"
+   ],
+   "clips": [
+    [
+     "walk-cycle",
+     16
+    ],
+    [
+     "peck-cycle",
+     61
+    ],
+    [
+     "take-off",
+     23
+    ]
+   ]
+  },
+  "plate-heat-exchanger": {
+   "bones": 4,
+   "defaultPose": "full",
+   "poses": [
+    "off",
+    "partial",
+    "full"
+   ],
+   "clips": [
+    [
+     "bypass",
+     61
+    ],
+    [
+     "warm-up",
+     301
+    ]
+   ]
+  },
+  "playground-swing": {
+   "bones": 8,
+   "defaultPose": "rest",
+   "poses": [
+    "rest",
+    "pendulum-forward",
+    "pendulum-back"
+   ],
+   "clips": [
+    [
+     "pendulum-swing",
+     84
+    ],
+    [
+     "occupant-push",
+     121
+    ]
+   ]
+  },
+  "postal-carrier": {
+   "bones": 55,
+   "defaultPose": "standing",
+   "poses": [
+    "standing",
+    "handing-over-letter",
+    "reading-address",
+    "contact-left",
+    "passing-right"
+   ],
+   "clips": [
+    [
+     "delivery-walk",
+     37
+    ],
+    [
+     "hand-over-letter",
+     151
+    ],
+    [
+     "idle-breathing",
+     121
+    ]
+   ]
+  },
+  "potted-monstera": {
+   "bones": 24,
+   "defaultPose": "still-air",
+   "poses": [
+    "still-air",
+    "ventilation-draught",
+    "freshly-watered",
+    "drought-wilted"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     73
+    ],
+    [
+     "gust",
+     181
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "pregnant-person": {
+   "bones": 24,
+   "defaultPose": "hand-on-back",
+   "poses": [
+    "hand-on-back",
+    "cradling-belly",
+    "stretching-back",
+    "waddle-contact"
+   ],
+   "clips": [
+    [
+     "waddle-walk",
+     40
+    ],
+    [
+     "rest-and-breathe",
+     181
+    ]
+   ]
+  },
+  "presenter-at-flipchart": {
+   "bones": 28,
+   "defaultPose": "presenting",
+   "poses": [
+    "presenting",
+    "writing",
+    "listening"
+   ],
+   "clips": [
+    [
+     "explaining",
+     181
+    ],
+    [
+     "writing-stroke",
+     91
+    ],
+    [
+     "idle-breathing",
+     151
+    ]
+   ]
+  },
+  "prickly-pear": {
+   "bones": 70,
+   "defaultPose": "fruiting",
+   "poses": [
+    "fruiting",
+    "night-stomata-open",
+    "windy",
+    "storm",
+    "snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     25
+    ],
+    [
+     "gust",
+     151
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "privet-hedge": {
+   "bones": 17,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     43
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "reclaimed-brick-pallet": {
+   "bones": 30,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-wind"
+   ],
+   "clips": [
+    [
+     "lift",
+     151
+    ],
+    [
+     "wind-gust",
+     201
+    ]
+   ]
+  },
+  "reclaimed-cast-iron-column": {
+   "bones": 16,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-eccentric"
+   ],
+   "clips": [
+    [
+     "lift",
+     121
+    ],
+    [
+     "loading",
+     151
+    ],
+    [
+     "eccentricity-sweep",
+     181
+    ]
+   ]
+  },
+  "reclaimed-cobblestone-bag": {
+   "bones": 23,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled"
+   ],
+   "clips": [
+    [
+     "lift",
+     151
+    ],
+    [
+     "wheel-crossing",
+     151
+    ]
+   ]
+  },
+  "reclaimed-concrete-wall-panel": {
+   "bones": 7,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-wind-pressure",
+    "reinstalled-wind-suction"
+   ],
+   "clips": [
+    [
+     "lift",
+     251
+    ],
+    [
+     "wind-gust",
+     151
+    ],
+    [
+     "sun-passing",
+     301
+    ]
+   ]
+  },
+  "reclaimed-floorboard-stack": {
+   "bones": 12,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-point-load"
+   ],
+   "clips": [
+    [
+     "lift",
+     241
+    ],
+    [
+     "walking-load",
+     181
+    ]
+   ]
+  },
+  "reclaimed-glulam-girder": {
+   "bones": 13,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-point-load"
+   ],
+   "clips": [
+    [
+     "lift",
+     181
+    ],
+    [
+     "moving-maintenance-load",
+     241
+    ],
+    [
+     "snowfall",
+     181
+    ]
+   ]
+  },
+  "reclaimed-granite-kerbs": {
+   "bones": 23,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-wheel-load"
+   ],
+   "clips": [
+    [
+     "lift",
+     151
+    ],
+    [
+     "wheel-overrun",
+     181
+    ]
+   ]
+  },
+  "reclaimed-hollow-core-slab": {
+   "bones": 8,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-point-load",
+    "mid-lift"
+   ],
+   "clips": [
+    [
+     "lift",
+     151
+    ],
+    [
+     "moving-point-load",
+     181
+    ],
+    [
+     "loading-ramp",
+     151
+    ]
+   ]
+  },
+  "reclaimed-lattice-girder": {
+   "bones": 10,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-snow"
+   ],
+   "clips": [
+    [
+     "lift",
+     241
+    ],
+    [
+     "snow-load",
+     181
+    ]
+   ]
+  },
+  "reclaimed-oak-beam": {
+   "bones": 4,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-point-load"
+   ],
+   "clips": [
+    [
+     "lift",
+     181
+    ],
+    [
+     "moving-point-load",
+     181
+    ]
+   ]
+  },
+  "reclaimed-parquet-crate": {
+   "bones": 9,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-point-load"
+   ],
+   "clips": [
+    [
+     "lift",
+     201
+    ],
+    [
+     "walking-load",
+     126
+    ]
+   ]
+  },
+  "reclaimed-paving-slab-pallet": {
+   "bones": 19,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-wheel"
+   ],
+   "clips": [
+    [
+     "lift",
+     121
+    ],
+    [
+     "wheel-crossing",
+     151
+    ]
+   ]
+  },
+  "reclaimed-precast-stair": {
+   "bones": 7,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-crowd",
+    "reinstalled-point"
+   ],
+   "clips": [
+    [
+     "lift",
+     211
+    ],
+    [
+     "set-in-place",
+     181
+    ],
+    [
+     "moving-point-load",
+     241
+    ]
+   ]
+  },
+  "reclaimed-rafter-bundle": {
+   "bones": 9,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-snow",
+    "reinstalled-roofer"
+   ],
+   "clips": [
+    [
+     "lift",
+     121
+    ],
+    [
+     "roofer-walk",
+     181
+    ]
+   ]
+  },
+  "reclaimed-roof-tile-pallet": {
+   "bones": 57,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-maintenance"
+   ],
+   "clips": [
+    [
+     "lift",
+     121
+    ],
+    [
+     "maintenance-walk",
+     181
+    ]
+   ]
+  },
+  "reclaimed-sandstone-window-surround": {
+   "bones": 16,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled"
+   ],
+   "clips": [
+    [
+     "lift",
+     251
+    ],
+    [
+     "wall-built-up",
+     301
+    ]
+   ]
+  },
+  "reclaimed-steel-column": {
+   "bones": 8,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled"
+   ],
+   "clips": [
+    [
+     "lift",
+     241
+    ],
+    [
+     "service-load",
+     241
+    ]
+   ]
+  },
+  "reclaimed-steel-i-beam": {
+   "bones": 5,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-point-load"
+   ],
+   "clips": [
+    [
+     "lift",
+     241
+    ],
+    [
+     "moving-load",
+     181
+    ]
+   ]
+  },
+  "reclaimed-steel-stair": {
+   "bones": 15,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-imposed",
+    "reinstalled-walker"
+   ],
+   "clips": [
+    [
+     "lift",
+     251
+    ],
+    [
+     "walk-up",
+     201
+    ]
+   ]
+  },
+  "reclaimed-stone-steps": {
+   "bones": 13,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-point-load"
+   ],
+   "clips": [
+    [
+     "lift",
+     151
+    ],
+    [
+     "climb",
+     193
+    ]
+   ]
+  },
+  "reclaimed-timber-roof-truss": {
+   "bones": 15,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled-dead",
+    "reinstalled-snow",
+    "reinstalled-drift"
+   ],
+   "clips": [
+    [
+     "lift",
+     151
+    ],
+    [
+     "set-down",
+     181
+    ],
+    [
+     "snow-accumulation",
+     241
+    ]
+   ]
+  },
+  "reclaimed-trapezoidal-sheet-stack": {
+   "bones": 10,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-snow",
+    "reinstalled-wind-suction"
+   ],
+   "clips": [
+    [
+     "lift",
+     181
+    ],
+    [
+     "snow-loading",
+     181
+    ]
+   ]
+  },
+  "red-fox": {
+   "bones": 33,
+   "defaultPose": "standing-alert",
+   "poses": [
+    "standing-alert",
+    "mousing-crouch",
+    "curled-sleeping"
+   ],
+   "clips": [
+    [
+     "trot-cycle",
+     16
+    ],
+    [
+     "mousing-pounce",
+     91
+    ]
+   ]
+  },
+  "red-oak": {
+   "bones": 48,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "wet-snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     136
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "red-squirrel": {
+   "bones": 31,
+   "defaultPose": "sitting-eating",
+   "poses": [
+    "sitting-eating",
+    "running",
+    "climbing"
+   ],
+   "clips": [
+    [
+     "nibble",
+     61
+    ],
+    [
+     "bound",
+     23
+    ],
+    [
+     "climb",
+     73
+    ]
+   ]
+  },
+  "retractable-bollard": {
+   "bones": 3,
+   "defaultPose": "raised",
+   "poses": [
+    "raised",
+    "lowered",
+    "moving-up",
+    "raised-nudged"
+   ],
+   "clips": [
+    [
+     "raise-and-lower",
+     361
+    ],
+    [
+     "nudge-test",
+     121
+    ]
+   ]
+  },
+  "rhododendron": {
+   "bones": 54,
+   "defaultPose": "flowering-calm",
+   "poses": [
+    "flowering-calm",
+    "flowering-breeze",
+    "storm",
+    "late-frost"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     37
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "roe-deer": {
+   "bones": 30,
+   "defaultPose": "alert",
+   "poses": [
+    "alert",
+    "grazing",
+    "alert-foreleg-raised",
+    "bounding-gathered",
+    "bounding-pushoff"
+   ],
+   "clips": [
+    [
+     "walk-cycle",
+     31
+    ],
+    [
+     "bound-cycle",
+     28
+    ],
+    [
+     "alarm-freeze",
+     211
+    ]
+   ]
+  },
+  "room-thermostat": {
+   "bones": 2,
+   "defaultPose": "calling",
+   "poses": [
+    "idle",
+    "calling",
+    "set-high"
+   ],
+   "clips": [
+    [
+     "turn-up",
+     91
+    ],
+    [
+     "heating-cycle",
+     301
+    ]
+   ]
+  },
+  "rosemary-bush": {
+   "bones": 19,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     31
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "rowan": {
+   "bones": 24,
+   "defaultPose": "late-summer-calm",
+   "poses": [
+    "late-summer-calm",
+    "fresh-breeze",
+    "gale",
+    "berry-laden",
+    "early-wet-snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     79
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "runner-with-blade-prosthesis": {
+   "bones": 22,
+   "defaultPose": "blade-push-off",
+   "poses": [
+    "standing-ready",
+    "hands-on-hips",
+    "left-forefoot-strike",
+    "blade-midstance",
+    "blade-push-off",
+    "flight"
+   ],
+   "clips": [
+    [
+     "run-cycle",
+     22
+    ],
+    [
+     "recover-breathing",
+     151
+    ]
+   ]
+  },
+  "running-child": {
+   "bones": 23,
+   "defaultPose": "toe-off",
+   "poses": [
+    "standing-ready",
+    "mid-stride",
+    "airborne",
+    "toe-off",
+    "crouch",
+    "jump-takeoff",
+    "jump-apex",
+    "jump-release",
+    "jump-extension",
+    "jump-rise",
+    "jump-gather",
+    "jump-unfold",
+    "jump-fall",
+    "jump-approach",
+    "jump-reach",
+    "jump-touchdown"
+   ],
+   "clips": [
+    [
+     "sprint-cycle",
+     17
+    ],
+    [
+     "standing-jump",
+     64
+    ]
+   ]
+  },
+  "saguaro-cactus": {
+   "bones": 35,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "night-stomata-open",
+    "windy",
+    "storm",
+    "snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     58
+    ],
+    [
+     "gust",
+     181
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "saucer-magnolia": {
+   "bones": 22,
+   "defaultPose": "late-bloom",
+   "poses": [
+    "late-bloom",
+    "bloom-breeze",
+    "spring-gale",
+    "wet-snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     67
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "schoolchild-with-backpack": {
+   "bones": 23,
+   "defaultPose": "walking-midstance",
+   "poses": [
+    "walking-midstance",
+    "walking-heel-strike",
+    "holding-straps",
+    "waiting-at-kerb"
+   ],
+   "clips": [
+    [
+     "walk-to-school",
+     27
+    ],
+    [
+     "hitch-backpack",
+     73
+    ],
+    [
+     "idle-breathing",
+     91
+    ]
+   ]
+  },
+  "scissor-lift": {
+   "bones": 16,
+   "defaultPose": "stowed",
+   "poses": [
+    "stowed",
+    "mid-raise",
+    "raised-working"
+   ],
+   "clips": [
+    [
+     "raise-cycle",
+     1726
+    ],
+    [
+     "start-lift-stop",
+     1666
+    ]
+   ]
+  },
+  "scots-pine": {
+   "bones": 20,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     109
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "scroll-compressor": {
+   "bones": 5,
+   "defaultPose": "full-load",
+   "poses": [
+    "off",
+    "part-load",
+    "full-load"
+   ],
+   "clips": [
+    [
+     "spin",
+     46
+    ],
+    [
+     "start-up",
+     301
+    ]
+   ]
+  },
+  "seated-guitarist": {
+   "bones": 57,
+   "defaultPose": "strumming",
+   "poses": [
+    "strumming",
+    "fretting-high",
+    "resting"
+   ],
+   "clips": [
+    [
+     "strum-loop",
+     31
+    ],
+    [
+     "chord-change",
+     121
+    ],
+    [
+     "tune-up",
+     106
+    ]
+   ]
+  },
+  "seated-office-worker": {
+   "bones": 76,
+   "defaultPose": "typing",
+   "poses": [
+    "typing",
+    "reading-screen",
+    "leaning-back"
+   ],
+   "clips": [
+    [
+     "typing",
+     145
+    ],
+    [
+     "settle-back",
+     211
+    ]
+   ]
+  },
+  "seated-reader": {
+   "bones": 34,
+   "defaultPose": "seated-upright",
+   "poses": [
+    "seated-upright",
+    "reclined-reading",
+    "reaching-for-cup",
+    "standing"
+   ],
+   "clips": [
+    [
+     "page-turn",
+     109
+    ],
+    [
+     "stand-up",
+     121
+    ],
+    [
+     "lean-back",
+     151
+    ]
+   ]
+  },
+  "sectional-garage-door": {
+   "bones": 8,
+   "defaultPose": "closed",
+   "poses": [
+    "closed",
+    "half-open",
+    "open",
+    "closed-wind"
+   ],
+   "clips": [
+    [
+     "open-close",
+     961
+    ],
+    [
+     "wind-gust",
+     241
+    ],
+    [
+     "sun-and-shade",
+     361
+    ]
+   ]
+  },
+  "server-rack": {
+   "bones": 9,
+   "defaultPose": "full-load",
+   "poses": [
+    "idle",
+    "full-load",
+    "off",
+    "service-open"
+   ],
+   "clips": [
+    [
+     "load-ramp",
+     901
+    ],
+    [
+     "power-up",
+     4501
+    ],
+    [
+     "service-access",
+     97
+    ]
+   ]
+  },
+  "sheep": {
+   "bones": 36,
+   "defaultPose": "standing-resting",
+   "poses": [
+    "standing-resting",
+    "grazing",
+    "lying-ruminating"
+   ],
+   "clips": [
+    [
+     "walk-cycle",
+     36
+    ],
+    [
+     "graze-cycle",
+     121
+    ],
+    [
+     "ruminate-lying",
+     121
+    ]
+   ]
+  },
+  "shopping-trolley": {
+   "bones": 12,
+   "defaultPose": "empty",
+   "poses": [
+    "empty",
+    "loaded",
+    "gate-raised"
+   ],
+   "clips": [
+    [
+     "load-groceries",
+     161
+    ],
+    [
+     "nesting-swing",
+     145
+    ]
+   ]
+  },
+  "shower-head": {
+   "bones": 7,
+   "defaultPose": "running",
+   "poses": [
+    "off",
+    "running",
+    "eco"
+   ],
+   "clips": [
+    [
+     "turn-on-and-run",
+     4501
+    ],
+    [
+     "eco-and-off",
+     6301
+    ]
+   ]
+  },
+  "shrub-rose": {
+   "bones": 34,
+   "defaultPose": "flowering",
+   "poses": [
+    "flowering",
+    "windy",
+    "storm",
+    "rain-laden"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     49
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "single-bed": {
+   "bones": 8,
+   "defaultPose": "flat",
+   "poses": [
+    "flat",
+    "head-raised",
+    "asleep",
+    "reading-in-bed"
+   ],
+   "clips": [
+    [
+     "raise-head-section",
+     181
+    ],
+    [
+     "get-into-bed",
+     121
+    ],
+    [
+     "sit-up-to-read",
+     181
+    ]
+   ]
+  },
+  "skateboarder": {
+   "bones": 35,
+   "defaultPose": "cruising",
+   "poses": [
+    "cruising",
+    "pushing",
+    "crouch",
+    "ollie-air"
+   ],
+   "clips": [
+    [
+     "push-cycle",
+     61
+    ],
+    [
+     "ollie",
+     52
+    ],
+    [
+     "pump-cruise",
+     49
+    ]
+   ]
+  },
+  "sleeping-person": {
+   "bones": 588,
+   "defaultPose": "supine",
+   "poses": [
+    "supine",
+    "side",
+    "curled"
+   ],
+   "clips": [
+    [
+     "breathing",
+     145
+    ],
+    [
+     "turn-over",
+     241
+    ]
+   ]
+  },
+  "sliding-door": {
+   "bones": 2,
+   "defaultPose": "closed",
+   "poses": [
+    "closed",
+    "half-open",
+    "open"
+   ],
+   "clips": [
+    [
+     "slide-open-close",
+     241
+    ],
+    [
+     "slide-open",
+     121
+    ],
+    [
+     "sun-and-shade",
+     241
+    ]
+   ]
+  },
+  "slope-cantilever-house": {
+   "bones": 9,
+   "defaultPose": "self-weight",
+   "poses": [
+    "self-weight",
+    "live-load",
+    "snow",
+    "wind",
+    "glazing-open",
+    "swing-out"
+   ],
+   "clips": [
+    [
+     "sun-and-shade",
+     361
+    ],
+    [
+     "swing",
+     96
+    ],
+    [
+     "doors-open",
+     181
+    ],
+    [
+     "load-ramp",
+     181
+    ]
+   ]
+  },
+  "small-leaved-lime": {
+   "bones": 95,
+   "defaultPose": "summer-calm",
+   "poses": [
+    "summer-calm",
+    "summer-breeze",
+    "drought-stress",
+    "autumn-leaf-fall",
+    "wet-snow",
+    "gale"
+   ],
+   "clips": [
+    [
+     "breeze-sway",
+     121
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "snake-plant": {
+   "bones": 14,
+   "defaultPose": "still-air",
+   "poses": [
+    "still-air",
+    "ventilation-draught",
+    "freshly-watered",
+    "drought-stressed",
+    "night-stomata-open"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     49
+    ],
+    [
+     "gust",
+     181
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "solar-thermal-collector": {
+   "bones": 5,
+   "defaultPose": "operating",
+   "poses": [
+    "night-idle",
+    "operating",
+    "stagnation"
+   ],
+   "clips": [
+    [
+     "stagnation",
+     301
+    ],
+    [
+     "start-up",
+     301
+    ],
+    [
+     "operating",
+     301
+    ]
+   ]
+  },
+  "solid-brick-wall-1960": {
+   "bones": 1,
+   "defaultPose": "winter-night",
+   "poses": [
+    "winter-night",
+    "winter-sun",
+    "half-shaded"
+   ],
+   "clips": [
+    [
+     "sunrise",
+     241
+    ],
+    [
+     "cloud-shadow",
+     241
+    ]
+   ]
+  },
+  "sorption-wheel": {
+   "bones": 3,
+   "defaultPose": "rated",
+   "poses": [
+    "off",
+    "slow",
+    "rated"
+   ],
+   "clips": [
+    [
+     "spin",
+     301
+    ],
+    [
+     "start-and-run",
+     301
+    ]
+   ]
+  },
+  "spiral-stair": {
+   "bones": 20,
+   "defaultPose": "self-weight",
+   "poses": [
+    "self-weight",
+    "walker-on-tread-8",
+    "point-load-top-tread",
+    "rail-push"
+   ],
+   "clips": [
+    [
+     "climb",
+     421
+    ],
+    [
+     "live-load-ramp",
+     181
+    ],
+    [
+     "sun-and-shade",
+     241
+    ]
+   ]
+  },
+  "split-ac-indoor-unit": {
+   "bones": 2,
+   "defaultPose": "off",
+   "poses": [
+    "off",
+    "cooling",
+    "cooling-low"
+   ],
+   "clips": [
+    [
+     "start-cooling",
+     601
+    ],
+    [
+     "vane-swing",
+     73
+    ]
+   ]
+  },
+  "stacked-box-house": {
+   "bones": 8,
+   "defaultPose": "self-weight",
+   "poses": [
+    "self-weight",
+    "live-load",
+    "snow",
+    "wind",
+    "glazing-open"
+   ],
+   "clips": [
+    [
+     "sun-and-shade",
+     361
+    ],
+    [
+     "doors-open",
+     241
+    ],
+    [
+     "load-ramp",
+     181
+    ]
+   ]
+  },
+  "stair-flight": {
+   "bones": 2,
+   "defaultPose": "crowd-live-load",
+   "poses": [
+    "self-weight",
+    "crowd-live-load",
+    "point-load-tread"
+   ],
+   "clips": [
+    [
+     "loading-ramp",
+     151
+    ],
+    [
+     "moving-point-load",
+     181
+    ]
+   ]
+  },
+  "standing-adult": {
+   "bones": 53,
+   "defaultPose": "relaxed",
+   "poses": [
+    "relaxed",
+    "arms-crossed",
+    "pointing",
+    "hands-warming"
+   ],
+   "clips": [
+    [
+     "idle-breathing",
+     151
+    ],
+    [
+     "shiver",
+     37
+    ],
+    [
+     "fanning",
+     61
+    ]
+   ]
+  },
+  "standing-desk-worker": {
+   "bones": 57,
+   "defaultPose": "typing",
+   "poses": [
+    "typing",
+    "touchpad-scrolling",
+    "reading-arms-crossed"
+   ],
+   "clips": [
+    [
+     "typing",
+     121
+    ],
+    [
+     "idle-breathing",
+     151
+    ]
+   ]
+  },
+  "standing-phone-user": {
+   "bones": 24,
+   "defaultPose": "texting",
+   "poses": [
+    "texting",
+    "phone-call",
+    "photo-pose"
+   ],
+   "clips": [
+    [
+     "scroll-and-sway",
+     181
+    ],
+    [
+     "answer-call",
+     121
+    ]
+   ]
+  },
+  "standing-violinist": {
+   "bones": 55,
+   "defaultPose": "playing",
+   "poses": [
+    "playing",
+    "bow-at-frog",
+    "bow-at-tip",
+    "holding-between-phrases"
+   ],
+   "clips": [
+    [
+     "bowing",
+     73
+    ],
+    [
+     "idle-breathing",
+     151
+    ]
+   ]
+  },
+  "steel-column": {
+   "bones": 2,
+   "defaultPose": "eccentric-load",
+   "poses": [
+    "axial-self-weight",
+    "eccentric-load",
+    "lateral-wind"
+   ],
+   "clips": [
+    [
+     "loading-ramp",
+     151
+    ],
+    [
+     "eccentric-load-sweep",
+     181
+    ]
+   ]
+  },
+  "stepladder": {
+   "bones": 5,
+   "defaultPose": "open-empty",
+   "poses": [
+    "open-empty",
+    "open-in-use",
+    "rated-load-test",
+    "folded"
+   ],
+   "clips": [
+    [
+     "climb-and-work",
+     121
+    ],
+    [
+     "rated-load-ramp",
+     201
+    ],
+    [
+     "fold-up",
+     76
+    ]
+   ]
+  },
+  "stone-pine": {
+   "bones": 20,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     109
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "storage-crate-stack": {
+   "bones": 9,
+   "defaultPose": "high",
+   "poses": [
+    "high",
+    "half",
+    "low"
+   ],
+   "clips": [
+    [
+     "unload-stack",
+     211
+    ],
+    [
+     "load-stack",
+     211
+    ]
+   ]
+  },
+  "street-court-house": {
+   "bones": 5,
+   "defaultPose": "self-weight",
+   "poses": [
+    "self-weight",
+    "live-load",
+    "snow",
+    "wind",
+    "glazing-open"
+   ],
+   "clips": [
+    [
+     "sun-and-shade",
+     361
+    ],
+    [
+     "doors-open",
+     241
+    ],
+    [
+     "load-ramp",
+     181
+    ]
+   ]
+  },
+  "street-lamp": {
+   "bones": 4,
+   "defaultPose": "dusk-off",
+   "poses": [
+    "dusk-off",
+    "lit-night",
+    "dimmed-night",
+    "lit-in-wind",
+    "day-off"
+   ],
+   "clips": [
+    [
+     "ignition-at-dusk",
+     1801
+    ],
+    [
+     "pole-sway-in-gust",
+     241
+    ]
+   ]
+  },
+  "sunbather-on-towel": {
+   "bones": 56,
+   "defaultPose": "supine",
+   "poses": [
+    "supine",
+    "prone",
+    "propped-on-elbows"
+   ],
+   "clips": [
+    [
+     "idle-breathing",
+     163
+    ],
+    [
+     "fanning-face",
+     61
+    ]
+   ]
+  },
+  "sunflower": {
+   "bones": 10,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "ripening",
+    "evening-sun"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     61
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ],
+    [
+     "heliotropic-tracking",
+     241
+    ]
+   ]
+  },
+  "surveyor-with-total-station": {
+   "bones": 27,
+   "defaultPose": "sighting",
+   "poses": [
+    "sighting",
+    "reading-display",
+    "standing-by"
+   ],
+   "clips": [
+    [
+     "measuring-cycle",
+     241
+    ],
+    [
+     "idle-breathing",
+     151
+    ]
+   ]
+  },
+  "sweetgum": {
+   "bones": 42,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "autumn-colour",
+    "wet-snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     127
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "sycamore-maple": {
+   "bones": 40,
+   "defaultPose": "summer-calm",
+   "poses": [
+    "summer-calm",
+    "summer-breeze",
+    "storm",
+    "samara-laden",
+    "midsummer-drought"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     118
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "tealight": {
+   "bones": 6,
+   "defaultPose": "lit",
+   "poses": [
+    "unlit",
+    "lit",
+    "flicker-peak"
+   ],
+   "clips": [
+    [
+     "flicker",
+     31
+    ],
+    [
+     "light-and-burn",
+     301
+    ]
+   ]
+  },
+  "teenager-with-headphones": {
+   "bones": 23,
+   "defaultPose": "slouched-texting",
+   "poses": [
+    "slouched-texting",
+    "glancing-up",
+    "listening-phone-down"
+   ],
+   "clips": [
+    [
+     "nod-to-the-beat",
+     61
+    ],
+    [
+     "idle-scrolling",
+     91
+    ],
+    [
+     "glance-up",
+     91
+    ]
+   ]
+  },
+  "tennis-player": {
+   "bones": 28,
+   "defaultPose": "ready-stance",
+   "poses": [
+    "ready-stance",
+    "forehand-backswing",
+    "forehand-contact",
+    "follow-through",
+    "standing-between-points"
+   ],
+   "clips": [
+    [
+     "forehand-swing",
+     73
+    ],
+    [
+     "idle-breathing",
+     114
+    ]
+   ]
+  },
+  "thermostatic-radiator-valve": {
+   "bones": 3,
+   "defaultPose": "open",
+   "poses": [
+    "open",
+    "part-open",
+    "closed"
+   ],
+   "clips": [
+    [
+     "close-down",
+     121
+    ],
+    [
+     "open-up",
+     121
+    ]
+   ]
+  },
+  "three-seat-sofa": {
+   "bones": 10,
+   "defaultPose": "unoccupied",
+   "poses": [
+    "unoccupied",
+    "one-seated",
+    "two-seated",
+    "lounging",
+    "seat-proof-load"
+   ],
+   "clips": [
+    [
+     "sit-down-and-settle",
+     76
+    ],
+    [
+     "stand-up-and-recover",
+     121
+    ],
+    [
+     "lie-down-on-sofa",
+     151
+    ]
+   ]
+  },
+  "tied-canopy": {
+   "bones": 1,
+   "defaultPose": "snow-load",
+   "poses": [
+    "self-weight",
+    "snow-load",
+    "wind-uplift"
+   ],
+   "clips": [
+    [
+     "loading-ramp",
+     121
+    ],
+    [
+     "wind-gust",
+     181
+    ]
+   ]
+  },
+  "tilt-window": {
+   "bones": 2,
+   "defaultPose": "closed",
+   "poses": [
+    "closed",
+    "tilted-open",
+    "fully-tilted"
+   ],
+   "clips": [
+    [
+     "tilt-open-close",
+     181
+    ],
+    [
+     "wind-pressure-pulse",
+     121
+    ],
+    [
+     "sun-and-shade",
+     241
+    ]
+   ]
+  },
+  "toaster": {
+   "bones": 4,
+   "defaultPose": "toasting",
+   "poses": [
+    "idle",
+    "toasting",
+    "popped"
+   ],
+   "clips": [
+    [
+     "toast-cycle",
+     4501
+    ],
+    [
+     "cool-down",
+     9001
+    ]
+   ]
+  },
+  "tour-guide": {
+   "bones": 27,
+   "defaultPose": "standing-pointing",
+   "poses": [
+    "standing-pointing",
+    "gesturing-to-group",
+    "holding-flag",
+    "waving"
+   ],
+   "clips": [
+    [
+     "gesture-point",
+     241
+    ],
+    [
+     "turn-and-wave",
+     181
+    ]
+   ]
+  },
+  "tower-crane": {
+   "bones": 20,
+   "defaultPose": "lifting-load",
+   "poses": [
+    "parked-weathervane",
+    "lifting-load",
+    "max-reach",
+    "skip-at-ground"
+   ],
+   "clips": [
+    [
+     "lift-and-traverse",
+     661
+    ],
+    [
+     "unload",
+     481
+    ]
+   ]
+  },
+  "tower-server": {
+   "bones": 5,
+   "defaultPose": "typical",
+   "poses": [
+    "typical",
+    "rated",
+    "standby",
+    "off",
+    "service-open"
+   ],
+   "clips": [
+    [
+     "power-up",
+     4501
+    ],
+    [
+     "load-surge",
+     121
+    ]
+   ]
+  },
+  "tram": {
+   "bones": 16,
+   "defaultPose": "running",
+   "poses": [
+    "running",
+    "at-stop-doors-open",
+    "braking-stop",
+    "depot-pantograph-down"
+   ],
+   "clips": [
+    [
+     "run-loop",
+     42
+    ],
+    [
+     "stop-and-open-doors",
+     421
+    ],
+    [
+     "pantograph-cycle",
+     361
+    ]
+   ]
+  },
+  "traveller-with-rolling-suitcase": {
+   "bones": 58,
+   "defaultPose": "ready-to-walk",
+   "poses": [
+    "pulling-suitcase",
+    "standing-with-suitcase",
+    "tilting-suitcase",
+    "ready-to-walk"
+   ],
+   "clips": [
+    [
+     "pull-walk",
+     37
+    ],
+    [
+     "tilt-and-go",
+     91
+    ],
+    [
+     "idle-breathing",
+     121
+    ]
+   ]
+  },
+  "tree-fern": {
+   "bones": 50,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "dry-spell"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     61
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "tulip-tree": {
+   "bones": 58,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "wet-snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     151
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "twin-cantilever-house": {
+   "bones": 8,
+   "defaultPose": "self-weight",
+   "poses": [
+    "self-weight",
+    "live-load",
+    "snow",
+    "wind",
+    "glazing-open",
+    "swing-out"
+   ],
+   "clips": [
+    [
+     "sun-and-shade",
+     721
+    ],
+    [
+     "swing",
+     94
+    ],
+    [
+     "doors-open",
+     241
+    ],
+    [
+     "load-ramp",
+     181
+    ]
+   ]
+  },
+  "used-accordion": {
+   "bones": 9,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "case-closed",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     46
+    ],
+    [
+     "bellows-cycle",
+     91
+    ]
+   ]
+  },
+  "used-air-water-heat-pump-monobloc": {
+   "bones": 5,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "defrosting",
+    "storm-gust"
+   ],
+   "clips": [
+    [
+     "lift",
+     241
+    ],
+    [
+     "heating-defrost",
+     1801
+    ]
+   ]
+  },
+  "used-baby-cot": {
+   "bones": 18,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use",
+    "newborn",
+    "mid-lift"
+   ],
+   "clips": [
+    [
+     "carry",
+     91
+    ],
+    [
+     "lower-base",
+     271
+    ]
+   ]
+  },
+  "used-baby-grand-piano": {
+   "bones": 34,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "played",
+    "played-short-prop",
+    "played-lid-closed"
+   ],
+   "clips": [
+    [
+     "carry",
+     61
+    ],
+    [
+     "lid-opening",
+     91
+    ],
+    [
+     "sustain-pedal",
+     61
+    ]
+   ]
+  },
+  "used-backrest-park-bench": {
+   "bones": 9,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use"
+   ],
+   "clips": [
+    [
+     "sitting-down",
+     251
+    ],
+    [
+     "maintenance",
+     351
+    ],
+    [
+     "summer-day",
+     601
+    ]
+   ]
+  },
+  "used-basketball-hoop": {
+   "bones": 7,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use",
+    "storm"
+   ],
+   "clips": [
+    [
+     "lowering",
+     401
+    ],
+    [
+     "dunk",
+     61
+    ]
+   ]
+  },
+  "used-bathtub": {
+   "bones": 6,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use",
+    "installed-empty"
+   ],
+   "clips": [
+    [
+     "carry",
+     109
+    ],
+    [
+     "bath",
+     301
+    ],
+    [
+     "set-down",
+     91
+    ]
+   ]
+  },
+  "used-bedside-table": {
+   "bones": 6,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use",
+    "drawer-open"
+   ],
+   "clips": [
+    [
+     "carry",
+     73
+    ],
+    [
+     "drawer-pull",
+     91
+    ],
+    [
+     "set-down",
+     91
+    ]
+   ]
+  },
+  "used-beer-garden-set": {
+   "bones": 25,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "in-use",
+    "maintenance",
+    "stored"
+   ],
+   "clips": [
+    [
+     "unfold",
+     386
+    ],
+    [
+     "maintenance",
+     176
+    ],
+    [
+     "guests-sit-down",
+     151
+    ]
+   ]
+  },
+  "used-bentwood-dining-chairs": {
+   "bones": 39,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use"
+   ],
+   "clips": [
+    [
+     "carry",
+     116
+    ],
+    [
+     "pull-out-and-sit",
+     76
+    ]
+   ]
+  },
+  "used-bicycle-shelter": {
+   "bones": 21,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use"
+   ],
+   "clips": [
+    [
+     "sheet-slide-out",
+     301
+    ],
+    [
+     "parking-afternoon",
+     501
+    ]
+   ]
+  },
+  "used-bollard-light": {
+   "bones": 4,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "dusk-off",
+    "lit-night",
+    "in-use",
+    "mower-strike",
+    "maintenance"
+   ],
+   "clips": [
+    [
+     "maintenance-lift",
+     101
+    ],
+    [
+     "dusk-switching",
+     1801
+    ]
+   ]
+  },
+  "used-brine-water-heat-pump": {
+   "bones": 3,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-off"
+   ],
+   "clips": [
+    [
+     "lift",
+     151
+    ],
+    [
+     "start-up",
+     901
+    ]
+   ]
+  },
+  "used-bubbler-stone-fountain": {
+   "bones": 7,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "pump-off",
+    "maintenance",
+    "in-use"
+   ],
+   "clips": [
+    [
+     "maintenance",
+     401
+    ],
+    [
+     "start-up",
+     281
+    ]
+   ]
+  },
+  "used-buffer-storage-tank": {
+   "bones": 6,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-cold"
+   ],
+   "clips": [
+    [
+     "lift",
+     181
+    ],
+    [
+     "charge",
+     1801
+    ]
+   ]
+  },
+  "used-bunk-bed": {
+   "bones": 29,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "set-up",
+    "in-use"
+   ],
+   "clips": [
+    [
+     "carry",
+     121
+    ],
+    [
+     "bedtime-climb",
+     241
+    ]
+   ]
+  },
+  "used-cast-iron-sectional-boiler": {
+   "bones": 3,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-off"
+   ],
+   "clips": [
+    [
+     "lift",
+     251
+    ],
+    [
+     "heat-up",
+     1801
+    ]
+   ]
+  },
+  "used-cello": {
+   "bones": 11,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     61
+    ],
+    [
+     "endpin-extend",
+     64
+    ],
+    [
+     "bowing",
+     101
+    ]
+   ]
+  },
+  "used-chess-table": {
+   "bones": 5,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use"
+   ],
+   "clips": [
+    [
+     "relevel",
+     271
+    ],
+    [
+     "players-sit-down",
+     181
+    ]
+   ]
+  },
+  "used-chest-of-drawers": {
+   "bones": 13,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use",
+    "drawers-open"
+   ],
+   "clips": [
+    [
+     "carry",
+     251
+    ],
+    [
+     "pull-drawers",
+     201
+    ]
+   ]
+  },
+  "used-classical-guitar": {
+   "bones": 12,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     106
+    ],
+    [
+     "play",
+     41
+    ]
+   ]
+  },
+  "used-climbing-net-pyramid": {
+   "bones": 21,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use"
+   ],
+   "clips": [
+    [
+     "maintenance",
+     241
+    ],
+    [
+     "climbing-step",
+     73
+    ]
+   ]
+  },
+  "used-coat-stand": {
+   "bones": 6,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "set-up",
+    "in-use",
+    "tipping-check"
+   ],
+   "clips": [
+    [
+     "carry",
+     121
+    ],
+    [
+     "hang-coats",
+     301
+    ]
+   ]
+  },
+  "used-coffee-table": {
+   "bones": 9,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use",
+    "edge-test-load"
+   ],
+   "clips": [
+    [
+     "carry",
+     181
+    ],
+    [
+     "set-down",
+     91
+    ],
+    [
+     "evening-use",
+     241
+    ]
+   ]
+  },
+  "used-concert-harp": {
+   "bones": 19,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "upright",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     201
+    ],
+    [
+     "tilt-to-shoulder",
+     101
+    ],
+    [
+     "pedal-change",
+     101
+    ]
+   ]
+  },
+  "used-concrete-bench-block": {
+   "bones": 3,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use",
+    "skate-grind"
+   ],
+   "clips": [
+    [
+     "crane-lift",
+     301
+    ],
+    [
+     "sitting-in-sun",
+     1801
+    ],
+    [
+     "skate-grind",
+     46
+    ]
+   ]
+  },
+  "used-concrete-table-tennis": {
+   "bones": 7,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use"
+   ],
+   "clips": [
+    [
+     "crane-lift",
+     401
+    ],
+    [
+     "rally",
+     301
+    ],
+    [
+     "summer-afternoon",
+     217
+    ]
+   ]
+  },
+  "used-corner-sofa": {
+   "bones": 31,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use",
+    "in-use-empty"
+   ],
+   "clips": [
+    [
+     "carry",
+     76
+    ],
+    [
+     "sit-down-three",
+     91
+    ]
+   ]
+  },
+  "used-crt-television": {
+   "bones": 8,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use",
+    "standby"
+   ],
+   "clips": [
+    [
+     "carry",
+     181
+    ],
+    [
+     "set-down",
+     91
+    ],
+    [
+     "switch-on-warm-up",
+     901
+    ]
+   ]
+  },
+  "used-dishwasher": {
+   "bones": 17,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use",
+    "door-open",
+    "drying-ajar"
+   ],
+   "clips": [
+    [
+     "carry",
+     151
+    ],
+    [
+     "load-cycle",
+     251
+    ],
+    [
+     "wash-spray",
+     101
+    ],
+    [
+     "drying-open",
+     601
+    ]
+   ]
+  },
+  "used-district-heating-substation": {
+   "bones": 7,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-off"
+   ],
+   "clips": [
+    [
+     "lift",
+     61
+    ],
+    [
+     "commissioning",
+     1801
+    ]
+   ]
+  },
+  "used-djembe-and-cajon": {
+   "bones": 6,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     91
+    ],
+    [
+     "play",
+     61
+    ]
+   ]
+  },
+  "used-dog-waste-station": {
+   "bones": 11,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use",
+    "wind-gust"
+   ],
+   "clips": [
+    [
+     "restocking",
+     211
+    ],
+    [
+     "bag-pull-and-drop",
+     151
+    ]
+   ]
+  },
+  "used-double-bass": {
+   "bones": 12,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "zipped",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     176
+    ],
+    [
+     "bowing",
+     101
+    ]
+   ]
+  },
+  "used-double-bed": {
+   "bones": 17,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "assembled",
+    "in-use"
+   ],
+   "clips": [
+    [
+     "carry",
+     101
+    ],
+    [
+     "get-into-bed",
+     151
+    ]
+   ]
+  },
+  "used-double-swing": {
+   "bones": 12,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use"
+   ],
+   "clips": [
+    [
+     "maintenance",
+     181
+    ],
+    [
+     "swinging",
+     80
+    ]
+   ]
+  },
+  "used-drum-kit": {
+   "bones": 48,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     61
+    ],
+    [
+     "groove",
+     51
+    ]
+   ]
+  },
+  "used-dry-rotor-inline-pump": {
+   "bones": 5,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-off"
+   ],
+   "clips": [
+    [
+     "lift",
+     251
+    ],
+    [
+     "run-up",
+     1801
+    ]
+   ]
+  },
+  "used-electric-bass-and-cabinet": {
+   "bones": 17,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     101
+    ],
+    [
+     "groove",
+     61
+    ]
+   ]
+  },
+  "used-electric-cooker": {
+   "bones": 9,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use",
+    "door-open"
+   ],
+   "clips": [
+    [
+     "carry",
+     111
+    ],
+    [
+     "oven-heating",
+     901
+    ],
+    [
+     "open-door",
+     151
+    ]
+   ]
+  },
+  "used-electric-guitar-and-combo": {
+   "bones": 11,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "warming",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     101
+    ],
+    [
+     "valves-warm-up",
+     241
+    ],
+    [
+     "strum",
+     16
+    ]
+   ]
+  },
+  "used-electronic-drum-kit": {
+   "bones": 14,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     201
+    ],
+    [
+     "kick-stroke",
+     31
+    ],
+    [
+     "set-up",
+     141
+    ]
+   ]
+  },
+  "used-electronic-organ": {
+   "bones": 9,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "on-show-warm",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     201
+    ],
+    [
+     "open-and-warm-up",
+     301
+    ],
+    [
+     "phrase",
+     51
+    ]
+   ]
+  },
+  "used-expansion-vessels": {
+   "bones": 7,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled-cold",
+    "reinstalled"
+   ],
+   "clips": [
+    [
+     "lift",
+     181
+    ],
+    [
+     "heat-up",
+     1801
+    ]
+   ]
+  },
+  "used-extendable-dining-table": {
+   "bones": 9,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "extended",
+    "in-use"
+   ],
+   "clips": [
+    [
+     "carry",
+     97
+    ],
+    [
+     "extend",
+     157
+    ],
+    [
+     "lay-the-table",
+     181
+    ]
+   ]
+  },
+  "used-floor-lamp": {
+   "bones": 12,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "set-up",
+    "in-use",
+    "dimmed",
+    "stability-check"
+   ],
+   "clips": [
+    [
+     "carry",
+     121
+    ],
+    [
+     "switch-and-dim",
+     241
+    ]
+   ]
+  },
+  "used-folding-bookcase-ladder": {
+   "bones": 14,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use",
+    "opened-empty",
+    "pull-test"
+   ],
+   "clips": [
+    [
+     "carry",
+     101
+    ],
+    [
+     "unfold",
+     151
+    ]
+   ]
+  },
+  "used-football-goal": {
+   "bones": 15,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use",
+    "tipping-check",
+    "crossbar-hang"
+   ],
+   "clips": [
+    [
+     "lift-out",
+     1201
+    ],
+    [
+     "shot-on-crossbar",
+     97
+    ],
+    [
+     "tipping-check",
+     361
+    ]
+   ]
+  },
+  "used-forced-draught-oil-burner": {
+   "bones": 5,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-off"
+   ],
+   "clips": [
+    [
+     "lift",
+     126
+    ],
+    [
+     "firing-cycle",
+     361
+    ]
+   ]
+  },
+  "used-fridge-freezer": {
+   "bones": 12,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use",
+    "door-open"
+   ],
+   "clips": [
+    [
+     "carry",
+     211
+    ],
+    [
+     "set-down",
+     181
+    ],
+    [
+     "door-cycle",
+     241
+    ]
+   ]
+  },
+  "used-harmonium": {
+   "bones": 12,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "opened",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     151
+    ],
+    [
+     "pumping",
+     31
+    ],
+    [
+     "open-for-playing",
+     101
+    ]
+   ]
+  },
+  "used-high-chair": {
+   "bones": 14,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "ready",
+    "in-use"
+   ],
+   "clips": [
+    [
+     "carry",
+     121
+    ],
+    [
+     "set-up",
+     121
+    ],
+    [
+     "mealtime",
+     241
+    ]
+   ]
+  },
+  "used-hinged-wardrobe": {
+   "bones": 20,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use",
+    "doors-open"
+   ],
+   "clips": [
+    [
+     "carry",
+     151
+    ],
+    [
+     "door-cycle",
+     201
+    ]
+   ]
+  },
+  "used-insulated-copper-coils": {
+   "bones": 43,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-off"
+   ],
+   "clips": [
+    [
+     "lift",
+     181
+    ],
+    [
+     "start-up",
+     601
+    ]
+   ]
+  },
+  "used-kitchen-base-cabinet": {
+   "bones": 10,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use",
+    "doors-open"
+   ],
+   "clips": [
+    [
+     "carry",
+     121
+    ],
+    [
+     "use-doors-and-drawer",
+     301
+    ]
+   ]
+  },
+  "used-litter-bin-post": {
+   "bones": 7,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use"
+   ],
+   "clips": [
+    [
+     "maintenance",
+     211
+    ],
+    [
+     "filling",
+     121
+    ]
+   ]
+  },
+  "used-marching-snare-and-bass-drum": {
+   "bones": 11,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     51
+    ],
+    [
+     "march",
+     26
+    ],
+    [
+     "snares-on",
+     13
+    ]
+   ]
+  },
+  "used-microwave-oven": {
+   "bones": 15,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use",
+    "door-open"
+   ],
+   "clips": [
+    [
+     "carry",
+     151
+    ],
+    [
+     "reheat",
+     401
+    ]
+   ]
+  },
+  "used-moving-boxes": {
+   "bones": 11,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use",
+    "packed"
+   ],
+   "clips": [
+    [
+     "carry",
+     91
+    ],
+    [
+     "close-lid",
+     121
+    ],
+    [
+     "set-down",
+     61
+    ]
+   ]
+  },
+  "used-oil-filled-radiator": {
+   "bones": 9,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use",
+    "low-setting"
+   ],
+   "clips": [
+    [
+     "carry",
+     151
+    ],
+    [
+     "heat-up",
+     1201
+    ]
+   ]
+  },
+  "used-outdoor-fitness-station": {
+   "bones": 18,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use"
+   ],
+   "clips": [
+    [
+     "bar-change",
+     361
+    ],
+    [
+     "pull-up-set",
+     181
+    ]
+   ]
+  },
+  "used-panel-radiator-pallet": {
+   "bones": 5,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-off"
+   ],
+   "clips": [
+    [
+     "lift",
+     201
+    ],
+    [
+     "heat-up",
+     1201
+    ]
+   ]
+  },
+  "used-park-armchair": {
+   "bones": 6,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use",
+    "dragged"
+   ],
+   "clips": [
+    [
+     "maintenance",
+     101
+    ],
+    [
+     "drag-and-recline",
+     251
+    ]
+   ]
+  },
+  "used-park-lantern": {
+   "bones": 5,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "lit-evening",
+    "in-use",
+    "storm-night",
+    "maintenance"
+   ],
+   "clips": [
+    [
+     "dusk-switching",
+     1801
+    ],
+    [
+     "maintenance",
+     601
+    ]
+   ]
+  },
+  "used-park-noticeboard": {
+   "bones": 12,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use",
+    "design-gust"
+   ],
+   "clips": [
+    [
+     "maintenance",
+     301
+    ],
+    [
+     "reading",
+     361
+    ]
+   ]
+  },
+  "used-pellet-boiler": {
+   "bones": 16,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-off"
+   ],
+   "clips": [
+    [
+     "lift",
+     141
+    ],
+    [
+     "cold-start",
+     1501
+    ]
+   ]
+  },
+  "used-playground-roundabout": {
+   "bones": 11,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "in-use",
+    "maintenance"
+   ],
+   "clips": [
+    [
+     "maintenance",
+     251
+    ],
+    [
+     "spinning",
+     61
+    ]
+   ]
+  },
+  "used-pump-drinking-fountain": {
+   "bones": 10,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use"
+   ],
+   "clips": [
+    [
+     "maintenance",
+     241
+    ],
+    [
+     "pumping",
+     181
+    ]
+   ]
+  },
+  "used-radiant-ceiling-strip": {
+   "bones": 3,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-off"
+   ],
+   "clips": [
+    [
+     "lift",
+     251
+    ],
+    [
+     "heat-up",
+     1201
+    ]
+   ]
+  },
+  "used-recliner-chair": {
+   "bones": 11,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use",
+    "footrest-up",
+    "reclined"
+   ],
+   "clips": [
+    [
+     "carry",
+     121
+    ],
+    [
+     "recline",
+     121
+    ]
+   ]
+  },
+  "used-recycling-bin-cluster": {
+   "bones": 12,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use"
+   ],
+   "clips": [
+    [
+     "emptying",
+     271
+    ],
+    [
+     "dropping-litter",
+     121
+    ]
+   ]
+  },
+  "used-sandpit-digger": {
+   "bones": 13,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use"
+   ],
+   "clips": [
+    [
+     "digging",
+     151
+    ],
+    [
+     "maintenance-lift",
+     201
+    ]
+   ]
+  },
+  "used-seesaw": {
+   "bones": 9,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "in-use",
+    "balanced",
+    "maintenance"
+   ],
+   "clips": [
+    [
+     "see-saw",
+     79
+    ],
+    [
+     "maintenance",
+     301
+    ]
+   ]
+  },
+  "used-sewing-machine": {
+   "bones": 22,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use",
+    "threading"
+   ],
+   "clips": [
+    [
+     "carry",
+     301
+    ],
+    [
+     "stitching",
+     73
+    ]
+   ]
+  },
+  "used-shoe-cabinet": {
+   "bones": 7,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use",
+    "flap-open",
+    "all-flaps-open"
+   ],
+   "clips": [
+    [
+     "carry",
+     109
+    ],
+    [
+     "tip-out-flap",
+     91
+    ]
+   ]
+  },
+  "used-slide-tower": {
+   "bones": 13,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use"
+   ],
+   "clips": [
+    [
+     "child-sliding",
+     81
+    ],
+    [
+     "dismantle-roof",
+     401
+    ]
+   ]
+  },
+  "used-spring-rocker": {
+   "bones": 6,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use",
+    "in-use-back"
+   ],
+   "clips": [
+    [
+     "maintenance",
+     181
+    ],
+    [
+     "rocking",
+     24
+    ]
+   ]
+  },
+  "used-stage-piano": {
+   "bones": 17,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     61
+    ],
+    [
+     "unfold-stand",
+     46
+    ],
+    [
+     "sustain-pedal",
+     51
+    ]
+   ]
+  },
+  "used-steel-oil-storage-tanks": {
+   "bones": 9,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled-drained",
+    "reinstalled"
+   ],
+   "clips": [
+    [
+     "lift",
+     181
+    ],
+    [
+     "filling",
+     601
+    ]
+   ]
+  },
+  "used-steel-pipe-rack": {
+   "bones": 6,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "raised",
+    "lifted",
+    "reinstalled-off",
+    "reinstalled"
+   ],
+   "clips": [
+    [
+     "lift",
+     201
+    ],
+    [
+     "heat-up",
+     1201
+    ]
+   ]
+  },
+  "used-steel-string-acoustic-guitar": {
+   "bones": 16,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "case-open",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     81
+    ],
+    [
+     "case-opening",
+     101
+    ],
+    [
+     "strumming",
+     51
+    ]
+   ]
+  },
+  "used-sun-lounger-bench": {
+   "bones": 8,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use"
+   ],
+   "clips": [
+    [
+     "maintenance",
+     241
+    ],
+    [
+     "sunbather-lies-down",
+     121
+    ],
+    [
+     "tree-shade-passes",
+     1801
+    ]
+   ]
+  },
+  "used-timpani-pair": {
+   "bones": 25,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     49
+    ],
+    [
+     "strike",
+     61
+    ],
+    [
+     "pedal-tuning",
+     76
+    ]
+   ]
+  },
+  "used-towel-radiator": {
+   "bones": 5,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-comfort",
+    "reinstalled-off"
+   ],
+   "clips": [
+    [
+     "lift",
+     251
+    ],
+    [
+     "heat-up",
+     901
+    ]
+   ]
+  },
+  "used-tree-surround-bench": {
+   "bones": 38,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use"
+   ],
+   "clips": [
+    [
+     "segment-lift-out",
+     181
+    ],
+    [
+     "visitors-sit-down",
+     241
+    ],
+    [
+     "canopy-shade-cycle",
+     1801
+    ]
+   ]
+  },
+  "used-trench-convector": {
+   "bones": 4,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-off"
+   ],
+   "clips": [
+    [
+     "lift",
+     201
+    ],
+    [
+     "heat-up",
+     601
+    ]
+   ]
+  },
+  "used-trumpet": {
+   "bones": 21,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "closed",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "carry",
+     121
+    ],
+    [
+     "valves",
+     121
+    ]
+   ]
+  },
+  "used-tumble-dryer": {
+   "bones": 8,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use",
+    "door-open",
+    "tank-out"
+   ],
+   "clips": [
+    [
+     "carry",
+     151
+    ],
+    [
+     "drying-cycle",
+     144001
+    ],
+    [
+     "empty-tank",
+     201
+    ],
+    [
+     "clean-filter",
+     251
+    ]
+   ]
+  },
+  "used-tv-sideboard": {
+   "bones": 5,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use",
+    "flap-open",
+    "drawer-out"
+   ],
+   "clips": [
+    [
+     "carry",
+     91
+    ],
+    [
+     "flap-and-drawer",
+     241
+    ]
+   ]
+  },
+  "used-underfloor-heating-manifold": {
+   "bones": 5,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-off"
+   ],
+   "clips": [
+    [
+     "lift",
+     151
+    ],
+    [
+     "heat-up",
+     901
+    ]
+   ]
+  },
+  "used-upright-piano": {
+   "bones": 15,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use",
+    "lid-open"
+   ],
+   "clips": [
+    [
+     "carry",
+     111
+    ],
+    [
+     "pedal",
+     101
+    ],
+    [
+     "open-lid",
+     126
+    ]
+   ]
+  },
+  "used-viola": {
+   "bones": 7,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "closed",
+    "carried",
+    "played"
+   ],
+   "clips": [
+    [
+     "bowing",
+     101
+    ],
+    [
+     "carry",
+     61
+    ]
+   ]
+  },
+  "used-violin": {
+   "bones": 10,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "case-closed",
+    "carried",
+    "played",
+    "mid-lift"
+   ],
+   "clips": [
+    [
+     "open-case",
+     61
+    ],
+    [
+     "bowing",
+     101
+    ],
+    [
+     "carry",
+     151
+    ]
+   ]
+  },
+  "used-wall-hung-gas-boiler": {
+   "bones": 11,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "lifted",
+    "reinstalled",
+    "reinstalled-off"
+   ],
+   "clips": [
+    [
+     "lift",
+     141
+    ],
+    [
+     "firing",
+     201
+    ]
+   ]
+  },
+  "used-wall-unit": {
+   "bones": 20,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use",
+    "bar-open",
+    "drawer-out"
+   ],
+   "clips": [
+    [
+     "carry",
+     101
+    ],
+    [
+     "open-bar-flap",
+     126
+    ],
+    [
+     "pull-drawer",
+     76
+    ]
+   ]
+  },
+  "used-washbasin-vanity": {
+   "bones": 11,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use",
+    "in-use-dark",
+    "washing",
+    "drawer-open"
+   ],
+   "clips": [
+    [
+     "carry",
+     91
+    ],
+    [
+     "wash-hands",
+     201
+    ],
+    [
+     "drawer-pull",
+     91
+    ]
+   ]
+  },
+  "used-washing-machine": {
+   "bones": 7,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use",
+    "spinning"
+   ],
+   "clips": [
+    [
+     "carry",
+     241
+    ],
+    [
+     "wash-60",
+     1801
+    ]
+   ]
+  },
+  "used-water-play-table": {
+   "bones": 15,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "in-use",
+    "maintenance",
+    "winter-drained"
+   ],
+   "clips": [
+    [
+     "maintenance",
+     301
+    ],
+    [
+     "water-play",
+     241
+    ]
+   ]
+  },
+  "used-wayfinding-signpost": {
+   "bones": 10,
+   "defaultPose": "in-service",
+   "poses": [
+    "in-service",
+    "maintenance",
+    "in-use"
+   ],
+   "clips": [
+    [
+     "maintenance",
+     181
+    ],
+    [
+     "rotating",
+     151
+    ]
+   ]
+  },
+  "used-wc-pan-cistern": {
+   "bones": 10,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use",
+    "lid-open",
+    "lid-closed"
+   ],
+   "clips": [
+    [
+     "carry",
+     73
+    ],
+    [
+     "flush",
+     241
+    ]
+   ]
+  },
+  "used-wingback-armchair": {
+   "bones": 10,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use-empty",
+    "in-use",
+    "seat-proof-load"
+   ],
+   "clips": [
+    [
+     "carry",
+     97
+    ],
+    [
+     "sit-down-to-read",
+     121
+    ]
+   ]
+  },
+  "used-writing-desk": {
+   "bones": 9,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "carried",
+    "in-use",
+    "drawers-open"
+   ],
+   "clips": [
+    [
+     "carry",
+     121
+    ],
+    [
+     "drawers",
+     241
+    ]
+   ]
+  },
+  "used-xylophone": {
+   "bones": 22,
+   "defaultPose": "stored",
+   "poses": [
+    "stored",
+    "rolled",
+    "played",
+    "strike"
+   ],
+   "clips": [
+    [
+     "carry",
+     66
+    ],
+    [
+     "mallet-strokes",
+     31
+    ]
+   ]
+  },
+  "vacuum-cleaner": {
+   "bones": 16,
+   "defaultPose": "running",
+   "poses": [
+    "parked",
+    "running",
+    "running-pulled"
+   ],
+   "clips": [
+    [
+     "floor-stroke",
+     61
+    ],
+    [
+     "run-and-park",
+     22501
+    ]
+   ]
+  },
+  "vintage-car-1929": {
+   "bones": 5,
+   "defaultPose": "parked",
+   "poses": [
+    "parked",
+    "driving",
+    "braking"
+   ],
+   "clips": [
+    [
+     "drive-by",
+     145
+    ],
+    [
+     "arrive-and-park",
+     241
+    ]
+   ]
+  },
+  "volleyball": {
+   "bones": 16,
+   "defaultPose": "resting",
+   "poses": [
+    "resting",
+    "in-flight",
+    "spike-contact",
+    "floor-bounce"
+   ],
+   "clips": [
+    [
+     "spin-topspin",
+     25
+    ],
+    [
+     "spin-float",
+     73
+    ],
+    [
+     "squash-contact",
+     21
+    ],
+    [
+     "bounce",
+     97
+    ]
+   ]
+  },
+  "volleyball-court": {
+   "bones": 2,
+   "defaultPose": "match-ready",
+   "poses": [
+    "match-ready",
+    "match-play",
+    "spike-landing",
+    "damp-mopped"
+   ],
+   "clips": [
+    [
+     "spike-and-block",
+     201
+    ],
+    [
+     "mop-drying",
+     181
+    ]
+   ]
+  },
+  "volleyball-net-system": {
+   "bones": 7,
+   "defaultPose": "men-2-43",
+   "poses": [
+    "men-2-43",
+    "women-2-24",
+    "ball-in-net",
+    "wind-bellied"
+   ],
+   "clips": [
+    [
+     "ball-into-net",
+     73
+    ],
+    [
+     "wind-ripple",
+     73
+    ],
+    [
+     "lower-to-women",
+     241
+    ]
+   ]
+  },
+  "volleyball-player": {
+   "bones": 33,
+   "defaultPose": "standing",
+   "poses": [
+    "ready-stance",
+    "spike-contact",
+    "block-apex",
+    "float-serve-contact",
+    "set-contact",
+    "pass-contact",
+    "dig-contact",
+    "standing"
+   ],
+   "clips": [
+    [
+     "ready-stance",
+     73
+    ],
+    [
+     "walk",
+     33
+    ],
+    [
+     "jog",
+     23
+    ],
+    [
+     "run",
+     16
+    ],
+    [
+     "backpedal",
+     18
+    ],
+    [
+     "shuffle-left",
+     15
+    ],
+    [
+     "shuffle-right",
+     15
+    ],
+    [
+     "crossover-left",
+     19
+    ],
+    [
+     "crossover-right",
+     19
+    ],
+    [
+     "transition-to-approach",
+     52
+    ],
+    [
+     "approach-spike",
+     76
+    ],
+    [
+     "block-jump",
+     55
+    ],
+    [
+     "float-serve",
+     67
+    ],
+    [
+     "topspin-serve",
+     76
+    ],
+    [
+     "jump-serve",
+     97
+    ],
+    [
+     "jump-float-serve",
+     79
+    ],
+    [
+     "overhand-set",
+     40
+    ],
+    [
+     "back-set",
+     40
+    ],
+    [
+     "bump-set",
+     43
+    ],
+    [
+     "forearm-pass",
+     43
+    ],
+    [
+     "dig",
+     46
+    ],
+    [
+     "sprawl",
+     67
+    ],
+    [
+     "tip",
+     61
+    ],
+    [
+     "celebrate",
+     49
+    ],
+    [
+     "underhand-serve",
+     55
+    ],
+    [
+     "pokey",
+     61
+    ],
+    [
+     "pancake",
+     67
+    ],
+    [
+     "swing-block-close",
+     37
+    ],
+    [
+     "swing-block-jump",
+     55
+    ]
+   ]
+  },
+  "waiter-with-tray": {
+   "bones": 57,
+   "defaultPose": "walking-midstance",
+   "poses": [
+    "walking-heel-strike",
+    "walking-midstance",
+    "standing-with-tray",
+    "serving-gesture"
+   ],
+   "clips": [
+    [
+     "walk-with-tray",
+     37
+    ],
+    [
+     "idle-breathing",
+     151
+    ],
+    [
+     "serve-at-table",
+     103
+    ]
+   ]
+  },
+  "walking-commuter": {
+   "bones": 54,
+   "defaultPose": "standing",
+   "poses": [
+    "standing",
+    "check-watch",
+    "contact-left",
+    "passing-right"
+   ],
+   "clips": [
+    [
+     "walk-cycle",
+     37
+    ],
+    [
+     "glance-at-watch",
+     121
+    ],
+    [
+     "idle-breathing",
+     121
+    ]
+   ]
+  },
+  "walking-toddler": {
+   "bones": 22,
+   "defaultPose": "toddling-midstance",
+   "poses": [
+    "toddling-midstance",
+    "toddling-foot-lands",
+    "standing-wide",
+    "squatting"
+   ],
+   "clips": [
+    [
+     "toddle",
+     23
+    ],
+    [
+     "squat-and-stand",
+     97
+    ],
+    [
+     "idle-breathing",
+     70
+    ]
+   ]
+  },
+  "waste-bin": {
+   "bones": 3,
+   "defaultPose": "closed-empty",
+   "poses": [
+    "closed-empty",
+    "lid-open",
+    "full-load"
+   ],
+   "clips": [
+    [
+     "lid-open-close",
+     91
+    ],
+    [
+     "waste-fill",
+     181
+    ]
+   ]
+  },
+  "waving-person": {
+   "bones": 54,
+   "defaultPose": "waving",
+   "poses": [
+    "waving",
+    "hailing",
+    "waving-both-arms",
+    "standing-relaxed"
+   ],
+   "clips": [
+    [
+     "wave",
+     37
+    ],
+    [
+     "hail-and-wave",
+     109
+    ],
+    [
+     "idle-breathing",
+     151
+    ]
+   ]
+  },
+  "weeping-willow": {
+   "bones": 19,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     157
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "wheel-loader": {
+   "bones": 17,
+   "defaultPose": "carry",
+   "poses": [
+    "carry",
+    "dig",
+    "dump-high",
+    "parked-off"
+   ],
+   "clips": [
+    [
+     "load-cycle",
+     361
+    ],
+    [
+     "start-and-lift",
+     301
+    ]
+   ]
+  },
+  "wheelchair-ramp": {
+   "bones": 3,
+   "defaultPose": "self-weight",
+   "poses": [
+    "self-weight",
+    "crowd-live-load",
+    "wheelchair-on-run-2",
+    "handrail-push"
+   ],
+   "clips": [
+    [
+     "wheelchair-ascent",
+     301
+    ],
+    [
+     "live-load-ramp",
+     181
+    ],
+    [
+     "sun-and-shade",
+     241
+    ]
+   ]
+  },
+  "wheelchair-user": {
+   "bones": 26,
+   "defaultPose": "seated-level",
+   "poses": [
+    "seated-level",
+    "hands-on-rims",
+    "push-end",
+    "ramp-ascent"
+   ],
+   "clips": [
+    [
+     "push-cycle",
+     91
+    ],
+    [
+     "ramp-roll",
+     114
+    ],
+    [
+     "rest-in-chair",
+     151
+    ]
+   ]
+  },
+  "windmill-palm": {
+   "bones": 55,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "windy",
+    "storm",
+    "snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     97
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "wisteria-pergola": {
+   "bones": 28,
+   "defaultPose": "flowering-calm",
+   "poses": [
+    "flowering-calm",
+    "breezy",
+    "storm",
+    "flowering-night"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     73
+    ],
+    [
+     "gust",
+     241
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  },
+  "worker-carrying-box": {
+   "bones": 25,
+   "defaultPose": "carrying-box-low",
+   "poses": [
+    "squat-grip",
+    "lift-mid",
+    "carrying-box-low",
+    "carrying-box-chest",
+    "setting-down"
+   ],
+   "clips": [
+    [
+     "squat-lift",
+     97
+    ],
+    [
+     "carry-walk",
+     34
+    ],
+    [
+     "set-down",
+     91
+    ]
+   ]
+  },
+  "worker-with-jackhammer": {
+   "bones": 24,
+   "defaultPose": "breaking",
+   "poses": [
+    "breaking",
+    "pressing-down",
+    "rocking-out",
+    "standing-ready"
+   ],
+   "clips": [
+    [
+     "hammering",
+     37
+    ],
+    [
+     "break-and-rock",
+     121
+    ],
+    [
+     "idle-breathing",
+     151
+    ]
+   ]
+  },
+  "worker-with-pallet-jack": {
+   "bones": 57,
+   "defaultPose": "pulling",
+   "poses": [
+    "pulling",
+    "pumping",
+    "parked"
+   ],
+   "clips": [
+    [
+     "pull-walk",
+     37
+    ],
+    [
+     "pump-lift",
+     133
+    ]
+   ]
+  },
+  "yucca": {
+   "bones": 91,
+   "defaultPose": "calm",
+   "poses": [
+    "calm",
+    "night",
+    "windy",
+    "storm",
+    "snow"
+   ],
+   "clips": [
+    [
+     "wind-sway",
+     37
+    ],
+    [
+     "gust",
+     166
+    ],
+    [
+     "diurnal-transpiration",
+     241
+    ]
+   ]
+  }
+ }
+}

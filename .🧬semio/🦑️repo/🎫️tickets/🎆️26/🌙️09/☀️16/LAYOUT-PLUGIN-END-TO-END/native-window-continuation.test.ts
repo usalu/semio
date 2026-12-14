@@ -1,0 +1,14 @@
+import{test,expect}from"bun:test";
+import{Database}from"bun:sqlite";
+import{mkdtempSync,mkdirSync,writeFileSync,rmSync}from"node:fs";
+import{join}from"node:path";
+import{createHash}from"node:crypto";
+import{waitNativeWindowObservationV1}from"./native-window-files.ts";
+import Ajv from"ajv";
+import{observeNativeRestartV1}from"./native-window-continuation.ts";
+import schema from"./native-window-observation.schema.json";
+import fixture from"./native-window-observation.fixture.json";
+
+test("Native restart evidence binds two distinct windows to one held State and document",async()=>{const db=new Database(":memory:");try{for(const row of fixture.cases){let round=0,checks=0;const stateScopeId="held-state",spaceId="space",documentId="document",base={version:1,pid:101,stateScopeId,spaceId,documentId,windowId:"window-1",editWitness:"visible edit",screenshotSha256:"a".repeat(64),accessibilitySha256:"b".repeat(64)};expect(new Ajv({strict:true}).validate(schema,base)).toBe(true);const scope={stateScopeId,spaceId,documentId,expectedEditWitness:base.editWitness,control:{signal:new AbortController().signal},recheckState:async()=>{checks++},launch:async(onSpawn:(pid:number)=>void)=>{round++;onSpawn(round===1?101:102);await new Promise<void>(resolve=>setTimeout(resolve,5));}};const ports={publish:async()=>{},observe:async(ordinal:number)=>{const actual={...base,pid:ordinal===1?101:102,windowId:"window-"+ordinal};if(row.change==="bothEditWitnesses")actual.editWitness="foreign";else if(ordinal===2&&row.change!=="none")(actual as any)[row.change]=row.change==="pid"?101:"foreign";return actual;}};const accepted=await observeNativeRestartV1(scope,ports).then(()=>true,()=>false);expect(accepted).toBe(Boolean((db.query("select ?1='none' ok").get(row.change)as{ok:number}).ok));expect(accepted).toBe(row.accepted);if(accepted)expect(checks).toBeGreaterThanOrEqual(4);}}finally{db.close();}});
+
+test("external files must match the admitted observation digests",async()=>{const parent=join(import.meta.dir,"🗑️generated");mkdirSync(parent,{recursive:true});const dir=mkdtempSync(join(parent,"window-fixture-")),hash=(b:Uint8Array)=>createHash("sha256").update(b).digest("hex");try{const png=Buffer.from([137,80,78,71,13,10,26,10,1]),ax=Buffer.from(JSON.stringify({nodes:[{name:"visible edit"}]})),row={version:1,pid:101,stateScopeId:"held-state",spaceId:"space",documentId:"document",windowId:"window",editWitness:"visible edit",screenshotSha256:hash(png),accessibilitySha256:hash(ax)};writeFileSync(join(dir,"window-1.png"),png);writeFileSync(join(dir,"window-1.ax.json"),ax);writeFileSync(join(dir,"evidence-1.json"),JSON.stringify(row));expect(await waitNativeWindowObservationV1(dir,1,new AbortController().signal)).toEqual(row);writeFileSync(join(dir,"window-1.png"),Buffer.from([137,80,78,71,13,10,26,10,2]));await expect(waitNativeWindowObservationV1(dir,1,new AbortController().signal)).rejects.toThrow();}finally{rmSync(dir,{recursive:true,force:true});}});

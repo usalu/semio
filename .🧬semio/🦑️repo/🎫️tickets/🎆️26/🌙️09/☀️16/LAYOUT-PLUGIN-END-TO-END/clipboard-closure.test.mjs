@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync, existsSync } from "node:fs";
+const base="✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/";
+const db=new DatabaseSync(":memory:");const q=db.prepare("SELECT ? - ? - ? AS bytes");assert.ok(q.get(314861,37341,24279).bytes<262144);
+const producer=readFileSync(base+"📋️clipboard/🦀️.rs","utf8");const editor=readFileSync(base+"🦀️.rs","utf8");
+assert.ok(existsSync(base+"📋️clipboard/🏭️producer/📦️packages/🦀️rust/Cargo.toml"));
+assert.match(editor,/semio_s_artifact_layout_layout_clipboard as clipboard/);
+assert.doesNotMatch(producer,/crate::LayoutPlayApp/);
+assert.match(producer,/ArtifactApp<Snapshot\s*=\s*LayoutSnapshot>/);
+assert.ok(existsSync(base+"📋️clipboard-integration-tests.rs"));
+console.log("SQLite source budget and clipboard boundary checks passed");

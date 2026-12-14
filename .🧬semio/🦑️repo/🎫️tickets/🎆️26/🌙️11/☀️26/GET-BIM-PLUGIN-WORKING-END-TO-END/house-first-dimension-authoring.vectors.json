@@ -1,0 +1,41 @@
+[
+  [
+    5563,
+    3434,
+    "19R6Kn0_MRqixlxLJmrsYu",
+    "Axis spacing",
+    "Semio_Authoring",
+    [
+      [
+        "Id",
+        "IfcLabel",
+        "dim-g-grids"
+      ],
+      [
+        "Kind",
+        "IfcLabel",
+        "Dimension"
+      ],
+      [
+        "Style",
+        "IfcLabel",
+        "as-plan"
+      ],
+      [
+        "Angle",
+        "IfcReal",
+        0
+      ],
+      [
+        "Offset",
+        "IfcReal",
+        6
+      ],
+      [
+        "Anchors",
+        "IfcLabel",
+        "[{\"Grid\":{\"grid\":\"g-a\"}},{\"Grid\":{\"grid\":\"g-b\"}},{\"Grid\":{\"grid\":\"g-c\"}}]"
+      ]
+    ]
+  ]
+]

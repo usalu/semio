@@ -1,0 +1,705 @@
+[
+  {
+    "name": "prepare exact old binding",
+    "observation": {
+      "version": 1,
+      "allocation": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "development:local-data",
+        "kind": "persistent-state",
+        "bytes": 1073741824,
+        "phase": "committed"
+      },
+      "source": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "current": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "destination": {
+        "directory": "/new/data",
+        "dev": 2,
+        "ino": 9
+      },
+      "marker": "absent",
+      "pending": "absent"
+    },
+    "decision": "prepare"
+  },
+  {
+    "name": "write after durable marker",
+    "observation": {
+      "version": 1,
+      "allocation": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "development:local-data",
+        "kind": "persistent-state",
+        "bytes": 1073741824,
+        "phase": "committed"
+      },
+      "source": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "current": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "destination": {
+        "directory": "/new/data",
+        "dev": 2,
+        "ino": 9
+      },
+      "marker": "prepared",
+      "pending": "absent"
+    },
+    "decision": "write"
+  },
+  {
+    "name": "resume matching pending",
+    "observation": {
+      "version": 1,
+      "allocation": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "development:local-data",
+        "kind": "persistent-state",
+        "bytes": 1073741824,
+        "phase": "committed"
+      },
+      "source": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "current": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "destination": {
+        "directory": "/new/data",
+        "dev": 2,
+        "ino": 9
+      },
+      "marker": "prepared",
+      "pending": "expected"
+    },
+    "decision": "write"
+  },
+  {
+    "name": "finish published binding",
+    "observation": {
+      "version": 1,
+      "allocation": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "development:local-data",
+        "kind": "persistent-state",
+        "bytes": 1073741824,
+        "phase": "committed"
+      },
+      "source": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "current": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/new/data",
+        "dev": 2,
+        "ino": 9
+      },
+      "destination": {
+        "directory": "/new/data",
+        "dev": 2,
+        "ino": 9
+      },
+      "marker": "prepared",
+      "pending": "absent"
+    },
+    "decision": "finalize"
+  },
+  {
+    "name": "finish matching pending",
+    "observation": {
+      "version": 1,
+      "allocation": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "development:local-data",
+        "kind": "persistent-state",
+        "bytes": 1073741824,
+        "phase": "committed"
+      },
+      "source": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "current": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/new/data",
+        "dev": 2,
+        "ino": 9
+      },
+      "destination": {
+        "directory": "/new/data",
+        "dev": 2,
+        "ino": 9
+      },
+      "marker": "prepared",
+      "pending": "expected"
+    },
+    "decision": "finalize"
+  },
+  {
+    "name": "completed",
+    "observation": {
+      "version": 1,
+      "allocation": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "development:local-data",
+        "kind": "persistent-state",
+        "bytes": 1073741824,
+        "phase": "committed"
+      },
+      "source": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "current": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/new/data",
+        "dev": 2,
+        "ino": 9
+      },
+      "destination": {
+        "directory": "/new/data",
+        "dev": 2,
+        "ino": 9
+      },
+      "marker": "complete",
+      "pending": "absent"
+    },
+    "decision": "done"
+  },
+  {
+    "name": "foreign marker",
+    "observation": {
+      "version": 1,
+      "allocation": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "development:local-data",
+        "kind": "persistent-state",
+        "bytes": 1073741824,
+        "phase": "committed"
+      },
+      "source": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "current": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "destination": {
+        "directory": "/new/data",
+        "dev": 2,
+        "ino": 9
+      },
+      "marker": "foreign",
+      "pending": "absent"
+    },
+    "decision": "refuse"
+  },
+  {
+    "name": "foreign pending",
+    "observation": {
+      "version": 1,
+      "allocation": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "development:local-data",
+        "kind": "persistent-state",
+        "bytes": 1073741824,
+        "phase": "committed"
+      },
+      "source": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "current": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "destination": {
+        "directory": "/new/data",
+        "dev": 2,
+        "ino": 9
+      },
+      "marker": "prepared",
+      "pending": "foreign"
+    },
+    "decision": "refuse"
+  },
+  {
+    "name": "pending without marker",
+    "observation": {
+      "version": 1,
+      "allocation": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "development:local-data",
+        "kind": "persistent-state",
+        "bytes": 1073741824,
+        "phase": "committed"
+      },
+      "source": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "current": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "destination": {
+        "directory": "/new/data",
+        "dev": 2,
+        "ino": 9
+      },
+      "marker": "absent",
+      "pending": "expected"
+    },
+    "decision": "refuse"
+  },
+  {
+    "name": "published without marker",
+    "observation": {
+      "version": 1,
+      "allocation": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "development:local-data",
+        "kind": "persistent-state",
+        "bytes": 1073741824,
+        "phase": "committed"
+      },
+      "source": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "current": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/new/data",
+        "dev": 2,
+        "ino": 9
+      },
+      "destination": {
+        "directory": "/new/data",
+        "dev": 2,
+        "ino": 9
+      },
+      "marker": "absent",
+      "pending": "absent"
+    },
+    "decision": "refuse"
+  },
+  {
+    "name": "premature complete",
+    "observation": {
+      "version": 1,
+      "allocation": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "development:local-data",
+        "kind": "persistent-state",
+        "bytes": 1073741824,
+        "phase": "committed"
+      },
+      "source": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "current": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "destination": {
+        "directory": "/new/data",
+        "dev": 2,
+        "ino": 9
+      },
+      "marker": "complete",
+      "pending": "absent"
+    },
+    "decision": "refuse"
+  },
+  {
+    "name": "completed with pending",
+    "observation": {
+      "version": 1,
+      "allocation": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "development:local-data",
+        "kind": "persistent-state",
+        "bytes": 1073741824,
+        "phase": "committed"
+      },
+      "source": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "current": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/new/data",
+        "dev": 2,
+        "ino": 9
+      },
+      "destination": {
+        "directory": "/new/data",
+        "dev": 2,
+        "ino": 9
+      },
+      "marker": "complete",
+      "pending": "expected"
+    },
+    "decision": "refuse"
+  },
+  {
+    "name": "foreign allocation",
+    "observation": {
+      "version": 1,
+      "allocation": {
+        "id": "cccccccccccccccccccccccccccccccc",
+        "owner": "development:local-data",
+        "kind": "persistent-state",
+        "bytes": 1073741824,
+        "phase": "committed"
+      },
+      "source": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "current": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "destination": {
+        "directory": "/new/data",
+        "dev": 2,
+        "ino": 9
+      },
+      "marker": "absent",
+      "pending": "absent"
+    },
+    "decision": "refuse"
+  },
+  {
+    "name": "different inode",
+    "observation": {
+      "version": 1,
+      "allocation": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "development:local-data",
+        "kind": "persistent-state",
+        "bytes": 1073741824,
+        "phase": "committed"
+      },
+      "source": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "current": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "destination": {
+        "directory": "/new/data",
+        "dev": 2,
+        "ino": 10
+      },
+      "marker": "absent",
+      "pending": "absent"
+    },
+    "decision": "refuse"
+  },
+  {
+    "name": "foreign current",
+    "observation": {
+      "version": 1,
+      "allocation": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "development:local-data",
+        "kind": "persistent-state",
+        "bytes": 1073741824,
+        "phase": "committed"
+      },
+      "source": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "current": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "directory": "/new/data",
+        "dev": 2,
+        "ino": 9
+      },
+      "destination": {
+        "directory": "/new/data",
+        "dev": 2,
+        "ino": 9
+      },
+      "marker": "prepared",
+      "pending": "absent"
+    },
+    "decision": "refuse"
+  },
+  {
+    "name": "unchanged binding is ambiguous",
+    "observation": {
+      "version": 1,
+      "allocation": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "development:local-data",
+        "kind": "persistent-state",
+        "bytes": 1073741824,
+        "phase": "committed"
+      },
+      "source": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "current": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "destination": {
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "marker": "absent",
+      "pending": "absent"
+    },
+    "decision": "refuse"
+  },
+  {
+    "name": "uncommitted source allocation",
+    "observation": {
+      "version": 1,
+      "allocation": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "development:local-data",
+        "kind": "persistent-state",
+        "bytes": 1073741824,
+        "phase": "reserved"
+      },
+      "source": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "current": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "destination": {
+        "directory": "/new/data",
+        "dev": 2,
+        "ino": 9
+      },
+      "marker": "absent",
+      "pending": "absent"
+    },
+    "decision": "refuse"
+  },
+  {
+    "name": "wrong source owner",
+    "observation": {
+      "version": 1,
+      "allocation": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "foreign",
+        "kind": "persistent-state",
+        "bytes": 1073741824,
+        "phase": "committed"
+      },
+      "source": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "current": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "destination": {
+        "directory": "/new/data",
+        "dev": 2,
+        "ino": 9
+      },
+      "marker": "absent",
+      "pending": "absent"
+    },
+    "decision": "refuse"
+  },
+  {
+    "name": "wrong source size",
+    "observation": {
+      "version": 1,
+      "allocation": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "development:local-data",
+        "kind": "persistent-state",
+        "bytes": 1,
+        "phase": "committed"
+      },
+      "source": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "current": {
+        "version": 1,
+        "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "policy": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "directory": "/old/data",
+        "dev": 1,
+        "ino": 9
+      },
+      "destination": {
+        "directory": "/new/data",
+        "dev": 2,
+        "ino": 9
+      },
+      "marker": "absent",
+      "pending": "absent"
+    },
+    "decision": "refuse"
+  }
+]

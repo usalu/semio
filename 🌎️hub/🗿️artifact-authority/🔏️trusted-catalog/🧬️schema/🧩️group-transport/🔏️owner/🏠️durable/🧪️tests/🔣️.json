@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "mutation": "none",
+      "sha256": "eeacb8935e83ab536580d25a93d90e59dd53a69dee9833abcdcec32a59c61128"
+    },
+    {
+      "mutation": "cut",
+      "sha256": "eeacb8935e83ab536580d25a93d90e59dd53a69dee9833abcdcec32a59c61128"
+    },
+    {
+      "mutation": "actor",
+      "sha256": "eeacb8935e83ab536580d25a93d90e59dd53a69dee9833abcdcec32a59c61128"
+    },
+    {
+      "mutation": "descriptor",
+      "sha256": "04d6f1d17af9f442f8da60c47f3b6a85ebd67210352e0eb9efe5cb845bbb823d"
+    },
+    {
+      "mutation": "codec",
+      "sha256": "b4ee4e598136bc450a31931dbc700c7b12eafd64d770da22e477be7309df8a03"
+    },
+    {
+      "mutation": "order",
+      "sha256": "bf84d4a6e7b522c903836674eaca190c7a6601a9092c372b7121561ea5e20255"
+    },
+    {
+      "mutation": "app",
+      "sha256": "7bec419f5fb8838022b0a72794c4be65aab5807ee34d8decb5d2c323bd813a2a"
+    },
+    {
+      "mutation": "component",
+      "sha256": "bdb03840868b4fd60e2ad8be9b9b24358559f108a53c69bb54492d2d2c31fc46"
+    },
+    {
+      "mutation": "size",
+      "sha256": "de03a37d054cf058f96a6713323f0f9d51619d702c3c7c539e8bee1d57c7e38f"
+    }
+  ]
+}

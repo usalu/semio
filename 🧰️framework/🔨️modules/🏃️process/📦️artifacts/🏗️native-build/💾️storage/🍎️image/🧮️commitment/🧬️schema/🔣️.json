@@ -101,9 +101,7 @@
    "properties": {
     "platform": {
      "enum": [
-      "darwin",
-      "linux",
-      "win32"
+      "darwin"
      ]
     },
     "capacityBytes": {

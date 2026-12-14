@@ -7,11 +7,10 @@ fn language_neutral_mutations_match_json_oracle_and_restore_base() {
     for vector in vectors.as_array().unwrap() {
         let base: EquationGraphWindowConfig = semio_framework_pack_json::from_json_str(&vector["base"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
         let mutation: EquationGraphWindowConfigMutation = semio_framework_pack_json::from_json_str(&vector["mutation"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-        let oracle: EquationGraphWindowConfigMutation = serde_json::from_value(vector["mutation"].clone()).unwrap();
-        assert_eq!(mutation, oracle);
+        assert_eq!(serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&semio_framework_value::ToValue::to_value(&mutation))).unwrap(), vector["mutation"]);
         assert_eq!(mutation.descriptor().semantic_kind, vector["kind"].as_str().unwrap());
         let next = protocol::apply_diff_cold(mutation.diff(&base).diff(), &base).unwrap();
-        assert_eq!(serde_json::to_value(&next).unwrap(), vector["after"]);
+        assert_eq!(serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&semio_framework_value::ToValue::to_value(&next))).unwrap(), vector["after"]);
         assert_eq!(EquationGraphWindowConfigMutation::decode_op(&mutation.encode_op().unwrap()).unwrap(), mutation);
         assert_eq!(EquationGraphWindowConfigMutation::parse_op(&mutation.print_op()).unwrap(), mutation);
         let mut restored = next;

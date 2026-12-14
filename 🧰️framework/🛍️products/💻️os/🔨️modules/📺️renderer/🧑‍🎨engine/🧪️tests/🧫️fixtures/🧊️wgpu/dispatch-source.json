@@ -1,0 +1,10 @@
+{
+  "pointerGeneration": 2,
+  "discreteGenerations": [
+    3,
+    4
+  ],
+  "deniedCheckout": false,
+  "coalescedHasDiscreteProof": false,
+  "foreignSourceAccepted": false
+}

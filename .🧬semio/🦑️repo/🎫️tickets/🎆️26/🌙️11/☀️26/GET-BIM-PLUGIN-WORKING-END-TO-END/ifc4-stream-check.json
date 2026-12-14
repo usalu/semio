@@ -1,0 +1,72 @@
+[
+  {
+    "name": "monotonic",
+    "schema": [
+      [],
+      [
+        "IFC4"
+      ]
+    ],
+    "ids": [
+      1,
+      2
+    ],
+    "warm": true,
+    "stream": "ready"
+  },
+  {
+    "name": "unsorted",
+    "schema": [
+      [
+        "IFC4"
+      ]
+    ],
+    "ids": [
+      2,
+      1
+    ],
+    "warm": true,
+    "stream": "ordinary"
+  },
+  {
+    "name": "duplicate",
+    "schema": [
+      [
+        "IFC4"
+      ]
+    ],
+    "ids": [
+      1,
+      1
+    ],
+    "warm": false,
+    "stream": "ordinary"
+  },
+  {
+    "name": "other-schema",
+    "schema": [
+      [
+        "IFC2X3"
+      ]
+    ],
+    "ids": [
+      1
+    ],
+    "warm": false,
+    "stream": "schema"
+  },
+  {
+    "name": "zero-id",
+    "schema": [
+      [
+        "IFC4"
+      ]
+    ],
+    "ids": [
+      0,
+      1
+    ],
+    "warm": true,
+    "stream": "ready"
+  }
+]

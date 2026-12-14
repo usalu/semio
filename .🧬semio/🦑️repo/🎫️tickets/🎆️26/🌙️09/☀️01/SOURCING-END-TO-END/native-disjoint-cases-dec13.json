@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "policy": {
+    "maximumWorkspaceBytes": 100,
+    "maximumArtifactBytes": 60,
+    "maximumPersistentBytes": 40
+  },
+  "cases": [
+    {
+      "name": "fits",
+      "held": [
+        {
+          "kind": "persistent-state",
+          "bytes": 40
+        },
+        {
+          "kind": "artifact-publication",
+          "bytes": 30
+        }
+      ],
+      "added": {
+        "kind": "compiler-state",
+        "bytes": 30
+      },
+      "allowed": true
+    },
+    {
+      "name": "funded exceeds other",
+      "held": [
+        {
+          "kind": "persistent-state",
+          "bytes": 40
+        },
+        {
+          "kind": "artifact-publication",
+          "bytes": 50
+        }
+      ],
+      "added": {
+        "kind": "compiler-state",
+        "bytes": 11
+      },
+      "allowed": false
+    },
+    {
+      "name": "recover excessive state",
+      "held": [
+        {
+          "kind": "persistent-state",
+          "bytes": 41
+        }
+      ],
+      "added": null,
+      "allowed": false
+    },
+    {
+      "name": "recover excessive other",
+      "held": [
+        {
+          "kind": "artifact-restore",
+          "bytes": 61
+        }
+      ],
+      "added": null,
+      "allowed": false
+    },
+    {
+      "name": "exact limits",
+      "held": [
+        {
+          "kind": "persistent-state",
+          "bytes": 40
+        },
+        {
+          "kind": "compiler-state",
+          "bytes": 60
+        }
+      ],
+      "added": null,
+      "allowed": true
+    }
+  ]
+}

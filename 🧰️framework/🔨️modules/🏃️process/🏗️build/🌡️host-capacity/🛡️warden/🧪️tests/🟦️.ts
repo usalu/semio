@@ -32,9 +32,11 @@ const mutable=<T>(value:unknown):T=>value as T;
 
 test("the schema is closed and every kind names a pattern, a rank, actions and a source that exists in the repository",()=>{
  const kinds=schema.definitions.Kinds.const;
- expect(kinds.map(kind=>kind.name)).toEqual(["remote-unit","local-unit","linker","pool-child","farm-worker","warm-deriver","heavy-question","browser","headless-browser","vite","tsc","wasm-tool","test","vitest","vitest-worker","bun-eval","test-binary","foreign-git-read","slice-worker","cargo","stage"]);
- expect(kinds.map(kind=>kind.rank)).toEqual([10,20,22,25,30,35,40,45,46,47,48,49,50,51,52,53,55,56,60,65,90]);
- expect(kinds.map(kind=>kind.rank),"kinds are listed by ascending cost").toEqual([...kinds.map(kind=>kind.rank)].sort((a,b)=>a-b));
+ expect(kinds.map(kind=>kind.name)).toEqual(["remote-unit","local-unit","linker","pool-child","farm-worker","warm-deriver","heavy-question","browser","headless-browser","vite","tsc","wasm-tool","test","vitest","vitest-worker","bun-eval","test-binary","foreign-git-read","slice-worker","cargo","stage","script"]);
+ expect(kinds.map(kind=>kind.rank)).toEqual([10,20,22,25,30,35,40,45,46,47,48,49,50,51,52,53,55,56,60,65,90,57]);
+ const ordered=kinds.slice(0,-1).map(kind=>kind.rank);
+ expect(ordered,"kinds are listed by ascending cost").toEqual([...ordered].sort((a,b)=>a-b));
+ expect(kinds.at(-1)!.name,"the catch-all of interpreter scripts is matched after every other kind").toBe("script");
  for(const kind of kinds){
   expect(existsSync(join(repoRoot,kind.source)),`${kind.name}: ${kind.source}`).toBe(true);
   if(!kind.pattern.startsWith("^"))expect(kind.source.includes(kind.pattern),`${kind.name} pattern is a fragment of its source`).toBe(true);
@@ -42,11 +44,11 @@ test("the schema is closed and every kind names a pattern, a rank, actions and a
  }
  expect(kinds.find(kind=>kind.name==="stage")).toMatchObject({actions:["cancel"],signal:"SIGTERM",scope:"tree"});
  const capped=Object.fromEntries(kinds.filter(kind=>"capMegabytes" in kind).map(kind=>[kind.name,(kind as {capMegabytes:number}).capMegabytes]));
- expect(capped).toEqual({"remote-unit":10240,"local-unit":10240,linker:8192,"pool-child":6144,"farm-worker":4096,"warm-deriver":6144,"heavy-question":8192,browser:4096,cargo:10240,"headless-browser":4096,vite:4096,tsc:6144,"wasm-tool":6144,test:8192,vitest:8192,"vitest-worker":8192,"test-binary":8192,"foreign-git-read":1536,"slice-worker":6144});
+ expect(capped).toEqual({"remote-unit":10240,"local-unit":10240,linker:8192,"pool-child":6144,"farm-worker":4096,"warm-deriver":6144,"heavy-question":8192,browser:4096,cargo:10240,"headless-browser":4096,vite:4096,tsc:6144,"wasm-tool":6144,test:8192,vitest:8192,"vitest-worker":8192,"test-binary":8192,"foreign-git-read":1536,"slice-worker":6144,script:4096});
  const shares=Object.fromEntries(kinds.filter(kind=>"capBasisPoints" in kind).map(kind=>[kind.name,(kind as {capBasisPoints:number}).capBasisPoints]));
- expect(shares,"every capped kind except the foreign git read is bounded by a share of the physical memory").toEqual({"remote-unit":5000,"local-unit":5000,linker:3500,"pool-child":3000,"farm-worker":2000,"warm-deriver":3000,"heavy-question":3500,browser:2200,"headless-browser":2200,vite:2000,tsc:2500,"wasm-tool":3000,test:4000,vitest:3000,"vitest-worker":3000,"test-binary":4000,"slice-worker":2500});
+ expect(shares,"every capped kind except the foreign git read is bounded by a share of the physical memory").toEqual({"remote-unit":5000,"local-unit":5000,linker:3500,"pool-child":3000,"farm-worker":2000,"warm-deriver":3000,"heavy-question":3500,browser:2200,"headless-browser":2200,vite:2000,tsc:2500,"wasm-tool":3000,test:4000,vitest:3000,"vitest-worker":3000,"test-binary":4000,"slice-worker":2500,script:2500});
  expect(Math.floor(16384*shares["slice-worker"]!/10000),"a slice worker may hold at most 4096 MB of a 16 GB host, no longer 6144 MB").toBe(4096);
- expect(Object.fromEntries(kinds.filter(kind=>"admission" in kind).map(kind=>[kind.name,(kind as {admission:number}).admission])),"the roots of heavy trees ask the capacity gate for their megabytes").toEqual({browser:1536,"headless-browser":1536,vite:1024,tsc:2048,"wasm-tool":1024,test:1024,vitest:2048,"bun-eval":512,"test-binary":1024,cargo:1536});
+ expect(Object.fromEntries(kinds.filter(kind=>"admission" in kind).map(kind=>[kind.name,(kind as {admission:number}).admission])),"the roots of heavy trees ask the capacity gate for their megabytes").toEqual({browser:1536,"headless-browser":1536,vite:1024,tsc:2048,"wasm-tool":1024,test:1024,vitest:2048,"bun-eval":512,"test-binary":1024,cargo:1536,script:512});
  expect(kinds.filter(kind=>"standalone" in kind).map(kind=>kind.name)).toEqual(["linker"]);
  expect(kinds.filter(kind=>"adopts" in kind).map(kind=>kind.name)).toEqual(["cargo"]);
  expect(kinds.filter(kind=>"capCritical" in kind).map(kind=>kind.name),"the build-critical kinds are never the first response to a cap").toEqual(["remote-unit","local-unit","linker","pool-child","vite","tsc","wasm-tool","vitest","slice-worker"]);
@@ -1434,4 +1436,31 @@ test("a restart waits while the warden holds, bounded, cancellable, and an absen
  expect(await awaitHostWardenCalmV1({operation:"restart",now:()=>clock,sleep,state:()=>state(true,clock-HOST_WARDEN_POLICY_V1.staleMilliseconds-1)}),"a stale state never holds").toBe(0);
  const controller=new AbortController();controller.abort();
  expect(await awaitHostWardenCalmV1({operation:"restart",now:()=>clock,sleep,signal:controller.signal,state:()=>state(true,clock)}),"an aborted wait ends at once").toBe(0);
+});
+const idleOrphanRun=async(command:string,options:Readonly<{busy?:boolean;mode?:"observe"|"enforce"}>={})=>{
+ const base=fresh(),directory=join(base,"warden"),written:string[]=[],signals:string[]=[],asked:string[]=[],released:string[]=[];
+ let clock=0;
+ const table=():readonly HostWardenRowV1[]=>[rowOf(1,0,1,"/sbin/launchd"),{...rowOf(20,1,30,command),cpuSeconds:options.busy===true?clock/1000:0}];
+ const ports:HostWardenPortsV1={directory,now:()=>clock,write:line=>written.push(line),mode:()=>options.mode??"enforce",sample:async()=>memoryCase(9000),table:async()=>table(),signal:(pid,name)=>{signals.push(`${name}:${pid}`);},sleep:async()=>{clock+=10000;},admit:async request=>{asked.push(`${request.kind}:${request.pid}:${request.megabytes}`);return"granted";},release:request=>{released.push(`${request.pid}`);}};
+ await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy:{...quickPolicy,capMilliseconds:0,unadmittedIdleSeconds:40},tables:{...HOST_WARDEN_TABLES_V1,roots:[...HOST_WARDEN_TABLES_V1.roots,"^bun -e"]},maxTicks:8,code:"fake",platform:"linux",workspaces:["/w"]});
+ return{signals,written,asked,released};
+};
+
+test("MOUNTED: an idle orphan root loses its claim, is reported once and only the known test dummy is ended; a busy one keeps claiming",async()=>{
+ const dummy=await idleOrphanRun("bun -e setInterval(()=>{},1000)");
+ expect(dummy.asked.length,"the claim was booked while the root was not yet known idle").toBeGreaterThan(0);
+ expect(dummy.released.length,"the claim is released every tick it stays idle").toBeGreaterThan(0);
+ expect(dummy.written.filter(line=>line.includes("idle orphan")),"reported once").toHaveLength(1);
+ expect(dummy.written.find(line=>line.includes("idle orphan"))).toContain("Zusage freigegeben");
+ expect(dummy.signals.filter(entry=>entry==="SIGKILL:20")).toHaveLength(1);
+ const other=await idleOrphanRun("bun -e someOtherThing()");
+ expect(other.released.length).toBeGreaterThan(0);
+ expect(other.written.filter(line=>line.includes("idle orphan"))).toHaveLength(1);
+ expect(other.signals).toEqual([]);
+ const observed=await idleOrphanRun("bun -e setInterval(()=>{},1000)",{mode:"observe"});
+ expect(observed.signals).toEqual([]);
+ const busy=await idleOrphanRun("bun -e setInterval(()=>{},1000)",{busy:true});
+ expect(busy.released).toEqual([]);
+ expect(busy.written.filter(line=>line.includes("idle orphan"))).toEqual([]);
+ expect(busy.signals).toEqual([]);
 });

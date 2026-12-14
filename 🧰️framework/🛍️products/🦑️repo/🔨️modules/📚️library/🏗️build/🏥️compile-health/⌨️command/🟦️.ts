@@ -7,6 +7,7 @@ import {readRustPolicyV1,rustGraphV1} from "../../🦀️rust-change/🟦️.ts"
 import {rustSourcePortV1} from "../../🦀️rust-change/🚦️gate/🟦️.ts";
 import {healthFormatV1,healthLandingsReadV1,healthPlanV1,healthReadRecordsV1,healthRevisionV1,healthSectionV1} from "../🟦️.ts";
 import {healthRoundV1,healthWatchV1,type HealthRoundPortsV1} from "../🏃️round/🟦️.ts";
+import {healthEnvironmentV1} from "../🏠️environment/🟦️.ts";
 import {healthTextV1} from "../📖️texts/🟦️.ts";
 
 /** 🔌️ The seams of the command; tests replace them. */
@@ -24,7 +25,7 @@ export function healthRealPortsV1(root:string,machine:HealthMachineV1,environmen
   const receipt=await snapshotAcquireV1({root:live,lane:"compile-health",mode:"root",base,build:true},{store:machine.store,signal});
   return snapshotHeldViewV1(receipt!,base,"compile-health",environment);
  };
- return {snapshot,landings:healthLandingsOfV1(root,environment),notice,languages,environment,signal};
+ return {snapshot,landings:healthLandingsOfV1(root,environment),notice,languages,environment:healthEnvironmentV1(environment),signal};
 }
 
 /** 🚪️ Settles the fleet store gate (a store that holds its opens is skipped with a notice) and returns this machine, or `undefined` when the checkout has no fleet store. */

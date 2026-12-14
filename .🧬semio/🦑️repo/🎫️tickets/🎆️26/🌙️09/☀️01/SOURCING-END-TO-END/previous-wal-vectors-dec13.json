@@ -1,0 +1,42 @@
+{
+  "cases": [
+    {
+      "name": "same generation",
+      "previous": 0,
+      "current": 0,
+      "torn": false,
+      "expected": [
+        "previous",
+        "current"
+      ]
+    },
+    {
+      "name": "next generation",
+      "previous": 0,
+      "current": 1,
+      "torn": false,
+      "expected": [
+        "previous",
+        "current"
+      ]
+    },
+    {
+      "name": "unrelated previous",
+      "previous": 2,
+      "current": 1,
+      "torn": false,
+      "expected": [
+        "current"
+      ]
+    },
+    {
+      "name": "torn previous",
+      "previous": 0,
+      "current": 1,
+      "torn": true,
+      "expected": [
+        "previous"
+      ]
+    }
+  ]
+}

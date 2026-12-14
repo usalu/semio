@@ -37,3 +37,7 @@ semio-framework-diagnostic = { path = "../../../../⚠️diagnostic/📦️packa
 [[test]]
 name = "typed-settlement"
 path = "../../🧪️tests/♻️settlement/🦀️.rs"
+
+[[test]]
+name = "native-snapshot-failure"
+path = "../../🧾️failure/🧪️tests/🦀️.rs"

@@ -1630,3 +1630,27 @@ fn lease_command_is_disjoint_from_collection() {
     }
 }
 
+
+/// 🧪 A lane profile above its incremental budget loses its oldest sessions first, never a held or a young one, and the Python oracle agrees with the planner on every vector.
+#[test]
+fn the_session_cap_frees_the_oldest_first_and_the_python_oracle_agrees() {
+    let _serial = serial();
+    let gib = 1u64 << 30;
+    let row = |name: &str, age_min: u64, bytes: u64, held: bool| json!({"name": name, "usedMs": 1_000_000_000u64 - age_min * 60_000, "bytes": bytes, "held": held});
+    let cases = vec![
+        (json!([row("a", 30, 3 * gib, false), row("b", 20, 3 * gib, false), row("c", 15, 3 * gib, false)]), vec!["a", "b"]),
+        (json!([row("a", 30, 3 * gib, true), row("b", 20, 3 * gib, false), row("c", 2, 3 * gib, false)]), vec!["b"]),
+        (json!([row("a", 30, gib, false), row("b", 20, gib, false)]), vec![]),
+        (json!([row("a", 2, 5 * gib, false)]), vec![]),
+    ];
+    let script = "import json,sys\nout=[]\nfor rows in json.load(sys.stdin):\n    total=sum(r['bytes'] for r in rows);gone=[]\n    for r in sorted(rows,key=lambda r:(r['usedMs'],r['name'])):\n        if total<=4<<30:break\n        if r['held'] or 1000000000-r['usedMs']<600000:continue\n        total-=r['bytes'];gone.append(r['name'])\n    out.append(gone)\nprint(json.dumps(out))";
+    let mut child = Command::new("python3").args(["-I", "-c", script]).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().expect("python3");
+    child.stdin.take().unwrap().write_all(json!(cases.iter().map(|case| case.0.clone()).collect::<Vec<_>>()).to_string().as_bytes()).unwrap();
+    let oracle: Value = serde_json::from_slice(&child.wait_with_output().unwrap().stdout).unwrap();
+    for (index, (rows, expect)) in cases.iter().enumerate() {
+        let rows: Vec<CapRow> = serde_json::from_value(rows.clone()).unwrap();
+        let plan = plan_session_cap(&rows, 1_000_000_000, number("supersededSessionIdleMilliseconds"), number("incrementalProfileBudgetBytes"));
+        assert_eq!(&plan, expect, "case {index}");
+        assert_eq!(json!(plan), oracle[index], "oracle case {index}");
+    }
+}

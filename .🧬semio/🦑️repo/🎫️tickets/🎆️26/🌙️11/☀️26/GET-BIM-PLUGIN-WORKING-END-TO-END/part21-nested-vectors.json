@@ -1,0 +1,6 @@
+[
+ {"id":1,"name":"IFCCARTESIANPOINT","args":[{"list":[{"real":"1."},{"real":"2."},{"real":"3."}]}],"expected":"#1=IFCCARTESIANPOINT((1.,2.,3.));"},
+ {"id":2,"name":"IFCPROPERTYSINGLEVALUE","args":[{"string":"width"},{"atom":"$"},{"typed":"IFCREAL","items":[{"real":"1.25"}]},{"atom":"$"}],"expected":"#2=IFCPROPERTYSINGLEVALUE('width',$,IFCREAL(1.25),$);"},
+ {"id":3,"name":"IFCPOLYLINE","args":[{"list":[{"atom":"#1"},{"atom":"#1"}]}],"expected":"#3=IFCPOLYLINE((#1,#1));"},
+ {"id":4,"name":"TEST","args":[{"list":[{"list":[{"atom":"3"},{"atom":"$"}]},{"list":[]}]}],"expected":"#4=TEST(((3,$),()));"}
+]

@@ -61,6 +61,11 @@ def extents_layers_polylines_text(ctx):
     })
 
 
+def turned_texts(ctx):
+    document, _ = read(ctx)
+    return Outcome({"texts": [{"text": decode_dxf_unicode(text.dxf.text), "height": number(text.dxf.height), "insert": [number(text.dxf.insert.x), number(text.dxf.insert.y)], "rotation": number(text.dxf.rotation)} for text in document.modelspace().query("TEXT")]})
+
+
 def empty_scene_and_refusals(ctx):
     document, auditor = read(ctx)
     valid = sorted(const.VALID_DXF_LINEWEIGHTS)
@@ -74,5 +79,6 @@ def adapter() -> Adapter:
         .oracle("header-note", header_note)
         .oracle("version-units-audit", version_units_audit)
         .oracle("extents-layers-polylines-text", extents_layers_polylines_text)
+        .oracle("turned-texts", turned_texts)
         .oracle("empty-scene-and-refusals", empty_scene_and_refusals)
     )

@@ -21,7 +21,14 @@ fn funded_retirement_grant() -> RetainedCloneGrant {
 
 fn retire_to_terminal<T: semio_framework_value::retirement::RetireOwned>(value: T) {
     let grant = funded_retirement_grant();
-    let (owner, progress) = semio_framework_value::retirement::admit_owned_retirement(value, grant).unwrap_or_else(|(error, _)| panic!("{}", error.into_message()));
+    let mut bank = semio_framework_value_testing_admission::stocked_bank();
+    let mut slot = Some(value);
+    let (poll, _) = semio_framework_value_testing_admission::bank_run(&mut bank, grant, 1 << 20, |effect| semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::retirement::admit_owned_retirement(&mut slot, effect)));
+    let admitted = match poll {
+        semio_framework_value::RetainedWorkPoll::Complete(turn) => turn.result.unwrap_or_else(|error| panic!("Writer owner admission refused: {error:?}")),
+        semio_framework_value::RetainedWorkPoll::Pending { .. } => panic!("Writer owner admission stayed pending"),
+    };
+    let (owner, progress) = admitted.expect("the Writer owner is admitted within its exact grant");
     assert!(progress.fits(grant));
     close_retirement(owner);
 }
@@ -41,7 +48,19 @@ impl store::ArtifactOwnedValueRetirementFactory<protocol::Edit<WriterMutation>> 
         0
     }
 
-    fn retire_owned(&self, _value: protocol::Edit<WriterMutation>, _grant: RetainedCloneGrant) -> Result<(Box<dyn store::ErasedSnapshotRetirement>, semio_framework_value::retained_clone::RetainedCloneProgress), (semio_framework_value::ValueError, protocol::Edit<WriterMutation>)> {
+    fn retire_owned_work_demand(&self, _value: &protocol::Edit<WriterMutation>) -> Result<u64, semio_framework_value::ValueError> {
+        Ok(0)
+    }
+
+    fn retire_owned_demands(&self, _value: &protocol::Edit<WriterMutation>) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        Ok(Default::default())
+    }
+
+    fn retire_owned<'reply>(&self, _value: &mut Option<protocol::Edit<WriterMutation>>, _effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, _reply: semio_framework_value::FactoryProducerReply<'reply, dyn semio_framework_value::ErasedSnapshotRetirement, semio_framework_value::OriginalRetirementFailure>) -> semio_framework_value::FactoryProducerReplyComplete<'reply, semio_framework_value::OriginalRetirementFailure> {
+        panic!("successful Writer edit fixtures take the exact decoded owner")
+    }
+
+    fn recover_retire_owned<'reply>(&self, _value: &mut Option<protocol::Edit<WriterMutation>>, _effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, _reply: semio_framework_value::FactoryProducerReply<'reply, dyn semio_framework_value::ErasedSnapshotRetirement, semio_framework_value::OriginalRetirementFailure>) -> semio_framework_value::FactoryProducerReplyComplete<'reply, semio_framework_value::OriginalRetirementFailure> {
         panic!("successful Writer edit fixtures take the exact decoded owner")
     }
 }
@@ -61,6 +80,7 @@ fn writer_edit_source(bytes: &[u8]) -> store::os_store::owned_schema_decode::Own
 /// binary — which is why every exit path of `drive_writer_edit` below goes through here, including
 /// the refusal paths a malformed fixture takes.
 fn retire_writer_edit_authority(authority: &mut dyn store::os_store::owned_schema_decode::ArtifactOwnedHistoryEntryAuthority<protocol::Edit<WriterMutation>>) {
+    let mut bank = semio_framework_value_testing_admission::stocked_bank();
     let refusal = |diagnostic: store::os_store::owned_schema_decode::OwnedSchemaDecodeDiagnostic| -> usize { panic!("a Writer edit authority quotes its close: {}", diagnostic.code) };
     for _ in 0..100_000 {
         if authority.terminal_is_empty() {
@@ -73,7 +93,13 @@ fn retire_writer_edit_authority(authority: &mut dyn store::os_store::owned_schem
             maximum_release_bytes: authority.next_close_release_byte_demand().unwrap_or_else(refusal),
             maximum_depth: authority.next_close_depth_demand().unwrap_or_else(refusal).max(1),
         };
-        authority.close_step(grant).unwrap_or_else(|diagnostic| panic!("a Writer edit authority retires through bounded close steps: {}", diagnostic.code));
+        let (poll, _) = semio_framework_value_testing_admission::bank_run(&mut bank, grant, 1 << 20, |effect| authority.close_step(effect));
+        match poll {
+            semio_framework_value::RetainedWorkPoll::Complete(turn) => {
+                turn.result.unwrap_or_else(|diagnostic| panic!("a Writer edit authority retires through bounded close steps: {}", diagnostic.code));
+            }
+            semio_framework_value::RetainedWorkPoll::Pending { .. } => panic!("a Writer edit authority close stayed pending"),
+        }
     }
     panic!("Writer edit authority did not reach its terminal-empty witness within its bounded close ladder")
 }
@@ -83,8 +109,7 @@ fn drive_writer_edit(bytes: &[u8], cancel: semio_framework_job::CancelToken) -> 
     let decoder = store::os_store::owned_schema_decode::ArtifactEnvelopeOwnedFieldCatalog::<WriterSnapshot, WriterMutation>::edit_history_decoder(&WriterEnvelopeOwnedFieldCatalog);
     let mut authority = store::os_store::owned_schema_decode::ArtifactOwnedHistoryEntryDecoder::begin_entry(
         decoder.as_ref(),
-        semio_framework_job::OperationId(1),
-        semio_framework_job::Generation(1),
+        None,
         store::os_store::owned_schema_decode::OwnedSchemaPath::field("value").expect("bounded Writer test path"),
         std::sync::Arc::new(UnusedWriterEditRetirementFactory),
     );
@@ -207,8 +232,7 @@ async fn a_live_owner_dropped_during_a_panic_unwinds_instead_of_aborting() {
     let decoder = store::os_store::owned_schema_decode::ArtifactEnvelopeOwnedFieldCatalog::<WriterSnapshot, WriterMutation>::edit_history_decoder(&WriterEnvelopeOwnedFieldCatalog);
     let authority = store::os_store::owned_schema_decode::ArtifactOwnedHistoryEntryDecoder::begin_entry(
         decoder.as_ref(),
-        semio_framework_job::OperationId(1),
-        semio_framework_job::Generation(1),
+        None,
         store::os_store::owned_schema_decode::OwnedSchemaPath::field("value").expect("bounded Writer test path"),
         std::sync::Arc::new(UnusedWriterEditRetirementFactory),
     );
@@ -229,6 +253,7 @@ async fn a_live_owner_dropped_during_a_panic_unwinds_instead_of_aborting() {
 fn hub_tail_envelope(value: &serde_json::Value) -> protocol::MutationEnvelope {
     let text = |node: &serde_json::Value| node.as_str().expect("hub tail fixture string").to_string();
     let bytes = |node: &serde_json::Value| node["payload"].as_array().expect("hub tail payload bytes").iter().map(|byte| u8::try_from(byte.as_u64().expect("hub tail byte")).expect("hub tail byte fits u8")).collect::<Vec<u8>>();
+    let paged = |node: &serde_json::Value| semio_framework_value::paged::PagedBytes::<{ isize::MAX as usize }>::try_from_slice(&bytes(node)).expect("hub tail payload fits its paged carrier");
     let number = |node: &serde_json::Value| node.as_u64().expect("hub tail timestamp field");
     protocol::MutationEnvelope {
         mutation_id: protocol::MutationId(text(&value["mutation_id"])),
@@ -237,8 +262,8 @@ fn hub_tail_envelope(value: &serde_json::Value) -> protocol::MutationEnvelope {
         dependencies: value["dependencies"].as_array().expect("hub tail dependencies").iter().map(|id| protocol::MutationId(text(id))).collect(),
         observed: value["observed"].as_str().map(|id| protocol::MutationId(id.to_string())),
         target: value["target"].as_array().expect("hub tail target").iter().map(text).collect(),
-        diff: protocol::ArtifactDiff { schema: protocol::SchemaId(text(&value["diff"]["schema"])), payload: bytes(&value["diff"]) },
-        inverse: protocol::InverseMutation { schema: protocol::SchemaId(text(&value["inverse"]["schema"])), payload: bytes(&value["inverse"]) },
+        diff: protocol::ArtifactDiff { schema: protocol::SchemaId(text(&value["diff"]["schema"])), payload: paged(&value["diff"]) },
+        inverse: protocol::InverseMutation { schema: protocol::SchemaId(text(&value["inverse"]["schema"])), payload: paged(&value["inverse"]) },
         timestamp: protocol::HybridLogicalTimestamp { actor: number(&value["timestamp"]["actor"]), physical_ms: number(&value["timestamp"]["physical_ms"]), logical: number(&value["timestamp"]["logical"]) },
         transaction: None, verb: None, line: value["line"].as_str().map(str::to_owned),
     }
@@ -267,7 +292,7 @@ async fn a_document_folded_from_the_hub_tail_reloads_again() {
         assert_eq!(protocol::decode_history_transition(&payload).expect("current producer decoder"), transition);
         let envelope = hub_tail_envelope(&tail[row["index"].as_u64().unwrap() as usize]);
         let id = protocol::history_transition_id(&envelope.timestamp, &payload);
-        assert_eq!(payload, envelope.diff.payload, "captured checkpoint includes the explicit current line field");
+        assert_eq!(payload, envelope.diff.payload.to_vec_owner(), "captured checkpoint includes the explicit current line field");
         assert_eq!(id, envelope.mutation_id, "current checkpoint address covers all bytes");
     }
     let mut folded = new_writer_store(store::os_store::document_materialize::create_document_envelope(crate::WRITER_DOCUMENT_SCHEMA, document_id, schema::empty_writer_snapshot(), None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer), protocol::ActorId(protocol::LOCAL_ACTOR_ID.into())).await.expect("valid writer store fixture");

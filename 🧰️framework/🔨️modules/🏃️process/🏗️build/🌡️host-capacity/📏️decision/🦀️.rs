@@ -14,6 +14,8 @@ mod queue;
 mod lend;
 #[path = "🛤️light-lane/🦀️.rs"]
 mod light_lane;
+#[path = "../🪂️horizon/🦀️.rs"]
+mod horizon;
 #[path = "🌱️grow/🦀️.rs"]
 pub mod grow;
 #[path = "🧾️blockers/🦀️.rs"]
@@ -126,7 +128,7 @@ pub fn idle_report(policy:&Value,grant:&Value,now:u64)->Option<Value>{
     let now=now as f64;
     let memory=&policy["memory"];
     charge::idle(memory,grant,now)?;
-    let charged=charge::Charge{memory,share:0.,now}.committed(grant);
+    let charged=charge::Charge{memory,share:0.,now}.committed(&charge::shed_unit_peaks(policy,vec![grant.clone()],&[],now)[0]);
     let idle=now-grant.optional("lowSinceMs")?;
     let orphaned=grant.optional("childlessSinceMs").is_some_and(|at|now-at>=memory["idle"].number("childlessAfterMilliseconds"));
     Some(json!({"kind":if orphaned{"orphaned"}else{"idle"},"idleMilliseconds":idle as u64,"chargedMegabytes":charged as u64}))
@@ -183,7 +185,7 @@ pub fn install_top(waiters:&[Value])->Vec<Value>{
 /// 🧮️ Applies the complete deterministic admission policy to a host sample and roster.
 pub fn evaluate(policy:&Value, host:&Value, ledger:&[Value], asked:&[Value], now:Number, cancelled:&dyn Fn()->bool) -> Option<Value> {
     let waiters=&install_top(asked)[..];
-    let charged=charged(ledger);
+    let charged=charge::shed_unit_peaks(policy,charged(ledger),waiters,now);
     let mut observation=match light_lane::light_lane(policy,host,&charged,waiters){
         None=>lend::evaluate(policy,host,&charged,waiters,now,cancelled)?,
         Some((mut decisions,heavy,rest))=>{
@@ -222,7 +224,7 @@ pub fn evaluate_unloaned(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Val
 pub fn evaluate_paid_graph(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],now:Number,
     cancelled:&dyn Fn()->bool,
 )->Option<Value>{
-    let mut observation=queue::decide_with_plan_loans(policy,host,&charged(ledger),waiters,now,cancelled,false)?;
+    let mut observation=queue::decide_with_plan_loans(policy,host,&charge::shed_unit_peaks(policy,charged(ledger),waiters,now),waiters,now,cancelled,false)?;
     integral_numbers(&mut observation);
     Some(observation)
 }
@@ -239,3 +241,10 @@ fn integral_numbers(value:&mut Value){
         _=>{},
     }
 }
+
+#[cfg(test)]
+#[path = "../🧪️tests/🪢️in-place-growth/🦀️partial.rs"]
+mod in_place_growth_partial;
+#[cfg(test)]
+#[path = "../🧪️tests/🪁️backfill-horizon/🦀️.rs"]
+mod backfill_horizon;

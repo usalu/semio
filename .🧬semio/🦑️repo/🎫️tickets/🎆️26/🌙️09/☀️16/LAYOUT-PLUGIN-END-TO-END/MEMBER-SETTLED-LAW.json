@@ -1,0 +1,307 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "exact",
+      "mutation": "none",
+      "expected": "settled",
+      "trace": [
+        "checkpoint",
+        "edge",
+        "genesis",
+        "decision",
+        "append",
+        "fsync",
+        "replay"
+      ]
+    },
+    {
+      "id": "parent",
+      "mutation": "foreign-parent",
+      "expected": "preflight-refused",
+      "trace": [
+        "checkpoint",
+        "edge",
+        "genesis",
+        "decision",
+        "append",
+        "fsync",
+        "replay"
+      ]
+    },
+    {
+      "id": "child",
+      "mutation": "foreign-child",
+      "expected": "preflight-refused",
+      "trace": [
+        "checkpoint",
+        "edge",
+        "genesis",
+        "decision",
+        "append",
+        "fsync",
+        "replay"
+      ]
+    },
+    {
+      "id": "actor",
+      "mutation": "foreign-actor",
+      "expected": "preflight-refused",
+      "trace": [
+        "checkpoint",
+        "edge",
+        "genesis",
+        "decision",
+        "append",
+        "fsync",
+        "replay"
+      ]
+    },
+    {
+      "id": "transaction",
+      "mutation": "foreign-transaction",
+      "expected": "preflight-refused",
+      "trace": [
+        "checkpoint",
+        "edge",
+        "genesis",
+        "decision",
+        "append",
+        "fsync",
+        "replay"
+      ]
+    },
+    {
+      "id": "tool",
+      "mutation": "foreign-tool",
+      "expected": "preflight-refused",
+      "trace": [
+        "checkpoint",
+        "edge",
+        "genesis",
+        "decision",
+        "append",
+        "fsync",
+        "replay"
+      ]
+    },
+    {
+      "id": "checkpoint",
+      "mutation": "stale-checkpoint",
+      "expected": "preflight-refused",
+      "trace": [
+        "checkpoint",
+        "edge",
+        "genesis",
+        "decision",
+        "append",
+        "fsync",
+        "replay"
+      ]
+    },
+    {
+      "id": "entry",
+      "mutation": "foreign-page",
+      "expected": "preflight-refused",
+      "trace": [
+        "checkpoint",
+        "edge",
+        "genesis",
+        "decision",
+        "append",
+        "fsync",
+        "replay"
+      ]
+    },
+    {
+      "id": "allocator",
+      "mutation": "unissued-child",
+      "expected": "preflight-refused",
+      "trace": [
+        "checkpoint",
+        "edge",
+        "genesis",
+        "decision",
+        "append",
+        "fsync",
+        "replay"
+      ]
+    },
+    {
+      "id": "parent-body",
+      "mutation": "changed-parent-bytes",
+      "expected": "preflight-refused",
+      "trace": [
+        "checkpoint",
+        "edge",
+        "genesis",
+        "decision",
+        "append",
+        "fsync",
+        "replay"
+      ]
+    },
+    {
+      "id": "genesis-body",
+      "mutation": "changed-child-bytes",
+      "expected": "preflight-refused",
+      "trace": [
+        "checkpoint",
+        "edge",
+        "genesis",
+        "decision",
+        "append",
+        "fsync",
+        "replay"
+      ]
+    },
+    {
+      "id": "roles",
+      "mutation": "duplicate-role",
+      "expected": "preflight-refused",
+      "trace": [
+        "checkpoint",
+        "edge",
+        "genesis",
+        "decision",
+        "append",
+        "fsync",
+        "replay"
+      ]
+    },
+    {
+      "id": "decision",
+      "mutation": "missing-decision",
+      "expected": "preflight-refused",
+      "trace": [
+        "checkpoint",
+        "edge",
+        "genesis",
+        "decision",
+        "append",
+        "fsync",
+        "replay"
+      ]
+    },
+    {
+      "id": "uncertain-append",
+      "mutation": "append-unknown",
+      "expected": "durability-unknown",
+      "trace": [
+        "checkpoint",
+        "edge",
+        "genesis",
+        "decision",
+        "append"
+      ]
+    },
+    {
+      "id": "before-fsync",
+      "mutation": "no-fsync",
+      "expected": "durability-unknown",
+      "trace": [
+        "checkpoint",
+        "edge",
+        "genesis",
+        "decision",
+        "append"
+      ]
+    },
+    {
+      "id": "replay-bytes",
+      "mutation": "replay-changed-bytes",
+      "expected": "replay-refused",
+      "trace": [
+        "checkpoint",
+        "edge",
+        "genesis",
+        "decision",
+        "append",
+        "fsync",
+        "replay"
+      ]
+    },
+    {
+      "id": "revoked",
+      "mutation": "retired",
+      "expected": "replay-refused",
+      "trace": [
+        "checkpoint",
+        "edge",
+        "genesis",
+        "decision",
+        "append",
+        "fsync",
+        "replay"
+      ]
+    },
+    {
+      "id": "edge-before-checkpoint",
+      "mutation": "edge-before-checkpoint",
+      "expected": "preflight-refused",
+      "trace": [
+        "edge",
+        "checkpoint",
+        "genesis",
+        "decision",
+        "append",
+        "fsync",
+        "replay"
+      ]
+    },
+    {
+      "id": "genesis-before-edge",
+      "mutation": "genesis-before-edge",
+      "expected": "preflight-refused",
+      "trace": [
+        "checkpoint",
+        "genesis",
+        "edge",
+        "decision",
+        "append",
+        "fsync",
+        "replay"
+      ]
+    },
+    {
+      "id": "fsync-before-append",
+      "mutation": "fsync-before-append",
+      "expected": "preflight-refused",
+      "trace": [
+        "checkpoint",
+        "edge",
+        "genesis",
+        "decision",
+        "fsync",
+        "append",
+        "replay"
+      ]
+    },
+    {
+      "id": "missing-fsync",
+      "mutation": "missing-fsync",
+      "expected": "durability-unknown",
+      "trace": [
+        "checkpoint",
+        "edge",
+        "genesis",
+        "decision",
+        "append",
+        "replay"
+      ]
+    },
+    {
+      "id": "missing-replay",
+      "mutation": "missing-replay",
+      "expected": "replay-refused",
+      "trace": [
+        "checkpoint",
+        "edge",
+        "genesis",
+        "decision",
+        "append",
+        "fsync"
+      ]
+    }
+  ]
+}

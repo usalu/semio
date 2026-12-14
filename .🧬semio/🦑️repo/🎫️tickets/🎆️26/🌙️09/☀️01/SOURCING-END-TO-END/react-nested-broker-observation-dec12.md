@@ -1,0 +1,5 @@
+# React nested compiler wait observation — 2026-12-12
+
+The read-only process snapshot around 16:25 UTC showed Cargo PID 2390, proc-macro2 build script PID 2593, its nested repo rustc PID 2595, and scheduler PID 2603 with no CPU progress over the sampled interval. The React owner held a 768 MiB root grant and its registry entry separately reported a capacity rebooking wait under memory pressure. The native lease registry had no wait-for cycle, but it does not identify a compiler broker slot holder or a child scheduler wait; it cannot prove or rule out a nested slot dependency.
+
+The native broker exposes in-process aggregate stats (running, waiting, completed and budget) and growth_waits, but this audit established no supported read-only operator endpoint or receipt identifying the unit currently holding the slot and the nested child request. No broker socket was probed. At 16:25:26 UTC the parent observed new semio-framework-trace and zmij compiler artifacts, demonstrating subsequent progress: this is a delay, not a proven permanent hang. No process or owner was changed.

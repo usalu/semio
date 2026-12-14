@@ -1,0 +1,32 @@
+[
+  {
+    "window": "sheet",
+    "surface": "layout.play.blueprint",
+    "pointer": 7,
+    "matches": true
+  },
+  {
+    "window": "sheet",
+    "surface": "layout.play.blueprint",
+    "pointer": 8,
+    "matches": false
+  },
+  {
+    "window": "sheet",
+    "surface": "layout.play.blueprint",
+    "pointer": null,
+    "matches": false
+  },
+  {
+    "window": "other",
+    "surface": "layout.play.blueprint",
+    "pointer": 7,
+    "matches": false
+  },
+  {
+    "window": "sheet",
+    "surface": "other.blueprint",
+    "pointer": 7,
+    "matches": false
+  }
+]

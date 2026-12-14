@@ -1,0 +1,28 @@
+{
+  "requestMagic": "semio.witness-abandon.v1\u0000",
+  "responseMagic": "semio.witness-abandon-result.v1\u0000",
+  "requestActions": [
+    "request",
+    "poll",
+    "ack"
+  ],
+  "responseStatuses": [
+    "rejected",
+    "retry",
+    "pending",
+    "ready",
+    "acknowledged"
+  ],
+  "receiver": 7,
+  "operationId": "42",
+  "admissionGeneration": "9",
+  "requestHex": "73656d696f2e7769746e6573732d6162616e646f6e2e7631000000070000002a0000000000000009000000000000000b00000000000000",
+  "readyHex": "73656d696f2e7769746e6573732d6162616e646f6e2d726573756c742e7631000301070000002a0000000000000009000000000000000b00000000000000",
+  "requestId": "11",
+  "acceptedMagic": "semio.witness-abandon-accepted.v1\u0000",
+  "acceptedHex": "73656d696f2e7769746e6573732d6162616e646f6e2d61636365707465642e7631000301070000002a0000000000000009000000000000000b00000000000000",
+  "settledMagic": "semio.witness-abandon-settle.v1\u0000",
+  "settledHex": "73656d696f2e7769746e6573732d6162616e646f6e2d736574746c652e7631000301070000002a0000000000000009000000000000000b00000000000000",
+  "releaseMagic": "semio.witness-abandon-release.v1\u0000",
+  "releaseHex": "73656d696f2e7769746e6573732d6162616e646f6e2d72656c656173652e7631000301070000002a0000000000000009000000000000000b00000000000000"
+}

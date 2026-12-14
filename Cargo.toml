@@ -22,6 +22,7 @@ members = [
     "🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust",
     "🧰️framework/🔨️modules/🏃️process/🏗️build/📈️metrics/📦️packages/🦀️rust",
     "🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/📦️packages/🦀️rust",
+    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️embedded",
     "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/⏱️verification/📦️packages/🦀️rust",
     "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📂️mount/📦️packages/🦀️rust",
     "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📦️packages/🦀️rust",
@@ -167,6 +168,7 @@ members = [
     "🧰️framework/🛍️products/💻️os/🔨️modules/🎒️pack/⌨️cli/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/💻️os/🔨️modules/🎒️pack/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/💻️os/🔨️modules/🏃️run/📦️packages/🦀️rust",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🏃️run/🧱️base/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/♻️retirement/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🌳️checkpoint-graph/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🌿️branch/📦️packages/🦀️rust",
@@ -182,6 +184,7 @@ members = [
     "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎞️projection/🧬️schema/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📬️publication/📦️packages/🦀️rust",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📬️publication/📥️lifted/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🏗️initialization/🏃️runtime/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🏗️initialization/🏠️owners/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🏗️initialization/🔁️replay/📦️packages/🦀️rust",
@@ -875,6 +878,7 @@ members = [
     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🛡️front/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🪢️wire/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔎️search/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/🏗️repo-schema/📦️packages/🦀️rust",
@@ -903,6 +907,8 @@ members = [
     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧯️delete-breaker/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️packgate/📦️packages/🦀️rust",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔏️rules/📦️packages/🦀️rust",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️manifest-proof/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔏️trust/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗜️compaction/📦️packages/🦀️rust",
@@ -1176,7 +1182,7 @@ exclude = [
 [workspace.metadata.semio.repository]
 exclude-patterns = ["**/🏅️standards/**","**/🔮️oracles/**","**/👽️guest/**"]
 schema-version = 1
-member-manifests = ["🧰️framework/**/📦️packages/🦀️rust/Cargo.toml"]
+member-manifests = ["🧰️framework/**/📦️packages/🦀️rust/Cargo.toml", "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️embedded/Cargo.toml"]
 owner-manifests = ["[!.]*/**/Cargo.toml"]
 
 [workspace.package]

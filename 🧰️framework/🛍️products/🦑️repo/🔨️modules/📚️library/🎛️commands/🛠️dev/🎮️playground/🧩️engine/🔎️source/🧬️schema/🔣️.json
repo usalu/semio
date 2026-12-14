@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "version": 1,
+        "maximumPaths": 8192,
+        "maximumFileBytes": 8388608,
+        "maximumBytes": 67108864
+      }
+    }
+  }
+}

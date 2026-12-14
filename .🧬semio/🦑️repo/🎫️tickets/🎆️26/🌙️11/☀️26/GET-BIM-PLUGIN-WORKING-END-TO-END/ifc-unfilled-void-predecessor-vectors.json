@@ -1,0 +1,16 @@
+{
+  "opening": "o-g-kitchen-void",
+  "index": 15,
+  "product": 1322,
+  "void": 1323,
+  "next": "o-g-living",
+  "nextIndex": 16,
+  "nextPoint": 1324,
+  "nextAxis": 1325,
+  "nextPlacement": 1326,
+  "anchor": [
+    5.9,
+    0,
+    0.75
+  ]
+}

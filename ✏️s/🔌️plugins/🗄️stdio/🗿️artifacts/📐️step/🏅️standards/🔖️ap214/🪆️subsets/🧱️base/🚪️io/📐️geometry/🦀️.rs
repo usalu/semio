@@ -128,17 +128,17 @@ pub struct StepSolidExporter;
 pub struct StepMetresSolidExporter;
 /// 📥️ Owner-supplied STEP solid import codec.
 pub struct StepSolidImporter;
-impl semio_framework_3d_brep_engine::SolidExporter for StepSolidExporter {
+impl semio_framework_3d_brep_engine_solid_exchange::SolidExporter for StepSolidExporter {
     async fn format_kind(&self) -> &'static str { "step" }
     async fn export(&self,kernel:&semio_framework_3d_brep_engine::Brep,shapes:&[semio_framework_3d_brep_engine::GeometryHandle],_:f64) -> Result<Vec<u8>,semio_framework_3d_brep_engine::BrepError> { export_step(kernel,shapes).map(String::into_bytes) }
 }
-impl semio_framework_3d_brep_engine::SolidExporter for StepMetresSolidExporter {
+impl semio_framework_3d_brep_engine_solid_exchange::SolidExporter for StepMetresSolidExporter {
     async fn format_kind(&self) -> &'static str { "step" }
     async fn export(&self,kernel:&semio_framework_3d_brep_engine::Brep,shapes:&[semio_framework_3d_brep_engine::GeometryHandle],_:f64) -> Result<Vec<u8>,semio_framework_3d_brep_engine::BrepError> {
         export_step_with_length_prefix(kernel,shapes,"$").map(String::into_bytes)
     }
 }
-impl semio_framework_3d_brep_engine::SolidImporter for StepSolidImporter {
+impl semio_framework_3d_brep_engine_solid_exchange::SolidImporter for StepSolidImporter {
     async fn format_kind(&self) -> &'static str { "step" }
     async fn import(&self,kernel:&mut semio_framework_3d_brep_engine::Brep,bytes:&[u8],_:f64) -> Result<Vec<semio_framework_3d_brep_engine::GeometryHandle>,semio_framework_3d_brep_engine::BrepError> {
         let text=std::str::from_utf8(bytes).map_err(|error|semio_framework_3d_brep_engine::BrepError::InvalidInput(error.to_string()))?;

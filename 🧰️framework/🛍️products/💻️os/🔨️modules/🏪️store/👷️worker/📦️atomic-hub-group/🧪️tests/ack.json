@@ -1,0 +1,72 @@
+[
+  {
+    "name": "persisted-accepted",
+    "stages": [
+      "Received",
+      "Persisted",
+      {
+        "Applied": {
+          "outcome": "Accepted"
+        }
+      }
+    ],
+    "expected": "accepted"
+  },
+  {
+    "name": "accepted-without-persistence",
+    "stages": [
+      "Received",
+      {
+        "Applied": {
+          "outcome": "Accepted"
+        }
+      }
+    ],
+    "expected": "pending"
+  },
+  {
+    "name": "persisted-only",
+    "stages": [
+      "Persisted"
+    ],
+    "expected": "pending"
+  },
+  {
+    "name": "rejected",
+    "stages": [
+      {
+        "Applied": {
+          "outcome": {
+            "Rejected": {
+              "reason": "denied",
+              "messages": []
+            }
+          }
+        }
+      }
+    ],
+    "expected": "rejected"
+  },
+  {
+    "name": "ambiguous",
+    "stages": [
+      "Persisted",
+      {
+        "Applied": {
+          "outcome": "Accepted"
+        }
+      },
+      {
+        "Applied": {
+          "outcome": {
+            "Rejected": {
+              "reason": "denied",
+              "messages": []
+            }
+          }
+        }
+      }
+    ],
+    "expected": "pending"
+  }
+]

@@ -16,7 +16,7 @@ const floor=evaluateHostCapacityV1(policy,sample(20000),[],[],0).floorMegabytes;
 const running:HostGrantV1={id:"runningaaa1",operation:"run",jobs:1,cpu:1,reservedMegabytes:3584,admittedAtMs:0,observedMegabytes:3000,pid:5,startMs:1,bootAtMs:1};
 const growth:HostRequestV1={id:"runningaaa1",operation:"run",priority:"batch",minimumJobs:2,preferredJobs:8,fixedMegabytes:1536,perJobMegabytes:2048,cpuPerJob:1};
 const grow:HostWaiterV1={request:growth,arrivedAtMs:0,pid:5,startMs:1,upgrade:true,grow:true};
-const fresh=(id:string,fixed:number,arrivedAtMs=900_000):HostWaiterV1=>({request:{id,operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:fixed,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs,pid:6});
+const fresh=(id:string,fixed:number,arrivedAtMs=900_000):HostWaiterV1=>({request:{id,operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:fixed,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs,pid:6,startMs:1});
 const decide=(free:number,grant:HostGrantV1=running,others:readonly HostWaiterV1[]=[],over:Partial<HostSampleV1>={})=>evaluateHostCapacityV1(policy,sample(floor+free,over),[grant],[grow,...others],1_000_000).decisions;
 const mine=(decisions:ReturnType<typeof decide>)=>decisions.find(row=>row.id===growth.id)!;
 

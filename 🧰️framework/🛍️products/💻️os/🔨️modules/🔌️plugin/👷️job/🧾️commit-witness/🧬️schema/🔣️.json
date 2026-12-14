@@ -1,0 +1,113 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Typed Operation Committed Mutation Fragment Witness",
+  "description": "Concatenated payloads are successive documentId, actor, mutationId UTF-8 strings, each prefixed by u32 big-endian byte length. Owners additionally enforce u64 range, byte framing, contiguous ordinals, SHA-256, exact UTF-8 and count.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "kind",
+        "operationId",
+        "generation",
+        "index",
+        "bytes"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "operationId": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "generation": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "kind": {
+          "const": "fragment"
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "bytes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4000,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "kind",
+        "operationId",
+        "generation",
+        "fragments",
+        "totalBytes",
+        "committedCount",
+        "outcome",
+        "coverage",
+        "sha256"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "operationId": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "generation": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "kind": {
+          "const": "terminal"
+        },
+        "fragments": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256
+        },
+        "totalBytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1024000
+        },
+        "committedCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outcome": {
+          "enum": [
+            "complete",
+            "fault",
+            "cancelled"
+          ]
+        },
+        "coverage": {
+          "enum": [
+            "complete",
+            "unavailable"
+          ]
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  ]
+}

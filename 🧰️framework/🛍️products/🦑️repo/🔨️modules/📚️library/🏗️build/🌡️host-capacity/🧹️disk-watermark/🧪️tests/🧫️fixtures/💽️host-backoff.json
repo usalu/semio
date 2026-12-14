@@ -8,7 +8,8 @@
     "hard": 500,
     "pending": 0,
     "inode": false,
-    "until": 16000
+    "until": 16000,
+    "bound": false
   },
   {
     "name": "second",
@@ -19,7 +20,8 @@
     "hard": 500,
     "pending": 0,
     "inode": false,
-    "until": 31000
+    "until": 31000,
+    "bound": false
   },
   {
     "name": "bounded",
@@ -30,7 +32,8 @@
     "hard": 500,
     "pending": 0,
     "inode": false,
-    "until": 301000
+    "until": 301000,
+    "bound": false
   },
   {
     "name": "decline",
@@ -41,7 +44,8 @@
     "hard": 500,
     "pending": 0,
     "inode": false,
-    "until": 16000
+    "until": 16000,
+    "bound": false
   },
   {
     "name": "hard",
@@ -52,7 +56,8 @@
     "hard": 500,
     "pending": 0,
     "inode": false,
-    "until": 16000
+    "until": 16000,
+    "bound": false
   },
   {
     "name": "inode",
@@ -63,7 +68,8 @@
     "hard": 500,
     "pending": 0,
     "inode": true,
-    "until": 16000
+    "until": 16000,
+    "bound": false
   },
   {
     "name": "request",
@@ -74,6 +80,79 @@
     "hard": 500,
     "pending": 1,
     "inode": false,
+    "until": 16000,
+    "bound": false
+  },
+  {
+    "name": "host-bound CAS image at 0 B, first futile pass (host 45 GiB: macOS bounds the image free space by the host)",
+    "passes": 1,
+    "ended": 1000,
+    "free": 0,
+    "baseline": 0,
+    "hard": 6710886400,
+    "pending": 0,
+    "inode": false,
+    "bound": true,
+    "until": 16000
+  },
+  {
+    "name": "host-bound, second futile pass",
+    "passes": 2,
+    "ended": 1000,
+    "free": 0,
+    "baseline": 0,
+    "hard": 6710886400,
+    "pending": 0,
+    "inode": false,
+    "bound": true,
+    "until": 31000
+  },
+  {
+    "name": "host-bound, sixth futile pass is capped",
+    "passes": 6,
+    "ended": 1000,
+    "free": 0,
+    "baseline": 0,
+    "hard": 6710886400,
+    "pending": 0,
+    "inode": false,
+    "bound": true,
+    "until": 301000
+  },
+  {
+    "name": "the same numbers with a free space that is not host-bound keep the fast retry",
+    "passes": 6,
+    "ended": 1000,
+    "free": 0,
+    "baseline": 0,
+    "hard": 6710886400,
+    "pending": 0,
+    "inode": false,
+    "bound": false,
+    "until": 16000
+  },
+  {
+    "name": "host-bound but the free space fell since the last pass",
+    "passes": 6,
+    "ended": 1000,
+    "free": 0,
+    "baseline": 3221225472,
+    "hard": 6710886400,
+    "pending": 0,
+    "inode": false,
+    "bound": true,
+    "until": 16000
+  },
+  {
+    "name": "host-bound with a relief request pending",
+    "passes": 6,
+    "ended": 1000,
+    "free": 0,
+    "baseline": 0,
+    "hard": 6710886400,
+    "pending": 1,
+    "inode": false,
+    "bound": true,
     "until": 16000
   }
 ]

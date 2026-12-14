@@ -1,0 +1,9 @@
+# Persistent State Disjoint Admission
+
+The dedicated State TypeScript owner passes a policy with an explicit persistent allowance through the actual native storage schema and fixed/macOS observation ports. The declared 2,147,483,648-byte filesystem equals the 1,071,644,672 artifact limit plus the 1,075,838,976 persistent charge. The existing journal quota law counts all held allocations by class and checks both limits in ordinary reservation and owner admission.
+
+Two other journal admissions omitted that law: recovered reservations could accept an already over-quota replay, and funded child reservation could add a compiler-state charge without checking the other-allocation limit. Both now call the same checker under the existing serialized journal, conditional on an explicit persistent allowance. Funded child checks the retained rows and new candidate before its first append, excluding only the existing authenticated unborn cleanup candidates; other policies keep their prior behavior.
+
+The independent SQLite vectors and source-order law were red before the repair and pass after it. An actual recovery using a synthetic journal, issued Original and real serialized lease refuses an over-quota replay. Combined run 20261213T031340792Z-62423-3mkeg4 passed three tests and 20 assertions. The funded-child path has canonical checker and source-order coverage, not a full physical accepted-cleanup fixture. No live State or image was modified.
+
+The separate Rust storage port Policy is a plain struct without maximum_persistent_bytes; it does not deserialize the TypeScript policy. The traced dedicated-State owner is TypeScript through TypeScript ports, and no Rust state owner or TS-to-Rust policy bridge was found in the bounded search. This establishes no cross-language persistent-quota guarantee. The underlying filesystem remains a shared physical image, so journal quotas alone do not prove independent per-writer physical partitioning.

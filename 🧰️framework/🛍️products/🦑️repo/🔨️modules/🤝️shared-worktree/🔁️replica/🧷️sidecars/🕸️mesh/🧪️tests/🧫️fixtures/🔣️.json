@@ -200,6 +200,22 @@
     "verb": null,
     "reason": "empty"
    }
+  },
+  {
+   "command": "ping",
+   "expected": {
+    "ok": true,
+    "verb": "ping",
+    "args": []
+   }
+  },
+  {
+   "command": "ping now",
+   "expected": {
+    "ok": false,
+    "verb": "ping",
+    "reason": "argument-invalid"
+   }
   }
  ],
  "rotation": [
@@ -436,5 +452,88 @@
   ]
  },
  "authorized": "restrict,from=\"192.168.178.80,10.0.0.2\",command=\"/bin/sh \\\"/Users/ueli/Library/Application Support/semio/fleet/mesh/mesh.sh\\\" gate g1-m02\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAf3+/zTtiab0Bc/l2EQTsfmqWHjG1zC7jGx8RMc6CH1 semio-mesh:g1-m02\nrestrict,from=\"192.168.178.80,10.0.0.2\",command=\"/bin/sh \\\"/Users/ueli/Library/Application Support/semio/fleet/mesh/mesh.sh\\\" gate g1-m02\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG6RBEAF0TnVIdmJ+qIKPlrEcucsFUq1xu4Tn/80ht5Q semio-mesh:g1-m02\nrestrict,from=\"192.168.178.70\",command=\"/bin/sh \\\"/Users/ueli/Library/Application Support/semio/fleet/mesh/mesh.sh\\\" gate g1-server\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEIkTei1TlK086hObqnaODv02+HUPCj6jBVZqthSXZHT semio-mesh:g1-server\n",
- "known": "semio-mesh-g1-m02 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJfZDfaKZZt1UVenvh5izpUvGh7gT1292teTAuoEIxCA\nsemio-mesh-g1-m02 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM+HWpKXbzQQjJgXFW3IFbg/W98ig2XcAfVcNcY03r8L\nsemio-mesh-g1-m05 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPIQ3GLWco1gOSmPH949PuvlzJgjCr/sYuQ/OgFhWO3Y\nsemio-mesh-g1-server ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGqjX0siKcuCqD6pFtiE64u65YOobs28mzPjWqaRREsC\n"
+ "known": "semio-mesh-g1-m02 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJfZDfaKZZt1UVenvh5izpUvGh7gT1292teTAuoEIxCA\nsemio-mesh-g1-m02 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM+HWpKXbzQQjJgXFW3IFbg/W98ig2XcAfVcNcY03r8L\nsemio-mesh-g1-m05 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPIQ3GLWco1gOSmPH949PuvlzJgjCr/sYuQ/OgFhWO3Y\nsemio-mesh-g1-server ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGqjX0siKcuCqD6pFtiE64u65YOobs28mzPjWqaRREsC\n",
+ "mac": [
+  {
+   "mac": "3c:9c:0f:81:4c:aa",
+   "expected": "usable"
+  },
+  {
+   "mac": "c8:80:6d:15:54:60",
+   "expected": "usable"
+  },
+  {
+   "mac": "00:15:5d:b2:40:00",
+   "expected": "usable"
+  },
+  {
+   "mac": "02:00:00:00:00:00",
+   "expected": "placeholder"
+  },
+  {
+   "mac": "00:00:00:00:00:00",
+   "expected": "zero"
+  },
+  {
+   "mac": "ff:ff:ff:ff:ff:ff",
+   "expected": "multicast"
+  },
+  {
+   "mac": "01:00:5e:00:00:01",
+   "expected": "multicast"
+  },
+  {
+   "mac": "0a:11:22:33:44:55",
+   "expected": "locally-administered"
+  },
+  {
+   "mac": "3C:9C:0F:81:4C:AA",
+   "expected": "malformed"
+  },
+  {
+   "mac": "3c:9c:0f:81:4c",
+   "expected": "malformed"
+  },
+  {
+   "mac": "",
+   "expected": "malformed"
+  }
+ ],
+ "route": [
+  {
+   "platform": "macos",
+   "routeText": "   route to: default\ndestination: default\n       mask: default\n    gateway: 192.168.178.1\n  interface: en0\n      flags: <UP,GATEWAY,DONE,STATIC,PRIVATE>\n",
+   "device": "en0",
+   "hardwareText": "Hardware Port: Wi-Fi\nDevice: en1\nEthernet Address: aa:aa:aa:aa:aa:01\n\nHardware Port: Ethernet\nDevice: en0\nEthernet Address: C8:80:6D:15:54:60\n\nVLAN Configurations\n===================\n",
+   "expected": "c8:80:6d:15:54:60"
+  },
+  {
+   "platform": "macos",
+   "routeText": "route: writing to routing socket: not in table\n",
+   "device": null,
+   "hardwareText": "",
+   "expected": null
+  },
+  {
+   "platform": "linux",
+   "routeText": "default via 192.168.1.1 dev wlan0 proto dhcp metric 600\ndefault via 192.168.1.1 dev eth0 proto dhcp metric 100\n",
+   "device": "eth0",
+   "hardwareText": "3c:9c:0f:81:4c:aa\n",
+   "expected": "3c:9c:0f:81:4c:aa"
+  },
+  {
+   "platform": "windows",
+   "routeText": "12\r\n",
+   "device": "12",
+   "hardwareText": "3C-9C-0F-81-4C-AA\r\n",
+   "expected": "3c:9c:0f:81:4c:aa"
+  },
+  {
+   "platform": "windows",
+   "routeText": "",
+   "device": null,
+   "hardwareText": "",
+   "expected": null
+  }
+ ]
 }

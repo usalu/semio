@@ -1,0 +1,5 @@
+# Upper Slab and Mount Boundary
+
+In the SHA-verified first historical capture, upper sl-u is sorted slab ordinal 3. #1932 places it under #492 using reused datum #1874. #1933–1945 emit the six outer segments and #1946 the composite. Clockwise hole points #1947–1950 are (.2,1.7), (.2,4.5), (2.1,4.5), (2.1,1.7); #1951 is their closed polyline. #1952 is the voided profile, #1953 extrusion .3, #1954–55 representation and definition, #1956 slab, and #1957 usage of actual set #298. Next production rows are roof placement #1958 and IfcRoof rf-bay #1959, then tessellated roof layer geometry; global deferred relationships come later. This run verified the first capture only.
+
+Live ModelExportWork checks cold IFC refusal and supported columns, advances original storey levels, and calls StagedExport::step_from_levels; otherwise it reads rendered inference. It does not call the private typed original carrier slab or roof sequence. Mounting the latter requires a complete source-bound carrier and remaining entities/relationships, paged output and retirement, a funded turn contract and an exact compiled runtime receipt. No build was run.

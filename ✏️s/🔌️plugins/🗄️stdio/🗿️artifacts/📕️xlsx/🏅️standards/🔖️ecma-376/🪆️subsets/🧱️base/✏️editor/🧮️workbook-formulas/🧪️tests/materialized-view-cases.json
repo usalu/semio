@@ -1,0 +1,8 @@
+[
+  {"id":"held-materialized","sameRead":true,"live":true,"held":true,"staged":false,"sameRoot":true,"expected":"materialized"},
+  {"id":"unheld","sameRead":true,"live":true,"held":false,"staged":false,"sameRoot":true,"expected":"missing"},
+  {"id":"virtual-insertion","sameRead":true,"live":true,"held":true,"staged":true,"sameRoot":true,"expected":"staged"},
+  {"id":"foreign-lease","sameRead":false,"live":true,"held":true,"staged":false,"sameRoot":true,"expected":"refused"},
+  {"id":"stale-read","sameRead":true,"live":false,"held":true,"staged":false,"sameRoot":true,"expected":"refused"},
+  {"id":"foreign-root","sameRead":true,"live":true,"held":true,"staged":false,"sameRoot":false,"expected":"refused"}
+]

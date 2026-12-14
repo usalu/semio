@@ -1,0 +1,7 @@
+# Basement West Writer
+
+Private stage `ifc-basement-west-writer` has updates SHA-256 `eb9836dfe4343416903f66b0dcf35d77df770d36deca0c1470c768c1b766e398`, based on `house-bcf-straight-basement-through-spine`. It extends the existing contour, body, axis, shape/product and material gates to ordinal ten. The contour requires the actual typed ordinal-nine material at the current writer frontier; subsequent checks retain the same source axis and typed predecessor rules. Point-cache behavior is unchanged.
+
+IfcOpenShell 0.8.4.post1 checked both pinned historical captures and the pinned authored source in run `20261212T174555981Z-59261-sgns8v`. The source key `w-b-west` is ordinal ten. All outline references `[637,649,650,638,637]` in #677 and axis references `[524,468]` in #681 predate the ordinal-nine material row #676. Reordered references and replacement with an equal-coordinate new point were rejected in each capture. Oracle SHA-256: `d9ab4590c907ea3a910951df37a2726bd692f69d86492c9bdf3c0565c3c4ef9a`. This is historical output evidence, not execution of the staged writer.
+
+The upper source owner must independently authorize full wall geometry while preserving its authored openings for later processing, and must verify the exact source offset on every material turn. No upper mount was changed. The staged selector test now includes 10→9 and rejects 11, but has not been compiled or run. Tree-sitter parsed the four changed Rust files in `20261212T174523272Z-58821-uhlmss`; this proves syntax only.

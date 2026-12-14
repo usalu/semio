@@ -29,17 +29,47 @@ export function interactionMergeFromModifiers(modifiers: { readonly shiftKey?: b
 
 const PANEL_GHOST_MOVE_THRESHOLD_PX = 4;
 
-/** 👻️ Global ghost session API (begin/end while dragging or editing). */
+/** 👻️ Global ghost session API (begin/end while dragging or editing). The value never changes identity: `active` is read live, and only the regions that dim ({@link GhostRegionShell}) subscribe to it through {@link usePanelGhostActive}, so a drag that starts or ends a session re-renders those shells and no consumer of begin/end (every tree, ring and dock). */
 export interface PanelGhostValue {
   readonly active: boolean;
   readonly begin: (target: EventTarget | null) => void;
   readonly end: () => void;
 }
 
-const PanelGhostContext = reactHostPort.createContext<PanelGhostValue | undefined>(undefined);
+/** 🔔️ The one place the ghost flag lives: a store the dimming regions subscribe to, never React state of the provider. */
+export interface PanelGhostStore {
+  active: boolean;
+  readonly listeners: Set<() => void>;
+}
+
+export const createPanelGhostStore = (): PanelGhostStore => ({ active: false, listeners: new Set() });
+
+/** 📣️ Sets the flag and tells the subscribers once, only when it changed. */
+export function setPanelGhostActive(store: PanelGhostStore, active: boolean): void {
+  if (store.active === active) return;
+  store.active = active;
+  for (const listener of [...store.listeners]) listener();
+}
+
+type PanelGhostContextValue = PanelGhostValue & { readonly store: PanelGhostStore };
+
+const PanelGhostContext = reactHostPort.createContext<PanelGhostContextValue | undefined>(undefined);
 
 /** 🪝️ Returns the global ghost controller when inside {@link GhostProvider}. */
 export const usePanelGhost = (): PanelGhostValue | undefined => reactHostPort.useContext(PanelGhostContext);
+
+/** 👁️ Whether a ghost session runs; re-renders only the component that asks. */
+export function usePanelGhostActive(): boolean {
+  const store = reactHostPort.useContext(PanelGhostContext)?.store;
+  return reactHostPort.useSyncExternalStore(
+    (listener) => {
+      store?.listeners.add(listener);
+      return () => void store?.listeners.delete(listener);
+    },
+    () => store?.active ?? false,
+    () => false,
+  );
+}
 
 export interface InteractionCommands {
   setActiveInteraction: (elementId?: string, interactionId?: string) => void;
@@ -51,7 +81,7 @@ export const ActiveInteractionContext = reactHostPort.createContext<string | und
 
 export const useInteractionCommands = () => reactHostPort.useContext(InteractionContext);
 
-type GhostController = PanelGhostValue & {
+type GhostController = PanelGhostContextValue & {
   readonly commands: InteractionCommands;
   readonly activeInteraction?: string;
 };
@@ -86,7 +116,7 @@ export function shouldBeginAutomaticGhostInteraction(target: EventTarget | null)
 }
 
 function useGhostController(): GhostController {
-  const [active, setActive] = reactHostPort.useState(false);
+  const store = reactHostPort.useMemo(createPanelGhostStore, []);
   const [activeInteraction, setActiveInteractionState] = reactHostPort.useState<string | undefined>(undefined);
   const activeMarkedRefs = reactHostPort.useRef<HTMLElement[]>([]);
   const sessionActiveRef = reactHostPort.useRef(false);
@@ -103,21 +133,21 @@ function useGhostController(): GhostController {
     (target: EventTarget | null) => {
       clearActiveMarks();
       sessionActiveRef.current = true;
-      setActive(true);
+      setPanelGhostActive(store, true);
       if (!target || !(target instanceof Element)) return;
       const region = findGhostRegionAncestor(target);
       if (!region) return;
       activeMarkedRefs.current = markGhostTreeInteraction(target, region);
     },
-    [clearActiveMarks],
+    [clearActiveMarks, store],
   );
 
   const end = reactHostPort.useCallback(() => {
     clearActiveMarks();
     sessionActiveRef.current = false;
-    setActive(false);
+    setPanelGhostActive(store, false);
     setActiveInteractionState(undefined);
-  }, [clearActiveMarks]);
+  }, [clearActiveMarks, store]);
 
   const setActiveInteraction = reactHostPort.useCallback(
     (elementId?: string, interactionId?: string) => {
@@ -135,7 +165,7 @@ function useGhostController(): GhostController {
   const commands = reactHostPort.useMemo<InteractionCommands>(() => ({ setActiveInteraction }), [setActiveInteraction]);
 
   const controllerRef = reactHostPort.useRef<GhostController | null>(null);
-  controllerRef.current = { active, begin, end, commands, activeInteraction };
+  controllerRef.current = { get active() { return store.active; }, store, begin, end, commands, activeInteraction };
 
   reactHostPort.useEffect(() => {
     const pendingRef: { current: { readonly x: number; readonly y: number; readonly target: EventTarget | null } | null } = { current: null };
@@ -147,11 +177,27 @@ function useGhostController(): GhostController {
       if (pointerEvent.button !== 0) return;
       pendingRef.current = { x: pointerEvent.clientX, y: pointerEvent.clientY, target: pointerEvent.target };
     };
+    let frame = 0;
+    let wanted: { readonly kind: "begin"; readonly target: EventTarget | null } | { readonly kind: "end" } | null = null;
+    const flush = () => {
+      frame = 0;
+      const next = wanted;
+      wanted = null;
+      if (next?.kind === "begin") controllerRef.current?.begin(next.target);
+      else if (next?.kind === "end") controllerRef.current?.end();
+    };
+    /** 🎞️ A session flips the dimming of every region: the browser then recomputes the style of the whole shell, and whoever reads layout first pays for it. That reader is the drag's own pointer handler (the camera, the hover pick), so the flip is made in the next animation frame, where the recompute belongs to rendering, and the latest of begin and end wins. */
+    const queue = (next: NonNullable<typeof wanted>) => {
+      wanted = next;
+      if (frame !== 0) return;
+      if (document.hidden || typeof requestAnimationFrame !== "function") return flush();
+      frame = requestAnimationFrame(flush);
+    };
     const release = () => {
       pendingRef.current = null;
       if (beganViaPointerDragRef.current) {
         beganViaPointerDragRef.current = false;
-        controllerRef.current?.end();
+        queue({ kind: "end" });
       }
     };
     const onMove = (event: Event) => {
@@ -166,7 +212,7 @@ function useGhostController(): GhostController {
         pendingRef.current = null;
         return;
       }
-      controllerRef.current?.begin(pending.target);
+      queue({ kind: "begin", target: pending.target });
       beganViaPointerDragRef.current = true;
       pendingRef.current = null;
     };
@@ -175,10 +221,13 @@ function useGhostController(): GhostController {
     bindings.listen(document, "pointerup", release, capture);
     bindings.listen(document, "pointercancel", release, capture);
     bindings.listen(window, "blur", release, capture);
-    return () => bindings.dispose();
+    return () => {
+      if (frame !== 0) cancelAnimationFrame(frame);
+      bindings.dispose();
+    };
   }, []);
 
-  return reactHostPort.useMemo(() => ({ active, begin, end, commands, activeInteraction }), [active, activeInteraction, begin, commands, end]);
+  return reactHostPort.useMemo(() => ({ get active() { return store.active; }, store, begin, end, commands, activeInteraction }), [activeInteraction, begin, commands, end, store]);
 }
 
 /** 🌐️ Mounts global ghost detection and interaction context for layout + panels. */
@@ -188,7 +237,7 @@ export const GhostProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setPanelGhostSessionBridge({ begin: ghost.begin, end: ghost.end });
     return () => setPanelGhostSessionBridge(null);
   }, [ghost.begin, ghost.end]);
-  const panelGhostValue = reactHostPort.useMemo<PanelGhostValue>(() => ({ active: ghost.active, begin: ghost.begin, end: ghost.end }), [ghost.active, ghost.begin, ghost.end]);
+  const panelGhostValue = reactHostPort.useMemo<PanelGhostContextValue>(() => ({ get active() { return ghost.store.active; }, store: ghost.store, begin: ghost.begin, end: ghost.end }), [ghost.store, ghost.begin, ghost.end]);
   return (
     <PanelGhostContext.Provider value={panelGhostValue}>
       <InteractionContext.Provider value={ghost.commands}>
@@ -208,8 +257,7 @@ interface GhostRegionShellProps extends React.HTMLAttributes<HTMLDivElement> {
 
 /** 🔅️ Ghost region shell: dims {@link data-dim} children when {@link GhostProvider} is active and {@link sessionGhost} is true. */
 export const GhostRegionShell = reactHostPort.forwardRef<HTMLDivElement, GhostRegionShellProps>(function GhostRegionShell({ children, className, style, clickThroughWhenGhost = false, sessionGhost = true, ...props }, ref) {
-  const ghost = usePanelGhost();
-  const ghostActive = Boolean(sessionGhost && ghost?.active);
+  const ghostActive = usePanelGhostActive() && sessionGhost;
   const mergedStyle = reactHostPort.useMemo(
     () => ({
       ...(style as React.CSSProperties | undefined),

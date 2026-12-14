@@ -1,0 +1,1068 @@
+diff -ruN 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.d.mts 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.d.mts
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.d.mts	2026-12-12 17:10:46
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.d.mts	2026-12-13 06:19:37
+@@ -84,3 +84,11 @@
+ export function meshServeReportV1(directory: string, nowMs?: number): MeshRowV1;
+ /** 🕸️ The serve loop of the mesh: runs until it is stopped; resolves to its exit code. */
+ export function meshServeV1(directory?: string, platform?: MeshPlatformV1): Promise<number>;
++/** 🪪️ The addresses a machine publishes: the IPv4 addresses of its real adapters, virtual adapters left out. */
++export function meshPublishedAddressesV1(table: Readonly<Record<string, readonly MeshRowV1[] | undefined>>, policy?: MeshRowV1): string[];
++/** 🔬️ What a login probe says: ok when the gate answered, else the reason. */
++export function meshProbeReasonV1(outcome: Readonly<{ status: number; answer?: unknown; error?: string }>): Readonly<{ ok: boolean; reason: string }>;
++/** 🗓️ The peers whose login probe is due, at most a batch. */
++export function meshProbeDueV1(input: MeshRowV1): string[];
++/** 📡️ One probe round: the probes of the roster peers after pinging the due ones. */
++export function meshProbeRoundV1(input: MeshRowV1): Promise<Readonly<Record<string, MeshRowV1>>>;
+diff -ruN 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs	2026-12-13 03:23:35
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs	2026-12-13 06:18:23
+@@ -113,7 +113,7 @@
+  try{writeFileSync(temporary,text,mode===undefined?undefined:{mode});renameSync(temporary,file);}catch(error){rmSync(temporary,{force:true});throw error;}
+ };
+ /** 🔢️ The version of the gate program (the `mesh.mjs` copy of the mesh directory): the provisioning of an older program never replaces a newer installed one, and the boot program restores the gate it was installed with. */
+-export const meshGateVersionV1=5;
++export const meshGateVersionV1=7;
+ 
+ /** 🔢️ The `meshGateVersionV1` of an installed gate text; 0 for a gate without one (older than this rule). */
+ export const meshGateVersionOfV1=text=>{const match=/export const meshGateVersionV1=(\d+);/u.exec(typeof text==="string"?text:"");return match===null?0:Number(match[1]);};
+@@ -276,7 +276,7 @@
+  const user=meshEnsureKeysV1(directory,input.originId,"user",nowMs,revokedKeys,platform,policy),host=meshEnsureKeysV1(directory,input.originId,"host",nowMs,revokedKeys,platform,policy);
+  notices.push(...user.notices,...host.notices);
+  const strip=key=>({key:key.key,fingerprint:key.fingerprint,createdMs:key.createdMs,activeFromMs:key.activeFromMs,retiresMs:key.retiresMs});
+- const interfaces=ipv4(),hardware=(input.hardwareAddress??meshDefaultRouteMacV1)(platform),body={version:1,originId:input.originId,platform,user:userInfo().username,port:policy.port,addresses:[...new Set(interfaces.map(row=>row.address))].slice(0,8),macs:hardware!==null&&meshMacVerdictV1(hardware,policy)==="usable"?[hardware]:[],userKeys:user.keys.map(strip),hostKeys:host.keys.map(strip)};
++ const interfaces=ipv4(),hardware=(input.hardwareAddress??meshDefaultRouteMacV1)(platform),body={version:1,originId:input.originId,platform,user:userInfo().username,port:policy.port,addresses:meshPublishedAddressesV1(networkInterfaces()).slice(0,8),macs:hardware!==null&&meshMacVerdictV1(hardware,policy)==="usable"?[hardware]:[],userKeys:user.keys.map(strip),hostKeys:host.keys.map(strip)};
+  const previous=readJson(paths.entry(input.originId)),same=previous!==undefined&&JSON.stringify({...previous,sequence:0,wallMs:0})===JSON.stringify({...body,sequence:0,wallMs:0});
+  if(!same||nowMs-previous.wallMs>=policy.provisionMilliseconds*10)writeAtomic(paths.entry(input.originId),`${JSON.stringify({...body,sequence:same?previous.sequence:(previous?.sequence??0)+1,wallMs:nowMs})}\n`);
+  if(!same&&body.macs.length===0){const reason=hardware===null?"none":meshMacVerdictV1(hardware,policy);notices.push(meshNoticeV1("mesh.mac-unusable",{mac:hardware??"-",origin:input.originId,reason:meshNoticeV1(`mac.${reason}`)}));}
+@@ -306,15 +306,57 @@
+  const attempt=address=>new Promise(done=>{
+   const args=["-F",platform==="windows"?"NUL":"/dev/null",...keys.flatMap(key=>["-i",key]),"-p",String(input.peer.port),"-l",input.peer.user,"-o",`HostKeyAlias=semio-mesh-${input.peer.originId}`,"-o",`UserKnownHostsFile="${join(directory,"known_hosts")}"`,"-o",`GlobalKnownHostsFile=${platform==="windows"?"NUL":"/dev/null"}`,"-o","StrictHostKeyChecking=yes","-o","BatchMode=yes","-o","IdentitiesOnly=yes","-o",`ConnectTimeout=${policy.connectTimeoutSeconds}`,"-o","ServerAliveInterval=15","-o","ServerAliveCountMax=4","-o","LogLevel=ERROR",address,input.verb,...input.args??[]];
+   const child=spawn(ssh,args,{stdio:[input.stdin===undefined?"ignore":"pipe","pipe","pipe"],windowsHide:true}),out=[],err=[];
+-  const timer=setTimeout(()=>{child.kill("SIGKILL");},(input.timeoutSeconds??policy.commandTimeoutSeconds)*1000);
++  const timer=setTimeout(()=>{child.kill("SIGKILL");},(input.timeoutSeconds??policy.commandTimeoutSeconds)*1000),stop=()=>{child.kill("SIGKILL");};
++  if(input.signal?.aborted)stop();else input.signal?.addEventListener("abort",stop,{once:true});
+   child.stdout.on("data",chunk=>{out.push(chunk);});child.stderr.on("data",chunk=>{err.push(chunk);});
+   if(input.stdin!==undefined){child.stdin.on("error",()=>{});input.stdin(child.stdin);}
+   child.on("error",error=>{clearTimeout(timer);done({status:127,answer:undefined,error:error.message});});
+-  child.on("close",status=>{clearTimeout(timer);const text=Buffer.concat(out).toString("utf8").trim();let answer;try{answer=JSON.parse(text.split("\n").at(-1)??"");}catch{}done({status:status??255,answer,error:Buffer.concat(err).toString("utf8").trim().slice(0,300)});});
++  child.on("close",status=>{clearTimeout(timer);input.signal?.removeEventListener("abort",stop);const text=Buffer.concat(out).toString("utf8").trim();let answer;try{answer=JSON.parse(text.split("\n").at(-1)??"");}catch{}done({status:status??255,answer,address,error:Buffer.concat(err).toString("utf8").trim().slice(0,300)});});
+  });
+- return (async()=>{let last={status:255,answer:undefined,error:"no address / keine Adresse"};for(const address of input.peer.addresses){last=await attempt(address);if(last.status!==255)return last;}return last;})();
++ return (async()=>{let last={status:255,answer:undefined,error:"no address / keine Adresse"};for(const address of input.peer.addresses){if(input.signal?.aborted)break;last=await attempt(address);if(last.status!==255)return last;}return last;})();
+ }
+ 
++/** 🪪️ The addresses a machine publishes in the roster: the IPv4 addresses of its real adapters (not loopback, not link-local), leaving out virtual adapters (a hypervisor's host-only or switch adapter, a container bridge, a tunnel) by their name or by the hardware address prefix of a virtualization vendor (`virtualInterfaces` of the policy), so no peer is sent to an address that belongs to the machine's own virtual network; a machine that has only virtual adapters publishes those rather than nothing. */
++export function meshPublishedAddressesV1(table,policy=meshPolicyV1){
++ const names=policy.virtualInterfaces.names.map(pattern=>new RegExp(pattern,"iu")),prefixes=policy.virtualInterfaces.macPrefixes,kept=[],every=[];
++ for(const [name,rows] of Object.entries(table)){
++  const virtual=names.some(pattern=>pattern.test(name))||(rows??[]).some(row=>typeof row.mac==="string"&&prefixes.some(prefix=>row.mac.toLowerCase().startsWith(prefix)));
++  for(const row of rows??[]){
++   if(row.family!=="IPv4"||row.internal||row.address.startsWith("169.254."))continue;
++   every.push(row.address);if(!virtual)kept.push(row.address);
++  }
++ }
++ const pick=kept.length>0?kept:every;
++ return [...new Set(pick)];
++}
++
++/** 🔬️ What a login probe says: `ok` when the gate of the peer answered (the key was accepted, whatever the gate said to the verb), else the reason from the failure text of the client: `refused` (nothing listens on the port), `timeout` (no answer or no text), `no-route`, `denied` (the key is not accepted), `host-key`, `no-ssh`, `no-address` or `error`. */
++export function meshProbeReasonV1(outcome){
++ if(outcome.answer!==undefined)return {ok:true,reason:"login"};
++ const error=String(outcome.error??"");
++ if(outcome.status===127||/ssh missing/iu.test(error))return {ok:false,reason:"no-ssh"};
++ for(const [pattern,reason] of [[/Connection refused/iu,"refused"],[/No route to host|Network is unreachable|Host is down/iu,"no-route"],[/Permission denied/iu,"denied"],[/Host key verification failed|REMOTE HOST IDENTIFICATION/iu,"host-key"],[/no address/iu,"no-address"],[/timed out|timeout/iu,"timeout"]])if(pattern.test(error))return {ok:false,reason};
++ return {ok:false,reason:error===""?"timeout":"error"};
++}
++
++/** 🗓️ The peers whose login probe is due: every other roster peer never probed or last probed `everyMs` ago or more, the never probed first, then the oldest, at most `batch` of them, so a round of the whole roster is spread over many sidecar rounds. */
++export function meshProbeDueV1(input){
++ return input.roster.filter(entry=>entry.originId!==input.self).map(entry=>({originId:entry.originId,atMs:input.probes[entry.originId]?.atMs})).filter(row=>row.atMs===undefined||input.nowMs-row.atMs>=input.everyMs).sort((left,right)=>(left.atMs??-1)-(right.atMs??-1)||(left.originId<right.originId?-1:1)).slice(0,input.batch).map(row=>row.originId);
++}
++
++/** 📡️ One probe round of this machine: the due peers (`meshProbeDueV1`) get one light `ping` call each, one after the other, no status and no census, stopped at once by `signal`; answers the probes of the roster peers only (a peer that left the roster is dropped) with the time, the verdict and, when it failed, the address tried and the error text. */
++export async function meshProbeRoundV1(input){
++ const policy=input.policy??meshPolicyV1,call=input.call??meshCallV1,roster=input.roster.filter(entry=>entry.originId!==input.self),next={};
++ for(const entry of roster)if(input.probes[entry.originId]!==undefined)next[entry.originId]=input.probes[entry.originId];
++ for(const originId of meshProbeDueV1({self:input.self,roster,probes:input.probes,nowMs:input.nowMs,everyMs:policy.probe.everyMilliseconds,batch:policy.probe.batch})){
++  if(input.signal?.aborted)break;
++  const entry=roster.find(row=>row.originId===originId),outcome=await call({peer:entry,verb:"ping",args:[],directory:input.directory,timeoutSeconds:policy.probe.timeoutSeconds,signal:input.signal}),verdict=meshProbeReasonV1(outcome);
++  if(input.signal?.aborted&&!verdict.ok)break;
++  next[originId]={atMs:input.nowMs,ok:verdict.ok,reason:verdict.reason,...verdict.ok||outcome.address===undefined?{}:{address:String(outcome.address).slice(0,64)},...verdict.ok||!outcome.error?{}:{error:String(outcome.error).slice(0,300)}};
++ }
++ return next;
++}
++
+ const psRows=platform=>{
+  if(platform==="windows")return [];
+  const out=run("ps",platform==="macos"?["-axo","pid=,ppid=,stat=,comm="]:["-eo","pid=,ppid=,stat=,comm="]);
+@@ -380,7 +422,7 @@
+  const missing=["boot","disk"].find(part=>rows[part]===undefined);
+  if(missing===undefined)return {boot:rows.boot,disk:rows.disk,blocked:null};
+  const timedOut=run.error?.code==="ETIMEDOUT"||run.signal==="SIGKILL"||run.signal==="SIGTERM";
+- return {boot:rows.boot??null,disk:rows.disk??null,blocked:{path:at??null,kind:at===undefined?null:meshPathKindV1(at),step:missing,reason:(timedOut?`no answer within ${Math.round(partsMilliseconds/1000)} s (a blocking file call?)${at===undefined?"":`, last path ${at}`}`:`the child ended: exit ${run.status}${run.error?`, ${run.error.message}`:""}`).slice(0,200)}};
++ return {boot:rows.boot??null,disk:rows.disk??null,blocked:{path:at??null,kind:at===undefined?null:meshPathKindV1(at),flags:at===undefined?null:meshPathFlagsV1(at,platform),open:at===undefined?null:meshPathOpenV1(at),step:missing,reason:(timedOut?`no answer within ${Math.round(partsMilliseconds/1000)} s (a blocking file call?)${at===undefined?"":`, last path ${at}`}`:`the child ended: exit ${run.status}${run.error?`, ${run.error.message}`:""}`).slice(0,200)}};
+ }
+ 
+ /** 🗂️ The mount table below the home folder, the worktree and `/Volumes`, from `mount` run in a killable child of its own (it reads the kernel table and never touches a mount); `null` when it did not answer in `mountsMilliseconds`, ended badly or the platform has no `mount`. */
+@@ -404,6 +446,20 @@
+  return run.status===0&&["file","directory","symlink","fifo","socket","device","missing","error"].includes(answer)?answer:"no-answer";
+ }
+ 
++/** 🏷️ The BSD file flags of `path` (`stat -f %Sf`, asked in a killable child of its own; `dataless` names a file whose content lives only in iCloud, `none` no flags), `null` off macOS, when the child did not answer in `kindMilliseconds` or failed. */
++export function meshPathFlagsV1(path,platform=meshPlatformV1()){
++ if(platform!=="macos")return null;
++ const run=spawnSync("stat",["-f","%Sf",path],{encoding:"utf8",timeout:meshPolicyV1.disk.kindMilliseconds,killSignal:"SIGKILL",windowsHide:true}),answer=(run.stdout??"").trim();
++ return run.status===0&&answer!==""?(answer==="-"?"none":answer.slice(0,80)):null;
++}
++
++/** 🚪️ Whether the first byte of `path` can be read, asked in a killable child of its own (`open`) that is killed after `openMilliseconds`: `opens`, `denied` (EPERM or EACCES: a consent or permission refusal), `missing`, `error`, or `blocked` when the open or read did not return in time (a file that is fetched from the network, a FIFO, a dead mount). */
++export function meshPathOpenV1(path){
++ const run=spawnSync(process.execPath,[fileURLToPath(import.meta.url),"open",path],{encoding:"utf8",timeout:meshPolicyV1.disk.openMilliseconds,killSignal:"SIGKILL",windowsHide:true}),answer=(run.stdout??"").trim();
++ if(run.error?.code==="ETIMEDOUT"||run.signal==="SIGKILL"||run.signal==="SIGTERM")return "blocked";
++ return run.status===0&&["opens","denied","missing","error"].includes(answer)?answer:"error";
++}
++
+ /** 📊️ The answer of the gate verb `status`. */
+ export function meshGateStatusV1(directory,platform=meshPlatformV1(),nowMs=Date.now(),partsMilliseconds=meshPolicyV1.disk.partsMilliseconds){
+  let diskFreeBytes=null;try{const stats=statfsSync(homedir());diskFreeBytes=Number(stats.bavail)*Number(stats.bsize);}catch{}
+@@ -569,9 +625,21 @@
+   held={atMs:nowMs,categories:meshDiskCensusV1(platform,environment,policy.statusMilliseconds)};
+   try{mkdirSync(directory,{recursive:true});writeFileSync(file,JSON.stringify(held));}catch{}
+  }
+- return {freeBytes:meshFreeBytesV1(environment),...meshVolumeV1(environment),floorBytes:policy.floorBytes,censusAgeMs:Math.max(0,nowMs-held.atMs),categories:held.categories};
++ const stuck=meshDiskStuckV1(platform,nowMs,environment);
++ return {freeBytes:meshFreeBytesV1(environment),...meshVolumeV1(environment),floorBytes:policy.floorBytes,censusAgeMs:Math.max(0,nowMs-held.atMs),categories:held.categories,...stuck===undefined?{}:{stuck}};
+ }
+ 
++/** 🛖️ What the disk warden of this machine says about a disk that is stuck (`stuck` of its state file below the host capacity directory, no older than `wardenStaleMilliseconds`): the level, the futile passes and the one thing that helps, with a typed notice in both languages for whoever reads `status` or `fleet`; undefined when the warden reports nothing stuck, no state or a state that is not fresh or not readable. @see ../../../../📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧬️schema/🔣️.json */
++export function meshDiskStuckV1(platform=meshPlatformV1(),nowMs=Date.now(),environment=process.env){
++ const home=environment.HOME??environment.USERPROFILE??homedir(),base=environment.SEMIO_HOST_CAPACITY_DIRECTORY??join(platform==="macos"?join(home,"Library","Caches"):platform==="windows"?environment.LOCALAPPDATA??join(home,"AppData","Local"):environment.XDG_CACHE_HOME?.startsWith("/")?environment.XDG_CACHE_HOME:join(home,".cache"),"semio","host-capacity");
++ const state=readJson(join(base,"warden","disk-watermark.json")),stuck=state?.stuck;
++ if(state===undefined||state===null||typeof state.atMs!=="number"||nowMs-state.atMs>meshPolicyV1.disk.wardenStaleMilliseconds||stuck===undefined||stuck===null)return undefined;
++ const {level,sinceMs,passes,nextMs}=stuck,helpKind=stuck.help?.kind==="build-images"?"build-images":"none",helpBytes=helpKind==="none"?0:stuck.help.bytes;
++ if(!["soft","hard"].includes(level)||![sinceMs,passes,nextMs,helpBytes].every(value=>Number.isSafeInteger(value)&&value>=0)||passes<1)return undefined;
++ const size=`${Math.round(helpBytes/2**30*100)/100} GiB`,help=helpKind==="none"?meshNoticeV1("mesh.disk-help-none"):meshNoticeV1("mesh.disk-help-build-images",{size});
++ return {level,sinceMs,passes,nextMs,helpKind,helpBytes,notice:meshNoticeV1("mesh.disk-stuck",{level,passes,help})};
++}
++
+ const meshRemoveV1=(path,deadline)=>{const size=meshTreeSizeV1(path,deadline);try{rmSync(path,{recursive:true,force:true});}catch{return {bytes:0,files:0};}return {bytes:size.bytes,files:size.files};};
+ 
+ /** 🧹️ Frees, in this process and without a store request, a supervisor or an import from the worktree, what the semio account owns in the order of the tiers until `floorBytes` is free or nothing is left to remove (`CollectResult` of the schema): tier 1 run logs and tmp older than `runLogDays`; tier 2 old code seals of the entry directory (never the digest of the boot state, never the newest `keepSeals`); tier 3 files older than `cacheDays` in the rebuildable subdirectories of the launcher cache; tier 4 stale build views older than `viewDays`. It reports freed bytes per step, the free space before and after, whether the floor is reached and, if not, exactly what blocks it: the largest remaining categories with the reason nothing more is removed. Nothing outside the categories is touched. */
+@@ -626,7 +694,7 @@
+  const verdict=meshGateVerdictV1(command??""),atMs=Date.now(),log=join(directory,"gate.jsonl");
+  if(!verdict.ok){const notice=meshNoticeV1("gate.refused",{verb:verdict.verb??String(command??"").split(" ")[0].slice(0,40),peer,reason:meshNoticeV1(`reason.${verdict.reason}`)});appendLine(log,{atMs,peer,command:String(command??"").slice(0,200),ok:false,reason:verdict.reason});return {status:77,answer:{ok:false,reason:verdict.reason,notice}};}
+  try{
+-  const args=verdict.args,result=verdict.verb==="status"?meshGateStatusV1(directory,platform):verdict.verb==="stopped"?meshProcessCensusV1(directory,Date.now(),platform):verdict.verb==="resume"?meshResumeV1(directory,args,platform):verdict.verb==="restart-replica"?meshRestartReplicaV1(platform):verdict.verb==="adopt"?await meshAdoptV1(args[0],process.stdin,platform):verdict.verb==="reap"?await meshReapV1(directory,platform):verdict.verb==="collect"?meshCollectV1(directory,platform):undefined;
++  const args=verdict.args,result=verdict.verb==="ping"?{atMs:Date.now()}:verdict.verb==="status"?meshGateStatusV1(directory,platform):verdict.verb==="stopped"?meshProcessCensusV1(directory,Date.now(),platform):verdict.verb==="resume"?meshResumeV1(directory,args,platform):verdict.verb==="restart-replica"?meshRestartReplicaV1(platform):verdict.verb==="adopt"?await meshAdoptV1(args[0],process.stdin,platform):verdict.verb==="reap"?await meshReapV1(directory,platform):verdict.verb==="collect"?meshCollectV1(directory,platform):undefined;
+   if(verdict.verb==="collect"&&result.reached===false&&result.freedBytes===0){
+    const gib=bytes=>bytes===null?"?":(bytes/1073741824).toFixed(1),blocked=result.blocked.slice(0,4).map(row=>`${row.name} ${gib(row.bytes)} GiB (${row.reason})`).join(", "),notice=meshNoticeV1("gate.failed",{verb:"collect",peer,error:`freed nothing, free ${gib(result.freeBeforeBytes)} of floor ${gib(result.floorBytes)} GiB${result.steps.some(step=>step.note==="timed out")?", timed out":""}; blocked by: ${blocked===""?"nothing named":blocked}`});
+    appendLine(log,{atMs,peer,verb:"collect",ok:false,error:notice.en});return {status:1,answer:{ok:false,verb:"collect",result,notice}};
+@@ -675,6 +743,7 @@
+  const [command,...rest]=argv,directory=basename(fileURLToPath(import.meta.url))==="mesh.mjs"?here:meshDirectoryV1(),platform=meshPlatformV1();
+  if(command==="gate"){const outcome=await meshGateV1(rest[0]??"unknown",process.env.SSH_ORIGINAL_COMMAND,directory,platform);process.stdout.write(`${JSON.stringify(outcome.answer)}\n`);return outcome.status;}
+  if(command==="serve")return meshServeV1(directory,platform);
++ if(command==="open"){let answer="opens";try{const descriptor=openSync(String(rest[0]),"r");try{readSync(descriptor,Buffer.alloc(1),0,1,0);}finally{closeSync(descriptor);}}catch(error){answer=error?.code==="EPERM"||error?.code==="EACCES"?"denied":error?.code==="ENOENT"?"missing":"error";}writeSync(1,`${answer}\n`);return 0;}
+  if(command==="kind"){let kind="error";try{const info=lstatSync(String(rest[0]));kind=info.isSymbolicLink()?"symlink":info.isFile()?"file":info.isDirectory()?"directory":info.isFIFO()?"fifo":info.isSocket()?"socket":"device";}catch(error){kind=error?.code==="ENOENT"?"missing":"error";}writeSync(1,`${kind}\n`);return 0;}
+  if(command==="parts"){const nowMs=Number(rest[0])||Date.now(),emit=(part,value)=>writeSync(1,`${JSON.stringify({part,value})}\n`);let last=0;meshTraceV1=(path,force=false)=>{const now=Date.now();if(force||now-last>=200){last=now;emit("at",String(path).slice(0,160));}};emit("boot",meshBootStatusV1(platform,nowMs));emit("disk",meshDiskStatusV1(directory,platform,nowMs));return 0;}
+  const origin=readJson(join(directory,"origin.json")),storeRoot=option(rest,"store")??origin?.storeRoot;
+diff -ruN 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🛰️probe.test.ts 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🛰️probe.test.ts
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🛰️probe.test.ts	1970-01-01 01:00:00
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🛰️probe.test.ts	2026-12-13 06:17:48
+@@ -0,0 +1,53 @@
++import {expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {mkdtempSync,rmSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import fixture from "./🧫️fixtures/🛰️probe.json";
++import {meshGateVerdictV1,meshPolicyV1,meshProbeDueV1,meshProbeReasonV1,meshProbeRoundV1,meshPublishedAddressesV1,meshSchemaV1} from "../🟨️.mjs";
++import {compileJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
++
++const python=(program:string,input:unknown)=>{const run=spawnSync("python3",["-I","-c",program],{input:JSON.stringify(input),encoding:"utf8"});expect(run.status).toBe(0);return JSON.parse(run.stdout);};
++
++test("the login probe names why a peer cannot be logged in to, with an independent oracle",()=>{
++ const oracle=python(`import json,re,sys\nr=json.load(sys.stdin)\ndef f(x):\n if x["answer"] is not None: return [True,"login"]\n e=x["error"]\n if x["status"]==127 or "ssh missing" in e: return [False,"no-ssh"]\n for pattern,name in [("Connection refused","refused"),("No route to host|Network is unreachable|Host is down","no-route"),("Permission denied","denied"),("Host key verification failed|REMOTE HOST IDENTIFICATION","host-key"),("no address","no-address"),("timed out|timeout","timeout")]:\n  if re.search(pattern,e,re.I): return [False,name]\n if e=="": return [False,"timeout"]\n return [False,"error"]\nprint(json.dumps([f(x) for x in r]))`,fixture.reason);
++ expect(oracle).toEqual(fixture.reason.map(row=>[row.ok,row.expected]));
++ expect(fixture.reason.map(row=>{const verdict=meshProbeReasonV1({status:row.status,answer:row.answer??undefined,error:row.error});return[verdict.ok,verdict.reason];})).toEqual(fixture.reason.map(row=>[row.ok,row.expected]));
++});
++
++test("a machine publishes the addresses of its real adapters, not those of virtual switches, and never nothing",()=>{
++ const oracle=python(`import json,sys\nr=json.load(sys.stdin)\nnames=r["names"];macs=r["macs"]\nimport re\ndef virtual(name,rows):\n if any(re.search(p,name,re.I) for p in names): return True\n return any(row["mac"].lower().startswith(tuple(macs)) for row in rows)\nout=[]\nfor case in r["cases"]:\n kept=[];every=[]\n for name,rows in case["interfaces"].items():\n  for row in rows:\n   if row["family"]!="IPv4" or row["internal"] or row["address"].startswith("169.254."): continue\n   every.append(row["address"])\n   if not virtual(name,rows): kept.append(row["address"])\n out.append(kept if kept else every)\nprint(json.dumps(out))`,{names:meshPolicyV1.virtualInterfaces.names,macs:meshPolicyV1.virtualInterfaces.macPrefixes,cases:fixture.addresses});
++ expect(oracle).toEqual(fixture.addresses.map(row=>row.expected));
++ expect(fixture.addresses.map(row=>meshPublishedAddressesV1(row.interfaces as never))).toEqual(fixture.addresses.map(row=>row.expected));
++});
++
++test("the probe is spread over time: at most a batch per round, peers never probed first, then the oldest",()=>{
++ const oracle=python(`import json,sys\nr=json.load(sys.stdin)\nout=[]\nfor c in r:\n peers=[p for p in c["roster"] if p!=c["self"]]\n due=[p for p in peers if p not in c["probes"] or c["nowMs"]-c["probes"][p]>=c["everyMs"]]\n due.sort(key=lambda p:(c["probes"].get(p,-1),p))\n out.append(due[:c["batch"]])\nprint(json.dumps(out))`,fixture.due);
++ expect(oracle).toEqual(fixture.due.map(row=>row.expected));
++ expect(fixture.due.map(row=>meshProbeDueV1({self:row.self,roster:row.roster.map(originId=>({originId})),probes:Object.fromEntries(Object.entries(row.probes).map(([peer,atMs])=>[peer,{atMs,ok:true,reason:"login"}])),nowMs:row.nowMs,everyMs:row.everyMs,batch:row.batch}))).toEqual(fixture.due.map(row=>row.expected));
++});
++
++test("the gate answers the ping verb without a census and a probe round records time and reason per peer, bounded and cancellable",async()=>{
++ expect(meshGateVerdictV1("ping")).toEqual({ok:true,verb:"ping",args:[]});
++ expect(meshGateVerdictV1("ping now").ok).toBe(false);
++ const roster=["g1-a","g1-b","g1-c","g1-d","g1-e"].map(originId=>({originId,port:22977,user:"u",addresses:["10.0.0.1"]}));
++ const calls:string[]=[];
++ const outcomes:Record<string,{status:number;answer?:unknown;error:string}>={"g1-b":{status:0,answer:{ok:true},error:""},"g1-c":{status:255,error:"ssh: connect to host 10.0.0.1 port 22977: Connection refused"},"g1-d":{status:255,error:"Permission denied (publickey)."}};
++ const call=async(input:{peer:{originId:string};verb:string})=>{calls.push(input.peer.originId+":"+input.verb);return outcomes[input.peer.originId]??{status:255,error:""};};
++ const first=await meshProbeRoundV1({self:"g1-a",roster,probes:{},nowMs:5_000_000,call,directory:"/nowhere"});
++ expect(calls).toEqual(["g1-b:ping","g1-c:ping"]);
++ expect(first).toEqual({"g1-b":{atMs:5_000_000,ok:true,reason:"login"},"g1-c":{atMs:5_000_000,ok:false,reason:"refused",error:"ssh: connect to host 10.0.0.1 port 22977: Connection refused"}});
++ const second=await meshProbeRoundV1({self:"g1-a",roster,probes:first,nowMs:5_060_000,call,directory:"/nowhere"});
++ expect(Object.keys(second).sort()).toEqual(["g1-b","g1-c","g1-d","g1-e"]);
++ expect(second["g1-d"]).toMatchObject({ok:false,reason:"denied"});expect(second["g1-e"]).toMatchObject({ok:false,reason:"timeout"});
++ const gone=await meshProbeRoundV1({self:"g1-a",roster:roster.slice(0,2),probes:second,nowMs:5_120_000,call,directory:"/nowhere"});
++ expect(Object.keys(gone)).toEqual(["g1-b"]);
++ const abort=new AbortController();let count=0;
++ const slow=async()=>{count++;abort.abort();return{status:0,answer:{ok:true},error:""};};
++ const stopped=await meshProbeRoundV1({self:"g1-a",roster,probes:{},nowMs:6_000_000,call:slow,directory:"/nowhere",signal:abort.signal});
++ expect(count).toBe(1);expect(Object.keys(stopped)).toEqual(["g1-b"]);
++ const state={version:1,originId:"g1-a",wallMs:1,service:"running",accepted:1,known:1,sshd:{pid:null,ageMs:null,logTail:"",serviceTail:""},peers:{},notice:null,probes:second};
++ expect(compileJsonSchemaSubset({$ref:"#/definitions/MeshState"},meshSchemaV1).validate(state).length).toBe(0);
++ const bad={...state,probes:{"g1-b":{atMs:1,ok:false,reason:"invented"}}};
++ expect(compileJsonSchemaSubset({$ref:"#/definitions/MeshState"},meshSchemaV1).validate(bad).length).toBeGreaterThan(0);
++});
+diff -ruN 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🟦️.ts 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🟦️.ts
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🟦️.ts	2026-12-13 03:23:35
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🟦️.ts	2026-12-13 06:14:55
+@@ -5,7 +5,7 @@
+ import {chmodSync,copyFileSync,existsSync,mkdirSync,symlinkSync,utimesSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+ import {networkInterfaces,tmpdir} from "node:os";
+ import {basename,join} from "node:path";
+-import {meshMountsV1,meshPathKindV1,meshStatusPartsV1,meshAdoptV1,meshGateVersionV1,meshGateVersionOfV1,meshCollectV1,meshGateV1,meshDiskCensusV1,meshDiskStatusV1,meshAdoptNativeV1,meshBootStatusV1,meshGateStatusV1,meshAuthorizedKeysV1,meshBinaryV1,meshCallV1,meshDefaultRouteMacV1,meshEnsureKeysV1,meshFingerprintV1,meshGateVerdictV1,meshHardwareAddressV1,meshKnownHostsV1,meshMacVerdictV1,meshNoticeV1,meshPlatformV1,meshPolicyV1,meshProvisionV1,meshReadStoreV1,meshRevokeV1,meshRotationV1,meshRouteDeviceV1,meshSchemaV1,meshServeReportV1,meshCommandFailureV1,meshReplicaChangedV1} from "../🟨️.mjs";
++import {meshMountsV1,meshPathFlagsV1,meshPathKindV1,meshPathOpenV1,meshStatusPartsV1,meshAdoptV1,meshGateVersionV1,meshGateVersionOfV1,meshCollectV1,meshGateV1,meshDiskCensusV1,meshDiskStatusV1,meshAdoptNativeV1,meshBootStatusV1,meshGateStatusV1,meshAuthorizedKeysV1,meshBinaryV1,meshCallV1,meshDefaultRouteMacV1,meshEnsureKeysV1,meshFingerprintV1,meshGateVerdictV1,meshHardwareAddressV1,meshKnownHostsV1,meshMacVerdictV1,meshNoticeV1,meshPlatformV1,meshPolicyV1,meshProvisionV1,meshReadStoreV1,meshRevokeV1,meshRotationV1,meshRouteDeviceV1,meshSchemaV1,meshServeReportV1,meshCommandFailureV1,meshReplicaChangedV1} from "../🟨️.mjs";
+ import {compileJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ 
+ const here=import.meta.dir,fixture=JSON.parse(readFileSync(join(here,"🧫️fixtures","🔣️.json"),"utf8")),scratch:string[]=[],children:ChildProcess[]=[];
+@@ -349,6 +349,10 @@
+  const home=temporary(),file=join(home,"file"),link=join(home,"link"),fifo=join(home,"fifo");
+  writeFileSync(file,"x");symlinkSync(file,link);expect(spawnSync("mkfifo",[fifo]).status).toBe(0);
+  expect(meshPathKindV1(file)).toBe("file");expect(meshPathKindV1(home)).toBe("directory");expect(meshPathKindV1(link)).toBe("symlink");expect(meshPathKindV1(fifo)).toBe("fifo");expect(meshPathKindV1(join(home,"none"))).toBe("missing");
++ expect(meshPathOpenV1(file)).toBe("opens");expect(meshPathOpenV1(join(home,"none"))).toBe("missing");expect(meshPathOpenV1(fifo),"a FIFO without a writer never opens: the child is killed after the open limit").toBe("blocked");
++ const unreadable=join(home,"closed");writeFileSync(unreadable,"x");chmodSync(unreadable,0);if(process.getuid?.()!==0)expect(meshPathOpenV1(unreadable)).toBe("denied");
++ expect(meshPathFlagsV1(file,"windows")).toBeNull();expect(meshPathFlagsV1(file,"macos")).toBe("none");
++ if(process.platform==="darwin"){expect(spawnSync("chflags",["hidden",file]).status).toBe(0);expect(meshPathFlagsV1(file,"macos")).toBe("hidden");expect(meshPathFlagsV1(join(home,"none"),"macos")).toBeNull();}
+  const rows=meshMountsV1("macos",home);expect(rows).not.toBeNull();expect(rows!.some(row=>row.path==="/")).toBe(true);expect(meshMountsV1("windows")).toBeNull();
+  for(const row of rows!)expect(validate("Mount",row)).toBe(true);
+ });
+@@ -373,6 +377,24 @@
+   rmSync(join(directory,"disk.json"));expect(spawnSync("mkfifo",[join(directory,"disk.json")]).status).toBe(0);
+   const started=Date.now(),blocked=meshGateStatusV1(directory,"macos",Date.now(),2_000);
+   expect(Date.now()-started).toBeLessThan(15_000);
+-  expect(validate("GateStatus",blocked)).toBe(true);expect(blocked.disk).toBeNull();expect(blocked.boot).not.toBeNull();expect(blocked.blocked).toMatchObject({step:"disk"});expect(blocked.blocked!.reason).toContain("no answer within 2 s");expect(blocked.blocked!.reason,"the reason names the last path the child touched").toMatch(/last path .*disk\.json/u);expect(blocked.blocked!.path).toContain("disk.json");expect(blocked.blocked!.kind).toBe("fifo");expect(fine.mounts!.some(row=>row.path==="/")).toBe(true);expect(validate("GateStatus",{...blocked,mounts:null})).toBe(true);
++  expect(validate("GateStatus",blocked)).toBe(true);expect(blocked.disk).toBeNull();expect(blocked.boot).not.toBeNull();expect(blocked.blocked).toMatchObject({step:"disk"});expect(blocked.blocked!.reason).toContain("no answer within 2 s");expect(blocked.blocked!.reason,"the reason names the last path the child touched").toMatch(/last path .*disk\.json/u);expect(blocked.blocked!.path).toContain("disk.json");expect(blocked.blocked!.kind).toBe("fifo");expect(blocked.blocked!.open).toBe("blocked");expect(blocked.blocked!.flags).toBe("none");expect(fine.mounts!.some(row=>row.path==="/")).toBe(true);expect(validate("GateStatus",{...blocked,mounts:null})).toBe(true);
+  }finally{for(const key of Object.keys(process.env))if(!(key in saved))delete process.env[key];Object.assign(process.env,saved);}
++});
++
++test("the disk block of status names a stuck disk with the one thing that helps in both languages while the warden's state is fresh, and nothing otherwise",()=>{
++ const home=temporary(),capacity=join(home,"capacity"),environment={...process.env,HOME:home,SEMIO_FLEET_ENTRY_DIR:join(home,"entry"),SEMIO_FLEET_MESH_DIR:join(home,"mesh"),XDG_DATA_HOME:join(home,"nowhere"),SEMIO_HOST_CAPACITY_DIRECTORY:capacity},G=1024**3,at=1_800_000_000_000;
++ const write=(value:unknown)=>{mkdirSync(join(capacity,"warden"),{recursive:true});writeFileSync(join(capacity,"warden","disk-watermark.json"),JSON.stringify(value));};
++ expect(meshDiskStatusV1(join(home,"mesh"),"macos",at,environment).stuck).toBeUndefined();
++ write({version:1,atMs:at-1000,stuck:{level:"hard",sinceMs:at-90_000,passes:4,nextMs:at+60_000,help:{kind:"build-images",bytes:59*G}}});
++ const status=meshDiskStatusV1(join(home,"mesh"),"macos",at,environment);
++ expect(validate("DiskStatus",status)).toBe(true);
++ expect(status.stuck).toMatchObject({level:"hard",passes:4,helpKind:"build-images",helpBytes:59*G});
++ expect(status.stuck!.notice.en).toBe("Disk below the hard mark and stuck: nothing the product may remove is left (4 passes found nothing); only the build images, 59 GiB, could free space; that needs a decision by a person.");
++ expect(status.stuck!.notice.de).toBe("Platte unter der Marke hard und festgefahren: nichts, was das Produkt entfernen darf, ist übrig (4 Läufe fanden nichts); nur die Build-Images, 59 GiB, könnten Platz schaffen; das braucht eine Entscheidung durch eine Person.");
++ write({version:1,atMs:at-1000,stuck:{level:"soft",sinceMs:at-90_000,passes:2,nextMs:at+60_000}});
++ expect(meshDiskStatusV1(join(home,"mesh"),"macos",at,environment).stuck).toMatchObject({helpKind:"none",helpBytes:0});
++ write({version:1,atMs:at-31_000,stuck:{level:"hard",sinceMs:0,passes:4,nextMs:0}});
++ expect(meshDiskStatusV1(join(home,"mesh"),"macos",at,environment).stuck).toBeUndefined();
++ write({version:1,atMs:at-1000});
++ expect(meshDiskStatusV1(join(home,"mesh"),"macos",at,environment).stuck).toBeUndefined();
+ });
+diff -ruN 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧫️fixtures/🔣️.json 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧫️fixtures/🔣️.json
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧫️fixtures/🔣️.json	2026-12-12 17:10:46
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧫️fixtures/🔣️.json	2026-12-13 06:18:05
+@@ -200,6 +200,22 @@
+     "verb": null,
+     "reason": "empty"
+    }
++  },
++  {
++   "command": "ping",
++   "expected": {
++    "ok": true,
++    "verb": "ping",
++    "args": []
++   }
++  },
++  {
++   "command": "ping now",
++   "expected": {
++    "ok": false,
++    "verb": "ping",
++    "reason": "argument-invalid"
++   }
+   }
+  ],
+  "rotation": [
+@@ -437,6 +453,87 @@
+  },
+  "authorized": "restrict,from=\"192.168.178.80,10.0.0.2\",command=\"/bin/sh \\\"/Users/ueli/Library/Application Support/semio/fleet/mesh/mesh.sh\\\" gate g1-m02\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAf3+/zTtiab0Bc/l2EQTsfmqWHjG1zC7jGx8RMc6CH1 semio-mesh:g1-m02\nrestrict,from=\"192.168.178.80,10.0.0.2\",command=\"/bin/sh \\\"/Users/ueli/Library/Application Support/semio/fleet/mesh/mesh.sh\\\" gate g1-m02\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG6RBEAF0TnVIdmJ+qIKPlrEcucsFUq1xu4Tn/80ht5Q semio-mesh:g1-m02\nrestrict,from=\"192.168.178.70\",command=\"/bin/sh \\\"/Users/ueli/Library/Application Support/semio/fleet/mesh/mesh.sh\\\" gate g1-server\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEIkTei1TlK086hObqnaODv02+HUPCj6jBVZqthSXZHT semio-mesh:g1-server\n",
+  "known": "semio-mesh-g1-m02 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJfZDfaKZZt1UVenvh5izpUvGh7gT1292teTAuoEIxCA\nsemio-mesh-g1-m02 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM+HWpKXbzQQjJgXFW3IFbg/W98ig2XcAfVcNcY03r8L\nsemio-mesh-g1-m05 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPIQ3GLWco1gOSmPH949PuvlzJgjCr/sYuQ/OgFhWO3Y\nsemio-mesh-g1-server ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGqjX0siKcuCqD6pFtiE64u65YOobs28mzPjWqaRREsC\n",
+- "mac": [{"mac": "3c:9c:0f:81:4c:aa", "expected": "usable"}, {"mac": "c8:80:6d:15:54:60", "expected": "usable"}, {"mac": "00:15:5d:b2:40:00", "expected": "usable"}, {"mac": "02:00:00:00:00:00", "expected": "placeholder"}, {"mac": "00:00:00:00:00:00", "expected": "zero"}, {"mac": "ff:ff:ff:ff:ff:ff", "expected": "multicast"}, {"mac": "01:00:5e:00:00:01", "expected": "multicast"}, {"mac": "0a:11:22:33:44:55", "expected": "locally-administered"}, {"mac": "3C:9C:0F:81:4C:AA", "expected": "malformed"}, {"mac": "3c:9c:0f:81:4c", "expected": "malformed"}, {"mac": "", "expected": "malformed"}],
+- "route": [{"platform": "macos", "routeText": "   route to: default\ndestination: default\n       mask: default\n    gateway: 192.168.178.1\n  interface: en0\n      flags: <UP,GATEWAY,DONE,STATIC,PRIVATE>\n", "device": "en0", "hardwareText": "Hardware Port: Wi-Fi\nDevice: en1\nEthernet Address: aa:aa:aa:aa:aa:01\n\nHardware Port: Ethernet\nDevice: en0\nEthernet Address: C8:80:6D:15:54:60\n\nVLAN Configurations\n===================\n", "expected": "c8:80:6d:15:54:60"}, {"platform": "macos", "routeText": "route: writing to routing socket: not in table\n", "device": null, "hardwareText": "", "expected": null}, {"platform": "linux", "routeText": "default via 192.168.1.1 dev wlan0 proto dhcp metric 600\ndefault via 192.168.1.1 dev eth0 proto dhcp metric 100\n", "device": "eth0", "hardwareText": "3c:9c:0f:81:4c:aa\n", "expected": "3c:9c:0f:81:4c:aa"}, {"platform": "windows", "routeText": "12\r\n", "device": "12", "hardwareText": "3C-9C-0F-81-4C-AA\r\n", "expected": "3c:9c:0f:81:4c:aa"}, {"platform": "windows", "routeText": "", "device": null, "hardwareText": "", "expected": null}]
++ "mac": [
++  {
++   "mac": "3c:9c:0f:81:4c:aa",
++   "expected": "usable"
++  },
++  {
++   "mac": "c8:80:6d:15:54:60",
++   "expected": "usable"
++  },
++  {
++   "mac": "00:15:5d:b2:40:00",
++   "expected": "usable"
++  },
++  {
++   "mac": "02:00:00:00:00:00",
++   "expected": "placeholder"
++  },
++  {
++   "mac": "00:00:00:00:00:00",
++   "expected": "zero"
++  },
++  {
++   "mac": "ff:ff:ff:ff:ff:ff",
++   "expected": "multicast"
++  },
++  {
++   "mac": "01:00:5e:00:00:01",
++   "expected": "multicast"
++  },
++  {
++   "mac": "0a:11:22:33:44:55",
++   "expected": "locally-administered"
++  },
++  {
++   "mac": "3C:9C:0F:81:4C:AA",
++   "expected": "malformed"
++  },
++  {
++   "mac": "3c:9c:0f:81:4c",
++   "expected": "malformed"
++  },
++  {
++   "mac": "",
++   "expected": "malformed"
++  }
++ ],
++ "route": [
++  {
++   "platform": "macos",
++   "routeText": "   route to: default\ndestination: default\n       mask: default\n    gateway: 192.168.178.1\n  interface: en0\n      flags: <UP,GATEWAY,DONE,STATIC,PRIVATE>\n",
++   "device": "en0",
++   "hardwareText": "Hardware Port: Wi-Fi\nDevice: en1\nEthernet Address: aa:aa:aa:aa:aa:01\n\nHardware Port: Ethernet\nDevice: en0\nEthernet Address: C8:80:6D:15:54:60\n\nVLAN Configurations\n===================\n",
++   "expected": "c8:80:6d:15:54:60"
++  },
++  {
++   "platform": "macos",
++   "routeText": "route: writing to routing socket: not in table\n",
++   "device": null,
++   "hardwareText": "",
++   "expected": null
++  },
++  {
++   "platform": "linux",
++   "routeText": "default via 192.168.1.1 dev wlan0 proto dhcp metric 600\ndefault via 192.168.1.1 dev eth0 proto dhcp metric 100\n",
++   "device": "eth0",
++   "hardwareText": "3c:9c:0f:81:4c:aa\n",
++   "expected": "3c:9c:0f:81:4c:aa"
++  },
++  {
++   "platform": "windows",
++   "routeText": "12\r\n",
++   "device": "12",
++   "hardwareText": "3C-9C-0F-81-4C-AA\r\n",
++   "expected": "3c:9c:0f:81:4c:aa"
++  },
++  {
++   "platform": "windows",
++   "routeText": "",
++   "device": null,
++   "hardwareText": "",
++   "expected": null
++  }
++ ]
+ }
+diff -ruN 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧫️fixtures/🛰️probe.json 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧫️fixtures/🛰️probe.json
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧫️fixtures/🛰️probe.json	1970-01-01 01:00:00
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧫️fixtures/🛰️probe.json	2026-12-13 06:17:48
+@@ -0,0 +1,330 @@
++{
++ "reason": [
++  {
++   "name": "login: the gate answered",
++   "status": 0,
++   "answer": {
++    "ok": true
++   },
++   "error": "",
++   "ok": true,
++   "expected": "login"
++  },
++  {
++   "name": "login: an older gate refused the verb, the key was accepted",
++   "status": 77,
++   "answer": {
++    "ok": false,
++    "reason": "verb-unknown"
++   },
++   "error": "",
++   "ok": true,
++   "expected": "login"
++  },
++  {
++   "name": "nothing listens on the port",
++   "status": 255,
++   "answer": null,
++   "error": "ssh: connect to host 192.168.178.65 port 22977: Connection refused",
++   "ok": false,
++   "expected": "refused"
++  },
++  {
++   "name": "no answer in time",
++   "status": 255,
++   "answer": null,
++   "error": "ssh: connect to host 192.168.178.70 port 22977: Operation timed out",
++   "ok": false,
++   "expected": "timeout"
++  },
++  {
++   "name": "killed by the probe timeout, no text",
++   "status": 255,
++   "answer": null,
++   "error": "",
++   "ok": false,
++   "expected": "timeout"
++  },
++  {
++   "name": "no route",
++   "status": 255,
++   "answer": null,
++   "error": "ssh: connect to host 10.0.0.3 port 22977: No route to host",
++   "ok": false,
++   "expected": "no-route"
++  },
++  {
++   "name": "network unreachable",
++   "status": 255,
++   "answer": null,
++   "error": "connect: Network is unreachable",
++   "ok": false,
++   "expected": "no-route"
++  },
++  {
++   "name": "the key is not accepted",
++   "status": 255,
++   "answer": null,
++   "error": "g1@192.168.178.77: Permission denied (publickey).",
++   "ok": false,
++   "expected": "denied"
++  },
++  {
++   "name": "the host key does not match",
++   "status": 255,
++   "answer": null,
++   "error": "Host key verification failed.",
++   "ok": false,
++   "expected": "host-key"
++  },
++  {
++   "name": "no ssh client",
++   "status": 127,
++   "answer": null,
++   "error": "ssh missing / ssh fehlt",
++   "ok": false,
++   "expected": "no-ssh"
++  },
++  {
++   "name": "no address",
++   "status": 255,
++   "answer": null,
++   "error": "no address / keine Adresse",
++   "ok": false,
++   "expected": "no-address"
++  },
++  {
++   "name": "something else",
++   "status": 1,
++   "answer": null,
++   "error": "kex_exchange_identification: read: Connection reset by peer",
++   "ok": false,
++   "expected": "error"
++  }
++ ],
++ "addresses": [
++  {
++   "name": "m05: a real adapter and a VMware host-only adapter",
++   "interfaces": {
++    "Ethernet": [
++     {
++      "address": "192.168.178.65",
++      "family": "IPv4",
++      "internal": false,
++      "mac": "3c:9c:0f:81:4c:aa"
++     }
++    ],
++    "VMware Network Adapter VMnet1": [
++     {
++      "address": "192.168.32.1",
++      "family": "IPv4",
++      "internal": false,
++      "mac": "00:50:56:c0:00:01"
++     }
++    ]
++   },
++   "expected": [
++    "192.168.178.65"
++   ]
++  },
++  {
++   "name": "a Hyper-V switch and a docker bridge are left out, by name or by hardware address",
++   "interfaces": {
++    "Wi-Fi": [
++     {
++      "address": "192.168.178.20",
++      "family": "IPv4",
++      "internal": false,
++      "mac": "aa:bb:cc:00:00:01"
++     }
++    ],
++    "vEthernet (Default Switch)": [
++     {
++      "address": "172.20.0.1",
++      "family": "IPv4",
++      "internal": false,
++      "mac": "00:15:5d:01:02:03"
++     }
++    ],
++    "Ethernet 3": [
++     {
++      "address": "192.168.99.1",
++      "family": "IPv4",
++      "internal": false,
++      "mac": "00:15:5d:aa:bb:cc"
++     }
++    ],
++    "docker0": [
++     {
++      "address": "172.17.0.1",
++      "family": "IPv4",
++      "internal": false,
++      "mac": "02:42:ac:11:00:01"
++     }
++    ]
++   },
++   "expected": [
++    "192.168.178.20"
++   ]
++  },
++  {
++   "name": "loopback, link-local and IPv6 never count",
++   "interfaces": {
++    "en0": [
++     {
++      "address": "192.168.178.77",
++      "family": "IPv4",
++      "internal": false,
++      "mac": "c8:80:6d:15:54:60"
++     },
++     {
++      "address": "fe80::1",
++      "family": "IPv6",
++      "internal": false,
++      "mac": "c8:80:6d:15:54:60"
++     }
++    ],
++    "lo0": [
++     {
++      "address": "127.0.0.1",
++      "family": "IPv4",
++      "internal": true,
++      "mac": "00:00:00:00:00:00"
++     }
++    ],
++    "en1": [
++     {
++      "address": "169.254.3.4",
++      "family": "IPv4",
++      "internal": false,
++      "mac": "c8:80:6d:15:54:61"
++     }
++    ]
++   },
++   "expected": [
++    "192.168.178.77"
++   ]
++  },
++  {
++   "name": "only virtual adapters: they are kept rather than publishing nothing",
++   "interfaces": {
++    "bridge100": [
++     {
++      "address": "192.168.64.1",
++      "family": "IPv4",
++      "internal": false,
++      "mac": "02:00:00:00:00:01"
++     }
++    ]
++   },
++   "expected": [
++    "192.168.64.1"
++   ]
++  },
++  {
++   "name": "two real adapters keep both",
++   "interfaces": {
++    "en0": [
++     {
++      "address": "192.168.178.169",
++      "family": "IPv4",
++      "internal": false,
++      "mac": "aa:aa:aa:00:00:01"
++     }
++    ],
++    "en5": [
++     {
++      "address": "192.168.178.156",
++      "family": "IPv4",
++      "internal": false,
++      "mac": "aa:aa:aa:00:00:02"
++     }
++    ]
++   },
++   "expected": [
++    "192.168.178.169",
++    "192.168.178.156"
++   ]
++  }
++ ],
++ "due": [
++  {
++   "name": "never probed first, oldest next, batch of two",
++   "self": "g1-server",
++   "roster": [
++    "g1-server",
++    "g1-m01",
++    "g1-m03",
++    "g1-m05",
++    "g1-m06"
++   ],
++   "probes": {
++    "g1-m01": 1000000,
++    "g1-m03": 2000000
++   },
++   "nowMs": 9000000,
++   "everyMs": 900000,
++   "batch": 2,
++   "expected": [
++    "g1-m05",
++    "g1-m06"
++   ]
++  },
++  {
++   "name": "all probed recently: nobody is due",
++   "self": "g1-server",
++   "roster": [
++    "g1-server",
++    "g1-m01",
++    "g1-m03"
++   ],
++   "probes": {
++    "g1-m01": 8800000,
++    "g1-m03": 8900000
++   },
++   "nowMs": 9000000,
++   "everyMs": 900000,
++   "batch": 2,
++   "expected": []
++  },
++  {
++   "name": "the oldest due peers go first",
++   "self": "g1-m01",
++   "roster": [
++    "g1-m01",
++    "g1-m03",
++    "g1-m05",
++    "g1-m06"
++   ],
++   "probes": {
++    "g1-m03": 1000,
++    "g1-m05": 500,
++    "g1-m06": 2000
++   },
++   "nowMs": 9000000,
++   "everyMs": 900000,
++   "batch": 2,
++   "expected": [
++    "g1-m05",
++    "g1-m03"
++   ]
++  },
++  {
++   "name": "a peer probed exactly one period ago is due",
++   "self": "g1-m01",
++   "roster": [
++    "g1-m01",
++    "g1-m03"
++   ],
++   "probes": {
++    "g1-m03": 8100000
++   },
++   "nowMs": 9000000,
++   "everyMs": 900000,
++   "batch": 2,
++   "expected": [
++    "g1-m03"
++   ]
++  }
++ ]
++}
+\ No newline at end of file
+diff -ruN 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json	2026-12-13 03:23:35
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json	2026-12-13 06:18:05
+@@ -38,7 +38,7 @@
+   "Policy": {
+    "description": "EN: The mesh policy. `port` of the user-level sshd; keys rotate after `rotateDays`, a rotated user key stays accepted and a rotated host key stays known for `overlapDays`; a next host key becomes active `hostActivationMilliseconds` after it was published; roster entries not refreshed for `rosterStaleDays` are ignored; `provisionMilliseconds` is the round of the sidecar; `verbs` is the closed set of the gate with the kind of arguments each takes and whether it is allowed (`shell` is off: no blanket shell); `agentNames` are the process names (basename, exact) the gate may resume; `resumeAfterSeconds` is how long a process must be stopped before it counts as paused; `reapParentNames` are the names of the parents the gate may end after SIGCHLD left their zombies; candidate binaries per platform; the per-account directory and the service name. DE: Die Netzrichtlinie: Port, Rotation, Überlappung, Verbmenge des Tors (keine Shell), wiederaufnehmbare Prozessnamen, Binärkandidaten, Verzeichnis und Dienstname.",
+    "const": {
+-    "gateVersion": 5,
++    "gateVersion": 6,
+     "port": 22977,
+     "mac": {
+      "placeholders": [
+@@ -56,10 +56,23 @@
+     "overlapDays": 3,
+     "hostActivationMilliseconds": 600000,
+     "rosterStaleDays": 14,
++    "probe": {
++     "everyMilliseconds": 900000,
++     "batch": 2,
++     "timeoutSeconds": 12
++    },
++    "virtualInterfaces": {
++     "names": ["^vEthernet", "^VMware", "^VirtualBox", "^vboxnet", "^Hyper-V", "^WSL", "^docker", "^br-", "^veth", "^virbr", "^vmnet", "^bridge", "^utun", "^awdl", "^llw", "^tun\\d", "^tap\\d", "^ap\\d", "^anpi", "^gif", "^stf", "^Loopback", "^Bluetooth"],
++     "macPrefixes": ["00:50:56", "00:0c:29", "00:05:69", "08:00:27", "0a:00:27", "00:15:5d", "02:42:", "00:1c:42", "00:16:3e"]
++    },
+     "provisionMilliseconds": 60000,
+     "connectTimeoutSeconds": 6,
+     "commandTimeoutSeconds": 900,
+     "verbs": {
++     "ping": {
++      "enabled": true,
++      "arguments": "none"
++     },
+      "status": {
+       "enabled": true,
+       "arguments": "none"
+@@ -182,7 +195,9 @@
+      "collectMilliseconds": 300000,
+      "partsMilliseconds": 25000,
+      "mountsMilliseconds": 5000,
+-     "kindMilliseconds": 3000
++     "kindMilliseconds": 3000,
++     "openMilliseconds": 2000,
++     "wardenStaleMilliseconds": 30000
+     }
+    }
+   },
+@@ -1013,7 +1028,9 @@
+         "step",
+         "reason",
+         "path",
+-        "kind"
++        "kind",
++        "flags",
++        "open"
+        ],
+        "properties": {
+         "step": {
+@@ -1052,6 +1069,29 @@
+           "string",
+           "null"
+          ]
++        },
++        "flags": {
++         "description": "EN: The BSD file flags of that path (`stat -f %Sf` in a killable child): `dataless` names a file whose content lives only in iCloud, `none` no flags; null off macOS or without an answer. DE: Die BSD-Dateiflags des Pfads.",
++         "type": [
++          "string",
++          "null"
++         ],
++         "maxLength": 80
++        },
++        "open": {
++         "description": "EN: Whether the first byte of that path can be read, asked in a child that is killed after `openMilliseconds`: `opens`, `denied` (a consent or permission refusal), `missing`, `error`, or `blocked` (no answer in time). DE: Ob das erste Byte des Pfads lesbar ist.",
++         "enum": [
++          "opens",
++          "denied",
++          "missing",
++          "error",
++          "blocked",
++          null
++         ],
++         "type": [
++          "string",
++          "null"
++         ]
+         }
+        }
+       }
+@@ -1172,6 +1212,22 @@
+       }
+      }
+     },
++    "probes": {
++     "description": "EN: The last login probe of every other roster peer, one light call of the `ping` verb (no census, no status) per peer and probe period, spread over the rounds: when it ran, whether the key was accepted and the gate answered, and the reason when not (`refused`: nothing listens on the port; `timeout`: no answer; `no-route`; `denied`: the key is not accepted; `host-key`; `no-ssh`; `no-address`; `error`). DE: Die letzte Anmeldeprobe jedes anderen Teilnehmers des Verzeichnisses.",
++     "type": "object",
++     "additionalProperties": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["atMs", "ok", "reason"],
++      "properties": {
++       "atMs": {"type": "integer", "minimum": 0},
++       "ok": {"type": "boolean"},
++       "reason": {"enum": ["login", "refused", "timeout", "no-route", "denied", "host-key", "no-ssh", "no-address", "error"]},
++       "address": {"type": "string", "maxLength": 64},
++       "error": {"type": "string", "maxLength": 300}
++      }
++     }
++    },
+     "unmeshed": {
+      "description": "EN: Origins the fleet enrolled (a fresh attestation or address row in the store) that this machine finds without a usable roster entry (`no-roster-entry`) or with one its sidecar has stopped refreshing (`stale-entry`): no healer can reach them over the mesh. DE: Eingeschriebene Herkünfte ohne brauchbaren Verzeichniseintrag.",
+      "type": "array",
+@@ -1289,6 +1345,18 @@
+      "en": "The fleet gate could not run {verb} for {peer}: {error}",
+      "de": "Das Flottentor konnte {verb} für {peer} nicht ausführen: {error}"
+     },
++    "mesh.disk-stuck": {
++     "en": "Disk below the {level} mark and stuck: nothing the product may remove is left ({passes} passes found nothing); {help}.",
++     "de": "Platte unter der Marke {level} und festgefahren: nichts, was das Produkt entfernen darf, ist übrig ({passes} Läufe fanden nichts); {help}."
++    },
++    "mesh.disk-help-build-images": {
++     "en": "only the build images, {size}, could free space; that needs a decision by a person",
++     "de": "nur die Build-Images, {size}, könnten Platz schaffen; das braucht eine Entscheidung durch eine Person"
++    },
++    "mesh.disk-help-none": {
++     "en": "no cache of this machine could free space; a person has to free space",
++     "de": "kein Cache dieser Maschine könnte Platz schaffen; eine Person muss Platz schaffen"
++    },
+     "mesh.mac-unusable": {
+      "en": "The hardware address {mac} of {origin} cannot wake the machine ({reason}); no wake-on-LAN address is published.",
+      "de": "Die Hardware-Adresse {mac} von {origin} kann die Maschine nicht wecken ({reason}); es wird keine Wake-on-LAN-Adresse veröffentlicht."
+@@ -1572,6 +1640,21 @@
+       "integer",
+       "null"
+      ]
++    },
++    "stuck": {
++     "type": "object",
++     "additionalProperties": false,
++     "required": ["level", "sinceMs", "passes", "nextMs", "helpKind", "helpBytes", "notice"],
++     "properties": {
++      "level": {"enum": ["soft", "hard"]},
++      "sinceMs": {"type": "integer", "minimum": 0},
++      "passes": {"type": "integer", "minimum": 1},
++      "nextMs": {"type": "integer", "minimum": 0},
++      "helpKind": {"enum": ["build-images", "none"]},
++      "helpBytes": {"type": "integer", "minimum": 0},
++      "notice": {"$ref": "#/definitions/Notice"}
++     },
++     "description": "EN: Present only while the disk warden of the machine reports that its last reclaim found nothing it may remove and nothing changed since; names the one thing that helps. DE: Nur vorhanden, solange der Platten-Wächter der Maschine meldet, dass seine letzte Rückgewinnung nichts fand, was er entfernen darf, und sich seither nichts änderte; nennt das eine, was hilft."
+     }
+    }
+   },
+diff -ruN 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🟨️.mjs 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🟨️.mjs
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🟨️.mjs	2026-12-12 23:32:55
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🟨️.mjs	2026-12-13 06:18:42
+@@ -7,7 +7,7 @@
+ import {appendFileSync,existsSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
+ import {dirname,join} from "node:path";
+ import {fileURLToPath} from "node:url";
+-import {meshAdoptStreamV1,meshCallV1,meshMacVerdictV1,meshDirectoryV1,meshNoticeV1,meshPolicyV1,meshProvisionV1,meshSchemaV1,meshServeReportV1,meshStorePathsV1,meshUsableRosterV1} from "../🕸️mesh/🟨️.mjs";
++import {meshAdoptStreamV1,meshCallV1,meshMacVerdictV1,meshDirectoryV1,meshNoticeV1,meshPolicyV1,meshProvisionV1,meshProbeRoundV1,meshSchemaV1,meshServeReportV1,meshStorePathsV1,meshUsableRosterV1} from "../🕸️mesh/🟨️.mjs";
+ 
+ import healSchemaDocument from "./🧬️schema/🔣️.json" with {type:"json"};
+ 
+@@ -287,13 +287,14 @@
+  const protocol=await import("../🟦️.ts"),identity=await import("../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts"),validator=await import("../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts");
+  const compiled=new Map(),validate=(definition,value)=>{let check=compiled.get(definition);if(check===undefined){check=validator.compileJsonSchemaSubset({$ref:`#/definitions/${definition}`},meshSchemaV1);compiled.set(definition,check);}return check.validate(value).length===0;};
+  const record=environment.SEMIO_FLEET_SIDECAR_RECORD,base=environment.SEMIO_FLEET_SIDECAR_LEASE,startedMs=Date.now(),entry=fileURLToPath(import.meta.url),entrySha256=protocol.sidecarEntryHashV1(entry)??"0".repeat(64),name=environment.SEMIO_FLEET_SIDECAR??"fleet-mesh";
+- let stopping=false;
+- for(const signal of ["SIGTERM","SIGINT"])process.once(signal,()=>{stopping=true;});
++ let stopping=false;const abort=new AbortController(),stop=()=>{stopping=true;abort.abort();};
++ for(const signal of ["SIGTERM","SIGINT"])process.once(signal,stop);
+  if(record){
+   const lease=base?protocol.sidecarLeaseOfV1(base,process.pid):undefined,expire=Number(environment.SEMIO_FLEET_SIDECAR_LEASE_MS)||protocol.sidecarProtocolV1.leaseMilliseconds;
+-  setInterval(()=>{try{const other=protocol.readSidecarRecordV1(record);if(other!==undefined&&other.pid!==process.pid&&other.startedMs>startedMs&&protocol.sidecarRecordLivesV1(other)){stopping=true;return;}protocol.writeSidecarRecordV1(record,{version:1,name,...identity.ownProcessIdentityV1(),startedMs,wallMs:Date.now(),entrySha256});}catch{}if(lease!==undefined&&protocol.sidecarLeaseExpiredV1(lease,Date.now(),expire,startedMs))stopping=true;},2000).unref();
++  setInterval(()=>{try{const other=protocol.readSidecarRecordV1(record);if(other!==undefined&&other.pid!==process.pid&&other.startedMs>startedMs&&protocol.sidecarRecordLivesV1(other)){stop();return;}protocol.writeSidecarRecordV1(record,{version:1,name,...identity.ownProcessIdentityV1(),startedMs,wallMs:Date.now(),entrySha256});}catch{}if(lease!==undefined&&protocol.sidecarLeaseExpiredV1(lease,Date.now(),expire,startedMs))stop();},2000).unref();
+  }
+  const directory=meshDirectoryV1(environment),peers={};
++ let probes=readJson(meshStorePathsV1(storeRoot).state(self))?.probes??{};
+  let provisioned,notice=null,unmeshed=[],nextRound=Date.now()+healPolicyV1.roundMilliseconds/4;
+  while(!stopping){
+   try{
+@@ -304,7 +305,8 @@
+    nextRound=Date.now()+healPolicyV1.roundMilliseconds+Math.floor(Math.random()*healPolicyV1.jitterMilliseconds);
+    try{const round=await healRoundV1({storeRoot,self,directory,roster:provisioned.roster,revocations:provisioned.revocations,log:row=>{say(`${row.outcome} ${text(row.notice)}`);}});for(const fault of healFaultsV1(storeRoot))say(`boot-fault ${text(fault.notice)}`);unmeshed=round.unmeshed.map(row=>({originId:row.originId,reason:row.reason,attestAgeMs:row.attestAgeMs}));for(const target of round.targets)peers[target.origin]={reachable:target.reachable,atMs:Date.now(),...target.reachable||target.error===undefined?{}:{error:String(target.error).slice(0,300)}};}catch(error){say(`healer round failed / Heilrunde fehlgeschlagen: ${error.message??error}`);}
+   }
+-  if(provisioned!==undefined)try{const state={version:1,originId:self,wallMs:Date.now(),service:provisioned.service,accepted:provisioned.accepted,known:provisioned.known,sshd:meshServeReportV1(directory),peers,unmeshed,notice};if(validate("MeshState",state))writeAtomic(meshStorePathsV1(storeRoot).state(self),`${JSON.stringify(state)}\n`);}catch{}
++  if(provisioned!==undefined&&!stopping)try{probes=await meshProbeRoundV1({self,roster:meshUsableRosterV1(provisioned.roster,provisioned.revocations,Date.now()),probes,nowMs:Date.now(),directory,signal:AbortSignal.any([abort.signal,AbortSignal.timeout(healPolicyV1.probeRoundMaximumMilliseconds)])});}catch{}
++  if(provisioned!==undefined)try{const state={version:1,originId:self,wallMs:Date.now(),service:provisioned.service,accepted:provisioned.accepted,known:provisioned.known,sshd:meshServeReportV1(directory),peers,probes,unmeshed,notice};if(validate("MeshState",state))writeAtomic(meshStorePathsV1(storeRoot).state(self),`${JSON.stringify(state)}\n`);}catch{}
+   for(let waited=0;waited<meshPolicyV1.provisionMilliseconds&&!stopping;waited+=1000)await sleep(1000);
+  }
+  return 0;
+diff -ruN 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧬️schema/🔣️.json 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧬️schema/🔣️.json
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧬️schema/🔣️.json	2026-12-12 23:25:10
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧬️schema/🔣️.json	2026-12-13 06:18:46
+@@ -16,6 +16,7 @@
+         "leaseMilliseconds": 1200000,
+         "maximumPerHour": 12,
+         "probeTimeoutSeconds": 20,
++        "probeRoundMaximumMilliseconds": 30000,
+         "actions": {
+           "resume-agents": {"enabled": true, "cooldownMilliseconds": 120000},
+           "reap-zombies": {"enabled": true, "cooldownMilliseconds": 1800000, "minimum": 5},
+diff -ruN 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts	2026-12-12 23:23:39
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts	2026-12-13 06:19:30
+@@ -1,5 +1,5 @@
+ import {noticeLanguagesV1} from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+-import {readFile,stat} from "node:fs/promises";
++import {readFile,readdir,stat} from "node:fs/promises";
+ import {tmpdir} from "node:os";
+ import {dirname,join} from "node:path";
+ import {isAbsolute,resolve} from "node:path";
+@@ -245,6 +245,22 @@
+  try{const value=JSON.parse(await readFile(join(dirname(attestPathV1(storeRoot,originId)),"boot-fault.json"),"utf8")) as {originId?:unknown;count?:unknown;reason?:unknown};return value.originId===originId&&Number.isSafeInteger(value.count)&&typeof value.reason==="string"?{count:value.count as number,reason:value.reason}:undefined;}catch{return undefined;}
+ }
+ 
++/** 🛰️ Shows what the mesh sidecars probed: one table of the logins of every machine to every other machine of the roster (`probes` of `origins/<origin>/mesh.json`, one light call of the gate each, no status): the counts, then every pair that cannot log in with its reason, how long ago it was probed and the address tried; a store without any probe says so. @see ../🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json */
++export async function showMeshLoginsV1(storeRoot:string,say:(key:string,variables?:Variables)=>void,nowMs:number=Date.now()):Promise<void>{
++ const rows:{from:string;to:string;ok:boolean;reason:string;atMs:number;address?:string}[]=[],observers=new Set<string>();
++ let origins:string[]=[];
++ try{origins=(await readdir(join(storeRoot,"v1","origins"))).sort();}catch{}
++ for(const from of origins){
++  let probes:Record<string,{atMs?:unknown;ok?:unknown;reason?:unknown;address?:unknown}>|undefined;
++  try{probes=(JSON.parse(await readFile(join(storeRoot,"v1","origins",from,"mesh.json"),"utf8")) as {probes?:typeof probes}).probes;}catch{}
++  if(probes===undefined||probes===null||typeof probes!=="object")continue;
++  for(const [to,row] of Object.entries(probes).sort(([left],[right])=>left<right?-1:1))if(Number.isSafeInteger(row?.atMs)&&typeof row.ok==="boolean"&&typeof row.reason==="string"){observers.add(from);rows.push({from,to,ok:row.ok,reason:row.reason,atMs:row.atMs as number,...typeof row.address==="string"?{address:row.address}:{}});}
++ }
++ if(rows.length===0){say("fleet.mesh.none");return;}
++ say("fleet.mesh.header",{ok:rows.filter(row=>row.ok).length,total:rows.length,observers:observers.size,age:Math.max(0,Math.round((nowMs-Math.max(...rows.map(row=>row.atMs)))/1000))});
++ for(const row of rows.filter(item=>!item.ok))say("fleet.mesh.row",{from:row.from,to:row.to,reason:`@fleet.mesh.reason.${row.reason}`,age:`${Math.max(0,Math.round((nowMs-row.atMs)/1000))}s`,address:row.address??"-"});
++}
++
+ async function showFleet(report:FleetReportV1,say:(key:string,variables?:Variables)=>void,header:string,storeRoot:string):Promise<void>{
+  say(header);
+  for(const row of report.rows)say("fleet.row",{origin:row.originId,platform:row.platform??"-",age:row.ageSeconds===null?"-":`${row.ageSeconds}s`,lag:row.behindOrigins===null?"-":`${row.behindOrigins}/${row.incoming}`,basis:row.basis===undefined?"now":`cp:${row.checkpointSeconds??"-"}${row.checkpointSeconds===null||row.checkpointSeconds===undefined?"":"s"}`,sync:row.sync===null?"-":row.sync?"@fleet.on":"@fleet.off",code:row.code??"-",view:row.view===null?"-":`${row.view.modified}/${row.view.deleted}/${row.view.untracked}`,latency:spellLatency(row.latency),verdict:`@fleet.verdict.${row.verdict}`});
+@@ -253,6 +269,7 @@
+   if(activity!==undefined)say("fleet.activity",{origin:row.originId,stage:activity.stage,progress:activity.total>0?`${activity.done}/${activity.total}`:"-",age:`${Math.max(0,Math.round((Date.now()-activity.sinceMs)/1000))}s`,advanced:`${Math.max(0,Math.round((Date.now()-activity.progressMs)/1000))}s`});
+   if(fault!==undefined)say("fleet.boot-fault",{origin:row.originId,count:fault.count,reason:fault.reason});
+  }
++ await showMeshLoginsV1(storeRoot,say);
+  for(const item of report.warnings){
+   const kind=item.kind==="stage"&&item.detail.startsWith("observe-")?"stage-observation":item.kind;
+   say(`fleet.warning.${kind}`,{origin:item.originId,detail:item.detail});
+diff -ruN 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json	2026-12-12 23:23:33
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json	2026-12-13 06:19:30
+@@ -365,6 +365,50 @@
+       "en": "  warning: {origin} cannot read {detail} blob(s) of the store (missing or damaged) and has asked the fleet to put them back",
+       "de": "  Warnung: {origin} kann {detail} Blob(s) des Stores nicht lesen (fehlend oder beschädigt) und hat das Fleet gebeten, sie wiederherzustellen"
+     },
++    "fleet.mesh.header": {
++      "en": "Mesh logins: {ok} of {total} probed pairs can log in ({observers} machines probe, newest probe {age}s ago). Failing pairs:",
++      "de": "Mesh-Anmeldungen: {ok} von {total} geprüften Paaren können sich anmelden ({observers} Maschinen prüfen, neueste Probe vor {age}s). Fehlschlagende Paare:"
++    },
++    "fleet.mesh.row": {
++      "en": "  {from} -> {to}: {reason} (probed {age} ago, address {address})",
++      "de": "  {from} -> {to}: {reason} (geprüft vor {age}, Adresse {address})"
++    },
++    "fleet.mesh.none": {
++      "en": "Mesh logins: no machine has probed a peer yet (the probes start with the mesh of boot program 37).",
++      "de": "Mesh-Anmeldungen: noch keine Maschine hat einen Teilnehmer geprüft (die Proben beginnen mit dem Mesh des Boot-Programms 37)."
++    },
++    "fleet.mesh.reason.refused": {
++      "en": "nothing listens on the mesh port: the mesh service or its sshd does not run there",
++      "de": "nichts lauscht am Mesh-Port: der Mesh-Dienst oder sein sshd läuft dort nicht"
++    },
++    "fleet.mesh.reason.timeout": {
++      "en": "no answer: switched off, asleep, in another network or blocked by a firewall",
++      "de": "keine Antwort: ausgeschaltet, im Ruhezustand, in einem anderen Netz oder durch eine Firewall blockiert"
++    },
++    "fleet.mesh.reason.no-route": {
++      "en": "no route to the address of the roster",
++      "de": "keine Route zur Adresse des Verzeichnisses"
++    },
++    "fleet.mesh.reason.denied": {
++      "en": "the machine does not accept the key of this machine",
++      "de": "die Maschine akzeptiert den Schlüssel dieser Maschine nicht"
++    },
++    "fleet.mesh.reason.host-key": {
++      "en": "the host key of the machine does not match the roster",
++      "de": "der Host-Schlüssel der Maschine passt nicht zum Verzeichnis"
++    },
++    "fleet.mesh.reason.no-ssh": {
++      "en": "this machine has no ssh client",
++      "de": "diese Maschine hat keinen ssh-Client"
++    },
++    "fleet.mesh.reason.no-address": {
++      "en": "the roster lists no address for the machine",
++      "de": "das Verzeichnis nennt keine Adresse für die Maschine"
++    },
++    "fleet.mesh.reason.error": {
++      "en": "the login failed in another way (see the probe in mesh.json)",
++      "de": "die Anmeldung scheiterte anders (siehe die Probe in mesh.json)"
++    },
+     "fleet.warning.disk-short": {
+       "en": "  warning: {origin} is not writing new files from the store (disk short, {detail} waits in the last minutes); its tree is falling behind until the volume has free space again",
+       "de": "  Warnung: {origin} schreibt keine neuen Dateien aus dem Store (Platte knapp, {detail} Wartevorgänge in den letzten Minuten); der Baum bleibt zurück, bis das Volume wieder Platz hat"
+--- /dev/null	2026-12-13 06:22:31
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🛰️mesh-logins.test.ts	2026-12-13 06:19:15
+@@ -0,0 +1,43 @@
++import {afterEach,expect,test} from "bun:test";
++import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {showMeshLoginsV1} from "../⌨️command/🟦️.ts";
++import texts from "../📖️texts/🔣️.json";
++
++const scratch:string[]=[];
++afterEach(()=>{for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
++
++const store=(rows:Record<string,unknown>)=>{
++ const root=mkdtempSync(join(tmpdir(),"semio-logins-"));scratch.push(root);
++ for(const [origin,probes] of Object.entries(rows)){mkdirSync(join(root,"v1","origins",origin),{recursive:true});writeFileSync(join(root,"v1","origins",origin,"mesh.json"),JSON.stringify({version:1,originId:origin,wallMs:1,probes}));}
++ return root;
++};
++const capture=()=>{const lines:{key:string;variables:Record<string,unknown>}[]=[];return{lines,say:(key:string,variables:Record<string,unknown>={})=>{lines.push({key,variables});}};};
++
++test("fleet status tells one table of the logins every machine probed: the counts, then each pair that cannot log in with its reason, its age and its address",async()=>{
++ const now=10_000_000;
++ const root=store({
++  "g1-server":{"g1-m01":{atMs:now-60_000,ok:true,reason:"login"},"g1-m05":{atMs:now-120_000,ok:false,reason:"refused",address:"192.168.178.65"},"g1-m17":{atMs:now-30_000,ok:true,reason:"login"}},
++  "g1-m01":{"g1-server":{atMs:now-90_000,ok:true,reason:"login"},"g1-m05":{atMs:now-200_000,ok:false,reason:"timeout"}},
++  "g1-m02":{},
++ });
++ const {lines,say}=capture();
++ await showMeshLoginsV1(root,say as never,now);
++ expect(lines[0]).toEqual({key:"fleet.mesh.header",variables:{ok:3,total:5,observers:2,age:30}});
++ expect(lines.slice(1)).toEqual([
++  {key:"fleet.mesh.row",variables:{from:"g1-m01",to:"g1-m05",reason:"@fleet.mesh.reason.timeout",age:"200s",address:"-"}},
++  {key:"fleet.mesh.row",variables:{from:"g1-server",to:"g1-m05",reason:"@fleet.mesh.reason.refused",age:"120s",address:"192.168.178.65"}},
++ ]);
++ const none=capture();
++ await showMeshLoginsV1(store({"g1-m01":{}}),none.say as never,now);
++ expect(none.lines).toEqual([{key:"fleet.mesh.none",variables:{}}]);
++ const missing=capture();
++ await showMeshLoginsV1(join(tmpdir(),"semio-no-store-here"),missing.say as never,now);
++ expect(missing.lines).toEqual([{key:"fleet.mesh.none",variables:{}}]);
++});
++
++test("every text of the login table exists in English and German",()=>{
++ const keys=["fleet.mesh.header","fleet.mesh.row","fleet.mesh.none",...["refused","timeout","no-route","denied","host-key","no-ssh","no-address","error"].map(reason=>`fleet.mesh.reason.${reason}`)];
++ for(const key of keys){const row=(texts.messages as Record<string,{en?:string;de?:string}>)[key];expect(row?.en?.length).toBeGreaterThan(5);expect(row?.de?.length).toBeGreaterThan(5);expect(row!.en).not.toBe(row!.de);}
++});

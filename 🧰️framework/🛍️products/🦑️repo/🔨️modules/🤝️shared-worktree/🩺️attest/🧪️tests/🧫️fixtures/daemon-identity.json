@@ -1,44 +1,83 @@
 {
- "description": "Vectors of the daemon identity of an attestation (daemonDigest, snapshot) and of the self-check failures that mean an incomplete tree; shared by the TypeScript and the Rust attester tests.",
  "identity": [
   {
    "id": "no adopted snapshot",
    "snapshot": null
   },
   {
-   "id": "adopted sealed snapshot",
-   "snapshot": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   "id": "adopted snapshot",
+   "snapshot": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
   }
  ],
  "incomplete": [
   {
-   "id": "published refusal of 2026-12-09",
-   "reason": "self-check exited with 1: Cannot find module './🧬️schema/🔣️.json' imported from /Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔐️consent/🚧️blocked/🟨️.mjs",
+   "id": "module not found",
+   "reason": "self-check exited with 1: error: Cannot find module './x.ts' from '/w/y.ts'",
    "incomplete": true
   },
   {
-   "id": "windows path",
-   "reason": "self-check exited with 1: Cannot find module '../x.ts' imported from C:\\\\semio\\\\y.ts",
+   "id": "package not found",
+   "reason": "self-check exited with 1: error: Cannot find package 'ajv' from '/w/y.ts'",
    "incomplete": true
   },
   {
-   "id": "schema fault",
-   "reason": "self-check exited with 1: texts/🔣️.json: languages must be a non-empty list of names",
+   "id": "node module not found",
+   "reason": "self-check exited with 1: Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/w/y.ts'",
+   "incomplete": true
+  },
+  {
+   "id": "bun export missing",
+   "reason": "self-check exited with 1: SyntaxError: Export named 'incompleteCheckV1' not found in module '/w/canary.ts'.",
    "incomplete": false
   },
   {
-   "id": "timeout is retryable but not incomplete",
-   "reason": "self-check timed out after 60 s",
+   "id": "bundler export missing",
+   "reason": "self-check exited with 1: ERROR: No matching export in \"canary.ts\" for import \"x\"",
    "incomplete": false
   },
   {
-   "id": "older candidate cannot read newer events (m06, m17 of 2026-12-09)",
-   "reason": "self-check exited with 1: the daemon does not boot: Closed fleet event required:  must match exactly one oneOf branch",
+   "id": "file missing",
+   "reason": "self-check exited with 1: ENOENT: no such file or directory, open '/w/schema.json'",
    "incomplete": true
   },
   {
-   "id": "other boot failure is blamed",
-   "reason": "self-check exited with 1: the daemon does not boot: port already in use",
+   "id": "syntax error",
+   "reason": "self-check exited with 1: SyntaxError: Unexpected token",
+   "incomplete": false
+  },
+  {
+   "id": "exit status only",
+   "reason": "self-check exited with 2",
+   "incomplete": false
+  },
+  {
+   "id": "timed out",
+   "reason": "self-check timed out after 180000 ms",
+   "incomplete": false
+  },
+  {
+   "id": "cancelled",
+   "reason": "self-check cancelled",
+   "incomplete": false
+  },
+  {
+   "id": "closed fleet event",
+   "reason": "self-check exited with 1: the daemon does not boot: Closed fleet event",
+   "incomplete": true
+  },
+  {
+   "id": "unsupported event version",
+   "reason": "self-check exited with 1: the daemon does not boot: Fleet segment s1.jsonl line 3: unsupported event version 9",
+   "incomplete": true
+  },
+  {
+   "id": "cannot resolve",
+   "reason": "self-check exited with 1: error: Cannot resolve './x'",
+   "incomplete": true
+  },
+  {
+   "id": "missing exit code",
+   "reason": "self-check exited with signal: Cannot find module",
    "incomplete": false
   }
  ]

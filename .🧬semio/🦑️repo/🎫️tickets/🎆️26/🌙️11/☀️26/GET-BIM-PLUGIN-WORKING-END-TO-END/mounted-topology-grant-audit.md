@@ -1,0 +1,5 @@
+# Mounted Topology Grant Audit
+
+Live BIM export registers 64 work units and BIM_BOUNDED_WORK_ITEMS=4096. The latter is a declared contract ceiling; the actual StepContext retained loan can be narrower due to parent and source remaining. The staged replace_copy_rows_with_commit_step with two edits and six extra items requires eight retained items, depth at least two, copy bytes of two rows plus extra bytes, and work 2 + twice the two page path demands plus caller work. It cannot progress under a one-item loan; fit under 64 work needs the real path and prior caller spend.
+
+Managed fleet census 20261212T230846064Z-15946-c4oerz reported zero ready or idle, two working, eleven silent, five offline and one absent; no eligible compile was established. After an admitted exact build, the most valuable verification is the real mounted paired House IFC/BCF queue fixture under the actual 64-work contract and a measured sufficient retained loan, including cancellation, retirement and historical independent oracles. No build was run.

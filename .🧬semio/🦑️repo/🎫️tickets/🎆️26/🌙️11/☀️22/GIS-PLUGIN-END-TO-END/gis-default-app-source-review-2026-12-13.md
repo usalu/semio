@@ -1,0 +1,5 @@
+# GIS Default App Source Review
+
+No additional source-proven default loading or scope regression was established. The Map editor's default document invokes the bundled reuse-map parser and derives its children. The Terrain default parses its bundled settings and supplies both the bundled elevation grid and scenery before the editor and viewer build the terrain scene. A separately authored empty Terrain snapshot does not contain a grid; both window roles show the explicit source-required state for it. The empty snapshot is also used deliberately by the None example, so that branch alone is not evidence that the default failed.
+
+The Map Viewer camera path validates its addressed window and emits only window-config mutations, rather than artifact mutations. These are source observations, not proof that the current signed component or browser loaded the defaults. The retained native discovery and browser smoke remain the decisive runtime checks. No production source, signed build, or live process was changed during this review.

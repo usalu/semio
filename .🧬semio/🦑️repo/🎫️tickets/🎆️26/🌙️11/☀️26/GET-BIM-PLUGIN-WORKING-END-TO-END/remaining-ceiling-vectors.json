@@ -1,0 +1,61 @@
+{
+  "source": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🏡️house/📸️snapshot.json",
+  "flat": [
+    {
+      "key": "ce-g-living",
+      "datum": [
+        2024,
+        2025,
+        2026
+      ],
+      "parent": 488,
+      "outline": 2031,
+      "points": [
+        2027,
+        2028,
+        2029,
+        2030
+      ],
+      "profile": 2032,
+      "solid": 2033,
+      "covering": 2036,
+      "usage": 2037,
+      "set": 323
+    },
+    {
+      "key": "ce-u-child",
+      "datum": [
+        2010,
+        2011,
+        2038
+      ],
+      "parent": 492,
+      "outline": 2041,
+      "points": [
+        2039,
+        2040,
+        2015,
+        2016
+      ],
+      "profile": 2042,
+      "solid": 2043,
+      "covering": 2046,
+      "usage": 2047,
+      "set": 318
+    }
+  ],
+  "raked": {
+    "key": "ce-u-master",
+    "datum": [
+      1,
+      2,
+      2048
+    ],
+    "parent": 492,
+    "points": 2049,
+    "faces": 2050,
+    "covering": 2053,
+    "usage": 2054,
+    "set": 323
+  }
+}

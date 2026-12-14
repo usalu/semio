@@ -1,0 +1,32 @@
+{
+  "source": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🏡️house/📸️snapshot.json",
+  "sourceSha256": "739888a95a3e846ebf2c05f64c93d4daf098527bfcff26eb01f72a4d69c15a7b",
+  "zones": [
+    {
+      "key": "z-day",
+      "product": 3356,
+      "common": 3358,
+      "commonRelation": 3359,
+      "membership": 3360
+    },
+    {
+      "key": "z-night",
+      "product": 3361,
+      "common": 3363,
+      "commonRelation": 3364,
+      "membership": 3365
+    },
+    {
+      "key": "z-service",
+      "product": 3366,
+      "common": 3368,
+      "commonRelation": 3369,
+      "membership": 3370
+    }
+  ],
+  "ifc4WallProperty": 246,
+  "nextIfc2x3": {
+    "id": 169,
+    "value": "Finish,Structure,Insulation,Finish"
+  }
+}

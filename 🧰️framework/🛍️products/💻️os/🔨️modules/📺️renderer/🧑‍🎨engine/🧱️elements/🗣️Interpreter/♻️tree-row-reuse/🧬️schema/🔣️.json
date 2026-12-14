@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Tree Row Reuse Walk",
+  "description": "A completed tree walk reuses a unique DOM-keyed row only when its scope and ordered dependency identities match. Repeated keys rebuild and are excluded from future reuse. Per-walk lookup maps are fresh and unseen rows retire only on completion.",
+  "type": "object",
+  "properties": {
+    "walks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "domain",
+          "rows",
+          "builds"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "domain": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            }
+          },
+          "builds": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "walks"
+  ],
+  "additionalProperties": false
+}

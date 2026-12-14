@@ -14,12 +14,16 @@ fn superseding_hlc(origin: &str, now: u64, seen: &[&str]) -> Option<String> {
     format_hlc(tick(Clock { ms: last.ms, counter: last.counter }, now).ok()?, origin).ok()
 }
 
+/// 🕰️ How long the loop of a drained origin may have stood still, by its own activity record, for its retirement to be lifted: a heartbeat of its fleet thread says nothing about a loop that hangs.
+const LIFT_STALL_MILLISECONDS: u64 = 120_000;
+
 /// ♻️ Lifts the retirement of every origin whose record asks for it and whose attestation shows it drained (`retirement_watch`): the origin is re-admitted on probation (`probation.untilMs` = now + `probationMilliseconds`), watched by every receiver. The own origin is left alone; a race of two machines lifting the same origin is harmless. Returns the lifted origins.
 pub fn lift_drained(store: &Path, me: &str, now: u64) -> Vec<String> {
     let mut lifted = Vec::new();
     for (origin, record) in read_retirements(store) {
         if origin == me || record["retired"] != true || record["autoLift"] != true { continue; }
-        let attestation = read_attestation(store, &origin).map(|found| (found["wallMs"].as_u64().unwrap_or(0), found["queue"]["incoming"].as_u64(), found["publishCode"].as_u64()));
+        let attestation = read_attestation(store, &origin).map(|found| (found["wallMs"].as_u64().unwrap_or(0), found["queue"]["incoming"].as_u64(), found["publishCode"].as_u64(), found["sync"].as_bool()));
+        if semio_framework_attest::record::read_activity(store, &origin).is_some_and(|activity| activity["wallMs"].as_u64().unwrap_or(0).saturating_sub(activity["sinceMs"].as_u64().unwrap_or(0).max(activity["progressMs"].as_u64().unwrap_or(0))) > LIFT_STALL_MILLISECONDS) { continue; }
         if retirement_watch(true, true, record["wallMs"].as_u64().unwrap_or(0), attestation, now).is_err() { continue; }
         if !read_retirement(store, &origin).is_some_and(|current| current["retired"] == true && current["hlc"] == record["hlc"]) { continue; }
         let Some(hlc) = record["hlc"].as_str().and_then(|seen| superseding_hlc(me, now, &[seen])) else { continue };
@@ -30,7 +34,7 @@ pub fn lift_drained(store: &Path, me: &str, now: u64) -> Vec<String> {
     lifted
 }
 
-/// 🚨️ Retires `origin` again because it published a put that differs from the head of its path while on probation: the record is in force with `autoLift` and the finding as reason, later than the put. Nothing is written when the origin is retired already. Returns whether a record was written.
+/// 🚨️ Retires `origin` again because it published a put that differs from the head of its path while on probation: the record is in force without `autoLift` and with the finding as reason, later than the put, so only a person or the coordinator lifts it. Nothing is written when the origin is retired already. Returns whether a record was written.
 pub fn retire_after_breach(store: &Path, me: &str, origin: &str, path: &str, put_hlc: &str, now: u64) -> bool {
     let current: Option<Value> = read_retirement(store, origin);
     if current.as_ref().is_some_and(|record| record["retired"] == true) { return false; }
@@ -38,8 +42,8 @@ pub fn retire_after_breach(store: &Path, me: &str, origin: &str, path: &str, put
     let seen: Vec<&str> = previous.into_iter().chain(Some(put_hlc)).collect();
     let Some(hlc) = superseding_hlc(me, now, &seen) else { return false };
     let wall = parse_hlc(&hlc).map_or(now, |parsed| parsed.ms);
-    let reason: String = format!("probation: a put of {path} differs from the head of its path; the origin stays retired until it has drained again").chars().take(500).collect();
-    write_retirement(store, &json!({"version": 1, "originId": origin, "by": me, "hlc": hlc, "wallMs": wall, "reason": reason, "retired": true, "autoLift": true})).is_ok()
+    let reason: String = format!("probation: a put of {path} differs from the head of its path; the origin stays retired until a person or the coordinator lifts it").chars().take(500).collect();
+    write_retirement(store, &json!({"version": 1, "originId": origin, "by": me, "hlc": hlc, "wallMs": wall, "reason": reason, "retired": true})).is_ok()
 }
 
 #[cfg(test)]

@@ -4,7 +4,11 @@ import{cpSync,mkdtempSync,rmSync,writeFileSync,mkdirSync,realpathSync}from"node:
 import{tmpdir}from"node:os";
 import{join,relative}from"node:path";
 import{createHash}from"node:crypto";
-import{forgetFormerRootsV1,noteFormerRootV1,rebaseRowV1,rebaseTextV1,recordedRootsOfIndexV1,recordedRootsV1,adoptRecordedRootsV1,formerRootsV1,noteLiveRootV1}from"../🟨️.mjs";
+import{spawnSync}from"node:child_process";
+import{dirname}from"node:path";
+import{fileURLToPath}from"node:url";
+import{requireTestToolV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+import{rebaseRowsBetweenRootsV1,forgetFormerRootsV1,noteFormerRootV1,rebaseRowV1,rebaseTextV1,recordedRootsOfIndexV1,recordedRootsV1,adoptRecordedRootsV1,formerRootsV1,noteLiveRootV1}from"../🟨️.mjs";
 import{observationsHold,observationRowsHoldV1}from"../../🟨️.mjs";
 import{relativeFactPathV1}from"../../../🏡️resident/🕰️graph-hooks/🔌️host/🟨️.mjs";
 import{createEpochDoubtV1}from"../../../🕸️graph/🕰️generations/🔎️doubt/🟨️.mjs";
@@ -136,4 +140,26 @@ test("a Windows root is rebased in the JSON text of a question and in a plain pa
  expect(rebaseTextV1("C:\\Users\\x\\ws\\a.ts")).toBe("D:\\w\\a.ts");
  expect(rebaseTextV1("C:\\Users\\x\\ws2\\a.ts")).toBe("C:\\Users\\x\\ws2\\a.ts");
  expect(recordedRootsV1([{kind:"closure",path:'["C:\\\\Users\\\\x\\\\ws","h",["some"]]'}])).toEqual(["C:\\Users\\x\\ws"]);
+});
+
+test("rows recorded under another snapshot lane read under this lane without teaching the process, and a lane is never blocked by another",()=>{
+ const lane="/u/s/repo",other="/u/s/repo-3",rows=[{kind:"lstat",path:other,fact:"directory"},{kind:"file",path:other+"/a.ts",fact:"d"},{kind:"readdir",path:"/u/s/repo-33/x",fact:["a"]},{kind:"lstat",path:lane+"/b",fact:"file"}];
+ const out=rebaseRowsBetweenRootsV1(rows,[other,"/u/s/repo-4"],lane);
+ expect(out.map(row=>row.path)).toEqual([lane,lane+"/a.ts","/u/s/repo-33/x",lane+"/b"]);
+ expect(out[2]).toBe(rows[2]);expect(out[3]).toBe(rows[3]);expect(formerRootsV1()).toEqual([]);
+ expect(rebaseRowsBetweenRootsV1(rows,[],lane)).toBe(rows);
+ expect(rebaseRowsBetweenRootsV1([rows[3]!],[other],lane)).toEqual([rows[3]]);
+ expect(rebaseRowsBetweenRootsV1(rows,[other],other)).toBe(rows);
+ const there=rebaseRowsBetweenRootsV1(rows,["/u/s/repo-4",lane],other);
+ expect(there[0]!.path).toBe(other);expect(there[3]!.path).toBe(other+"/b");
+});
+
+test("rebasing rows between lanes equals an independent CPython model",()=>{
+ const live="/u/s/repo",formers=["/u/s/repo-3","/u/s/repo-4","/u/s/main"],rows=[
+  {kind:"lstat",path:"/u/s/repo-3",fact:"directory"},{kind:"file",path:"/u/s/repo-4/a/b.ts",fact:"d"},{kind:"exists",path:"/u/s/repo-33/x",fact:true},
+  {kind:"readdir",path:"/u/s/main",fact:"/u/s/main/a,/u/s/repo-3"},{kind:"file",path:"/x/u/s/repo-3/y",fact:"z"},{kind:"file",path:"/u/s/repo/c",fact:"q"},{kind:"lstat",path:"/u/s/main.lock",fact:"file"},
+ ];
+ const model=spawnSync(requireTestToolV1("python"),["-I",join(dirname(fileURLToPath(import.meta.url)),"🐍️.py")],{input:JSON.stringify({rows,formers,live}),encoding:"utf8"});
+ expect(model.stderr).toBe("");
+ expect(rebaseRowsBetweenRootsV1(rows,formers,live)).toEqual(JSON.parse(model.stdout));
 });

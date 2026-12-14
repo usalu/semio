@@ -1,0 +1,5 @@
+# New Ground Cross Sampled Energy Source
+
+The private ordinal-12 witness selects the source-scoped `sp-g1` split room and station 1/5 of the ground cross wall. The lower `OriginalWallFacetSamples` owner checks every warm near/far sample and original first-containing wall, retires each sample's owned checks, and lends a conservative whole-edge length only after completion. The upper owner exhaustively compares authored opening-host keys, requests the matching paid frame and sums an inflated width × height for every matching opening. It requires a New wall, nonnegative floor, finite positive height, authenticated thermal data and no override before comparing the conservative gross lower bound with the inflated opening upper bound.
+
+The fixture constructs the proof while the ordinal-3 split room, gross and cover are live, and retains the completed witness until the New-wall authoring group #5177–#5179. Both staged Rust postimages parse with rustfmt. The existing independent IfcOpenShell and Shapely oracle verifies the conservative numeric margin in both retained historical captures, but the staged Rust source and fixture have not been compiled or run.

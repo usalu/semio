@@ -9,6 +9,7 @@ import {setTimeout as sleep} from "node:timers/promises";
 import {enterScriptProcessWaitV1,liveChildPidsV1} from "../../../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
 import {attachHostCapacityProcessV1,hostCapacityNotAdmittedV1,bindHostCapacityWaitMarkerV1,hostCapacityDirectoryV1,hostTreeWaitsV1,processChildrenTableV1,processStartV1,readHostCapacityWaitMarkersV1,newHostCapacityIdV1,readHostCapacityPolicyV1,readHostCapacityStatusV1,takeHostLockV1,withHostCapacityV1,type HostCapacityOptionsV1,type HostSampleV1} from "../../🟦️.ts";
 import {holderStartV1,readWaiters,requesterOfV1} from "../../🎫️gate/📖️status/🟦️.ts";
+import {hostRampSlotsV1} from "../../📏️decision/🟦️.ts";
 import decisionFixture from "../🧫️fixtures/🔣️.json";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import requesterFixture from "./requester.json" with {type:"json"};
@@ -59,10 +60,10 @@ test("Waiting reports progress lines in English and German and publishes to the 
  const directory=fresh(),english:string[]=[],german:string[]=[],holder=control(),waiting=control();
  let release!:()=>void;const hold=new Promise<void>(resolve=>{release=resolve;});
  const first=withHostCapacityV1(options(directory,{control:holder.value}),async()=>hold);
- await sleep(60);
+ await until(()=>entries(directory,"grants")===1);
  const second=withHostCapacityV1(options(directory,{control:waiting.value,write:line=>english.push(line),environment:{LANG:"en_US.UTF-8"}}),async()=>undefined);
  const third=withHostCapacityV1(options(directory,{write:line=>german.push(line),environment:{LANG:"de_DE.UTF-8"}}),async()=>undefined);
- await sleep(150);release();await Promise.all([first,second,third]);
+ await until(()=>english.some(line=>/waiting \d+s for run/u.test(line))&&german.some(line=>/wartet seit \d+ s auf run/u.test(line))&&waiting.published.length>0);release();await Promise.all([first,second,third]);
  expect(english.some(line=>/^\[capacity\] waiting \d+s for run: (?:an earlier request has priority for the next reservation|not enough free memory)/u.test(line))).toBe(true);
  expect(english.at(-1)).toMatch(/^\[capacity\] admitted run: 1 job\(s\), 8000 MB reserved/u);
  expect(german.some(line=>/^\[capacity\] wartet seit \d+ s auf run: (?:eine frühere Anfrage hat Vorrang bei der nächsten Reservierung|nicht genug freier Speicher)/u.test(line))).toBe(true);
@@ -236,8 +237,8 @@ test("Foreign load never makes a request wait: it scales jobs down, a request wi
  const wide=Date.now();
  await withHostCapacityV1(options(directory,{sample:sampler(()=>({load:1})),write:line=>lines.push(line),request:request({cpuPerJob:25})}),async handle=>expect(handle.jobs).toBe(1));
  expect(Date.now()-wide).toBeGreaterThanOrEqual(140);
- expect(lines.some(line=>line.includes("waiting")&&line.includes("the cores are fully booked by our own running jobs"))).toBe(true);
- expect(lines.at(-1)).toMatch(/admitted run after \d+s although the cores are fully booked by our own running jobs/u);
+ expect(lines.some(line=>line.includes("waiting")&&line.includes("the cores are busy: the processes we observe use them, or our running grants book them"))).toBe(true);
+ expect(lines.at(-1)).toMatch(/admitted run after \d+s although the cores are busy: the processes we observe use them, or our running grants book them/u);
  const controller=new AbortController();setTimeout(()=>controller.abort(Error("gave up")),250);
  await expect(withHostCapacityV1(options(directory,{control:control(controller.signal).value,sample:sampler(()=>({pressure:"critical"}))}),async()=>"never")).rejects.toThrow("gave up");
 },30000);
@@ -254,9 +255,9 @@ test("Leaked disk images and an exhausted file table hold a request back, say wh
  }
  let release!:()=>void;const hold=new Promise<void>(resolve=>{release=resolve;});
  const first=withHostCapacityV1(options(directory,{request:request({fixedMegabytes:100})}),async()=>hold);
- await sleep(60);
- const controller=new AbortController();setTimeout(()=>controller.abort(Error("gave up")),300);
- await expect(withHostCapacityV1(options(directory,{control:control(controller.signal).value,sample:sampler(()=>({attachedImages:40})),sweepImages:async()=>({total:0,ours:0,leaked:0,foreign:0,detached:0}),request:request({fixedMegabytes:100})}),async()=>"never")).rejects.toThrow("gave up");
+ await until(()=>entries(directory,"grants")===1);
+ const controller=new AbortController(),said:string[]=[],outcome=withHostCapacityV1(options(directory,{control:control(controller.signal).value,sample:sampler(()=>({attachedImages:40})),sweepImages:async()=>({total:0,ours:0,leaked:0,foreign:0,detached:0}),request:request({fixedMegabytes:100}),write:line=>said.push(line)}),async()=>"never").then(()=>undefined,error=>error as Error);
+ await until(()=>said.some(line=>line.includes("waiting")&&line.includes("too many disk images are attached")));controller.abort(Error("gave up"));expect((await outcome)?.message).toBe("gave up");
  release();await first;
 },30000);
 
@@ -462,7 +463,7 @@ test("Law: the grant carries the time to peak and the ramp slot of its request, 
   return handle.id;
  });
  await hold(0);
- const lines:string[]=[],taken=policy.memory.maximumRamping;
+ const lines:string[]=[],taken=hostRampSlotsV1(policy,host());
  const running=Array.from({length:taken},()=>{let release=()=>{};const done=new Promise<void>(accept=>{release=accept;});const started=new Promise<void>(accept=>{void withHostCapacityV1(options(directory,{request:request({fixedMegabytes:100,...shrunk})}),async()=>{accept();await done;});});return {started,release,done};});
  await Promise.all(running.map(row=>row.started));
  const abort=new AbortController(),waiting=withHostCapacityV1(options(directory,{request:request({fixedMegabytes:100,...shrunk}),control:control(abort.signal).value,write:line=>lines.push(line)}),async()=>"never").catch(error=>error);

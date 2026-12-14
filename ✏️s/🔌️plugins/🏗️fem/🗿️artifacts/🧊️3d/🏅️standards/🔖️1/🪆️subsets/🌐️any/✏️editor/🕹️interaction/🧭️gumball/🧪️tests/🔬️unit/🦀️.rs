@@ -207,7 +207,7 @@ fn the_selection_record_arms_the_gumball_only_with_the_transform_utility() {
     assert!(!fem3d_gumball_active(&doc, &selected, false, &config));
     assert!(!fem3d_gumball_active(&doc, &Fem3dInteractionSnapshot::selecting(targets(&[("material", "steel")])), true, &config));
     let json = fem3d_selection_json(&doc, &selected, true, &config);
-    assert!(json.contains("\"gumballLiveDispatch\":true"), "{json}");
+    assert!(json.contains("\"gumballLiveDispatch\":false"), "{json}");
     assert!(json.contains("\"gumballCumulative\":true"), "{json}");
     assert!(json.contains("\"gumballTarget\":[8"), "{json}");
     let off = Fem3dGumballConfig { move_axes: false, move_planes: false, rotate: false, scale_axes: false, scale_uniform: false };

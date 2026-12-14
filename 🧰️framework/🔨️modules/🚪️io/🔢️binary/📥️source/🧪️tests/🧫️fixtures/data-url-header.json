@@ -1,0 +1,67 @@
+{
+  "valid": [
+    {
+      "header": "IMAGE/PNG;base64,",
+      "body": "AQID",
+      "expected": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "header": "image/png;codec=value%3Bopaque;a=x=y;BASE64,",
+      "body": "AQID",
+      "expected": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "header": "image/png;codec=value%3bopaque,",
+      "body": "a%2Cb",
+      "expected": [
+        97,
+        44,
+        98
+      ]
+    },
+    {
+      "header": "image/png;comment=",
+      "repeat": "z",
+      "count": 4072,
+      "suffix": ",",
+      "body": "x",
+      "expected": [
+        120
+      ]
+    }
+  ],
+  "invalid": [
+    {
+      "header": "image/gif;base64,"
+    },
+    {
+      "header": "image/png;codec=%,"
+    },
+    {
+      "header": "image/png;;base64,"
+    },
+    {
+      "header": "image/png;base64;codec=value,"
+    },
+    {
+      "header": "image/png;=value,"
+    },
+    {
+      "header": "image/png;codec=,"
+    },
+    {
+      "header": "image/png;comment=",
+      "repeat": "z",
+      "count": 4096,
+      "suffix": ","
+    }
+  ]
+}

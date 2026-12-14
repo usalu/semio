@@ -1,0 +1,271 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "ready",
+      "facts": {
+        "wholeWalk": true,
+        "sameMarker": true,
+        "normalRoute": true,
+        "leader": true,
+        "notBlocked": true,
+        "notCancelled": true,
+        "compareDone": true,
+        "headCompared": true,
+        "caughtUp": true,
+        "queueEmpty": true,
+        "retryEmpty": true,
+        "touchedEmpty": true,
+        "noError": true
+      },
+      "lift": true
+    },
+    {
+      "name": "withhold-wholeWalk",
+      "facts": {
+        "wholeWalk": false,
+        "sameMarker": true,
+        "normalRoute": true,
+        "leader": true,
+        "notBlocked": true,
+        "notCancelled": true,
+        "compareDone": true,
+        "headCompared": true,
+        "caughtUp": true,
+        "queueEmpty": true,
+        "retryEmpty": true,
+        "touchedEmpty": true,
+        "noError": true
+      },
+      "lift": false
+    },
+    {
+      "name": "withhold-sameMarker",
+      "facts": {
+        "wholeWalk": true,
+        "sameMarker": false,
+        "normalRoute": true,
+        "leader": true,
+        "notBlocked": true,
+        "notCancelled": true,
+        "compareDone": true,
+        "headCompared": true,
+        "caughtUp": true,
+        "queueEmpty": true,
+        "retryEmpty": true,
+        "touchedEmpty": true,
+        "noError": true
+      },
+      "lift": false
+    },
+    {
+      "name": "withhold-normalRoute",
+      "facts": {
+        "wholeWalk": true,
+        "sameMarker": true,
+        "normalRoute": false,
+        "leader": true,
+        "notBlocked": true,
+        "notCancelled": true,
+        "compareDone": true,
+        "headCompared": true,
+        "caughtUp": true,
+        "queueEmpty": true,
+        "retryEmpty": true,
+        "touchedEmpty": true,
+        "noError": true
+      },
+      "lift": false
+    },
+    {
+      "name": "withhold-leader",
+      "facts": {
+        "wholeWalk": true,
+        "sameMarker": true,
+        "normalRoute": true,
+        "leader": false,
+        "notBlocked": true,
+        "notCancelled": true,
+        "compareDone": true,
+        "headCompared": true,
+        "caughtUp": true,
+        "queueEmpty": true,
+        "retryEmpty": true,
+        "touchedEmpty": true,
+        "noError": true
+      },
+      "lift": false
+    },
+    {
+      "name": "withhold-notBlocked",
+      "facts": {
+        "wholeWalk": true,
+        "sameMarker": true,
+        "normalRoute": true,
+        "leader": true,
+        "notBlocked": false,
+        "notCancelled": true,
+        "compareDone": true,
+        "headCompared": true,
+        "caughtUp": true,
+        "queueEmpty": true,
+        "retryEmpty": true,
+        "touchedEmpty": true,
+        "noError": true
+      },
+      "lift": false
+    },
+    {
+      "name": "withhold-notCancelled",
+      "facts": {
+        "wholeWalk": true,
+        "sameMarker": true,
+        "normalRoute": true,
+        "leader": true,
+        "notBlocked": true,
+        "notCancelled": false,
+        "compareDone": true,
+        "headCompared": true,
+        "caughtUp": true,
+        "queueEmpty": true,
+        "retryEmpty": true,
+        "touchedEmpty": true,
+        "noError": true
+      },
+      "lift": false
+    },
+    {
+      "name": "withhold-compareDone",
+      "facts": {
+        "wholeWalk": true,
+        "sameMarker": true,
+        "normalRoute": true,
+        "leader": true,
+        "notBlocked": true,
+        "notCancelled": true,
+        "compareDone": false,
+        "headCompared": true,
+        "caughtUp": true,
+        "queueEmpty": true,
+        "retryEmpty": true,
+        "touchedEmpty": true,
+        "noError": true
+      },
+      "lift": false
+    },
+    {
+      "name": "withhold-headCompared",
+      "facts": {
+        "wholeWalk": true,
+        "sameMarker": true,
+        "normalRoute": true,
+        "leader": true,
+        "notBlocked": true,
+        "notCancelled": true,
+        "compareDone": true,
+        "headCompared": false,
+        "caughtUp": true,
+        "queueEmpty": true,
+        "retryEmpty": true,
+        "touchedEmpty": true,
+        "noError": true
+      },
+      "lift": false
+    },
+    {
+      "name": "withhold-caughtUp",
+      "facts": {
+        "wholeWalk": true,
+        "sameMarker": true,
+        "normalRoute": true,
+        "leader": true,
+        "notBlocked": true,
+        "notCancelled": true,
+        "compareDone": true,
+        "headCompared": true,
+        "caughtUp": false,
+        "queueEmpty": true,
+        "retryEmpty": true,
+        "touchedEmpty": true,
+        "noError": true
+      },
+      "lift": false
+    },
+    {
+      "name": "withhold-queueEmpty",
+      "facts": {
+        "wholeWalk": true,
+        "sameMarker": true,
+        "normalRoute": true,
+        "leader": true,
+        "notBlocked": true,
+        "notCancelled": true,
+        "compareDone": true,
+        "headCompared": true,
+        "caughtUp": true,
+        "queueEmpty": false,
+        "retryEmpty": true,
+        "touchedEmpty": true,
+        "noError": true
+      },
+      "lift": false
+    },
+    {
+      "name": "withhold-retryEmpty",
+      "facts": {
+        "wholeWalk": true,
+        "sameMarker": true,
+        "normalRoute": true,
+        "leader": true,
+        "notBlocked": true,
+        "notCancelled": true,
+        "compareDone": true,
+        "headCompared": true,
+        "caughtUp": true,
+        "queueEmpty": true,
+        "retryEmpty": false,
+        "touchedEmpty": true,
+        "noError": true
+      },
+      "lift": false
+    },
+    {
+      "name": "withhold-touchedEmpty",
+      "facts": {
+        "wholeWalk": true,
+        "sameMarker": true,
+        "normalRoute": true,
+        "leader": true,
+        "notBlocked": true,
+        "notCancelled": true,
+        "compareDone": true,
+        "headCompared": true,
+        "caughtUp": true,
+        "queueEmpty": true,
+        "retryEmpty": true,
+        "touchedEmpty": false,
+        "noError": true
+      },
+      "lift": false
+    },
+    {
+      "name": "withhold-noError",
+      "facts": {
+        "wholeWalk": true,
+        "sameMarker": true,
+        "normalRoute": true,
+        "leader": true,
+        "notBlocked": true,
+        "notCancelled": true,
+        "compareDone": true,
+        "headCompared": true,
+        "caughtUp": true,
+        "queueEmpty": true,
+        "retryEmpty": true,
+        "touchedEmpty": true,
+        "noError": false
+      },
+      "lift": false
+    }
+  ]
+}

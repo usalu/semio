@@ -1,0 +1,9 @@
+# Native Hub Warden Interruption
+
+Native release run `20261213T025107793Z-75252-4q2z8p` published the native MCP and spent just over seven hours on the Hub release. The log shows the terrain editor compile asking for an estimated 9,802 MB. The admission policy sent this unit down the exclusive local path because the estimate exceeded the reserve-adjusted 9,012 MB but fit the physical 13,108 MB allowance above the host floor. The native run never published the Hub.
+
+At 11:21 UTC the Warden canceled the Bun release owner, PID 75468, on its script cap. The persisted incident `75468.82173177.json` recorded 9,892 MB against a 9,830 MB cap and a 768 MB direct script grant. It recorded 8,534 MB host-available and 9,517 MB adjusted headroom. The protected-host alarm was a per-subject cap decision. The canceled Bun process was an ancestor of Cargo, so in-process retry and cleanup could not be assumed to complete. The outer automatic retry reported a closed original admission and exited 1.
+
+The live Warden classifier accounts for nearest classified process owners, while the cap measurement can read a whole descendant-tree footprint for the parent. The corresponding isolated real-loop regression reproduced the false parent cancellation. The incident record includes victim and ancestor grants and lacks the descendant table needed to establish the incident cause conclusively. The Warden audit and regression are in [warden-attribution-audit.md](warden-attribution-audit.md).
+
+I started a new capacity-admitted native retry on the same read-only source cut and tool generation. Run `20261213T112204963Z-17611-pclb46` retains its physical transcript and uses normal Cargo cache validation. The first run's complete transcript and published MCP receipts remain available. I paused the parallel browser sweep after its checkpoint to admit the retry. The editor preview and its durable application state remain running.

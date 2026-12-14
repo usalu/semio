@@ -1,0 +1,3 @@
+# Isolated Scene Overlay Export Validation
+
+`scene-overlay-isolated-1705.test.ts` generates the current lanes module with precisely the proposed one-line export and absolute source imports, checks the reexport is the identical existing contract function, and runs all existing language-neutral overlay-wire fixture cases and refusals. It removes its disposable module after the run. `repo tools exec --light bun -- test` passed one test and 21 assertions in run `20261213T170459809Z-28704-lc5m2e`. The repo wrapper fell back to its stored generation because of an unrelated missing native-image export in the live build tool. This validates the module change, not the live preview or a durable replicated repair.

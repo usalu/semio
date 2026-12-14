@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "cancelled failure",
+      "at": "load",
+      "load": "failure"
+    },
+    {
+      "name": "cancelled success",
+      "at": "load",
+      "load": "success"
+    },
+    {
+      "name": "cancel before snapshot",
+      "at": "publish-snapshot",
+      "load": "success"
+    },
+    {
+      "name": "cancel before pointer",
+      "at": "publish-pointer",
+      "load": "success"
+    },
+    {
+      "name": "cancel staged before pointer",
+      "at": "publish-pointer",
+      "load": "success",
+      "stage": true
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "title": "Control Event Combined Preflight",
+  "cases": [
+    {
+      "needItems": 3,
+      "needCopy": 96,
+      "needDepth": 1,
+      "needFuel": 3,
+      "name": "items-short",
+      "items": 2,
+      "copy": 96,
+      "depth": 1,
+      "fuel": 3,
+      "take": false
+    },
+    {
+      "needItems": 3,
+      "needCopy": 96,
+      "needDepth": 1,
+      "needFuel": 3,
+      "name": "copy-short",
+      "items": 3,
+      "copy": 95,
+      "depth": 1,
+      "fuel": 3,
+      "take": false
+    },
+    {
+      "needItems": 3,
+      "needCopy": 96,
+      "needDepth": 1,
+      "needFuel": 3,
+      "name": "depth-short",
+      "items": 3,
+      "copy": 96,
+      "depth": 0,
+      "fuel": 3,
+      "take": false
+    },
+    {
+      "needItems": 3,
+      "needCopy": 96,
+      "needDepth": 1,
+      "needFuel": 3,
+      "name": "fuel-short",
+      "items": 3,
+      "copy": 96,
+      "depth": 1,
+      "fuel": 2,
+      "take": false
+    },
+    {
+      "needItems": 3,
+      "needCopy": 96,
+      "needDepth": 1,
+      "needFuel": 3,
+      "name": "exact",
+      "items": 3,
+      "copy": 96,
+      "depth": 1,
+      "fuel": 3,
+      "take": true
+    }
+  ]
+}

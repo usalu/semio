@@ -1,0 +1,5 @@
+# Scene Overlay Linkage
+
+Release `20261213T031732148Z-6766-nhjcci` failed plugin-registry generation loading `sceneOverlayLaneWire` from the scene lane facade. The implementation already existed in the lane-contract owner. Live facade `3b77405ec912408a3f75f23641f85fe91d17fb68c8373587d511f88f070629ad` omitted its reexport; the server-authored `0d43666877bfb3e29afa79bf9df62b91152c8958410967ca49cda30b804e7c16` included it. Restored that one named export without changing the Canvas lanes; current facade bytes match the server blob exactly.
+
+World3d tests reproduced the missing export in `20261213T035843293Z-40989-388cuy`; World3d and Canvas lane suites then passed 6 tests / 46 assertions in `20261213T035852148Z-41076-dkfnkx`, including language-neutral overlay wire and folding vectors. The registry generate router lazily loads `📽️projection/🟦️.ts`; importing that module and verifying `GenerateScript` succeeded in `20261213T035918038Z-41340-cuas5q`, without invoking generation or publishing output.

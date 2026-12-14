@@ -1,0 +1,13 @@
+{
+  "inputHex": "0061736d010000000005046e616d65000403666f6f",
+  "outputHex": "0061736d01000000000403666f6f",
+  "cases": [
+    "valid",
+    "bad-digest",
+    "small-size",
+    "large-size",
+    "truncated",
+    "malformed",
+    "symlink"
+  ]
+}

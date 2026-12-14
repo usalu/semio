@@ -210,6 +210,22 @@ impl Drop for Watch {
     }
 }
 
+/// 🔬️ What a test sees of the deliveries it marks: how long each is held, how many started and how many run; a delivery is marked by a path or a replay root named `hold-probe`.
+#[cfg(all(test, target_os = "macos"))]
+pub(crate) mod probe {
+    use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::SeqCst};
+    pub(crate) static HOLD_MS: AtomicU64 = AtomicU64::new(0);
+    pub(crate) static STARTED: AtomicUsize = AtomicUsize::new(0);
+    pub(crate) static RUNNING: AtomicUsize = AtomicUsize::new(0);
+    pub(crate) static ONE_AT_A_TIME: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    pub(crate) const MARK: &str = "hold-probe";
+    pub(crate) fn enter(marked: bool) -> bool {
+        if marked { RUNNING.fetch_add(1, SeqCst); STARTED.fetch_add(1, SeqCst); std::thread::sleep(std::time::Duration::from_millis(HOLD_MS.load(SeqCst))); }
+        marked
+    }
+    pub(crate) fn leave(entered: bool) { if entered { RUNNING.fetch_sub(1, SeqCst); } }
+}
+
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;

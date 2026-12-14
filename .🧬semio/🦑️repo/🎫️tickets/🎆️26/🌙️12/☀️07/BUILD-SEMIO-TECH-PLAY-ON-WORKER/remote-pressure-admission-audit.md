@@ -1,0 +1,9 @@
+# Remote Work Pressure Admission
+
+Read-only host capacity status at about 17:38 UTC reported Warden `level: danger`, `trigger: compressed`, `hold: true`, pressure `warn`, and two local waiters. The sample is time-sensitive. It also showed existing graph work and sidecar processes; this is not evidence that a newly accepted remote action caused the pressure.
+
+The repository-owned remote agent's `🛰️agent/🎟️lease/🟦️.ts` acquires `tryHoldHostCapacityV1` for every remote action with operation `remote-execution`, priority `lent`, and its predicted memory; local waiters have priority. The final gate reads fresh Warden state and refuses admission when `hostWardenHoldsV1` applies. Current Warden policy holds requests of at least 512 MiB while `hold` is active (with its guard-level exception); `remote-execution` itself is not in the always-held operation list, so this is not an absolute drain of smaller requests.
+
+The remote agent also checks pressure, disk, slots, load and class need. `🌡️load/🧮️need/🟦️.ts` rejects hard Warden triggers, but the schema's hard-trigger list does not include `compressed`; during danger it may still admit a sufficiently small unit if the guard and other admission rules permit it. This is deliberate existing policy, not proof that all remote work is refused under the observed sample. Running work remains active and its established grant remains accounted.
+
+The internal sidecar restart path supports an orderly drain: it stops taking new work and waits for in-flight work to finish before shutdown. This audit did not establish a supported external admission-only control for the already-running sidecar; no setting, restart, signal, policy change or guard change was performed. An owner-level future policy fix, if desired, should make compressed-trigger handling explicit in the shared remote need and host-gate contracts and test small requests, without cancelling current work; it requires coordinating the fleet policy owner.

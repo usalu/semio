@@ -49,12 +49,20 @@ impl EngineFixture{
  fn step(&mut self,fuel:usize)->Result<EngineStep,protocol::InferenceWorkFailure>{let mut source=self.caller.borrow_mut();let caller=source.caller.as_mut().unwrap();let mut result=None;caller.turn(fixture_stock(),|cx|{cx.with_original_work_loan(fuel as u64,cx.deadline_us(),|cx|{let mut total=EngineStep::default();loop{match self.engine.step(cx){Ok(step)=>{total.done=step.done;total.fuel_used+=step.fuel_used;total.computed+=step.computed;total.hits+=step.hits;total.completed=step.completed;total.total=step.total;total.fraction=step.fraction;let stop=step.done||step.fuel_used==0||cx.should_yield();result=Some(Ok(total));if stop{break}},Err(original)=>{result=Some(Err(original));break}}}Ok(())})?;Ok(())})?;result.unwrap()}
  fn oracle_values(&self)->OracleValues{OracleValues{values:ManuallyDrop::new(Some(self.engine.evaluations().map(|(key,value)|(key.clone(),value.clone())).collect())),caller:Rc::clone(&self.caller)}}
 }
-impl Drop for EngineFixture{fn drop(&mut self){self.close();}}
+impl EngineFixture{
+ fn close_cache(&mut self){let mut source=self.caller.borrow_mut();let caller=source.caller.as_mut().unwrap();for _ in 0..100000{if self.engine.cache_terminal_is_empty(){return}caller.turn(fixture_stock(),|cx|Ok(self.engine.close_cache_step(cx))).unwrap().expect("the fixture cache closes through its paid retirement");}assert!(self.engine.cache_terminal_is_empty());}
+}
+impl Drop for EngineFixture{fn drop(&mut self){self.close();self.close_cache();}}
 
 //#region 🧸️Fixtures
 /// 🧩️ Binds a fixture snapshot to the bundled catalogue and the native compute context.
 fn geometry_input(snapshot: &Generation3dSnapshot) -> GeometryInput<'_> {
     GeometryInput::new(snapshot, catalogue(), &semio_s_artifact_procedural_3d_io_geometry::NativeGeometryComputeContext)
+}
+
+fn retire_dependency(dependency: GeometryDependency) {
+    use semio_framework_artifact_flow_flow::neural::ColdRetire;
+    if let GeometryDependencyLiteral::Parameters(parameters) = dependency.literal { parameters.retire_cold(); }
 }
 
 fn text_atom(text: &str) -> NeuralValue {
@@ -242,14 +250,18 @@ fn a_stored_literal_change_recomputes_its_widget_and_descendants_while_layout_an
     moved.host_snapshot.camera.zoom = 9.0;
     moved.host_snapshot.layout.insert("box".into(), semio_framework_artifact_flow_flow::WidgetLayout { x: 40.0, y: 7.0 });
     for step in Generation3dGeometry::plan(&geometry_input(&read)) {
-        let calm = semio_framework_pack_json::to_json_string(&Generation3dGeometry::dep_input(&geometry_input(&read), &step.key, &step.parents));
-        let busy = semio_framework_pack_json::to_json_string(&Generation3dGeometry::dep_input(&geometry_input(&moved), &step.key, &step.parents));
+        let (calm_dependency, busy_dependency) = (Generation3dGeometry::dep_input(&geometry_input(&read), &step.key, &step.parents), Generation3dGeometry::dep_input(&geometry_input(&moved), &step.key, &step.parents));
+        let (calm, busy) = (semio_framework_pack_json::to_json_string(&calm_dependency), semio_framework_pack_json::to_json_string(&busy_dependency));
+        retire_dependency(calm_dependency);
+        retire_dependency(busy_dependency);
         assert_eq!(calm, busy, "{}: layout and camera are not dependencies", step.key);
     }
     moved.retire_cold();
     let (a, b) = (dependency_of(&build(2.0).host_snapshot, catalogue(), "box"), dependency_of(&build(5.0).host_snapshot, catalogue(), "box"));
     assert_ne!(semio_framework_pack_json::to_json_string(&a), semio_framework_pack_json::to_json_string(&b), "a stored literal is a dependency");
     assert!(a.kind_definition.is_some(), "the admitted typed definition is part of the dependency");
+    retire_dependency(a);
+    retire_dependency(b);
 }
 
 #[test]
@@ -422,6 +434,29 @@ fn a_stepped_run_equals_the_unbounded_run_for_every_fuel_and_charges_each_widget
 }
 
 #[test]
+fn the_smallest_loan_that_advances_the_original_run_is_the_largest_quoted_native_action() {
+    let mut engine = EngineFixture::new(std::sync::Arc::clone(semio_s_artifact_procedural_3d_io_text::snapshot::catalogue::catalogue()), semio_s_artifact_procedural_3d_io_geometry::context(), 1 << 20);
+    engine.start("slow".into(), slow_chain().into_inner(), CacheMode::Incremental, "test");
+    let (mut largest, mut turns, mut finished) = (0, 0, false);
+    while !finished && turns < 100000 {
+        turns += 1;
+        let mut advanced = false;
+        for loan in 1..=256usize {
+            let step = engine.step(loan).expect("a loan advances or refuses without failing");
+            if step.fuel_used > 0 || step.done {
+                largest = largest.max(loan);
+                finished = step.done;
+                advanced = true;
+                break;
+            }
+        }
+        assert!(advanced, "no loan up to 256 advances the original run at turn {turns}");
+    }
+    eprintln!("original run: {turns} turns, largest smallest-advancing loan {largest}");
+    assert!(finished, "the run finishes with the smallest advancing loan per turn");
+}
+
+#[test]
 fn cancelling_mid_job_cancels_the_widget_job_keeps_finished_widgets_and_a_new_run_resumes_from_the_cache() {
 
     let mut engine = EngineFixture::new(std::sync::Arc::clone(semio_s_artifact_procedural_3d_io_text::snapshot::catalogue::catalogue()), semio_s_artifact_procedural_3d_io_geometry::context(), 1 << 20);
@@ -471,7 +506,7 @@ fn inference_reads_the_explicit_admitted_catalogue() {
     assert_eq!(semio_framework_value::ToValue::to_value(&builtin["box"].quality).as_str(), fixture["builtinQuality"].as_str());
     let mut engine = EngineFixture::new(admitted, semio_s_artifact_procedural_3d_io_geometry::context(), 1 << 20);
     engine.start("custom-catalogue".into(), snapshot.into_inner(), CacheMode::Incremental, "custom-catalogue");
-    while !engine.step(1).expect("typed catalogue engine").done {}
+    {let mut done=false;for _ in 0..100000 {if engine.step(1).expect("typed catalogue engine").done{done=true;break}}assert!(done,"typed catalogue engine never finished");}
     assert_eq!(engine.oracle_values(), &custom);
 }
 
@@ -486,7 +521,7 @@ fn geometry_compute_context_injection_controls_actual_inference() {
     assert_eq!(*inferred["n"].outputs.get("value").unwrap(),GeometryValue::Number(41.0));
     let mut engine=EngineFixture::new(Arc::clone(catalogue()),Arc::new(Context),0);
     engine.start("context".into(),read.into_inner(),CacheMode::Cold,"context");
-    loop {if engine.step(1).unwrap().done{break;}}
+    {let mut done=false;for _ in 0..100000 {if engine.step(1).unwrap().done{done=true;break}}assert!(done,"context engine never finished");}
     assert_eq!(*engine.oracle_values()["n"].outputs.get("value").unwrap(),GeometryValue::Number(41.0));
 }
 

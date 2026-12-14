@@ -1,0 +1,7 @@
+# Original IFC4 geometric context scratch ZBA
+
+ZBA is a one-file successor of zaz-inline-north composite d5144d22ac29dec5dba78d33527bd993cf869fbdc02ee3115ae4f2eff4bbbda8. The normalized updates.json records writer preimage 6bf9f44512b668e6eff10df75fb5d0c0344b1708d289180f603aa50c47ad374d and postimage 98074856be2309240406e8278d987495f1d8cee8148799d8da4f9e4470180cd3.
+
+The original IFC4 continuation now builds row 4, IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,0.000001,#2,#3), only after the same issued read, source loan, axis and authored north are validated. The reusable typed static donor now retains the exact owned Model string and decimal coefficient as well as typed scalar/reference arguments, using the existing paid allocation ledger and controlled partial retirement. The writer validates its exact first-three-row state, reserves the actual row, moves the donor, and sets its context ID and owner result in the same charged append. Donor and writer retire before the original loan.
+
+The staged regression checks early and denied turns, expected historical arguments and equality with the normal IFC4 fourth row, and existing full owner retirement. It has not been compiled or run. No Cargo, compiler, syntax check, allocator instrumentation, language-neutral fixture or independent IFC reader ran. The source read remains caller-owned and must remain live. The body, axis and footprint subcontext rows remain unimplemented; no graph, product or file is exposed or mounted.

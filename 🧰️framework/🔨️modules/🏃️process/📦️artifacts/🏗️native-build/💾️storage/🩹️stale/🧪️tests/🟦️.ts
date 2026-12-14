@@ -21,7 +21,7 @@ test("a pre-sibling journal is recognised from its own lines and plans exactly t
 
 test("the current schema refuses the pre-sibling journal, and only that refusal is the unreadable-journal signal",()=>{
  const row=corpus.cases[0]!,projection=createNativeStorageJournalProjectionV1();let refusal:unknown;
- try{projection.project({version:1,text:text(row,"/fixture/m"),capacityBytes:1<<30},()=>{});}catch(error){refusal=Error("Native storage journal /x unreadable: "+(error as Error).message,{cause:error});}
+ try{projection.project({version:1,root:"/fixture/m",text:text(row,"/fixture/m"),capacityBytes:1<<30},()=>{});}catch(error){refusal=Error("Native storage journal /x unreadable: "+(error as Error).message,{cause:error});}
  expect(refusal).toBeInstanceOf(Error);expect(isUnreadableNativeStorageJournalErrorV1(refusal)).toBe(true);
  expect(isUnreadableNativeStorageJournalErrorV1(Error("Incomplete Native cleanup journal retained"))).toBe(false);
  expect(isUnreadableNativeStorageJournalErrorV1("x")).toBe(false);

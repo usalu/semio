@@ -1,0 +1,7 @@
+# React Dependencies Ensure Gate — 2026-12-13
+
+The standalone owned ensure entered `dependencies:generation-verify:8192` with its real Dependencies image lease. Its sealed implementation catalogue `791c0fcd310793d2bdb3a20bf3b83cf0e65d500818a7f276f6de345ab035eecb` records generation-storage SHA-256 `43a4854a3e320190b03183d86be2744ac3308ed20c93bf39ab21bac02b94b87a` and incremental-selection SHA-256 `e79e4d3be1f20b4200a0794247e8e6a9501e0ffa0ea8e775fcd2670e6feea0a2`, both equal to live source. This observation establishes the receipt verification phase, not its final result. The owner subsequently proceeded to ordinary uv synchronization, per its observed subprocess.
+
+The authored generation verifier checks bounded receipt evidence, actual bindings, producer and execution observations, with optional vouch/frontier and recheck under the resource lease. Selection `recorded` verifies the owners in the existing receipt. Project-scope selection is an existing later build operation, not authority to replace root-command admission.
+
+The root-command dependency gate can skip ensure only if the sealed full stamp equals the current full key. Its own provision wrapper seals the post-ensure key only after successful ensure and an unchanged source key. Standalone ensure does not itself run this wrapper or establish that postcondition. No safe manual stamp or scope shortcut was identified; retain normal gate, receipt checks, and cancellation.

@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "emitsLink": false,
+      "final": false,
+      "marker": "check~"
+    },
+    {
+      "emitsLink": true,
+      "final": true,
+      "marker": "link~"
+    }
+  ],
+  "linkColdMiB": 6144
+}

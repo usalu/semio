@@ -1,6 +1,6 @@
 {
  "version": 1,
- "description": "The queue observed on a 16 GB host on 2026-12-11: a 3000 MB command that waited 3429 s at the head of the line while the cargo build of another session was granted fresh cargo-growth requests of 38 to 900 MB (a 300 MB one here) every few seconds. The spare memory stayed at about 1.7 GB, so the head never fitted. Before the head is patient (headOfLineMilliseconds) growth goes first; from then on it runs ahead of the head only when it fits beside the head's reservation, and the head starts as soon as the running grants drain. The shipped policy applies (floor 20 percent, light lane 2048 MB, headOfLineMilliseconds 1800 s). The three stream grants are the growth the head already watched being admitted after it arrived: they count against the room that is reserved for the head.",
+ "description": "The queue observed on a 16 GB host on 2026-12-11: a 3000 MB command that waited 3429 s at the head of the line while the cargo build of another session was granted fresh cargo-growth requests of 38 to 900 MB (a 300 MB one here) every few seconds. The spare memory stayed at about 1.7 GB, so the head never fitted. Before the head is patient (headOfLineMilliseconds) growth goes first; from then on it runs ahead of the head only when it fits beside the head's reservation, and the head starts as soon as the running grants drain. The shipped policy applies (floor 20 percent, light lane 2048 MB, headOfLineMilliseconds 1800 s). The cargo build of the other session (parent) started after the head arrived; a growth of a grant that started before the head arrived runs ahead of it by design (see the head-growth test), so only growth of later grants is held. The three stream grants are the growth the head already watched being admitted after it arrived: they count against the room that is reserved for the head.",
  "totalMegabytes": 16384,
  "grants": [
   {
@@ -8,7 +8,7 @@
    "operation": "cargo-orchestration",
    "reserved": 1024,
    "observed": 1024,
-   "ageSeconds": 5000
+   "ageSeconds": 3000
   },
   {
    "id": "others",

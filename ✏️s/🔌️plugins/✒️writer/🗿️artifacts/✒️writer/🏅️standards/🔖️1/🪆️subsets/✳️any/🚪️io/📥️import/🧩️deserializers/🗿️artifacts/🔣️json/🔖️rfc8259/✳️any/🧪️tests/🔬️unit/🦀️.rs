@@ -15,6 +15,6 @@ async fn json_into_writer_round_trips_a_real_snapshot() {
     let original = crate::writer_snapshot_with_text("writer.document", "id", "plain", "writer://id", "hello");
     let json = JsonSnapshot::from_value(semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(&original)));
     let text = pack::snapshot::ArtifactDsl::print_dsl(&json);
-    let outcome = JsonIntoWriter::deserialize(&IoPayload::Text(text)).await.expect("deserialize");
+    let outcome = semio_framework_test_original_snapshot_owners::with_decoding(|owner| semio_framework_async::poll::resolve_ready(JsonIntoWriter::deserialize(&IoPayload::Text(text), &mut semio_os_kernel::io::io_mechanism::IoRunControl::decoding(owner.native(), semio_framework_test_original_snapshot_owners::original_grant())))).expect("deserialize");
     assert_eq!(outcome.value, original);
 }

@@ -1,15 +1,15 @@
 import {lstat,readdir} from "node:fs/promises";
-import {LOOSE_DRAIN_POLICY_V1,createLooseWitnessCacheV1,drainLooseObjectsV1,loadLooseWitnessV1,looseObjectIdV1,localWitnessV1,looseWitnessV1,newLooseDrainBudgetV1,takeLooseDrainV1,type LooseDrainBudgetV1,type LooseDrainPolicyV1,type LooseDrainV1,type LooseWitnessCacheV1,type LooseWitnessV1} from "../🧷️packgate/🪨️loose/🟦️.ts";
+import {LOOSE_DRAIN_POLICY_V1,createLooseWitnessCacheV1,drainLooseObjectsV1,loadLooseWitnessV1,looseObjectIdV1,localWitnessV1,loosePublishVerdictV1,looseWitnessV1,newLooseDrainBudgetV1,takeLooseDrainV1,type LooseDrainBudgetV1,type LooseDrainPolicyV1,type LooseDrainV1,type LooseWitnessCacheV1,type LooseWitnessV1} from "../🧷️packgate/🪨️loose/🟦️.ts";
 import {packDirectoryV1,packPartsV1,readPackAuthorisationV1} from "../🧷️packgate/🟦️.ts";
 import {parseHlcV1} from "../../📒️journal/🟦️.ts";
 import {absolute,dequeueIdV1,setFile,type ReplicaV1} from "../🟦️.ts";
 
 /** 🪨️ The drain of one replica: the witness and its table cache, the token bucket, the fan-out cursor, when the next step and the next witness read are due, and how many loose objects it drained (unlinked) or absorbed (never written, or found missing and held by a witness). */
-type DrainState={cache:LooseWitnessCacheV1;localCache:LooseWitnessCacheV1;witness?:LooseWitnessV1;witnessAt:number;loading?:Promise<LooseWitnessV1>;budget?:LooseDrainBudgetV1;cursor:number;stepAt:number;drained:number;absorbed:number};
+type DrainState={cache:LooseWitnessCacheV1;localCache:LooseWitnessCacheV1;witness?:LooseWitnessV1;witnessAt:number;local?:LooseWitnessV1;localAt:number;loading?:Promise<LooseWitnessV1>;budget?:LooseDrainBudgetV1;cursor:number;stepAt:number;drained:number;absorbed:number};
 const drains=new WeakMap<ReplicaV1,DrainState>();
 const stateOf=(replica:ReplicaV1):DrainState=>{
  let held=drains.get(replica);
- if(held===undefined){held={cache:createLooseWitnessCacheV1(),localCache:createLooseWitnessCacheV1(),witnessAt:-Infinity,cursor:0,stepAt:-Infinity,drained:0,absorbed:0};drains.set(replica,held);}
+ if(held===undefined){held={cache:createLooseWitnessCacheV1(),localCache:createLooseWitnessCacheV1(),witnessAt:-Infinity,localAt:-Infinity,cursor:0,stepAt:-Infinity,drained:0,absorbed:0};drains.set(replica,held);}
  return held;
 };
 
@@ -65,6 +65,21 @@ export async function looseWitnessOfV1(replica:ReplicaV1,now:number=replica.sett
  return state.loading;
 }
 
+/** 🔎️ The witness of the kept packs that only this machine holds at `now`: read again once `witnessMilliseconds` passed since the last read. */
+async function localWitnessOfV1(replica:ReplicaV1,now:number,signal?:AbortSignal,policy:LooseDrainPolicyV1=LOOSE_DRAIN_POLICY_V1):Promise<LooseWitnessV1>{
+ const state=stateOf(replica);
+ if(state.local===undefined||now-state.localAt>=policy.witnessMilliseconds){state.local=await loadLooseWitnessV1(replica.settings.worktree,await localWitnessStemsV1(replica),state.localCache,signal);state.localAt=now;}
+ return state.local;
+}
+
+/** 🛡️ Whether a kept pack of this machine (a fleet pack applied here or a pack only this machine holds) contains the loose object `path`: the publish walk never puts such an object (`loosePublishVerdictV1`), whatever its register row says, because a restart gives an absorbed row no live head and the file that is still or again on disk would go out as new on every machine again. */
+export async function looseHeldV1(replica:ReplicaV1,path:string,signal?:AbortSignal,policy:LooseDrainPolicyV1=LOOSE_DRAIN_POLICY_V1):Promise<boolean>{
+ const oid=looseObjectIdV1(path);
+ if(oid===undefined)return false;
+ const now=replica.settings.now(),witness=await looseWitnessOfV1(replica,now,signal,policy),local=await localWitnessOfV1(replica,now,signal,policy);
+ return loosePublishVerdictV1({path,held:witness.holds(oid)||local.holds(oid)})==="held";
+}
+
 /** 🧽️ Marks the loose object `path` as absorbed when the fleet holds it as a put: the applied row becomes a deletion at the register's version, so walks, the trust check and `verify` stop counting a file the pack holds, and the state still agrees with the manifest. A row already absorbed stays untouched (nothing to persist); `true` when the row changed. */
 function absorb(replica:ReplicaV1,path:string):boolean{
  const {book,manifest,files}=replica,id=book.find(path);
@@ -74,10 +89,12 @@ function absorb(replica:ReplicaV1,path:string):boolean{
  return true;
 }
 
-/** 🪨️ Whether the loose object `path` need not exist here because a witness pack of this machine holds its id; when it does, its applied row is absorbed. Used by the apply (a replicated loose object is never written) and by the heal sweep (a missing one is not queued again). */
+/** 🪨️ Whether the loose object `path` need not exist here because a kept pack of this machine (a fleet witness or a pack only this machine holds) holds its id; when it does, its applied row is absorbed. Used by the apply (a replicated loose object is never written) and by the heal sweep (a missing one is not queued again). */
 export async function absorbLooseV1(replica:ReplicaV1,path:string,signal?:AbortSignal):Promise<boolean>{
  const oid=looseObjectIdV1(path);
- if(oid===undefined||!(await looseWitnessOfV1(replica,replica.settings.now(),signal)).holds(oid))return false;
+ if(oid===undefined)return false;
+ const now=replica.settings.now();
+ if(!(await looseWitnessOfV1(replica,now,signal)).holds(oid)&&!(await localWitnessOfV1(replica,now,signal)).holds(oid))return false;
  if(absorb(replica,path))stateOf(replica).absorbed++;
  return true;
 }

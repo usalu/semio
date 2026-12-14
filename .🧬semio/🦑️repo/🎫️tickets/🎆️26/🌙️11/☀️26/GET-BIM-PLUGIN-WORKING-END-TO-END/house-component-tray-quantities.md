@@ -1,0 +1,13 @@
+# House component and tray quantity vectors
+
+[Language-independent vectors](house-component-tray-quantity-vectors.json) cover every component quantity group #4897–4956 and the tray group #4957–4962. Each records product IFC class and ID, tag, raw rooted key, quantity and relation IDs and GlobalIds, and ordered named rows. IfcOpenShell 0.8.4 independently read and compared both retained IFC4 exports byte-for-value across all 13 groups (run 20261213T091740784Z-77766-gb3prx). The independent warm GUID hash reproduced all 26 set and relation IDs (run 20261213T091749542Z-77889-2l9jgh). Captured numeric IDs are not fixed guarantees for other exports.
+
+Twelve component groups each publish GrossVolume, NetVolume, GrossFootprintArea in order, followed by Qto_ComponentBaseQuantities and its relation. They cover sanitary terminals, furniture, building element proxy, and light fixtures. Their contained primary products are registered by authored ID, so both roots use <component-tag>:Qto_ComponentBaseQuantities; quantity values come from the component geometry value rather than a universal cuboid shortcut. The following IfcCableCarrierSegment tray group publishes Length, CrossSectionArea, GrossVolume and NetVolume, then its set and relation; it is also contained and uses mep-tray-living:Qto_CableCarrierSegmentBaseQuantities.
+
+The next family begins at #4963 with the first of twelve space quantity groups. This report verifies historical captures, not current paid writer execution.
+
+## Static all-component stage review
+
+The warm component writer emits the same ComponentValue.volume for both GrossVolume and NetVolume. OriginalMultiCuboidQuantities instead stores its per-solid absolute local sum as the first value and a separately accumulated world-coordinate signed volume as the second. These need not have identical floating results; large world translations may produce substantial cancellation. Fixture tolerances can conceal this mismatch. The same warm-compatible family-volume scalar should supply both outputs.
+
+ComponentPlacementSource is sealed to hosted and free typed placement owners; admission validates the same snapshot revision and component ordinal, and all twelve captures occur while the cited placement and family source variables remain lexically in scope. Admission rejects mirrored placements and counts outside 1–8: these are bounded-stage limitations, not a proven failure for the House inputs. The per-triangle charge is 32 units plus source checks; no definite one-item stall was established by static inspection. Compilation and transitive 64-work costs remain unverified.

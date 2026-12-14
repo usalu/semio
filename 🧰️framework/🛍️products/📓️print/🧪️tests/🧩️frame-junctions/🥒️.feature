@@ -59,6 +59,16 @@ Feature: Frames share their borders
     And its title chip draws its right and bottom edges and its number chip its left and bottom edges
     And no rule runs below the chip row
 
+  @id-clause-cells
+  @level-quick
+  @mode-conformance
+  Scenario: Numbered statements are cells whose number chip belongs to the border
+    Given a list of numbered statements
+    When it is rendered
+    Then every statement opens with a hairline across the column shared with the cell above
+    And its number chip sits at the end of that hairline like the number chip of a heading, never inside the text
+    And the statement wraps around the chip and the last cell closes with an edge the next frame shares
+
   @id-text-column
   @level-quick
   @mode-differential

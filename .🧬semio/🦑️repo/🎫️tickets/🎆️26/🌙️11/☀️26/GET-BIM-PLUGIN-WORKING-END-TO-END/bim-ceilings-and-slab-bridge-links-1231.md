@@ -1,0 +1,14 @@
+# BIM ceiling inventory and holed slab bridge links
+
+Private candidate `zfk-house-bcf-ceilings-and-slab-bridge` has 104 paths and inventory SHA-256 `a7f5020fe114fd8a67355a8b7aa1eb67ed61181e340f2572bf5b13acfdc262cf`. The guarded composition used exact staged ancestors and live preimages. It kept the other staged changes and made no shared product edits.
+
+- The IFC driver now has both House ceiling types, `cet-acoustic-62` and `cet-board-125`, using `IFCCOVERINGTYPE` with `.CEILING.` and source-indexed type and layer-set receipts. Independent reconstruction matched the 11 historical House rows #313–323. The next family starts at roof row #324. The relationships and mounted cold export remain open.
+- Holed slabs now stage the warm two-node bridge duplication and the four link edits. The owner hides topology while those edits are incomplete and supports controlled retirement of partial backing. A ray miss retains two separate cycles and leaves only the outer cycle active. The paid ear-clipper adapter, triangulated faces, and extrusion proof are still in progress.
+- The Rust regression now uses all four externally validated bridge inputs from `ifc-hole-bridge-cases.json`, preserving the House regression. The no-hit case expects the original outer and hole nodes without duplicates. The external Three.js and `robust-predicates` oracle passed again as `20261212T123144366Z-3858-sr5mdp`. This is independent expected-value evidence. The staged Rust regressions have yet to run.
+- Final composition `20261212T123129422Z-3585-mytswy`, exact guard `20261212T123144373Z-3859-4qvt13`, and 91-file Rust syntax and duplicate-method AST audit `20261212T123144367Z-3857-ci06iq` passed. No compiler or end-to-end job ran.
+
+## Fleet and acceptance
+
+The currently supervised hold for both retained source cuts returned a live handle at 12:26 UTC. Direct reads still show coordinator retirement. The 12:31 sample recorded 7,162,474,496 free bytes against the recorded 14,495,514,624-byte build floor, and the memory warden remained `hold=true`, pressure `warn`, with 3,158 MiB available and 28,721 MiB swap in use. The worker query at 12:26 showed zero ready, two working, seven silent, nine offline and one absent. The bounded retained-artifact audit did not establish an exact candidate executable, and the recorded Stdio descriptor/pack pair still has no executable artifact receipt. No files were deleted, no peer processes were stopped, and no work was published from the retired origin.
+
+Hosted/WASM House and all six downloads, Office, edited Demo/camera/archive, freshly generated same-cut BCF-to-actual-IFC GUID selection, registered Stdio execution, native WGPU House Plan/World/Storeys/Cmd+Shift+W and reopen 3D, and the cold source-funded whole House remain open. Compile admission and the full cold projection prevent a reliable completion estimate.

@@ -13,7 +13,7 @@ use semio_framework_replica_engine::Replica;
 use semio_framework_replica_journal::read::read_flat_heads;
 use semio_framework_trust::{Part, Tracker, Trust};
 use serde_json::{json, Value};
-use std::{collections::BTreeMap, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, Ordering}, mpsc::{channel, Receiver, Sender}, Arc, Mutex, MutexGuard}, thread, time::Duration};
+use std::{collections::BTreeMap, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, Ordering}, mpsc::{channel, Receiver, RecvTimeoutError, Sender}, Arc, Mutex, MutexGuard}, thread, time::Duration};
 
 use crate::{report, update::Updater};
 
@@ -22,7 +22,7 @@ fn held(shared: &Mutex<Shared>) -> MutexGuard<'_, Shared> { shared.lock().unwrap
 #[derive(Default)]
 struct Shared { latency: Option<Value>, event_source: Option<Value>, store_ok: bool, failures: Vec<(String, u64, u64)>, busy: bool, events: Vec<Event> }
 
-struct Inputs { view: Arc<Mutex<View>>, native: Option<Updater>, shared: Arc<Mutex<Shared>>, probe: NativeProbe, exe: Option<String>, store: PathBuf, origin: String, group: String, running: String, first: Option<(String, u64)> }
+struct Inputs { worktree: PathBuf, view: Arc<Mutex<View>>, native: Option<Updater>, shared: Arc<Mutex<Shared>>, probe: NativeProbe, exe: Option<String>, store: PathBuf, origin: String, group: String, running: String, first: Option<(String, u64)> }
 
 /// 🔭️ What the store says about the fleet, read by a thread of its own: the files of every origin live on a share where one read takes a fifth of a second, which a turn of the loop must never wait for.
 #[derive(Default)]
@@ -30,11 +30,21 @@ struct View { filled: bool, attestations: BTreeMap<String, Value>, retirements: 
 
 const VIEW_MILLISECONDS: u64 = 5000;
 
-fn watch_store(store: PathBuf, view: Arc<Mutex<View>>, stop: Arc<AtomicBool>) {
+/// 🧮️ How long the manifest digest of an unchanged tree (same epoch of the loop) is kept before it is computed again, so that the walk over every file does not run on each attestation.
+const DIGEST_MILLISECONDS: u64 = 60_000;
+
+/// 🕰️ How old the snapshot of the loop may be before the thread of the duties attests `sync: false` with it: the loop does not sync while no turn ends, so no peer, status, canary or lift takes this machine for a healthy one on the strength of a heartbeat.
+const SNAPSHOT_STALE_MILLISECONDS: u64 = 30_000;
+
+/// 💓️ How long the thread of the duties waits for a new snapshot before it attests the last one again: the attestation is written by this thread, so it keeps coming while a turn of the loop runs (its `activity` shows what the loop does).
+const HEARTBEAT_MILLISECONDS: u64 = 5000;
+
+fn watch_store(store: PathBuf, origin: String, view: Arc<Mutex<View>>, stop: Arc<AtomicBool>) {
     thread::spawn(move || {
         while !stop.load(Ordering::Relaxed) {
             let heads = read_flat_heads(&store).unwrap_or_default().iter().map(|(origin, head)| (origin.clone(), json!({"segment": head.segment, "bytes": head.bytes}))).collect();
             let fresh = View { filled: true, attestations: read_attestations(&store), retirements: read_retirements(&store), refusals: read_refusals(&store), heads };
+            if !fresh.retirements.get(&origin).is_some_and(|record| record["retired"] == true) { crate::retirement::lift_drained(&store, &origin, semio_framework_replica_lock::wall_ms()); }
             if let Ok(mut held) = view.lock() { *held = fresh; }
             let mut waited = 0;
             while waited < VIEW_MILLISECONDS && !stop.load(Ordering::Relaxed) { thread::sleep(Duration::from_millis(100)); waited += 100; }
@@ -75,7 +85,14 @@ impl Ports for Inputs {
     fn failures(&self) -> Vec<(String, u64, u64)> { held(&self.shared).failures.clone() }
     fn latency(&self) -> Value { held(&self.shared).latency.clone().unwrap_or_else(semio_framework_attest::record::silent_latency) }
     fn event_source(&self) -> Option<Value> { held(&self.shared).event_source.clone() }
+    /// 🚪️ This code attests the publish level of its schema policy, so that a receiving replica does not hold its events as those of an old build.
+    fn publish_code(&self) -> Option<u64> { Some(semio_framework_replica_tiers::current_publish_code()) }
     fn busy(&self) -> bool { held(&self.shared).busy }
+    fn local_git(&self) -> Option<Value> {
+        let text = std::fs::read_to_string(self.worktree.join(".git").join("logs").join("HEAD")).ok()?;
+        let tail: Vec<&str> = text.lines().rev().take(9).collect::<Vec<_>>().into_iter().rev().collect();
+        Some(json!({"porcelain": null, "reflog": semio_framework_attest::attester::reflog_entries(&tail.join("\n"), 8)}))
+    }
 }
 
 struct Machine { shared: Arc<Mutex<Shared>>, store: PathBuf, worktree: PathBuf, origin: String }
@@ -89,7 +106,7 @@ impl ConvergePorts for Machine {
 }
 
 /// 🛡️ The fleet duties of one daemon.
-pub struct Fleet { view: Arc<Mutex<View>>, stop: Arc<AtomicBool>, shared: Arc<Mutex<Shared>>, work: Sender<Work>, done: Receiver<Done>, idle: Arc<AtomicBool>, running: String, trust: Tracker, noted: BTreeMap<String, u64>, origin: String, restart: bool, digest: report::ManifestDigest }
+pub struct Fleet { first: Arc<AtomicBool>, view: Arc<Mutex<View>>, stop: Arc<AtomicBool>, shared: Arc<Mutex<Shared>>, work: Sender<Work>, done: Receiver<Done>, idle: Arc<AtomicBool>, running: String, trust: Tracker, noted: BTreeMap<String, u64>, origin: String, restart: bool, digest: report::ManifestDigest, digest_at: Option<(u64, u64, (String, u64, u64))> }
 
 /// 🩺️ What one round of the fleet duties needs from the replica, copied so that the round can run on the thread of the duties.
 struct Work { snapshot: Snapshot, now: u64 }
@@ -98,10 +115,11 @@ struct Work { snapshot: Snapshot, now: u64 }
 struct Done { notices: Vec<Value>, restart: bool }
 
 /// 🩺️ The duties themselves (the attestation, the judgement of the fleet and the convergence of this machine): they write to the store, so they run on a thread of their own and a turn of the loop never waits for a write to the share.
-struct Core { attester: Attester<Inputs>, converge: Converge<Machine>, view: Arc<Mutex<View>>, shared: Arc<Mutex<Shared>>, origin: String, judged: u64 }
+struct Core { phase: Arc<crate::Phase>, store: PathBuf, attester: Attester<Inputs>, converge: Converge<Machine>, view: Arc<Mutex<View>>, shared: Arc<Mutex<Shared>>, origin: String, judged: u64 }
 
 impl Core {
     fn round(&mut self, work: Work) -> Done {
+        let _ = semio_framework_attest::record::write_activity(&self.store, &self.phase.activity(&self.origin));
         let restart = self.attester.tick(&work.snapshot) == Tick::Restart;
         if work.now >= self.judged + 5000 {
             self.judged = work.now;
@@ -120,21 +138,37 @@ fn platform() -> &'static str { if cfg!(target_os = "macos") { "macos" } else if
 
 impl Fleet {
     /// 🏭️ Opens the duties of `replica`; reads the code digest of the worktree.
-    pub fn open(replica: &Replica, entry: Option<PathBuf>) -> Self {
+    pub fn open(replica: &Replica, entry: Option<PathBuf>, phase: Arc<crate::Phase>, first: Arc<AtomicBool>) -> Self {
         let settings = &replica.settings;
         let shared = Arc::new(Mutex::new(Shared { store_ok: true, ..Shared::default() }));
         let (view, stop) = (Arc::new(Mutex::new(View::default())), Arc::new(AtomicBool::new(false)));
-        watch_store(settings.store.clone(), view.clone(), stop.clone());
-        let inputs = Inputs { view: view.clone(), native: Updater::open(entry, settings.worktree.clone(), settings.store.clone()), shared: shared.clone(), probe: NativeProbe::new(settings.worktree.clone(), Duration::from_secs(30)), exe: None, store: settings.store.clone(), origin: settings.origin.clone(), group: settings.group.clone(), running: String::new(), first: None };
+        watch_store(settings.store.clone(), settings.origin.clone(), view.clone(), stop.clone());
+        let inputs = Inputs { worktree: settings.worktree.clone(), view: view.clone(), native: Updater::open(entry, settings.worktree.clone(), settings.store.clone()), shared: shared.clone(), probe: NativeProbe::new(settings.worktree.clone(), Duration::from_secs(30)), exe: None, store: settings.store.clone(), origin: settings.origin.clone(), group: settings.group.clone(), running: String::new(), first: None };
         let mut attester = Attester::new(inputs, Options::new(settings.store.clone(), &settings.origin, &settings.group, platform()));
         attester.start();
         let machine = Machine { shared: shared.clone(), store: settings.store.clone(), worktree: settings.worktree.clone(), origin: settings.origin.clone() };
         let running = attester.running().to_owned();
-        let mut core = Core { attester, converge: Converge::new(machine), view: view.clone(), shared: shared.clone(), origin: settings.origin.clone(), judged: 0 };
+        let mut core = Core { phase, store: settings.store.clone(), attester, converge: Converge::new(machine), view: view.clone(), shared: shared.clone(), origin: settings.origin.clone(), judged: 0 };
         let ((work, incoming), (outgoing, done), idle) = (channel::<Work>(), channel::<Done>(), Arc::new(AtomicBool::new(true)));
         let ready = idle.clone();
-        thread::spawn(move || { while let Ok(job) = incoming.recv() { let result = core.round(job); ready.store(true, Ordering::Release); if outgoing.send(result).is_err() { break; } } });
-        Self { view, stop, shared, work, done, idle, running, trust: Tracker::new(), noted: BTreeMap::new(), origin: settings.origin.clone(), restart: false, digest: report::ManifestDigest::default() }
+        thread::spawn(move || {
+            let mut latest: Option<(Work, u64)> = None;
+            loop {
+                match incoming.recv_timeout(Duration::from_millis(HEARTBEAT_MILLISECONDS)) {
+                    Ok(job) => latest = Some((job, semio_framework_replica_lock::wall_ms())),
+                    Err(RecvTimeoutError::Timeout) => {}
+                    Err(RecvTimeoutError::Disconnected) => break,
+                }
+                let Some((job, received)) = &latest else { continue };
+                let now = semio_framework_replica_lock::wall_ms();
+                let mut snapshot = job.snapshot.clone();
+                if now.saturating_sub(*received) > SNAPSHOT_STALE_MILLISECONDS { snapshot.sync = false; }
+                let result = core.round(Work { snapshot, now });
+                ready.store(true, Ordering::Release);
+                if outgoing.send(result).is_err() { break; }
+            }
+        });
+        Self { first, view, stop, shared, work, done, idle, running, trust: Tracker::new(), noted: BTreeMap::new(), origin: settings.origin.clone(), restart: false, digest: report::ManifestDigest::default(), digest_at: None }
     }
 
     /// 🔏️ The digest of the code that runs.
@@ -145,6 +179,8 @@ impl Fleet {
 
     /// 🚨️ Feeds the failure list; a failure that can make the manifest wrong loses the trust.
     pub fn failures(&mut self, list: &[(String, u64, u64)], now: u64) {
+        let gone: Vec<String> = self.noted.keys().filter(|kind| !list.iter().any(|row| &row.0 == *kind)).cloned().collect();
+        for kind in gone { self.noted.remove(&kind); self.trust.resolved(&kind); }
         for (kind, count, _) in list { if self.noted.insert(kind.clone(), *count) != Some(*count) { self.trust.failure(kind, now); } }
         held(&self.shared).failures = list.to_vec();
     }
@@ -162,17 +198,19 @@ impl Fleet {
     pub fn booted(&self) -> bool { self.view.lock().is_ok_and(|held| held.filled) }
 
     /// 🩺️ Hands the state of the replica to the thread of the duties when it is idle (a round still writing is not interrupted) and returns the notices of the rounds that ended. A restart on new code is a `restart` notice, see `restarting`.
-    pub fn tick(&mut self, replica: &Replica, now: u64, synced: bool) -> Vec<Value> {
+    pub fn tick(&mut self, replica: &Replica, now: u64, synced: bool, epoch: u64) -> Vec<Value> {
         let mut notices = Vec::new();
         while let Ok(done) = self.done.try_recv() { notices.extend(done.notices); if done.restart { self.restart = true; } }
         if !self.view.lock().is_ok_and(|held| held.filled) || !self.idle.load(Ordering::Acquire) { return notices; }
         held(&self.shared).latency = Some(replica.latency.report());
-        let (manifest, files) = self.digest.of(replica);
+        let (manifest, files, expected) = match &self.digest_at { Some((at, seen, known)) if *seen == epoch && now.saturating_sub(*at) < DIGEST_MILLISECONDS => known.clone(), _ => { let found = self.digest.of(replica); self.digest_at = Some((now, epoch, found.clone())); found } };
         let cursors: Cut = replica.cursors.iter().map(|(origin, cursor)| (origin.clone(), Cursor { segment: cursor.segment, bytes: cursor.bytes })).collect();
         let hlc = semio_framework_replica_journal::hlc::format_hlc(replica.clock, &self.origin).unwrap_or_default();
         let busy = held(&self.shared).busy;
-        let snapshot = Snapshot { sync: synced, files, manifest, cursors, incoming: replica.queue.len() as u64, hlc, buckets: None, busy };
+        let (manifest_rows, manifest_digest) = replica.manifest_rows();
+        let snapshot = Snapshot { sync: synced, files, expected: Some(expected), manifest_rows: Some(manifest_rows), manifest_digest: Some(manifest_digest), manifest_finding: replica.manifest_finding.clone(), manifest_explained: Some(json!(replica.manifest_explained)), publish_ground: Some(replica.publish_ground().to_owned()), manifest_judged: Some({ let judged = replica.manifest_judgement(); json!({"missing": judged.missing, "extra": judged.extra, "digest": judged.digest}) }), manifest_basis: Some(replica.manifest_basis().to_owned()), manifest_heads: Some(replica.manifest_heads()), queue_blobs: replica.queue_blobs(), unappliable: Some({ let (count, examples) = replica.unappliable_report(); json!({"count": count, "examples": examples.into_iter().map(|(path, reason)| json!({"path": path, "reason": reason})).collect::<Vec<_>>()}) }), manifest, cursors, incoming: replica.incoming() as u64, hlc, buckets: None, busy };
         self.idle.store(false, Ordering::Release);
+        self.first.store(true, Ordering::Release);
         if self.work.send(Work { snapshot, now }).is_err() { self.idle.store(true, Ordering::Release); }
         notices
     }

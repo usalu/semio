@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Control Frame Original Allocation Cases",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["cases"],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "requested", "actual", "grant", "publish", "candidateRetained", "paidClose"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "requested": { "type": "integer", "minimum": 1, "maximum": 4096 },
+          "actual": { "type": "integer", "minimum": 1, "maximum": 4096 },
+          "grant": { "type": "integer", "minimum": 0, "maximum": 4096 },
+          "publish": { "type": "boolean" },
+          "candidateRetained": { "type": "boolean" },
+          "paidClose": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

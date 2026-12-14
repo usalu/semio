@@ -1,0 +1,15 @@
+# Map and Terrain native contract targets
+
+The Map test is `schema_document_contract::map_document_contract_preserves_all_children_and_dynamic_feature_payloads` in `✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🪪️document/🦀️.rs`, included in the `semio-s-artifact-gis-gismap` library by its artifact root. The Terrain test is `history_operations_receive_under_mounted_copy_quanta` in `✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧬️history/🦀️.rs`, declared as integration target `history` by package `semio-s-artifact-gis-gisterrain-editor`.
+
+The owned smallest exact selectors for `repo test-rust` are `semio_s_artifact_gis_gismap::schema_document_contract::map_document_contract_preserves_all_children_and_dynamic_feature_payloads` and `semio_s_artifact_gis_gisterrain_editor::history::history_operations_receive_under_mounted_copy_quanta`. The test-rust resolver treats a declared second-segment integration target separately; its scheduler admits the resulting Cargo child. The Map-owned verifier also declares its library filter. A read-only scan of `.cache/b` found no matching existing `semio_s_artifact_gis_gismap-<hash>` or `history-<hash>` executable; this does not prove a fleet cache miss or that artifacts elsewhere are unavailable. Terrain's editor depends on Map and many Stdio packages, so there is no evidence this cold path stays below the competing 1 GiB grant constraint. No build, test executable, or additional grant was started; no pass is claimed. A remote-only exact-file attempt is being coordinated by the parent against newly sealed source.
+
+## Release-profile Map alternative
+
+For a coordinated release-profile execution, the repository ingress supplies the profile; the manifest is the Map workspace, not the top-level workspace:
+
+```sh
+repo cargo --store=shared --configuration=release --parallelism=1 -- test --manifest-path '✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/Cargo.toml' -p semio-s-artifact-gis-gismap --lib 'schema_document_contract::map_document_contract_preserves_all_children_and_dynamic_feature_payloads' -- --exact --nocapture
+```
+
+The named body is an ordinary `#[test]` with `assert!` and `assert_eq!`; it has no debug/profile condition. A source scan found no `debug_assertions` conditional in GIS Map Rust sources. This is the same authored test in optimized release, not evidence that every transitive dependency behaves identically to prototype; it does not replace a required prototype-specific run. The signed Hub's release-compiled Map dependencies make reuse plausible, but source-aware cache keys and admission include compiler request/profile, features, toolchain, source and dependencies. The final library test harness is a separate `--test` compilation, and workspace, features, flags, and source cut may differ. Only an observed matching-key local/fleet hit and successful restore would attest reuse. This command was not run and makes no memory or cache-hit guarantee.

@@ -1,0 +1,90 @@
+{
+  "cases": [
+    {
+      "name": "end",
+      "hex": "00",
+      "start": 0,
+      "end": 1,
+      "seen": 0,
+      "result": "end",
+      "next": 1
+    },
+    {
+      "name": "predictor",
+      "hex": "01",
+      "start": 0,
+      "end": 3,
+      "seen": 0,
+      "result": "predictor",
+      "next": 3,
+      "mask": 1
+    },
+    {
+      "name": "color",
+      "hex": "03",
+      "start": 0,
+      "end": 3,
+      "seen": 0,
+      "result": "color",
+      "next": 3,
+      "mask": 2
+    },
+    {
+      "name": "subtract-green",
+      "hex": "05",
+      "start": 0,
+      "end": 4,
+      "seen": 0,
+      "result": "subtract-green",
+      "next": 3,
+      "mask": 4
+    },
+    {
+      "name": "index",
+      "hex": "07",
+      "start": 0,
+      "end": 3,
+      "seen": 0,
+      "result": "index",
+      "next": 3,
+      "mask": 8
+    },
+    {
+      "name": "after-subtract-end",
+      "hex": "05",
+      "start": 3,
+      "end": 4,
+      "seen": 4,
+      "result": "end",
+      "next": 4
+    },
+    {
+      "name": "duplicate",
+      "hex": "05",
+      "start": 0,
+      "end": 3,
+      "seen": 4,
+      "result": "duplicate",
+      "next": 3
+    },
+    {
+      "name": "truncated",
+      "hex": "01",
+      "start": 0,
+      "end": 2,
+      "seen": 0,
+      "result": "truncated",
+      "next": 2
+    },
+    {
+      "name": "real-overlap",
+      "hex": "2f05000000054090f05fb75e74a8ff2900",
+      "start": 40,
+      "end": 136,
+      "seen": 0,
+      "result": "subtract-green",
+      "next": 43,
+      "mask": 4
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "shapeContext": 5,
+  "storeyPlacement": 488,
+  "identityAxis": 2,
+  "name": "Baseboard Cross Wall",
+  "tag": "ws-cross-wall",
+  "properties": {
+    "SweepId": "ws-cross-wall",
+    "Host": "w-g-cross",
+    "Side": "Left",
+    "Height": 0,
+    "Inset": 0,
+    "Material": "m-timber",
+    "Profile": {
+      "Rectangle": {
+        "width": 0.02,
+        "depth": 0.1
+      }
+    }
+  },
+  "members": [
+    {
+      "member": 1733,
+      "base": 1729,
+      "length": 0.315,
+      "guid": "16b2ezla5fy2QpSCcXMYVp",
+      "setGuid": "1mNGMj0yDPTEZPiGeIolo3",
+      "relationGuid": "1pxQu$q0ISnWCGq7xSAwNU"
+    },
+    {
+      "member": 1752,
+      "base": 1748,
+      "length": 0.95,
+      "guid": "22AE5MM_1tLEJzikSc6qif",
+      "setGuid": "3pKG6zTk0cuYdSrlnDDJYm",
+      "relationGuid": "1u$5bwOcAW5VfLrmq5jlnV"
+    },
+    {
+      "member": 1771,
+      "base": 1767,
+      "length": 2.75,
+      "guid": "0k$1P$CJCk_M_6AM7p5G3i",
+      "setGuid": "3R3U76X9cOOj_AmcgU82zQ",
+      "relationGuid": "0VmYbH$vgB5$HI_kUa_EuK"
+    },
+    {
+      "member": 1790,
+      "base": 1786,
+      "length": 2.115,
+      "guid": "1Zhrj4tFirpRx8FX7WZe4X",
+      "setGuid": "1LWk2xtpKYaOkjHwCMoLuD",
+      "relationGuid": "0v_t_Tvd9PvzHUUEa7EBNL"
+    },
+    {
+      "member": 1809,
+      "base": 1805,
+      "length": 2.215,
+      "guid": "3FdF8ElyV8QRkXlpQy6SqE",
+      "setGuid": "3J__oYpOFD5D17aDJnQguZ",
+      "relationGuid": "1Z2qmILf5ViN3TlWt39Peb",
+      "run": 0,
+      "name": "Baseboard Living Room South",
+      "tag": "ws-living-south",
+      "properties": {
+        "SweepId": "ws-living-south",
+        "Host": "w-g-south"
+      }
+    },
+    {
+      "member": 1828,
+      "base": 1824,
+      "length": 4.2,
+      "guid": "1UMasAyr$qYJ8Ic2ztTOMr",
+      "setGuid": "0Y_raeAlCC1RXwnmhT6QXR",
+      "relationGuid": "2vAC1Xiks8HWYLBjpfGhHS",
+      "run": 1,
+      "name": "Baseboard Living Room South",
+      "tag": "ws-living-south",
+      "properties": {
+        "SweepId": "ws-living-south",
+        "Host": "w-g-south"
+      }
+    },
+    {
+      "member": 1847,
+      "base": 1843,
+      "length": 0.615,
+      "guid": "0MwYVsUt4ApLOzyLmTqIvc",
+      "setGuid": "3iWUKy6S$jGFdPtfUW1T0y",
+      "relationGuid": "2jjpaf2JLe8xmtcUKreGFB",
+      "run": 2,
+      "name": "Baseboard Living Room South",
+      "tag": "ws-living-south",
+      "properties": {
+        "SweepId": "ws-living-south",
+        "Host": "w-g-south"
+      }
+    }
+  ]
+}

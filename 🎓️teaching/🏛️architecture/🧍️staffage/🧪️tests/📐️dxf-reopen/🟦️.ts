@@ -35,6 +35,20 @@ export default defineTestAdapter({
         };
       },
     },
+    "turned-texts": {
+      subject: () => {
+        const texts = [
+          { at: { x: 1.25, y: 2.5 }, heightM: 0.1, text: "2,5 m", rotationDeg: undefined },
+          { at: { x: 3.5, y: 0.75 }, heightM: 0.12, text: "9,8 m", rotationDeg: 90 },
+          { at: { x: -4.125, y: 6 }, heightM: 0.08, text: "3,2 m", rotationDeg: -30 },
+        ];
+        const scene = { ...modelScene(), layers: [{ name: "dimensions", aci: 7, lineweight: 25, polylines: [], texts: texts.map(({ rotationDeg, ...text }) => (rotationDeg === undefined ? text : { ...text, rotationDeg })) }] };
+        return {
+          raw: writeDxf(scene),
+          projection: { texts: texts.map((text) => ({ text: text.text, height: text.heightM, insert: [text.at.x, text.at.y], rotation: text.rotationDeg ?? 0 })) },
+        };
+      },
+    },
     "empty-scene-and-refusals": {
       subject: () => {
         const empty = writeDxf({ units: "m", asset: "probe", timeS: 0, representation: { kind: "none" }, layers: [] });

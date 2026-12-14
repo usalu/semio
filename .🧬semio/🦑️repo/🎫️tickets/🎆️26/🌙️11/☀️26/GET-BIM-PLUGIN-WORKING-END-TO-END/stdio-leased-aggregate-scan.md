@@ -1,0 +1,5 @@
+# Leased IFC4 Aggregate Source
+
+Private delta `house-ifc4-leased-aggregate-scan-delta` manifest `2c1341ccda8c1ad838a14b8c8bbcbad3ac596203fda69789c78bdab9bbf6c188` adds a first-level aggregate argument scanner under the original entity value lease. It certifies the exact kind and ordered array by inspecting one field per paid turn and lends one child by ordinal without decoding or copying it. Duplicate and unknown fields and invalid shapes fail closed. Its real-registry fixture covers empty and nested aggregate values, denied admission and stepping, and controlled scanner retirement. Rustfmt parsed the staged source; the Rust fixture is uncompiled and unrun. `verify-entity-aggregate-source.py` independently checked an existing complex entity aggregate and its child ordering.
+
+The scanner does not yet traverse nested aggregate children, construct owned aggregate values, or replace the registered synchronous Part21 and SQLite reconstruction paths. Full import still requires the separate semantic representation and source-owned recursive receiver. No Cargo or live source changes.

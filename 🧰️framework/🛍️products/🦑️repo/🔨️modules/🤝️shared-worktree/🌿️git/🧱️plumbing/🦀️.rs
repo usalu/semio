@@ -18,6 +18,15 @@ pub fn write_tree(runner: &dyn Runner, worktree: &Path, options: &Run<'_>, cance
     text(runner.run(worktree, &["write-tree"], options, cancelled)).filter(|oid| is_oid(oid))
 }
 
+/// 📮️ Where the trees of a stage snapshot are written: the real object directory (the group server, whose trees every member reads) or the machine-local observed directory (every member, so no tree of a member ever enters `.git/objects` or leaves the machine).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Observer { Write, Observe }
+
+/// 🌲 Writes the tree of the stage the way `observer` says: `write_tree` or `observe_tree`.
+pub fn observe_with(observer: Observer, runner: &dyn Runner, worktree: &Path, options: &Run<'_>, cancelled: &dyn Fn() -> bool) -> Option<String> {
+    match observer { Observer::Write => write_tree(runner, worktree, options, cancelled), Observer::Observe => observe_tree(runner, worktree, options, cancelled) }
+}
+
 /// 🫥 Computes the tree of the stage like `write_tree` without leaving an object in `.git` and without touching the real index: git reads a private copy of the index and writes the trees into the machine-local observed object directory.
 pub fn observe_tree(runner: &dyn Runner, worktree: &Path, options: &Run<'_>, cancelled: &dyn Fn() -> bool) -> Option<String> {
     let scratch = worktree.join(".cache").join("f").join("tmp").join(format!("observe-{}", token()));
@@ -87,7 +96,7 @@ pub fn missing_objects(runner: &dyn Runner, worktree: &Path, oids: &[String], ca
 }
 
 /// 🧮 Folds the base tree and the entries newer than it in a temporary index and returns the resulting tree; `None` when a step fails or an object is missing.
-pub fn fold_index(runner: &dyn Runner, worktree: &Path, base_tree: &str, entries: &[Change], cancelled: &dyn Fn() -> bool) -> Option<String> {
+pub fn fold_index(runner: &dyn Runner, worktree: &Path, base_tree: &str, entries: &[Change], observer: Observer, cancelled: &dyn Fn() -> bool) -> Option<String> {
     let directory = worktree.join(".cache").join("f").join("tmp");
     let index = directory.join(format!("index-{}", token()));
     fs::create_dir_all(&directory).ok()?;
@@ -95,7 +104,7 @@ pub fn fold_index(runner: &dyn Runner, worktree: &Path, base_tree: &str, entries
         let options = Run { index: Some(&index), ..Run::default() };
         if !read_tree(runner, worktree, base_tree, &options, cancelled) { return None; }
         if !update_index(runner, worktree, entries, &Run { index: Some(&index), hash: Some(base_tree.len()), ..Run::default() }, cancelled) { return None; }
-        write_tree(runner, worktree, &options, cancelled)
+        observe_with(observer, runner, worktree, &options, cancelled)
     })();
     let _ = fs::remove_file(&index);
     let _ = fs::remove_file(format!("{}.lock", index.display()));
@@ -131,8 +140,8 @@ pub fn change_of(path: &str, entry: &Register) -> Option<Change> {
 }
 
 /// 🧮 Folds a base register and the entry registers into one tree: only entries with an hlc greater than the base's count, the rest are void; `None` when the base is no tree register or a git step fails.
-pub fn fold_registers(runner: &dyn Runner, worktree: &Path, base: &Register, registers: &[(String, Register)], cancelled: &dyn Fn() -> bool) -> Option<String> {
+pub fn fold_registers(runner: &dyn Runner, worktree: &Path, base: &Register, registers: &[(String, Register)], observer: Observer, cancelled: &dyn Fn() -> bool) -> Option<String> {
     let base_tree = tree_of(base)?;
     let entries: Vec<Change> = registers.iter().filter(|(path, entry)| path != crate::INDEX_BASE && path.starts_with(INDEX_PREFIX) && entry.hlc > base.hlc).filter_map(|(path, entry)| change_of(path, entry)).collect();
-    fold_index(runner, worktree, &base_tree, &entries, cancelled)
+    fold_index(runner, worktree, &base_tree, &entries, observer, cancelled)
 }

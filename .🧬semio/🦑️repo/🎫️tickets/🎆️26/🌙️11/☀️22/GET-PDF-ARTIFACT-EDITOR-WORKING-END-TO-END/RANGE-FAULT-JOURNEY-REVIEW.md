@@ -1,0 +1,3 @@
+# Range Fault Journey Review
+
+The range warning in run 20261213T000544365Z-99207-agvwh6 is expected: the new-document journey deliberately submits insert-text with page 99 and checks that it is rejected. The English checkpoint records the localized page-range notice with role alert and aria-live assertive, no leaked text, and a passing verdict. The screenshot was captured after the transient notice had disappeared; its absence there does not contradict the recorded mutation-observer evidence. English new/edit/save/reopen and the official fresh WASM proof also passed. German was still running when reviewed. No source or harness change was needed.

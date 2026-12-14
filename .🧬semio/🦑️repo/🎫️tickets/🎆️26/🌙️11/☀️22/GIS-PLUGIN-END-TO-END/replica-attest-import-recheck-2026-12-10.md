@@ -1,0 +1,5 @@
+# Replica Attestation Import Recheck
+
+The reported supervisor launch failed because the replica imported reflogEntriesV1 from 🩺️attest/🟦️.ts without finding it at launch. On re-reading the shared live file, the export exists at line 30, and 🔁️replica/🟦️.ts imports it at line 21. The source file modification time was 1796911507768 ms, consistent with a concurrent update; this does not establish which actor wrote it or its exact contents when the failed supervisor loaded it. Existing attestation tests include neutral reflog vectors at 🩺️attest/🧪️tests/🟦️.ts:320.
+
+A fresh registered light runtime import of the exact supervisor module completed with exit 0 and scriptMainV1 had type function: repo tools exec --light bun -- -e with a dynamic import of 🔁️replica/🛟️supervisor/🟦️.ts. Loading this full module graph finds the currently required named exports, but does not prove a running service, future source stability, or that the sealed fallback changed to live code. No source was changed and no service restarted; a red test is no longer reproducible against the current tree.

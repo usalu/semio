@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "id": "canonical",
+      "wire": "[[\"asset\",\"data:image/png;base64,AA==\"]]",
+      "borrowKey": true,
+      "borrowValue": true
+    },
+    {
+      "id": "escaped",
+      "wire": "[[\"a\\u0073set\",\"data:image\\/png;base64,AA==\"]]",
+      "borrowKey": false,
+      "borrowValue": false
+    },
+    {
+      "id": "unicode",
+      "wire": "[[\"雪\",\"data:image/png;base64,AA==\"]]",
+      "borrowKey": true,
+      "borrowValue": true
+    }
+  ]
+}

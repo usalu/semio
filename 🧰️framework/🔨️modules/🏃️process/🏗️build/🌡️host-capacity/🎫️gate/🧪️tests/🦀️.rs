@@ -538,3 +538,28 @@ fn growth_contract_exit_matches_the_shared_fixture() {
         assert_eq!(mismatch,row["reason"]=="contract-mismatch");
     }
 }
+#[test]
+fn a_live_top_mark_gives_the_roster_waiter_the_class_top_like_the_status_and_the_typescript_gate() {
+    use serde_json::{json, Value};
+    let case: Value = serde_json::from_str(include_str!("transitions.json")).unwrap();
+    let scratch = Scratch::new("top-mark");
+    let root = scratch.0.join("gate");
+    LedgerTransaction::initialize(&root).unwrap();
+    let waiter = serde_json::to_vec(&case["waiter"]).unwrap();
+    let id = case["waiter"]["request"]["id"].as_str().unwrap().to_owned();
+    let mut tx = LedgerTransaction::try_acquire(&root).unwrap().unwrap();
+    tx.enqueue(&waiter).unwrap();
+    let priority = |tx: &LedgerTransaction| tx.roster(&|| false).unwrap().waiters[0]["request"]["priority"].clone();
+    let before = priority(&tx);
+    assert_ne!(before, json!("top"));
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64;
+    let marks = |target: &str, at: u64| serde_json::to_vec(&json!({"version": 1, "marks": [{"target": target, "atMs": at}]})).unwrap();
+    fs::write(root.join("top-marks.json"), marks("another-request", now)).unwrap();
+    assert_eq!(priority(&tx), before, "a mark of another target changes nothing");
+    fs::write(root.join("top-marks.json"), marks(&id, now - 10 * 24 * 3_600_000)).unwrap();
+    assert_eq!(priority(&tx), before, "an expired mark changes nothing");
+    fs::write(root.join("top-marks.json"), marks(&id, now)).unwrap();
+    assert_eq!(priority(&tx), json!("top"));
+    fs::write(root.join("top-marks.json"), "{not json").unwrap();
+    assert_eq!(priority(&tx), before, "an unreadable marks file marks nobody");
+}

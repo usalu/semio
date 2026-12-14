@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "id": "hosted",
+      "accept": true
+    },
+    {
+      "id": "native",
+      "accept": true
+    },
+    {
+      "id": "stale",
+      "accept": false
+    }
+  ]
+}

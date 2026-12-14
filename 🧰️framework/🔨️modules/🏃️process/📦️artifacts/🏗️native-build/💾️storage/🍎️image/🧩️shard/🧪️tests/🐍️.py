@@ -1,12 +1,12 @@
 """🧩️ Independent oracle of the image shard rules: key and id of a logical path, capacity at birth, sizing from the measured need and growth targets, shard selection, aggregation, upfront admission, path budget and the due decision, written from the policy text with the standard library only."""
 import hashlib,json,re,sys
 GIB=1<<30
-CAPS={"darwin":32*GIB,"linux":128*GIB,"win32":64*GIB}
+CAPS={"darwin":32*GIB}
 SUPPORTED={"darwin"}
 MINIMUM=GIB;ALIGN=GIB;BIRTH=128*(1<<20);MAXIMUM_SHARDS=256;BUDGET=256
 def scaled(rule,total):
     return rule[2] if total is None else min(rule[2],max(rule[1],total*rule[0]//10000))
-HOST_FLOOR=(1000,16*GIB,96*GIB);IMAGE_MAXIMUM=(1200,4*GIB,128*GIB)
+HOST_FLOOR=(1000,16*GIB,32*GIB);IMAGE_MAXIMUM=(1200,4*GIB,128*GIB)
 def floor_of(rule):
     return 0 if rule.get("volumeBytes") is None else scaled(HOST_FLOOR,rule["volumeBytes"])
 def volume_cap(rule):

@@ -1,0 +1,13 @@
+{
+  "bytes": [
+    0,
+    9,
+    10,
+    99,
+    100,
+    255
+  ],
+  "sha256": "ec1c0771686f073e5a17644ae0b37bf32dfc2af4730fa55455ef083a98ad49cb",
+  "fragment": "{\"version\":1,\"kind\":\"fragment\",\"operationId\":\"42\",\"generation\":\"9\",\"index\":0,\"bytes\":[0,9,10,99,100,255]}",
+  "terminal": "{\"version\":1,\"kind\":\"terminal\",\"operationId\":\"42\",\"generation\":\"9\",\"fragments\":1,\"totalBytes\":6,\"committedCount\":1,\"outcome\":\"complete\",\"coverage\":\"complete\",\"sha256\":\"ec1c0771686f073e5a17644ae0b37bf32dfc2af4730fa55455ef083a98ad49cb\"}"
+}

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "mutation": "valid",
+      "accepted": true
+    },
+    {
+      "mutation": "unverified",
+      "accepted": false
+    },
+    {
+      "mutation": "missing-session",
+      "accepted": false
+    },
+    {
+      "mutation": "stale-singleton",
+      "accepted": false
+    }
+  ]
+}

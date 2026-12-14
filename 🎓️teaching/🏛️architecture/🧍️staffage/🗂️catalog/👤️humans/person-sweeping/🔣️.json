@@ -32684,6 +32684,7 @@
         "geometry": {
           "elevation": [
             {
+              "kind": "loft",
               "id": "sleeve-l",
               "bone": "arm-l",
               "role": "body",
@@ -32691,42 +32692,136 @@
               "filled": true,
               "tone": 0.45,
               "region": "hoodie",
-              "kind": "poly",
-              "points": [
-                [
-                  -0.0145,
-                  -0.0066
-                ],
-                [
-                  -0.0145,
-                  0.0295
-                ],
-                [
-                  0.0765,
-                  0.0518
-                ],
-                [
-                  0.2585,
-                  0.0453
-                ],
-                [
-                  0.3495,
-                  0.0254
-                ],
-                [
-                  0.3495,
-                  -0.0066
-                ]
-              ],
-              "closed": true,
-              "solid": {
-                "kind": "revolved",
-                "axisBone": "arm-l",
-                "axis": "u",
-                "axisX": -0.0066,
-                "axisZ": 0.0164,
-                "mirror": true
-              }
+              "sections": [
+                {
+                  "at": [
+                    -0.0329,
+                    -0.00066,
+                    -0.00029
+                  ],
+                  "rx": 0.01229,
+                  "ry": 0.01205,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    -0.02096,
+                    -0.00042,
+                    0.0009
+                  ],
+                  "rx": 0.04159,
+                  "ry": 0.04081,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0,
+                    0,
+                    0.003
+                  ],
+                  "rx": 0.053,
+                  "ry": 0.052,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.05,
+                    0.001,
+                    0.008
+                  ],
+                  "rx": 0.058,
+                  "ry": 0.055,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.2,
+                    0.0005,
+                    0.0035
+                  ],
+                  "rx": 0.0495,
+                  "ry": 0.0485,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.3135,
+                    -0.0025,
+                    0.0005
+                  ],
+                  "rx": 0.0455,
+                  "ry": 0.0465,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.33827,
+                    -0.00315,
+                    -0.00015
+                  ],
+                  "rx": 0.03571,
+                  "ry": 0.03649,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.35238,
+                    -0.00353,
+                    -0.00053
+                  ],
+                  "rx": 0.01055,
+                  "ry": 0.01078,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                }
+              ]
             },
             {
               "id": "forearm-l",
@@ -33986,6 +34081,7 @@
               "closed": true
             },
             {
+              "kind": "loft",
               "id": "sleeve-r",
               "bone": "arm-r",
               "role": "body",
@@ -33993,42 +34089,136 @@
               "filled": true,
               "tone": 0.45,
               "region": "hoodie",
-              "kind": "poly",
-              "points": [
-                [
-                  -0.0145,
-                  -0.0066
-                ],
-                [
-                  -0.0145,
-                  0.0295
-                ],
-                [
-                  0.0765,
-                  0.0519
-                ],
-                [
-                  0.2585,
-                  0.0459
-                ],
-                [
-                  0.3495,
-                  0.0254
-                ],
-                [
-                  0.3495,
-                  -0.0066
-                ]
-              ],
-              "closed": true,
-              "solid": {
-                "kind": "revolved",
-                "axisBone": "arm-r",
-                "axis": "u",
-                "axisX": -0.0066,
-                "axisZ": -0.0164,
-                "mirror": true
-              }
+              "sections": [
+                {
+                  "at": [
+                    -0.0329,
+                    -0.00066,
+                    0.00029
+                  ],
+                  "rx": 0.01229,
+                  "ry": 0.01205,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    -0.02096,
+                    -0.00042,
+                    -0.0009
+                  ],
+                  "rx": 0.04159,
+                  "ry": 0.04081,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0,
+                    0,
+                    -0.003
+                  ],
+                  "rx": 0.053,
+                  "ry": 0.052,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.05,
+                    0.001,
+                    -0.008
+                  ],
+                  "rx": 0.058,
+                  "ry": 0.055,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.2,
+                    0.0005,
+                    -0.0035
+                  ],
+                  "rx": 0.0495,
+                  "ry": 0.0485,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.3135,
+                    -0.0025,
+                    -0.0005
+                  ],
+                  "rx": 0.0455,
+                  "ry": 0.0465,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.33827,
+                    -0.00315,
+                    0.00015
+                  ],
+                  "rx": 0.03571,
+                  "ry": 0.03649,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.35238,
+                    -0.00353,
+                    0.00053
+                  ],
+                  "rx": 0.01055,
+                  "ry": 0.01078,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                }
+              ]
             },
             {
               "id": "forearm-r",
@@ -35397,6 +35587,7 @@
               ]
             },
             {
+              "kind": "loft",
               "id": "sleeve-l",
               "bone": "arm-l",
               "role": "body",
@@ -35404,44 +35595,139 @@
               "filled": true,
               "tone": 0.45,
               "region": "hoodie",
-              "kind": "poly",
-              "points": [
-                [
-                  -0.0145,
-                  -0.0066
-                ],
-                [
-                  -0.0145,
-                  0.0295
-                ],
-                [
-                  0.0765,
-                  0.0518
-                ],
-                [
-                  0.2585,
-                  0.0453
-                ],
-                [
-                  0.3495,
-                  0.0254
-                ],
-                [
-                  0.3495,
-                  -0.0066
-                ]
-              ],
-              "closed": true,
-              "solid": {
-                "kind": "revolved",
-                "axisBone": "arm-l",
-                "axis": "u",
-                "axisX": -0.0066,
-                "axisZ": 0.0164,
-                "mirror": true
-              }
+              "sections": [
+                {
+                  "at": [
+                    -0.0329,
+                    -0.00066,
+                    -0.00029
+                  ],
+                  "rx": 0.01229,
+                  "ry": 0.01205,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    -0.02096,
+                    -0.00042,
+                    0.0009
+                  ],
+                  "rx": 0.04159,
+                  "ry": 0.04081,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0,
+                    0,
+                    0.003
+                  ],
+                  "rx": 0.053,
+                  "ry": 0.052,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.05,
+                    0.001,
+                    0.008
+                  ],
+                  "rx": 0.058,
+                  "ry": 0.055,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.2,
+                    0.0005,
+                    0.0035
+                  ],
+                  "rx": 0.0495,
+                  "ry": 0.0485,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.3135,
+                    -0.0025,
+                    0.0005
+                  ],
+                  "rx": 0.0455,
+                  "ry": 0.0465,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.33827,
+                    -0.00315,
+                    -0.00015
+                  ],
+                  "rx": 0.03571,
+                  "ry": 0.03649,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.35238,
+                    -0.00353,
+                    -0.00053
+                  ],
+                  "rx": 0.01055,
+                  "ry": 0.01078,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                }
+              ]
             },
             {
+              "kind": "loft",
               "id": "sleeve-r",
               "bone": "arm-r",
               "role": "body",
@@ -35449,42 +35735,136 @@
               "filled": true,
               "tone": 0.45,
               "region": "hoodie",
-              "kind": "poly",
-              "points": [
-                [
-                  -0.0145,
-                  -0.0066
-                ],
-                [
-                  -0.0145,
-                  0.0295
-                ],
-                [
-                  0.0765,
-                  0.0519
-                ],
-                [
-                  0.2585,
-                  0.0459
-                ],
-                [
-                  0.3495,
-                  0.0254
-                ],
-                [
-                  0.3495,
-                  -0.0066
-                ]
-              ],
-              "closed": true,
-              "solid": {
-                "kind": "revolved",
-                "axisBone": "arm-r",
-                "axis": "u",
-                "axisX": -0.0066,
-                "axisZ": -0.0164,
-                "mirror": true
-              }
+              "sections": [
+                {
+                  "at": [
+                    -0.0329,
+                    -0.00066,
+                    0.00029
+                  ],
+                  "rx": 0.01229,
+                  "ry": 0.01205,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    -0.02096,
+                    -0.00042,
+                    -0.0009
+                  ],
+                  "rx": 0.04159,
+                  "ry": 0.04081,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0,
+                    0,
+                    -0.003
+                  ],
+                  "rx": 0.053,
+                  "ry": 0.052,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.05,
+                    0.001,
+                    -0.008
+                  ],
+                  "rx": 0.058,
+                  "ry": 0.055,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.2,
+                    0.0005,
+                    -0.0035
+                  ],
+                  "rx": 0.0495,
+                  "ry": 0.0485,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.3135,
+                    -0.0025,
+                    -0.0005
+                  ],
+                  "rx": 0.0455,
+                  "ry": 0.0465,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.33827,
+                    -0.00315,
+                    0.00015
+                  ],
+                  "rx": 0.03571,
+                  "ry": 0.03649,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.35238,
+                    -0.00353,
+                    0.00053
+                  ],
+                  "rx": 0.01055,
+                  "ry": 0.01078,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                }
+              ]
             },
             {
               "id": "forearm-l",
@@ -36547,6 +36927,7 @@
               }
             },
             {
+              "kind": "loft",
               "id": "sleeve-l",
               "bone": "arm-l",
               "role": "body",
@@ -36554,44 +36935,139 @@
               "filled": true,
               "tone": 0.45,
               "region": "hoodie",
-              "kind": "poly",
-              "points": [
-                [
-                  -0.0145,
-                  -0.0066
-                ],
-                [
-                  -0.0145,
-                  0.0295
-                ],
-                [
-                  0.0765,
-                  0.0518
-                ],
-                [
-                  0.2585,
-                  0.0453
-                ],
-                [
-                  0.3495,
-                  0.0254
-                ],
-                [
-                  0.3495,
-                  -0.0066
-                ]
-              ],
-              "closed": true,
-              "solid": {
-                "kind": "revolved",
-                "axisBone": "arm-l",
-                "axis": "u",
-                "axisX": -0.0066,
-                "axisZ": 0.0164,
-                "mirror": true
-              }
+              "sections": [
+                {
+                  "at": [
+                    -0.0329,
+                    -0.00066,
+                    -0.00029
+                  ],
+                  "rx": 0.01229,
+                  "ry": 0.01205,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    -0.02096,
+                    -0.00042,
+                    0.0009
+                  ],
+                  "rx": 0.04159,
+                  "ry": 0.04081,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0,
+                    0,
+                    0.003
+                  ],
+                  "rx": 0.053,
+                  "ry": 0.052,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.05,
+                    0.001,
+                    0.008
+                  ],
+                  "rx": 0.058,
+                  "ry": 0.055,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.2,
+                    0.0005,
+                    0.0035
+                  ],
+                  "rx": 0.0495,
+                  "ry": 0.0485,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.3135,
+                    -0.0025,
+                    0.0005
+                  ],
+                  "rx": 0.0455,
+                  "ry": 0.0465,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.33827,
+                    -0.00315,
+                    -0.00015
+                  ],
+                  "rx": 0.03571,
+                  "ry": 0.03649,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.35238,
+                    -0.00353,
+                    -0.00053
+                  ],
+                  "rx": 0.01055,
+                  "ry": 0.01078,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                }
+              ]
             },
             {
+              "kind": "loft",
               "id": "sleeve-r",
               "bone": "arm-r",
               "role": "body",
@@ -36599,42 +37075,136 @@
               "filled": true,
               "tone": 0.45,
               "region": "hoodie",
-              "kind": "poly",
-              "points": [
-                [
-                  -0.0145,
-                  -0.0066
-                ],
-                [
-                  -0.0145,
-                  0.0295
-                ],
-                [
-                  0.0765,
-                  0.0519
-                ],
-                [
-                  0.2585,
-                  0.0459
-                ],
-                [
-                  0.3495,
-                  0.0254
-                ],
-                [
-                  0.3495,
-                  -0.0066
-                ]
-              ],
-              "closed": true,
-              "solid": {
-                "kind": "revolved",
-                "axisBone": "arm-r",
-                "axis": "u",
-                "axisX": -0.0066,
-                "axisZ": -0.0164,
-                "mirror": true
-              }
+              "sections": [
+                {
+                  "at": [
+                    -0.0329,
+                    -0.00066,
+                    0.00029
+                  ],
+                  "rx": 0.01229,
+                  "ry": 0.01205,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    -0.02096,
+                    -0.00042,
+                    -0.0009
+                  ],
+                  "rx": 0.04159,
+                  "ry": 0.04081,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0,
+                    0,
+                    -0.003
+                  ],
+                  "rx": 0.053,
+                  "ry": 0.052,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.05,
+                    0.001,
+                    -0.008
+                  ],
+                  "rx": 0.058,
+                  "ry": 0.055,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.2,
+                    0.0005,
+                    -0.0035
+                  ],
+                  "rx": 0.0495,
+                  "ry": 0.0485,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.3135,
+                    -0.0025,
+                    -0.0005
+                  ],
+                  "rx": 0.0455,
+                  "ry": 0.0465,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.33827,
+                    -0.00315,
+                    0.00015
+                  ],
+                  "rx": 0.03571,
+                  "ry": 0.03649,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                },
+                {
+                  "at": [
+                    0.35238,
+                    -0.00353,
+                    0.00053
+                  ],
+                  "rx": 0.01055,
+                  "ry": 0.01078,
+                  "exponent": 2,
+                  "rotation": [
+                    0,
+                    -0.70711,
+                    0,
+                    0.70711
+                  ]
+                }
+              ]
             },
             {
               "kind": "loft",
@@ -37435,8 +38005,8 @@
         },
         "decisions": {
           "silhouette": {
-            "en": "The three views are the true orthographic views of the 1:200 body pushing the broom, 8.6 mm tall, one mass per part: head, hair cap, neck, sweatshirt, hood, jeans seat, sleeves, forearms, fists, thighs, shanks, shoes and toe boxes; the broom as handle, block and bristle pad. Front view (the figure's left is on the right of the sheet): the broom head reads as a 2 mm bar on the floor ahead of the feet. Plan: the masses in the order of their height. After the broom stroke was corrected, drawn as the lofts of their body solids, one definition for the three views: hoodie, hood.",
-            "de": "Die drei Ansichten sind die wahren orthogonalen Ansichten des 1:200-Körpers beim Schieben des Besens, 8,6 mm hoch, eine Masse je Teil: Kopf, Haarkappe, Hals, Sweatshirt, Kapuze, Jeansgesäß, Ärmel, Unterarme, Fäuste, Oberschenkel, Unterschenkel, Schuhe und Zehenkappen; der Besen als Stiel, Holz und Borstenfeld. Vorderansicht (die linke Körperseite liegt rechts im Blatt): Der Besenkopf liest sich als 2 mm langer Balken auf dem Boden vor den Füßen. Grundriss: die Massen in der Reihenfolge ihrer Höhe. Nach der Korrektur des Besenstrichs als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: hoodie, hood."
+            "en": "The three views are the true orthographic views of the 1:200 body pushing the broom, 8.6 mm tall, one mass per part: head, hair cap, neck, sweatshirt, hood, jeans seat, sleeves, forearms, fists, thighs, shanks, shoes and toe boxes; the broom as handle, block and bristle pad. Front view (the figure's left is on the right of the sheet): the broom head reads as a 2 mm bar on the floor ahead of the feet. Plan: the masses in the order of their height. After the broom stroke was corrected, drawn as the lofts of their body solids, one definition for the three views: hoodie, hood. Both sleeves are drawn as the lofts of their body solids, one definition for the three views, in place of bodies of revolution that were rounder than the sleeves.",
+            "de": "Die drei Ansichten sind die wahren orthogonalen Ansichten des 1:200-Körpers beim Schieben des Besens, 8,6 mm hoch, eine Masse je Teil: Kopf, Haarkappe, Hals, Sweatshirt, Kapuze, Jeansgesäß, Ärmel, Unterarme, Fäuste, Oberschenkel, Unterschenkel, Schuhe und Zehenkappen; der Besen als Stiel, Holz und Borstenfeld. Vorderansicht (die linke Körperseite liegt rechts im Blatt): Der Besenkopf liest sich als 2 mm langer Balken auf dem Boden vor den Füßen. Grundriss: die Massen in der Reihenfolge ihrer Höhe. Nach der Korrektur des Besenstrichs als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten: hoodie, hood. Beide Ärmel sind als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten, anstelle von Rotationskörpern, die runder waren als die Ärmel."
           },
           "retained": {
             "en": "The forward lean, both arms reaching to the handle, the long diagonal of the handle and the broom head on the floor.",

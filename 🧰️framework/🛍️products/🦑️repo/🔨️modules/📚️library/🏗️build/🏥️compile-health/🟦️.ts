@@ -28,7 +28,7 @@ export type HealthRowV1=Readonly<{crate:string;family:string;workspace:string;st
 /** 🧱️ One compile job: a family pass over at most `groupCrates` crates of one Cargo workspace. */
 export type HealthJobV1=Readonly<{id:string;family:string;workspace:string;crates:readonly string[]}>;
 /** 📋️ How one job ended on one machine. */
-export type HealthJobRowV1=Readonly<{id:string;family:string;state:"done"|"yielded"|"failed";crates:number;seconds:number;code:number;atMs:number}>;
+export type HealthJobRowV1=Readonly<{id:string;family:string;state:"done"|"yielded"|"failed"|"blocked";crates:number;seconds:number;code:number;atMs:number;failures?:number;digest?:string;untilMs?:number;fault?:string}>;
 /** 🗂️ What one machine publishes: the revision of its round, the jobs it ran, when each job was last covered, the counts and the broken rows. */
 export type HealthRecordV1=Readonly<{version:1;origin:string;atMs:number;revision:HealthRevisionV1;digest?:string;startedAtMs:number;planned:number;jobs:readonly HealthJobRowV1[];covered:Readonly<Record<string,number>>;counts:Readonly<{ok:number;broken:number;blocked:number}>;rows:readonly HealthRowV1[]}>;
 /** 🌍️ The compile health of the whole fleet as `repo fleet status --section health` shows it. */

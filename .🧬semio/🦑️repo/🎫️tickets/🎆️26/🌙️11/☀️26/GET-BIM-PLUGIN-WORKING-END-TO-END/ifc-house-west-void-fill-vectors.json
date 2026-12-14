@@ -1,0 +1,47 @@
+{
+  "schema": "bim.ifc.house.west-void-fill/v1",
+  "common": {
+    "source": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🏡️house/📸️snapshot.json",
+    "source_sha256": "739888a95a3e846ebf2c05f64c93d4daf098527bfcff26eb01f72a4d69c15a7b",
+    "captures": [
+      {
+        "path": "🗑️generated/acceptance-1796803866284-2d4b3063/Family-House.ifc",
+        "sha256": "86eb1eb50f2bc316b46bbb7779b0a4770e77cd947856ef5d0950ad914d1b2025"
+      },
+      {
+        "path": "🗑️generated/house-content-preview/ifc-flight-without-body.ifc",
+        "sha256": "086009f7b431d1599100a2f9360da21428ac8a69122a747503e6777c07043195"
+      }
+    ]
+  },
+  "host": "w-b-west",
+  "opening": "o-b-light-w",
+  "rows": {
+    "wall": 685,
+    "wall_body": 680,
+    "wall_place": 679,
+    "opening": 1065,
+    "void_body": 1062,
+    "void_place": 1060,
+    "window": 1076,
+    "void": 1066,
+    "fill": 1077,
+    "up": 522
+  },
+  "host_depth": 2.6,
+  "void_depth": 0.5,
+  "void_profile_dims": [
+    0.8,
+    0.37
+  ],
+  "window_dims": [
+    0.8,
+    0.5
+  ],
+  "reject": [
+    "void_wrong_host",
+    "fill_wrong_opening",
+    "void_reparented",
+    "host_extrusion_replaced"
+  ]
+}

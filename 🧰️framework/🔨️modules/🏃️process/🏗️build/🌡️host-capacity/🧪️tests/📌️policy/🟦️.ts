@@ -3,9 +3,9 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import shipped from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json";
 
-/** 📌️ The shipped build policy with the admission floor pinned to the 12.5 percent the head of the line at the 60 s the vectors were authored at (the shipped 1800 s is the subject of `🚦️starvation`), the backfill allowance and the light lane left out (the lane's own contract is `🛤️light-lane`) (its own contract is `🪂️allowance-backfill`) the vectors of the gate tests were authored at: their arithmetic (spare, reserved, head of line) is the subject of those tests, never the tuned floor, which the single-source test `🛡️warden/🧪️tests/🧱️shared-floor` pins against the warden guard line.
+/** 📌️ The shipped build policy with the admission floor pinned to the 12.5 percent the head of the line at the 60 s the vectors were authored at (the shipped 1800 s is the subject of `🚦️starvation`), the backfill horizon left out (the conservative margin of `🪂️easy-backfill` stays), the backfill allowance and the light lane left out (the lane's own contract is `🛤️light-lane`) (its own contract is `🪂️allowance-backfill`) the vectors of the gate tests were authored at: their arithmetic (spare, reserved, head of line) is the subject of those tests, never the tuned floor, which the single-source test `🛡️warden/🧪️tests/🧱️shared-floor` pins against the warden guard line.
  * @see ../🧊️retained-bound/🟦️.ts */
-const {backfillAllowanceMilliseconds:_allowance,backfillAssumedMilliseconds:_assumed,backfillFreezeMilliseconds:_freeze,...classicWait}=shipped.hostCapacity.wait;
+const {backfill:_horizon,...horizonless}=shipped.hostCapacity.wait,classicWait={...horizonless};
 const {lightLane:_lane,...classicHost}=shipped.hostCapacity;
 export const pinnedBuildPolicyV1=Object.freeze({...shipped,hostCapacity:{...classicHost,wait:{...classicWait,headOfLineMilliseconds:60000},memory:{...shipped.hostCapacity.memory,floorBasisPoints:1250}}});
 

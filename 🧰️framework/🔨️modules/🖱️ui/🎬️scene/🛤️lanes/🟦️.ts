@@ -1,7 +1,7 @@
 import type { World3dScene } from "../🌐️world3d/🟦️.ts";
 import type { Board2dScene, Canvas2dScene, Paint2dScene, TiledMapScene } from "../📄️documents/🟦️.ts";
 import { type SceneLane, sceneFromLanes } from "../🚚️lane-contract/🟦️.ts";
-export { type SceneLane, type SceneLaneRef, sceneFromLanes, sceneOverlayLaneText } from "../🚚️lane-contract/🟦️.ts";
+export { type SceneLane, type SceneLaneRef, sceneFromLanes, sceneOverlayLaneText, sceneOverlayLaneWire } from "../🚚️lane-contract/🟦️.ts";
 
 //#region 🚚️World3dSceneLanes
 /** 🚚️ One world-3d payload lane. */

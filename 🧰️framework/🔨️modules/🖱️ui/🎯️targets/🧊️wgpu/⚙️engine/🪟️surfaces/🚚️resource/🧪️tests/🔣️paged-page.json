@@ -1,0 +1,28 @@
+{
+  "schema": "semio.ui.resource.paged-page/v1",
+  "window": "window",
+  "owner": "surface/lane/0",
+  "cases": [
+    {
+      "id": "one-page",
+      "text": "hello é 🦀",
+      "accept": true
+    },
+    {
+      "id": "empty-page",
+      "text": "",
+      "accept": false
+    },
+    {
+      "id": "escaped-json",
+      "text": "[{\"name\":\"水\\n\",\"n\":4}]",
+      "accept": true
+    },
+    {
+      "id": "physical-boundary",
+      "prefixCount": 4095,
+      "text": "🦀",
+      "accept": true
+    }
+  ]
+}

@@ -515,6 +515,22 @@
       ]
     },
     {
+      "id": "component-stage-storage",
+      "budgetMs": 120000,
+      "typecheck": "none",
+      "files": [
+        "📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/🏃️jobs/🧪️stage-storage.test.ts"
+      ],
+      "capabilities": {
+        "artifacts": true
+      },
+      "platforms": [
+        "darwin",
+        "linux",
+        "win32"
+      ]
+    },
+    {
       "id": "component-failure-diagnosis",
       "budgetMs": 60000,
       "typecheck": "none",

@@ -1,0 +1,286 @@
+{
+  "epsilon": 1e-9,
+  "cases": [
+    {
+      "name": "no cuts",
+      "from": 0,
+      "to": 10,
+      "height": 0,
+      "rise": 0.12,
+      "cuts": [],
+      "runs": [
+        [
+          0,
+          10
+        ]
+      ]
+    },
+    {
+      "name": "unsorted overlapping cuts",
+      "from": 0,
+      "to": 10,
+      "height": 0,
+      "rise": 0.12,
+      "cuts": [
+        [
+          4,
+          7,
+          0,
+          2
+        ],
+        [
+          1,
+          3,
+          0,
+          2
+        ],
+        [
+          2,
+          5,
+          0,
+          2
+        ]
+      ],
+      "runs": [
+        [
+          0,
+          1
+        ],
+        [
+          7,
+          10
+        ]
+      ]
+    },
+    {
+      "name": "outside and trimmed ends",
+      "from": 2,
+      "to": 8,
+      "height": 0,
+      "rise": 0.12,
+      "cuts": [
+        [
+          -2,
+          3,
+          0,
+          2
+        ],
+        [
+          6,
+          12,
+          0,
+          2
+        ]
+      ],
+      "runs": [
+        [
+          3,
+          6
+        ]
+      ]
+    },
+    {
+      "name": "window above baseboard",
+      "from": 0,
+      "to": 8,
+      "height": 0,
+      "rise": 0.12,
+      "cuts": [
+        [
+          1,
+          2,
+          0.8,
+          2
+        ],
+        [
+          3,
+          4,
+          0,
+          2
+        ]
+      ],
+      "runs": [
+        [
+          0,
+          3
+        ],
+        [
+          4,
+          8
+        ]
+      ]
+    },
+    {
+      "name": "adjacent cuts cover all",
+      "from": 0,
+      "to": 6,
+      "height": 0,
+      "rise": 0.12,
+      "cuts": [
+        [
+          0,
+          2,
+          0,
+          1
+        ],
+        [
+          2,
+          4,
+          0,
+          1
+        ],
+        [
+          4,
+          6,
+          0,
+          1
+        ]
+      ],
+      "runs": []
+    },
+    {
+      "name": "vertical strict boundaries",
+      "from": 0,
+      "to": 8,
+      "height": 0.5,
+      "rise": 0.2,
+      "cuts": [
+        [
+          1,
+          2,
+          0.7,
+          1
+        ],
+        [
+          3,
+          4,
+          0,
+          0.5
+        ],
+        [
+          5,
+          6,
+          0.6,
+          0.8
+        ]
+      ],
+      "runs": [
+        [
+          0,
+          5
+        ],
+        [
+          6,
+          8
+        ]
+      ]
+    },
+    {
+      "name": "duplicate and contained cuts",
+      "from": -2,
+      "to": 9,
+      "height": 0,
+      "rise": 0.1,
+      "cuts": [
+        [
+          1,
+          7,
+          0,
+          1
+        ],
+        [
+          2,
+          3,
+          0,
+          1
+        ],
+        [
+          1,
+          7,
+          0,
+          1
+        ]
+      ],
+      "runs": [
+        [
+          -2,
+          1
+        ],
+        [
+          7,
+          9
+        ]
+      ]
+    },
+    {
+      "name": "subepsilon horizontal gaps",
+      "from": 0,
+      "to": 10,
+      "height": 0,
+      "rise": 0.1,
+      "cuts": [
+        [
+          4.0000000005,
+          6,
+          0,
+          1
+        ],
+        [
+          5e-10,
+          4,
+          0,
+          1
+        ]
+      ],
+      "runs": [
+        [
+          6,
+          10
+        ]
+      ]
+    },
+    {
+      "name": "reversed touching cut chain",
+      "from": 0,
+      "to": 12,
+      "height": 0,
+      "rise": 0.1,
+      "cuts": [
+        [
+          5,
+          9,
+          0,
+          1
+        ],
+        [
+          3,
+          6,
+          0,
+          1
+        ],
+        [
+          2,
+          4,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          0,
+          1
+        ]
+      ],
+      "runs": [
+        [
+          0,
+          1
+        ],
+        [
+          9,
+          12
+        ]
+      ]
+    }
+  ]
+}

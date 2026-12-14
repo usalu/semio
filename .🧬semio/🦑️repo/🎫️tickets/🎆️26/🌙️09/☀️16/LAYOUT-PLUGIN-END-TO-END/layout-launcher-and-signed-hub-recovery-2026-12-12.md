@@ -1,0 +1,33 @@
+# Layout Launcher And Signed Hub Recovery
+
+## Launcher promotion
+
+The missing shared scanner export was restored. The first canary reached closure validation and showed that the inherited regex also recognized sample source inside strings and templates. The production change uses the repository's existing pinned TypeScript parser adapter and reports the position of each real literal import. Static and dynamic imports, re-exports, import-equals and type queries share the scanner. Each consumer retains its own diagnostic bound and file availability policy.
+
+Both production preimages were verified and kept in the ignored ticket folder before changing the module-cut scanner and the sealed promotion consumer. Entry seal `c90cccbb5c68` promoted 3,752 files in 26.5 seconds and runtime seal `ebcaea7d01f3` promoted 3,775 files in 8 seconds. The production module-quiet suite passed five tests with 34 assertions including the added real-source position regression. A separate parser probe passed two tests with eight assertions.
+
+## Signed Hub
+
+The Hub script failed at startup because its imported retained CAD budget export and schema values were missing. The live budget and schema matched their saved preimages, so the tested candidate was integrated. It admits the finite retained client budget only to the scoped online orchestration owner and keeps cancellation and earlier deadlines inherited. The production retained-budget suite passed three tests with 18 assertions.
+
+The direct signed test then reached the authentic Original invocation requirement and refused its direct caller. The release-configured managed target started instead with SQLite and the isolated Layout Original filter. Run `20261212T042403455Z-18240-657j7g` captured source `sha256:163d2ef6a63f` and entered graph planning. The run progressed through owner discovery and persisted 14 discovered owner checkpoints. The host then suspended the slice pending a memory grant; the underlying managed command is still live.
+
+The browser worker now has an authenticated atomic group relay, transient retry, acknowledgement and reassembly. The production Hub still rejects atomic socket groups with its persistence gate disabled. The guarded branch submits through one parent artifact actor, and the member-query guard provides no cross-artifact commit capability. End-to-end proof requires the actual released guest edit, durable Hub group acceptance, and hydration on fresh reopen.
+
+## WGPU diff paint
+
+The independently staged renderer and its existing native fixture were integrated after checking both live preimages. The final change streams split edit pairs, stops wrapping after the clipped viewport, and reuses the left wrap ranges for equal rows. A neutral source-anchored model passed 3,280 split sequences and 2,200 geometry cases, and Rust syntax parsing passed the renderer and regression fixture. The managed Rust test was started through repo MCP. Host capacity refused the standalone Rust harness, so full native behavior and raster output are still pending.
+
+## React diff computation
+
+Integrated the schema-owned continuation, mounted host, English and German progress/cancel/retry labels, and neutral corpus after rechecking the existing source preimages and new-file absence. One staged mounted test reproduced cancellation of a new request before its passive effect as a real race. The final request-keyed guard passed the regression and keeps completed results scoped to the current input. The integrated neutral tests passed 3 tests with 7,966 assertions, including 3,969 pairs against the independent exact oracle. Staged host tests with a simulated scheduler also passed. The added real conflict-preview cancel/retry regression is in the existing renderer suite. Its exact Vitest and Chromium fixture passed all four tests in run `20261212T043600676Z-27967-wdqqcx`.
+
+The local timing probe compared identical emitted line tuples against the prior live React function. For a 1,600-line common prefix and one changed tail row, median calculation time was 10.188 ms previously and 0.278 ms after the change. For 400 unrelated lines on each side, the old synchronous calculation took 0.640 ms and the new continuation took 2.071 ms total in 11 turns, with a median longest turn of 0.271 ms. These are local calculation samples rather than product rendering measurements. The 450-by-450 case originally hit the cell cap. A follow-up fast path now proves that the unequal middle shares no lines across the two sides or with the retained suffix, then preserves exact removal-first ordering with progress and cancellation. The applied neutral suite passed 9 tests with 8,015 assertions. A final matched-output timing sampled 11.282 ms to 0.319 ms for the common-prefix input and 0.671 ms to 0.169 ms for 400 unrelated lines. Large overlapping cases can still exhaust the comparison budget; a separate exact word-parallel prototype passed independent scalar comparisons but is staged only.
+
+## Native tool installation and Hub limits
+
+The managed WGPU Rust test selected the exact fixture and reached Cargo. Cargo refused the installed launcher as older than the checkout contract. The official `repo-mcp:install` target has started; the MCP request timed out and its original PID was gone. The version remained 1.1.0, contract 1. The same official installer has been restarted via the native repo CLI as run `20261212T043847703Z-30442-fu8r5q`; it reached the release installer and is waiting for the exact release artifact reported as being built on another machine. The local replacement is still unverified. The signed target progressed past the temporary memory hold into 601 completed owner checks. The Hub test runner now explicitly forwards the signed Layout opt-in into the exact two-client Vitest child; the unrelated retained CAD test uses its child control only once the admitted Hub has been built and published. Six Hub source-scope and budget tests passed with 96 assertions. The shared CAD scenario import exposed a separate peer interface gap for prepared alternate component packages. Its older driver body was deliberately preserved as history only; reverting peer work would discard the prototype feature.
+
+## Coordinator convergence
+
+The machine remains `g1-m17`. The current supervised replica is separate from the newly refreshed tool seals. Health still referred to dead PID 4901 and daemon status continued reporting large catch-up estimates across ten origins. The broad local archive and staged candidates remain available. No further daemon restart or seal manipulation was performed outside the official launcher.

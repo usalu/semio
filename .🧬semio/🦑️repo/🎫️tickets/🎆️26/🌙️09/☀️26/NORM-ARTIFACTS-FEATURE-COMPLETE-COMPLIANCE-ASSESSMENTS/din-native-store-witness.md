@@ -1,0 +1,9 @@
+# DIN Native Store Full-Year Witness
+
+The full-year schema-mutation witness checks cold apply and inverse directly. The new editor witness enters the mounted DIN typed-command harness and its registered Store factory, with a neutral 8,760-row fixture. It queries the DIN editor’s registered factory preflight and asserts the declared 1 MiB footprint, then asserts exact selected-zone evidence, the entire unchanged remainder of the document, first undo and redo, second replacement and its undo. It prints the actual encoded command size and the number of 4,096-byte command pages. The fixture injects a typed command and does not exercise the original-media transport or page delivery. It has not yet been run.
+
+The DIN editor registers the shared unbounded cold factory. Its preflight uses a 1,048,576-byte leaf footprint. In Decide, with no bounds configured, the snapshot clone quote is zero; the factory calls diff, inverse and apply behind four work units. One 8,760-row sample vector contains at least 210,240 bytes of f64 payload, excluding the vector header and other fields. The mounted interactive preparation and maintenance grants are 64 items, 1,048,576 copy bytes, 16,777,216 capacity bytes, 1,048,576 release bytes and depth 4,096 per turn. The witness measures command wire/page size when run; it does not assert that physical allocation or traversal is paid by those four units. No cancellation case is claimed.
+
+The original-media wire commit type was added to the explicit semio-framework kernel facade after the native compile reported an unresolved import. Native validation is delegated to the already-running DIN/receipt jobs.
+
+Files: `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/hourly-store-publication.rs`, its test module declaration, and `🧰️framework/📦️packages/🦀️rust/🦀️.rs`.

@@ -3,6 +3,11 @@
   "defaultMode": "rooms",
   "devices": ["desktop", "tablet", "mobile"],
   "windowKindPattern": "norm-din16798-<role>",
+  "roomNames": [
+    { "id": "zone-office", "name": "Open office", "en": "Open office", "de": "Großraumbüro" },
+    { "id": "zone-office", "name": "Design studio", "en": "Design studio", "de": "Design studio" },
+    { "id": "other", "name": "Open office", "en": "Open office", "de": "Open office" }
+  ],
   "editor": {
     "modes": [
       { "id": "rooms", "label": { "en": "Rooms", "de": "Räume" }, "windows": ["room-table", "viewport", "properties", "outliner", "checks"], "signature": ["room-table"] },

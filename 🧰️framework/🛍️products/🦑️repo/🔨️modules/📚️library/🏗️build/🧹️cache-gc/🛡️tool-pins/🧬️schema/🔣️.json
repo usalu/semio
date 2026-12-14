@@ -14,6 +14,8 @@
         "instanceResource": "cache-gc-instance:",
         "waitMilliseconds": 600000,
         "setupSelection": [],
+        "boundedAreas": ["unit-cache", "cargo-store", "source-snapshots", "graph-inference", "graph-closures", "graph-derived-nodes", "graph-stat-index", "graph-lock-closures", "graph-generations"],
+        "rustScopedTools": ["rustup", "rust", "wasm-pack", "wasm-bindgen", "trunk"],
         "setupExcluded": [
           "bazel"
         ],
@@ -35,20 +37,20 @@
             "de": "Werkzeugarten, die Prüfung und Reparatur auslassen, weil das Freigeben von Speicher sie nicht braucht ({kinds}); ihre Installer verantworten sie"
           },
           "ready": {
-            "en": "Tool registry and Cargo home are intact after the collection",
-            "de": "Werkzeugregister und Cargo-Home sind nach der Sammlung unversehrt"
+            "en": "Selected tools and Cargo home are intact after the collection",
+            "de": "Ausgewählte Werkzeuge und Cargo-Home sind nach der Sammlung unversehrt"
           },
           "repairing": {
-            "en": "The collection left the tool registry or Cargo home incomplete ({missing}); repairing through `repo tools setup all`",
-            "de": "Die Sammlung hat Werkzeugregister oder Cargo-Home unvollständig hinterlassen ({missing}); Reparatur durch `repo tools setup all`"
+            "en": "The collection left selected tools or Cargo home incomplete ({missing}); repairing through `repo tools setup`",
+            "de": "Die Sammlung hat ausgewählte Werkzeuge oder Cargo-Home unvollständig hinterlassen ({missing}); Reparatur durch `repo tools setup`"
           },
           "repaired": {
-            "en": "Repaired the tool registry and Cargo home",
-            "de": "Werkzeugregister und Cargo-Home repariert"
+            "en": "Repaired the selected tools and Cargo home",
+            "de": "Ausgewählte Werkzeuge und Cargo-Home repariert"
           },
           "failed": {
-            "en": "The tool registry or Cargo home is still incomplete after the repair ({missing}): {reason}",
-            "de": "Werkzeugregister oder Cargo-Home sind nach der Reparatur noch unvollständig ({missing}): {reason}"
+            "en": "The selected tools or Cargo home are still incomplete after the repair ({missing}): {reason}",
+            "de": "Ausgewählte Werkzeuge oder Cargo-Home sind nach der Reparatur noch unvollständig ({missing}): {reason}"
           }
         }
       }

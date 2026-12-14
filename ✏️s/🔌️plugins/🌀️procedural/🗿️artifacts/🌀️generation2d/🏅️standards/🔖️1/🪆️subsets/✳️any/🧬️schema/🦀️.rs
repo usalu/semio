@@ -9,7 +9,7 @@ pub use semio_framework_artifact_playbook_playbook::{GenerationPlayRoot,Generati
 use ::semio_framework_schema::ArtifactSchema;
 use semio_framework_artifact_flow_flow::Widget;
 use {semio_plugin::ArtifactKindSpec,semio_framework_artifact_reference::Dialect,semio_plugin::MediaClass,semio_plugin::MediaForm,semio_plugin::MediaType,semio_plugin::OsMediaCapability,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
-use semio_os_flow::{flow_host_with_session, flow_neuron_kind_info_map, FlowEvalSession, FlowHost};
+use semio_os_flow::{flow_host_with_session_cold, flow_neuron_kind_info_map, FlowEvalSession, FlowHost};
 use semio_framework_value_derive::{FromValue, ToValue};
 
 //#region 🔖️Generation2dArtifact
@@ -93,7 +93,7 @@ fn closed<R>(outcome: semio_os_flow::FlowHostScopeOutcome<R>) -> Result<R, semio
 /// evaluation baseline, and is retired the same way. `body` receives the session back alongside the
 /// host because every real caller needs it mutably (`sync`/`tick`).
 pub fn host_with_session(host_snapshot: &FlowHostSnapshot, session: &FlowEvalSession, grant: semio_framework_value::RetainedCloneGrant) -> Result<FlowHost, (semio_framework_value::ValueError, FlowHost)> {
-    match flow_host_with_session(host_snapshot.clone(), session, grant) {
+    match flow_host_with_session_cold(host_snapshot.clone(), session, grant) {
         Ok((host, _)) => Ok(host),
         Err((error, host)) => {
             Err((error, host))

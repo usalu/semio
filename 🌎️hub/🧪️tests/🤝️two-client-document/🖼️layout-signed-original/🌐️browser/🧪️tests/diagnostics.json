@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "aborted": false,
+      "message": "synthetic-secret",
+      "expected": "Signed Layout browser journey failed"
+    },
+    {
+      "aborted": true,
+      "message": "synthetic-secret",
+      "expected": "Signed Layout browser journey cancelled"
+    }
+  ]
+}

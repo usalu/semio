@@ -62,7 +62,7 @@ test("component selection finishes before the held effect without losing admitte
  const options={cwd:"/workspace",storage:{recheck:async()=>events.push("storage")},sourceBoundary:{},withCargoInputs:async(_request:unknown,body:(value:unknown)=>Promise<unknown>)=>body({control,arguments:[],environment:{},withWriter:async(body:()=>Promise<unknown>)=>{events.push("writer");const result=await body();events.push("retired");return result;}})};
  const run=Function("checkResourceLeaseControl","withCargoCompilerInputsV1","admitCargoSelectionV1",code+";return withNativeBuildCargoInputsV1;")(()=>{},(_request:unknown,owner:Function,body:Function)=>owner(_request,body),async()=>roster);
  const work=run(options,{control},async()=>{events.push("effect");await held;events.push("settled");return 9;},undefined,(selected:typeof roster)=>{events.push("selection");copied.push(...selected.inputs as typeof copied);});
- await new Promise(resolve=>setTimeout(resolve,0));expect(events).toEqual(["writer","storage","selection","effect"]);expect(copied).toEqual(db.query("select path,digest from sources order by path").all());release();expect(await work).toBe(9);expect(events).toEqual(["writer","storage","selection","effect","settled","retired"]);
+ await new Promise(resolve=>setTimeout(resolve,0));expect(events).toEqual(["writer","storage","selection","effect"]);expect(copied as unknown).toEqual(db.query("select path,digest from sources order by path").all());release();expect(await work).toBe(9);expect(events).toEqual(["writer","storage","selection","effect","settled","retired"]);
  }finally{db.close();}
 });
 

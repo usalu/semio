@@ -1,0 +1,33 @@
+{
+  "schema": "house-area-schemes-v1",
+  "captures": [
+    "\ud83d\uddd1\ufe0fgenerated/acceptance-1796803866284-2d4b3063/Family-House.ifc",
+    "\ud83d\uddd1\ufe0fgenerated/house-content-preview/ifc-flight-without-body.ifc"
+  ],
+  "rows": [
+    {
+      "id": 3371,
+      "class": "IfcGroup",
+      "name": "Day zone area",
+      "description": null
+    },
+    {
+      "id": 3372,
+      "class": "IfcGroup",
+      "name": "Gross floor area",
+      "description": null
+    },
+    {
+      "id": 3373,
+      "class": "IfcGroup",
+      "name": "Living area",
+      "description": null
+    },
+    {
+      "id": 3374,
+      "class": "IfcGroup",
+      "name": "Net floor area",
+      "description": null
+    }
+  ]
+}

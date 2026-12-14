@@ -1,0 +1,30 @@
+# BIM Progress, Build Capacity and Development Speed
+
+December 13, 2026, 11:46 UTC
+
+## Progress and fixes
+
+- **Family House IFC4.** The private paid fixture now reaches basement east wall row #5157, through the authored phase, thermal marker, override and their relationships for wall ordinals five and six. Independent IfcOpenShell and Shapely checks examined the retained exports and curved-room polygons. The next wall batch uses a conservative bound from every opening on the exact host so the minimum retained thermal evidence survives partial clipping. [Basement wall evidence](wall-authoring-frontier.md)
+- **Native Stdio.** Autonomous scoped row receiving now stages text, finite reals and fixed-leaf typed values. The new snapshot receiver reserves storage once, accepts one issued source at one generation, requires the paid ordered header and exact row sequence, and transfers the completed snapshot once. A source fixture ties these boundaries together using three actual issued Demo House rows for material text, typed mass density, and placement. The whole-document driver, arbitrary nesting, normal dispatch and installed registered output are still in progress. [Stdio bridge evidence](stdio-issued-ifc4-bridge.md)
+- **IFC2X3.** The staged paid planner covers 30 actual wall type/storey/axis decisions and the canonical fixture reaches the first wall's material-layer usage #490. The attachment fields and #499/#500 rooted owner are staged separately pending their actual graph-paid fixture. IfcOpenShell independently checked the material usage and the next eight authored attachment fields against retained captures. [IFC2X3 frontier](ifc2x3-spatial-frontier.md)
+- **Convergence.** The exact private cut now contains 209 ordered deltas across 295 changed and 531 composed paths. The verifier parsed six Rust postimages and reused 910 cached receipts in 1.48 seconds. Both acceptance cuts are held by the replacement custodian. Four divergent live paths are preserved, including two Cargo locks and two OS inference sources. g1-m15 is on the coordinator's affected list and remains fenced. The live loader falls back to sealed generation `45b3a2a68227` because its native-image barrel is missing an export. The private repair passed SQLite and consumer-linking checks and awaits promotion. [Private source index](🗑️generated/bim-canonical-1144.json) · [Convergence evidence](bim-coordinator-convergence-0339.md)
+
+## Next milestone and expected finish
+
+The next measurable milestone is an authorized compiler receipt for the exact cut, then funded fixture runs. The latest local sample at 11:38 UTC had 369 MiB of admissible memory, 31,338 MiB of swap in use and zero grants or waiters. Cargo needs 1,664 MiB for one slot. The most recent fleet check returned zero ready workers, and the fleet doctor found no eligible cut. Compilation and paid runtime fixtures for the private chain remain unverified. There is no defensible calendar date for end-to-end acceptance while compilation is unadmitted and the normal paid driver is incomplete.
+
+After compilation, expect ownership/type and 64-work grant corrections at the IFC emission and Stdio transfer boundaries. The remaining acceptance covers normal paid cold Family House, fresh hosted WASM and six downloads, Office, Demo edit/camera/reopen, IFC GUID and BCF selection on the same fresh run, installed registered Stdio, WGPU House Plan/World/Storeys/reopen, and a complete IFC2X3 path.
+
+## Resource use and memory prevention
+
+The main lane handles composition, custody and the Stdio snapshot handoff. Three specialist lanes are working on basement walls, nested IFC4 values and the IFC2X3 fixture. CPU is available for source and oracle checks. The Mac is memory-bound for compiler and browser work.
+
+The macOS application-memory pause coincided with UI-contract generation recursively starting Cargo. The BCF cancellation recorded 388 descendants and the dashboard measured 23.5 GiB across the tree on this 16 GiB Mac. The owned tree was reaped. The recursion guard now refuses before starting a second Cargo. The language-neutral regression passed 13 assertions and the old launcher exercised the refusal. A fresh published launcher and cross-platform process-tree containment remain to be verified. [Memory incident and prevention evidence](codex-fleet-memory-incident.md)
+
+## Long-term improvements
+
+1. **One admission policy for every expensive process tree.** Reserve interactive memory, budget browser/compiler/linker classes from measured peak resident memory, enforce ancestry across nested producers, and throttle before active swapping. Persist tree ownership and intervention evidence before signaling. Test duplicate launches, cancellation and over-budget termination on each host class, including Windows.
+2. **Verify exact source before reserving build resources.** Cache syntax and source receipts by digest, toolchain and edition. Attach each checked manifest to compilation, and recheck live preimages before promotion. The current 1.48-second check is a concrete baseline for fast feedback.
+3. **Advertise readiness per task.** Surface free memory, disk, host class, authorization, generation, cache health and receipt age together. Assign CPU-only, browser and GPU work to independently eligible lanes. Use a single producer and portable content-addressed artifacts for each exact source and toolchain key.
+4. **Publish small executable contracts at plugin boundaries.** Run language-neutral IFC emission, lease/revision, Stdio conversion and IFC–BCF identity fixtures before broad product acceptance. Build one artifact set per exact cut and reuse it across independent acceptance steps while retaining same-run freshness and GUID checks.
+5. **Make tool generations atomic.** Link-check the generated public barrel before promotion and publish its sealed generation as one unit. Bound warm pools and evict generated data by age, size and active leases. Track time to first check, queue delay, cache hit rate and peak process-tree memory per host class.

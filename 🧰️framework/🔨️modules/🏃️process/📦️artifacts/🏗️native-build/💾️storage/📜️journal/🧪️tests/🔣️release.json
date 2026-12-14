@@ -1,0 +1,443 @@
+[
+  {
+    "name": "exact committed state",
+    "state": {
+      "version": 1,
+      "sequence": 7,
+      "allocations": [
+        {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "owner": "development:local-state:parent",
+          "kind": "persistent-state",
+          "bytes": 100,
+          "phase": "committed"
+        },
+        {
+          "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "owner": "repository:products-store",
+          "kind": "artifact-publication",
+          "bytes": 900,
+          "phase": "committed"
+        }
+      ]
+    },
+    "event": {
+      "type": "persistent-state-released",
+      "expectedSequence": 7,
+      "allocation": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "development:local-state:parent",
+        "kind": "persistent-state",
+        "bytes": 100,
+        "phase": "committed"
+      },
+      "destinationSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "accepted": true
+  },
+  {
+    "name": "stale sequence",
+    "state": {
+      "version": 1,
+      "sequence": 7,
+      "allocations": [
+        {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "owner": "development:local-state:parent",
+          "kind": "persistent-state",
+          "bytes": 100,
+          "phase": "committed"
+        },
+        {
+          "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "owner": "repository:products-store",
+          "kind": "artifact-publication",
+          "bytes": 900,
+          "phase": "committed"
+        }
+      ]
+    },
+    "event": {
+      "type": "persistent-state-released",
+      "expectedSequence": 6,
+      "allocation": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "development:local-state:parent",
+        "kind": "persistent-state",
+        "bytes": 100,
+        "phase": "committed"
+      },
+      "destinationSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "accepted": false
+  },
+  {
+    "name": "changed owner",
+    "state": {
+      "version": 1,
+      "sequence": 7,
+      "allocations": [
+        {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "owner": "development:local-state:parent",
+          "kind": "persistent-state",
+          "bytes": 100,
+          "phase": "committed"
+        },
+        {
+          "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "owner": "repository:products-store",
+          "kind": "artifact-publication",
+          "bytes": 900,
+          "phase": "committed"
+        }
+      ]
+    },
+    "event": {
+      "type": "persistent-state-released",
+      "expectedSequence": 7,
+      "allocation": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "other",
+        "kind": "persistent-state",
+        "bytes": 100,
+        "phase": "committed"
+      },
+      "destinationSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "accepted": false
+  },
+  {
+    "name": "changed bytes",
+    "state": {
+      "version": 1,
+      "sequence": 7,
+      "allocations": [
+        {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "owner": "development:local-state:parent",
+          "kind": "persistent-state",
+          "bytes": 100,
+          "phase": "committed"
+        },
+        {
+          "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "owner": "repository:products-store",
+          "kind": "artifact-publication",
+          "bytes": 900,
+          "phase": "committed"
+        }
+      ]
+    },
+    "event": {
+      "type": "persistent-state-released",
+      "expectedSequence": 7,
+      "allocation": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "development:local-state:parent",
+        "kind": "persistent-state",
+        "bytes": 99,
+        "phase": "committed"
+      },
+      "destinationSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "accepted": false
+  },
+  {
+    "name": "uncommitted",
+    "state": {
+      "version": 1,
+      "sequence": 7,
+      "allocations": [
+        {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "owner": "development:local-state:parent",
+          "kind": "persistent-state",
+          "bytes": 100,
+          "phase": "committed"
+        },
+        {
+          "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "owner": "repository:products-store",
+          "kind": "artifact-publication",
+          "bytes": 900,
+          "phase": "committed"
+        }
+      ]
+    },
+    "event": {
+      "type": "persistent-state-released",
+      "expectedSequence": 7,
+      "allocation": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "development:local-state:parent",
+        "kind": "persistent-state",
+        "bytes": 100,
+        "phase": "reserved"
+      },
+      "destinationSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "accepted": false
+  },
+  {
+    "name": "wrong kind",
+    "state": {
+      "version": 1,
+      "sequence": 7,
+      "allocations": [
+        {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "owner": "development:local-state:parent",
+          "kind": "persistent-state",
+          "bytes": 100,
+          "phase": "committed"
+        },
+        {
+          "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "owner": "repository:products-store",
+          "kind": "artifact-publication",
+          "bytes": 900,
+          "phase": "committed"
+        }
+      ]
+    },
+    "event": {
+      "type": "persistent-state-released",
+      "expectedSequence": 7,
+      "allocation": {
+        "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "owner": "repository:products-store",
+        "kind": "artifact-publication",
+        "bytes": 900,
+        "phase": "committed"
+      },
+      "destinationSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "accepted": false
+  },
+  {
+    "name": "wrong id",
+    "state": {
+      "version": 1,
+      "sequence": 7,
+      "allocations": [
+        {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "owner": "development:local-state:parent",
+          "kind": "persistent-state",
+          "bytes": 100,
+          "phase": "committed"
+        },
+        {
+          "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "owner": "repository:products-store",
+          "kind": "artifact-publication",
+          "bytes": 900,
+          "phase": "committed"
+        }
+      ]
+    },
+    "event": {
+      "type": "persistent-state-released",
+      "expectedSequence": 7,
+      "allocation": {
+        "id": "dddddddddddddddddddddddddddddddd",
+        "owner": "development:local-state:parent",
+        "kind": "persistent-state",
+        "bytes": 100,
+        "phase": "committed"
+      },
+      "destinationSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "accepted": false
+  },
+  {
+    "name": "missing digest",
+    "state": {
+      "version": 1,
+      "sequence": 7,
+      "allocations": [
+        {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "owner": "development:local-state:parent",
+          "kind": "persistent-state",
+          "bytes": 100,
+          "phase": "committed"
+        },
+        {
+          "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "owner": "repository:products-store",
+          "kind": "artifact-publication",
+          "bytes": 900,
+          "phase": "committed"
+        }
+      ]
+    },
+    "event": {
+      "type": "persistent-state-released",
+      "expectedSequence": 7,
+      "allocation": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "development:local-state:parent",
+        "kind": "persistent-state",
+        "bytes": 100,
+        "phase": "committed"
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "invalid digest",
+    "state": {
+      "version": 1,
+      "sequence": 7,
+      "allocations": [
+        {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "owner": "development:local-state:parent",
+          "kind": "persistent-state",
+          "bytes": 100,
+          "phase": "committed"
+        },
+        {
+          "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "owner": "repository:products-store",
+          "kind": "artifact-publication",
+          "bytes": 900,
+          "phase": "committed"
+        }
+      ]
+    },
+    "event": {
+      "type": "persistent-state-released",
+      "expectedSequence": 7,
+      "allocation": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "development:local-state:parent",
+        "kind": "persistent-state",
+        "bytes": 100,
+        "phase": "committed"
+      },
+      "destinationSha256": "gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg"
+    },
+    "accepted": false
+  },
+  {
+    "name": "extra field",
+    "state": {
+      "version": 1,
+      "sequence": 7,
+      "allocations": [
+        {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "owner": "development:local-state:parent",
+          "kind": "persistent-state",
+          "bytes": 100,
+          "phase": "committed"
+        },
+        {
+          "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "owner": "repository:products-store",
+          "kind": "artifact-publication",
+          "bytes": 900,
+          "phase": "committed"
+        }
+      ]
+    },
+    "event": {
+      "type": "persistent-state-released",
+      "expectedSequence": 7,
+      "allocation": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "development:local-state:parent",
+        "kind": "persistent-state",
+        "bytes": 100,
+        "phase": "committed"
+      },
+      "destinationSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "foreign": true
+    },
+    "accepted": false
+  },
+  {
+    "name": "foreign child association",
+    "state": {
+      "version": 1,
+      "sequence": 7,
+      "allocations": [
+        {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "owner": "development:local-state:parent",
+          "kind": "persistent-state",
+          "bytes": 100,
+          "phase": "committed"
+        },
+        {
+          "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "owner": "repository:products-store",
+          "kind": "artifact-publication",
+          "bytes": 900,
+          "phase": "committed"
+        }
+      ]
+    },
+    "event": {
+      "type": "persistent-state-released",
+      "expectedSequence": 7,
+      "allocation": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "development:local-state:parent",
+        "kind": "persistent-state",
+        "bytes": 100,
+        "phase": "committed",
+        "child": {
+          "version": 1,
+          "allocation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "parentIdentity": "p",
+          "directory": "/child",
+          "filesystemBytes": 1,
+          "maximumPhysicalBytes": 2,
+          "policySha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        }
+      },
+      "destinationSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "accepted": false
+  },
+  {
+    "name": "sequence overflow",
+    "state": {
+      "version": 1,
+      "sequence": 9007199254740991,
+      "allocations": [
+        {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "owner": "development:local-state:parent",
+          "kind": "persistent-state",
+          "bytes": 100,
+          "phase": "committed"
+        },
+        {
+          "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "owner": "repository:products-store",
+          "kind": "artifact-publication",
+          "bytes": 900,
+          "phase": "committed"
+        }
+      ]
+    },
+    "event": {
+      "type": "persistent-state-released",
+      "expectedSequence": 9007199254740991,
+      "allocation": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "owner": "development:local-state:parent",
+        "kind": "persistent-state",
+        "bytes": 100,
+        "phase": "committed"
+      },
+      "destinationSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "accepted": false
+  }
+]

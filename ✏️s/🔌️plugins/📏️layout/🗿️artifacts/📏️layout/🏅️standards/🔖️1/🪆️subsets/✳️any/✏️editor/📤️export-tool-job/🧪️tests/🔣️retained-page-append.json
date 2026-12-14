@@ -1,0 +1,112 @@
+[
+  {
+    "name": "single complete page",
+    "page": [
+      10,
+      11,
+      12
+    ],
+    "initial": [],
+    "declared": 3,
+    "capacity": 3,
+    "offset": 0,
+    "fundedBytes": 3,
+    "expected": [
+      10,
+      11,
+      12
+    ],
+    "expectedOffset": 3,
+    "refused": false
+  },
+  {
+    "name": "pause and resume within a page",
+    "page": [
+      10,
+      11,
+      12,
+      13
+    ],
+    "initial": [
+      9,
+      10
+    ],
+    "declared": 5,
+    "capacity": 5,
+    "offset": 1,
+    "fundedBytes": 2,
+    "expected": [
+      9,
+      10,
+      11,
+      12
+    ],
+    "expectedOffset": 3,
+    "refused": false
+  },
+  {
+    "name": "no byte funding",
+    "page": [
+      10,
+      11
+    ],
+    "initial": [],
+    "declared": 2,
+    "capacity": 2,
+    "offset": 0,
+    "fundedBytes": 0,
+    "expected": [],
+    "expectedOffset": 0,
+    "refused": false
+  },
+  {
+    "name": "overstated page",
+    "page": [
+      10,
+      11,
+      12
+    ],
+    "initial": [
+      9
+    ],
+    "declared": 3,
+    "capacity": 3,
+    "offset": 0,
+    "fundedBytes": 1,
+    "expected": [
+      9
+    ],
+    "expectedOffset": 0,
+    "refused": true
+  },
+  {
+    "name": "immutable backing not funded",
+    "page": [
+      10,
+      11
+    ],
+    "initial": [],
+    "declared": 2,
+    "capacity": 0,
+    "offset": 0,
+    "fundedBytes": 2,
+    "expected": [],
+    "expectedOffset": 0,
+    "refused": true
+  },
+  {
+    "name": "invalid cursor cannot append",
+    "page": [
+      10,
+      11
+    ],
+    "initial": [],
+    "declared": 2,
+    "capacity": 2,
+    "offset": 2,
+    "fundedBytes": 1,
+    "expected": [],
+    "expectedOffset": 2,
+    "refused": true
+  }
+]

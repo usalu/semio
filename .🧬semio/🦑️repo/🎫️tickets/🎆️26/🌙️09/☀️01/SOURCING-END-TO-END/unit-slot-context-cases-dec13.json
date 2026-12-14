@@ -1,0 +1,13 @@
+{
+  "namespace": "semio.cargo.unit-cache/v4",
+  "cases": [
+    {
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "metadata": "1d0362716a5141e4"
+    },
+    {
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "metadata": "c3c0b9d869e66a13"
+    }
+  ]
+}

@@ -1,0 +1,180 @@
+--- /Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🟦️.ts	2026-12-12 05:33:09
++++ /private/tmp/claude-501/s/wmbsn/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🟦️.ts	2026-12-13 05:24:28
+@@ -17,6 +17,7 @@
+ import {javascriptLockOwnerDirectoriesV1,readJavascriptLockManifestV1} from "../../⚡️caching/🚀️bootstrap/📦️dependencies/🔒️lock-sync/📋️inputs/🟦️.ts";
+ import {snapshotCloneHeartbeatV1} from "./⏱️heartbeat/🟦️.ts";
+ import {snapshotRefresherSetV1} from "./📌️read/🟦️.ts";
++import {preparePersistentPhysicalLockV1} from "../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
+ import {snapshotLeaseGuardV1,snapshotLeaseOwnerV1,snapshotLeaseSweepV1,snapshotLeaseTakeV1,snapshotRequireLeaseV1,withSnapshotLeaseMutationV1} from "./🔒️lease/🟦️.ts";
+ import {neverInputDirectoryV1,NEVER_INPUT_V1} from "../🕸️graph/🧭️roster/🟨️.mjs";
+ import type {SnapshotAdvancePortsV1} from "./⏩️advance/🟦️.ts";
+@@ -385,6 +386,7 @@
+  progress?:(lane:string)=>void|Promise<void>;
+  pressure?:Readonly<{targetAvailableBytes:number;quietMs:number;availableBytes:()=>number|null}>;
+  inodes?:Readonly<{targetFreeInodes:number;quietMs:number;freeInodes:()=>number|null}>;
++ recent?:number;
+ }>;
+ 
+ /** ⛰️ Detects a mount at or below a snapshot directory, including its resolved spelling. */
+@@ -417,8 +419,10 @@
+  const rows=lanes.filter(name=>snapshotLeaseOwnerV1(base,name,suffix)===undefined)
+   .map(name=>({name,at:touched(name,physical(name)?.mtimeMs??nowMs)})).sort((a,b)=>a.at-b.at);
+  const surplus=Math.max(0,lanes.length-limits.storage.maximumLanes),{pressure}=options,mountPoints=options.mountPoints??snapshotMountsV1;
++ const newest=new Set(options.recent===undefined?[]:lanes.map(name=>({name,at:touched(name,physical(name)?.mtimeMs??nowMs)})).sort((a,b)=>b.at-a.at).slice(0,options.recent).map(row=>row.name));
+  const due=(row:{at:number},index:number)=>{
+   if(nowMs-row.at>limits.storage.keepHours*3600_000||index<surplus)return true;
++  if(options.recent!==undefined&&!newest.has(row.name))return true;
+   const {inodes}=options;
+   if(inodes&&nowMs-row.at>=inodes.quietMs){const free=inodes.freeInodes();if(free!==null&&free<inodes.targetFreeInodes)return true;}
+   if(!pressure||nowMs-row.at<pressure.quietMs)return false;
+@@ -456,14 +460,46 @@
+  return gone;
+ }
+ 
+-/** 💽️ Retires idle snapshot lanes only when they occupy the constrained backing device. */
+-export async function snapshotPruneBackingV1(base:string,backing:string,nowMs:number,pressure:NonNullable<SnapshotPruneOptionsV1["pressure"]>,options:Pick<SnapshotPruneOptionsV1,"signal"|"progress">={}):Promise<readonly string[]>{
++/** 💽️ Retires idle snapshot lanes only when they occupy the constrained backing device: the lane base lies on that device, or on a mounted image (`hosted`: its mount and its backing file, like the overlay volume `~/.lv` and `~/.lv.asif`) whose backing file lies on it. Lanes on a hosted image return nothing to the host, since an image above the unmap limit keeps its high-water mark, but freed blocks are reused by later lanes, so the image stops growing: under such pressure every idle lane beyond the `recent` newest (default 3, lanes with a lease counted and never removed) goes, whatever its age. */
++export async function snapshotPruneBackingV1(base:string,backing:string,nowMs:number,pressure:NonNullable<SnapshotPruneOptionsV1["pressure"]>,options:Pick<SnapshotPruneOptionsV1,"signal"|"progress"|"recent">&Readonly<{hosted?:readonly Readonly<{mount:string;backing:string}>[];device?:(path:string)=>number|undefined}>={}):Promise<readonly string[]>{
+  options.signal?.throwIfAborted();
+- const snapshot=lstatSync(base,{throwIfNoEntry:false}),volume=statSync(backing,{throwIfNoEntry:false});
+- if(!snapshot?.isDirectory()||!volume?.isDirectory()||snapshot.dev!==volume.dev)return [];
++ const device=options.device??((path:string)=>statSync(path,{throwIfNoEntry:false})?.dev),snapshot=lstatSync(base,{throwIfNoEntry:false}),volume=statSync(backing,{throwIfNoEntry:false});
++ if(!snapshot?.isDirectory()||!volume?.isDirectory())return [];
++ const baseDevice=options.device===undefined?snapshot.dev:device(base),volumeDevice=options.device===undefined?volume.dev:device(backing);
++ const hosted=baseDevice!==volumeDevice&&(options.hosted??[]).some(image=>{const mounted=device(image.mount),file=device(image.backing);return mounted!==undefined&&mounted===baseDevice&&file!==undefined&&file===volumeDevice;});
++ if(baseDevice!==volumeDevice&&!hosted)return [];
+  const available=pressure.availableBytes();
+  if(available===null||available>=pressure.targetAvailableBytes)return [];
+- return snapshotPruneV1(base,nowMs,rules,{...options,pressure});
++ const {hosted:_hosted,device:_device,...rest}=options;
++ const lanes=await snapshotPruneV1(base,nowMs,rules,hosted?{...rest,recent:options.recent??3}:{...rest,pressure});
++ const stages=await snapshotPruneStagesV1(dirname(base),nowMs,{idleMs:pressure.quietMs,recent:options.recent??3,signal:options.signal,progress:options.progress});
++ return [...lanes,...stages];
++}
++
++/** 🪞️ Retires idle stage overlays (`st-<lane>-<hash>` beside the lane base, written by `repo stage`) that nothing else ever retires: the overlay, its writer lock and its change-sync manifest go when its writer lock is free (taken here for the removal, so a stage run that starts meanwhile refuses with `overlay.busy`), it was last used more than `idleMs` ago and it is not among the `recent` most recently used ones; a mounted overlay stays.
++ * @see ../🚉️land/🎭️stage-run/🟦️.ts the stage overlay that is retired here */
++export async function snapshotPruneStagesV1(folder:string,nowMs:number,options:Readonly<{idleMs:number;recent:number;signal?:AbortSignal;progress?:(name:string)=>void|Promise<void>;mountPoints?:()=>readonly string[]}>):Promise<readonly string[]>{
++ options.signal?.throwIfAborted();
++ const gone:string[]=[];let names:string[];try{names=readdirSync(folder);}catch{return gone;}
++ const used=(name:string)=>Math.max(lstatSync(join(folder,name+".sync.json"),{throwIfNoEntry:false})?.mtimeMs??0,lstatSync(join(folder,name+".lock"),{throwIfNoEntry:false})?.mtimeMs??0,lstatSync(join(folder,name),{throwIfNoEntry:false})?.mtimeMs??0);
++ const stages=names.filter(name=>name.startsWith("st-")&&!name.includes(".")&&lstatSync(join(folder,name),{throwIfNoEntry:false})?.isDirectory()===true).map(name=>({name,at:used(name)})).sort((a,b)=>b.at-a.at);
++ for(const row of stages.slice(options.recent)){
++  options.signal?.throwIfAborted();
++  if(nowMs-row.at<options.idleMs)continue;
++  const overlay=join(folder,row.name),writer=preparePersistentPhysicalLockV1(overlay+".lock");
++  let retired=false;
++  try{
++   if(!writer.tryLock())continue;
++   writer.verify();
++   if(snapshotHasMountV1(overlay,(options.mountPoints??snapshotMountsV1)())||used(row.name)!==row.at)continue;
++   if(options.progress)await options.progress(row.name);
++   await snapshotRetireDirectoryV1(overlay);
++   rmSync(overlay+".sync.json",{force:true});
++   gone.push(row.name);retired=true;
++  }finally{writer.close();}
++  if(retired)rmSync(overlay+".lock",{force:true});
++ }
++ return gone;
+ }
+ 
+ /** 📇️ Retires idle snapshot lanes, oldest first and never one a live command holds (the per-lane lease), while the volume has fewer free inodes than `targetFreeInodes`; a volume without an inode table (`freeInodes` null) keeps every lane. A lane clone is a copy of the whole tree (about 180,000 inodes), so each retired lane is a large relief. @see snapshotPruneV1 */
+--- /Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts	2026-12-09 09:07:13
++++ /private/tmp/claude-501/s/wmbsn/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts	2026-12-13 05:20:17
+@@ -257,7 +257,8 @@
+     const quietMs=cacheLedgerV1().areas.find(area=>area.id==="source-snapshots")?.collect?.quietMs;
+     if(quietMs===undefined)return 0;
+     const {snapshotPruneBackingV1}=await import("../../../📸️snapshot/🟦️.ts");
+-    await snapshotPruneBackingV1(await directory(),pressure.path,now(),{targetAvailableBytes,quietMs,availableBytes},{signal});
++    const {default:watermark}=await import("../../🧹️disk-watermark/🔣️.json",{with:{type:"json"}}),hosted=watermark.floor.sparseImages.map(image=>({mount:image.mount.replace("{home}",context.home),backing:image.backing.replace("{home}",context.home)}));
++    await snapshotPruneBackingV1(await directory(),pressure.path,now(),{targetAvailableBytes,quietMs,availableBytes},{signal,hosted});
+     return Math.max(0,(availableBytes()??before)-before);
+    }};
+    }
+--- /dev/null	2026-12-13 05:40:52
++++ /private/tmp/claude-501/s/wmbsn/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧪️tests/🏠️host-pressure/vectors.json	2026-12-13 05:20:33
+@@ -0,0 +1,6 @@
++[
++ {"name":"today: repo and repo-2 idle, repo-3 and compile-health newest (leased, building); the three newest stay, the older idle lane goes","hosted":true,"recent":3,"lanes":[{"name":"repo","hours":2.55,"leased":false},{"name":"repo-2","hours":1.18,"leased":false},{"name":"repo-3","hours":0.37,"leased":true},{"name":"compile-health","hours":0.37,"leased":true}],"gone":["repo"]},
++ {"name":"six lanes, none leased: only the three newest stay","hosted":true,"recent":3,"lanes":[{"name":"a","hours":0.5,"leased":false},{"name":"b","hours":1,"leased":false},{"name":"c","hours":2,"leased":false},{"name":"d","hours":3,"leased":false},{"name":"e","hours":4,"leased":false},{"name":"f","hours":5,"leased":false}],"gone":["d","e","f"]},
++ {"name":"an old lane with a lease stays although it is not among the newest","hosted":true,"recent":2,"lanes":[{"name":"a","hours":0.5,"leased":false},{"name":"b","hours":1,"leased":false},{"name":"old","hours":6,"leased":true},{"name":"older","hours":7,"leased":false}],"gone":["older"]},
++ {"name":"a lane base that is not hosted on the pressured device keeps every lane","hosted":false,"recent":3,"lanes":[{"name":"a","hours":0.5,"leased":false},{"name":"b","hours":1,"leased":false},{"name":"c","hours":2,"leased":false},{"name":"d","hours":3,"leased":false},{"name":"e","hours":4,"leased":false}],"gone":[]}
++]
+--- /dev/null	2026-12-13 05:40:52
++++ /private/tmp/claude-501/s/wmbsn/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧪️tests/🏠️host-pressure/🟦️.test.ts	2026-12-13 05:21:08
+@@ -0,0 +1,32 @@
++import {expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {existsSync,mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {dirname,join} from "node:path";
++import vectors from "./vectors.json";
++import policy from "../../🔣️.json" with {type:"json"};
++import {snapshotLeaseTakeV1} from "../../🔒️lease/🟦️.ts";
++import {snapshotPruneBackingV1} from "../../🟦️.ts";
++
++const write=(directory:string,file:string,text:string)=>{mkdirSync(dirname(join(directory,file)),{recursive:true});writeFileSync(join(directory,file),text);};
++
++test("host pressure retires the idle lanes of a hosted image beyond the newest ones, never a leased lane, with an independent oracle",async()=>{
++ const oracle=spawnSync("python3",["-I","-c",`import json,sys\nr=json.load(sys.stdin)\nout=[]\nfor v in r:\n  ls=sorted(v["lanes"],key=lambda l:l["hours"])\n  keep={l["name"] for l in ls[:v["recent"]]}\n  out.append(sorted(l["name"] for l in ls if v["hosted"] and l["name"] not in keep and not l["leased"]))\nprint(json.dumps(out))`],{input:JSON.stringify(vectors),encoding:"utf8"});
++ expect(oracle.status).toBe(0);
++ expect(JSON.parse(oracle.stdout)).toEqual(vectors.map(row=>[...row.gone].sort()));
++ for(const row of vectors){
++  const directory=mkdtempSync(join(tmpdir(),"semio-hosted-")),base=join(directory,"o","s"),held:(()=>void)[]=[];
++  try{
++   for(const lane of row.lanes){
++    write(base,`${lane.name}/marker`,lane.name);write(base,`${lane.name}.lane.json`,'{"generation":1}');
++    const at=new Date(Date.now()-lane.hours*3600_000);utimesSync(join(base,`${lane.name}.lane.json`),at,at);
++    if(lane.leased){const release=await snapshotLeaseTakeV1(base,lane.name,policy.storage.lockSuffix,process.pid,false);expect(release).toBeDefined();held.push(release!);}
++   }
++   const devices:Record<string,number>={[base]:row.hosted?2:3,"/host":1,"/mount":2,"/image":1};
++   mkdirSync(join(directory,"host"),{recursive:true});
++   const gone=await snapshotPruneBackingV1(base,join(directory,"host"),Date.now(),{targetAvailableBytes:100,quietMs:0,availableBytes:()=>0},{recent:row.recent,hosted:[{mount:"/mount",backing:"/image"}],device:path=>path===base?devices[base]:path===join(directory,"host")?1:devices[path]});
++   expect([...gone].sort(),row.name).toEqual([...row.gone].sort());
++   for(const lane of row.lanes)expect(existsSync(join(base,lane.name)),`${row.name}: ${lane.name}`).toBe(!row.gone.includes(lane.name));
++  }finally{for(const release of held)release();rmSync(directory,{recursive:true,force:true});}
++ }
++});
+--- /dev/null	2026-12-13 05:40:52
++++ /private/tmp/claude-501/s/wmbsn/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧪️tests/🏠️host-pressure/🏠️stages.test.ts	2026-12-13 05:24:43
+@@ -0,0 +1,40 @@
++import {expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {existsSync,mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {preparePersistentPhysicalLockV1} from "../../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
++import {snapshotPruneStagesV1} from "../../🟦️.ts";
++
++const rows=[
++ {name:"st-agent-aaaaaa",hours:9,held:false},
++ {name:"st-agent-bbbbbb",hours:2,held:false},
++ {name:"st-agent-cccccc",hours:6,held:true},
++ {name:"st-agent-dddddd",hours:0.2,held:false},
++ {name:"st-agent-eeeeee",hours:5,held:false},
++ {name:"st-agent-ffffff",hours:1,held:false}
++];
++const recent=2,idleHours=0.5;
++
++test("idle stage overlays beyond the most recent ones are retired, a held writer lock keeps its overlay, with an independent oracle",async()=>{
++ const oracle=spawnSync("python3",["-I","-c",`import json,sys\nr=json.load(sys.stdin)\nls=sorted(r["rows"],key=lambda l:l["hours"])\nprint(json.dumps(sorted(l["name"] for l in ls[r["recent"]:] if l["hours"]>=r["idle"] and not l["held"])))`],{input:JSON.stringify({rows,recent,idle:idleHours}),encoding:"utf8"});
++ expect(oracle.status).toBe(0);
++ const expected=JSON.parse(oracle.stdout) as string[];
++ expect(expected).toEqual(["st-agent-aaaaaa","st-agent-bbbbbb","st-agent-eeeeee"]);
++ const folder=mkdtempSync(join(tmpdir(),"semio-stages-")),held=[] as (()=>void)[];
++ try{
++  for(const row of rows){
++   mkdirSync(join(folder,row.name,"sub"),{recursive:true});writeFileSync(join(folder,row.name,"sub","file"),"x");writeFileSync(join(folder,row.name+".sync.json"),"{}");writeFileSync(join(folder,row.name+".lock"),"");
++   const at=new Date(Date.now()-row.hours*3600_000);for(const path of [row.name+".sync.json",row.name+".lock",row.name])utimesSync(join(folder,path),at,at);
++   if(row.held){const writer=preparePersistentPhysicalLockV1(join(folder,row.name+".lock"));expect(writer.tryLock()).toBe(true);held.push(writer.close);}
++  }
++  const gone=await snapshotPruneStagesV1(folder,Date.now(),{idleMs:idleHours*3600_000,recent,mountPoints:()=>[]});
++  expect([...gone].sort()).toEqual(expected);
++  for(const row of rows){
++   const removed=expected.includes(row.name);
++   expect(existsSync(join(folder,row.name)),row.name).toBe(!removed);
++   expect(existsSync(join(folder,row.name+".sync.json")),row.name).toBe(!removed);
++   expect(existsSync(join(folder,row.name+".lock")),row.name).toBe(!removed);
++  }
++ }finally{for(const release of held)release();rmSync(folder,{recursive:true,force:true});}
++});

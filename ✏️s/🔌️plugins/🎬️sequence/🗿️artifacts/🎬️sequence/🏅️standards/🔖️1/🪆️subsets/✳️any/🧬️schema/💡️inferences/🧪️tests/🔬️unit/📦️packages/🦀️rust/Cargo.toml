@@ -64,6 +64,7 @@ semio-s-artifact-stdio-semio-flow = { workspace = true }
 testkit = ["semio-s-artifact-sequence-sequence-schema/testkit", "semio-s-artifact-sequence-sequence-inferences/testkit"]
 
 [dev-dependencies]
+json = "0.12"
 serde_json.workspace = true
 semio-framework-async-macros = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }
 semio-os-kernel = { path = "../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust", features = ["protocol-laws", "mutation-testing"] }

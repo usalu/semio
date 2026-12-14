@@ -1,4 +1,4 @@
-/** 🏠️ House drawings: the mirrored reverse elevation, the markers the plan and the section host, the heavy pen of the cut and the point to region distance of the agreement rule.
+/** 🏠️ House drawings: the mirrored reverse elevation, the markers the plan and the section host, the heavy pen of the cut, the point to region distance of the agreement rule and the section turned about the vertical axis (its cut of the volume, its marker in the plan, its agreement).
  *
  * THE REFERENCE is shapely (🐍️.py, the oracle) and the hand-computed numbers of the fixture.
  *
@@ -13,7 +13,7 @@ import { defaultDepictionOptions, depictDrawing, type DrawingOptions } from "../
 import { Canvas, TEXT_SLACK } from "../../🔨️modules/🎨️depiction/🧱️canvas/🟦️.ts";
 import { textWidthMm } from "../../🔨️modules/📐️units/🟦️.ts";
 import { checkVolumes } from "../../🔨️modules/🗂️catalog/🧊️volumes/🟦️.ts";
-import { distanceToRegion, measureCutAgreement } from "../../🔨️modules/🎨️depiction/🏛️drawing/📏️agreement/🟦️.ts";
+import { distanceToRegion, measureCutAgreement, volumeCut } from "../../🔨️modules/🎨️depiction/🏛️drawing/📏️agreement/🟦️.ts";
 import { rolesAssetWith } from "../../🧫️fixtures/🧱️synthetic-figure/🟦️.ts";
 import { fixture } from "../🧰️support/🧰️.ts";
 
@@ -23,6 +23,19 @@ type Vectors = {
   markers: { id: string; drawing: string; marker: string; letters: string[] }[];
   distances: { groups: number[][][][]; points: [number, number][] };
   rotated: { text: string; sizeMm: number; widthMm: number; placements: { id: string; drawing: string; x: number; y: number; anchor: "start" | "middle" | "end"; rotationDeg: number }[]; extents: { name: string; anchor: "start" | "middle" | "end"; rotationDeg: number }[] };
+  turned: {
+    denominator: number;
+    angleDeg: number;
+    plane: number;
+    label: string;
+    heightM: number;
+    boxesM: { id: string; x: [number, number]; z: [number, number] }[];
+    drawnM: [number, number][];
+    unturnedM: [number, number][];
+    cut: { rectsM: number[][]; areaM2: number };
+    marker: { line: number[]; ends: number[][]; tips: number[]; letters: { text: string; anchor: string; at: number[] }[] };
+    rule: { name: string; shiftM: number; turned: boolean; agrees: boolean; outsideMm: number }[];
+  };
   cutRule: { denominator: number; plane: number; boxM: [number, number, number]; cases: { name: string; shiftM: number; cut: boolean; agrees: boolean; outsideMm: number }[] };
 };
 type PathItem = Extract<DrawingItem, { kind: "path" }>;
@@ -45,6 +58,20 @@ const house = rolesAssetWith(undefined, (rep) => ({
     { id: "south", kind: "elevation", title: { en: "South", de: "Süd" }, viewpoint: "elevation", facing: "reverse", geometry: [box("facade", 6, 3), { kind: "text", id: "room", x: 1, y: 1, text: { en: "Living", de: "Wohnen" } }, turned("tilt"), turned("down"), turned("up")] },
   ],
 }) as never);
+
+const wing = vectors.turned;
+const wingVolumes = { [`${wing.denominator}`]: { status: "authored", denominator: wing.denominator, body: wing.boxesM.map((b) => ({ id: b.id, kind: "box", bone: "ground", material: "skin", role: "body", tone: 0.5, size: [b.x[1] - b.x[0], wing.heightM, b.z[1] - b.z[0]], transform: { translation: [(b.x[0] + b.x[1]) / 2, wing.heightM / 2, (b.z[0] + b.z[1]) / 2] } })), thermal: [], structure: [], decisions: [] } };
+const wingHouse = (spans: readonly (readonly [number, number])[]) =>
+  ({
+    ...rolesAssetWith(undefined, (rep) => ({
+      ...rep,
+      drawings: [
+        { id: "wing-plan", kind: "floor-plan", title: { en: "Plan", de: "Grundriss" }, viewpoint: "plan", facing: "forward", geometry: wing.boxesM.map((b) => ({ ...box(b.id, b.x[1] - b.x[0], b.z[1] - b.z[0]), x: b.x[0], y: b.z[0] })) },
+        { id: "wing-section", kind: "section", title: { en: "Section T-T", de: "Schnitt T-T" }, viewpoint: "elevation", facing: "forward", section: { plane: wing.plane, angleDeg: wing.angleDeg, label: { en: wing.label, de: wing.label } }, geometry: spans.map(([from, to], i) => ({ ...box(`cut-${i}`, to - from, wing.heightM, true), x: from })) },
+      ],
+    }) as never),
+    volumes: wingVolumes,
+  }) as never;
 
 const sceneOf = (id: string): DrawingScene => depictDrawing(house, vectors.denominator, id, defaultDepictionOptions("realistic", "dark-line", "en", vectors.denominator) as DrawingOptions);
 const items = (scene: DrawingScene): DrawingItem[] => scene.layers.flatMap((layer) => layer.items);
@@ -130,6 +157,42 @@ export default defineTestAdapter({
         });
         return { projection: out };
       },
+    },
+    "turned-cut": {
+      subject: () => {
+        const loops = volumeCut(wingHouse(wing.drawnM), wing.denominator, "wing-section").flat();
+        const area = (loop: readonly { x: number; y: number }[]): number => Math.abs(loop.reduce((sum, p, i) => sum + p.x * loop[(i + 1) % loop.length]!.y - loop[(i + 1) % loop.length]!.x * p.y, 0)) / 2;
+        const projection = { rects: loops.map((loop) => boundsOf(loop.map((p) => [p.x, p.y] as const))).sort((a, b) => a[0]! - b[0]!), areaM2: r3(loops.reduce((sum, loop) => sum + area(loop), 0)) };
+        assert.deepEqual(projection, { rects: wing.cut.rectsM, areaM2: wing.cut.areaM2 });
+        return { projection };
+      },
+    },
+    "turned-marker": {
+      subject: () => {
+        const scene = depictDrawing(wingHouse(wing.drawnM), wing.denominator, "wing-plan", defaultDepictionOptions("realistic", "dark-line", "en", wing.denominator) as DrawingOptions);
+        const prefix = "section:wing-section";
+        const line = relative(scene, pathOf(scene, `${prefix}:line`));
+        const tips = [0, 1].flatMap((i) => relative(scene, pathOf(scene, `${prefix}:arrow-${i}`)).reduce((best, p) => (Math.hypot(p[0] - line[i]![0], p[1] - line[i]![1]) > Math.hypot(best[0] - line[i]![0], best[1] - line[i]![1]) ? p : best)));
+        const letters = [0, 1].map((i) => {
+          const item = textOf(scene, `${prefix}:letter-${i}`);
+          return { text: item.text, anchor: item.anchor, at: [r3(item.x - scene.metadata.origin.xMm), r3(item.y - scene.metadata.origin.yMm)] };
+        });
+        const projection = { line: flat(line), ends: [0, 1].map((i) => flat(relative(scene, pathOf(scene, `${prefix}:end-${i}`)))), tips, letters };
+        assert.deepEqual(projection, wing.marker);
+        return { projection };
+      },
+    },
+    "turned-cut-rule": {
+      subject: () => ({
+        projection: wing.rule.map((c) => {
+          const asset = wingHouse((c.turned ? wing.drawnM : wing.unturnedM).map(([from, to]) => [from + c.shiftM, to + c.shiftM] as const));
+          const measured = measureCutAgreement(asset, wing.denominator, "wing-section");
+          const found = checkVolumes(asset, { scale: wing.denominator as 100, rules: ["volumes-drawing-cut"] });
+          assert.equal(found.length === 0, measured.agrees);
+          assert.deepEqual([measured.agrees, r3(measured.outsideMm)], [c.agrees, c.outsideMm]);
+          return { name: c.name, agrees: measured.agrees, outsideMm: r3(measured.outsideMm) };
+        }),
+      }),
     },
     "cut-distance": {
       subject: () => {

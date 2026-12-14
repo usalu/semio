@@ -1,0 +1,7 @@
+# BCF Archive Retirement And Offset
+
+The zeb archive transfers each retained central record or unfinished-entry name to the caller during controlled close. A central record owns an Arc<String>; returning it is not itself a paid final release. The staged zeb fixture collects and drops those values, so it does not prove their original-context retirement. A production caller must move each returned Arc into the existing retirement::arc_custody::ArcLease<String> and drive its controlled retirement under the original context, or transfer custody to another owner that does so. Fixed central metadata contains no owned name buffer.
+
+Directory admission initializes its fixed N-record array atomically and charges N+1 work units; a one-unit-only turn cannot start this operation. Refusal leaves the directory absent. Backing birth follows its existing reserve and initialize turns. A directory byte uses an additional work charge before adoption; if that charge refuses, the directory retains its pending byte for a later turn.
+
+Previously the entry retained a private local offset and the archive only checked it in the central record after writing its body. The separate zec-archive-offset-followup stage adds an IssuedDeflatedEntry local-offset getter, a graph-bound entry getter, early queue-plus-retained-page comparison before receive_entry, and a wrong-offset staged regression. Its updates.json pins all exact predecessors and postimages. No build or test was run; the regression and paid name retirement remain unverified.

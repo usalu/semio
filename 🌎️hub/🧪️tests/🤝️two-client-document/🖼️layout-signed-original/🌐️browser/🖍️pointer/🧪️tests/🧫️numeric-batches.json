@@ -1,0 +1,101 @@
+[
+  {
+    "name": "zero",
+    "id": 0,
+    "ack": 0,
+    "accepted": true,
+    "persisted": true,
+    "sameSocket": true,
+    "expected": true
+  },
+  {
+    "name": "positive",
+    "id": 4,
+    "ack": 4,
+    "accepted": true,
+    "persisted": true,
+    "sameSocket": true,
+    "expected": true
+  },
+  {
+    "name": "negative",
+    "id": -1,
+    "ack": -1,
+    "accepted": true,
+    "persisted": true,
+    "sameSocket": true,
+    "expected": false
+  },
+  {
+    "name": "fractional",
+    "id": 1.5,
+    "ack": 1.5,
+    "accepted": true,
+    "persisted": true,
+    "sameSocket": true,
+    "expected": false
+  },
+  {
+    "name": "unsafe",
+    "id": 9007199254740992,
+    "ack": 9007199254740992,
+    "accepted": true,
+    "persisted": true,
+    "sameSocket": true,
+    "expected": false
+  },
+  {
+    "name": "string",
+    "id": "4",
+    "ack": "4",
+    "accepted": true,
+    "persisted": true,
+    "sameSocket": true,
+    "expected": false
+  },
+  {
+    "name": "missing",
+    "id": null,
+    "ack": null,
+    "accepted": true,
+    "persisted": true,
+    "sameSocket": true,
+    "expected": false
+  },
+  {
+    "name": "other ack",
+    "id": 4,
+    "ack": 5,
+    "accepted": true,
+    "persisted": true,
+    "sameSocket": true,
+    "expected": false
+  },
+  {
+    "name": "other socket",
+    "id": 4,
+    "ack": 4,
+    "accepted": true,
+    "persisted": true,
+    "sameSocket": false,
+    "expected": false
+  },
+  {
+    "name": "no acceptance",
+    "id": 4,
+    "ack": 4,
+    "accepted": false,
+    "persisted": true,
+    "sameSocket": true,
+    "expected": false
+  },
+  {
+    "name": "no persistence",
+    "id": 4,
+    "ack": 4,
+    "accepted": true,
+    "persisted": false,
+    "sameSocket": true,
+    "expected": false
+  }
+]

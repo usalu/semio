@@ -7,6 +7,6 @@ mkdir -p /c/t/dvtmp; cd "$D/🏅️standards/🔖️1/🪆️subsets/🌐️any/
 export CARGO_TARGET_DIR="C:/t/$lane" CARGO_BUILD_BUILD_DIR="C:/t/$lane" TMP="C:/t/dvtmp" TEMP="C:/t/dvtmp" TMPDIR="C:/t/dvtmp"
 export CARGO_INCREMENTAL=0 RUST_MIN_STACK=134217728 RUSTC_WRAPPER= CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
 for i in 1 2 3; do
-cargo test --config 'build.rustc="rustc"' --config 'build.rustc-wrapper=""' --offline -j 4 --test $tgt --no-run "$@" > "$G/build-$dim.log" 2>&1; c=$?
+cargo test --offline -j 4 --test $tgt --no-run "$@" > "$G/build-$dim.log" 2>&1; c=$?
 [ $c = 0 ] && break; grep -q "error\[E0786\]\|STATUS_\|rustc.*crash\|internal compiler" "$G/build-$dim.log" || break; done
 echo "EXIT $c" >> "$G/build-$dim.log"

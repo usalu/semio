@@ -81,6 +81,9 @@ pub fn offered(store: &Path, digest: &str) -> Option<PathBuf> {
     file.is_file().then_some(file)
 }
 
+/// 🔏️ Whether a native binary with the sha256 `binary` is the binary of this target in a sealed snapshot of the store: a binary built on the machine, or one the store never sealed, is not, and a daemon that runs it only receives.
+pub fn sealed(store: &Path, binary: &str) -> bool { code::store_holds(store, &snapshot_name(&target()), binary) }
+
 /// 🛒️ Fetches the offer of the store for `digest` and stages it; the error says whether the offer is missing (`Err(None)`) or failed (`Err(Some(reason))`).
 pub fn fetch(entry: &Path, store: &Path, digest: &str, check: &dyn Fn(&Path) -> Result<(), String>) -> Result<(), Option<String>> {
     let source = offered(store, digest).ok_or(None)?;

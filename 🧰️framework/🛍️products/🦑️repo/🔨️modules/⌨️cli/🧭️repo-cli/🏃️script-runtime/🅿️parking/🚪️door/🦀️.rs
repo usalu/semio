@@ -23,8 +23,9 @@ fn say(language: &str, text: (&str, &str)) -> String { if language == "de" { tex
 pub fn park(owner: Option<&str>, args: &[String], env: &dyn Fn(&str) -> Option<String>, cancelled: &dyn Fn() -> bool) -> Option<i32> {
     let protocol = constants();
     let names = Names { grant: name(&protocol, "grantEnvironment"), handover: name(&protocol, "handoverEnvironment"), requester: name(&protocol, "requesterEnvironment") };
+    let limits = Limits::shipped()?;
     if !super::applies(owner, args, env, &names) { return None; }
-    let (limits, directory) = (Limits::shipped()?, crate::repo_cli::host_capacity::directory(env)?);
+    let directory = crate::repo_cli::host_capacity::directory(env)?;
     let pid = u64::from(std::process::id());
     let parent = crate::repo_cli::session_store::parent_process_id();
     let session = env(crate::repo_cli::session_store::policy()["environment"]["session"].as_str().unwrap_or_default()).filter(|value| !value.is_empty()).unwrap_or_else(|| format!("shell:{parent}"));

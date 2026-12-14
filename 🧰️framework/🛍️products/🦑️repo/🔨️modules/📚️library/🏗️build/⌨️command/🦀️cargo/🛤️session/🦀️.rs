@@ -16,6 +16,7 @@ use std::io::{BufRead, IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 pub(super) const STORE: &str = ".cache/b/r/m";
 
@@ -342,10 +343,20 @@ pub(super) fn place(store: &Path, root: &Path, cargo: &[String], fresh: bool, co
         let outcome = semio_framework_repo_cargo_image_shards::lane_growth::ensure_lane_image(&cache, id, platform, 15_000, &mut semio_framework_repo_cargo_image_shards::lane_growth::Host { cancelled });
         if let Some(text) = semio_framework_repo_cargo_image_shards::lane_growth::report_text(id, &outcome) { eprintln!("{text}"); }
     };
-    match lanes::acquire_pooled_lane_prepared(&cache, &request, &mut prepare, cancelled, &mut report) {
-        Ok(Some(lane)) => Some(LaneHold { lane, root: cache, fresh }),
-        Ok(None) => None,
-        Err(error) => { eprintln!("{}", message("laneUnavailable", &[("root", cache.display().to_string()), ("reason", error.to_string())])); None }
+    let (mut waited, mut reported): (Option<Instant>, Option<Instant>) = (None, None);
+    loop {
+        match lanes::acquire_pooled_lane_prepared(&cache, &request, &mut prepare, cancelled, &mut report) {
+            Ok(Some(lane)) => return Some(LaneHold { lane, root: cache, fresh }),
+            Ok(None) => return None,
+            Err(error) if error.kind() == std::io::ErrorKind::StorageFull => {
+                if waited.is_none() { eprintln!("{}", message("laneRefused", &[("reason", error.to_string())])); }
+                let began = *waited.get_or_insert(Instant::now());
+                if cancelled() { return None; }
+                if reported.is_none_or(|at| at.elapsed() >= std::time::Duration::from_secs(30)) && began.elapsed().as_secs() > 0 { eprintln!("{}", message("laneRefusedWaiting", &[("seconds", began.elapsed().as_secs().to_string())])); reported = Some(Instant::now()); }
+                std::thread::sleep(std::time::Duration::from_millis(lanes::protocol("waitMaximumMilliseconds").as_u64().expect("maximum wait")));
+            }
+            Err(error) => { eprintln!("{}", message("laneUnavailable", &[("root", cache.display().to_string()), ("reason", error.to_string())])); return None; }
+        }
     }
 }
 

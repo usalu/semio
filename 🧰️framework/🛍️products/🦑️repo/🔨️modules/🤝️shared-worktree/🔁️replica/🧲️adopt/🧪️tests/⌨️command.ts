@@ -55,7 +55,7 @@ posixTest("join --adopt --dry-run prints the plan in English and German and chan
  expect(real.code).toBe(0);expect(real.text).toContain("Adopted:");expect(real.text).toContain("1 conflicts");expect(readFileSync(join(adopter,"b.txt"),"utf8")).toBe("bravo fleet\n");expect(real.text).toContain(".cache/f/lost/adopt-");
  expect(real.lines.some(line=>line.includes('"stage":"adopt-plan"'))).toBe(true);
  const again=await command(adopter,["join","--adopt",...base]);
- expect(again.code).toBe(0);
+ expect(again.code).toBe(0);expect(again.text).toContain("Adopted:");
  const status=await command(adopter,["status",...base.slice(0,4)]);
  expect(status.code).toBe(0);
 },120_000);

@@ -1,0 +1,9 @@
+# Shared Canvas2d Layer Wire
+
+The existing CanvasLayer and path segment wire records now live in semio-ui-scene-plane. Native renderer scene-state and path paint import the same records, so the painter and gesture consumer share their authored shape with the future paged Layers decoder. All existing field names, optional fields, authored order, numeric precision, path commands, clipping and original-media links remain in the contract. The layer record takes the existing renderer TextFace as a type parameter, keeping font bundle dependencies outside the shared plane crate.
+
+The neutral JSON fixture covers order and meta filtering, compound clipping, arc flags, stroke behavior, linked raster source and original media, and authored font selection. Ajv validated the expected record array and rejected the three invalid cases in `20261212T170854753Z-77551-qx27d8`. Node also checked independent order and path facts. Rustfmt parsed the new contract and renderer import. The shared plane Rust unit test is queued in `20261212T170846856Z-77287-nxg87p`. The two renderer callers still need compile verification with their updated direct path dependency.
+
+The separate RasterSources range parser native test passed all 11 cases in `20261212T170842176Z-77195-0tf8a0` after admitting the turn's native decode capacity before key allocation. Full native resource regression rerun `20261212T170931730Z-78322-nj8utb` is queued.
+
+The typed layer wire is the input contract for the paid decoder. The live renderer still receives layer strings. Canvas2dHost currently parses a separate gumball metadata projection and must take the same verified snapshot as the painter and hit testing. The render cost estimate and plan verifier must also migrate before the flat layer carrier can be removed. Final assembly must match the layer and raster candidate frontier and preserve the previous displayed pair until both are validated.

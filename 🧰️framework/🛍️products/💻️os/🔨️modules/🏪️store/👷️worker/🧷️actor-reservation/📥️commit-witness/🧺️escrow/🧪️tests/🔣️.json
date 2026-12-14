@@ -1,0 +1,37 @@
+[
+  {
+    "name": "early page stays held",
+    "action": "before-start",
+    "expected": "held"
+  },
+  {
+    "name": "foreign operation cannot bind",
+    "action": "foreign-operation",
+    "expected": "refused"
+  },
+  {
+    "name": "foreign birth cannot bind",
+    "action": "foreign-birth",
+    "expected": "refused"
+  },
+  {
+    "name": "foreign child cannot bind",
+    "action": "foreign-child",
+    "expected": "refused"
+  },
+  {
+    "name": "one outstanding page per operation",
+    "action": "duplicate-operation",
+    "expected": "refused"
+  },
+  {
+    "name": "reserved capacity bounds unmatched pages",
+    "action": "overflow",
+    "expected": "refused"
+  },
+  {
+    "name": "exact reply binds held page",
+    "action": "exact-start",
+    "expected": "bound"
+  }
+]

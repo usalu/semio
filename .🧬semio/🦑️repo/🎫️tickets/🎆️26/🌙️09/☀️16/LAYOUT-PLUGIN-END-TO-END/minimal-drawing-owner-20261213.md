@@ -1,0 +1,7 @@
+# Minimal Drawing birth owner restoration
+
+Editor owner check 0012 found four missing MinimalDrawingBirth APIs. The retained Drawing implementation at .cache/f/lost/1797002025000-000058-g1-m05 contained their exact paid contract and the missing LocalMemberGenesisProducer implementation. Restored that owner, including bounded UTF-8 chunks and separately funded PagedList page reservation/work quote. The current live new constructor and its retained-progress-on-error behavior remain. The shared Layout page-genesis source was not edited. OriginalSnapshotPackContiguous belongs to the separately coordinated owner.
+
+The existing Drawing minimal-genesis Rust test already checks the neutral fixture against serde JSON, underfunded admission/advance, typed member producer and actual transfer. It now also asserts the next-work quote and exact transfer quote; it has not been compiled or run. The independent SQLite fixture and source check was red in 20261213T103410363Z-98978-9sqh0q and green in 20261213T103454923Z-99264-shbo7n. Rustfmt parsed the Drawing owner and existing test in 20261213T103546198Z-99857-43ezbk and exited 1 on formatting differences. No heavy compile ran.
+
+Next managed checks: Drawing binary snapshot test minimal_drawing_birth_retains_underfunded_source_and_yields_named_empty_snapshot, then rerun the exact editor owner check after the pack-transfer owner lands. The source fixture does not establish compile or runtime success.

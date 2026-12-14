@@ -1,6 +1,6 @@
 //! 🧪️ Semantic receiving keeps original text borrowed and charges each real arena frontier.
 use super::{overlay::*, receive::*};
-use semio_plugin::app_testing::OriginalWorkFixture;
+use semio_plugin::artifact_app_laws::OriginalWorkFixture;
 use semio_framework_value::retained_clone::RetainedCloneGrant;
 
 fn measured<'context, T>(
@@ -68,9 +68,9 @@ fn semantic_receiving_preserves_original_text_and_closes_every_completed_prefix(
             let demand = receiver.close_demands(4096).unwrap();
             if demand.release_bytes > 0 {
                 let denied = RetainedCloneGrant { maximum_release_bytes: demand.release_bytes - 1, ..grant };
-                caller.turn(denied, |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_step(cx, demand, |_| panic!("underfunded original release advanced its owner"))))).unwrap();
+                caller.turn(denied, |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_effect_step(cx, demand, |_| -> Result<semio_framework_value::RetainedCloneStep, semio_framework_value::ValueError> { panic!("underfunded original release advanced its owner") })))).unwrap();
             }
-            caller.turn(grant, |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_step(cx, demand, |loan| receiver.close_step(loan))))).unwrap();
+            caller.turn(grant, |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_effect_step(cx, demand, |loan| receiver.close_step(loan))))).unwrap();
         }
         assert!(receiver.terminal_is_empty());
         overlay.begin_close();
@@ -78,7 +78,7 @@ fn semantic_receiving_preserves_original_text_and_closes_every_completed_prefix(
             if overlay.terminal_is_empty() {
                 break;
             }
-            caller.turn(grant, |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_step(cx, overlay.close_demands(4096)?, |loan| overlay.close_step(loan))))).unwrap();
+            caller.turn(grant, |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_effect_step(cx, overlay.close_demands(4096)?, |loan| overlay.close_step(loan))))).unwrap();
         }
         assert!(overlay.terminal_is_empty());
         caller.finish();

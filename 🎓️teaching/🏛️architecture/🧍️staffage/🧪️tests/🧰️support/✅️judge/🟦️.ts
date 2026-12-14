@@ -28,7 +28,11 @@ export async function judge(checks: readonly Check[]): Promise<Verdict> {
 }
 
 type Body = () => unknown | Promise<unknown>;
-type Each = (rows: readonly unknown[]) => (name: string, ...rest: unknown[]) => void;
+type Row<T> = [T] extends [readonly unknown[]] ? T : readonly [T];
+type Each = <T>(rows: readonly T[]) => {
+  (name: string, body: (...row: Row<T>) => unknown): void;
+  (name: string, options: unknown, body: (...row: Row<T>) => unknown): void;
+};
 
 /** 📚️ The vitest-shaped `describe` and `it` of a legacy file collected lazily: `checksOf(group)` runs the body of the describe once and returns its tests as named checks, so a scenario judges exactly the tests it owns. */
 export function collector(): { readonly describe: (name: string, body: () => void) => void; readonly it: ((name: string, ...rest: unknown[]) => void) & { each: Each }; readonly checksOf: (group: string, pattern?: RegExp) => Check[] } {

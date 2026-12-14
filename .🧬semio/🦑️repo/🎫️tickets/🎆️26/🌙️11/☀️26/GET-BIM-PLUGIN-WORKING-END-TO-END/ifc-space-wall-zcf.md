@@ -1,0 +1,9 @@
+# Source-bound IFC4 Space set and Wall properties
+
+The successor `🗑️generated/zcf-space-wall` uses the exact writer, carrier and snapshot from `zce-space-text`; its normalized `updates.json` lists file hashes. The zbz warm IFC4 module remains a required companion when composing the complete lineage.
+
+The private Space set cursor validates the completed two-Text-property predecessor chain and exact two-property Space inventory, uses their actual retained IDs and the shared set donor, and retains the actual assigned set ID. The next bounded pair cursor uses that actual set ID, verifies the complete four-property Wall inventory and ordered Wall/WallType targets, and reads the first two Boolean properties by source position. The Space Text pair and Wall Boolean pair share one funded ordered two-item step. Each Boolean row retains its actual ID and applies the same false-default, no-extra-metadata source guard as earlier Boolean properties. Later rows remain unavailable.
+
+The [language-neutral fixture](ifc-space-wall.fixture.json) was extracted from the House snapshot; an independent JavaScript implementation calculated its GUIDs. Staged Rust tests compare #34–#36 to the warm writer, exercise early/denied admission and retirement, and verify Wall order and inventory refusals. No Cargo build or Rust test was run, so compilation and runtime behavior remain unverified.
+
+The remaining House shapes are #37 Wall FireRating Text enumeration with REI 30/60/90/120; #38 its enumerated Text property; #39 Wall ThermalTransmittance Real with unit W/(m2.K), min 0, max 5; #40 a four-property Wall/WallType set; #41 Window ThermalTransmittance with the same Real metadata; #42 Window GlazingAreaFraction Real with no unit, min 0, max 1; and #43 its two-property Window/WindowType set. These are source-derived predictions, not issued authority or rows emitted by this stage.

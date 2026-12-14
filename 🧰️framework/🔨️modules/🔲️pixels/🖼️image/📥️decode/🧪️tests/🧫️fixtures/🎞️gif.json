@@ -1,0 +1,292 @@
+[
+  {
+    "name": "static",
+    "input": {
+      "mime": "image/gif",
+      "data": "R0lGODlhAgABAIAAAAAAAP///ywAAAAAAgABAAACAgRTADs=",
+      "maxSourceBytes": 1048576,
+      "maxBytes": 1048576,
+      "maxPixels": 1024,
+      "maxChunks": 4096
+    },
+    "referencePng": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGNgYGD4DwIADvoE/EWwHYsAAAAASUVORK5CYII=",
+    "expected": {
+      "width": 2,
+      "height": 1,
+      "pixels": [
+        0,
+        0,
+        0,
+        255,
+        255,
+        255,
+        255,
+        255
+      ]
+    }
+  },
+  {
+    "name": "animated first frame",
+    "input": {
+      "mime": "image/gif",
+      "data": "R0lGODlhAgABAIAAAAAAAP///ywAAAAAAgABAAACAgRTACwAAAAAAgABAAACAgxRADs=",
+      "maxSourceBytes": 1048576,
+      "maxBytes": 1048576,
+      "maxPixels": 1024,
+      "maxChunks": 4096
+    },
+    "referencePng": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGNgYGD4DwIADvoE/EWwHYsAAAAASUVORK5CYII=",
+    "expected": {
+      "width": 2,
+      "height": 1,
+      "pixels": [
+        0,
+        0,
+        0,
+        255,
+        255,
+        255,
+        255,
+        255
+      ]
+    }
+  },
+  {
+    "name": "transparent index",
+    "input": {
+      "mime": "image/gif",
+      "data": "R0lGODlhAgABAIAAAAAAAP///yH5BAEAAAEALAAAAAACAAEAAAICBFMAOw==",
+      "maxSourceBytes": 1048576,
+      "maxBytes": 1048576,
+      "maxPixels": 1024,
+      "maxChunks": 4096
+    },
+    "referencePng": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAD0lEQVR4nGNgYGD4zwAEAAUEAQAeojZQAAAAAElFTkSuQmCC",
+    "expected": {
+      "width": 2,
+      "height": 1,
+      "pixels": [
+        0,
+        0,
+        0,
+        255,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "name": "interlaced rows",
+    "input": {
+      "mime": "image/gif",
+      "data": "R0lGODlhAQAFAIAAAAAAAP///ywAAAAAAQAFAEACBQTBMEQBADs=",
+      "maxSourceBytes": 1048576,
+      "maxBytes": 1048576,
+      "maxPixels": 1024,
+      "maxChunks": 4096
+    },
+    "referencePng": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAFCAYAAACEhIafAAAAFklEQVR4nGNgYGD4z/D//38oAeaCCACThQr2bVphKgAAAABJRU5ErkJggg==",
+    "expected": {
+      "width": 1,
+      "height": 5,
+      "pixels": [
+        0,
+        0,
+        0,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        0,
+        0,
+        0,
+        255,
+        0,
+        0,
+        0,
+        255
+      ]
+    }
+  },
+  {
+    "name": "LZW forward reference",
+    "input": {
+      "mime": "image/gif",
+      "data": "R0lGODlhAwABAIAAAAAAAP///ywAAAAAAwABAAACAoQLADs=",
+      "maxSourceBytes": 1048576,
+      "maxBytes": 1048576,
+      "maxPixels": 1024,
+      "maxChunks": 4096
+    },
+    "referencePng": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAABCAYAAAAb4BS0AAAADklEQVR4nGNgYGD4D8MADv4C/iBZvuwAAAAASUVORK5CYII=",
+    "expected": {
+      "width": 3,
+      "height": 1,
+      "pixels": [
+        0,
+        0,
+        0,
+        255,
+        0,
+        0,
+        0,
+        255,
+        0,
+        0,
+        0,
+        255
+      ]
+    }
+  },
+  {
+    "name": "LZW width increase",
+    "input": {
+      "mime": "image/gif",
+      "data": "R0lGODlhBAABAIAAAAAAAP///ywAAAAABAABAAACA0QQBQA7",
+      "maxSourceBytes": 1048576,
+      "maxBytes": 1048576,
+      "maxPixels": 1024,
+      "maxChunks": 4096
+    },
+    "referencePng": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAABCAYAAAD5PA/NAAAAEElEQVR4nGNgYGD4DwIwGgBFywn3OJ/HjgAAAABJRU5ErkJggg==",
+    "expected": {
+      "width": 4,
+      "height": 1,
+      "pixels": [
+        0,
+        0,
+        0,
+        255,
+        255,
+        255,
+        255,
+        255,
+        0,
+        0,
+        0,
+        255,
+        255,
+        255,
+        255,
+        255
+      ]
+    }
+  },
+  {
+    "name": "local palette and comment extension",
+    "input": {
+      "mime": "image/gif",
+      "data": "R0lGODlhAgABAAAAACH+A2FiYwAsAAAAAAIAAQCA/wAAAP8AAgJECgA7",
+      "maxSourceBytes": 1048576,
+      "maxBytes": 1048576,
+      "maxPixels": 1024,
+      "maxChunks": 4096
+    },
+    "referencePng": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8DwHwQBEPgD/U6VwW8AAAAASUVORK5CYII=",
+    "expected": {
+      "width": 2,
+      "height": 1,
+      "pixels": [
+        255,
+        0,
+        0,
+        255,
+        0,
+        255,
+        0,
+        255
+      ]
+    }
+  },
+  {
+    "name": "offset frame with logical background",
+    "input": {
+      "mime": "image/gif",
+      "data": "R0lGODlhAwACAIAAAAAAAP///ywBAAAAAgABAAACAkQKADs=",
+      "maxSourceBytes": 1048576,
+      "maxBytes": 1048576,
+      "maxPixels": 1024,
+      "maxChunks": 4096
+    },
+    "referencePng": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAFElEQVR4nGNgYGD4D8IgwADjgDAAdKUI+GOG/gcAAAAASUVORK5CYII=",
+    "expected": {
+      "width": 3,
+      "height": 2,
+      "pixels": [
+        0,
+        0,
+        0,
+        255,
+        0,
+        0,
+        0,
+        255,
+        255,
+        255,
+        255,
+        255,
+        0,
+        0,
+        0,
+        255,
+        0,
+        0,
+        0,
+        255,
+        0,
+        0,
+        0,
+        255
+      ]
+    }
+  },
+  {
+    "name": "offset frame with transparency",
+    "input": {
+      "mime": "image/gif",
+      "data": "R0lGODlhAwACAIAAAAAAAP///yH5BAEAAAEALAEAAAACAAEAAAICRAoAOw==",
+      "maxSourceBytes": 1048576,
+      "maxBytes": 1048576,
+      "maxPixels": 1024,
+      "maxChunks": 4096
+    },
+    "referencePng": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAD0lEQVR4nGNggID/DOgAABIIAQDxN4m/AAAAAElFTkSuQmCC",
+    "expected": {
+      "width": 3,
+      "height": 2,
+      "pixels": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        255,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  }
+]

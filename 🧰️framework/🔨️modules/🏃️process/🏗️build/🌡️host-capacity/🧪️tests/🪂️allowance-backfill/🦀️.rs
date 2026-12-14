@@ -13,6 +13,10 @@ fn shipped_policy() -> Value {
     policy["memory"]["floorBasisPoints"] = json!(1250);
     policy["wait"]["headOfLineMilliseconds"] = json!(60000);
     policy.as_object_mut().unwrap().remove("lightLane");
+    let wait = policy["wait"].as_object_mut().unwrap();
+    wait.remove("backfill");
+    wait.insert("backfillAllowanceMilliseconds".into(), json!(600000));
+    wait.insert("backfillFreezeMilliseconds".into(), json!(900000));
     policy
 }
 

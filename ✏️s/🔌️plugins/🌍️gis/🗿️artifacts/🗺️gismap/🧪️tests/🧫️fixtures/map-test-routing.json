@@ -1,0 +1,17 @@
+{
+  "package": "semio-s-artifact-gis-gismap-gis2d-unit-tests",
+  "targets": [
+    {
+      "name": "features_tests",
+      "root": "features.rs",
+      "module": "../../🎮️commands/🗺️features/🧪️tests/🔬️unit/🦀️.rs",
+      "filter": "move_imported_polygon_groups_exterior_and_holes_for_undo_redo"
+    },
+    {
+      "name": "panels_tests",
+      "root": "panels.rs",
+      "module": "../../📌️panels/🧪️tests/🔬️unit/🦀️.rs",
+      "filter": "inspection::selected_position_details_project_exact_payload_and_localized_labels"
+    }
+  ]
+}

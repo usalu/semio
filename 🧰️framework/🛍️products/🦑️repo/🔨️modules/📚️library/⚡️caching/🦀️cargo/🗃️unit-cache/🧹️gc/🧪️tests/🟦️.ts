@@ -232,7 +232,7 @@ test("full-volume diagnostics select the issued write mount and await its termin
  const oracle=pythonOracle(`import json,sys
 v=json.load(sys.stdin)
 print(json.dumps([r["writeRoot"] if r["writeRoot"] is not None else r["root"] for r in v["cases"]]))`,outOfSpaceFixture);
- expect(outOfSpaceFixture.cases.map(row=>outOfSpaceVolumePathV1(row.root,row.writeRoot??undefined))).toEqual(oracle);
+ expect(outOfSpaceFixture.cases.map(row=>outOfSpaceVolumePathV1(row.root,row.writeRoot??undefined))).toEqual((oracle) as never);
  const events:string[]=[];let calls=0;
  await retryWhenFullV1(async()=>{events.push("run");return {full:++calls<=2};},{collect:async()=>{events.push("collect");},stillFull:async()=>{await Promise.resolve();events.push("guidance");}});
  events.push("returned");expect(events).toEqual(["run","collect","run","guidance","returned"]);

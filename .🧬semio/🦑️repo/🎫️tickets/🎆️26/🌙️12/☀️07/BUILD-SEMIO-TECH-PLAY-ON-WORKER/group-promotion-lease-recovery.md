@@ -1,0 +1,7 @@
+# Group promotion lease recovery
+
+Explicit promotion `20261213T191400801Z-51937-ksjsu8` could not load `leaseGroupPointerV1`; its peer-authored verifier also imports `rebuildSealedReceiptV1`. The live promotion owner was SHA-256 `74061bdffafb97fefb56c566744ef644d872dd893a92c866e045c80db4e2d69a`. The g1-server segment 1465 put with HLC `1797186648562-000000-g1-server` names that exact base and successor `360ba1540ea31f9d0dbad17bab34d2e20b512557aa0a84c4c4391487bd4ecae3`; its blob hash was verified.
+
+Only the exact two authored additive functions were integrated on the checked base, retaining current adjacent source; resulting SHA-256 `2bd7484030da4b5e8f5cde50bdf272b3cb848e2303baf93244327b82849527b3`. The group lease uses the existing stage-lease custody and reconstruction requires the actual sealed snapshot and loader, marking reconstructed tree stamps stale. The newer publication contains additional independent promotion and verdict-cache changes that were not restored or claimed tested here.
+
+Live direct import failed before the edit in `20261213T191529953Z-53337-pvo33n` and the real promotion verifier and both exports loaded afterwards in `20261213T191548378Z-53663-flddlk`. A temporary ticket fixture checked digest/loader protection, refusal of a missing snapshot and release in `20261213T191616762Z-54257-wtw7iz`. It did not exercise successful receipt reconstruction or a live promotion. No production cache, existing process or power state was changed.

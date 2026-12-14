@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "opening": "o-b-door",
+      "ordinal": 0,
+      "wall": "w-b-spine",
+      "wallOrdinal": 9,
+      "type": "dr-cellar",
+      "product": 934,
+      "void": 935,
+      "anchor": [
+        3.6,
+        2,
+        0
+      ],
+      "width": 0.9,
+      "height": 2,
+      "thickness": 0.25,
+      "body": 931
+    },
+    {
+      "opening": "o-g-cellar-door",
+      "ordinal": 9,
+      "wall": "w-g-cross",
+      "wallOrdinal": 12,
+      "type": "dr-int-90",
+      "product": 1154,
+      "void": 1155,
+      "anchor": [
+        2.7,
+        5,
+        0
+      ],
+      "width": 0.9,
+      "height": 2.1,
+      "thickness": 0.205,
+      "body": 1151
+    }
+  ]
+}

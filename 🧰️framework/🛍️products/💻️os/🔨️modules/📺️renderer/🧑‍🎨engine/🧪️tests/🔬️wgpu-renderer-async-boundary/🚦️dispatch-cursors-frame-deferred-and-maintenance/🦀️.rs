@@ -593,7 +593,7 @@ fn cancelled_workspace_paste_returns_the_borrowed_command_owner() {
         },
         arguments: [("windowId".into(), DslValue::String(window))].into(),
     };
-    owner.workspace_paste_resume = Some(WorkspacePasteRequest::capture(invocation, semio_framework::ViewModel::default(), 8, UiSurfaceToken::new(1, 4)).unwrap());
+    owner.workspace_paste_resume = Some(WorkspacePasteRequest::capture(invocation, semio_framework::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), 8, UiSurfaceToken::new(1, 4)).unwrap());
     assert!(owner.interaction.as_ref().unwrap().shell.docs.workspace_paste.is_none());
     owner.cancel_current();
     let (mut interaction, mut cursor) = owner.take_pair().expect("abandoned paste hands back the interaction");

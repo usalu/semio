@@ -1034,7 +1034,7 @@
         },
         "lightExempt": {
           "type": "boolean",
-          "description": "A pure identity query that reads and writes nothing: a light run (`repo tools exec --light`) of the rule takes no capacity admission, so it never queues behind the build that asks it; every other run of the rule is admitted as declared."
+          "description": "A read-only, low-memory metadata query (an identity query such as `--version`, or a workspace description such as `cargo metadata`) that writes nothing: a light run (`repo tools exec --light`) of the rule takes no capacity admission, so it never queues behind the build that asks it; every other run of the rule is admitted as declared."
         }
       }
     },

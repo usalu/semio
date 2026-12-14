@@ -1,0 +1,5 @@
+# Gitlink Scan Allocation
+
+`registryCatalogGitlinkBoundaries` now scans NUL, tab and space offsets in the captured listing and constructs a detached normalized path only for stage-zero mode `160000` records. It preserves empty-path and unterminated-final-record behavior, extra header fields, malformed-record filtering, caching and the empty-set fallback on Git failure. The captured Git output remains bounded by the pre-existing 256 MiB `maxBuffer`; this change does not make subprocess capture streaming. The owned async stream interface would require changing the synchronous caller contract or introducing a temporary-file lifecycle, so it was not folded into this narrow fix.
+
+The language-neutral index-record fixture covers valid, duplicate, conflicted, malformed, decomposed Unicode, embedded tab and unterminated rows. An independent SQLite query derives the expected paths. The gitlink-boundary test file passed all five tests and 60 assertions under both Bun and esbuild parser variants, including the Git-failure fallback. No full repository build or heavy probe was run.

@@ -13,8 +13,8 @@
       }
     },
     "Policy": {
-      "description": "EN: identifyMilliseconds is how often a waiting client asks again for the implementation of the tree. DE: identifyMilliseconds gibt an, wie oft ein wartender Client erneut nach der Implementierung des Baums fragt.",
-      "const": {"identifyMilliseconds": 2000}
+      "description": "EN: identifyMilliseconds is how often a waiting client asks again for the implementation of the tree; fallbackMilliseconds is how long it waits for the service it started before it looks for a running service of the same checkout (another implementation) that answers a welcome within fallbackProbeMilliseconds, and uses it while the replacement keeps starting. DE: identifyMilliseconds gibt an, wie oft ein wartender Client erneut nach der Implementierung des Baums fragt; fallbackMilliseconds, wie lange er auf den von ihm gestarteten Dienst wartet, bevor er einen laufenden Dienst desselben Checkouts (andere Implementierung) sucht, der binnen fallbackProbeMilliseconds einen Welcome beantwortet, und ihn nutzt, während die Ablösung weiter startet.",
+      "const": {"identifyMilliseconds": 2000, "fallbackMilliseconds": 15000, "fallbackProbeMilliseconds": 2000}
     },
     "Diagnostic": {"const": {"tailBytes": 4096, "tailCharacters": 180, "lostTailCharacters": 600, "lostExplanationCharacters": 300, "maximumCandidates": 4}},
     "TimeoutCases": {"const": [
@@ -26,6 +26,8 @@
       "description": "EN: The progress line when the tree moved and the error when the start ceiling ended the wait, in both languages. DE: Die Fortschrittszeile, wenn sich der Baum bewegt hat, und der Fehler, wenn die Start-Obergrenze das Warten beendet hat, in beiden Sprachen.",
       "const": {
         "en": {
+          "equivalent": "Using the running graph service of generation {generation} (PID {pid}): it runs the same service code as {wanted}, so no new service is started.",
+          "fallback": "The graph service of the current code did not answer within {seconds} s; answering from the running graph service of generation {generation} (PID {pid}) while {wanted} keeps starting.",
           "moved": "The code on this machine changed while the graph service started; also waiting for the service of the current code ({seen} implementations seen).",
           "ceiling": "The graph service did not answer within {seconds} s on any of the {seen} implementation(s) seen while waiting.",
           "stall": "The graph service made no progress in phase {phase} for {seconds} s while checking {seen} implementation(s).",
@@ -34,6 +36,8 @@
           "candidates": "Candidates {candidates}."
         },
         "de": {
+          "equivalent": "Der laufende Graphdienst der Generation {generation} (PID {pid}) wird genutzt: er führt denselben Dienstcode wie {wanted} aus, daher wird kein neuer Dienst gestartet.",
+          "fallback": "Der Graphdienst des aktuellen Codes antwortete nicht binnen {seconds} s; es antwortet der laufende Graphdienst der Generation {generation} (PID {pid}), während {wanted} weiter startet.",
           "moved": "Der Code dieses Rechners hat sich beim Start des Graphdienstes geändert; es wird auch auf den Dienst des aktuellen Codes gewartet ({seen} Implementierungen gesehen).",
           "ceiling": "Der Graphdienst hat innerhalb von {seconds} s auf keiner der {seen} beim Warten gesehenen Implementierung geantwortet.",
           "stall": "Der Graphdienst machte {seconds} s lang keinen Fortschritt in der Phase {phase} für die {seen} geprüften Implementierung(en).",

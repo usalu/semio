@@ -54,7 +54,7 @@ test("A stale private resolver lock is a concurrent edit that the build retry se
  const law=fixture.ownedLockStale,failure=new Error("cargo:planning-capture failed (101)\nerror: "+law.stale);
  expect(cargoLockStaleFailureV1(failure)).toBe(true);expect(cargoLockStaleFailureV1(new Error(law.unrelated))).toBe(false);
  const edit=cargoOwnedLockStaleEditV1(failure,law.source),facts=concurrentEditOfV1(edit,Number.POSITIVE_INFINITY);
- expect(facts?.reason).toBe(law.expected.reason);expect(facts?.path).toBe(law.expected.path);
+ expect(facts?.reason as unknown).toBe(law.expected.reason);expect(facts?.path).toBe(law.expected.path);
  let attempts=0;const value=await retryOnConcurrentEditV1("build",async()=>{if(++attempts===1)throw cargoOwnedLockStaleEditV1(failure,law.source);return attempts;},{});
  expect(value).toBe(2);
 });

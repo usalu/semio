@@ -1,0 +1,40 @@
+[
+  {
+    "template": "pt-curtain",
+    "source": {
+      "name": "ThermalTransmittance",
+      "kind": "Real",
+      "required": false,
+      "allowed": [],
+      "unit": "W/(m2.K)",
+      "minimum": 0,
+      "maximum": 5
+    },
+    "expected": {
+      "id": 19,
+      "guid": "1h6cMxGWSzWmtQaDNf7JQ7",
+      "description": "unit=W/(m2.K);required=false;minimum=0;maximum=5;",
+      "kind": "P_SINGLEVALUE",
+      "measure": "IfcReal"
+    }
+  },
+  {
+    "template": "pt-energy",
+    "source": {
+      "name": "TargetTemperature",
+      "kind": "Real",
+      "required": false,
+      "allowed": [],
+      "unit": "°C",
+      "minimum": 5,
+      "maximum": 30
+    },
+    "expected": {
+      "id": 26,
+      "guid": "2cia_tXDHatjd2VlPPJA0d",
+      "description": "unit=°C;required=false;minimum=5;maximum=30;",
+      "kind": "P_SINGLEVALUE",
+      "measure": "IfcReal"
+    }
+  }
+]

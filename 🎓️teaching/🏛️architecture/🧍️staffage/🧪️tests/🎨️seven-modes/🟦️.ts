@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { union } from "d3-array";
 import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
-import { PLANAR_VIEWPOINTS, type AssetDocument } from "../../🧬️schema/🟦️.ts";
+import { PLANAR_VIEWPOINTS, type AssetDocument, type RepresentationKey } from "../../🧬️schema/🟦️.ts";
 import { VIEWS, type DrawingScene } from "../../🔨️modules/🔗️contracts/🟦️.ts";
 import { defaultDepictionOptions, depict, depictAll } from "../../🔨️modules/🎨️depiction/🟦️.ts";
 import { evaluate } from "../../🔨️modules/🧮️evaluation/🟦️.ts";
@@ -19,7 +19,7 @@ const fills = (scene: DrawingScene): string[] => scene.layers.flatMap((layer) =>
 const geometry = (scene: DrawingScene): string => JSON.stringify(scene.layers.flatMap((layer) => layer.items.flatMap((item) => (item.kind === "path" && item.id.startsWith("shape:") ? [[item.id, item.commands]] : []))));
 const widths = (scene: DrawingScene, layer: string): number[] => scene.layers.filter((l) => l.id === layer).flatMap((l) => l.items.flatMap((i) => (i.kind === "path" && i.stroke ? [i.stroke.widthMm] : [])));
 const authored = (denominator: number) => {
-  const rep = asset.representations[`${denominator}`];
+  const rep = asset.representations[String(denominator) as RepresentationKey];
   if (rep.status !== "authored") throw new Error(`1:${denominator} is not authored`);
   return rep;
 };

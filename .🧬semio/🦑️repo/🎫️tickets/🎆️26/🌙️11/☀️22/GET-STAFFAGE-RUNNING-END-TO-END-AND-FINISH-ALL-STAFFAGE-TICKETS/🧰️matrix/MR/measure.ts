@@ -6,7 +6,7 @@ import { S, readDoc } from "./lib.ts";
 const { measureAsset, VIEWPOINTS } = await import(join(S, "🔨️modules/🗂️catalog/🧊️volumes/🌓️silhouette/🟦️.ts"));
 const { featureOf } = await import(join(S, "🔨️modules/🗂️catalog/🧊️volumes/🟦️.ts"));
 const { validateAsset } = await import(join(S, "📦️packages/🟦️typescript/🟦️.ts"));
-const { authoredScales, consistency, sweep } = await import(join(S, "🧪️tests/🧊️three-views/🧰️.ts"));
+const { authoredScales, consistency, sweep } = await import(join(S, "🧪️tests/🧰️support/🧊️three-views/🟦️.ts"));
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { scales: { type: "string" } } });
 for (const arg of positionals) {

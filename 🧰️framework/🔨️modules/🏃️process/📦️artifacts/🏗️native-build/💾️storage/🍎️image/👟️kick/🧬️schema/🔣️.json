@@ -33,7 +33,7 @@
             "minimumContainerBytes": 536870912,
             "infoArguments": ["info", "-plist", "<mountPoint>"],
             "containerKey": "APFSContainerReference",
-            "ownerProgram": "/usr/bin/hdiutil",
+            "ownerProgram": "disk-image-utility",
             "ownerArguments": ["info", "-plist"],
             "imagesKey": "images",
             "imagePathKey": "image-path",
@@ -49,14 +49,6 @@
             "unmountArguments": ["unmount", "<device>"],
             "forceUnmountArguments": ["unmount", "force", "<device>"],
             "deleteArguments": ["apfs", "deleteVolume", "<device>"]
-          },
-          "linux": {
-            "kind": "fstrim-mounted",
-            "program": "/usr/sbin/fstrim",
-            "trimArguments": ["--verbose", "<mountPoint>"]
-          },
-          "windows": {
-            "kind": "offline-only"
           }
         }
       }
@@ -80,7 +72,7 @@
       "required": ["name", "platform", "image", "outputs", "expected"],
       "properties": {
         "name": {"type": "string", "minLength": 1},
-        "platform": {"enum": ["darwin", "linux"]},
+        "platform": {"enum": ["darwin"]},
         "image": {"type": "string", "minLength": 1},
         "outputs": {"type": "object", "description": "Successive stdout values of a command keyed by `<program name> <first argument>`; the last value repeats; an absent key prints nothing.", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
         "expected": {"type": "array", "items": {"type": "string"}, "description": "The commands run in order, each `<program name> <arguments joined by one space>`, `<scratch>` standing for the private scratch mount point."}

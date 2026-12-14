@@ -320,6 +320,186 @@
         "action": "stage",
         "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
       }
+    },
+    {
+      "name": "a newer binary of the same publisher with the same source digest replaces the installed one",
+      "target": "darwin-aarch64",
+      "nowMs": 1000000000,
+      "installed": {
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "mtimeMs": 999999900,
+        "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "records": [
+        {
+          "target": "darwin-aarch64",
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 999999000,
+          "publisher": "g1-server"
+        },
+        {
+          "target": "darwin-aarch64",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 999999500,
+          "publisher": "g1-server"
+        }
+      ],
+      "expect": {
+        "action": "stage",
+        "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+      }
+    },
+    {
+      "name": "a newer binary of another publisher with the same source digest stays away",
+      "target": "darwin-aarch64",
+      "nowMs": 1000000000,
+      "installed": {
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "mtimeMs": 999999900,
+        "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "records": [
+        {
+          "target": "darwin-aarch64",
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 999999000,
+          "publisher": "g1-server"
+        },
+        {
+          "target": "darwin-aarch64",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 999999500,
+          "publisher": "g1-m02"
+        }
+      ],
+      "expect": {
+        "action": "current",
+        "sha256": null
+      }
+    },
+    {
+      "name": "a binary built from the same sources by the same publisher but whose record is gone stays",
+      "target": "darwin-aarch64",
+      "nowMs": 1000000000,
+      "installed": {
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "mtimeMs": 999999900,
+        "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "records": [
+        {
+          "target": "darwin-aarch64",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 999999500,
+          "publisher": "g1-server"
+        }
+      ],
+      "expect": {
+        "action": "current",
+        "sha256": null
+      }
+    },
+    {
+      "name": "a binary staged from the same publisher newer record is not replaced by the older one",
+      "target": "darwin-aarch64",
+      "nowMs": 1000000000,
+      "installed": {
+        "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "mtimeMs": 999999900,
+        "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "records": [
+        {
+          "target": "darwin-aarch64",
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 999999000,
+          "publisher": "g1-server"
+        },
+        {
+          "target": "darwin-aarch64",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 999999500,
+          "publisher": "g1-server"
+        }
+      ],
+      "expect": {
+        "action": "current",
+        "sha256": null
+      }
+    },
+    {
+      "name": "a binary whose own record names other sources than the installed digest stays",
+      "target": "darwin-aarch64",
+      "nowMs": 1000000000,
+      "installed": {
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "mtimeMs": 999999900,
+        "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "records": [
+        {
+          "target": "darwin-aarch64",
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "sourceDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "publishedAtMs": 999999000,
+          "publisher": "g1-server"
+        },
+        {
+          "target": "darwin-aarch64",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 999999500,
+          "publisher": "g1-server"
+        }
+      ],
+      "expect": {
+        "action": "current",
+        "sha256": null
+      }
+    },
+    {
+      "name": "two publishers of one source digest never swap: the later one of the same publisher wins once",
+      "target": "darwin-aarch64",
+      "nowMs": 1000000000,
+      "installed": {
+        "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "mtimeMs": 999999900,
+        "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "records": [
+        {
+          "target": "darwin-aarch64",
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 999999000,
+          "publisher": "g1-server"
+        },
+        {
+          "target": "darwin-aarch64",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 999999500,
+          "publisher": "g1-server"
+        },
+        {
+          "target": "darwin-aarch64",
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "publishedAtMs": 999999700,
+          "publisher": "g1-m02"
+        }
+      ],
+      "expect": {
+        "action": "current",
+        "sha256": null
+      }
     }
   ],
   "bootstrap": [

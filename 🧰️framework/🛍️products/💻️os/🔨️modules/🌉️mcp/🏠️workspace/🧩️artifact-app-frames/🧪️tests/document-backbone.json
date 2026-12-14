@@ -1,0 +1,34 @@
+{
+  "actor": "agent:test#sess",
+  "payload": [
+    7,
+    8,
+    9
+  ],
+  "cases": [
+    {
+      "kind": "backbone",
+      "address": "agent:test#sess",
+      "expected": [
+        7,
+        8,
+        9
+      ]
+    },
+    {
+      "kind": "backbone",
+      "address": "agent:other#sess",
+      "expected": null
+    },
+    {
+      "kind": "shell",
+      "address": "agent:test#sess",
+      "expected": null
+    },
+    {
+      "kind": "topic",
+      "address": "agent:test#sess",
+      "expected": null
+    }
+  ]
+}

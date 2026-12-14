@@ -52,6 +52,8 @@ pub(super) struct FlowPublicationDisplaced {
 pub struct FlowHost {
     pub geometry_port: Option<Box<dyn semio_os_flow_geometry::GeometryPort>>,
     pub operator_registry: Option<neural::SharedRegistry>,
+    /// 🔢️ The flow extension registry generation the injected `operator_registry` stands for; meaningless without an injected registry.
+    pub(super) injected_registry_generation: u64,
     pub host_snapshot: FlowHostSnapshot,
     pub dag: DagHost,
     pub current_channels: Option<SharedOwner<EvalChannels>>,
@@ -92,6 +94,8 @@ pub struct FlowHost {
     /// mechanism (see the `impl FlowHost`'s `🔖️History` region) instead of a hand-rolled snapshot stack.
     pub history_store: Option<FlowStore>,
     pub(super) history_store_factory:Option<semio_os_kernel::os_store::OriginalStoreGenesisFactory<FlowHostSnapshot,FlowMutation>>,
+    /// 🎟️ The original caller's Work loan snapshot every history dispatch runs under; installed by the turn owner through [`FlowHost::lend_history_work`], absent outside a funded turn.
+    pub(super) history_work: Option<semio_framework_job::NativeEncoderWork>,
     pub(super) pending_history_baseline: Option<FlowHostSnapshot>,
     /// 🚩️ Armed by `begin_change`/`begin_gesture` for a discrete mutation not yet flushed into
     /// `history_store` — lets `can_undo` reflect it immediately, mirroring how the old snapshot stack's

@@ -1,0 +1,7 @@
+# Basement Walls Seven Through Nine Writer
+
+Private stage `ifc-basement-walls-seven-nine-writer` has updates SHA-256 `cbf511b1fdf578b256ab65da1ddd549c7f6b3152de1b68e231c219521997f1bf`, based on `house-bcf-east-south-settled`. It extends the existing contour, swept shape/product and material state machines to ordinals seven through nine. Each contour admission and replay verifies the exact preceding typed material receipt: 7→6, 8→7 and 9→8. Shape turns retain the bound authored line-axis checks, and material turns retain original occurrence/type and canonical supplied-offset checks. No generic predecessor or new upper route was added.
+
+The upper owner must still verify the actual wall source, supported profile/openings/storey and exact left offset on every turn. In the pinned source, ordinal nine is `w-b-spine` with type `wt-base-25`; it must not inherit the earlier basement wall type or offset by assumption. Only ordinals five through nine are admitted by the contour selector.
+
+The staged predecessor mapping test was extended for 7–9 and rejected outside ordinals. Separate `ifc-basement-walls-seven-nine-axis-test`, updates `2c65028c09e4c9d6a7c73b934de1d4411383b0603ecdc50941c7078a98a0320b`, stages a spine-axis mismatch test. The tests have not been compiled or run. Tree-sitter parsed the three implementation files in `20261212T174232011Z-56574-adbcqm` and the test successor in `20261212T174303955Z-56892-3ay015`; this verifies syntax only. No fresh IFC output or integrated source-backed runtime fixture was produced.

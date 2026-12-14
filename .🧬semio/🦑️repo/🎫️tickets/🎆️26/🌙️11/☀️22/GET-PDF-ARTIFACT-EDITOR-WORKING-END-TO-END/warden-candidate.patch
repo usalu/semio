@@ -1,0 +1,98 @@
+--- warden-loop
++++ warden-loop-candidate
+@@ -28,7 +28,7 @@
+ /** 🛂️ What the warden asks the capacity gate for a heavy tree that runs without a grant: the root process, its kind, the megabytes to reserve and a label. */
+ export type HostWardenAdmitRequestV1=Readonly<{pid:number;start:string;kind:string;megabytes:number;label:string}>;
+ /** 📡️ Everything the loop reaches the machine through, injectable: the host sample, the process table, the footprint of a process tree (what it holds including what the OS compressed or swapped out of it; absent: the resident set of the table is the measure), signals, the clock, the standard error line, the directory of the warden, the start text of one process (for verifying a recorded process when the table cannot be read), the sleep and the mode. */
+-export type HostWardenPortsV1=Readonly<{sample:()=>Promise<HostWardenHostV1>;table:()=>Promise<readonly HostWardenRowV1[]>;signal:(pid:number,name:"SIGSTOP"|"SIGCONT"|"SIGKILL"|"SIGTERM",reason?:string)=>void;cancelWrite?:(file:string,text:string)=>void;now:()=>number;footprint?:(pid:number)=>Promise<number|null>;admit?:(request:HostWardenAdmitRequestV1)=>Promise<"granted"|"covered"|"refused">;release?:(request:Pick<HostWardenAdmitRequestV1,"pid"|"start">)=>void;write:(line:string)=>void;directory:string;start?:(pid:number)=>string;sleep:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;mode:()=>"observe"|"enforce";daemons?:SystemDaemonPortV1|null}>;
++export type HostWardenPortsV1=Readonly<{sample:()=>Promise<HostWardenHostV1>;table:()=>Promise<readonly HostWardenRowV1[]>;signal:(pid:number,name:"SIGSTOP"|"SIGCONT"|"SIGKILL"|"SIGTERM",reason?:string)=>void;cancelWrite?:(file:string,text:string)=>void;now:()=>number;footprint?:(pid:number,scope?:Readonly<{excluded:ReadonlySet<number>}>)=>Promise<number|null>;admit?:(request:HostWardenAdmitRequestV1)=>Promise<"granted"|"covered"|"refused">;release?:(request:Pick<HostWardenAdmitRequestV1,"pid"|"start">)=>void;write:(line:string)=>void;directory:string;start?:(pid:number)=>string;sleep:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;mode:()=>"observe"|"enforce";daemons?:SystemDaemonPortV1|null}>;
+ /** 🪣️ The disk watermark controller the loop drives besides the memory ladder: `tick` runs once per loop pass with the hold the memory guard published in its own state (it never blocks: a reclaim runs in the background), `busy` keeps the warden alive while a reclaim runs or the volume is below a watermark, `stop` cancels a running reclaim when the warden ends. @see ../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🎛️controller/🟦️.ts */
+ export type HostWardenWatermarkV1=Readonly<{tick(mode:"observe"|"enforce",options?:Readonly<{memoryHold?:boolean}>):void;busy():boolean;stop(options?:Readonly<{detach?:boolean}>):Promise<void>}>;
+ /** 🎛️ What one run of the loop may be told besides its ports. */
+@@ -258,7 +258,7 @@
+  const swapHistory:{atMs:number;used:number}[]=[],compressedHistory:{atMs:number;used:number}[]=[];let previous:Readonly<{atMs:number;swappedOutMegabytes:number|null}>|undefined,swapRead:Readonly<{atMs:number;facts:Pick<HostWardenHostV1,"swapFreeMegabytes"|"swapVolumeFreeMegabytes"|"swapFileMegabytes">}>|undefined;const commands=new Map<string,string>();
+  const probe=currentHostProbeV1(),quick={...probe,run:(command:string,args:readonly string[],signal?:AbortSignal)=>command.endsWith("hdiutil")||args.includes("kern.num_files")?Promise.reject(Error("skipped")):probe.run(command,args,signal)};
+  return Object.freeze({
+-  directory,now:Date.now,sleep:sleepUnlessAborted,daemons:systemDaemonPortV1(platform),footprint:pid=>observeTreeMegabytesV1(pid),write:(line:string)=>{process.stderr.write(line+"\n");},
++  directory,now:Date.now,sleep:sleepUnlessAborted,daemons:systemDaemonPortV1(platform),footprint:(pid,scope)=>observeTreeMegabytesV1(pid,undefined,undefined,undefined,undefined,undefined,undefined,scope?{attached:[],excluded:scope.excluded}:undefined),write:(line:string)=>{process.stderr.write(line+"\n");},
+   mode:()=>options.observe?"observe" as const:(()=>{try{const text=readFileSync(join(directory,POLICY.modeFile),"utf8").trim();if(text==="observe"||text==="enforce")return text;}catch{}return POLICY.defaultMode as "observe"|"enforce";})(),
+   sample:async()=>{
+    const record:HostSampleRecordV1=await readHostSampleV1(options.hostPolicy,quick,previous),interval=previous===undefined?0:Math.round(record.host.atMs-previous.atMs);
+@@ -578,21 +578,57 @@
+    void ports.admit({pid:subject.pid,start:subject.start??"",kind:subject.kind,megabytes,label:subject.owner??subject.kind}).then(()=>{claim.running=false;},()=>{claim.running=false;});
+   }
+  };
+- const footprints=new Map<string,Readonly<{atMs:number;megabytes:number}>>();
+- const measure=async(subjects:readonly HostWardenSubjectV1[],now:number):Promise<readonly HostWardenSubjectV1[]>=>{
++ const footprints=new Map<string,Readonly<{atMs:number;megabytes:number;scope:string}>>();
++ let probeCursor=0;
++ const measure=async(rows:readonly HostWardenRowV1[],subjects:readonly HostWardenSubjectV1[],now:number):Promise<readonly HostWardenSubjectV1[]>=>{
+   const probe=ports.footprint;
+-  if(probe===undefined)return subjects;
+-  const due=subjects.filter(subject=>subject.capMegabytes!==undefined&&subject.canCancel).sort((left,right)=>right.megabytes-left.megabytes||left.pid-right.pid).slice(0,policy.capProbeMaximum);
+-  const live=new Set(due.map(subject=>subject.id));
++  const owners=(table:readonly HostWardenRowV1[])=>{
++   const byPid=new Map(table.map(row=>[row.pid,row] as const)),ids=new Set(subjects.map(subject=>subject.pid)),owned=new Map<number,HostWardenRowV1[]>();
++   for(const row of table){const seen=new Set<number>();let at:HostWardenRowV1|undefined=row;while(at&&!seen.has(at.pid)){seen.add(at.pid);if(ids.has(at.pid)){const list=owned.get(at.pid)??[];list.push(row);owned.set(at.pid,list);break;}at=byPid.get(at.parent);}}
++   return {byPid,owned};
++  };
++  const current=owners(rows),signature=(owned:readonly HostWardenRowV1[])=>owned.map(row=>`${row.pid}:${row.start}:${row.parent}`).sort().join("|");
++  const within=(pid:number,root:number,table:ReadonlyMap<number,HostWardenRowV1>):boolean=>{
++   const seen=new Set<number>();let row=table.get(pid);
++   while(row&&!seen.has(row.pid)){seen.add(row.pid);if(row.parent===root)return true;row=table.get(row.parent);}
++   return false;
++  };
++  const nested=(subject:HostWardenSubjectV1)=>{
++   const found=subjects.filter(other=>other.pid!==subject.pid&&within(other.pid,subject.pid,current.byPid));
++   return found.filter(child=>!found.some(other=>other.pid!==child.pid&&within(child.pid,other.pid,current.byPid))).sort((a,b)=>a.pid-b.pid);
++  };
++  const complete=new Map<number,number>();
++  for(const subject of subjects){const owned=current.owned.get(subject.pid)??[];if(owned.length&&owned.every(row=>row.nonresidentKilobytes!==undefined))complete.set(subject.pid,Math.floor(owned.reduce((sum,row)=>sum+row.memoryKilobytes,0)/1024));}
++  const candidates=subjects.filter(subject=>probe!==undefined&&subject.capMegabytes!==undefined&&subject.canCancel&&!complete.has(subject.pid)).sort((a,b)=>a.pid-b.pid);
++  const count=Math.min(policy.capProbeMaximum,candidates.length),due=Array.from({length:count},(_,index)=>candidates[(probeCursor+index)%candidates.length]!);
++  if(candidates.length)probeCursor=(probeCursor+count)%candidates.length;
++  const live=new Set(subjects.map(subject=>subject.id));
+   for(const id of[...footprints.keys()])if(!live.has(id))footprints.delete(id);
+-  await Promise.all(due.map(async subject=>{
+-   const known=footprints.get(subject.id);
++  const pending=await Promise.all(due.map(async subject=>{
++   const children=nested(subject),owned=current.owned.get(subject.pid)??[],scope=signature(owned)+"/"+children.map(child=>child.id).join("|");
++   let known=footprints.get(subject.id);
++   if(known&&known.scope!==scope){footprints.delete(subject.id);known=undefined;}
++   if(children.length&&(!owned.length||owned.some(row=>!row.start)||children.some(child=>!child.start||current.byPid.get(child.pid)?.start!==child.start))){footprints.delete(subject.id);return undefined;}
+    const near=subject.ceiling!==undefined&&Math.max(subject.megabytes,known?.megabytes??0)*10000>=subject.ceiling.megabytes*policy.ceilingNearBasisPoints;
+-   if(known!==undefined&&!near&&now>=known.atMs&&now-known.atMs<policy.capMilliseconds)return;
+-   const megabytes=await probe(subject.pid).catch(()=>null);
+-   if(megabytes!==null)footprints.set(subject.id,{atMs:now,megabytes});
++   if(known!==undefined&&!near&&now>=known.atMs&&now-known.atMs<policy.capMilliseconds)return undefined;
++   const megabytes=await probe!(subject.pid,children.length?{excluded:new Set(children.map(child=>child.pid))}:undefined).catch(()=>null);
++   return {subject,children,scope,megabytes};
+   }));
+-  return subjects.map(subject=>{const known=footprints.get(subject.id);return known!==undefined&&known.megabytes>subject.megabytes?{...subject,megabytes:known.megabytes}:subject;});
++  const probes=pending.filter((entry):entry is NonNullable<typeof entry>=>entry!==undefined);
++  const refreshed=probes.some(entry=>entry.children.length)?await ports.table().catch(()=>[]):[];
++  const after=owners(refreshed);
++  for(const {subject,children,scope,megabytes} of probes){
++   const owned=after.owned.get(subject.pid)??[];
++   const valid=children.length===0||owned.length>0&&owned.every(row=>!!row.start)&&signature(owned)===signature(current.owned.get(subject.pid)??[])&&children.every(child=>after.byPid.get(child.pid)?.start===child.start&&within(child.pid,subject.pid,after.byPid));
++   if(!valid){footprints.delete(subject.id);continue;}
++   if(megabytes!==null)footprints.set(subject.id,{atMs:now,megabytes,scope});
++  }
++  return subjects.map(subject=>{
++   const charged=complete.get(subject.pid);if(charged!==undefined){footprints.delete(subject.id);return {...subject,megabytes:charged};}
++   const known=footprints.get(subject.id),children=nested(subject),scope=signature(current.owned.get(subject.pid)??[])+"/"+children.map(child=>child.id).join("|");
++   if(known&&known.scope!==scope){footprints.delete(subject.id);return subject;}
++   return known!==undefined&&known.megabytes>subject.megabytes?{...subject,megabytes:known.megabytes}:subject;
++  });
+  };
+  const ancestorsOf=(rows:readonly HostWardenRowV1[],pid:number):number[]=>{const byPid=new Map(rows.map(row=>[row.pid,row] as const)),found:number[]=[];for(let at=byPid.get(byPid.get(pid)?.parent??0);at!==undefined&&at.pid>0&&found.length<64&&!found.includes(at.pid);at=byPid.get(at.parent))found.push(at.pid);return found;};
+  const startOf=ports.start??((pid:number)=>wardenProcessStartV1(pid,platform)),members=new Map<string,readonly MemberV1[]>(),journalFile=join(suspensionsFolder(directory,policy),`${process.pid}.json`);
+@@ -638,7 +674,7 @@
+     lastTree=wardenTreeV1(rows,discoverWardenWorkspacesV1(rows,workspaces),12,found.map(subject=>subject.pid));
+     const stopped=new Map(rows.filter(row=>row.stopped).map(row=>[row.pid,row]));
+     const excluded=stopped.size>0?exclusion(rows):undefined;
+-    const claimTable=readClaimsOfV1(directory,now),live=new Set(rows.map(row=>row.pid)),listed=(options.grants??(()=>readHostWardenGrantsV1(directory,options.hostPolicy===undefined?undefined:{policy:options.hostPolicy,nowMs:now})))().filter(grant=>live.has(grant.pid)),claimed=markWardenDoorsV1(grantedWardenSubjectsV1(rows,applyWardenClaimsV1(found,claimTable,now,policy),listed,now,undefined,since),rows),subjects=withHistory(await measure(flagUnadmitted(rows,markWardenSubjectsV1(rows,claimed,tables),listed,[...(options.waiters??(()=>readHostWardenWaitersV1(directory)))(),...[...claimTable.keys()].map(pid=>({pid}))].filter(entry=>live.has(entry.pid)),now),now),now).map(subject=>{
++    const claimTable=readClaimsOfV1(directory,now),live=new Set(rows.map(row=>row.pid)),listed=(options.grants??(()=>readHostWardenGrantsV1(directory,options.hostPolicy===undefined?undefined:{policy:options.hostPolicy,nowMs:now})))().filter(grant=>live.has(grant.pid)),claimed=markWardenDoorsV1(grantedWardenSubjectsV1(rows,applyWardenClaimsV1(found,claimTable,now,policy),listed,now,undefined,since),rows),subjects=withHistory(await measure(rows,flagUnadmitted(rows,markWardenSubjectsV1(rows,claimed,tables),listed,[...(options.waiters??(()=>readHostWardenWaitersV1(directory)))(),...[...claimTable.keys()].map(pid=>({pid}))].filter(entry=>live.has(entry.pid)),now),now),now).map(subject=>{
+      if(!subject.suspended||excluded===undefined)return subject;
+      const members=planWardenSignalsV1(rows,{pid:subject.pid,scope:subject.scope??"tree",spareRoot:subject.kind==="granted"},tables,excluded).flatMap(pid=>stopped.get(pid)??[]);
+      if(members.some(row=>row.nonresidentKilobytes===undefined)){

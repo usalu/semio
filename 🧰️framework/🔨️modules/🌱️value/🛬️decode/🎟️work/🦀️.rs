@@ -33,7 +33,7 @@ impl NativeDecodeControl<'_>{
  /// 🔁️ Recovers the recorded original quote without accepting an injected replacement reply.
  pub fn recover_work_quote(&mut self)->Result<Option<bool>,ValueError>{self.work.recover_quote()}
  pub fn cancel_work(&mut self)->Result<(),ValueError>{self.work.cancel()}
- pub(crate) fn cancel_prepared_work(&mut self){if self.work.action_identity().is_some(){self.work.cancel().expect("original work cancellation requires its issuer and resolved quote")}}
+ pub fn cancel_prepared_work(&mut self){if self.work.action_identity().is_some(){self.work.cancel().expect("original work cancellation requires its issuer and resolved quote")}}
  pub fn commit_work(&mut self,actual:u128)->Result<(),ValueError>{self.work.commit(actual)}
  /// 🫴️ Reborrows the actual Source while moving its complete operation state into the shorter control.
  pub fn with_work_recipient<T,E:From<ValueError>>(&mut self,recipient:&mut OriginalWorkLoan<'_>,operation:impl FnOnce(&mut NativeDecodeControl<'_>)->Result<T,E>)->Result<T,E>{

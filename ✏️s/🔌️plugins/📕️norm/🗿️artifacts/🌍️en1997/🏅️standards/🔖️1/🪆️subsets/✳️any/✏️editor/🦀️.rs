@@ -262,7 +262,14 @@ fn render_body(body_key: &str, doc: &ArtifactView<'_, En1997Snapshot>, cfg: &Con
         diagrams::BODY_DIAGRAMS => diagrams::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale),
         key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
-        catalogue_panel::BODY_CATALOGUE => catalogue_panel::render(En1997PlayApp::examples(), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE)).and_then(|panel| semio_s_plugin_norm_app_surface::with_case_browser::<semio_s_artifact_norm_en1997_checks::catalogue::En1997Cases>(panel, &host.document().cases, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE))),
+        catalogue_panel::BODY_CATALOGUE => {
+            let windows = semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE);
+            catalogue_panel::render(En1997PlayApp::examples(), view_state.locale, CONTROLLER_ID, &windows, Some(semio_s_plugin_norm_app_surface::CatalogueAssessment { report: host.report(), settled: live.settled })).and_then(|panel|
+                semio_s_plugin_norm_app_surface::with_case_browser::<semio_s_artifact_norm_en1997_checks::catalogue::En1997Cases>(
+                    panel, &host.document().cases, view_state.locale, CONTROLLER_ID, &windows,
+                ),
+            )
+        },
         inspection_panel::BODY_INSPECTION => inspection_panel::render(&host, selected.as_deref(), view_state.locale, Some(CONTROLLER_ID)),
         _ => semio_s_plugin_norm_app_surface::render_unknown_body(body_key, view_state.locale),
     }

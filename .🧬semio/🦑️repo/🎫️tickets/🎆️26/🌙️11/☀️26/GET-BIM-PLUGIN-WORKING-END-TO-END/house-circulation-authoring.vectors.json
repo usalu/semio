@@ -1,0 +1,105 @@
+[
+  [
+    5372,
+    2056,
+    "0MH8EqKNfiO9qrILhN7ILJ",
+    "Cellar Stair",
+    "Semio_Authoring",
+    [
+      [
+        "Phase",
+        "IfcLabel",
+        "Existing"
+      ],
+      [
+        "Stair",
+        "IfcLabel",
+        "{\"storey\":\"st-basement\",\"start\":{\"x\":2.7,\"y\":7.75},\"direction\":-1.5707963267948966,\"width\":0.9,\"flight\":\"Straight\",\"top\":{\"StoreyTop\":{\"offset\":0.0}},\"max_riser\":0.2,\"min_tread\":0.22,\"stringer\":{\"kind\":\"Open\",\"width\":0.05,\"depth\":0.2},\"nosing\":0.02,\"tread_thickness\":0.05,\"riser\":\"Open\",\"landing_depth\":0.9,\"phase\":\"Existing\",\"name\":\"Cellar Stair\"}"
+      ]
+    ]
+  ],
+  [
+    5375,
+    2070,
+    "3jPqHTe7Iyf5Ms3g0VRTEU",
+    "Main Stair",
+    "Semio_Authoring",
+    [
+      [
+        "Stair",
+        "IfcLabel",
+        "{\"storey\":\"st-ground\",\"start\":{\"x\":1.65,\"y\":1.7},\"direction\":1.5707963267948966,\"width\":0.9,\"flight\":{\"UTurn\":{\"gap\":0.1}},\"top\":{\"StoreyTop\":{\"offset\":0.0}},\"max_riser\":0.19,\"min_tread\":0.26,\"stringer\":{\"kind\":\"Closed\",\"width\":0.04,\"depth\":0.26},\"nosing\":0.03,\"tread_thickness\":0.04,\"riser\":\"Closed\",\"landing_depth\":0.9,\"phase\":\"New\",\"name\":\"Main Stair\"}"
+      ]
+    ]
+  ],
+  [
+    5378,
+    2094,
+    "1zFrX_h8kitfcHGgWxWKl9",
+    "Cellar Stair Railing",
+    "Semio_Authoring",
+    [
+      [
+        "Railing",
+        "IfcLabel",
+        "{\"storey\":\"st-ground\",\"path\":[{\"x\":2.25,\"y\":5.3},{\"x\":2.25,\"y\":7.8},{\"x\":3.15,\"y\":7.8},{\"x\":3.15,\"y\":5.3}],\"height\":1.0,\"post_spacing\":1.2,\"profile\":{\"Rectangle\":{\"width\":0.06,\"depth\":0.05}},\"post_profile\":{\"Rectangle\":{\"width\":0.07,\"depth\":0.07}},\"infill\":{\"Panel\":{\"thickness\":0.02}},\"material\":\"m-timber\",\"base_offset\":0.0,\"phase\":\"New\",\"name\":\"Cellar Stair Railing\"}"
+      ]
+    ]
+  ],
+  [
+    5381,
+    2106,
+    "2eq76nPo2MSTaSXvdgrk2i",
+    "Stair Opening Railing",
+    "Semio_Authoring",
+    [
+      [
+        "Railing",
+        "IfcLabel",
+        "{\"storey\":\"st-upper\",\"path\":[{\"x\":2.1,\"y\":1.7},{\"x\":2.1,\"y\":4.5},{\"x\":0.2,\"y\":4.5}],\"height\":1.0,\"post_spacing\":1.2,\"profile\":{\"Rectangle\":{\"width\":0.05,\"depth\":0.04}},\"post_profile\":{\"Rectangle\":{\"width\":0.05,\"depth\":0.05}},\"baluster\":{\"profile\":{\"Rectangle\":{\"width\":0.02,\"depth\":0.02}},\"spacing\":0.12},\"infill\":\"None\",\"material\":\"m-steel\",\"base_offset\":0.0,\"phase\":\"New\",\"name\":\"Stair Opening Railing\"}"
+      ]
+    ]
+  ],
+  [
+    5384,
+    2118,
+    "0vJCey2$rlOOZVWC5SVErm",
+    "Entrance Ramp Railing Left",
+    "Semio_Authoring",
+    [
+      [
+        "Railing",
+        "IfcLabel",
+        "{\"storey\":\"st-ground\",\"path\":[],\"height\":0.9,\"post_spacing\":1.5,\"profile\":{\"Rectangle\":{\"width\":0.05,\"depth\":0.04}},\"post_profile\":{\"Rectangle\":{\"width\":0.05,\"depth\":0.05}},\"infill\":\"None\",\"material\":\"m-steel\",\"base_offset\":0.0,\"host\":{\"element\":\"rp-entry\",\"side\":\"Left\",\"edge\":0,\"inset\":0.05},\"phase\":\"New\",\"name\":\"Entrance Ramp Railing Left\"}"
+      ]
+    ]
+  ],
+  [
+    5387,
+    2124,
+    "2UFVTRVfqqIIQ$U1Rnwq4h",
+    "Entrance Ramp Railing Right",
+    "Semio_Authoring",
+    [
+      [
+        "Railing",
+        "IfcLabel",
+        "{\"storey\":\"st-ground\",\"path\":[],\"height\":0.9,\"post_spacing\":1.5,\"profile\":{\"Rectangle\":{\"width\":0.05,\"depth\":0.04}},\"post_profile\":{\"Rectangle\":{\"width\":0.05,\"depth\":0.05}},\"infill\":\"None\",\"material\":\"m-steel\",\"base_offset\":0.0,\"host\":{\"element\":\"rp-entry\",\"side\":\"Right\",\"edge\":0,\"inset\":0.05},\"phase\":\"New\",\"name\":\"Entrance Ramp Railing Right\"}"
+      ]
+    ]
+  ],
+  [
+    5390,
+    2126,
+    "2CZ$nhL90N9FgKaaxTW4EK",
+    "Entrance Ramp",
+    "Semio_Authoring",
+    [
+      [
+        "Ramp",
+        "IfcLabel",
+        "{\"storey\":\"st-ground\",\"path\":[{\"point\":{\"x\":8.9,\"y\":-5.2},\"bulge\":0.0},{\"point\":{\"x\":2.9,\"y\":-5.2},\"bulge\":0.0},{\"point\":{\"x\":2.9,\"y\":-0.2},\"bulge\":0.0}],\"width\":1.2,\"landing_start\":1.5,\"landing_end\":1.5,\"landing_turn\":1.5,\"max_slope\":0.08333333333333333,\"thickness\":0.2,\"material\":\"m-concrete\",\"base_offset\":-0.5,\"top\":{\"Unconnected\":{\"height\":0.5}},\"railing_left\":false,\"railing_right\":false,\"name\":\"Entrance Ramp\"}"
+      ]
+    ]
+  ]
+]

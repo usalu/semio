@@ -1,0 +1,7 @@
+{
+  "cases": [
+    { "name": "exact", "requested": 69, "actual": 69, "grant": 69, "publish": true, "candidateRetained": true, "paidClose": true },
+    { "name": "oversized-actual", "requested": 69, "actual": 96, "grant": 69, "publish": false, "candidateRetained": true, "paidClose": true },
+    { "name": "underfunded-before-birth", "requested": 69, "actual": 69, "grant": 68, "publish": false, "candidateRetained": false, "paidClose": false }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/hub/trusted-group-durable-owner/v1",
+  "title": "Durable group owner frame",
+  "description": "Domain, then pluginId, packageId, merged descriptor SHA-256, codecOwner, u32 factory count, and ordered factories of component ID, u32 app count, ordered app IDs, component SHA-256 and u64 component byte length. Text and decoded digest fields are prefixed by their u64 byte length; integers are big-endian. SHA-256 of the frame is the durable identity. Source cut, receipts and actor provenance belong to the separate exact evidence digest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["domain"],
+  "properties": {"domain": {"const": "semio/hub/trusted-group-durable-owner/v1\u0000"}}
+}

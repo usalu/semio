@@ -748,7 +748,7 @@ fn retained_compound_previews_each_original_planar_member() {
         assert!(kernel.preview_validation_root(handle.as_str(),2).unwrap().is_none());
         Ok(())
     }).unwrap();
-    let mesh=run_polygon_preview(&session,identity,handle.as_str(),&mut caller,&mut born,&mut free);
+    let mesh=run_funded_preview(&session,identity,handle.as_str(),&mut caller,&mut born,&mut free);
     mesh.validate_component_references().unwrap();
     let (area,volume)=preview_area_volume(&mesh);
     assert!((volume-fixture["volume"].as_f64().unwrap()).abs()<1e-6);
@@ -1929,7 +1929,7 @@ fn original_queries_measure_spherical_clearance_and_nearest_point_on_orthogonal_
         let mut evaluate = |operator: &str, input| run_live_query(&registry, operator, input, &mut caller, &mut born, &mut free);
         let vector = |value| Value::Dictionary(vector_dictionary(value));
         let translate = |geometry, offset| Dictionary::new().insert("geometry", geometry).insert("offset", vector(offset));
-        let place = |mut geometry, evaluate: &mut dyn FnMut(&str, Dictionary) -> Dictionary| {
+        let place = |mut geometry, evaluate: &mut dyn FnMut(&str, Dictionary) -> neural_engine::ColdOwner<Dictionary>| {
             if let Some(placement) = row.get("placement") {
                 let input = Dictionary::new().insert("geometry", geometry).insert("axis", vector([0.0, 0.0, 1.0]))
                     .insert("angle", number(placement["angle"].as_f64().unwrap()));
@@ -1939,7 +1939,7 @@ fn original_queries_measure_spherical_clearance_and_nearest_point_on_orthogonal_
             }
             geometry
         };
-        let box_geometry = |spec: &serde_json::Value, evaluate: &mut dyn FnMut(&str, Dictionary) -> Dictionary| {
+        let box_geometry = |spec: &serde_json::Value, evaluate: &mut dyn FnMut(&str, Dictionary) -> neural_engine::ColdOwner<Dictionary>| {
             let input = ["width", "depth", "height"].into_iter().zip(fixture_xyz(&spec["size"]))
                 .fold(Dictionary::new(), |value, (key, dimension)| value.insert(key, number(dimension)));
             let solid = evaluate("brep.prim3d.box", input).get("solid").unwrap().clone();

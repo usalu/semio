@@ -1,0 +1,23 @@
+# Fleet Cut Attestation Contract Proposal
+
+## Evidence
+
+- The recorded `repo fleet run` at `.cache/f/runs/20261213T112654244Z-78387-j3lxqg/run.json` exited 2 with `no worker could take the operation: no cut` before worker placement.
+- `remote-operation/🔌️client/🟦️.ts:67` calls the local replica cut before selecting a worker. `checkout-test/🧭️replica/🟦️.ts:103` reads the local origin attestation cursors through `readAttestationV1`.
+- At 11:41 UTC the fresh `/Volumes/semio-store/v1/origins/g1-m07/attest.json` had 20 cursor entries. The repository reader returned undefined. Its exported schema validator rejected `/capabilities` and then `/publishCode`; removing those two fields from an in-memory copy alone validated. The record was never edited.
+- `🤝️shared-worktree/🩺️attest/🧬️schema/🔣️.json` defines a closed Attestation. Both Rust `📮️record/🦀️.rs` and TypeScript `🟦️.ts` consume that schema. The live record has `capabilities: [snapshot-resume]` and `publishCode: 2`.
+- Current Rust `🩺️attester/🦀️.rs:68,233` defines `publish_code` as `Option<u64>` and emits `publishCode` if present; tier policy describes the value as a nonnegative publisher guard level. The checked-in attester does not visibly emit `capabilities`; its actual author and full vocabulary are not established by this receipt. The installed running native binary predates the live source and cannot be presumed to match it.
+
+## Proposed correction after the running build
+
+1. Amend the shared Attestation schema first: add `publishCode` as a nonnegative integer (the existing Count definition if its bounds match Rust); add `capabilities` as an array of unique, bounded identifier strings after establishing the publisher and permitted identifier policy. Keep the object closed. These describe meaningful protocol fields, not unknown-field acceptance or a compatibility adapter. Make each optional if producers may legitimately omit the capability set or publish level; otherwise update all producers and fixtures together and make them required.
+2. Match `FleetAttestationV1` with readonly typed properties. Ensure both current Rust and TypeScript writers serialize their declared fields consistently from authoritative sources; do not strip fields on read. Resolve the ownership of `snapshot-resume` before fixing a fixed enum or adding an emitter. Preserve the existing publisher gate semantics, including what absence means in that gate; do not silently map invalid values.
+3. Add a language-agnostic fixture with a representative attestation and expected validation and cursors, plus malformed array/member and negative/noninteger publish-level cases and an unknown-field rejection. Rust record reader/writer and TS reader consume the same vectors. The existing TS suite uses Ajv as the third-party schema oracle; compare its decisions with the in-repository validator and Rust. Exercise `fleetCheckoutReplicaV1.cut` with this attestation in an isolated test store to prove cursor retrieval and verify the fleet client advances past the no-cut branch using injected ports, not a live fleet.
+
+## Verification and impact
+
+- After the current build has ended, add a focused Rust test named `attestation_fields_round_trip` in the existing tests module. Run `repo test-rust --language=en -- semio_framework_attest::tests::attestation_fields_round_trip`. Run `repo test-file --language=en -- 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧪️tests/🟦️.ts 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔬️checkout-test/🧪️tests/🟦️.ts`; use the same test-file arguments with `--dry-run` first to confirm routing. Use the existing Ajv oracle and fixture, and run any repository schema gate that owns this schema.
+- `repo fleet run` executes the repository implementation, which can be sealed. A successful live retry requires the corrected implementation to pass its normal sealing/promotion and be the one selected by the CLI; changing a source file alone does not establish that. Validate with the normal repo implementation/fleet status and then a read-only reader check before any fleet work. Ready-worker eligibility is an independent later gate and was zero at the original request.
+- The running native MCP build must not be modified or restarted for this investigation. Its actual source-cut/input membership for these attestation files was not proven here; a captured snapshot or sealed implementation cannot be assumed to refresh on edit. Check the build receipt and `repo inputs` after it ends before any source edit or promotion. This report is the only file created.
+
+No source changes, compilation, fleet operations, restart, or product edits were performed in this audit.

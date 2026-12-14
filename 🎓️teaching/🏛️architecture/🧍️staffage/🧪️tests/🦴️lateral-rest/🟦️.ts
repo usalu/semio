@@ -243,7 +243,7 @@ describe("🦴️ every consumer of the bone frames carries the lateral bone", (
   const reopenDxf = (text: string): Promise<{ errors: string[]; lwpolylines: { points: number[][] }[] }> => withScratch((directory) => {
     const file = join(directory, "scene.dxf");
     writeFileSync(file, text);
-    return JSON.parse(python(join(STAFFAGE_ROOT, "🧪️tests/📐️dxf-reopen/🐍️.py"), "documents", [file])) as { errors: string[]; lwpolylines: { points: number[][] }[] };
+    return JSON.parse(python(join(STAFFAGE_ROOT, "🧪️tests/🧰️support/🐍️oracles/📐️dxf-polylines.py"), "documents", [file])) as { errors: string[]; lwpolylines: { points: number[][] }[] };
   });
   const cadOf = (viewpoint: PlanarViewpoint): ModelScene => modelScene(evaluate(fitted, shrug, select), { viewpoint });
 

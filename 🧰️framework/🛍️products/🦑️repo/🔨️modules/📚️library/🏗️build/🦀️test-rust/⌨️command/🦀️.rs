@@ -8,6 +8,7 @@ use std::{
     time::Duration,
 };
 
+use semio_framework_repo_run_record as run_record;
 use semio_framework_repo_test_runner::test_rust as planner;
 
 static POLICY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../🔣️.json")).expect("test-rust policy"));
@@ -80,23 +81,92 @@ pub(super) fn try_run(args: &[String]) -> Option<i32> {
     let language = version::language(&protocol, registry["languages"].as_array()?, args, &env, version::system_languages).ok()?;
     let executable = std::env::current_exe().ok()?;
     let cancelled = script_runtime::observe_cancellation()?;
-    let mut discovery = command(&executable, &root, language);
-    discovery.args(strings(&POLICY["discovery"]));
-    let metadata = owned_child::capture_output_with_stderr(discovery, Duration::from_secs(300), 64 << 20, Some(&cancelled), || {}, || Ok(io::stderr()));
-    if cancelled() {
-        return Some(130);
-    }
-    if metadata.as_ref().is_ok_and(|run| matches!(run.interruption.or(run.child_signal), Some(2 | 15)) || run.exit == Some(130)) {
-        return Some(130);
-    }
-    let workspace = metadata.ok().filter(|result| result.exit == Some(0) && !result.overflow).and_then(|result| planner::packages(&result.stdout));
-    let Some(workspace) = workspace else {
-        eprintln!("{}", message(language, "discoveryFailed", &[]));
-        if emit_json {
-            println!("{}", json!({"version":1,"paths":paths,"exit":"failed","shared":false}));
+    let describe = |manifest: Option<&str>| -> Option<Result<Vec<planner::Package>, i32>> {
+        let mut discovery = command(&executable, &root, language);
+        discovery.args(strings(&POLICY["discovery"]));
+        if let Some(manifest) = manifest {
+            discovery.args([POLICY["manifestArgument"].as_str().unwrap_or("--manifest-path"), manifest]);
         }
-        return Some(1);
+        let metadata = owned_child::capture_output_with_stderr(discovery, Duration::from_secs(300), 64 << 20, Some(&cancelled), || {}, || Ok(io::stderr()));
+        if cancelled() || metadata.as_ref().is_ok_and(|run| matches!(run.interruption.or(run.child_signal), Some(2 | 15)) || run.exit == Some(130)) {
+            return Some(Err(130));
+        }
+        Some(Ok(metadata.ok().filter(|result| result.exit == Some(0) && !result.overflow).and_then(|result| planner::packages(&result.stdout))?))
     };
+    let read_text = |directory: &str| std::fs::read_to_string(root.join(directory).join("Cargo.toml")).ok();
+    let declared = planner::declared_crates(&read_text("").unwrap_or_default(), &read_text);
+    let base = match describe(None) {
+        Some(Ok(packages)) => packages,
+        Some(Err(code)) => return Some(code),
+        None => {
+            eprintln!("{}", message(language, "discoveryFailed", &[]));
+            if emit_json {
+                println!("{}", json!({"version":1,"paths":paths,"exit":"failed","shared":false}));
+            }
+            return Some(1);
+        }
+    };
+    let mut nested: Vec<String> = Vec::new();
+    for path in &paths {
+        let manifest = if planner::is_file(path) {
+            let absolute = if Path::new(path).is_absolute() { Path::new(path).to_path_buf() } else { root.join(path) };
+            Some(planner::file_workspace(&absolute.strip_prefix(&root).unwrap_or(&absolute).to_string_lossy().replace(char::from(92), "/"), &read_text, &declared))
+        } else {
+            let crate_name = path.split("::").next().unwrap_or_default().replace('-', "_");
+            declared.iter().find(|(name, _)| name.replace('-', "_") == crate_name).map(|(_, workspace)| workspace.clone()).filter(|_| !base.iter().any(|row| row.knows(&crate_name)))
+        };
+        if let Some(manifest) = manifest.filter(|manifest| manifest != "Cargo.toml" && !nested.contains(manifest)) {
+            nested.push(manifest);
+        }
+    }
+    let mut workspace = base;
+    for manifest in &nested {
+        match describe(Some(manifest)) {
+            Some(Ok(packages)) => workspace.extend(packages),
+            Some(Err(code)) => return Some(code),
+            None => {
+                eprintln!("{}", message(language, "discoveryFailed", &[]));
+                return Some(1);
+            }
+        }
+    }
+    let mut paths: Vec<String> = paths.iter().map(|path| if planner::is_file(path) && !Path::new(path).is_absolute() { root.join(path).to_string_lossy().replace(char::from(92), "/") } else { (*path).to_owned() }).collect();
+    if paths.iter().any(|path| !planner::is_qualified(path, &workspace)) {
+        let queries: Vec<&str> = paths.iter().map(String::as_str).collect();
+        let mut list = command(&executable, &root, language);
+        list.args(planner::list_arguments(&queries, &workspace));
+        let output = owned_child::capture_output_with_stderr(list, Duration::from_secs(1800), 256 << 20, Some(&cancelled), || {}, || Ok(io::stderr()));
+        if cancelled() {
+            return Some(130);
+        }
+        let Some(output) = output.ok().filter(|run| run.exit == Some(0) && !run.overflow) else {
+            eprintln!("{}", message(language, "discoveryFailed", &[]));
+            return Some(1);
+        };
+        let lines: Vec<String> = String::from_utf8_lossy(&output.stdout).lines().map(str::to_owned).collect();
+        let tests = planner::listing(&lines, &workspace);
+        let mut resolved: Vec<String> = Vec::new();
+        for path in &paths {
+            match planner::resolve(path, &tests, &workspace) {
+                Ok(found) => {
+                    for value in found {
+                        if !resolved.contains(&value) {
+                            resolved.push(value);
+                        }
+                    }
+                }
+                Err(refusal) => {
+                    let (query, scope, count, candidates) = match &refusal {
+                        planner::Refusal::NoMatch { query, scope } => (query.clone(), *scope, 0, String::new()),
+                        planner::Refusal::Ambiguous { query, paths } => (query.clone(), "name", paths.len(), format!("{}{}", paths.iter().take(8).cloned().collect::<Vec<_>>().join(", "), if paths.len() > 8 { ", …" } else { "" })),
+                    };
+                    eprintln!("{}", message(language, refusal.key(), &[("query", &query), ("scope", scope), ("count", &count.to_string()), ("candidates", &candidates)]));
+                    return Some(2);
+                }
+            }
+        }
+        paths = resolved;
+    }
     let mut selected = Vec::new();
     for path in &paths {
         match planner::select(path, &workspace) {
@@ -117,6 +187,7 @@ pub(super) fn try_run(args: &[String]) -> Option<i32> {
     let packages: Vec<_> = parts.iter().map(|part| part.package.as_str()).collect();
     eprintln!("{}", message(language, "start", &[("count", &paths.len().to_string()), ("packages", &packages.join(", ")), ("target", &label(first.test.as_deref()))]));
     let mut passed = true;
+    let mut captured: Vec<u8> = Vec::new();
     for part in &parts {
         if cancelled() {
             return Some(130);
@@ -132,6 +203,7 @@ pub(super) fn try_run(args: &[String]) -> Option<i32> {
             || {},
             |bytes| {
                 let _ = io::stderr().lock().write_all(bytes);
+                captured.extend_from_slice(bytes);
                 evidence.observe(bytes);
             },
         );
@@ -151,6 +223,12 @@ pub(super) fn try_run(args: &[String]) -> Option<i32> {
             let success = evidence.result(&row.filter) == Some(true);
             passed &= success;
             eprintln!("{}", message(language, "verdict", &[("path", path), ("verdict", if success { "ok" } else { "failed" })]));
+        }
+    }
+    if !passed {
+        let lines: Vec<String> = String::from_utf8_lossy(&captured).lines().map(str::to_owned).collect();
+        if let Some(failure) = run_record::first_failure(&lines) {
+            eprintln!("{}", run_record::failure_text(&failure));
         }
     }
     let verdict = if passed { "ok" } else { "failed" };

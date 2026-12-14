@@ -1,10 +1,13 @@
 import{test,expect}from"bun:test";
 import{Database}from"bun:sqlite";
-import{mkdtempSync,rmSync}from"node:fs";
+import{mkdtempSync,realpathSync,rmSync}from"node:fs";import{tmpdir}from"node:os";import{awaitCompileAdmissionV1}from"../../⏳️admit/🟦️.ts";import{tryAcquireSlotV1}from"../../🔒️lock/🟦️.ts";
 import{join}from"node:path";
 import budgetVectors from "./retry-budget.json" with {type:"json"};
 import{offloadUnitModeAllowsV1}from"../../../../../🏗️build/🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts";
-import{PARENT_MEMORY_EXIT_V1,settleRefusedUnitV1,trackLocalAttemptV1}from"../../🔁️refused-unit/🟦️.ts";
+import{ADMISSION_BOUNDS_V1,PARENT_MEMORY_EXIT_V1,onlyTempfailV1,retryCargoBuildOnTempfailV1,retryWhenTempfailV1,settleRefusedUnitV1,tempfailPauseV1,trackLocalAttemptV1}from"../../🔁️refused-unit/🟦️.ts";
+import{failureLineV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔁️tempfail/🟦️.ts";
+import tempfailVectors from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/⌛️deadlines/tempfail.json" with {type:"json"};
+import growthSchema from "../../../../../🏃️process/🦀️cargo/🛤️native/🌱️growth/🧬️schema/🔣️.json" with {type:"json"};
 import{knownCostV1,shareFleetUnitV1,type FleetUnitV1}from"../../🛰️fleet/🟦️.ts";
 
 test("sharing an unknown local cost never replaces a learned fleet cost",()=>{
@@ -84,4 +87,58 @@ test("the deadline retains the broker's actionable refusal context",async()=>{
  const first={status:75,stderr:"compiler needs 6144 MiB; grant allows 4096 MiB"};
  const result=await settleRefusedUnitV1({...ports(),first,startedAt:0,maximumWaitMilliseconds:10,now:()=>10});
  expect(result).toEqual(first);
+});
+
+test("the tempfail bound comes from the admission schema and stays below the growth wait of the capacity decision",()=>{
+ expect(ADMISSION_BOUNDS_V1.tempfailMilliseconds).toBe(120000);
+ const wait=Number(/"waitMilliseconds":\s*(\d+)/u.exec(JSON.stringify(growthSchema,null,1))?.[1]);
+ expect(wait).toBe(tempfailVectors.growthWaitMilliseconds);expect(ADMISSION_BOUNDS_V1.tempfailMilliseconds).toBeLessThan(wait);expect(wait).toBeLessThan(ADMISSION_BOUNDS_V1.queueMilliseconds);
+});
+
+test("a refused unit stops waiting at the tempfail bound and says so with the tag",async()=>{
+ let now=0;const lines:string[]=[];
+ const outcome=await settleRefusedUnitV1(ports({startedAt:0,now:()=>now,pauseMilliseconds:50_000,wait:async ms=>{now+=ms;},report:text=>lines.push(text),attempt:async()=>({status:PARENT_MEMORY_EXIT_V1})}));
+ expect(outcome.status).toBe(75);expect(now).toBeLessThanOrEqual(ADMISSION_BOUNDS_V1.tempfailMilliseconds);
+ expect(lines.some(text=>text.startsWith(ADMISSION_BOUNDS_V1.tempfailTag)&&text.includes(" / "))).toBe(true);
+});
+
+test("the failure rules and pauses equal the vectors the native session reads",()=>{
+ for(const row of tempfailVectors.runs)expect(onlyTempfailV1(row.lines),row.name).toBe(row.onlyTempfail);
+ for(const row of tempfailVectors.pauses)expect(tempfailPauseV1(row.round)).toBe(row.milliseconds);
+ expect(failureLineV1("    Finished `dev` profile")).toBeUndefined();
+});
+
+test("a build that failed only on waiting units runs again, a real failure and a cancellation never do",async()=>{
+ const waiting={status:101,lines:["[admission-tempfail] waited 120 s","  process didn't exit successfully: `rustc` (exit status: 75)"]},broken={status:101,lines:["error[E0425]: no"]};
+ let runs=0;const waited:number[]=[],said:string[]=[];
+ const ran=await retryWhenTempfailV1({run:async()=>{runs++;return runs<3?waiting:{status:0,lines:[]};},wait:async ms=>{waited.push(ms);},cancelled:()=>false,report:text=>said.push(text)});
+ expect(ran.status).toBe(0);expect(runs).toBe(3);expect(waited).toEqual([5000,10000]);expect(said.length).toBe(2);expect(said[0]).toContain(" / ");
+ runs=0;const real=await retryWhenTempfailV1({run:async()=>{runs++;return broken;},wait:async()=>undefined,cancelled:()=>false,report:()=>undefined});
+ expect(real.status).toBe(101);expect(runs).toBe(1);
+ let stop=false;runs=0;const cancelled=await retryWhenTempfailV1({run:async()=>{runs++;return waiting;},wait:async()=>{stop=true;},cancelled:()=>stop,report:()=>undefined});
+ expect(cancelled.status).toBe(130);expect(runs).toBe(1);
+ let clock=0;runs=0;const spent=await retryWhenTempfailV1({run:async()=>{runs++;clock+=ADMISSION_BOUNDS_V1.queueMilliseconds;return waiting;},wait:async()=>undefined,cancelled:()=>false,report:()=>undefined,now:()=>clock});
+ expect(spent.status).toBe(101);expect(runs).toBe(1);
+});
+
+test("a compile slot wait that reaches the tempfail bound ends the unit with a temporary failure instead of compiling without the slot",async()=>{
+ const root=realpathSync(mkdtempSync(join(tmpdir(),"tempfail-slot-"))),holder=tryAcquireSlotV1(root,1),reports:string[]=[];
+ try{
+  expect(holder).toBeDefined();
+  const bounds={slotMaximumWaitMilliseconds:60_000,tempfailMilliseconds:300},world={root,slots:1,crate:"c",since:Date.now(),environment:{},facts:undefined,alone:false,report:(text:string)=>{reports.push(text);},event:()=>undefined,bounds};
+  const outcome=await awaitCompileAdmissionV1(world);
+  expect(outcome.tempfail).toBe(true);expect(outcome.slot).toBeUndefined();expect(outcome.waitedMs).toBeGreaterThanOrEqual(300);expect(outcome.waitedMs).toBeLessThan(5000);
+  expect(reports.some(text=>text.startsWith(ADMISSION_BOUNDS_V1.tempfailTag)&&text.includes(" / "))).toBe(true);
+  const configured=await awaitCompileAdmissionV1({...world,bounds:{slotMaximumWaitMilliseconds:300,tempfailMilliseconds:60_000}});
+  expect(configured.tempfail,"a wait that ends at its own, shorter bound keeps the old behaviour: compile without the slot").toBe(false);expect(configured.timedOut).toBe("slot");
+ }finally{holder?.release();rmSync(root,{recursive:true,force:true});}
+});
+
+test("the same bound comes from the admission schema for the slot wait and a Cargo build step runs again only on tempfail",async()=>{
+ const{COMPILE_WAIT_BOUNDS_V1}=await import("../../⏳️admit/🟦️.ts");
+ expect(COMPILE_WAIT_BOUNDS_V1.tempfailMilliseconds).toBe(ADMISSION_BOUNDS_V1.tempfailMilliseconds);
+ let runs=0;const waited:number[]=[],said:string[]=[];
+ await retryCargoBuildOnTempfailV1(async seen=>{runs++;if(runs<3){seen("[admission-tempfail] waited 120 s");seen("  process didn't exit successfully: `rustc` (exit status: 75)");throw Error("cargo failed");}},{cancelled:()=>false,report:text=>said.push(text),wait:async ms=>{waited.push(ms);}});
+ expect(runs).toBe(3);expect(waited).toEqual([5000,10000]);expect(said.length).toBe(2);
+ runs=0;await expect(retryCargoBuildOnTempfailV1(async seen=>{runs++;seen("error[E0425]: no");throw Error("compile error");},{cancelled:()=>false,report:()=>undefined,wait:async()=>undefined})).rejects.toThrow("compile error");expect(runs).toBe(1);
 });

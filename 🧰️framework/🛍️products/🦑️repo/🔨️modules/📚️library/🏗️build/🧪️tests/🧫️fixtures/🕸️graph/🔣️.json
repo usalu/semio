@@ -369,11 +369,11 @@
     "writerDeadlineMilliseconds": 150,
     "progressDelayMilliseconds": 2,
     "optionalPaths": [
-      "np/aaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "np/aaaaaaaaaaaaaaaaaaaaaaaa-aaaaaaaaaaaa.json",
       "ip/aaaaaaaaaaaaaaaaaaaaaaaa.json",
       "rr/aaaaaaaaaaaaaaaaaaaaaaaa.json",
-      "np/aaaaaaaaaaaaaaaaaaaaaaaa.json.records/abc-123-aaaaaaaaaaaaaaaa.pack",
-      "np/aaaaaaaaaaaaaaaaaaaaaaaa.json.records/abc-123-aaaaaaaaaaaaaaaa.idx",
+      "np/aaaaaaaaaaaaaaaaaaaaaaaa-aaaaaaaaaaaa.json.records/abc-123-aaaaaaaaaaaaaaaa.pack",
+      "np/aaaaaaaaaaaaaaaaaaaaaaaa-aaaaaaaaaaaa.json.records/abc-123-aaaaaaaaaaaaaaaa.idx",
       "mr/abc-123-aaaaaaaaaaaaaaaa.pack",
       "inference/emoji-project-json.json",
       "inference/test-cases.json"
@@ -388,7 +388,7 @@
       "build-input-closures/value.json",
       "graph.json",
       "np/../authority.json",
-      "/np/aaaaaaaaaaaaaaaaaaaaaaaa.json",
+      "/np/aaaaaaaaaaaaaaaaaaaaaaaa-aaaaaaaaaaaa.json",
       "np\\aaaaaaaaaaaaaaaaaaaaaaaa.json",
       "np/AAAAAAAAAAAAAAAAAAAAAAAA.json"
     ],

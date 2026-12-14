@@ -1,0 +1,50 @@
+[
+  {
+    "name": "sustained critical",
+    "levels": [
+      "critical",
+      "critical",
+      "critical",
+      "critical",
+      "critical",
+      "critical"
+    ],
+    "trip": 5
+  },
+  {
+    "name": "transient clears",
+    "levels": [
+      "critical",
+      "critical",
+      "warn",
+      "critical",
+      "critical",
+      "normal"
+    ],
+    "trip": null
+  },
+  {
+    "name": "unknown clears",
+    "levels": [
+      "critical",
+      "critical",
+      null,
+      "critical",
+      "critical",
+      "critical"
+    ],
+    "trip": null
+  },
+  {
+    "name": "warning alone",
+    "levels": [
+      "warn",
+      "warn",
+      "warn",
+      "warn",
+      "warn",
+      "warn"
+    ],
+    "trip": null
+  }
+]

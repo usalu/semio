@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-plugin-window-config",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261213T0000",
+ "origin": "g1-server",
+ "atMs": 1797142448382,
+ "digest": "cf03a17debe7f8bc",
+ "firstError": {
+  "code": "E0432",
+  "target": "test:commit_policy",
+  "message": "unresolved imports `crate::validate_commit_with`, `crate::CommitPolicy`, `crate::CommitValidation`, `crate::Generation`, `crate::Operation`, `crate::OperationId`, `crate::RevisionId`",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/📦️packages/🦀️rust/../../../../../../../../🔨️modules/🧵️job/🕰️clock-identity-and-budget/🧪️tests/🔁️commit-policy/🦀️.rs",
+  "line": 3
+ }
+}

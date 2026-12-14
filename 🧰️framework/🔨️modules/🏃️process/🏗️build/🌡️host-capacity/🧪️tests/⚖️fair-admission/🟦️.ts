@@ -10,8 +10,9 @@ const policy=readHostCapacityPolicyV1((buildPolicy as unknown as {hostCapacity:u
 const request=(id:string,megabytes:number,label?:string)=>({id,operation:"command",...label===undefined?{}:{label},priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1});
 const held=(admittedAtMs:number):HostGrantV1[]=>[{id:holder,operation:"command",jobs:1,cpu:1,reservedMegabytes:1500,admittedAtMs,observedMegabytes:1500,pid:1,startMs:1,bootAtMs:0}];
 
-const admitted=(waitedMilliseconds:number,room:number,newcomers:HostWaiterV1[],parentOlder=false)=>{
- const ledger=held(parentOlder?now-3_600_000:now-waitedMilliseconds+500);
+const other=(admittedAtMs:number):HostGrantV1[]=>[{id:"other0000000001",operation:"command",jobs:1,cpu:1,reservedMegabytes:600,admittedAtMs,observedMegabytes:600,pid:1,startMs:1,bootAtMs:0}];
+const admitted=(waitedMilliseconds:number,room:number,newcomers:HostWaiterV1[],parentOlder=false,beside=false)=>{
+ const ledger=[...held(parentOlder?now-3_600_000:now-waitedMilliseconds+500),...beside?other(now-waitedMilliseconds+500):[]];
  const base:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:total,availableMegabytes:0,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:0};
  const floor=hostFloorMegabytesV1(policy,base),host=withUnmanagedHostV1({...base,availableMegabytes:floor+room},ledger);
  const head:HostWaiterV1={request:request("head",3072),arrivedAtMs:now-waitedMilliseconds,pid:1,startMs:1};
@@ -30,7 +31,7 @@ test("no smaller run and no growth of a running grant is admitted ahead of an ag
  expect(until).toBeGreaterThan(from);
  for(const waited of [from,(from+until)/2,until]){
   const queue=[newer(waited,"run0000000000001",733),newer(waited,"growth0000000001",1028,`unit-growth:${holder}`),newer(waited,"growth0000000002",228,`unit-growth:${holder}`)];
-  expect(admitted(waited,2655,queue),`after ${waited} ms`).toEqual([]);
+  expect(admitted(waited,2655,queue,false,true),`after ${waited} ms`).toEqual([]);
  }
 });
 

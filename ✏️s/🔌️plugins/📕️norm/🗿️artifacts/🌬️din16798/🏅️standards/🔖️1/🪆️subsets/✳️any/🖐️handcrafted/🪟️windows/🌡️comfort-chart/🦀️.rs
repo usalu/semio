@@ -3,6 +3,7 @@
 //! 🔗️ DIN EN 16798-1 Anhang B.2 (adaptives Modell), Tabelle B.2 (Auslegungstemperaturen).
 
 use crate::handcrafted::{verdict_rows, zone_path, Cx};
+use super::room_name;
 use semio_framework_value::DslValue;
 use semio_plugin::{BuiltNode, TreeWindows, UiAssemblyResult};
 use semio_s_artifact_norm_din16798_scene::{category_name, category_number, diagrams};
@@ -19,7 +20,7 @@ pub fn alternative(cx: &Cx<'_>) -> String {
     let Some(zone) = cx.zone() else { return cx.say("The model has no room yet.", "Das Modell hat noch keinen Raum.") };
     format!(
         "{} {} {}, {}: θ_rm {} °C, {} {} °C, {} {} °C.",
-        zone.name,
+        room_name(cx, zone),
         cx.say("category", "Kategorie"),
         category_name(category_number(zone)),
         match zone.comfort_model.as_str() {
@@ -42,7 +43,7 @@ pub fn render(cx: &Cx<'_>, tree: &DslValue, body_key: &str, windows: &TreeWindow
     let mut drawn = Vec::new();
     if let Some(zone) = cx.zone() {
         let paths: Vec<String> = ["comfortCategory", "comfortModel", "tOpWinterC", "tOpSummerC"].iter().map(|field| zone_path(&zone.id, field)).collect();
-        groups.push(SignatureGroup { key: format!("{body_key}.room"), title: cx.say(&format!("Room {}", zone.name), &format!("Raum {}", zone.name)), rows: signature_field_rows(body_key, &sig, &paths)? });
+        groups.push(SignatureGroup { key: format!("{body_key}.room"), title: format!("{} {}", cx.say("Room", "Raum"), room_name(cx, zone)), rows: signature_field_rows(body_key, &sig, &paths)? });
         let mut verdicts = Vec::new();
         for (index, check) in cx.checks_of(zone, 4).into_iter().enumerate() {
             if index == 0 {

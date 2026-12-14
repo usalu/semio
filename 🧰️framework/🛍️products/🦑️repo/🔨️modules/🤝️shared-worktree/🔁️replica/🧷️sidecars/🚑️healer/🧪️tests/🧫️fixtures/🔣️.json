@@ -883,6 +883,697 @@
     }
    ],
    "expected": []
+  },
+  {
+   "name": "a waiting upgrade older than the bound adopts like a stuck one, a fresh waiting one and a waiting one of the pinned code do not",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "pinnedBootVersion": 25,
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 1000,
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+     },
+     "newerCode": {
+      "state": "waiting",
+      "ageMs": 3660000
+     },
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    },
+    {
+     "origin": "g1-m03",
+     "attest": {
+      "ageMs": 1000,
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+     },
+     "newerCode": {
+      "state": "waiting",
+      "ageMs": 600000
+     },
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    },
+    {
+     "origin": "g1-m04",
+     "attest": {
+      "ageMs": 1000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": {
+      "state": "waiting",
+      "ageMs": 3660000
+     },
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    },
+    {
+     "origin": "g1-m05",
+     "attest": {
+      "ageMs": 1000,
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+     },
+     "newerCode": {
+      "state": "done",
+      "ageMs": 3660000
+     },
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": [
+    {
+     "peer": "g1-m02",
+     "action": "adopt-code",
+     "args": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     ],
+     "reason": {
+      "key": "heal.adopt-code",
+      "params": {
+       "peer": "g1-m02",
+       "running": "bbbbbbbbbbbb",
+       "pinned": "aaaaaaaaaaaa"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a peer without an upgrade record and an older boot program adopts; the same or a newer boot, an unreadable pinned boot and a peer with a record do not",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "pinnedBootVersion": 25,
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 1000,
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 18,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    },
+    {
+     "origin": "g1-m03",
+     "attest": {
+      "ageMs": 1000,
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 25,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    },
+    {
+     "origin": "g1-m04",
+     "attest": {
+      "ageMs": 1000,
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 26,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    },
+    {
+     "origin": "g1-m05",
+     "attest": {
+      "ageMs": 1000,
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+     },
+     "newerCode": {
+      "state": "waiting",
+      "ageMs": 600000
+     },
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 18,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": [
+    {
+     "peer": "g1-m02",
+     "action": "adopt-code",
+     "args": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     ],
+     "reason": {
+      "key": "heal.adopt-boot",
+      "params": {
+       "peer": "g1-m02",
+       "running": "18",
+       "pinned": "25"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "without a boot version of the pinned snapshot a peer without an upgrade record is left alone",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "pinnedBootVersion": null,
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 1000,
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 18,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": []
+  },
+  {
+   "name": "a retired peer is adopted like any other and the plan holds nothing that touches its retirement",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "pinnedBootVersion": 25,
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 1000,
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+     },
+     "newerCode": {
+      "state": "waiting",
+      "ageMs": 3660000
+     },
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ],
+     "retired": true
+    },
+    {
+     "origin": "g1-m03",
+     "attest": {
+      "ageMs": 1000,
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 18,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ],
+     "retired": true
+    }
+   ],
+   "expected": [
+    {
+     "peer": "g1-m02",
+     "action": "adopt-code",
+     "args": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     ],
+     "reason": {
+      "key": "heal.adopt-code",
+      "params": {
+       "peer": "g1-m02",
+       "running": "bbbbbbbbbbbb",
+       "pinned": "aaaaaaaaaaaa"
+      }
+     }
+    },
+    {
+     "peer": "g1-m03",
+     "action": "adopt-code",
+     "args": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     ],
+     "reason": {
+      "key": "heal.adopt-boot",
+      "params": {
+       "peer": "g1-m03",
+       "running": "18",
+       "pinned": "25"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a heartbeat that stays fresh while the loop made no progress for 21 minutes restarts, 19 minutes does not, and progress never does",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 5000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "stalledMs": 1260000
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    },
+    {
+     "origin": "g1-m03",
+     "attest": {
+      "ageMs": 5000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "stalledMs": 1140000
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": [
+    {
+     "peer": "g1-m02",
+     "action": "restart-replica",
+     "args": [],
+     "reason": {
+      "key": "heal.restart-replica",
+      "params": {
+       "peer": "g1-m02",
+       "minutes": "21"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a native worker is never compared with a script pin, however far the pin moves, while a script worker with the same stuck upgrade adopts",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "pinnedBootVersion": 26,
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m05",
+     "attest": {
+      "ageMs": 1000,
+      "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "kind": "native"
+     },
+     "newerCode": {
+      "state": "exhausted",
+      "ageMs": 7200000
+     },
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 26,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    },
+    {
+     "origin": "g1-m06",
+     "attest": {
+      "ageMs": 1000,
+      "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "kind": "script"
+     },
+     "newerCode": {
+      "state": "exhausted",
+      "ageMs": 7200000
+     },
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 26,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": [
+    {
+     "peer": "g1-m06",
+     "action": "adopt-code",
+     "args": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     ],
+     "reason": {
+      "key": "heal.adopt-code",
+      "params": {
+       "peer": "g1-m06",
+       "running": "cccccccccccc",
+       "pinned": "aaaaaaaaaaaa"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a machine in its first pass whose activity is fresh and advances is neither restarted nor made to adopt, one that stands still for 21 minutes or whose record is old is",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": null,
+     "activity": {
+      "ageMs": 4000,
+      "stalledMs": 60000
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    },
+    {
+     "origin": "g1-m03",
+     "attest": null,
+     "activity": {
+      "ageMs": 4000,
+      "stalledMs": 1260000
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    },
+    {
+     "origin": "g1-m04",
+     "attest": null,
+     "activity": {
+      "ageMs": 1260000,
+      "stalledMs": 0
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    },
+    {
+     "origin": "g1-m05",
+     "attest": null,
+     "activity": null,
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": [
+    {
+     "peer": "g1-m03",
+     "action": "restart-replica",
+     "args": [],
+     "reason": {
+      "key": "heal.restart-replica",
+      "params": {
+       "peer": "g1-m03",
+       "minutes": "unknown"
+      }
+     }
+    },
+    {
+     "peer": "g1-m04",
+     "action": "restart-replica",
+     "args": [],
+     "reason": {
+      "key": "heal.restart-replica",
+      "params": {
+       "peer": "g1-m04",
+       "minutes": "unknown"
+      }
+     }
+    },
+    {
+     "peer": "g1-m05",
+     "action": "restart-replica",
+     "args": [],
+     "reason": {
+      "key": "heal.restart-replica",
+      "params": {
+       "peer": "g1-m05",
+       "minutes": "unknown"
+      }
+     }
+    }
+   ]
   }
  ],
  "lease": [

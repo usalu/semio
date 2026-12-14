@@ -23,7 +23,7 @@ fn timings_isolate_backends_include_active_spans_and_drop_deferred_observers() {
     let mut pending = shape(mounted.stats());
     pending.as_object_mut().unwrap().extend(shape(fixed.stats()).as_object().unwrap().clone());
     assert_eq!(pending, vectors["pending"]);
-    assert_eq!((mounted.stats().keys().collect::<Vec<_>>(), fixed.stats().keys().collect::<Vec<_>>()), (vec!["mounted-image"], vec!["directory-partition"]));
+    assert_eq!((mounted.stats().keys().map(String::as_str).collect::<Vec<_>>(), fixed.stats().keys().map(String::as_str).collect::<Vec<_>>()), (vec!["mounted-image"], vec!["directory-partition"]));
     end_inventory();
     end_usage();
     first.close();

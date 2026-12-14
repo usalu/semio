@@ -1,0 +1,618 @@
+{
+  "schema": "semio.house.opening-quantity.v1",
+  "origin": "historical IFC4 capture",
+  "groups": [
+    {
+      "product_id": 961,
+      "kind": "IFCDOOR",
+      "key": "o-b-door",
+      "height": 2,
+      "width": 0.9,
+      "area": 1.8,
+      "quantity_ids": [
+        4543,
+        4544,
+        4545
+      ],
+      "set_id": 4546,
+      "set_guid": "0r2BrUPZ$oiQNBQpggx_mQ",
+      "set_name": "Qto_DoorBaseQuantities",
+      "relation_id": 4547,
+      "relation_guid": "0sHJ9895CdmXYCm2a3qTFO"
+    },
+    {
+      "product_id": 996,
+      "kind": "IFCWINDOW",
+      "key": "o-b-light-n1",
+      "height": 0.5,
+      "width": 0.8,
+      "area": 0.4,
+      "quantity_ids": [
+        4548,
+        4549,
+        4550
+      ],
+      "set_id": 4551,
+      "set_guid": "1hlJnUNR0UWlX0N5X8ippD",
+      "set_name": "Qto_WindowBaseQuantities",
+      "relation_id": 4552,
+      "relation_guid": "0mQlSC69Kjq81Snjv6XAbU"
+    },
+    {
+      "product_id": 1016,
+      "kind": "IFCWINDOW",
+      "key": "o-b-light-n2",
+      "height": 0.5,
+      "width": 0.8,
+      "area": 0.4,
+      "quantity_ids": [
+        4553,
+        4554,
+        4555
+      ],
+      "set_id": 4556,
+      "set_guid": "3j9R_ZrgriO2LHXnsLuXvS",
+      "set_name": "Qto_WindowBaseQuantities",
+      "relation_id": 4557,
+      "relation_guid": "22SlCyQtxKDnNg_p3tGXan"
+    },
+    {
+      "product_id": 1036,
+      "kind": "IFCWINDOW",
+      "key": "o-b-light-s1",
+      "height": 0.5,
+      "width": 0.8,
+      "area": 0.4,
+      "quantity_ids": [
+        4558,
+        4559,
+        4560
+      ],
+      "set_id": 4561,
+      "set_guid": "1hLKD3v36NdN5Ttl_GXv3A",
+      "set_name": "Qto_WindowBaseQuantities",
+      "relation_id": 4562,
+      "relation_guid": "3mCTN7wQdgwrrP9OEPVU6z"
+    },
+    {
+      "product_id": 1056,
+      "kind": "IFCWINDOW",
+      "key": "o-b-light-s2",
+      "height": 0.5,
+      "width": 0.8,
+      "area": 0.4,
+      "quantity_ids": [
+        4563,
+        4564,
+        4565
+      ],
+      "set_id": 4566,
+      "set_guid": "0Ay$_RCxxcrz7DcoQe2tiQ",
+      "set_name": "Qto_WindowBaseQuantities",
+      "relation_id": 4567,
+      "relation_guid": "1C_oPTyAatI8eSPogzX4Jt"
+    },
+    {
+      "product_id": 1076,
+      "kind": "IFCWINDOW",
+      "key": "o-b-light-w",
+      "height": 0.5,
+      "width": 0.8,
+      "area": 0.4,
+      "quantity_ids": [
+        4568,
+        4569,
+        4570
+      ],
+      "set_id": 4571,
+      "set_guid": "1fZCtClDOrxACRMCA5Zsrm",
+      "set_name": "Qto_WindowBaseQuantities",
+      "relation_id": 4572,
+      "relation_guid": "1ysFLa9Ffc$FR5yIGT$Cfz"
+    },
+    {
+      "product_id": 1103,
+      "kind": "IFCWINDOW",
+      "key": "o-g-bay-1",
+      "height": 1.6,
+      "width": 0.9,
+      "area": 1.44,
+      "quantity_ids": [
+        4573,
+        4574,
+        4575
+      ],
+      "set_id": 4576,
+      "set_guid": "3_Ruh3QDY$ImqAYsxZkJ30",
+      "set_name": "Qto_WindowBaseQuantities",
+      "relation_id": 4577,
+      "relation_guid": "31Oc0de69ViEOK4eLcJjDj"
+    },
+    {
+      "product_id": 1124,
+      "kind": "IFCWINDOW",
+      "key": "o-g-bay-2",
+      "height": 1.6,
+      "width": 0.9,
+      "area": 1.44,
+      "quantity_ids": [
+        4578,
+        4579,
+        4580
+      ],
+      "set_id": 4581,
+      "set_guid": "3TNNO8qI8wHaSpn5UJOmEV",
+      "set_name": "Qto_WindowBaseQuantities",
+      "relation_id": 4582,
+      "relation_guid": "02tPQrQQedFv$87GB0r3AH"
+    },
+    {
+      "product_id": 1145,
+      "kind": "IFCWINDOW",
+      "key": "o-g-bay-3",
+      "height": 1.6,
+      "width": 0.9,
+      "area": 1.44,
+      "quantity_ids": [
+        4583,
+        4584,
+        4585
+      ],
+      "set_id": 4586,
+      "set_guid": "1H687BAWagD2GdW2egY2DK",
+      "set_name": "Qto_WindowBaseQuantities",
+      "relation_id": 4587,
+      "relation_guid": "2T0eMvZP_s_kJxTTrLM_WP"
+    },
+    {
+      "product_id": 1171,
+      "kind": "IFCDOOR",
+      "key": "o-g-cellar-door",
+      "height": 2.1,
+      "width": 0.9,
+      "area": 1.89,
+      "quantity_ids": [
+        4588,
+        4589,
+        4590
+      ],
+      "set_id": 4591,
+      "set_guid": "0X4$vs0wKSUox9CIJVXcvE",
+      "set_name": "Qto_DoorBaseQuantities",
+      "relation_id": 4592,
+      "relation_guid": "19kii0fzNDiIEvH9HaJ8lA"
+    },
+    {
+      "product_id": 1201,
+      "kind": "IFCWINDOW",
+      "key": "o-g-cellar-north",
+      "height": 0.6,
+      "width": 0.6,
+      "area": 0.36,
+      "quantity_ids": [
+        4593,
+        4594,
+        4595
+      ],
+      "set_id": 4596,
+      "set_guid": "0pejEfNMxqdGf4oauvJv7O",
+      "set_name": "Qto_WindowBaseQuantities",
+      "relation_id": 4597,
+      "relation_guid": "0DhLIG1qjjn8nVGeQ_c28F"
+    },
+    {
+      "product_id": 1231,
+      "kind": "IFCDOOR",
+      "key": "o-g-entry",
+      "height": 2.15,
+      "width": 1,
+      "area": 2.15,
+      "quantity_ids": [
+        4598,
+        4599,
+        4600
+      ],
+      "set_id": 4601,
+      "set_guid": "0aHJEio4yQWkTD4RTICs64",
+      "set_name": "Qto_DoorBaseQuantities",
+      "relation_id": 4602,
+      "relation_guid": "2tEr327NoEniuMKMaY2lr3"
+    },
+    {
+      "product_id": 1257,
+      "kind": "IFCWINDOW",
+      "key": "o-g-hall-west",
+      "height": 1.35,
+      "width": 1,
+      "area": 1.35,
+      "quantity_ids": [
+        4603,
+        4604,
+        4605
+      ],
+      "set_id": 4606,
+      "set_guid": "1ftLZk7FbnaWJXj1YcRNPo",
+      "set_name": "Qto_WindowBaseQuantities",
+      "relation_id": 4607,
+      "relation_guid": "1NthYfSuYN_QwCz$QqBIy5"
+    },
+    {
+      "product_id": 1285,
+      "kind": "IFCWINDOW",
+      "key": "o-g-kitchen-east",
+      "height": 1.35,
+      "width": 1.2,
+      "area": 1.62,
+      "quantity_ids": [
+        4608,
+        4609,
+        4610
+      ],
+      "set_id": 4611,
+      "set_guid": "3$QuPWR50gr1TpH3JEcadZ",
+      "set_name": "Qto_WindowBaseQuantities",
+      "relation_id": 4612,
+      "relation_guid": "1SCfpW8B0gBQfx$lIDNqCU"
+    },
+    {
+      "product_id": 1313,
+      "kind": "IFCWINDOW",
+      "key": "o-g-kitchen-north",
+      "height": 1.35,
+      "width": 1.8,
+      "area": 2.43,
+      "quantity_ids": [
+        4613,
+        4614,
+        4615
+      ],
+      "set_id": 4616,
+      "set_guid": "1EQ5dTLWN15$rofhY8v6a1",
+      "set_name": "Qto_WindowBaseQuantities",
+      "relation_id": 4617,
+      "relation_guid": "1OzzW6IE47I5jTdbPqDa9C"
+    },
+    {
+      "product_id": 1354,
+      "kind": "IFCWINDOW",
+      "key": "o-g-living",
+      "height": 1.4,
+      "width": 1.8,
+      "area": 2.52,
+      "quantity_ids": [
+        4618,
+        4619,
+        4620
+      ],
+      "set_id": 4621,
+      "set_guid": "0y1_99Zs8xjaffx6BXMg5R",
+      "set_name": "Qto_WindowBaseQuantities",
+      "relation_id": 4622,
+      "relation_guid": "1JhFEI6D97Pd9WceZSN4JL"
+    },
+    {
+      "product_id": 1374,
+      "kind": "IFCDOOR",
+      "key": "o-g-living-door",
+      "height": 2.1,
+      "width": 0.9,
+      "area": 1.89,
+      "quantity_ids": [
+        4623,
+        4624,
+        4625
+      ],
+      "set_id": 4626,
+      "set_guid": "358Yg$hG0BZO9c4QbkdxBn",
+      "set_name": "Qto_DoorBaseQuantities",
+      "relation_id": 4627,
+      "relation_guid": "0_XtUGNKc3urwsJhuzXyH6"
+    },
+    {
+      "product_id": 1404,
+      "kind": "IFCDOOR",
+      "key": "o-g-patio",
+      "height": 2.25,
+      "width": 1.6,
+      "area": 3.6,
+      "quantity_ids": [
+        4628,
+        4629,
+        4630
+      ],
+      "set_id": 4631,
+      "set_guid": "0KS2GpGYlTbliJQ0Se8hzy",
+      "set_name": "Qto_DoorBaseQuantities",
+      "relation_id": 4632,
+      "relation_guid": "3yNx2H7m6wnvaCIuePBhin"
+    },
+    {
+      "product_id": 1428,
+      "kind": "IFCDOOR",
+      "key": "o-g-wc-door",
+      "height": 2.1,
+      "width": 0.8,
+      "area": 1.68,
+      "quantity_ids": [
+        4633,
+        4634,
+        4635
+      ],
+      "set_id": 4636,
+      "set_guid": "26h4IHy4WNPYh0upCvDUeZ",
+      "set_name": "Qto_DoorBaseQuantities",
+      "relation_id": 4637,
+      "relation_guid": "1IIRb0WxANcRbaTlow86ct"
+    },
+    {
+      "product_id": 1448,
+      "kind": "IFCWINDOW",
+      "key": "o-g-wc-north",
+      "height": 0.6,
+      "width": 0.6,
+      "area": 0.36,
+      "quantity_ids": [
+        4638,
+        4639,
+        4640
+      ],
+      "set_id": 4641,
+      "set_guid": "3t4rNPekPMxT3b5HKuKTfM",
+      "set_name": "Qto_WindowBaseQuantities",
+      "relation_id": 4642,
+      "relation_guid": "0e4$340v_UkSce2jjVoaM$"
+    },
+    {
+      "product_id": 1468,
+      "kind": "IFCDOOR",
+      "key": "o-u-bath-door",
+      "height": 2.1,
+      "width": 0.8,
+      "area": 1.68,
+      "quantity_ids": [
+        4643,
+        4644,
+        4645
+      ],
+      "set_id": 4646,
+      "set_guid": "0j5XkjnYJ2Iu_Quf_IPulK",
+      "set_name": "Qto_DoorBaseQuantities",
+      "relation_id": 4647,
+      "relation_guid": "30sDg1iHCOPEW6elSIa8Bl"
+    },
+    {
+      "product_id": 1486,
+      "kind": "IFCWINDOW",
+      "key": "o-u-bath-north",
+      "height": 0.6,
+      "width": 0.6,
+      "area": 0.36,
+      "quantity_ids": [
+        4648,
+        4649,
+        4650
+      ],
+      "set_id": 4651,
+      "set_guid": "3RJKNZ3i0Rqm8f6QpxKI$W",
+      "set_name": "Qto_WindowBaseQuantities",
+      "relation_id": 4652,
+      "relation_guid": "2QjenY_gZ$WdxZmSco$DH7"
+    },
+    {
+      "product_id": 1504,
+      "kind": "IFCWINDOW",
+      "key": "o-u-bay-1",
+      "height": 1.6,
+      "width": 0.9,
+      "area": 1.44,
+      "quantity_ids": [
+        4653,
+        4654,
+        4655
+      ],
+      "set_id": 4656,
+      "set_guid": "1PlGL6mvsrRms4BuyoG4fy",
+      "set_name": "Qto_WindowBaseQuantities",
+      "relation_id": 4657,
+      "relation_guid": "2W1FnqhzY$7cHi_NuDJ8yj"
+    },
+    {
+      "product_id": 1522,
+      "kind": "IFCWINDOW",
+      "key": "o-u-bay-2",
+      "height": 1.6,
+      "width": 0.9,
+      "area": 1.44,
+      "quantity_ids": [
+        4658,
+        4659,
+        4660
+      ],
+      "set_id": 4661,
+      "set_guid": "2tFQ9edCPcQnq$hI$4W_Ea",
+      "set_name": "Qto_WindowBaseQuantities",
+      "relation_id": 4662,
+      "relation_guid": "1my5QTv7ku9gkgm5xoyGWS"
+    },
+    {
+      "product_id": 1540,
+      "kind": "IFCWINDOW",
+      "key": "o-u-bay-3",
+      "height": 1.6,
+      "width": 0.9,
+      "area": 1.44,
+      "quantity_ids": [
+        4663,
+        4664,
+        4665
+      ],
+      "set_id": 4666,
+      "set_guid": "0W$1Ej4qXRiL62PDW5C9wY",
+      "set_name": "Qto_WindowBaseQuantities",
+      "relation_id": 4667,
+      "relation_guid": "1rFuQBQd7g0GOlgEPBbAQh"
+    },
+    {
+      "product_id": 1560,
+      "kind": "IFCDOOR",
+      "key": "o-u-child-door",
+      "height": 2.1,
+      "width": 0.9,
+      "area": 1.89,
+      "quantity_ids": [
+        4668,
+        4669,
+        4670
+      ],
+      "set_id": 4671,
+      "set_guid": "0hDwfmQiLES$drxhxdnbJD",
+      "set_name": "Qto_DoorBaseQuantities",
+      "relation_id": 4672,
+      "relation_guid": "0lRfaguJVy0FUc_3vcXX_i"
+    },
+    {
+      "product_id": 1578,
+      "kind": "IFCWINDOW",
+      "key": "o-u-child-east",
+      "height": 1.35,
+      "width": 1.2,
+      "area": 1.62,
+      "quantity_ids": [
+        4673,
+        4674,
+        4675
+      ],
+      "set_id": 4676,
+      "set_guid": "0ug_3ngxNAeoOy$suEszpx",
+      "set_name": "Qto_WindowBaseQuantities",
+      "relation_id": 4677,
+      "relation_guid": "3mXQU7TVhFsEPyRBIgfWC7"
+    },
+    {
+      "product_id": 1596,
+      "kind": "IFCWINDOW",
+      "key": "o-u-child-north-1",
+      "height": 1.35,
+      "width": 1.2,
+      "area": 1.62,
+      "quantity_ids": [
+        4678,
+        4679,
+        4680
+      ],
+      "set_id": 4681,
+      "set_guid": "3qTmx$hlBBKg7ZMyTuiITv",
+      "set_name": "Qto_WindowBaseQuantities",
+      "relation_id": 4682,
+      "relation_guid": "2WPQxLbbIN0_YBnsqa9T8k"
+    },
+    {
+      "product_id": 1616,
+      "kind": "IFCWINDOW",
+      "key": "o-u-child-north-2",
+      "height": 1.35,
+      "width": 1.2,
+      "area": 1.62,
+      "quantity_ids": [
+        4683,
+        4684,
+        4685
+      ],
+      "set_id": 4686,
+      "set_guid": "3gkJmRGsA0mol4MjOvffD2",
+      "set_name": "Qto_WindowBaseQuantities",
+      "relation_id": 4687,
+      "relation_guid": "3kh0HOa8INIVi7OhmTNKjW"
+    },
+    {
+      "product_id": 1640,
+      "kind": "IFCWINDOW",
+      "key": "o-u-landing-north",
+      "height": 1.35,
+      "width": 0.9,
+      "area": 1.215,
+      "quantity_ids": [
+        4688,
+        4689,
+        4690
+      ],
+      "set_id": 4691,
+      "set_guid": "2PbsoSp8LP0utOZEmkB1PR",
+      "set_name": "Qto_WindowBaseQuantities",
+      "relation_id": 4692,
+      "relation_guid": "3SqJry7Z0LM89HQkaLdhOC"
+    },
+    {
+      "product_id": 1660,
+      "kind": "IFCWINDOW",
+      "key": "o-u-landing-south",
+      "height": 1.35,
+      "width": 1,
+      "area": 1.35,
+      "quantity_ids": [
+        4693,
+        4694,
+        4695
+      ],
+      "set_id": 4696,
+      "set_guid": "2IkN_MY3cLzj2nsm8_AoKs",
+      "set_name": "Qto_WindowBaseQuantities",
+      "relation_id": 4697,
+      "relation_guid": "3JCYq3oHCc$dVI25GgbqlZ"
+    },
+    {
+      "product_id": 1680,
+      "kind": "IFCWINDOW",
+      "key": "o-u-landing-west",
+      "height": 1.35,
+      "width": 1,
+      "area": 1.35,
+      "quantity_ids": [
+        4698,
+        4699,
+        4700
+      ],
+      "set_id": 4701,
+      "set_guid": "210zeVqRI9Af7jqMGjQ8bi",
+      "set_name": "Qto_WindowBaseQuantities",
+      "relation_id": 4702,
+      "relation_guid": "2Bt41axJqu38Cm0ONZWpTT"
+    },
+    {
+      "product_id": 1700,
+      "kind": "IFCWINDOW",
+      "key": "o-u-master",
+      "height": 1.4,
+      "width": 1.8,
+      "area": 2.52,
+      "quantity_ids": [
+        4703,
+        4704,
+        4705
+      ],
+      "set_id": 4706,
+      "set_guid": "2KQIQOP0dPdNNsbm_rjaH8",
+      "set_name": "Qto_WindowBaseQuantities",
+      "relation_id": 4707,
+      "relation_guid": "1$aeyTqMn1IB21J27dTRYR"
+    },
+    {
+      "product_id": 1720,
+      "kind": "IFCDOOR",
+      "key": "o-u-master-door",
+      "height": 2.1,
+      "width": 0.9,
+      "area": 1.89,
+      "quantity_ids": [
+        4708,
+        4709,
+        4710
+      ],
+      "set_id": 4711,
+      "set_guid": "0Wag_M80qDYh6PsRKvepJA",
+      "set_name": "Qto_DoorBaseQuantities",
+      "relation_id": 4712,
+      "relation_guid": "181djnbI5l3X$Bn2KQO8t8"
+    }
+  ]
+}

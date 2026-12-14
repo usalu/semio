@@ -1,0 +1,67 @@
+[
+  {
+    "steps": 2,
+    "wallUs": 2000,
+    "queued": 3,
+    "clockUs": [
+      5000,
+      5100
+    ],
+    "delivered": 2,
+    "reads": 2,
+    "remaining": true
+  },
+  {
+    "steps": 4,
+    "wallUs": 2000,
+    "queued": 3,
+    "clockUs": [
+      5000,
+      7000,
+      7100
+    ],
+    "delivered": 1,
+    "reads": 2,
+    "remaining": true
+  },
+  {
+    "steps": 4,
+    "wallUs": 2000,
+    "queued": 2,
+    "clockUs": [
+      null
+    ],
+    "delivered": 0,
+    "reads": 1,
+    "remaining": true
+  },
+  {
+    "steps": 4,
+    "wallUs": 2000,
+    "queued": 1,
+    "clockUs": [
+      5000
+    ],
+    "delivered": 1,
+    "reads": 1,
+    "remaining": false
+  },
+  {
+    "steps": 4,
+    "wallUs": 2000,
+    "queued": 0,
+    "clockUs": [],
+    "delivered": 0,
+    "reads": 0,
+    "remaining": false
+  },
+  {
+    "steps": 0,
+    "wallUs": 2000,
+    "queued": 1,
+    "clockUs": [],
+    "delivered": 0,
+    "reads": 0,
+    "remaining": true
+  }
+]

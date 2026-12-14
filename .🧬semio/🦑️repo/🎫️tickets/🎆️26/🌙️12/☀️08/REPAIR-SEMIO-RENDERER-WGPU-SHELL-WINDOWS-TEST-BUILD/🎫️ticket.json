@@ -1,8 +1,12 @@
 {
   "title": "Repair Semio Renderer Wgpu Shell Windows Test Build",
   "emoji": "🩹",
-  "status": "open",
+  "status": "closed",
   "description": "`semio-renderer-wgpu-shell-windows` (Cargo.toml) no longer compiles its tests check at revision OPS1c-20261208T120747-79edd9: E0432 unresolved import `replication` (🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔲️shell-windows/📦️packages/🦀️rust/../../../../../🧱️elements/🐚️Shell/🧪️tests/🧰️section-fixtures/🦀️.rs:6). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 1 -p semio-renderer-wgpu-hub-contracts -p semio-renderer-wgpu-thread-isolation -p semio-renderer-wgpu-engine-attach -p semio-renderer-wgpu-host-plumbing -p semio-renderer-wgpu-native-probe -p semio-renderer-wgpu-shell-windows -p semio-renderer-wgpu-engine-graph -p semio-renderer-wgpu-shell-input -p semio-renderer-wgpu-canvas2d-paint -p semio-renderer-wgpu-shell-view-paint -p semio-renderer-wgpu-shell-pointer -p semio-renderer-wgpu-native-platform -p semio-renderer-wgpu-ui-engine -p semio-renderer-wgpu-asset-authority -p semio-renderer-wgpu-kernel-retained -p semio-renderer-wgpu-shell-view-overlays -p semio-renderer-wgpu-engine-registry -p semio-renderer-wgpu-agent-elements -p semio-renderer-wgpu-shell-frame-pumps -p semio-renderer-wgpu-shell-session -p semio-renderer-wgpu-doors -p semio-renderer-wgpu-frame-actions -p semio-renderer-wgpu-dock -p semio-renderer-wgpu-contracts`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "summary": "Verified fixed on 2026-12-13 by the CLEAR-WORKFLEET-BLOCKERS wave: `repo cargo check --tests` for this crate is green (lane SWP, see 26/12/08/CLEAR-WORKFLEET-BLOCKERS/result-swp.md).",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2829"
+  },
   "goal": "🎯runningframework",
   "interactions": [
     {
@@ -13,6 +17,43 @@
       "client": "claude-code",
       "checkpoint": "96fec9c850d0d210312614264010405969261df9",
       "prompt": "`semio-renderer-wgpu-shell-windows` (Cargo.toml) no longer compiles its tests check at revision OPS1c-20261208T120747-79edd9: E0432 unresolved import `replication` (🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔲️shell-windows/📦️packages/🦀️rust/../../../../../🧱️elements/🐚️Shell/🧪️tests/🧰️section-fixtures/🦀️.rs:6). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 1 -p semio-renderer-wgpu-hub-contracts -p semio-renderer-wgpu-thread-isolation -p semio-renderer-wgpu-engine-attach -p semio-renderer-wgpu-host-plumbing -p semio-renderer-wgpu-native-probe -p semio-renderer-wgpu-shell-windows -p semio-renderer-wgpu-engine-graph -p semio-renderer-wgpu-shell-input -p semio-renderer-wgpu-canvas2d-paint -p semio-renderer-wgpu-shell-view-paint -p semio-renderer-wgpu-shell-pointer -p semio-renderer-wgpu-native-platform -p semio-renderer-wgpu-ui-engine -p semio-renderer-wgpu-asset-authority -p semio-renderer-wgpu-kernel-retained -p semio-renderer-wgpu-shell-view-overlays -p semio-renderer-wgpu-engine-registry -p semio-renderer-wgpu-agent-elements -p semio-renderer-wgpu-shell-frame-pumps -p semio-renderer-wgpu-shell-session -p semio-renderer-wgpu-doors -p semio-renderer-wgpu-frame-actions -p semio-renderer-wgpu-dock -p semio-renderer-wgpu-contracts`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-12 17:51:40",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "31ba7e90684320522afaee3ec225964d62e76ccf",
+      "summary": "`semio-renderer-wgpu-shell-windows` compiles its tests again: `repo cargo --store=shared --configuration=prototype -- check --tests --keep-going` including this crate exited 0 on g1-server on 2026-12-12 (run 20261212T173116066Z-80016-sdbqnr). Compile proof only.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔲️shell-windows/📦️packages/🦀️rust/Cargo.toml"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-13 02:39:42",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "31ba7e90684320522afaee3ec225964d62e76ccf",
+      "prompt": "`semio-renderer-wgpu-shell-windows` broke its tests check again at revision tree-20261213T0000: E0432 unresolved import `replication` (🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔲️shell-windows/📦️packages/🦀️rust/../../../../../🧱️elements/🐚️Shell/🧪️tests/🧰️section-fixtures/🦀️.rs:6). The first errors are in first-errors.md."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-13 12:20:16",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "31ba7e90684320522afaee3ec225964d62e76ccf",
+      "summary": "Verified fixed on 2026-12-13 by the CLEAR-WORKFLEET-BLOCKERS wave: `repo cargo check --tests` for this crate is green (lane SWP, see 26/12/08/CLEAR-WORKFLEET-BLOCKERS/result-swp.md).",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/CLEAR-WORKFLEET-BLOCKERS/result-swp.md"
+        }
+      ]
     }
   ]
 }

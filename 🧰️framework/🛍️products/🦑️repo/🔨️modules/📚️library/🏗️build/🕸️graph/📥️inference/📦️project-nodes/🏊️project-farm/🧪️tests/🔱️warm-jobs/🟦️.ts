@@ -108,7 +108,7 @@ class ControlledWorker extends EventEmitter{
    const job=JSON.parse(readFileSync(message.jobFile!,"utf8")),kind=job.warm?"warm":job.observe?"observe":"infer";
    this.events.push(kind);
    if(kind==="warm")return true;
-   const result=()=>{if(this.exitCode===null)this.emit("message",{type:"result",id:message.id,reply:{verdict:"present",names:["inference/np/"+"0".repeat(24)+".json"],cpuMilliseconds:0},rssMegabytes:1});};
+   const result=()=>{if(this.exitCode===null)this.emit("message",{type:"result",id:message.id,reply:{verdict:"present",names:["inference/np/"+"0".repeat(24)+"-"+"a".repeat(12)+".json"],cpuMilliseconds:0},rssMegabytes:1});};
    if(this.blocked===kind)void this.required.then(result);else setImmediate(result);
   }
   return true;

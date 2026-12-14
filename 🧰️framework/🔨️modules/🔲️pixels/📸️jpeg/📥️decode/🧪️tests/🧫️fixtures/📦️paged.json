@@ -1,0 +1,9 @@
+{
+  "schema": "https://semio.tech/framework/pixels/jpeg/paged-decode-fixture",
+  "source": "gray-baseline",
+  "pageBytes": 65536,
+  "paddingPayloadBytes": 65529,
+  "marker": 239,
+  "expectedWidth": 8,
+  "expectedHeight": 8
+}

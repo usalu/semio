@@ -1,0 +1,7 @@
+# Products Charge and Persistent State
+
+The signed attempt fails the Products charge check. The existing Products receipt charges 8,586,788,864 bytes; the current full-artifact policy expects 9,662,627,840 bytes for its 9 GiB image. Their difference, 1,075,838,976 bytes, is exactly the persistent State child charge.
+
+The mounted Products root still contains persistent/development and its persistent-development.json binding, which names the actual Products directory and development local-state owner. The new State image is not born. Current persistent-state recovery binds the child to its parent root and rejects a different directory; no existing cross-parent handoff was found. The generic cache charge re-quote retains owner and allocation and requires exclusive image custody, but does not transfer or retire the State child; re-quoting the Products store to the whole filesystem while the child remains charged would be incorrect.
+
+An authoritative earlier cut 45188a601048 contains the prior Products layout owner and exclusive reconciliation, which charged Products as filesystem minus State and opened the actual child there. Restoring that existing owner and route is the concrete immediate path that preserves the current binding; a future separate-State design needs an owner-controlled dual-image handoff that verifies copied contents and custody before relinquishing the original. No state, journal or receipts were changed during this audit.

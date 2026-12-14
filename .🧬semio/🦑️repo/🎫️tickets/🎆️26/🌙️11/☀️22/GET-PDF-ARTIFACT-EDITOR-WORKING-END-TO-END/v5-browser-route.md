@@ -1,0 +1,5 @@
+# V5 Browser Route
+
+The isolated interceptor `🗑️generated/regrow-diagnostic/intercept-v5.mjs` verifies the original four served module hashes, applies the existing four verified module variants, and uniquely rewrites the helper imports in modules 0 and 2 to the same-origin virtual `/__pdf_candidate_v5_residency.js` route. The route serves Vite-transformed JavaScript from the exact typed helper, because the physical candidate TypeScript file is not present at the production module location. Requests with mismatched original hashes fail closed. The existing v4 preview is untouched.
+
+The typed helper source SHA-256 is `057d4c37da5c73f5b529ce139e617f9bbab015e886ab6b58f22e876fc8548b87`; captured Vite output SHA-256 is `6ada1d31923b26575a584d26a84827b461d91d784b4e90d832362b2080db11d8`. Mock route assertions passed in run `20261213T183417629Z-99381-nu7q61`, including the four modules, helper rewriting and bytes, mismatch refusal, and pass-through. Browser smoke run `20261213T183544106Z-5577-p0nv0z` is underway against :58313; its outcome is recorded separately in generated journey evidence.

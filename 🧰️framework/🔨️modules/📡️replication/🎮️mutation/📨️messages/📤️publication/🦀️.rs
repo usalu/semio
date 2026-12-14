@@ -290,3 +290,6 @@ pub use join::MutationMessagePublicationJoin;
 #[path = "👁️borrow/🦀️.rs"]
 mod borrowed;
 pub use borrowed::MutationMessageBorrowedPublication;
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

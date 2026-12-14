@@ -21,20 +21,33 @@ export function healReleaseLeaseV1(storeRoot: string, peer: string, token: strin
 /** 📒️ Appends one audit row locally and to the healer's own audit file in the store. */
 export function healAuditV1(storeRoot: string, directory: string, row: HealRowV1): void;
 /** 🕰️ The history of the own audit: the last start per peer and action, and the number of actions started in the last hour. */
-export function healHistoryV1(directory: string, nowMs?: number): Readonly<{ history: Readonly<Record<string, number>>; hourCount: number }>;
+export function healHistoryV1(directory: string, nowMs?: number, storeRoot?: string, auditRows?: number): Readonly<{ history: Readonly<Record<string, number>>; hourCount: number; refused: Readonly<Record<string, number>> }>;
 /** 📌️ The pinned code snapshot a peer adopts, `null` when there is none. */
-export function healPinnedV1(storeRoot: string): string | null;
+export function healPinnedV1(storeRoot: string, nowMs?: number, stableMs?: number): string | null;
+/** 🥾️ The boot program version of a snapshot, or `null`. */
+export function healPinnedBootVersionV1(storeRoot: string, digest: string | null): number | null;
+/** 📦️ Whether and why a peer adopts the pinned snapshot: `stuck`, `boot` or `null`. */
+export function healAdoptVerdictV1(target: HealRowV1, pinned: string | null, pinnedBootVersion: number | null, rule?: HealRowV1): "stuck" | "boot" | null;
 /** 📣️ Sends wake-on-LAN magic packets; resolves to whether each was sent. */
 export function healWakeV1(macs: readonly string[]): Promise<boolean[]>;
 /** 🧾️ The origins the fleet enrolled, with the ages of their attestation and hybrid clock (`null` without one). */
-export function healEnrolledV1(storeRoot: string, nowMs?: number, mesh?: HealRowV1): Readonly<{ originId: string; attestAgeMs: number | null; clockAgeMs: number | null }>[];
+export function healEnrolledV1(storeRoot: string, nowMs?: number, mesh?: HealRowV1): Readonly<{ originId: string; attestAgeMs: number | null; clockAgeMs: number | null; activity: Readonly<{ ageMs: number; stalledMs: number }> | null }>[];
+export function healActivityV1(activity: unknown, origin: string, nowMs: number): Readonly<{ ageMs: number; stalledMs: number }> | null;
+export function healProgressingV1(activity: Readonly<{ ageMs: number; stalledMs: number }> | null | undefined, limitMs: number): boolean;
 /** 🕳️ The enrolled origins the mesh cannot reach, with the reason. */
 export function healUnmeshedV1(enrolled: readonly HealRowV1[], roster: readonly HealRowV1[], nowMs: number, policy?: HealRowV1): (HealRowV1 & { readonly originId: string; readonly reason: string })[];
 /** 🩺️ The restarts through the store for the unmeshed origins assigned to `self`. */
 export function healDirectPlanV1(input: HealRowV1, policy?: HealRowV1): HealRowV1[];
 /** 📜️ Writes the directed restart order of the boot stage; resolves to the sequence. */
-export function healDirectV1(storeRoot: string, peer: string, by: string, nowMs: number, reason: string, policy?: HealRowV1): number;
+export function healDirectModeV1(ageMs: number | null, policy?: HealRowV1): "restart" | "rebaseline";
+export function healDirectV1(storeRoot: string, peer: string, by: string, nowMs: number, reason: string, policy?: HealRowV1, mode?: "restart" | "rebaseline"): number;
 /** 🔁️ One healer round of this machine: the audited rows, the probed targets and the unmeshed origins. */
 export function healRoundV1(input: HealRowV1): Promise<Readonly<{ rows: readonly HealRowV1[]; targets: readonly HealRowV1[]; unmeshed: readonly HealRowV1[] }>>;
 /** 🚑️ The sidecar entry: runs the healer loop until it is stopped; resolves to its exit code. */
 export function healSidecarV1(environment?: Readonly<Record<string, string | undefined>>): Promise<number>;
+export function healFaultsV1(storeRoot: string, nowMs?: number, maxAgeMs?: number): readonly Readonly<{ peer: string; count: number; notice: HealRowV1 }>[];
+export function healCollectBlockedV1(result: HealRowV1): string;
+/** 🧭️ How long the loop of a daemon made no progress by its own `activity.json`, `null` when there is none or it is not of this origin. */
+export function healStalledV1(activity: unknown, origin: string): number | null;
+/** 🏷️ What kind of code a pinned snapshot is: `script`, `native` or `unknown`. */
+export function healDigestKindV1(storeRoot: string, digest: string | null): "script" | "native" | "unknown";

@@ -14,7 +14,7 @@ fn render(value: V<'_>) -> Value {
         V::Scalar(N::String(value)) => json!(value),
         V::Scalar(_) | V::Source(_) => panic!("flow canonical JSON borrows only plain scalars"),
         V::Array(values) => Value::Array(values.map(render).collect()),
-        V::Object(fields) => Value::Object(fields.map(|(key, value)| (match key { ArtifactCanonicalJsonText::Contiguous(key) => key.to_string(), ArtifactCanonicalJsonText::Native(_) => panic!("flow keys are contiguous") }, render(value))).collect()),
+        V::Object(fields) => Value::Object(fields.map(|(key, value)| (match key { ArtifactCanonicalJsonText::Contiguous(key) => key.to_string(), ArtifactCanonicalJsonText::Native(_) | ArtifactCanonicalJsonText::Octets(_) => panic!("flow keys are contiguous") }, render(value))).collect()),
     }
 }
 
@@ -28,7 +28,7 @@ fn indexed(source: &FlowMutation, path: &mut Vec<usize>) -> Value {
         N::String(value) => json!(value),
         N::Array(length) => Value::Array((0..length).map(|index| { path.push(index); let value = indexed(source, path); path.pop(); value }).collect()),
         N::Object(length) => Value::Object((0..length).map(|index| {
-            let key = match source.canonical_json_key(path, index).expect("indexed canonical key") { ArtifactCanonicalJsonText::Contiguous(key) => key.to_string(), ArtifactCanonicalJsonText::Native(_) => panic!("flow keys are contiguous") };
+            let key = match source.canonical_json_key(path, index).expect("indexed canonical key") { ArtifactCanonicalJsonText::Contiguous(key) => key.to_string(), ArtifactCanonicalJsonText::Native(_) | ArtifactCanonicalJsonText::Octets(_) => panic!("flow keys are contiguous") };
             path.push(index);
             let value = indexed(source, path);
             path.pop();

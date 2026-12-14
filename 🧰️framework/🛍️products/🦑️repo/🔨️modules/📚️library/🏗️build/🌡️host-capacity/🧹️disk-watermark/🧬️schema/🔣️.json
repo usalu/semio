@@ -24,6 +24,8 @@
   "additionalProperties": false,
   "required": [
     "version",
+    "workerBuildCaches",
+    "workerAreas",
     "alignBytes",
     "platforms",
     "levels",
@@ -42,6 +44,17 @@
   "properties": {
     "version": {
       "const": 1
+    },
+    "workerBuildCaches": {
+      "type": "boolean",
+      "$comment": "EN: Whether a worker (a machine whose origin record holds no admin key, or whose record cannot be read) may run the whole-machine hard reclaim, which clears build caches; false until the user decides. The soft level and the image watermarks are not affected. DE: Ob ein Worker (eine Maschine, deren Ursprungsdatensatz keinen Admin-Schlüssel hält oder nicht lesbar ist) die harte Rückgewinnung der ganzen Maschine ausführen darf, die Build-Caches leert; false, bis der Nutzer entscheidet. Die weiche Stufe und die Image-Wasserstände bleiben unberührt."
+    },
+    "workerAreas": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1},
+      "minItems": 1,
+      "uniqueItems": true,
+      "$comment": "EN: What the hard reclaim of a worker clears while workerBuildCaches is false: temporary areas only, no build cache. DE: Was die harte Rückgewinnung eines Workers leert, solange workerBuildCaches false ist: nur temporäre Bereiche, kein Build-Cache."
     },
     "alignBytes": {
       "type": "integer",
@@ -497,6 +510,7 @@
       "additionalProperties": false,
       "required": [
         "areas",
+        "excludedAreas",
         "minimumReclaimBytes",
         "cooldownMilliseconds",
         "settleMilliseconds",
@@ -511,6 +525,15 @@
             "pattern": "^[a-z][a-z0-9-]{0,39}$"
           },
           "uniqueItems": true
+        },
+        "excludedAreas": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,39}$"
+          },
+          "uniqueItems": true,
+          "$comment": "EN: The ledger areas a whole-machine run of this level (`areas` empty) leaves out, passed as `--except`. The hard level leaves out the five areas that the original cache charge refusal kept from being collected (bazel-workspaces, bazel-outputs, bazel-pool, semio-actions, generator-inputs) because whether a resident warden may clear build caches of workers is not decided; the warden must not start removing there just because those areas are admitted again. Widening the policy is deleting the ids from this list; the same holds for the products entry of `images.areas`. DE: Die Ledger-Bereiche, die ein Lauf dieser Stufe über die ganze Maschine (`areas` leer) auslässt, übergeben als `--except`. Die harte Stufe lässt die fünf Bereiche aus, die die Verweigerung der ursprünglichen Cache-Belastung bisher vom Einsammeln ausnahm (bazel-workspaces, bazel-outputs, bazel-pool, semio-actions, generator-inputs), weil nicht entschieden ist, ob ein residenter Wächter Build-Caches von Workern leeren darf; er soll dort nicht zu entfernen beginnen, nur weil diese Bereiche wieder zugelassen sind. Die Richtlinie zu erweitern heißt, die Ids aus dieser Liste zu löschen; ebenso beim Eintrag products von `images.areas`."
         },
         "minimumReclaimBytes": {
           "$ref": "#/$defs/bytes"
@@ -647,6 +670,13 @@
           "maximum": 9007199254740991
         }
       }
+    },
+    "Dispatcher": {
+      "$comment": {"en": "What the warden recorded about the installed `repo` dispatcher its reclaims run: the verified path, or the finding `dispatcher-missing` when none is known, so the attestation names it instead of a reclaim failing silently at the hard watermark.", "de": "Was der Wächter über den installierten `repo`-Dispatcher festgehalten hat, den seine Rückgewinnungen starten: der geprüfte Pfad oder der Befund `dispatcher-missing`, wenn keiner bekannt ist, damit die Attestierung ihn nennt, statt dass eine Rückgewinnung am harten Wasserstand still scheitert."},
+      "oneOf": [
+        {"type": "object", "additionalProperties": false, "required": ["version", "atMs", "dispatcher"], "properties": {"version": {"const": 1}, "atMs": {"type": "integer", "minimum": 0}, "dispatcher": {"type": "string", "minLength": 1}}},
+        {"type": "object", "additionalProperties": false, "required": ["version", "atMs", "finding"], "properties": {"version": {"const": 1}, "atMs": {"type": "integer", "minimum": 0}, "finding": {"const": "dispatcher-missing"}}}
+      ]
     },
     "State": {
       "type": "object",
@@ -876,6 +906,18 @@
             }
           }
         },
+        "stuck": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["level", "sinceMs", "passes", "nextMs"],
+          "properties": {
+            "level": {"enum": ["soft", "hard"]},
+            "sinceMs": {"type": "integer", "minimum": 0},
+            "passes": {"type": "integer", "minimum": 1},
+            "nextMs": {"type": "integer", "minimum": 0},
+            "help": {"type": "object", "additionalProperties": false, "required": ["kind", "bytes"], "properties": {"kind": {"enum": ["build-images"]}, "bytes": {"type": "integer", "minimum": 0}}}
+          }
+        },
         "counters": {
           "type": "object",
           "additionalProperties": false,
@@ -1093,6 +1135,18 @@
             "en": "[disk] {free} free on {partition}, below the {level} watermark {mark}: observe mode, `repo cache gc {arguments}` not started.",
             "de": "[disk] {free} frei auf {partition}, unter dem {level}en Wasserstand {mark}: Beobachtungsmodus, `repo cache gc {arguments}` nicht gestartet."
           },
+          "deferred": {
+            "en": "[disk] {free} free on {partition}, below the soft watermark {mark}: Deferring soft reclaim while the memory guard holds new work; hard, image and inode work is never deferred.",
+            "de": "[disk] {free} frei auf {partition}, unter dem weichen Wasserstand {mark}: Weiche Rückgewinnung wird zurückgestellt, solange der Speicherwächter neue Arbeit hält; harte Arbeit, Image- und Inode-Arbeit wird nie zurückgestellt."
+          },
+          "undeferred": {
+            "en": "[disk] {free} free on {partition}: soft reclaim is no longer deferred, relief is pending.",
+            "de": "[disk] {free} frei auf {partition}: die weiche Rückgewinnung wird nicht mehr zurückgestellt, Entlastung steht an."
+          },
+          "dispatcherMissing": {
+            "en": "[disk] no verified installed `repo` dispatcher is known to this warden (SEMIO_REPO_BINARY is unset): the reclaim is refused instead of running a stale `repo` from the PATH; install the native entry and restart the warden.",
+            "de": "[disk] diesem Wächter ist kein geprüfter installierter `repo`-Dispatcher bekannt (SEMIO_REPO_BINARY ist nicht gesetzt): die Rückgewinnung wird abgelehnt, statt ein veraltetes `repo` aus dem PATH zu starten; den nativen Einstieg installieren und den Wächter neu starten."
+          },
           "escalating": {
             "en": "[disk] {free} free, below the hard watermark {mark}: cancelling the soft reclaim and escalating to the whole machine.",
             "de": "[disk] {free} frei, unter dem harten Wasserstand {mark}: die weiche Rückgewinnung wird abgebrochen und auf die ganze Maschine eskaliert."
@@ -1124,6 +1178,22 @@
           "waitDone": {
             "en": "[disk] the disk reclaim made room: {free} free on {partition}.",
             "de": "[disk] die Plattenrückgewinnung hat Platz geschaffen: {free} frei auf {partition}."
+          },
+          "statusStuck": {
+            "en": "Disk below the {level} mark and stuck: nothing the product may remove is left ({passes} passes found nothing, next try in {seconds}s); {help}.",
+            "de": "Platte unter der Marke {level} und festgefahren: nichts, was das Produkt entfernen darf, ist übrig ({passes} Läufe fanden nichts, nächster Versuch in {seconds}s); {help}."
+          },
+          "refuseStuck": {
+            "en": "[disk] refused: {free} free on {partition}, this build needs {required}; the disk reclaim found nothing it may remove in {passes} passes; {help}.",
+            "de": "[disk] abgelehnt: {free} frei auf {partition}, dieser Build braucht {required}; die Plattenrückgewinnung fand in {passes} Läufen nichts, was sie entfernen darf; {help}."
+          },
+          "stuck.help.build-images": {
+            "en": "only the build images, {bytes}, could free space; that needs a decision by a person",
+            "de": "nur die Build-Images, {bytes}, könnten Platz schaffen; das braucht eine Entscheidung durch eine Person"
+          },
+          "stuck.help.none": {
+            "en": "no cache of this machine could free space; a person has to free space",
+            "de": "kein Cache dieser Maschine könnte Platz schaffen; eine Person muss Platz schaffen"
           },
           "waitGaveUp": {
             "en": "[disk] the disk reclaim did not make room ({reason}): {free} free; the admission judges the volume itself.",

@@ -1,0 +1,18 @@
+[
+  {
+    "id": "layout.play.blueprint",
+    "accepted": true
+  },
+  {
+    "id": "other.blueprint",
+    "accepted": false
+  },
+  {
+    "id": "layout.play.preview",
+    "accepted": false
+  },
+  {
+    "id": null,
+    "accepted": false
+  }
+]

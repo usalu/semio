@@ -1,0 +1,50 @@
+{
+  "wall": 611,
+  "tag": "w-b-bay",
+  "association": 4193,
+  "material_usage": 612,
+  "representations": [
+    [
+      "Axis",
+      "Curve2D"
+    ],
+    [
+      "Body",
+      "SweptSolid"
+    ]
+  ],
+  "quantities": [
+    [
+      "Length",
+      3.477357068
+    ],
+    [
+      "Width",
+      0.37
+    ],
+    [
+      "Height",
+      2.6
+    ],
+    [
+      "GrossFootprintArea",
+      1.284784468
+    ],
+    [
+      "GrossSideArea",
+      9.041128376
+    ],
+    [
+      "NetSideArea",
+      9.041128376
+    ],
+    [
+      "GrossVolume",
+      3.340439617
+    ],
+    [
+      "NetVolume",
+      3.340439617
+    ]
+  ]
+}

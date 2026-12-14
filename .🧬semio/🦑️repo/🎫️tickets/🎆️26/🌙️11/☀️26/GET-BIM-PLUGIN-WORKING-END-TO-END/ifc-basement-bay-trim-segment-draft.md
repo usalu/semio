@@ -1,0 +1,7 @@
+# Basement Bay trim and segment draft
+
+Private `zzl-curved-wall-trim-segment` targets `zzk-house-bcf-basement-bay-point-donors` and depends on the separately staged typed circle owner `ifc-curved-wall-circle`. It uses the shared warm bulge-arc helper to derive the source edge's center, radius and sense; validates the typed west relation, same-writer endpoint and circle receipts; and appends the Cartesian trim and continuous segment only at the verified writer frontier. Its retained owner holds both donors and receipts and implements controlled retirement through `RetireOwned`.
+
+The historical House rows are #589=IFCTRIMMEDCURVE(#588,(#584),(#585),.T.,.CARTESIAN.) and #590=IFCCOMPOSITECURVESEGMENT(.CONTINUOUS.,.T.,#589). They match the original contour order in `ifc-house-basement-bay-vectors.json`; production code uses actual typed writer IDs rather than fixed row numbers.
+
+The caller must borrow edge 0 from the retained original curved-wall proof, pass its exact start, end and bulge, and keep the west attachment, point/circle receipts, proof and physical writer together. The lower writer cannot independently authenticate raw edge arguments across the crate boundary. Its work quote combines the actual receipt verification costs and fixed arc/donor budgets. The source fixture for the two paid row donors is staged but unrun. No build or integrated test ran; verify missing/foreign receipt refusal, source mismatch, exact row ordering and replay, denied grants, one-item progress and controlled cancellation before mounting.

@@ -106,6 +106,22 @@ impl OriginalWorkActionIssuer{
 }
 impl Default for OriginalWorkActionIssuer{fn default()->Self{Self::new()}}
 impl Drop for OriginalWorkActionIssuer{fn drop(&mut self){assert!(std::thread::panicking()||!self.has_live_actions(),"original work issuer retains an issued action or committed proof")}}
+/// 💸️ The largest quoted indivisible native action; no turn may overdraw its fuel by more than this.
+pub const MAXIMUM_ATOMIC_WORK_QUOTE:u64=256;
+/// 💸️ One place decides whether an indivisible action runs: a turn that spent nothing runs it in full and carries the excess as debt that the next turns pay before new work; a turn that spent something stops before it. See `🧪️tests/work-debt.json`.
+#[derive(Clone,Copy,Debug,Default,PartialEq,Eq)]
+pub struct WorkDebt{owed:u64}
+impl WorkDebt{
+ pub fn owed(&self)->u64{self.owed}
+ /// 🧾️ Pays debt from a new turn's fuel and returns the fuel left for new work; the paid share counts as spent.
+ pub fn settle(&mut self,fuel:u64)->(u64,u64){let paid=self.owed.min(fuel);self.owed-=paid;(fuel-paid,paid)}
+ /// 🚦️ Funded when the quote fits the remaining fuel, or when nothing was spent this turn and the quote is a legal atomic demand.
+ pub fn funded(&self,remaining:u64,spent:u64,quote:u64)->bool{quote<=remaining||(spent==0&&self.owed==0&&quote<=MAXIMUM_ATOMIC_WORK_QUOTE)}
+ /// 🧮️ Charges the full quote and records the part beyond the remaining fuel as debt.
+ pub fn charge(&mut self,remaining:u64,quote:u64){debug_assert!(self.owed==0&&quote<=MAXIMUM_ATOMIC_WORK_QUOTE);self.owed=quote.saturating_sub(remaining)}
+ /// 🛑️ Cancellation settles the ledger at once: the work was already performed, so no new action starts and nothing stays owed.
+ pub fn cancel(&mut self)->u64{std::mem::take(&mut self.owed)}
+}
 #[cfg(test)]
 #[path="🧪️tests/🦀️.rs"]
 mod tests;

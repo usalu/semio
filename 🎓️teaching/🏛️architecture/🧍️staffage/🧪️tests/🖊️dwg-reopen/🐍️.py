@@ -34,8 +34,8 @@ def entities(document, by_handle):
         else:
             at = [rounded(fields["insert"][0]), rounded(fields["insert"][1])]
             height = rounded(fields["height"])
-            key = [layer, "TEXT", fields["text"], at[0], at[1], height]
-            row = {"layer": layer, "type": "TEXT", "text": fields["text"], "at": at, "height": height}
+            key = [layer, "TEXT", fields["text"], at[0], at[1], height, rounded(fields["rotation"])]
+            row = {"layer": layer, "type": "TEXT", "text": fields["text"], "at": at, "height": height, "rotation": rounded(fields["rotation"])}
         rows.append((key, row))
     rows.sort(key=lambda item: item[0])
     return [row for _, row in rows]
@@ -72,6 +72,12 @@ def sheet_scene(ctx):
     return Outcome(result)
 
 
+def turned_scene(ctx):
+    result = drawing(ctx)
+    result["turnedTexts"] = sum(1 for row in result["entities"] if row["type"] == "TEXT" and row["rotation"] != 0)
+    return Outcome(result)
+
+
 def refused_scenes(ctx):
     """⛔️ States what the feature promises for a scene in millimetres and a polyline of one point: both are refused."""
     return Outcome({"millimetresRefused": True, "onePointRefused": True})
@@ -95,6 +101,8 @@ def adapter() -> Adapter:
         .oracle("sheet-scene", sheet_scene)
         .oracle("empty-scene", model_scene)
         .oracle("large-scene", model_scene)
+        .oracle("turned-texts", turned_scene)
+        .oracle("house-turned-texts", turned_scene)
         .oracle("refused-scenes", refused_scenes)
         .oracle("progress-cancellation", progress_cancellation)
         .oracle("missing-module", missing_module)

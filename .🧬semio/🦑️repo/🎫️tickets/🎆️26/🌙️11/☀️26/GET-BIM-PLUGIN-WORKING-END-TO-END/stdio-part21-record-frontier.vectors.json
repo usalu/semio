@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "records": [
+    "#90=IFCPOLYLINE((#500,#2));",
+    "#2=IFCCARTESIANPOINT((0.,0.));",
+    "#500=IFCCARTESIANPOINT((1.,1.));"
+  ],
+  "expected": {
+    "rows": 3,
+    "firstId": 90,
+    "lastId": 500,
+    "strictlyAscending": false,
+    "denseFromOne": false,
+    "references": 2,
+    "forwardReferences": 2,
+    "maxListDepth": 2,
+    "maxListCount": 2
+  }
+}

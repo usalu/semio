@@ -403,6 +403,7 @@
      ],
      "suspend": [],
      "helplessMegabytes": 0,
+     "inFlightMegabytes": 0,
      "suspendBlocked": true,
      "resumeBlocked": true,
      "underServiceMinimumMegabytes": 256
@@ -782,6 +783,7 @@
      ],
      "suspend": [],
      "helplessMegabytes": 0,
+     "inFlightMegabytes": 0,
      "suspendBlocked": true,
      "resumeBlocked": true,
      "underServiceMinimumMegabytes": 256
@@ -926,6 +928,7 @@
      "terminate": [],
      "suspend": [],
      "helplessMegabytes": 11248,
+     "inFlightMegabytes": 18585,
      "suspendBlocked": true,
      "resumeBlocked": true,
      "underServiceMinimumMegabytes": 256

@@ -1,0 +1,28 @@
+[
+  {
+    "args": [
+      "run",
+      "repo-cache-reset:cache-reclaim-rust"
+    ],
+    "expected": true
+  },
+  {
+    "args": [
+      "run",
+      "@semio-tech/s-dev-composition:generate"
+    ],
+    "expected": false
+  },
+  {
+    "args": [
+      "run",
+      "repo-cache-reset:cache-reclaim-rust",
+      "--dry-run"
+    ],
+    "expected": false
+  },
+  {
+    "args": [],
+    "expected": false
+  }
+]

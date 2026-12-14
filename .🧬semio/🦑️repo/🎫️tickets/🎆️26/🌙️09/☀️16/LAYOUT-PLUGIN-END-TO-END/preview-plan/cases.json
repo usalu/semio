@@ -1,0 +1,107 @@
+{
+  "cases": [
+    {
+      "name": "full-resolution-despite-small-projection",
+      "budgetBytes": 200,
+      "images": [
+        {
+          "id": "a",
+          "width": 5,
+          "height": 5,
+          "visiblePixels": 1
+        },
+        {
+          "id": "b",
+          "width": 5,
+          "height": 5,
+          "visiblePixels": 1
+        }
+      ],
+      "expected": [
+        [
+          "a",
+          5,
+          5
+        ],
+        [
+          "b",
+          5,
+          5
+        ]
+      ]
+    },
+    {
+      "name": "minimum-for-every-visible",
+      "budgetBytes": 8,
+      "images": [
+        {
+          "id": "b",
+          "width": 5,
+          "height": 4,
+          "visiblePixels": 100
+        },
+        {
+          "id": "a",
+          "width": 4,
+          "height": 5,
+          "visiblePixels": 1
+        }
+      ],
+      "expected": [
+        [
+          "a",
+          1,
+          1
+        ],
+        [
+          "b",
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "name": "budget-cannot-provide-minimum",
+      "budgetBytes": 7,
+      "images": [
+        {
+          "id": "a",
+          "width": 4,
+          "height": 5,
+          "visiblePixels": 10
+        },
+        {
+          "id": "b",
+          "width": 5,
+          "height": 4,
+          "visiblePixels": 10
+        }
+      ],
+      "insufficient": true
+    },
+    {
+      "name": "empty",
+      "budgetBytes": 0,
+      "images": [],
+      "expected": []
+    },
+    {
+      "name": "unchanged-small-source",
+      "budgetBytes": 132,
+      "images": [
+        {
+          "id": "large",
+          "width": 10,
+          "height": 10,
+          "visiblePixels": 100
+        },
+        {
+          "id": "small",
+          "width": 2,
+          "height": 2,
+          "visiblePixels": 1000
+        }
+      ]
+    }
+  ]
+}

@@ -626,6 +626,10 @@
       "en": "Original cache allocation refused",
       "de": "Ursprüngliche Cache-Zuweisung abgelehnt"
     },
+    "storage.original-lane-charges-required": {
+      "en": "Original committed build lane charges required",
+      "de": "Ursprüngliche festgeschriebene Build-Lane-Belastungen erforderlich"
+    },
     "storage.original-existing-cache-charge-receipt-required": {
       "en": "Original existing cache charge receipt required",
       "de": "Ursprünglicher vorhandener Cache-Belastungsbeleg erforderlich"
@@ -641,10 +645,6 @@
     "storage.cache-charge-re-quote-did-not-settle": {
       "en": "Cache charge re-quote did not settle",
       "de": "Erneute Cache-Belastungsangebot hat sich nicht eingependelt"
-    },
-    "storage.queued-cache-charge-re-quote-must-acquire": {
-      "en": "Queued cache charge re-quote must acquire whole image custody",
-      "de": "Eine in die Warteschlange gestellte erneute Cache-Belastungsangebot muss die gesamte Image-Verwahrung erlangen"
     },
     "storage.queued-cache-maintenance-must-begin-outside-its": {
       "en": "Queued cache maintenance must begin outside its reader scope",
@@ -1181,6 +1181,10 @@
     "storage.exact-qualified-source-binding-target-directory-changed": {
       "en": "Exact qualified Source binding target directory changed",
       "de": "Exaktes qualifiziertes Source-Binding-Zielverzeichnis geändert"
+    },
+    "storage.graph-headroom-unfunded": {
+      "en": "The graph cache image has {availableBytes} free bytes of the {minimumAvailableBytes} it needs and nothing left to retire ({retiredBytes} bytes retired in {retiredFiles} files)",
+      "de": "Das Graph-Cache-Image hat {availableBytes} freie Bytes von benötigten {minimumAvailableBytes} und nichts Entfernbares mehr ({retiredBytes} Bytes in {retiredFiles} Dateien entfernt)"
     },
     "storage.original-selected-publication-directory-changed": {
       "en": "Original selected publication directory changed",

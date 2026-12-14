@@ -1,0 +1,18 @@
+{
+  "capture": "sha256:291bbbfb4a1a78493151d19ef41e2df0653a0c49d942ff593b8ec2621d332998",
+  "sourceLane": "/Users/ueli/.lv/o/3f08/s/source-bf30dda1",
+  "records": [
+    {
+      "path": "🧰️framework/🔨️modules/🛂️manifest/🖼️view-model/🦀️.rs",
+      "preSha256": "a6621a482ef2f99361bdbd222e726ac5a7a24099afb32f45775de9cd23bb0e6f",
+      "postSha256": "74b41e164642e2441bcb369368a83ef165b9277f04a37b28a4411a6823d97a24",
+      "capturedBytes": 31471
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🪟️surfaces/🦀️.rs",
+      "preSha256": "90c1c364c2ace220c5084fcda41b9465fd9e919c4f220ce539f8a945718ba928",
+      "postSha256": "75dec2b0dfc3a77469c59259cc8c58619978f3cca8f4468316ad295d5ca18347",
+      "capturedBytes": 17701
+    }
+  ]
+}

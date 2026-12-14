@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "ordinary",
+      "grouped": false,
+      "serial": false,
+      "split": false,
+      "failClosed": false
+    },
+    {
+      "name": "serial",
+      "grouped": false,
+      "serial": true,
+      "split": true,
+      "failClosed": false
+    },
+    {
+      "name": "grouped",
+      "grouped": true,
+      "serial": false,
+      "split": true,
+      "failClosed": true
+    },
+    {
+      "name": "grouped-serial",
+      "grouped": true,
+      "serial": true,
+      "split": true,
+      "failClosed": true
+    }
+  ]
+}

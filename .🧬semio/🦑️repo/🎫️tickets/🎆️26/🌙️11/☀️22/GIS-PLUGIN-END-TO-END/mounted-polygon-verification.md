@@ -1,0 +1,5 @@
+# Mounted Polygon Verification
+
+The mounted test imports a closed GeoJSON polygon, loads its printed snapshot using the boot document header, dispatches the move through the mounted undo/redo law, and saves and reloads the document text. The importer removes the closing position from each ring and preserves the feature id. The document loader parses the supplied DSL and replays the operation text; an operations document header with no edit records represents the imported genesis. The history law settles the command, undo, and redo before probing.
+
+An independent Node assertion verified that the fixture target translates the exterior and every hole by the same delta while preserving all third ordinates, and that each source ring has at least three positions. This does not execute or compile the Rust test. The requested named test is blocked by the repository dependency store (exit 75, as reported by the parent); a mounted runtime result remains unverified. No concrete test defect was found, and no test code was changed.

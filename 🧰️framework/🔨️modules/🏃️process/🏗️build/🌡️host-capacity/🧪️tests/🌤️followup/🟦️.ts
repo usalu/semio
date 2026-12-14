@@ -12,9 +12,7 @@ import decisionFixture from "../🧫️fixtures/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
 import recorded from "./🧫️fixtures/📼️recorded.json";
 
-/** 🧹️ The decision without its `trace`, which has its own vectors: the Python oracles of these worlds decide the verdict, the reason and the megabytes.
- * @see ../🔼️upgrade/🟦️.ts */
-const plain=(value:unknown)=>JSON.parse(JSON.stringify(value,(key,each)=>key==="trace"?undefined:each));
+const plain=(value:unknown)=>JSON.parse(JSON.stringify(value));
 const make=(base:object,over:{quietSoftStopGrants:number;quietFollowUpMilliseconds:number;envelopes:readonly object[]}):HostCapacityPolicyV1=>readHostCapacityPolicyV1({...base,memory:{...(base as {memory:object}).memory,quietSoftStopGrants:over.quietSoftStopGrants},estimates:{...(base as {estimates:object}).estimates,quietFollowUpMilliseconds:over.quietFollowUpMilliseconds},envelopes:over.envelopes,classCeilings:(base as {classCeilings?:readonly object[]}).classCeilings??[]});
 const off=make(decisionFixture.policy,fixture.policy.off),on=make(decisionFixture.policy,fixture.policy.on);
 const ramped=(policy:HostCapacityPolicyV1)=>readHostCapacityPolicyV1({...policy,memory:{...policy.memory,rampMilliseconds:60000}}),forecastOn=ramped(on),forecastOff=ramped(off);

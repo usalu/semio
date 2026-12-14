@@ -89,3 +89,5 @@ material-ductility [id:TEXT material-id:TEXT elongation:NUM ultimate-strain:NUM]
 }
 fastened-joints [id:TEXT member-id:TEXT kind:ENUM diameter:NUM washer-diameter:NUM count:UINT per-row:UINT head-thickness:NUM base-thickness:NUM head-strength:NUM base-strength:NUM end-distance:NUM edge-distance:NUM pitch:NUM gauge:NUM sheet-width:NUM shear-force:NUM tension-force:NUM shear-resistance:NUM] {
 }
+cases [id:TEXT label-en:TEXT label-de:TEXT entry-id:TEXT numbers:TABLE texts:TABLE] {
+}

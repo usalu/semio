@@ -1,5 +1,6 @@
 import { refuseCachingV1 } from "../../../../📖️texts/🟦️.ts";
-import{closeSync,copyFileSync,linkSync,lstatSync,mkdirSync,openSync,readSync,readdirSync,readlinkSync,renameSync,rmdirSync,statfsSync,symlinkSync,unlinkSync}from"node:fs";
+import{closeSync,copyFileSync,linkSync,lstatSync,mkdirSync,openSync,readSync,readdirSync,readlinkSync,renameSync,rmdirSync,symlinkSync,unlinkSync}from"node:fs";
+import {nativeStatfsSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import{dirname,join,relative,sep}from"node:path";
 import{randomBytes}from"node:crypto";
 import{nativeImageShardFoldV1,nativeImageShardHomeLayoutV1,nativeImageShardKeyV1,nativeImageShardLayoutsV1,nativeImageShardMountedV1,nativeImageShardPathV1,ensureNativeImageShardV1,readNativeImageShardLedgerV1,type NativeImageShardLayoutV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1,type NativeImageShardStateV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
@@ -73,7 +74,7 @@ export async function relayoutRepositoryPartitionV1(given:Readonly<{directory:st
   if(!asideLeft&&!mounted(source))renameSync(source,aside);
   const made=await ensure();
   if(made.kind==="refused"){if(!asideLeft){try{rmdirSync(source);}catch{}renameSync(aside,source);}steps.push({id:step.id,action:step.action,result:"refused"});status="refused";continue;}
-  try{movedBytes+=moveTreeV1(aside,source,{check,free:()=>{const row=statfsSync(given.directory);return row.bavail*row.bsize;},reserveBytes:given.reserveBytes});}
+  try{movedBytes+=moveTreeV1(aside,source,{check,free:()=>{const row=nativeStatfsSyncV1(given.directory);return row.bavail*row.bsize;},reserveBytes:given.reserveBytes});}
   catch(error){if(error instanceof RepositoryRelayoutSpaceErrorV1){steps.push({id:step.id,action:step.action,result:"space"});return{status:"space",steps,movedBytes};}throw error;}
   steps.push({id:step.id,action:step.action,result:made.kind==="birth"?"born":"moved"});
  }

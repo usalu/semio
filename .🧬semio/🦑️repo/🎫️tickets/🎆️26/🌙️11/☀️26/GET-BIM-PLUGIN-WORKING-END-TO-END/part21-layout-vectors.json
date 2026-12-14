@@ -1,0 +1,1 @@
+[{"schema":"IFC2X3","space":true,"line_ending":"\r\n","expected":"#1= IFCCARTESIANPOINT((1.,2.,3.));\r\n"},{"schema":"IFC4","space":false,"line_ending":"\n","expected":"#1=IFCCARTESIANPOINT((1.,2.,3.));\n"}]

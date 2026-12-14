@@ -1,0 +1,39 @@
+[
+  {
+    "name": "digits",
+    "coefficient": "0012300",
+    "scale": 4,
+    "valid": true
+  },
+  {
+    "name": "minimum-exponent",
+    "coefficient": "1",
+    "scale": 0,
+    "exponent": -2147483648,
+    "valid": true
+  },
+  {
+    "name": "empty",
+    "coefficient": "",
+    "scale": 0,
+    "valid": false
+  },
+  {
+    "name": "nondigit",
+    "coefficient": "12x",
+    "scale": 0,
+    "valid": false
+  },
+  {
+    "name": "unicode-digits",
+    "coefficient": "１２",
+    "scale": 0,
+    "valid": false
+  },
+  {
+    "name": "excess-scale",
+    "coefficient": "1",
+    "scale": 4294967295,
+    "valid": false
+  }
+]

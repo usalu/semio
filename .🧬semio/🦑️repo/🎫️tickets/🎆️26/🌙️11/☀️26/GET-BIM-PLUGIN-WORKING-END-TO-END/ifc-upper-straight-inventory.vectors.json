@@ -1,0 +1,321 @@
+{
+  "snapshot": "shipped House snapshot",
+  "historical": "pinned Family House IFC",
+  "curvedBoundary": 22,
+  "walls": [
+    {
+      "ordinal": 20,
+      "key": "w-u-bath",
+      "predecessorOrdinal": 19,
+      "axis": {
+        "start": {
+          "x": 0,
+          "y": 5
+        },
+        "end": {
+          "x": 1.8,
+          "y": 5
+        }
+      },
+      "storey": "st-upper",
+      "top": {
+        "StoreyTop": {
+          "offset": 0
+        }
+      },
+      "baseOffset": 0,
+      "openingKeys": [
+        "o-u-bath-door"
+      ],
+      "historical": {
+        "placement": 810,
+        "body": 811,
+        "product": 816,
+        "usage": 817,
+        "layers": 284,
+        "offset": 0.0725,
+        "placementParent": 492,
+        "depth": 2.7
+      }
+    },
+    {
+      "ordinal": 21,
+      "key": "w-u-bath-east",
+      "predecessorOrdinal": 20,
+      "axis": {
+        "start": {
+          "x": 1.8,
+          "y": 5
+        },
+        "end": {
+          "x": 1.8,
+          "y": 8
+        }
+      },
+      "storey": "st-upper",
+      "top": {
+        "StoreyTop": {
+          "offset": 0
+        }
+      },
+      "baseOffset": 0,
+      "openingKeys": [],
+      "historical": {
+        "placement": 820,
+        "body": 821,
+        "product": 826,
+        "usage": 827,
+        "layers": 284,
+        "offset": 0.0725,
+        "placementParent": 492,
+        "depth": 2.7
+      }
+    },
+    {
+      "ordinal": 23,
+      "key": "w-u-bedrooms",
+      "predecessorOrdinal": 22,
+      "axis": {
+        "start": {
+          "x": 3.6,
+          "y": 4.5
+        },
+        "end": {
+          "x": 10,
+          "y": 4.5
+        }
+      },
+      "storey": "st-upper",
+      "top": {
+        "StoreyTop": {
+          "offset": 0
+        }
+      },
+      "baseOffset": 0,
+      "openingKeys": [],
+      "historical": {
+        "placement": 855,
+        "body": 856,
+        "product": 863,
+        "usage": 864,
+        "layers": 284,
+        "offset": 0.0725,
+        "placementParent": 492,
+        "depth": 2.7
+      }
+    },
+    {
+      "ordinal": 24,
+      "key": "w-u-east-1",
+      "predecessorOrdinal": 23,
+      "axis": {
+        "start": {
+          "x": 10,
+          "y": 0
+        },
+        "end": {
+          "x": 10,
+          "y": 1
+        }
+      },
+      "storey": "st-upper",
+      "top": {
+        "StoreyTop": {
+          "offset": 0
+        }
+      },
+      "baseOffset": 0,
+      "openingKeys": [],
+      "historical": {
+        "placement": 867,
+        "body": 868,
+        "product": 873,
+        "usage": 874,
+        "layers": 277,
+        "offset": 0.185,
+        "placementParent": 492,
+        "depth": 2.7
+      }
+    },
+    {
+      "ordinal": 25,
+      "key": "w-u-east-2",
+      "predecessorOrdinal": 24,
+      "axis": {
+        "start": {
+          "x": 10,
+          "y": 4
+        },
+        "end": {
+          "x": 10,
+          "y": 8
+        }
+      },
+      "storey": "st-upper",
+      "top": {
+        "StoreyTop": {
+          "offset": 0
+        }
+      },
+      "baseOffset": 0,
+      "openingKeys": [
+        "o-u-child-east"
+      ],
+      "historical": {
+        "placement": 877,
+        "body": 878,
+        "product": 883,
+        "usage": 884,
+        "layers": 277,
+        "offset": 0.185,
+        "placementParent": 492,
+        "depth": 2.7
+      }
+    },
+    {
+      "ordinal": 26,
+      "key": "w-u-north",
+      "predecessorOrdinal": 25,
+      "axis": {
+        "start": {
+          "x": 10,
+          "y": 8
+        },
+        "end": {
+          "x": 0,
+          "y": 8
+        }
+      },
+      "storey": "st-upper",
+      "top": {
+        "StoreyTop": {
+          "offset": 0
+        }
+      },
+      "baseOffset": 0,
+      "openingKeys": [
+        "o-u-bath-north",
+        "o-u-child-north-1",
+        "o-u-child-north-2",
+        "o-u-landing-north"
+      ],
+      "historical": {
+        "placement": 887,
+        "body": 888,
+        "product": 893,
+        "usage": 894,
+        "layers": 277,
+        "offset": 0.185,
+        "placementParent": 492,
+        "depth": 2.7
+      }
+    },
+    {
+      "ordinal": 27,
+      "key": "w-u-south",
+      "predecessorOrdinal": 26,
+      "axis": {
+        "start": {
+          "x": 0,
+          "y": 0
+        },
+        "end": {
+          "x": 10,
+          "y": 0
+        }
+      },
+      "storey": "st-upper",
+      "top": {
+        "StoreyTop": {
+          "offset": 0
+        }
+      },
+      "baseOffset": 0,
+      "openingKeys": [
+        "o-u-landing-south",
+        "o-u-master"
+      ],
+      "historical": {
+        "placement": 897,
+        "body": 898,
+        "product": 903,
+        "usage": 904,
+        "layers": 277,
+        "offset": 0.185,
+        "placementParent": 492,
+        "depth": 2.7
+      }
+    },
+    {
+      "ordinal": 28,
+      "key": "w-u-spine",
+      "predecessorOrdinal": 27,
+      "axis": {
+        "start": {
+          "x": 3.6,
+          "y": 0
+        },
+        "end": {
+          "x": 3.6,
+          "y": 8
+        }
+      },
+      "storey": "st-upper",
+      "top": {
+        "StoreyTop": {
+          "offset": 0
+        }
+      },
+      "baseOffset": 0,
+      "openingKeys": [
+        "o-u-child-door",
+        "o-u-master-door"
+      ],
+      "historical": {
+        "placement": 907,
+        "body": 908,
+        "product": 913,
+        "usage": 914,
+        "layers": 291,
+        "offset": 0.1025,
+        "placementParent": 492,
+        "depth": 2.7
+      }
+    },
+    {
+      "ordinal": 29,
+      "key": "w-u-west",
+      "predecessorOrdinal": 28,
+      "axis": {
+        "start": {
+          "x": 0,
+          "y": 8
+        },
+        "end": {
+          "x": 0,
+          "y": 0
+        }
+      },
+      "storey": "st-upper",
+      "top": {
+        "StoreyTop": {
+          "offset": 0
+        }
+      },
+      "baseOffset": 0,
+      "openingKeys": [
+        "o-u-landing-west"
+      ],
+      "historical": {
+        "placement": 917,
+        "body": 918,
+        "product": 923,
+        "usage": 924,
+        "layers": 277,
+        "offset": 0.185,
+        "placementParent": 492,
+        "depth": 2.7
+      }
+    }
+  ]
+}

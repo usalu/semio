@@ -1,0 +1,40 @@
+{
+  "captures": [
+    {
+      "path": "🗑️generated/acceptance-1796803866284-2d4b3063/Family-House.ifc",
+      "sha256": "86eb1eb50f2bc316b46bbb7779b0a4770e77cd947856ef5d0950ad914d1b2025"
+    },
+    {
+      "path": "🗑️generated/house-content-preview/ifc-flight-without-body.ifc",
+      "sha256": "086009f7b431d1599100a2f9360da21428ac8a69122a747503e6777c07043195"
+    }
+  ],
+  "wall": "w-u-bay",
+  "openings": [
+    "o-u-bay-1",
+    "o-u-bay-2",
+    "o-u-bay-3"
+  ],
+  "segments": [
+    830,
+    832,
+    835,
+    837
+  ],
+  "axis_points": [
+    604,
+    605
+  ],
+  "outer_points": [
+    584,
+    585
+  ],
+  "inner_points": [
+    591,
+    594
+  ],
+  "center_placement": 587,
+  "storey_placement": 492,
+  "wall_id": 847,
+  "material_id": 848
+}

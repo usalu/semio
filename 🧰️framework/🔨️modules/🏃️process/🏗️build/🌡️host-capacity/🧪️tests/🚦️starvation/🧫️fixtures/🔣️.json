@@ -4,7 +4,7 @@
   "stepSeconds": 5,
   "horizonSeconds": 2400,
   "agingSeconds": 300,
-  "headOfLineSeconds": 1800,
+  "headOfLineSeconds": 300,
   "totalMegabytes": 16384,
   "foreignMegabytes": 1500,
   "memory": {

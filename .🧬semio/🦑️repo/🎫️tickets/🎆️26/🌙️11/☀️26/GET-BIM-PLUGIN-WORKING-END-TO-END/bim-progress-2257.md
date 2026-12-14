@@ -1,0 +1,16 @@
+# BIM plugin progress at 22:57 UTC on December 13
+
+Two more IFC writer cursors now use small retained page headers in the private candidate. The roof thermal transmittance and FireRating property cursors are inserted via the existing funded slot helper. The roof enumeration and final set acquire funded source loans for the cursor IDs and preserve the original predecessor, template, property and graph checks. Their paid retirement retains the existing relative order. The roof fixture still compares entity IDs 28 through 31 and graph rows against the warm-authored sequence.
+
+The delta `ifc2x3-paid-roof-property-cursors-2257-delta` has manifest `4ac316e0c57ab2f4cdf17ccd11e6fc13ac4de80d3b4fb231531f7c14a1e5eca5` and writer postimage `e7f834b7c4e1857567ecfdfa2d7d6d3234c1618d268e847f3891e6689f368d74`. Exact-preimage and retirement checks plus rustfmt parsing passed under `20261213T225704954Z-26927-fnd47x`. This repo shell lacked rustfmt on PATH. The passing check used the formatter resolved by the pinned Rust toolchain. The IFC crate and the roof fixture remain unrun.
+
+The adjacent IFC work now has private space-text cursor and denial-fixture stages. Window-real cursors are in progress. Classification source verification identified a missing-code registry that must be paid-retired before sorting. The sort and final grouping stages stay outside the combined candidate while that dependency is addressed.
+
+The latest poll confirmed the same native job is live and waiting on host memory. The later sample showed 3,382 MiB nominally available and minus 3,170 MiB schedulable after reserves and pressure adjustments. It reported a current Cargo request of 1,664 MiB. No replacement job was started and no reserve was bypassed. The source inspection also confirmed that the final editor receiver still requires a whole staged owner transfer and that carrier creation itself still charges for the inline writer. The reduced writer and full carrier must be measured and exercised under the strict grant before either step can be claimed fixed. Fresh browser, installed Stdio, WGPU and complete IFC2X3 acceptance remain open. No live product files were changed.
+
+
+## Combined candidate at 22:58 UTC
+
+The private 2259 inventory `6f6c3d77d989ec4062bfd56d5f16e6ce90e7f9e7455ba5d090af641a8863969c` incorporates the origin and north donors, paid roof, space and window property cursors, and the complete final classification sequence. The classification sequence retires the optional missing-code registry before sorting and waits for the scoped occurrence-property completion before starting final groups. Ten verified donors changed six files. The 712-path candidate passed source staging under `20261213T225815169Z-27310-hmvw5g`. Its guarded Cargo entry and link-only toolchain check passed under `20261213T225823999Z-27404-sh4uem`. A three-way merge of private objects reconciled neighboring source edits. The combined IFC crate and runtime still require verification.
+
+An exact-inventory layout audit lowered the demonstrated inline lower bound from 5,322 to 4,512 bytes. The bound still exceeds the 4,096-byte copy grant by 416 bytes and omits other fields and padding. Run `20261213T225840089Z-27460-r36rv4`. Work continues on the wall Boolean pair and the remaining inline set cursors. The native queue and runtime acceptance gates remain open.

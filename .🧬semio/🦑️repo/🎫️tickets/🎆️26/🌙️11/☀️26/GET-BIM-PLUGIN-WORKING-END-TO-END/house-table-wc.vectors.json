@@ -1,0 +1,43 @@
+{
+  "schema": "house-table-wc-v1",
+  "captures": [
+    "\ud83d\uddd1\ufe0fgenerated/acceptance-1796803866284-2d4b3063/Family-House.ifc",
+    "\ud83d\uddd1\ufe0fgenerated/house-content-preview/ifc-flight-without-body.ifc"
+  ],
+  "rows": [
+    {
+      "id": 2290,
+      "class": "IfcFurniture",
+      "name": "Dining Table",
+      "type_id": 2282,
+      "mesh_id": 2284,
+      "vertices": 40,
+      "triangles": 60,
+      "overrides": [
+        {
+          "id": 2294,
+          "properties": [
+            [
+              "depth",
+              "0.9 m"
+            ],
+            [
+              "width",
+              "1.8 m"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2307,
+      "class": "IfcSanitaryTerminal",
+      "name": "WC",
+      "type_id": 2299,
+      "mesh_id": 2301,
+      "vertices": 14,
+      "triangles": 24,
+      "overrides": []
+    }
+  ]
+}

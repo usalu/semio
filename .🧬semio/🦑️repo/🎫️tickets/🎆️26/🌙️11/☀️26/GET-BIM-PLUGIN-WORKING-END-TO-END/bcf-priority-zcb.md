@@ -1,0 +1,7 @@
+# Ordered BCF priority suffix
+
+The isolated zcb-bcf-priority successor starts from the exact private zca prefix. It extends the existing source-bound escaped text cursor with the ordinary authored priority enum mapping and transfers a completed same-topic prefix and fresh priority cursor into a new suffix owner. Prepare and commit emit priority only after that transfer, and retirement retains the original IFC graph and read authority. An incomplete prefix, wrong source, or denied transfer leaves both inputs in place. The authored enum always maps to a nonempty string, so the ordinary serializer always emits Priority for this model; this does not implement optional labels, assignment or description elision.
+
+The staged regression covers premature and denied transfer, pending-byte denial and the House High suffix. The independent Python zipfile check 20261212T093049633Z-32325-2l733f confirmed the exact 221-byte historical House prefix through Priority. Staged Rust has not been compiled or run; the Python check validates expected historical bytes, not cursor execution. Labels, creation fields, optional fields, full markup and the mounted archive remain outstanding.
+
+Authored postimage ff8e93d486fe86ec54902e1e4a27845418cff39fa254e2095d00353a2db149b9; IFC 817e7fcb4f5e2a7c41ca6711b6759fc70146afc642f23654ab5dc13d56e9b2a0; test fcd00564d4f63dc45ca6d6cd87154f8a1e413eceb75468ae2a9b86e840cca5cf. Resource custody and Rust validation are required before rebase.

@@ -1,0 +1,10 @@
+case	sheet	date	profile	selected
+current	27	202507	current	1
+later	27	202512	current	1
+earlier	27	202506	current	0
+other-part	26	202507	current	0
+legacy	27	202507	legacy	0
+absent-profile	27	202507		0
+invalid-month	27	202513	current	0
+unknown-date	27	0	current	0
+next-year	27	202601	current	1

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "$comment": {
+    "en": "Freed bytes per second of the areas a bounded run (`repo cache gc --within=<seconds>`) takes first, measured by the scoped reclaims of the disk watermark (unit-cache and cargo-store together freed 14.5 GiB in 26 to 35 s, about 0.48 GiB per second each way); an area without a rate comes after them in ledger order. `marginMilliseconds` stays unspent for the exit of the run.",
+    "de": "Freigegebene Bytes je Sekunde der Bereiche, die ein begrenzter Lauf (`repo cache gc --within=<Sekunden>`) zuerst nimmt, gemessen an den begrenzten Rückgewinnungen des Platten-Wasserstands (unit-cache und cargo-store gaben zusammen 14,5 GiB in 26 bis 35 s frei, etwa 0,48 GiB je Sekunde); ein Bereich ohne Rate folgt danach in Ledger-Reihenfolge. `marginMilliseconds` bleibt für das Ende des Laufs ungenutzt."
+  },
+  "marginMilliseconds": 8000,
+  "rates": {"unit-cache": 520000000, "cargo-store": 480000000}
+}

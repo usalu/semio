@@ -1,7 +1,0 @@
-{
-  "name": "@semio-tech/value-factory-tests-rs",
-  "tags": [
-    "scope:framework",
-    "language:rust"
-  ]
-}

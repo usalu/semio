@@ -1,0 +1,7 @@
+# Live loader output and descriptor custody — 2026-12-13
+
+The public live loader failed on the missing `runOutputOwnedV1` export. The sealed door launcher uses it to choose piped output only when the current process already owns a run-log tee. The tee owner now exposes the existing WeakMap membership as that predicate. Its exact-path suite reproduced the missing export before the repair, then passed four tests and 25 assertions, including unowned and owned streams and the existing SQLite-backed output limit. It does not duplicate or alter writes.
+
+The next live link exposed a lost descriptor-observation segment. The exact previously authored segment was restored from matching retained main/repo source after verifying the live prefix and suffix matched: malformed guards and cancellation remain strict; an incomplete observation may defer only explicitly nonblocking maintenance; a foreign descriptor is classified after a complete census. The descriptor retry suite passed two tests and six assertions, zero failures. The ticket neutral actual retirement/headroom fixture was updated for the current lease and observation inputs and passed its deferred, strict, bad mount and incomplete-census no-delete cases and SQLite-backed remeasurement cases. Both source scopes pass limits.
+
+A fresh public `repo tools exec --light bun -- -e ...` exited zero with only its expected output, with neither missing-export nor sealed-fallback diagnostics. No manual promotion, collector or heavy compiler was started.

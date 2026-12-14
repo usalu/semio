@@ -139,7 +139,7 @@ mod tests{
   let method=parsed.items.iter().filter_map(|item|match item{syn::Item::Impl(item)=>Some(item),_=>None}).flat_map(|item|item.items.iter()).filter_map(|item|match item{syn::ImplItem::Fn(method)if method.sig.ident=="close_demand"=>Some(method),_=>None}).next().expect("generated close demand");assert_eq!(method.sig.inputs.len(),3,"close demand matches the actual preparation trait");
   assert_eq!(variants.len(),fixture["requiredLeafCount"].as_u64().unwrap()as usize);
   assert!(source.matches("RetainedMutationLeaf <").count()>=variants.len());
-  for variant in variants{assert!(source.contains(variant));}
+  for variant in &variants{assert!(source.contains(variant));}
   assert!(source.contains("decide_reply"));assert!(source.contains("close_reply"));assert!(source.contains("retained_conclude"));assert!(!source.contains("RetainedMutationAdvance"));assert!(source.contains("retained_mutation_demand_fits"));assert!(source.contains("ManuallyDrop"));assert!(source.contains("RetainedMutationCloseContext"));
   assert_eq!(source.matches("reply . progress () , recover").count(),variants.len(),"each child close remains parent progress until its boxed owner is released");
   assert!(!source.contains("MutationKind"));assert!(!source.contains("apply_diff_cold"));assert!(!source.contains(". clone ("));

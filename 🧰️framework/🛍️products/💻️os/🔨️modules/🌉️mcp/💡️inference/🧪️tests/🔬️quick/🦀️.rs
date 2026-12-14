@@ -357,10 +357,11 @@ fn call_inference_run(registry: &InMemoryToolRegistry, arguments: serde_json::Va
 /// 🧪️ An installed neutral service reaches the same registered command dispatcher.
 #[tokio::test]
 async fn inference_run_dispatches_a_neutral_declared_service_through_the_infer_command() {
-    let (registry, channel, _workspace) = inference_run_harness(plugin_only_catalog("neutral-remote"));
+    let (registry, channel, workspace) = inference_run_harness(plugin_only_catalog("neutral-remote"));
+    workspace.bind_declared_artifact_kind("remote-doc", "neutral-remote", "neutral-remote.editor", "test.neutral-remote.document");
     let result = call_inference_run(
         &registry,
-        serde_json::json!({ "documentGeneration":3,"retainedPolicy":{"maximumItems":1,"maximumCopyBytes":3,"maximumCapacityBytes":524288,"maximumReleaseBytes":1048576,"maximumDepth":128},"revision":7,"workUnits":11,"maximumElapsedMilliseconds":13, "artifactKind": "test.neutral-remote.document", "inferenceSchema": "test.neutral-remote.document.inference", "payload": { "probe": 1 }, "cancellationId": "cancel-neutral" }),
+        serde_json::json!({ "documentGeneration":3,"retainedPolicy":{"maximumItems":1,"maximumCopyBytes":3,"maximumCapacityBytes":524288,"maximumReleaseBytes":1048576,"maximumDepth":128},"revision":7,"workUnits":11,"maximumElapsedMilliseconds":13, "artifactId": "remote-doc", "inferenceSchema": "test.neutral-remote.document.inference", "payload": { "probe": 1 }, "cancellationId": "cancel-neutral" }),
     );
     assert!(!result.is_error, "installed neutral inference must not be a tool error: {result:?}");
     let structured = result.structured_content.expect("inference_run answers structured content");
@@ -383,8 +384,9 @@ async fn inference_run_dispatches_a_neutral_declared_service_through_the_infer_c
 /// `test.neutral.wfc3d.solve` — travels the identical route with no per-plugin special case anywhere.
 #[tokio::test]
 async fn inference_run_dispatches_a_previously_not_wired_service_identically() {
-    let (registry, channel, _workspace) = inference_run_harness(neutral_only_catalog());
-    let result = call_inference_run(&registry, serde_json::json!({ "documentGeneration":3,"retainedPolicy":{"maximumItems":1,"maximumCopyBytes":3,"maximumCapacityBytes":524288,"maximumReleaseBytes":1048576,"maximumDepth":128},"revision":7,"workUnits":11,"maximumElapsedMilliseconds":13, "artifactKind": "test.neutral.wfc3d", "inferenceSchema": "test.neutral.wfc3d.solve", "cancellationId":"original wfc cancellation","payload": { "seed": 7 } }));
+    let (registry, channel, workspace) = inference_run_harness(neutral_only_catalog());
+    workspace.bind_declared_artifact_kind("wfc-doc", "neutral", "neutral.editor", "test.neutral.wfc3d");
+    let result = call_inference_run(&registry, serde_json::json!({ "documentGeneration":3,"retainedPolicy":{"maximumItems":1,"maximumCopyBytes":3,"maximumCapacityBytes":524288,"maximumReleaseBytes":1048576,"maximumDepth":128},"revision":7,"workUnits":11,"maximumElapsedMilliseconds":13, "artifactId": "wfc-doc", "inferenceSchema": "test.neutral.wfc3d.solve", "cancellationId":"original wfc cancellation","payload": { "seed": 7 } }));
     assert!(!result.is_error, "neutral inference must not be a tool error: {result:?}");
     let structured = result.structured_content.expect("structured content");
     assert_eq!(structured["status"], "SUCCEEDED");
@@ -402,10 +404,40 @@ async fn inference_run_dispatches_a_previously_not_wired_service_identically() {
 /// silent empty result and never a guessed plugin.
 #[tokio::test]
 async fn inference_run_refuses_an_undeclared_service() {
-    let (registry, channel, _workspace) = inference_run_harness(neutral_only_catalog());
-    let result = call_inference_run(&registry, serde_json::json!({ "documentGeneration":3,"retainedPolicy":{"maximumItems":1,"maximumCopyBytes":3,"maximumCapacityBytes":524288,"maximumReleaseBytes":1048576,"maximumDepth":128},"revision":7,"workUnits":11,"maximumElapsedMilliseconds":13, "artifactKind": "test.neutral.wfc3d", "inferenceSchema": "test.neutral.wfc3d.nonexistent","cancellationId":"original undeclared cancellation" }));
+    let (registry, channel, workspace) = inference_run_harness(neutral_only_catalog());
+    workspace.bind_declared_artifact_kind("wfc-doc", "neutral", "neutral.editor", "test.neutral.wfc3d");
+    let result = call_inference_run(&registry, serde_json::json!({ "documentGeneration":3,"retainedPolicy":{"maximumItems":1,"maximumCopyBytes":3,"maximumCapacityBytes":524288,"maximumReleaseBytes":1048576,"maximumDepth":128},"revision":7,"workUnits":11,"maximumElapsedMilliseconds":13, "artifactId": "wfc-doc", "inferenceSchema": "test.neutral.wfc3d.nonexistent","cancellationId":"original undeclared cancellation" }));
     assert!(result.is_error);
+    assert_eq!(result.structured_content.expect("structured error payload")["code"], "NOT_FOUND");
     assert!(channel.frame_log().is_empty(), "an undeclared service must never reach a plugin channel");
+}
+
+/// 🗂️ The artifact kind is the stored document's, never the caller's: a service another kind declares is the same typed
+/// `NOT_FOUND` `inference_get` answers, and no plugin channel is touched.
+#[tokio::test]
+async fn inference_run_refuses_a_service_the_stored_kind_does_not_declare_like_inference_get() {
+    let (mut registry, channel, workspace) = inference_run_harness(neutral_only_catalog());
+    workspace.ensure_probe_artifact("probe-mismatch", serde_json::json!({ "n": 1 }).into()).await.expect("seed");
+    register_inference_tools(&mut registry, Some(workspace));
+    let read = registry.call("inference_get", serde_json::json!({ "artifactId": "probe-mismatch", "inferenceSchema": "test.neutral.wfc3d.solve" })).expect("registered tool");
+    let run = call_inference_run(&registry, serde_json::json!({ "documentGeneration":3,"retainedPolicy":{"maximumItems":1,"maximumCopyBytes":3,"maximumCapacityBytes":524288,"maximumReleaseBytes":1048576,"maximumDepth":128},"revision":7,"workUnits":11,"maximumElapsedMilliseconds":13, "artifactId": "probe-mismatch", "inferenceSchema": "test.neutral.wfc3d.solve", "cancellationId":"mismatch cancellation","payload": { "seed": 7 } }));
+    assert!(read.is_error && run.is_error);
+    let (read, run) = (read.structured_content.expect("structured error payload"), run.structured_content.expect("structured error payload"));
+    assert_eq!(run["code"], "NOT_FOUND");
+    assert_eq!(run["message"], read["message"], "inference_run and inference_get resolve the stored kind through one path");
+    assert_eq!(run["message"], format!("no inference service `test.neutral.wfc3d.solve` is declared for artifact kind `{PROBE_SCHEMA}`"));
+    assert!(channel.frame_log().is_empty(), "a mismatched kind must never reach a plugin channel");
+}
+
+/// 🪪️ Without the document there is no stored kind to resolve: `artifactId` is required, and a caller-supplied
+/// `artifactKind` is no substitute for it.
+#[tokio::test]
+async fn inference_run_requires_the_artifact_that_owns_the_kind() {
+    let (registry, channel, _workspace) = inference_run_harness(neutral_only_catalog());
+    let result = call_inference_run(&registry, serde_json::json!({ "documentGeneration":3,"retainedPolicy":{"maximumItems":1,"maximumCopyBytes":3,"maximumCapacityBytes":524288,"maximumReleaseBytes":1048576,"maximumDepth":128},"revision":7,"workUnits":11,"maximumElapsedMilliseconds":13, "artifactKind": "test.neutral.wfc3d", "inferenceSchema": "test.neutral.wfc3d.solve", "cancellationId":"kindless cancellation" }));
+    assert!(result.is_error);
+    assert_eq!(result.structured_content.expect("structured error payload")["code"], "INPUT_INVALID");
+    assert!(channel.frame_log().is_empty());
 }
 
 /// 🔐️ A principal without `jobs.spawn` is refused by the gateway's OWN policy engine before any
@@ -425,7 +457,7 @@ async fn inference_run_is_scope_gated() {
     ));
     let mut registry = InMemoryToolRegistry::new();
     register_inference_job_tools(&mut registry, catalog, Some(workspace), actions, AgentPrincipal::from_scope_names("agent:test", "claude-code", &[], None), SessionHandle::new("sess_unscoped"));
-    let result = call_inference_run(&registry, serde_json::json!({ "documentGeneration":3,"retainedPolicy":{"maximumItems":1,"maximumCopyBytes":3,"maximumCapacityBytes":524288,"maximumReleaseBytes":1048576,"maximumDepth":128},"revision":7,"workUnits":11,"maximumElapsedMilliseconds":13, "artifactKind": "test.neutral.wfc3d", "inferenceSchema": "test.neutral.wfc3d.solve" }));
+    let result = call_inference_run(&registry, serde_json::json!({ "documentGeneration":3,"retainedPolicy":{"maximumItems":1,"maximumCopyBytes":3,"maximumCapacityBytes":524288,"maximumReleaseBytes":1048576,"maximumDepth":128},"revision":7,"workUnits":11,"maximumElapsedMilliseconds":13, "artifactId": "wfc-doc", "inferenceSchema": "test.neutral.wfc3d.solve" }));
     assert!(result.is_error);
     assert!(channel.frame_log().is_empty());
 }
@@ -434,11 +466,11 @@ async fn inference_run_is_scope_gated() {
 #[tokio::test]
 async fn inference_get_reads_the_retained_run_result() {
     let (mut registry, _channel, workspace) = inference_run_harness(neutral_only_catalog());
-    workspace.ensure_probe_artifact("probe-retained", serde_json::json!({ "n": 1 }).into()).await.expect("seed");
+    workspace.bind_declared_artifact_kind("probe-retained", "neutral", "neutral.editor", "test.neutral.wfc3d");
     register_inference_tools(&mut registry, Some(workspace));
     let read = || registry.call("inference_get", serde_json::json!({ "artifactId": "probe-retained", "inferenceSchema": "test.neutral.wfc3d.solve" })).expect("registered tool");
     assert_eq!(read().structured_content.expect("structured error payload")["code"], "NOT_FOUND");
-    let run = call_inference_run(&registry, serde_json::json!({ "documentGeneration":3,"retainedPolicy":{"maximumItems":1,"maximumCopyBytes":3,"maximumCapacityBytes":524288,"maximumReleaseBytes":1048576,"maximumDepth":128},"revision":7,"workUnits":11,"maximumElapsedMilliseconds":13, "artifactKind": "test.neutral.wfc3d", "artifactId": "probe-retained", "inferenceSchema": "test.neutral.wfc3d.solve", "cancellationId":"retained wfc cancellation","payload": { "seed": 7 } }));
+    let run = call_inference_run(&registry, serde_json::json!({ "documentGeneration":3,"retainedPolicy":{"maximumItems":1,"maximumCopyBytes":3,"maximumCapacityBytes":524288,"maximumReleaseBytes":1048576,"maximumDepth":128},"revision":7,"workUnits":11,"maximumElapsedMilliseconds":13, "artifactId": "probe-retained", "inferenceSchema": "test.neutral.wfc3d.solve", "cancellationId":"retained wfc cancellation","payload": { "seed": 7 } }));
     assert!(!run.is_error, "{run:?}");
     let read = read();
     assert!(!read.is_error, "{read:?}");

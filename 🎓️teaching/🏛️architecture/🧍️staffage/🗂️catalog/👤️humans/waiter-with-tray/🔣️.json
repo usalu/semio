@@ -36454,24 +36454,111 @@
               ]
             },
             {
+              "kind": "loft",
               "id": "sole-l",
               "bone": "foot-l",
               "role": "detail",
               "z": 1.15,
-              "filled": false,
+              "filled": true,
               "tone": 0.1,
               "region": "shoes",
-              "kind": "poly",
-              "closed": false,
-              "points": [
-                [
-                  -0.03139,
-                  -0.09332
-                ],
-                [
-                  0.16957,
-                  0.02201
-                ]
+              "sections": [
+                {
+                  "at": [
+                    -0.02031,
+                    -0.09966,
+                    0
+                  ],
+                  "rx": 0.00659,
+                  "ry": 0.0033,
+                  "exponent": 4,
+                  "rotation": [
+                    0.18222,
+                    -0.68322,
+                    0.18222,
+                    0.68322
+                  ]
+                },
+                {
+                  "at": [
+                    -0.01836,
+                    -0.09856,
+                    0
+                  ],
+                  "rx": 0.02232,
+                  "ry": 0.01115,
+                  "exponent": 4,
+                  "rotation": [
+                    0.18222,
+                    -0.68322,
+                    0.18222,
+                    0.68322
+                  ]
+                },
+                {
+                  "at": [
+                    -0.01495,
+                    -0.09664,
+                    0
+                  ],
+                  "rx": 0.02844,
+                  "ry": 0.01422,
+                  "exponent": 4,
+                  "rotation": [
+                    0.18222,
+                    -0.68322,
+                    0.18222,
+                    0.68322
+                  ]
+                },
+                {
+                  "at": [
+                    0.03829,
+                    -0.06667,
+                    0
+                  ],
+                  "rx": 0.03792,
+                  "ry": 0.01369,
+                  "exponent": 4,
+                  "rotation": [
+                    0.18222,
+                    -0.68322,
+                    0.18222,
+                    0.68322
+                  ]
+                },
+                {
+                  "at": [
+                    0.12155,
+                    -0.0213,
+                    0
+                  ],
+                  "rx": 0.04845,
+                  "ry": 0.01159,
+                  "exponent": 4,
+                  "rotation": [
+                    0.18222,
+                    -0.68322,
+                    0.18222,
+                    0.68322
+                  ]
+                },
+                {
+                  "at": [
+                    0.18235,
+                    0.01241,
+                    0
+                  ],
+                  "rx": 0.05266,
+                  "ry": 0.01053,
+                  "exponent": 4,
+                  "rotation": [
+                    0.18222,
+                    -0.68322,
+                    0.18222,
+                    0.68322
+                  ]
+                }
               ]
             },
             {
@@ -36892,24 +36979,111 @@
               "closed": true
             },
             {
+              "kind": "loft",
               "id": "sole-r",
               "bone": "foot-r",
               "role": "detail",
               "z": 3.15,
-              "filled": false,
+              "filled": true,
               "tone": 0.1,
               "region": "shoes",
-              "kind": "poly",
-              "closed": false,
-              "points": [
-                [
-                  -0.03139,
-                  -0.09332
-                ],
-                [
-                  0.16957,
-                  0.02201
-                ]
+              "sections": [
+                {
+                  "at": [
+                    -0.02031,
+                    -0.09966,
+                    0
+                  ],
+                  "rx": 0.00659,
+                  "ry": 0.0033,
+                  "exponent": 4,
+                  "rotation": [
+                    0.18222,
+                    -0.68322,
+                    0.18222,
+                    0.68322
+                  ]
+                },
+                {
+                  "at": [
+                    -0.01836,
+                    -0.09856,
+                    0
+                  ],
+                  "rx": 0.02232,
+                  "ry": 0.01115,
+                  "exponent": 4,
+                  "rotation": [
+                    0.18222,
+                    -0.68322,
+                    0.18222,
+                    0.68322
+                  ]
+                },
+                {
+                  "at": [
+                    -0.01495,
+                    -0.09664,
+                    0
+                  ],
+                  "rx": 0.02844,
+                  "ry": 0.01422,
+                  "exponent": 4,
+                  "rotation": [
+                    0.18222,
+                    -0.68322,
+                    0.18222,
+                    0.68322
+                  ]
+                },
+                {
+                  "at": [
+                    0.03829,
+                    -0.06667,
+                    0
+                  ],
+                  "rx": 0.03792,
+                  "ry": 0.01369,
+                  "exponent": 4,
+                  "rotation": [
+                    0.18222,
+                    -0.68322,
+                    0.18222,
+                    0.68322
+                  ]
+                },
+                {
+                  "at": [
+                    0.12155,
+                    -0.0213,
+                    0
+                  ],
+                  "rx": 0.04845,
+                  "ry": 0.01159,
+                  "exponent": 4,
+                  "rotation": [
+                    0.18222,
+                    -0.68322,
+                    0.18222,
+                    0.68322
+                  ]
+                },
+                {
+                  "at": [
+                    0.18235,
+                    0.01241,
+                    0
+                  ],
+                  "rx": 0.05266,
+                  "ry": 0.01053,
+                  "exponent": 4,
+                  "rotation": [
+                    0.18222,
+                    -0.68322,
+                    0.18222,
+                    0.68322
+                  ]
+                }
               ]
             },
             {
@@ -40365,45 +40539,219 @@
               "closed": true
             },
             {
+              "kind": "loft",
               "id": "sole-l",
               "bone": "foot-l",
               "role": "detail",
               "z": 1.16,
-              "filled": false,
+              "filled": true,
               "tone": 0.1,
               "region": "shoes",
-              "kind": "poly",
-              "closed": false,
-              "points": [
-                [
-                  0.04108,
-                  0.02528
-                ],
-                [
-                  0.1443,
-                  0.02528
-                ]
+              "sections": [
+                {
+                  "at": [
+                    -0.02031,
+                    -0.09966,
+                    0
+                  ],
+                  "rx": 0.00659,
+                  "ry": 0.0033,
+                  "exponent": 4,
+                  "rotation": [
+                    0.18222,
+                    -0.68322,
+                    0.18222,
+                    0.68322
+                  ]
+                },
+                {
+                  "at": [
+                    -0.01836,
+                    -0.09856,
+                    0
+                  ],
+                  "rx": 0.02232,
+                  "ry": 0.01115,
+                  "exponent": 4,
+                  "rotation": [
+                    0.18222,
+                    -0.68322,
+                    0.18222,
+                    0.68322
+                  ]
+                },
+                {
+                  "at": [
+                    -0.01495,
+                    -0.09664,
+                    0
+                  ],
+                  "rx": 0.02844,
+                  "ry": 0.01422,
+                  "exponent": 4,
+                  "rotation": [
+                    0.18222,
+                    -0.68322,
+                    0.18222,
+                    0.68322
+                  ]
+                },
+                {
+                  "at": [
+                    0.03829,
+                    -0.06667,
+                    0
+                  ],
+                  "rx": 0.03792,
+                  "ry": 0.01369,
+                  "exponent": 4,
+                  "rotation": [
+                    0.18222,
+                    -0.68322,
+                    0.18222,
+                    0.68322
+                  ]
+                },
+                {
+                  "at": [
+                    0.12155,
+                    -0.0213,
+                    0
+                  ],
+                  "rx": 0.04845,
+                  "ry": 0.01159,
+                  "exponent": 4,
+                  "rotation": [
+                    0.18222,
+                    -0.68322,
+                    0.18222,
+                    0.68322
+                  ]
+                },
+                {
+                  "at": [
+                    0.18235,
+                    0.01241,
+                    0
+                  ],
+                  "rx": 0.05266,
+                  "ry": 0.01053,
+                  "exponent": 4,
+                  "rotation": [
+                    0.18222,
+                    -0.68322,
+                    0.18222,
+                    0.68322
+                  ]
+                }
               ]
             },
             {
+              "kind": "loft",
               "id": "sole-r",
               "bone": "foot-r",
               "role": "detail",
               "z": 1.16,
-              "filled": false,
+              "filled": true,
               "tone": 0.1,
               "region": "shoes",
-              "kind": "poly",
-              "closed": false,
-              "points": [
-                [
-                  -0.13798,
-                  0.02528
-                ],
-                [
-                  -0.03476,
-                  0.02528
-                ]
+              "sections": [
+                {
+                  "at": [
+                    -0.02031,
+                    -0.09966,
+                    0
+                  ],
+                  "rx": 0.00659,
+                  "ry": 0.0033,
+                  "exponent": 4,
+                  "rotation": [
+                    0.18222,
+                    -0.68322,
+                    0.18222,
+                    0.68322
+                  ]
+                },
+                {
+                  "at": [
+                    -0.01836,
+                    -0.09856,
+                    0
+                  ],
+                  "rx": 0.02232,
+                  "ry": 0.01115,
+                  "exponent": 4,
+                  "rotation": [
+                    0.18222,
+                    -0.68322,
+                    0.18222,
+                    0.68322
+                  ]
+                },
+                {
+                  "at": [
+                    -0.01495,
+                    -0.09664,
+                    0
+                  ],
+                  "rx": 0.02844,
+                  "ry": 0.01422,
+                  "exponent": 4,
+                  "rotation": [
+                    0.18222,
+                    -0.68322,
+                    0.18222,
+                    0.68322
+                  ]
+                },
+                {
+                  "at": [
+                    0.03829,
+                    -0.06667,
+                    0
+                  ],
+                  "rx": 0.03792,
+                  "ry": 0.01369,
+                  "exponent": 4,
+                  "rotation": [
+                    0.18222,
+                    -0.68322,
+                    0.18222,
+                    0.68322
+                  ]
+                },
+                {
+                  "at": [
+                    0.12155,
+                    -0.0213,
+                    0
+                  ],
+                  "rx": 0.04845,
+                  "ry": 0.01159,
+                  "exponent": 4,
+                  "rotation": [
+                    0.18222,
+                    -0.68322,
+                    0.18222,
+                    0.68322
+                  ]
+                },
+                {
+                  "at": [
+                    0.18235,
+                    0.01241,
+                    0
+                  ],
+                  "rx": 0.05266,
+                  "ry": 0.01053,
+                  "exponent": 4,
+                  "rotation": [
+                    0.18222,
+                    -0.68322,
+                    0.18222,
+                    0.68322
+                  ]
+                }
               ]
             },
             {
@@ -46297,8 +46645,8 @@
         },
         "decisions": {
           "silhouette": {
-            "en": "The three views of the 1:100 body, 18 mm tall: head with nose and ear under the hair, neck, waistcoat with the white V of the shirt, shirt sleeves, hands, trousers, apron panels, shoes and toe boxes; the tray with three simple glass profiles and their drink levels. Drawn as the body solids themselves, the same solid in the three views: forearms and cuffs, the neck, the shoes with soles and toe boxes, the sleeves, the jacket with hem, zip and pockets. Added as shapes of their own, because the body has them and no shape drew them: forearms and cuffs, the shoes with soles and toe boxes.",
-            "de": "Die drei Ansichten des 1:100-Körpers, 18 mm hoch: Kopf mit Nase und Ohr unter dem Haar, Hals, Weste mit dem weißen Ausschnitt des Hemds, Hemdsärmel, Hände, Hose, Schürzenbahnen, Schuhe und Zehenkappen; das Tablett mit drei einfachen Glasprofilen und ihren Füllhöhen. Als die Körper selbst gezeichnet, derselbe Körper in den drei Ansichten: Unterarme und Bündchen, der Hals, die Schuhe mit Sohlen und Zehenkappen, die Ärmel, die Jacke mit Saum, Reißverschluss und Taschen. Als eigene Formen ergänzt, weil der Körper sie hat und keine Form sie zeichnete: Unterarme und Bündchen, die Schuhe mit Sohlen und Zehenkappen."
+            "en": "The three views of the 1:100 body, 18 mm tall: head with nose and ear under the hair, neck, waistcoat with the white V of the shirt, shirt sleeves, hands, trousers, apron panels, shoes and toe boxes; the tray with three simple glass profiles and their drink levels. Drawn as the body solids themselves, the same solid in the three views: forearms and cuffs, the neck, the shoes with soles and toe boxes, the sleeves, the jacket with hem, zip and pockets. Added as shapes of their own, because the body has them and no shape drew them: forearms and cuffs, the shoes with soles and toe boxes. Both soles are drawn as the lofts of their body solids in side and front view, where a line stood for them, so the shoes cover the whole of their solids.",
+            "de": "Die drei Ansichten des 1:100-Körpers, 18 mm hoch: Kopf mit Nase und Ohr unter dem Haar, Hals, Weste mit dem weißen Ausschnitt des Hemds, Hemdsärmel, Hände, Hose, Schürzenbahnen, Schuhe und Zehenkappen; das Tablett mit drei einfachen Glasprofilen und ihren Füllhöhen. Als die Körper selbst gezeichnet, derselbe Körper in den drei Ansichten: Unterarme und Bündchen, der Hals, die Schuhe mit Sohlen und Zehenkappen, die Ärmel, die Jacke mit Saum, Reißverschluss und Taschen. Als eigene Formen ergänzt, weil der Körper sie hat und keine Form sie zeichnete: Unterarme und Bündchen, die Schuhe mit Sohlen und Zehenkappen. Beide Sohlen sind in Seiten- und Vorderansicht als Lofts ihrer Körper gezeichnet, wo eine Linie für sie stand, damit die Schuhe ihre Körper ganz decken."
           },
           "retained": {
             "en": "Placket and welt pockets of the waistcoat, the drinks, the glass shapes and the gap between the legs.",

@@ -11,7 +11,7 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 export type EntryResultV1=Readonly<{action:"installed"|"current"|"refused-downgrade"|"refused-same-version"|"refused-selftest"|"refused-foreign"|"refused-incomplete";version:number;reason?:string;installed?:number;changed?:boolean}>;
 
 /** 🩺️ The state file `<entry>/state.json` the boot program keeps: its phase (`starting`, `running`, `waiting` for a missing worktree, `exhausted` when no code starts), the code it runs (source `worktree`, `snapshot` or `store`), the last attempts and the time of the next try. */
-export type EntryStateV1=Readonly<{version:1;pid:number;startedMs:number;wallMs:number;bootVersion:number;phase:"starting"|"running"|"waiting"|"exhausted";source:"worktree"|"snapshot"|"store"|null;digest:string|null;base:string|null;reason:string;attempts:readonly Readonly<{source:string;digest:string|null;outcome:string;atMs:number}>[];nextMs:number|null}>;
+export type EntryStateV1=Readonly<{version:1;pid:number;startedMs:number;wallMs:number;bootVersion:number;phase:"starting"|"running"|"waiting"|"exhausted";source:"worktree"|"snapshot"|"store"|null;digest:string|null;base:string|null;reason:string;attempts:readonly Readonly<{source:string;digest:string|null;outcome:string;atMs:number}>[];nextMs:number|null;step:string|null;stepSinceMs:number|null;child:Readonly<{pid:number|null;startedMs:number;native:boolean}>|null}>;
 
 const validators=new Map<string,CompiledJsonSchemaSubset>();
 

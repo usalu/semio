@@ -6,6 +6,7 @@ const last=current===undefined?undefined:parseHlcV1(current.hlc);
 const hlc=last!==undefined&&last.ms>=now?formatHlcV1({ms:last.ms,counter:last.counter+1},by):formatHlcV1({ms:now,counter:0},by);
 if(mode==="arm"){
  if(current?.retired!==true){console.error(`refused: ${origin} is not retired`);process.exit(1);}
+ if(/^(stale-base-write|probation:)/u.test(current.reason)&&force!=="force"){console.error(`refused: ${origin} was retired for stale puts; the fleet must not lift it by itself, a person or the coordinator lifts it with undo. Pass "force" to arm it anyway.`);process.exit(1);}
  await writeRetirementV1(store,{...current,by,hlc,wallMs:parseHlcV1(hlc).ms,autoLift:true});
  console.log("armed (autoLift; the fleet lifts it when the origin drained, product rule RetirementPolicy)",origin);process.exit(0);
 }

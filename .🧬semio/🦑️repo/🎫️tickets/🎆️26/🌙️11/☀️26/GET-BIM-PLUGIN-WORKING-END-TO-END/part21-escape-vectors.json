@@ -1,0 +1,47 @@
+[
+  {
+    "name": "ascii",
+    "input": "abc",
+    "escaped": "abc"
+  },
+  {
+    "name": "quote",
+    "input": "O'Brien",
+    "escaped": "O''Brien"
+  },
+  {
+    "name": "backslash",
+    "input": "\\",
+    "escaped": "\\X2\\005C\\X0\\"
+  },
+  {
+    "name": "control",
+    "input": "\u0001\n",
+    "escaped": "\\X2\\0001000A\\X0\\"
+  },
+  {
+    "name": "bmp",
+    "input": "Ä中",
+    "escaped": "\\X2\\00C44E2D\\X0\\"
+  },
+  {
+    "name": "astral-mixed",
+    "input": "Ä😀中",
+    "escaped": "\\X4\\000000C40001F60000004E2D\\X0\\"
+  },
+  {
+    "name": "slash-break",
+    "input": "Ä\\😀",
+    "escaped": "\\X2\\00C4\\X0\\\\X2\\005C\\X0\\\\X4\\0001F600\\X0\\"
+  },
+  {
+    "name": "empty",
+    "input": "",
+    "escaped": ""
+  },
+  {
+    "name": "boundary",
+    "input": "AéB",
+    "escaped": "A\\X2\\00E9\\X0\\B"
+  }
+]

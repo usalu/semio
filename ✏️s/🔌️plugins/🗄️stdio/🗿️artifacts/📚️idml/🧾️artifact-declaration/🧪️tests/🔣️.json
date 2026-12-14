@@ -1,0 +1,6 @@
+{
+  "mutations": [
+    "s.stdio.idml.mutation.replace-package.v1",
+    "s.stdio.idml.mutation.replace-part.v1"
+  ]
+}

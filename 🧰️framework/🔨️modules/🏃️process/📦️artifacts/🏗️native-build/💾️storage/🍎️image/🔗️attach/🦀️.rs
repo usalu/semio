@@ -25,6 +25,9 @@ pub fn attempt_of(result: Result<String, String>) -> Attempt { match result { Ok
 fn at<'a>(value: &'a Json, path: &[&str]) -> &'a Json { static NULL: Json = Json::Null; path.iter().fold(value, |value, key| value.get(key).unwrap_or(&NULL)) }
 fn text<'a>(json: &'a Json, key: &str) -> &'a str { at(json, &[key]).as_str().unwrap_or("") }
 fn texts(json: &Json, key: &str) -> Vec<String> { at(json, &[key]).as_array().iter().filter_map(Json::as_str).map(str::to_owned).collect() }
+
+/// 📌️ Resolves the program id an authored schema names (`disk-image-utility`) to its absolute path, the twin of `nativeImageProgramV1`; an unknown id is a defect of the schema. See <https://ss64.com/mac/hdiutil.html>
+pub fn program(id: &str) -> String { match id { "disk-image-utility" => "/usr/bin/hdiutil".to_owned(), _ => panic!("unknown disk image program id {id}") } }
 fn millis(json: &Json, key: &str) -> Duration { Duration::from_millis(at(json, &[key]).as_f64().unwrap_or(0.0) as u64) }
 
 /// 🩺️ Whether StorageKit answers: the remembered verdict while it is fresh, else one probe bounded by `probeMilliseconds`; `true` is wedged.
@@ -44,7 +47,7 @@ pub fn refusal(image: &str) -> String { format!("nativeBuild.storagekit-wedged: 
 
 /// 🔗️ The attach command: `diskutil image attach` or, as `fallback`, `hdiutil attach` with the same mount point, hiding and owners.
 pub fn command(mount: &str, image: &str, fallback: bool) -> (String, Vec<String>) {
-    if fallback { let mut args = texts(&IMAGE, "attachFallbackArguments"); args.extend([text(&IMAGE, "attachFallbackMountPointFlag").to_owned(), mount.to_owned(), image.to_owned()]); (text(&IMAGE, "attachFallbackProgram").to_owned(), args) }
+    if fallback { let mut args = texts(&IMAGE, "attachFallbackArguments"); args.extend([text(&IMAGE, "attachFallbackMountPointFlag").to_owned(), mount.to_owned(), image.to_owned()]); (program(text(&IMAGE, "attachFallbackProgram")), args) }
     else { let mut args = texts(&IMAGE, "attachArguments"); args.extend([text(&IMAGE, "attachMountPointFlag").to_owned(), mount.to_owned(), image.to_owned()]); (text(&IMAGE, "attachProgram").to_owned(), args) }
 }
 

@@ -1,6 +1,7 @@
 import {sleepUnlessAborted} from "@semio-tech/framework-async/event-wait";
 import {randomBytes} from "node:crypto";
-import {constants,copyFileSync,mkdirSync,lstatSync,rmSync,statSync,statfsSync,writeFileSync} from "node:fs";
+import {constants,copyFileSync,mkdirSync,lstatSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {nativeStatfsSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {join} from "node:path";
 import {landOverlayBaseV1} from "../../../../../🏗️build/🚉️land/🟦️.ts";
 import {landRemoveOverlayV1} from "../../../../../🏗️build/🚉️land/🪟️overlay/🟦️.ts";
@@ -67,7 +68,7 @@ export async function withShortLandSourceOverlayV1<T>(workspace:string,source:st
   mkdirSync(base,{recursive:true});
   if(!sourceOverlayVolumeSharedV1(source,base))throw refuseDevV1("invalid","cut.source-overlay-must-share-the-source-volume");
   const {charge,floor}=sourceOverlayAllocationV1(extent.bytes,extent.files,sourceOverlayCloningV1(source,base));
-  await waitForSourceOverlaySpaceV1(charge,floor,control,{now:()=>performance.now(),measure:()=>{const space=statfsSync(base);return {free:Number(space.bavail)*Number(space.bsize),total:Number(space.blocks)*Number(space.bsize)};},sleep:sleepUnlessAborted},{pollMilliseconds:schema.definitions.Policy.const.spaceWaitPollMilliseconds,maximumMilliseconds:schema.definitions.Policy.const.spaceWaitMaximumMilliseconds});
+  await waitForSourceOverlaySpaceV1(charge,floor,control,{now:()=>performance.now(),measure:()=>{const space=nativeStatfsSyncV1(base);return {free:Number(space.bavail)*Number(space.bsize),total:Number(space.blocks)*Number(space.bsize)};},sleep:sleepUnlessAborted},{pollMilliseconds:schema.definitions.Policy.const.spaceWaitPollMilliseconds,maximumMilliseconds:schema.definitions.Policy.const.spaceWaitMaximumMilliseconds});
   directory=join(base,name);mkdirSync(directory);identity=lstatSync(directory);
   if(!identity.isDirectory()||identity.isSymbolicLink())throw refuseDevV1("invalid","cut.actual-source-overlay-directory-required");
   checkResourceLeaseControl(control);result=await body(overlayRoot(base,name));checkResourceLeaseControl(control);

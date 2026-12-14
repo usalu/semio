@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1998/mutation/document-tank-shell-section/schema.json",
+  "title": "DocumentTankShellSection",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "assessmentId",
+    "section"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "documentTankShellSection"
+    },
+    "assessmentId": {
+      "type": "string",
+      "minLength": 1,
+      "x-semio-ui": {
+        "label": {
+          "en": "Assessment",
+          "de": "Bewertung"
+        },
+        "role": "value"
+      }
+    },
+    "index": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "x-semio-ui": {
+        "label": {
+          "en": "Position",
+          "de": "Position"
+        },
+        "role": "value"
+      }
+    },
+    "section": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1998/snapshot.json#/$defs/En1998TankShellSection",
+      "x-semio-ui": {
+        "label": {
+          "en": "Course",
+          "de": "Wandschuss"
+        },
+        "role": "value"
+      }
+    }
+  }
+}

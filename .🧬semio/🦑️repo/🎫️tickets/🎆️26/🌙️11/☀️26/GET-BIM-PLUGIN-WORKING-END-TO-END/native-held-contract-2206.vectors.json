@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "name": "canonical sidecar absent from pin",
+      "record": "1717171717171717171717171717171717171717171717171717171717171717",
+      "canonical": true,
+      "expected": "1717171717171717171717171717171717171717171717171717171717171717"
+    },
+    {
+      "name": "publication without a sidecar",
+      "record": null,
+      "canonical": false,
+      "expected": null
+    },
+    {
+      "name": "noncanonical sidecar remains unattested",
+      "record": "2929292929292929292929292929292929292929292929292929292929292929",
+      "canonical": false,
+      "expected": null
+    }
+  ]
+}

@@ -23,15 +23,43 @@
       [
         "semio-s-artifact-stdio-xlsx",
         "semio-s-artifact-stdio-xlsx-base",
+        "semio-s-artifact-stdio-xlsx-base-calculation",
+        "semio-s-artifact-stdio-xlsx-base-commands",
         "semio-s-artifact-stdio-xlsx-base-descriptor",
+        "semio-s-artifact-stdio-xlsx-base-direct-work",
         "semio-s-artifact-stdio-xlsx-base-inferences",
+        "semio-s-artifact-stdio-xlsx-base-io",
         "semio-s-artifact-stdio-xlsx-base-model",
         "semio-s-artifact-stdio-xlsx-base-mutations",
+        "semio-s-artifact-stdio-xlsx-base-numeric",
         "semio-s-artifact-stdio-xlsx-base-opc-diff",
+        "semio-s-artifact-stdio-xlsx-base-reference-work",
+        "semio-s-artifact-stdio-xlsx-base-replacement-equality",
+        "semio-s-artifact-stdio-xlsx-base-replacement-revision",
+        "semio-s-artifact-stdio-xlsx-base-retained-calculation",
+        "semio-s-artifact-stdio-xlsx-base-retained-insert",
+        "semio-s-artifact-stdio-xlsx-base-retained-inverse",
+        "semio-s-artifact-stdio-xlsx-base-retained-relationship",
+        "semio-s-artifact-stdio-xlsx-base-retained-remove",
+        "semio-s-artifact-stdio-xlsx-base-retained-store",
+        "semio-s-artifact-stdio-xlsx-base-scratch-growth",
+        "semio-s-artifact-stdio-xlsx-base-shared-formula",
+        "semio-s-artifact-stdio-xlsx-base-snapshot-model",
+        "semio-s-artifact-stdio-xlsx-base-store-preparation",
         "semio-s-artifact-stdio-xlsx-base-vocabulary",
+        "semio-s-artifact-stdio-xlsx-base-workbook-formulas",
+        "semio-s-artifact-stdio-xlsx-base-workbook-physical-commit",
+        "semio-s-artifact-stdio-xlsx-base-workbook-selection",
+        "semio-s-artifact-stdio-xlsx-base-workbook-source",
+        "semio-s-artifact-stdio-xlsx-base-worksheet-authority",
+        "semio-s-artifact-stdio-xlsx-base-worksheet-edit",
+        "semio-s-artifact-stdio-xlsx-base-worksheet-foundation",
+        "semio-s-artifact-stdio-xlsx-base-worksheet-read",
+        "semio-s-artifact-stdio-xlsx-base-worksheet-source",
         "semio-s-artifact-stdio-xlsx-strict",
         "semio-s-artifact-stdio-xlsx-strict-mutations",
-        "semio-s-artifact-stdio-xlsx-transitional"
+        "semio-s-artifact-stdio-xlsx-transitional",
+        "semio-s-artifact-stdio-xlsx-worksheet-pin"
       ]
     ],
     [
@@ -46,7 +74,15 @@
       "✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock",
       [
         "semio-s-artifact-stdio-xlsx-base-model",
-        "semio-s-artifact-stdio-xlsx-base-vocabulary"
+        "semio-s-artifact-stdio-xlsx-base-replacement-equality",
+        "semio-s-artifact-stdio-xlsx-base-scratch-growth",
+        "semio-s-artifact-stdio-xlsx-base-shared-formula",
+        "semio-s-artifact-stdio-xlsx-base-snapshot-model",
+        "semio-s-artifact-stdio-xlsx-base-vocabulary",
+        "semio-s-artifact-stdio-xlsx-base-workbook-physical-commit",
+        "semio-s-artifact-stdio-xlsx-base-workbook-selection",
+        "semio-s-artifact-stdio-xlsx-base-worksheet-edit",
+        "semio-s-artifact-stdio-xlsx-base-worksheet-foundation"
       ]
     ]
   ]

@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Proposed atomic numeric batch cases",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/case"
+      }
+    }
+  },
+  "$defs": {
+    "edit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "row",
+        "column",
+        "lexeme"
+      ],
+      "properties": {
+        "row": {
+          "type": "integer"
+        },
+        "column": {
+          "type": "integer"
+        },
+        "lexeme": {
+          "type": "string"
+        }
+      }
+    },
+    "cell": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/edit"
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "style"
+          ],
+          "properties": {
+            "row": {
+              "type": "integer"
+            },
+            "column": {
+              "type": "integer"
+            },
+            "lexeme": {
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "number",
+                "formula"
+              ]
+            },
+            "style": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      ]
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "initial",
+        "edits",
+        "revisionMatches",
+        "expected"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "initial": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "row",
+              "column",
+              "lexeme",
+              "kind",
+              "style"
+            ],
+            "properties": {
+              "row": {
+                "type": "integer"
+              },
+              "column": {
+                "type": "integer"
+              },
+              "lexeme": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "number",
+                  "formula"
+                ]
+              },
+              "style": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "edits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/edit"
+          }
+        },
+        "revisionMatches": {
+          "type": "boolean"
+        },
+        "expected": {
+          "enum": [
+            "applied",
+            "noop",
+            "refused"
+          ]
+        }
+      }
+    }
+  }
+}

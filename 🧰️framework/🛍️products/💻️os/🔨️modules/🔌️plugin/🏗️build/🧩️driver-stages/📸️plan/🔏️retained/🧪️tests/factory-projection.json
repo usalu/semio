@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "selected",
+      "ids": [
+        "pdf"
+      ],
+      "active": true,
+      "changed": false,
+      "accept": true
+    },
+    {
+      "name": "unselected",
+      "ids": [
+        "other"
+      ],
+      "active": true,
+      "changed": false,
+      "accept": false
+    },
+    {
+      "name": "empty",
+      "ids": [],
+      "active": true,
+      "changed": false,
+      "accept": false
+    },
+    {
+      "name": "inactive",
+      "ids": [
+        "pdf"
+      ],
+      "active": false,
+      "changed": false,
+      "accept": false
+    },
+    {
+      "name": "claim-changed",
+      "ids": [
+        "pdf"
+      ],
+      "active": true,
+      "changed": true,
+      "accept": false
+    }
+  ]
+}

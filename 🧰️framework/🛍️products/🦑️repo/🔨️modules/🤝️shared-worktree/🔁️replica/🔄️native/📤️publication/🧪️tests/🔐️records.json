@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "required": [
+    "version",
+    "target",
+    "sha256",
+    "bytes",
+    "sourceDigest",
+    "generation",
+    "publishedAtMs",
+    "publisher"
+  ],
+  "extra": {
+    "unexpected": true
+  },
+  "invalidTargets": [
+    "../escape",
+    "/absolute",
+    "darwin-aarch64/../escape",
+    "",
+    "darwin-AARCH64"
+  ]
+}

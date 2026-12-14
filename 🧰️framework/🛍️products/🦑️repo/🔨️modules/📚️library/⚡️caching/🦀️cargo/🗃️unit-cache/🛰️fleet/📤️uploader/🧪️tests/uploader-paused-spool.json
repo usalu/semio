@@ -1,0 +1,10 @@
+[
+  {
+    "name": "down",
+    "expiredReason": "upload-expired-down"
+  },
+  {
+    "name": "denied",
+    "expiredReason": "upload-expired-denied"
+  }
+]

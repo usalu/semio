@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "jobId": "11111111111111111111111111111111",
+  "proposalHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "cases": [
+    {
+      "name": "square",
+      "bounds": [
+        7,
+        46,
+        9,
+        48
+      ],
+      "valid": true
+    },
+    {
+      "name": "portrait",
+      "bounds": [
+        1,
+        42,
+        2,
+        46
+      ],
+      "valid": true
+    },
+    {
+      "name": "landscape",
+      "bounds": [
+        -6,
+        45,
+        6,
+        49
+      ],
+      "valid": true
+    },
+    {
+      "name": "eastmost longitude edge",
+      "bounds": [
+        179.125,
+        2,
+        180,
+        3
+      ],
+      "valid": true
+    },
+    {
+      "name": "zero width",
+      "bounds": [
+        7,
+        46,
+        7,
+        48
+      ],
+      "valid": true
+    },
+    {
+      "name": "single point",
+      "bounds": [
+        7,
+        46,
+        7,
+        46
+      ],
+      "valid": true
+    },
+    {
+      "name": "reversed longitude",
+      "bounds": [
+        9,
+        46,
+        7,
+        48
+      ],
+      "valid": false
+    }
+  ]
+}

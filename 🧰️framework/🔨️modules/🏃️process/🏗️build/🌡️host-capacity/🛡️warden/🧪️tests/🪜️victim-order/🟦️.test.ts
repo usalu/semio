@@ -9,12 +9,13 @@ import {queuedRunV1} from "../../🌊️pressure/🟦️.ts";
 const policy=HOST_WARDEN_POLICY_V1;
 const host:HostWardenHostV1={totalMegabytes:16384,availableMegabytes:2429,swapUsedMegabytes:7000,swapOutMegabytesPerSecond:705,compressedMegabytes:3000,compressedOwnedMegabytes:9000,pressure:"critical",swapFreeMegabytes:500,swapVolumeFreeMegabytes:40000} as HostWardenHostV1;
 const subject=(pid:number,kind:string,megabytes:number,elapsedSeconds:number,extra:Partial<HostWardenSubjectV1>={}):HostWardenSubjectV1=>({id:`p${pid}`,pid,kind,rank:50,elapsedSeconds,megabytes,suspended:false,suspendedSeconds:0,canSuspend:false,canCancel:true,...extra});
-const incident=():HostWardenSubjectV1[]=>[subject(41477,"granted",2724,10800,{grantMegabytes:3627}),subject(84963,"bun-eval",4632,120,{admission:512}),subject(68206,"stage",66,3000,{lastResort:true})];
+const incident=():HostWardenSubjectV1[]=>[subject(41477,"granted",2724,10800,{grantMegabytes:3627}),subject(84963,"bun-eval",4632,120,{admission:512,unadmitted:"refused"}),subject(68206,"stage",66,3000,{lastResort:true})];
 const previous={level:"calm" as const,calmTicks:0};
 
 test("a run that holds more than its admission and no grant is running unadmitted, never queued",()=>{
  expect(queuedRunV1(subject(1,"bun-eval",400,10,{admission:512}))).toBe(true);
- expect(queuedRunV1(subject(1,"bun-eval",4632,10,{admission:512}))).toBe(false);
+ expect(queuedRunV1(subject(1,"bun-eval",4632,10,{admission:512,unadmitted:"refused"}))).toBe(false);
+ expect(queuedRunV1(subject(1,"bun-eval",4632,10,{admission:512}))).toBe(true);
  expect(queuedRunV1(subject(1,"bun-eval",4632,10,{admission:512,grantMegabytes:5000}))).toBe(false);
 });
 

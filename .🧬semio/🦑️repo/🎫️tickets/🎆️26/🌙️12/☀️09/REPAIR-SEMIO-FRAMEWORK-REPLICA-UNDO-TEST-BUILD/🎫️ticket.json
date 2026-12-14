@@ -1,8 +1,9 @@
 {
   "title": "Repair Semio Framework Replica Undo Test Build",
   "emoji": "🩹",
-  "status": "open",
+  "status": "closed",
   "description": "`semio-framework-replica-undo` (Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0432 unresolved import `semio_framework_replica_journal::event::Kind` (🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/↩️undo/📦️packages/🦀️rust/../../🦀️.rs:4). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 1 -p semio-framework-repo-move -p semio-framework-replica-journal -p semio-framework-replica-undo -p semio-framework-replica-state -p semio-framework-replica-book -p semio-framework-replica-lock -p semio-framework-replica-delete-breaker -p semio-framework-replica-boundary -p semio-framework-repo-contributors -p semio-framework-repo-providers -p semio-repo-test-host -p semio-framework-repo-yaml -p semio-framework-repo-hooks -p semio-framework-repo-identity`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "summary": "`semio-framework-replica-undo` compiles its tests again: `repo cargo --store=shared --configuration=prototype -- check --tests --keep-going` including this crate exited 0 on g1-server on 2026-12-12 (run 20261212T173116066Z-80016-sdbqnr). Compile proof only.",
   "goal": "🎯runningframework",
   "interactions": [
     {
@@ -13,6 +14,20 @@
       "client": "claude-code",
       "checkpoint": "96fec9c850d0d210312614264010405969261df9",
       "prompt": "`semio-framework-replica-undo` (Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0432 unresolved import `semio_framework_replica_journal::event::Kind` (🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/↩️undo/📦️packages/🦀️rust/../../🦀️.rs:4). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 1 -p semio-framework-repo-move -p semio-framework-replica-journal -p semio-framework-replica-undo -p semio-framework-replica-state -p semio-framework-replica-book -p semio-framework-replica-lock -p semio-framework-replica-delete-breaker -p semio-framework-replica-boundary -p semio-framework-repo-contributors -p semio-framework-repo-providers -p semio-repo-test-host -p semio-framework-repo-yaml -p semio-framework-repo-hooks -p semio-framework-repo-identity`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-12 17:51:41",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "31ba7e90684320522afaee3ec225964d62e76ccf",
+      "summary": "`semio-framework-replica-undo` compiles its tests again: `repo cargo --store=shared --configuration=prototype -- check --tests --keep-going` including this crate exited 0 on g1-server on 2026-12-12 (run 20261212T173116066Z-80016-sdbqnr). Compile proof only.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/↩️undo/📦️packages/🦀️rust/Cargo.toml"
+        }
+      ]
     }
   ]
 }

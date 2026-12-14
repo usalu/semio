@@ -1,0 +1,56 @@
+[
+  {
+    "name": "empty",
+    "images": [],
+    "expected": []
+  },
+  {
+    "name": "ordered-and-filtered",
+    "images": [
+      {
+        "partition": "dependencies",
+        "born": true,
+        "drainMilliseconds": 9000
+      },
+      {
+        "partition": "products",
+        "born": false,
+        "drainMilliseconds": 9000
+      },
+      {
+        "partition": "rust",
+        "born": true,
+        "drainMilliseconds": 2000
+      },
+      {
+        "partition": "graph",
+        "born": true,
+        "drainMilliseconds": 3000
+      },
+      {
+        "partition": "unrelated",
+        "born": true,
+        "drainMilliseconds": 100
+      },
+      {
+        "partition": "products",
+        "born": true,
+        "drainMilliseconds": 0
+      }
+    ],
+    "expected": [
+      {
+        "partition": "graph",
+        "waitMilliseconds": 3000
+      },
+      {
+        "partition": "rust",
+        "waitMilliseconds": 2000
+      },
+      {
+        "partition": "dependencies",
+        "waitMilliseconds": 9000
+      }
+    ]
+  }
+]

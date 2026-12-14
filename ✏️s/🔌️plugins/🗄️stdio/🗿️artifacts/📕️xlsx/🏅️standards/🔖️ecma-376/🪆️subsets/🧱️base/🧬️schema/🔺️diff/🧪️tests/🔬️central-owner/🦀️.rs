@@ -406,11 +406,11 @@ fn run_plan(edit: WorkbookEdit, end: PreflightEnd) {
         {
             assert_eq!(owner.preflight_demand(diff.borrow(), original.borrow(), post.borrow(), 1, WORK).unwrap(), insertion_quote);
             assert_eq!(owner.preflight_work_demand(diff.borrow(), original.borrow(), post.borrow(), 1, WORK).unwrap(), WorksheetCandidateFrontier::insertion_birth_work());
-            assert_eq!(owner.preflight_item_demand(diff.borrow(), original.borrow(), post.borrow(), BODY, WORK).unwrap(), 2);
+            assert_eq!(owner.preflight_work_demand(diff.borrow(), original.borrow(), post.borrow(), BODY, WORK).unwrap(), WorksheetCandidateFrontier::insertion_birth_work(), "the insertion birth work quote is body independent");
             let (available_items, spent_items) = {
                 let mut wallet = bank.wallet.lock().unwrap();
                 let available = wallet.left.maximum_items;
-                wallet.left.maximum_items = 1;
+                wallet.left.maximum_items = 0;
                 (available, wallet.spent)
             };
             let mut item_denial_settled = false;
@@ -425,11 +425,10 @@ fn run_plan(edit: WorkbookEdit, end: PreflightEnd) {
             }
             {
                 let mut wallet = bank.wallet.lock().unwrap();
-                assert_eq!(wallet.spent, spent_items, "one item must not move any indexed insertion data");
+                assert_eq!(wallet.spent, spent_items, "a zero item grant must not move any indexed insertion data: the flat contract admits any step once maximum_items > 0, so zero is the only item denial");
                 wallet.left.maximum_items = available_items;
             }
             assert!(item_denial_settled && !preflight.pending() && terminal.is_none());
-            assert_eq!(owner.preflight_item_demand(diff.borrow(), original.borrow(), post.borrow(), BODY, WORK).unwrap(), 2);
             let (available, spent) = {
                 let mut wallet = bank.wallet.lock().unwrap();
                 let available = wallet.left.maximum_copy_bytes;

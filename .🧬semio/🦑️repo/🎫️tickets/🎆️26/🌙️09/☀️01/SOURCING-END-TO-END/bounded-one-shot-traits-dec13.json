@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "required": [
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs",
+      "needle": "fn bounded_one_shot_reduce("
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs",
+      "needle": "fn bounded_one_shot_reduce("
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs",
+      "needle": "E::bounded_one_shot_reduce(input)"
+    }
+  ]
+}

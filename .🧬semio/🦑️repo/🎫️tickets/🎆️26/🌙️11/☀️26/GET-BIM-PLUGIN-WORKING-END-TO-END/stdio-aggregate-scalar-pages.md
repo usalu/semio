@@ -1,0 +1,5 @@
+# Leased IFC4 Aggregate Scalar Pages
+
+Private delta `house-ifc4-leased-aggregate-scalar-pages-delta` manifest `5bf3758d16fe4950f43b86b234ba2a4556f03d480d5142c9c23d40b5debe0a2b` binds a sealed original aggregate borrower and its entity lease, constructs scalar children in source order using one funded reserve or append per turn, then moves the paged result to one bound output slot. It acknowledges transfer only after comparing each child to the original source, including exact binary64 bits. Its lease fixture covers refusal, replay, signed zero, source ordering and controlled retirement. The output slot must stay under exclusive caller custody during acknowledgement.
+
+Only unset, derived, integer, reference and real children are accepted. Text, aggregate and typed children fail closed. This is a paged child-list handoff, not an `IfcValue::Aggregate(Vec)` or a registered importer. Rustfmt parsed the source, but the Rust fixture remains uncompiled and unrun. `verify-aggregate-scalar-pages.py` independently checked the ordered fixture and signed zero. No Cargo or live source changes.

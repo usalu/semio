@@ -188,7 +188,7 @@ describe("⏱️ the shared transport drives the clip time", () => {
     const camera = structuredClone(viewer.getCamera());
     const scene = prepared!;
     const animation = scene.document.animations.find(({ id }) => id === clip.clip)!;
-    const keyedTimes = new Set(animation.channels.flatMap(channel => "node" in channel.target ? [...channel.times] : []));
+    const keyedTimes = new Set(animation.tracks.flatMap(track => "node" in track.target ? track.keys.map(key => animation.times[key]!) : []));
     keyedTimes.add(0).add(animation.durationS);
     const authored = sampleFigure.clips.find(({ id }) => id === clip.clip)!;
     for (const { t } of [...authored.keys, ...authored.events]) keyedTimes.add(t);

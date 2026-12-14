@@ -1,0 +1,68 @@
+{
+  "declared": [
+    {
+      "parentKind": "2d.layout",
+      "parentSchema": "example.layout.schema",
+      "appId": "example.layout.editor",
+      "owner": "",
+      "slot": "pages",
+      "childDialect": {
+        "artifactKind": "s.draw.drawing",
+        "standard": "1",
+        "subset": "*"
+      },
+      "childKind": "2d.drawing",
+      "childSchema": "drawing.document"
+    }
+  ],
+  "invalid": [
+    [
+      {
+        "parentKind": "s.layout.layout",
+        "parentSchema": "example.layout.schema",
+        "appId": "example.layout.editor",
+        "owner": "",
+        "slot": "",
+        "childDialect": {
+          "artifactKind": "s.draw.drawing",
+          "standard": "1",
+          "subset": "*"
+        },
+        "childKind": "2d.drawing",
+        "childSchema": "drawing.document"
+      }
+    ],
+    [
+      {
+        "parentKind": "s.layout.layout",
+        "parentSchema": "example.layout.schema",
+        "appId": "example.layout.editor",
+        "owner": "",
+        "slot": "pages",
+        "childDialect": {
+          "artifactKind": "s.draw.drawing",
+          "standard": "1",
+          "subset": "*"
+        },
+        "childId": "client-chosen",
+        "childKind": "2d.drawing",
+        "childSchema": "drawing.document"
+      }
+    ],
+    [
+      {
+        "parentKind": "2d.layout",
+        "parentSchema": "example.layout.schema",
+        "appId": "example.layout.editor",
+        "owner": "",
+        "slot": "pages",
+        "childDialect": {
+          "artifactKind": "s.draw.drawing",
+          "standard": "1",
+          "subset": "*"
+        },
+        "childSchema": "drawing.document"
+      }
+    ]
+  ]
+}

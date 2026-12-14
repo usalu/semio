@@ -1,0 +1,184 @@
+[
+  [
+    5393,
+    2169,
+    "2vzQHzmiyOr52nlJGZqTrc",
+    "Basin",
+    "Semio_Authoring",
+    [
+      [
+        "Component",
+        "IfcLabel",
+        "{\"storey\":\"st-ground\",\"family\":\"fam-basin\",\"position\":{\"x\":1.6,\"y\":6.4},\"elevation\":0.8,\"rotation\":0.0,\"mirrored\":false,\"host\":\"w-g-wc\",\"name\":\"Basin\"}"
+      ]
+    ]
+  ],
+  [
+    5396,
+    2182,
+    "1r0JXGI1tnc9485dbkTDuV",
+    "Child Bed",
+    "Semio_Authoring",
+    [
+      [
+        "Component",
+        "IfcLabel",
+        "{\"storey\":\"st-upper\",\"family\":\"fam-bed\",\"position\":{\"x\":8.5,\"y\":5.0},\"elevation\":0.0,\"rotation\":0.0,\"mirrored\":false,\"host\":\"w-u-bedrooms\",\"name\":\"Child Bed\"}"
+      ]
+    ]
+  ],
+  [
+    5399,
+    2194,
+    "3MnVNNgUS6I3fb4ggSs1Rr",
+    "Master Bed",
+    "Semio_Authoring",
+    [
+      [
+        "Component",
+        "IfcLabel",
+        "{\"storey\":\"st-upper\",\"family\":\"fam-bed\",\"position\":{\"x\":3.8,\"y\":2.8},\"elevation\":0.0,\"rotation\":0.0,\"mirrored\":false,\"host\":\"w-u-spine\",\"name\":\"Master Bed\"}"
+      ]
+    ]
+  ],
+  [
+    5402,
+    2207,
+    "2JFQMZwECoOG3PNdu$FWQu",
+    "Dining Chair 1",
+    "Semio_Authoring",
+    [
+      [
+        "Component",
+        "IfcLabel",
+        "{\"storey\":\"st-ground\",\"family\":\"fam-chair\",\"position\":{\"x\":5.3,\"y\":5.2},\"elevation\":0.0,\"rotation\":0.0,\"mirrored\":false,\"name\":\"Dining Chair 1\"}"
+      ]
+    ]
+  ],
+  [
+    5405,
+    2218,
+    "12liIDzBW6MZFvwowP9U4r",
+    "Dining Chair 2",
+    "Semio_Authoring",
+    [
+      [
+        "Component",
+        "IfcLabel",
+        "{\"storey\":\"st-ground\",\"family\":\"fam-chair\",\"position\":{\"x\":6.0,\"y\":5.2},\"elevation\":0.0,\"rotation\":0.0,\"mirrored\":false,\"name\":\"Dining Chair 2\"}"
+      ]
+    ]
+  ],
+  [
+    5408,
+    2226,
+    "2d0_BjJbwRZYoJOUY$Ujen",
+    "Dining Chair 3",
+    "Semio_Authoring",
+    [
+      [
+        "Component",
+        "IfcLabel",
+        "{\"storey\":\"st-ground\",\"family\":\"fam-chair\",\"position\":{\"x\":5.75,\"y\":6.85},\"elevation\":0.0,\"rotation\":3.141592653589793,\"mirrored\":false,\"name\":\"Dining Chair 3\"}"
+      ]
+    ]
+  ],
+  [
+    5411,
+    2237,
+    "04yu9SAvWG5zshYfCB_06k",
+    "Dining Chair 4",
+    "Semio_Authoring",
+    [
+      [
+        "Component",
+        "IfcLabel",
+        "{\"storey\":\"st-ground\",\"family\":\"fam-chair\",\"position\":{\"x\":6.45,\"y\":6.85},\"elevation\":0.0,\"rotation\":3.141592653589793,\"mirrored\":false,\"name\":\"Dining Chair 4\"}"
+      ]
+    ]
+  ],
+  [
+    5414,
+    2250,
+    "3lWrhEXGW14eo2hOCc7kLa",
+    "Kitchen Unit",
+    "Semio_Authoring",
+    [
+      [
+        "Component",
+        "IfcLabel",
+        "{\"storey\":\"st-ground\",\"family\":\"fam-kitchen\",\"position\":{\"x\":7.6,\"y\":7.6},\"elevation\":0.0,\"rotation\":0.0,\"mirrored\":false,\"host\":\"w-g-north\",\"name\":\"Kitchen Unit\"}"
+      ]
+    ]
+  ],
+  [
+    5417,
+    2266,
+    "21GGh5KU1l0lkJG3gkoClq",
+    "Living Lamp 1",
+    "Semio_Authoring",
+    [
+      [
+        "Component",
+        "IfcLabel",
+        "{\"storey\":\"st-ground\",\"family\":\"fam-lamp\",\"position\":{\"x\":5.5,\"y\":2.5},\"elevation\":2.6,\"rotation\":0.0,\"mirrored\":false,\"system\":\"Lighting\",\"name\":\"Living Lamp 1\"}"
+      ]
+    ]
+  ],
+  [
+    5420,
+    2274,
+    "38LICXELeqtJbSJVpVSXes",
+    "Living Lamp 2",
+    "Semio_Authoring",
+    [
+      [
+        "Component",
+        "IfcLabel",
+        "{\"storey\":\"st-ground\",\"family\":\"fam-lamp\",\"position\":{\"x\":8.0,\"y\":2.5},\"elevation\":2.6,\"rotation\":0.0,\"mirrored\":false,\"system\":\"Lighting\",\"name\":\"Living Lamp 2\"}"
+      ]
+    ]
+  ],
+  [
+    5423,
+    2290,
+    "1isi5lhjFRVzbX7UosI7UF",
+    "Dining Table",
+    "Semio_Authoring",
+    [
+      [
+        "Component",
+        "IfcLabel",
+        "{\"storey\":\"st-ground\",\"family\":\"fam-table\",\"position\":{\"x\":5.0,\"y\":5.6},\"elevation\":0.0,\"rotation\":0.0,\"mirrored\":false,\"name\":\"Dining Table\"}"
+      ]
+    ]
+  ],
+  [
+    5426,
+    2307,
+    "0eRIMOby7AZ7HQ6Ym1O$Ak",
+    "WC",
+    "Semio_Authoring",
+    [
+      [
+        "Component",
+        "IfcLabel",
+        "{\"storey\":\"st-ground\",\"family\":\"fam-wc\",\"position\":{\"x\":0.5,\"y\":7.0},\"elevation\":0.0,\"rotation\":0.0,\"mirrored\":false,\"host\":\"w-g-west\",\"name\":\"WC\"}"
+      ]
+    ]
+  ],
+  [
+    5429,
+    2315,
+    "1Ps$StYxPwi0Puk4CHAErZ",
+    "Living Lighting Tray",
+    "Semio_Authoring",
+    [
+      [
+        "MepElement",
+        "IfcLabel",
+        "{\"storey\":\"st-ground\",\"system\":\"Lighting\",\"shape\":{\"Tray\":{\"width\":0.1,\"height\":0.05}},\"path\":[{\"x\":5.5,\"y\":2.5,\"z\":2.6},{\"x\":8.0,\"y\":2.5,\"z\":2.6}],\"name\":\"Living Lighting Tray\"}"
+      ]
+    ]
+  ]
+]

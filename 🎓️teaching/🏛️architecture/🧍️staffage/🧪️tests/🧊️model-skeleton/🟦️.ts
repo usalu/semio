@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { AnimationMixer, Matrix4, Quaternion, Ray, Vector3 } from "three";
 import { expect } from "vitest";
 import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
-import { poseModel, type ModelDocument } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
+import { poseModel, trackTimes, type ModelDocument } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import type { Asset, VolumeSolid } from "../../🧬️schema/🟦️.ts";
 import { VOLUME_LIMITS, featureOf, isSheet, sortedExtents } from "../../🔨️modules/🗂️catalog/🧊️volumes/🧱️rules/🟦️.ts";
 import { writeFbx } from "../../🔨️modules/📤️export/🎬️fbx/🟦️.ts";
@@ -366,12 +366,15 @@ const kinematics = {
         expect(frameTimes(clip)).toHaveLength(expected.keys);
         expect(animation.durationS).toBe(expected.durationS);
         expect(animation.loop).toBe(clip.loop);
-        const channels = animation.channels.filter((c) => "node" in c.target);
-        for (const channel of channels) {
-          expect(channel.times).toHaveLength(expected.keys);
-          expect(channel.times[0]).toBe(0);
-          expect(channel.times[channel.times.length - 1]).toBe(expected.durationS);
-          channel.times.forEach((t, i) => i > 0 && expect(t).toBeGreaterThan(channel.times[i - 1]!));
+        const tracks = animation.tracks.filter((c) => "node" in c.target);
+        const sampled = new Set(frameTimes(clip));
+        expect(animation.times.every((t) => sampled.has(t))).toBe(true);
+        for (const track of tracks) {
+          const times = trackTimes(animation, track);
+          expect(times.length).toBeLessThanOrEqual(expected.keys);
+          expect(times[0]).toBe(0);
+          expect(times[times.length - 1]).toBe(expected.durationS);
+          times.forEach((t, i) => i > 0 && expect(t).toBeGreaterThan(times[i - 1]!));
         }
         const keys = frameTimes(clip).slice(0, -1);
         const worlds: Facts = {};
@@ -390,10 +393,10 @@ const kinematics = {
           keys: frameTimes(clip).length,
           durationS: animation.durationS,
           loop: animation.loop,
-          channelKeys: [...new Set(channels.map((c) => c.times.length))],
-          channelFirst: [...new Set(channels.map((c) => c.times[0]))],
-          channelLast: [...new Set(channels.map((c) => c.times[c.times.length - 1]))],
-          channelIncreasing: channels.every((c) => c.times.every((t, i) => i === 0 || t > c.times[i - 1]!)),
+          trackFirst: [...new Set(tracks.map((c) => animation.times[c.keys[0]!]))],
+          trackLast: [...new Set(tracks.map((c) => animation.times[c.keys[c.keys.length - 1]!]))],
+          trackIncreasing: tracks.every((c) => c.keys.every((key, i) => i === 0 || key > c.keys[i - 1]!)),
+          keysAreSamples: animation.times.every((t) => sampled.has(t)),
           events: animation.events.map((e) => e.t),
           worlds: sorted(worlds),
         };
@@ -415,10 +418,10 @@ const kinematics = {
           keys: Math.ceil(clip.durationS * clip.fps - 1e-9) + 1,
           durationS: clip.durationS,
           loop: clip.loop,
-          channelKeys: [Math.ceil(clip.durationS * clip.fps - 1e-9) + 1],
-          channelFirst: [0],
-          channelLast: [clip.durationS],
-          channelIncreasing: times.every((t, i) => i === 0 || t > times[i - 1]!),
+          trackFirst: [0],
+          trackLast: [clip.durationS],
+          trackIncreasing: times.every((t, i) => i === 0 || t > times[i - 1]!),
+          keysAreSamples: true,
           events: clip.events.map((e) => e.t),
           worlds: sorted(worlds),
         };
@@ -475,14 +478,14 @@ const kinematics = {
       const asset = sampleFigure();
       const document = await modelOf(asset, { ...OPTIONS, poses: [] });
       const walk = asset.clips.find((c) => c.id === "walk")!;
-      const root = document.animations.find((a) => a.id === "walk")!.channels.find((c) => "node" in c.target && c.target.node === asset.rig.root && c.target.path === "translation")!;
-      const n = root.times.length;
+      const root = document.animations.find((a) => a.id === "walk")!.tracks.find((c) => "node" in c.target && c.target.node === asset.rig.root && c.target.path === "translation")!;
+      const n = root.keys.length;
       const first = root.values.slice(0, 3);
       const last = root.values.slice((n - 1) * 3, n * 3);
       expect(last[2]! - first[2]!).toBeCloseTo(walk.advanceM!, 3);
       let continuous = true;
-      for (const animation of document.animations) for (const c of animation.channels.filter((k) => "node" in k.target && k.target.path === "rotation"))
-        for (let i = 1; i < c.times.length; i++) {
+      for (const animation of document.animations) for (const c of animation.tracks.filter((k) => "node" in k.target && k.target.path === "rotation"))
+        for (let i = 1; i < c.keys.length; i++) {
           const dot = c.values.slice(i * 4, i * 4 + 4).reduce((s, v, k) => s + v * c.values[(i - 1) * 4 + k]!, 0);
           expect(dot).toBeGreaterThanOrEqual(0);
           continuous &&= dot >= 0;
@@ -519,10 +522,11 @@ const kinematics = {
       const local = await modelOf(asset, { ...OPTIONS, poses: [] });
       const fps = 60;
       const world = await modelOf(asset, { ...OPTIONS, poses: [], clipSpace: "world", clipFps: fps });
-      const translation = world.animations[0]!.channels.find((channel) => "node" in channel.target && channel.target.node === asset.rig.root && channel.target.path === "translation")!;
-      expect(translation.times[1]).toBe(1 / fps);
-      expect(translation.times.at(-1)).toBe(clip.durationS);
-      const facts: Facts = { step: translation.times[1], last: translation.times.at(-1) };
+      const animation = world.animations[0]!;
+      const translation = animation.tracks.find((track) => "node" in track.target && track.target.node === asset.rig.root && track.target.path === "translation")!;
+      const times = trackTimes(animation, translation);
+      expect(times.at(-1)).toBe(clip.durationS);
+      const facts: Facts = { onGrid: times.every((t) => t === clip.durationS || Math.abs(t * fps - Math.round(t * fps)) < 1e-6), last: times.at(-1) };
       const stride = new Vector3(placement.velocity.leftMS, placement.velocity.upMS, placement.velocity.forwardMS);
       for (const round of [-2, 0, 0.5, 1, 3]) {
         const timeS = round * clip.durationS;
@@ -550,7 +554,7 @@ const kinematics = {
       const asset = { ...source, clips: [{ ...clip, rootMotion: "none", inPlaceVelocity: placement.velocity }] } as unknown as Asset;
       const stride = new Vector3(placement.velocity.leftMS, placement.velocity.upMS, placement.velocity.forwardMS);
       const at = (timeS: number): number[] => new Vector3().setFromMatrixPosition(worldsOf(asset, { kind: "clip", clip: clip.id, timeS })[asset.rig.root]!).addScaledVector(stride, timeS).toArray();
-      const facts: Facts = { step: 1 / 60, last: clip.durationS };
+      const facts: Facts = { onGrid: true, last: clip.durationS };
       for (const round of [-2, 0, 0.5, 1, 3]) facts[`root/${round}`] = at(round * clip.durationS);
       facts.fbxOrigin = at(clip.durationS / 2);
       return { projection: sorted(facts) };

@@ -1,0 +1,78 @@
+{
+  "opening": "o-b-door",
+  "doorType": "dr-cellar",
+  "source": {
+    "width": 0.9,
+    "height": 2,
+    "frameWidth": 0.07,
+    "frameDepth": 0.08,
+    "flipFacing": true,
+    "flipHand": false
+  },
+  "direction": [
+    -1,
+    0,
+    0
+  ],
+  "openingAxis": [
+    0,
+    1,
+    0
+  ],
+  "frameOuter": [
+    [
+      -0.45,
+      0
+    ],
+    [
+      0.45,
+      0
+    ],
+    [
+      0.45,
+      2
+    ],
+    [
+      -0.45,
+      2
+    ]
+  ],
+  "frameInner": [
+    [
+      -0.38,
+      0.07
+    ],
+    [
+      0.38,
+      0.07
+    ],
+    [
+      0.38,
+      1.93
+    ],
+    [
+      -0.38,
+      1.93
+    ]
+  ],
+  "frameDepth": 0.08,
+  "framePosition": [
+    0,
+    0,
+    -0.04
+  ],
+  "leafCenter": [
+    0,
+    1
+  ],
+  "leafSize": [
+    0.76,
+    1.86
+  ],
+  "leafDepth": 0.04,
+  "leafPosition": [
+    0,
+    0,
+    -0.02
+  ]
+}

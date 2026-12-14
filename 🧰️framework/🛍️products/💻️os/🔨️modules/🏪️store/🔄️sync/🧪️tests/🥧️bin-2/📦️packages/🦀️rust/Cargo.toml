@@ -35,11 +35,12 @@ semio-os-store-engine = { path = "../../../../../⚙️engine/📦️packages/�
 semio-os-store-engine-owners = { path = "../../../../../🏗️initialization/🏠️owners/📦️packages/🦀️rust" }
 semio-os-store-initialization-runtime = { path = "../../../../../🏗️initialization/🏃️runtime/📦️packages/🦀️rust" }
 semio-os-store-snapshot-clone = { path = "../../../../../🧬️snapshot-clone/📦️packages/🦀️rust" }
+semio-os-dsl = { path = "../../../../../../🗣️dsl/📦️packages/🦀️rust" }
 semio-os-store-testing-doubles = { path = "../../../../../🧪️testing/🎭️doubles/📦️packages/🦀️rust" }
 semio-os-store-testing-fixtures = { path = "../../../../../🧪️testing/📦️packages/🦀️rust" }
 semio-os-store-testing-prelude = { path = "../../../../../🧪️testing/🧭️prelude/📦️packages/🦀️rust" }
 semio-os-store-text-io = { path = "../../../../../🚪️io/📦️packages/🦀️rust" }
-semio-os-vcs = { path = "../../../../../../🌿️vcs/📦️packages/🦀️rust" }
+semio-os-vcs = { path = "../../../../../../🌿️vcs/📦️packages/🦀️rust", features = ["identity-testing"] }
 semio-framework-pack = { workspace = true }
 semio-framework-pack-json = { path = "../../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
 semio-framework-pack-json-retained-schema = { path = "../../../../../../../../../🔨️modules/🎒️pack/🔤️json/📥️retained/🧬️schema/📦️packages/🦀️rust", features = ["testkit"] }

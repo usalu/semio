@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Staged Successor Address Cases",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "partPath",
+      "namespaceUri",
+      "nodePath",
+      "hash",
+      "revision"
+    ],
+    "properties": {
+      "partPath": {
+        "type": "string"
+      },
+      "namespaceUri": {
+        "type": "string"
+      },
+      "nodePath": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "items": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "hash": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{16}$"
+      },
+      "revision": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{16}$"
+      }
+    },
+    "additionalProperties": false
+  }
+}

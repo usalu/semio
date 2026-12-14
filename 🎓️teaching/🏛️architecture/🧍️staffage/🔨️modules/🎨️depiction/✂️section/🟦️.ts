@@ -3,7 +3,7 @@
  * The marker follows the drafting convention (ISO 128-40, DIN 6-1): a thin chain line across the object with thick ends, an arrow at each end pointing in the viewing direction, and the section letter beside each arrow.
  * It is drawn at 1:100 and larger only, where an arrow and a letter still fit beside the drawing. A front section is cut by a vertical plane across the forward axis and viewed from the front, so the line in the side elevation is vertical at `plane`
  * and the arrows point backwards (-x); a plan section is cut by a horizontal plane and viewed from above, so the line in the side elevation is horizontal at `plane` and the arrows point down. An elevation section is cut by a vertical plane along the forward axis and viewed from the right, so the line in the plan is horizontal at the lateral `plane`
- * and the arrows point to the far side (+z, up in the plan).
+ * and the arrows point to the far side (+z, up in the plan). A vertical section turned by `angleDeg` about the vertical axis ({@link ViewSection}) is marked in the plan by the same line turned with its plane: it runs along the cut across the extent of the plan, the arrows point in the turned viewing direction and the letters stand beyond its ends.
  *
  * @see ../../../🧬️schema/🟦️.ts — {@link ViewSection}
  * @see https://www.iso.org/standard/3925.html — ISO 128-40 sections and cut lines
@@ -12,6 +12,7 @@ import type { AuthoredRepresentation, Language, Text, ViewSection, Viewpoint } f
 import { ANNOTATION_TEXT_MM } from "../../📐️units/🟦️.ts";
 import type { Canvas, Ctx } from "../🧱️canvas/🟦️.ts";
 import { arrowOutline, commandsOf, sub, unit, type Vec } from "../📐️geometry/🟦️.ts";
+import { sinCosDeg } from "../../🦴️rig/🟦️.ts";
 import { tx } from "../🖍️palette/🟦️.ts";
 
 /** 📏️ The largest scale denominator at which the side view shows the cut-line marker (1:100 and 1:50). */
@@ -52,8 +53,41 @@ export function sectionLetters(label: string): readonly [string, string] {
 /** 📐️ The cut-line marker in paper millimetres relative to the model origin, y down: the thin line, the thick end segments, the arrow polygons and the letter positions. */
 export type SectionMarker = { readonly line: readonly [Vec, Vec]; readonly ends: readonly [readonly [Vec, Vec], readonly [Vec, Vec]]; readonly arrows: readonly [readonly [Vec, Vec], readonly [Vec, Vec]]; readonly letters: readonly [{ readonly at: Vec; readonly anchor: "start" | "middle" | "end" }, { readonly at: Vec; readonly anchor: "start" | "middle" | "end" }] };
 
-/** 🌟️ Places the cut-line marker of a section of `viewpoint` ("elevation", "front" or "plan") for the extent `bounds` (metres) of the view that carries it (the side elevation for a front or plan section, the plan for an elevation section) at `k` paper millimetres per metre. */
-export function sectionMarker(viewpoint: "elevation" | "front" | "plan", plane: number, k: number, bounds: { readonly minX: number; readonly maxX: number; readonly minY: number; readonly maxY: number }): SectionMarker {
+type Bounds = { readonly minX: number; readonly maxX: number; readonly minY: number; readonly maxY: number };
+
+/** 🧲️ The stretch `[from, to]` of the line `origin + s · direction` (metres, paper up) inside `bounds`; for a line that misses them, the stretch their corners project to. */
+export function chordIn(origin: Vec, direction: Vec, bounds: Bounds): readonly [number, number] {
+  let from = -Infinity;
+  let to = Infinity;
+  for (const [o, d, low, high] of [[origin.x, direction.x, bounds.minX, bounds.maxX], [origin.y, direction.y, bounds.minY, bounds.maxY]] as const) {
+    if (d === 0) {
+      if (o < low || o > high) from = Infinity;
+      continue;
+    }
+    from = Math.max(from, Math.min((low - o) / d, (high - o) / d));
+    to = Math.min(to, Math.max((low - o) / d, (high - o) / d));
+  }
+  if (from <= to) return [from, to];
+  const along = [bounds.minX, bounds.maxX].flatMap((x) => [bounds.minY, bounds.maxY].map((y) => (x - origin.x) * direction.x + (y - origin.y) * direction.y));
+  return [Math.min(...along), Math.max(...along)];
+}
+
+function turnedMarker(viewpoint: "elevation" | "front", plane: number, angleDeg: number, k: number, bounds: Bounds): SectionMarker {
+  const { sin, cos } = sinCosDeg(angleDeg);
+  const [origin, direction, viewing] = viewpoint === "elevation" ? [{ x: -sin * plane, y: cos * plane }, { x: cos, y: sin }, { x: -sin, y: cos }] : [{ x: cos * plane, y: sin * plane }, { x: sin, y: -cos }, { x: -cos, y: -sin }];
+  const [from, to] = chordIn(origin, direction, bounds);
+  const along = { x: direction.x, y: -direction.y };
+  const at = (s: number, mm: number): Vec => ({ x: (origin.x + s * direction.x) * k + mm * along.x, y: -(origin.y + s * direction.y) * k + mm * along.y });
+  const [a, b] = [at(from, -SECTION_EXTENSION_MM), at(to, SECTION_EXTENSION_MM)];
+  const tip = (tail: Vec): Vec => ({ x: tail.x + viewing.x * SECTION_ARROW_MM, y: tail.y - viewing.y * SECTION_ARROW_MM });
+  const letter = (s: number, mm: number): { readonly at: Vec; readonly anchor: "middle" } => ({ at: { x: at(s, mm).x, y: at(s, mm).y + ANNOTATION_TEXT_MM * 0.35 }, anchor: "middle" });
+  const beyond = SECTION_EXTENSION_MM + 1.5 + ANNOTATION_TEXT_MM * 0.5;
+  return { line: [a, b], ends: [[a, at(from, SECTION_END_MM - SECTION_EXTENSION_MM)], [at(to, SECTION_EXTENSION_MM - SECTION_END_MM), b]], arrows: [[a, tip(a)], [b, tip(b)]], letters: [letter(from, -beyond), letter(to, beyond)] };
+}
+
+/** 🌟️ Places the cut-line marker of a section of `viewpoint` ("elevation", "front" or "plan") for the extent `bounds` (metres) of the view that carries it (the side elevation for a front or plan section, the plan for an elevation section) at `k` paper millimetres per metre. A side or front section turned by `angleDeg` (not 0) is placed in the plan that carries it: the line runs along the turned cut across `bounds`, a side section from its low to its high forward end, a front section from its left to its right end as the plan shows them at 0°. */
+export function sectionMarker(viewpoint: "elevation" | "front" | "plan", plane: number, k: number, bounds: Bounds, angleDeg = 0): SectionMarker {
+  if (angleDeg !== 0 && viewpoint !== "plan") return turnedMarker(viewpoint, plane, angleDeg, k, bounds);
   if (viewpoint === "front") {
     const x = plane * k;
     const top = -bounds.maxY * k - SECTION_EXTENSION_MM;
@@ -86,7 +120,7 @@ export function nearMarker(marker: SectionMarker): SectionMarker {
 /** ✏️ Draws one cut-line marker into the annotations layer under the item ids `<id>:line`, `:end-n`, `:arrow-n` and `:letter-n`; the letters are those of `section.label` in the language of the drawing; `near` turns the viewing arrows round (the section retains the near half). */
 export function drawSectionMarker(canvas: Canvas, ctx: Ctx, id: string, viewpoint: "elevation" | "front" | "plan", section: ViewSection, bounds: Parameters<typeof sectionMarker>[3], near = false): void {
   const ink = ctx.colours.ink;
-  const placed = sectionMarker(viewpoint, section.plane, ctx.k, bounds);
+  const placed = sectionMarker(viewpoint, section.plane, ctx.k, bounds, section.angleDeg);
   const marker = near ? nearMarker(placed) : placed;
   canvas.path("annotations", `${id}:line`, commandsOf([...marker.line], false), { stroke: { color: ink, widthMm: THIN_MM, cap: "butt" } });
   marker.ends.forEach((end, i) => canvas.path("annotations", `${id}:end-${i}`, commandsOf([...end], false), { stroke: { color: ink, widthMm: THICK_MM, cap: "butt" } }));

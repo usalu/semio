@@ -1,0 +1,46 @@
+[
+  {
+    "action": "canvasPointerDown",
+    "args": {
+      "surfaceId": "layout.play.blueprint",
+      "button": 0,
+      "extend": false,
+      "x": 20,
+      "y": 25,
+      "worldX": 3,
+      "worldY": -4,
+      "width": 800,
+      "height": 600,
+      "shift": true,
+      "alt": true,
+      "ctrl": true,
+      "meta": true,
+      "pointerId": 7
+    }
+  },
+  {
+    "action": "canvasPointerMove",
+    "args": {
+      "surfaceId": "layout.play.blueprint",
+      "x": 40,
+      "y": 45,
+      "worldX": 23,
+      "worldY": 16,
+      "width": 800,
+      "height": 600,
+      "shift": true,
+      "alt": true,
+      "samples": [
+        [
+          20,
+          25
+        ],
+        [
+          40,
+          45
+        ]
+      ],
+      "pointerId": 7
+    }
+  }
+]

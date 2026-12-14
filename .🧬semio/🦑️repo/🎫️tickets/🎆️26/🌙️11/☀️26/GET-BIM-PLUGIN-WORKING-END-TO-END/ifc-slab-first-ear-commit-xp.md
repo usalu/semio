@@ -1,0 +1,9 @@
+# Issued Slab First Ear Commit: XP
+
+XP stages the first House ear mutation after XM's 92 no-write probes. The source-funded paged owner reserves and publishes one explicit empty triangle row along with its node rows. The commit rechecks the issued source, ordinal, private version, clipper state and all snapshot node identities/links, and accepts only the exact warm XC plan consisting of triangle append at index zero followed by unlink. Other edit shapes refuse.
+
+A shared retained-row operation computes and validates the three indexed page paths and the exact fixed scalar receipt before debiting one combined grant. Only after every check succeeds does it replace the predecessor node, successor node and triangle slot, then execute the quoted infallible scalar changes to the clipper, versions and flags in the same call. The XP closure only assigns those five scalar fields. A denied aggregate grant makes none of these writes. The triangle is readable only after the committed source-bound state, through the funded indexed row read.
+
+The staged House regression compares the resulting clipper, triangle and all node links against a direct warm `EarClipper::step`; it also checks a denied two-item grant leaves rows, clipper and triangle publication unchanged, wrong ordinal refusal and idempotent retry. Rust tests were not compiled or run. An independent JavaScript check confirms triangle [94, 0, 1], links 94→1 and 1←94, and a remaining 94-node cycle.
+
+This commits exactly the first House triangle; it does not support a second triangle, deferred splits, general ear mutations, cap completion or IFC publication. The shared commit callback requires an infallible quoted scalar closure and is not a general authority for arbitrary retained effects. XP builds on XM/XI/XA and XC. No Cargo or live-source edits were made.

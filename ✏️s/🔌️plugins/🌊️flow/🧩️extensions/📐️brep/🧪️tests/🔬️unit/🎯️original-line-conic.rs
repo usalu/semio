@@ -240,7 +240,7 @@ fn verify_retained_projection(fixture: &str, identity: u64) {
                 continue;
             }
             let result = run_live_query(&registry, operation, input, &mut caller, &mut born, &mut free);
-            let near = |actual: f64, expected| assert!((actual - expected).abs() <= tolerance, "{}: {actual} != {expected}", row["id"]);
+            let near = |actual: f64, expected: f64| assert!((actual - expected).abs() <= tolerance, "{}: {actual} != {expected}", row["id"]);
             if source == "curve" {
                 near(read_channel_number(&result, "parameter").unwrap(), row["parameter"].as_f64().unwrap());
                 near(read_channel_number(&result, "distance").unwrap(), row["distance"].as_f64().unwrap());

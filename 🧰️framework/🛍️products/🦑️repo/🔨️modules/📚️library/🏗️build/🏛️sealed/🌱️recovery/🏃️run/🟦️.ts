@@ -1,0 +1,23 @@
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { createNxAuthorizerReadSessionV1 } from "../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🔒️read-session/🟦️.ts";
+import { partitionGroupV1, partitionGroupDigestV1, partitionUnusableV1, pinPartitionCandidateV1, releasePartitionPinV1 } from "../../🔀️partition/📌️retention/🟦️.ts";
+import { sealedEntryOfV1, type SealedPolicyV1, type SealedPointerV1 } from "../../🟦️.ts";
+import { discardStagedSealedV1 } from "../../📤️promotion/🟦️.ts";
+import { promoteLiveTreeV1 } from "../../🔁️promoter/🟦️.ts";
+import { runCandidateDoorV1 } from "../../✅️verification/🏃️promote/🟦️.ts";
+import { runDependencyRecoveryV1 } from "../🟦️.ts";
+
+/** 🪴️ Captures and runs only the private dependency-recovery pair; shared pointers never move. */
+export async function runOwnedDependencyRecoveryV1(root:string,door:string,kernel:string,argv:readonly string[],environment:NodeJS.ProcessEnv,policy:SealedPolicyV1):Promise<number>{
+ const base=join(root,".cache","f","tmp");mkdirSync(base,{recursive:true});const privateRoot=mkdtempSync(join(base,"dependency-recovery-")),generation=createNxAuthorizerReadSessionV1();let released=true;
+ try {
+  return await runDependencyRecoveryV1<SealedPointerV1,{token:string;digest:string}>(door,kernel,{
+   async stage(entry){const result=await promoteLiveTreeV1(root,entry,environment,text=>process.stderr.write(text),undefined,{stage:true,generation,isolatedStore:privateRoot,workspaceSources:true});if(result.status!=="staged")process.stderr.write("Dependency recovery staging refused: "+entry+" ("+result.status+")\n");return result;},
+   pin(first,second){const group=partitionGroupV1(first,[second]),token=pinPartitionCandidateV1(privateRoot,group,policy);if(token===undefined){process.stderr.write("Dependency recovery candidate pin refused: "+JSON.stringify(partitionUnusableV1(privateRoot,group,policy))+"\n");return;}released=false;return{token,digest:partitionGroupDigestV1(group)};},
+   async run(pointer,pin){const result=await runCandidateDoorV1(root,argv,environment,policy,{store:sealedEntryOfV1(privateRoot,door,policy),pointer,pin:pin.token,pinned:pin.digest,pinRoot:privateRoot});if(typeof result==="number")return result;process.stderr.write("Dependency recovery candidate did not start: "+JSON.stringify(result)+"\n");return 1;},
+   release(pin){released=releasePartitionPinV1(privateRoot,pin.token,policy);return released;},
+   discard(entry,value){discardStagedSealedV1(sealedEntryOfV1(privateRoot,entry,policy),value as never);},
+  });
+ } finally { if(released)rmSync(privateRoot,{recursive:true,force:true}); }
+}

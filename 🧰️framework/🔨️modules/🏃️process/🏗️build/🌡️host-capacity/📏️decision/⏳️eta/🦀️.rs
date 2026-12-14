@@ -43,7 +43,8 @@ pub fn wait_reports(policy: &Value, host: &Value, ledger: &[Value], waiters: &[V
         let request = &waiter["request"];
         let reason = decision.text("reason");
         let need = request.optional("minimumMegabytes").unwrap_or(Number::INFINITY).min(request.number("fixedMegabytes") + request.number("minimumJobs") * request.number("perJobMegabytes"));
-        let short = (need - evaluation.number("headroomMegabytes").max(0.)).max(0.);
+        let taken: f64 = decisions.iter().take_while(|row| row["id"] != decision["id"]).map(|row| row.number("reservedMegabytes")).sum();
+        let short = (need - (evaluation.number("headroomMegabytes") - taken)).max(0.);
         let schedule = schedule(policy, ledger, request.text("id"), now);
         let blockers: Vec<Value> = blockers::blockers(policy, ledger, waiters, evaluation, request.text("id"), now, 3).iter()
             .map(|row| json!({"label": row.label, "state": row.state, "jobs": row.jobs, "megabytes": row.megabytes})).collect();

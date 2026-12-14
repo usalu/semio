@@ -1,0 +1,7 @@
+[
+ {"name":"lost response retries before one application","steps":["retain","lost","receive","apply-ok","settle"],"workerHeld":false,"windowState":"applied","applications":1},
+ {"name":"duplicate after applied only resends receipt","steps":["retain","receive","apply-ok","duplicate","settle"],"workerHeld":false,"windowState":"applied","applications":1},
+ {"name":"partial application fences every retry","steps":["retain","receive","apply-partial","duplicate","settle"],"workerHeld":true,"windowState":"ambiguous","applications":1},
+ {"name":"foreign reply cannot advance","steps":["retain","foreign","settle"],"workerHeld":true,"windowState":"empty","applications":0},
+ {"name":"unpaid terminal cannot mint a result","steps":["unpaid","receive","settle"],"workerHeld":false,"windowState":"empty","applications":0}
+]

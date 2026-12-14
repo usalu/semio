@@ -1,0 +1,121 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Retained Singleton Compiler Evidence V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "sourceCutDigest",
+    "packages"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "sourceCutDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "packages": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pluginId",
+          "packageId",
+          "version",
+          "componentSha256",
+          "descriptorSha256",
+          "receipt",
+          "componentCompiler",
+          "descriptorEmitter"
+        ],
+        "properties": {
+          "pluginId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "packageId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "componentSha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "descriptorSha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "receipt": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "canonical",
+              "sha256"
+            ],
+            "properties": {
+              "canonical": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 1048576
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          },
+          "componentCompiler": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "canonical",
+              "sha256"
+            ],
+            "properties": {
+              "canonical": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 1048576
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          },
+          "descriptorEmitter": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "canonical",
+              "sha256"
+            ],
+            "properties": {
+              "canonical": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 1048576
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

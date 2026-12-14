@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "ids": [],
+      "key": "w",
+      "ordinal": null
+    },
+    {
+      "ids": [
+        "w",
+        "w-east",
+        "w-hall"
+      ],
+      "key": "w",
+      "ordinal": 0
+    },
+    {
+      "ids": [
+        "w",
+        "w-a",
+        "w-east",
+        "w-hall"
+      ],
+      "key": "w-e",
+      "ordinal": null
+    },
+    {
+      "ids": [
+        "w",
+        "w-east",
+        "w-hall",
+        "w-west"
+      ],
+      "key": "w-hall",
+      "ordinal": 2
+    },
+    {
+      "ids": [
+        "a",
+        "e",
+        "é",
+        "ê",
+        "房"
+      ],
+      "key": "é",
+      "ordinal": 2
+    },
+    {
+      "ids": [
+        "a",
+        "e",
+        "é",
+        "ê",
+        "房"
+      ],
+      "key": "部",
+      "ordinal": null
+    },
+    {
+      "ids": [
+        "prefix",
+        "prefix-a",
+        "prefix-b",
+        "prefix-😀"
+      ],
+      "key": "prefix-😀",
+      "ordinal": 3
+    },
+    {
+      "ids": [
+        "w-building",
+        "w-building-a",
+        "w-building-aa",
+        "w-building-z"
+      ],
+      "key": "w-building-z",
+      "ordinal": 3
+    }
+  ]
+}

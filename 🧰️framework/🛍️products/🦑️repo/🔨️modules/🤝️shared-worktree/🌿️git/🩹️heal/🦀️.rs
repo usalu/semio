@@ -28,6 +28,8 @@ pub fn probe_symlinks(worktree: &Path) -> bool {
     let made = std::os::unix::fs::symlink("probe", &target).is_ok();
     #[cfg(windows)]
     let made = std::os::windows::fs::symlink_file("probe", &target).is_ok();
+    #[cfg(not(any(unix, windows)))]
+    let made = false;
     let _ = fs::remove_file(&target);
     made
 }

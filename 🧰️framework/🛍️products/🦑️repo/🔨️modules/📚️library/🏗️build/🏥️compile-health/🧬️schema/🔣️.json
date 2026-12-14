@@ -182,8 +182,28 @@
           "enum": [
             "done",
             "yielded",
-            "failed"
+            "failed",
+            "blocked"
           ]
+        },
+        "failures": {
+          "description": "How many times in a row the job failed with the same fault on the same source digest (admission refusals do not count); at `failures.blockAfter` the job is blocked.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "digest": {
+          "description": "The digest of the sources of the job's crates and of the repo binary it ran with when it failed: a different digest clears the failure.",
+          "type": "string",
+          "minLength": 1
+        },
+        "untilMs": {
+          "description": "No machine takes the job again before this time while the digest is the same.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "fault": {
+          "description": "The fault of the last failure.",
+          "type": "string"
         },
         "crates": {
           "type": "integer",

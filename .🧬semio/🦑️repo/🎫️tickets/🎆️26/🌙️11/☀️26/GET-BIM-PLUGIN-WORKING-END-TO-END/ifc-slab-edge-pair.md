@@ -1,0 +1,7 @@
+# Issued slab edge endpoints
+
+The staged `ifc-slab-edge-pair` extends the existing source-bound outer-ring vertex token with the next oriented endpoint. Its `edge_values` verifies the same completed slab proof, source identity and ordinal before charging the retained tuple. It preserves the authored outgoing bulge and warm winding, including the closing edge. The existing original-source ring test now checks each endpoint and bulge bit-for-bit against the warm `ccw` ring. Holes remain refused.
+
+Base: `zby-house-ifc-bcf-progress`, inventory SHA-256 `8021472bea6a6a2052df737d80e437deec61bd672fde5f75203fdd3d96773994`. Delta inventory SHA-256 `b39926c1ef767ba39378e5731b7c4a6e9a2a6d0d93cc22bcabc3bc8119598bab`. Rust tree-sitter syntax with positive and negative controls passed both staged files. The Rust regression was authored but not compiled or run under current capacity.
+
+The arc-scalar owner experiment in `ifc-slab-arc-scalars` is not a composable candidate: it can charge an edge copy then return an error during subsequent admission without forwarding that effect. A valid next step requires a retained pending edge with its own turn, or an exact typed failure that carries prior effects, before the warm arc draft can be converted into retained center and radius decimals. Warm curved output emits endpoints, curve and segment per edge; an all-points-first writer cannot claim equivalent row ordering. No graph rows, command gates, mounted output, or paid curve claims are introduced by this slice.

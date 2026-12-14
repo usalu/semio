@@ -1,0 +1,395 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "complete",
+      "input": {
+        "writer": true,
+        "source": {
+          "parent": "p1",
+          "child": "c1",
+          "backing": "b1",
+          "allocation": "a1",
+          "sequence": 7
+        },
+        "observed": {
+          "parent": "p1",
+          "child": "c1",
+          "backing": "b1",
+          "allocation": "a1",
+          "sequence": 7
+        },
+        "emptyBefore": true,
+        "emptyAfter": true,
+        "candidate": {
+          "source": "b1",
+          "allocation": "a1",
+          "sequence": 7,
+          "durable": true
+        },
+        "stop": "none"
+      },
+      "expected": "retired"
+    },
+    {
+      "name": "no live writer",
+      "input": {
+        "writer": false,
+        "source": {
+          "parent": "p1",
+          "child": "c1",
+          "backing": "b1",
+          "allocation": "a1",
+          "sequence": 7
+        },
+        "observed": {
+          "parent": "p1",
+          "child": "c1",
+          "backing": "b1",
+          "allocation": "a1",
+          "sequence": 7
+        },
+        "emptyBefore": true,
+        "emptyAfter": true,
+        "candidate": {
+          "source": "b1",
+          "allocation": "a1",
+          "sequence": 7,
+          "durable": true
+        },
+        "stop": "none"
+      },
+      "expected": "refused"
+    },
+    {
+      "name": "parent substituted",
+      "input": {
+        "writer": true,
+        "source": {
+          "parent": "p1",
+          "child": "c1",
+          "backing": "b1",
+          "allocation": "a1",
+          "sequence": 7
+        },
+        "observed": {
+          "parent": "p2",
+          "child": "c1",
+          "backing": "b1",
+          "allocation": "a1",
+          "sequence": 7
+        },
+        "emptyBefore": true,
+        "emptyAfter": true,
+        "candidate": {
+          "source": "b1",
+          "allocation": "a1",
+          "sequence": 7,
+          "durable": true
+        },
+        "stop": "none"
+      },
+      "expected": "refused"
+    },
+    {
+      "name": "child substituted",
+      "input": {
+        "writer": true,
+        "source": {
+          "parent": "p1",
+          "child": "c1",
+          "backing": "b1",
+          "allocation": "a1",
+          "sequence": 7
+        },
+        "observed": {
+          "parent": "p1",
+          "child": "c2",
+          "backing": "b1",
+          "allocation": "a1",
+          "sequence": 7
+        },
+        "emptyBefore": true,
+        "emptyAfter": true,
+        "candidate": {
+          "source": "b1",
+          "allocation": "a1",
+          "sequence": 7,
+          "durable": true
+        },
+        "stop": "none"
+      },
+      "expected": "refused"
+    },
+    {
+      "name": "backing substituted",
+      "input": {
+        "writer": true,
+        "source": {
+          "parent": "p1",
+          "child": "c1",
+          "backing": "b1",
+          "allocation": "a1",
+          "sequence": 7
+        },
+        "observed": {
+          "parent": "p1",
+          "child": "c1",
+          "backing": "b2",
+          "allocation": "a1",
+          "sequence": 7
+        },
+        "emptyBefore": true,
+        "emptyAfter": true,
+        "candidate": {
+          "source": "b1",
+          "allocation": "a1",
+          "sequence": 7,
+          "durable": true
+        },
+        "stop": "none"
+      },
+      "expected": "refused"
+    },
+    {
+      "name": "allocation substituted",
+      "input": {
+        "writer": true,
+        "source": {
+          "parent": "p1",
+          "child": "c1",
+          "backing": "b1",
+          "allocation": "a1",
+          "sequence": 7
+        },
+        "observed": {
+          "parent": "p1",
+          "child": "c1",
+          "backing": "b1",
+          "allocation": "a2",
+          "sequence": 7
+        },
+        "emptyBefore": true,
+        "emptyAfter": true,
+        "candidate": {
+          "source": "b1",
+          "allocation": "a1",
+          "sequence": 7,
+          "durable": true
+        },
+        "stop": "none"
+      },
+      "expected": "refused"
+    },
+    {
+      "name": "sequence advanced",
+      "input": {
+        "writer": true,
+        "source": {
+          "parent": "p1",
+          "child": "c1",
+          "backing": "b1",
+          "allocation": "a1",
+          "sequence": 7
+        },
+        "observed": {
+          "parent": "p1",
+          "child": "c1",
+          "backing": "b1",
+          "allocation": "a1",
+          "sequence": 8
+        },
+        "emptyBefore": true,
+        "emptyAfter": true,
+        "candidate": {
+          "source": "b1",
+          "allocation": "a1",
+          "sequence": 7,
+          "durable": true
+        },
+        "stop": "none"
+      },
+      "expected": "refused"
+    },
+    {
+      "name": "initial data nonempty",
+      "input": {
+        "writer": true,
+        "source": {
+          "parent": "p1",
+          "child": "c1",
+          "backing": "b1",
+          "allocation": "a1",
+          "sequence": 7
+        },
+        "observed": {
+          "parent": "p1",
+          "child": "c1",
+          "backing": "b1",
+          "allocation": "a1",
+          "sequence": 7
+        },
+        "emptyBefore": false,
+        "emptyAfter": true,
+        "candidate": {
+          "source": "b1",
+          "allocation": "a1",
+          "sequence": 7,
+          "durable": true
+        },
+        "stop": "none"
+      },
+      "expected": "refused"
+    },
+    {
+      "name": "data appeared",
+      "input": {
+        "writer": true,
+        "source": {
+          "parent": "p1",
+          "child": "c1",
+          "backing": "b1",
+          "allocation": "a1",
+          "sequence": 7
+        },
+        "observed": {
+          "parent": "p1",
+          "child": "c1",
+          "backing": "b1",
+          "allocation": "a1",
+          "sequence": 7
+        },
+        "emptyBefore": true,
+        "emptyAfter": false,
+        "candidate": {
+          "source": "b1",
+          "allocation": "a1",
+          "sequence": 7,
+          "durable": true
+        },
+        "stop": "none"
+      },
+      "expected": "refused"
+    },
+    {
+      "name": "successor not durable",
+      "input": {
+        "writer": true,
+        "source": {
+          "parent": "p1",
+          "child": "c1",
+          "backing": "b1",
+          "allocation": "a1",
+          "sequence": 7
+        },
+        "observed": {
+          "parent": "p1",
+          "child": "c1",
+          "backing": "b1",
+          "allocation": "a1",
+          "sequence": 7
+        },
+        "emptyBefore": true,
+        "emptyAfter": true,
+        "candidate": {
+          "source": "b1",
+          "allocation": "a1",
+          "sequence": 7,
+          "durable": false
+        },
+        "stop": "none"
+      },
+      "expected": "refused"
+    },
+    {
+      "name": "wrong successor",
+      "input": {
+        "writer": true,
+        "source": {
+          "parent": "p1",
+          "child": "c1",
+          "backing": "b1",
+          "allocation": "a1",
+          "sequence": 7
+        },
+        "observed": {
+          "parent": "p1",
+          "child": "c1",
+          "backing": "b1",
+          "allocation": "a1",
+          "sequence": 7
+        },
+        "emptyBefore": true,
+        "emptyAfter": true,
+        "candidate": {
+          "source": "b2",
+          "allocation": "a1",
+          "sequence": 7,
+          "durable": true
+        },
+        "stop": "none"
+      },
+      "expected": "refused"
+    },
+    {
+      "name": "interrupt after successor",
+      "input": {
+        "writer": true,
+        "source": {
+          "parent": "p1",
+          "child": "c1",
+          "backing": "b1",
+          "allocation": "a1",
+          "sequence": 7
+        },
+        "observed": {
+          "parent": "p1",
+          "child": "c1",
+          "backing": "b1",
+          "allocation": "a1",
+          "sequence": 7
+        },
+        "emptyBefore": true,
+        "emptyAfter": true,
+        "candidate": {
+          "source": "b1",
+          "allocation": "a1",
+          "sequence": 7,
+          "durable": true
+        },
+        "stop": "successor"
+      },
+      "expected": "retry"
+    },
+    {
+      "name": "interrupt after physical retirement",
+      "input": {
+        "writer": true,
+        "source": {
+          "parent": "p1",
+          "child": "c1",
+          "backing": "b1",
+          "allocation": "a1",
+          "sequence": 7
+        },
+        "observed": {
+          "parent": "p1",
+          "child": "c1",
+          "backing": "b1",
+          "allocation": "a1",
+          "sequence": 7
+        },
+        "emptyBefore": true,
+        "emptyAfter": true,
+        "candidate": {
+          "source": "b1",
+          "allocation": "a1",
+          "sequence": 7,
+          "durable": true
+        },
+        "stop": "physical"
+      },
+      "expected": "retry"
+    }
+  ]
+}

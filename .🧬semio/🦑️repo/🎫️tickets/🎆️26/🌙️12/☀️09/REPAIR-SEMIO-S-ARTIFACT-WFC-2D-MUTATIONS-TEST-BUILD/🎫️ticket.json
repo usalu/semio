@@ -1,8 +1,9 @@
 {
   "title": "Repair Semio S Artifact Wfc 2d Mutations Test Build",
   "emoji": "🩹",
-  "status": "open",
+  "status": "closed",
   "description": "`semio-s-artifact-wfc-2d-mutations` (✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0782 expected a type, found a trait (🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎲️change-seed/🧪️tests/🎲️reseeds/📦️packages/🦀️rust/🪞️mirror/././././././../../../../../../🧪️tests/🔬️unit/🦀️.rs:56). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/Cargo.toml --jobs 1 -p semio-s-artifact-wfc-2d-v1 -p semio-s-artifact-wfc-2d-config -p semio-s-artifact-wfc-2d-tests -p semio-s-artifact-wfc-2d-transient -p semio-s-artifact-wfc-2d-inferences -p semio-s-artifact-wfc-2d-schema -p semio-s-artifact-wfc-2d-diff -p semio-s-artifact-wfc-2d-mutations -p semio-s-artifact-wfc-2d-pin-slot -p semio-s-artifact-wfc-2d-mut-any -p semio-s-artifact-wfc-2d`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "summary": "`semio-s-artifact-wfc-2d-mutations` compiles its tests check again at revision tree-20261213T0000 (fleet compile health).",
   "goal": "🎯runningframework",
   "interactions": [
     {
@@ -13,6 +14,20 @@
       "client": "claude-code",
       "checkpoint": "96fec9c850d0d210312614264010405969261df9",
       "prompt": "`semio-s-artifact-wfc-2d-mutations` (✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0782 expected a type, found a trait (🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎲️change-seed/🧪️tests/🎲️reseeds/📦️packages/🦀️rust/🪞️mirror/././././././../../../../../../🧪️tests/🔬️unit/🦀️.rs:56). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/Cargo.toml --jobs 1 -p semio-s-artifact-wfc-2d-v1 -p semio-s-artifact-wfc-2d-config -p semio-s-artifact-wfc-2d-tests -p semio-s-artifact-wfc-2d-transient -p semio-s-artifact-wfc-2d-inferences -p semio-s-artifact-wfc-2d-schema -p semio-s-artifact-wfc-2d-diff -p semio-s-artifact-wfc-2d-mutations -p semio-s-artifact-wfc-2d-pin-slot -p semio-s-artifact-wfc-2d-mut-any -p semio-s-artifact-wfc-2d`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-13 08:38:07",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "31ba7e90684320522afaee3ec225964d62e76ccf",
+      "summary": "`semio-s-artifact-wfc-2d-mutations` compiles its tests check again at revision tree-20261213T0000 (fleet compile health).",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️09/REPAIR-SEMIO-S-ARTIFACT-WFC-2D-MUTATIONS-TEST-BUILD/compile-health.json"
+        }
+      ]
     }
   ]
 }

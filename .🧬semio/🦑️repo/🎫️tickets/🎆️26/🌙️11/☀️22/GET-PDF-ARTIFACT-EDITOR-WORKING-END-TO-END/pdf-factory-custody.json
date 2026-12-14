@@ -1,0 +1,8 @@
+{
+  "flag": "--factories",
+  "packages": [
+    "semio-hub-stdio-pdf-1-4-component",
+    "semio-hub-stdio-pdf-1-7-editors-component",
+    "semio-hub-stdio-pdf-1-7-viewers-component"
+  ]
+}

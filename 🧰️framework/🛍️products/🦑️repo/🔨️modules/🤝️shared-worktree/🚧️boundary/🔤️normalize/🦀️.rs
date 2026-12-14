@@ -38,9 +38,23 @@ fn pair(first: u32, second: u32) -> Option<u32> {
     TABLES.compose.get(&(first, second)).copied()
 }
 
-/// 🔤️ The NFC form of `text`; ASCII is returned as is.
+/// 🔤️ The code points that normalization may touch (they decompose, reorder, compose with a predecessor or are Hangul): the bit set of the other ones answers in one load whether a text is NFC without allocating, so a manifest of hundreds of thousands of emoji paths is judged in one pass of array reads.
+static MOVABLE: LazyLock<Vec<u64>> = LazyLock::new(|| {
+    let mut bits = vec![0u64; 0x11_0000 / 64];
+    let mut mark = |point: u32| bits[point as usize / 64] |= 1 << (point % 64);
+    TABLES.decompose.keys().chain(TABLES.order.keys()).copied().chain(TABLES.compose.keys().map(|(_, second)| *second)).for_each(&mut mark);
+    (0x1100..0x1200).chain(SYLLABLE..SYLLABLE + SYLLABLES).for_each(&mut mark);
+    bits
+});
+
+fn movable(point: u32) -> bool { MOVABLE.get(point as usize / 64).is_none_or(|word| word >> (point % 64) & 1 == 1) }
+
+/// 🔤️ Whether `text` is in NFC; a text without a movable code point is, so only texts with accents, combining marks or Hangul are normalized to be compared.
+pub fn is_nfc(text: &str) -> bool { text.is_ascii() || !text.chars().any(|character| movable(character as u32)) || nfc(text) == text }
+
+/// 🔤️ The NFC form of `text`; ASCII and a text without a movable code point are returned as they are.
 pub fn nfc(text: &str) -> String {
-    if text.is_ascii() { return text.to_owned(); }
+    if text.is_ascii() || !text.chars().any(|character| movable(character as u32)) { return text.to_owned(); }
     let mut parts = Vec::with_capacity(text.len());
     for character in text.chars() { decompose(character as u32, &mut parts); }
     let mut start = 0;

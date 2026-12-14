@@ -119,17 +119,17 @@ async fn produces_committed_diff() {
     assert_eq!(encoded.as_object().unwrap().keys().map(String::as_str).collect::<std::collections::BTreeSet<_>>(), std::collections::BTreeSet::from(["graph", "geometry", "notation", "results", "computed", "equation"]));
 }
 
-/// 🔣️ The committed diff is itself canonical and decodes to `EquationDiff`, whose owned codec emits all six artifact slots,
-/// including null values, and its handles are the content addresses of the inserted state.
+/// 🔣️ The committed diff is itself canonical and decodes to `EquationDiff`, whose owned codec emits only the touched slots,
+/// and whose apply re-derives the handles as the content addresses of the inserted state.
 #[semio_framework_async_macros::async_test]
 async fn committed_diff_is_canonical() {
     let decoded: EquationDiff = semio_framework_pack_json::from_json_str((*DIFF), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("committed diff decodes");
     let reencoded = semio_framework_pack_json::from_dsl_value(&decoded.to_value());
     let original = semio_framework_pack_json::parse((*DIFF), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("committed diff reparses");
     assert!(semio_framework_pack_json::value_eq_ignoring_object_order(&reencoded, &original), "insert-point/seeds-the-empty-cloud-with-its-first-point: committed diff JSON is not canonical ({reencoded:?} vs {original:?})");
-    assert_eq!(original.as_object().expect("the diff is a JSON object").len(), 6, "EquationDiff emits all six artifact slots, `null` for the untouched ones");
-    let (notation, results, computed) = crate::equation_children(decoded.graph.as_ref().expect("an applied diff carries the graph"), decoded.geometry.as_ref().expect("an applied diff carries the point cloud"));
-    assert_eq!((decoded.notation, decoded.results, decoded.computed), (Some(notation), Some(results), Some(computed)), "the committed handles are the content addresses of the inserted state");
+    assert_eq!(original.as_object().expect("the diff is a JSON object").iter().map(|(key, _)| key).collect::<Vec<_>>(), ["points"], "EquationDiff omits every untouched slot");
+    let applied = protocol::apply_diff_cold(&decoded, &before()).expect("committed diff applies to the before-snapshot");
+    assert_eq!((applied.notation.clone(), applied.results.clone(), applied.computed.clone()), crate::equation_children(&applied.graph, &applied.geometry), "apply re-derives the composed children from the inserted state");
 }
 
 /// 🩹 Applying the committed diff directly to `before` yields the committed `after` — the diff is a

@@ -1,0 +1,5 @@
+# XLSX reference-work source mounts
+
+Before cleanup the Rust source root declared five file paths absent on the live replica. The neutral mount check reproduced all five. A bounded scan of 49,885 Rust source files across S, Hub and framework found the old owned revision type only in the incomplete cache builder, where the transaction owner replaced it with the existing actual `CellRevisionOutput`. The other exact qualified module names had no consumers. I reread all five file paths and the current cache builder before removing only the incomplete mount declarations; no source file or actual package was removed.
+
+The independent check verifies all seven remaining file mounts and the real staged revision, cache mutation, formula observation and range destination modules. Repo's source limits returned zero findings for the edited root. These checks do not qualify the real retained array gesture. Its successor address and orchestration are being developed against the existing canonical Store transaction and proof.

@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-wfc-grid3d-fill",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261213T0000",
+ "origin": "g1-server",
+ "atMs": 1797154048935,
+ "digest": "7b48aad2657d58a0",
+ "firstError": {
+  "code": "E0061",
+  "target": "lib:semio_s_artifact_wfc_grid3d_fill",
+  "message": "this function takes 1 argument but 0 arguments were supplied",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪣️fill/📦️packages/🦀️rust/../../🦀️.rs",
+  "line": 102
+ }
+}

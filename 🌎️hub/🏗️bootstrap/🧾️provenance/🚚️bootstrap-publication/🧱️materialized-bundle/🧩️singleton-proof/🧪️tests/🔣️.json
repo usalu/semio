@@ -1,0 +1,60 @@
+{
+  "sourceCutDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "cases": [
+    {
+      "id": "exact",
+      "mutate": "none",
+      "accepted": true
+    },
+    {
+      "id": "cross-cut",
+      "mutate": "cut",
+      "accepted": false
+    },
+    {
+      "id": "changed-receipt",
+      "mutate": "receipt",
+      "accepted": false
+    },
+    {
+      "id": "changed-compiler",
+      "mutate": "compiler",
+      "accepted": false
+    },
+    {
+      "id": "different-package",
+      "mutate": "package",
+      "accepted": false
+    },
+    {
+      "id": "duplicate",
+      "mutate": "duplicate",
+      "accepted": false
+    },
+    {
+      "id": "changed-emitter",
+      "mutate": "emitter",
+      "accepted": false
+    },
+    {
+      "id": "changed-component",
+      "mutate": "component",
+      "accepted": false
+    },
+    {
+      "id": "changed-descriptor",
+      "mutate": "descriptor",
+      "accepted": false
+    },
+    {
+      "id": "changed-digest",
+      "mutate": "digest",
+      "accepted": false
+    },
+    {
+      "id": "missing",
+      "mutate": "missing",
+      "accepted": false
+    }
+  ]
+}

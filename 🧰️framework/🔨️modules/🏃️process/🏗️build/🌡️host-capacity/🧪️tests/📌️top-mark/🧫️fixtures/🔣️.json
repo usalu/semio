@@ -1,0 +1,210 @@
+{
+ "_comment": "Hand-authored inputs, one machine of 32 GB with a floor of 12.5 percent, two running grants of 8000 and 4000 MB that are reserved and not yet resident, normal pressure. `marks` are the live targets of `repo scheduler prioritize`; a waiter is marked when a mark names its id or its label. `admitted` is derived by the independent Python oracle (`🐍️.py`), not by the code: the TypeScript decision, the Rust decision and the roster of the native gate must agree with it.",
+ "totalMegabytes": 32768,
+ "grantAgeSeconds": 30,
+ "grants": [
+  {
+   "id": "grant0xxxxxxxx",
+   "reservedMegabytes": 8000
+  },
+  {
+   "id": "grant1xxxxxxxx",
+   "reservedMegabytes": 4000
+  }
+ ],
+ "cases": [
+  {
+   "name": "control: without a mark the small request overtakes the big one that does not fit yet",
+   "availableMegabytes": 18000,
+   "marks": [],
+   "waiters": [
+    {
+     "id": "big",
+     "megabytes": 3290,
+     "waitedSeconds": 20
+    },
+    {
+     "id": "small",
+     "megabytes": 1572,
+     "waitedSeconds": 10
+    }
+   ],
+   "admitted": [
+    "small"
+   ]
+  },
+  {
+   "name": "a request marked top keeps the freed memory: the small request waits behind it",
+   "availableMegabytes": 18000,
+   "marks": [
+    "big"
+   ],
+   "waiters": [
+    {
+     "id": "big",
+     "megabytes": 3290,
+     "waitedSeconds": 20
+    },
+    {
+     "id": "small",
+     "megabytes": 1572,
+     "waitedSeconds": 10
+    }
+   ],
+   "admitted": []
+  },
+  {
+   "name": "the mark names the label of the request, not only its id",
+   "availableMegabytes": 18000,
+   "marks": [
+    "build:big"
+   ],
+   "waiters": [
+    {
+     "id": "big",
+     "megabytes": 3290,
+     "waitedSeconds": 20,
+     "label": "build:big"
+    },
+    {
+     "id": "small",
+     "megabytes": 1572,
+     "waitedSeconds": 10
+    }
+   ],
+   "admitted": []
+  },
+  {
+   "name": "a mark that names nobody changes nothing",
+   "availableMegabytes": 18000,
+   "marks": [
+    "somebody-else"
+   ],
+   "waiters": [
+    {
+     "id": "big",
+     "megabytes": 3290,
+     "waitedSeconds": 20
+    },
+    {
+     "id": "small",
+     "megabytes": 1572,
+     "waitedSeconds": 10
+    }
+   ],
+   "admitted": [
+    "small"
+   ]
+  },
+  {
+   "name": "a marked request that fits starts and the small request beside it",
+   "availableMegabytes": 21500,
+   "marks": [
+    "big"
+   ],
+   "waiters": [
+    {
+     "id": "big",
+     "megabytes": 3290,
+     "waitedSeconds": 20
+    },
+    {
+     "id": "small",
+     "megabytes": 1572,
+     "waitedSeconds": 10
+    }
+   ],
+   "admitted": [
+    "big",
+    "small"
+   ]
+  },
+  {
+   "name": "a marked request larger than the machine budget holds nothing back: the others keep running",
+   "availableMegabytes": 18000,
+   "marks": [
+    "huge"
+   ],
+   "waiters": [
+    {
+     "id": "huge",
+     "megabytes": 30000,
+     "waitedSeconds": 20
+    },
+    {
+     "id": "small",
+     "megabytes": 1572,
+     "waitedSeconds": 10
+    }
+   ],
+   "admitted": [
+    "small"
+   ]
+  },
+  {
+   "name": "the growth booking of a running grant cannot overtake a marked request",
+   "availableMegabytes": 14000,
+   "marks": [
+    "big"
+   ],
+   "waiters": [
+    {
+     "id": "big",
+     "megabytes": 3290,
+     "waitedSeconds": 20
+    },
+    {
+     "id": "grow",
+     "megabytes": 3000,
+     "waitedSeconds": 5,
+     "growthOf": "grant0xxxxxxxx"
+    }
+   ],
+   "admitted": []
+  },
+  {
+   "name": "control: the same growth booking starts when nobody is marked",
+   "availableMegabytes": 14000,
+   "marks": [],
+   "waiters": [
+    {
+     "id": "big",
+     "megabytes": 3290,
+     "waitedSeconds": 20
+    },
+    {
+     "id": "grow",
+     "megabytes": 3000,
+     "waitedSeconds": 5,
+     "growthOf": "grant0xxxxxxxx"
+    }
+   ],
+   "admitted": [
+    "grow"
+   ]
+  },
+  {
+   "name": "a request that runs inside the grant of a running holder (elastic, essential) is never held behind a marked request",
+   "availableMegabytes": 18000,
+   "marks": [
+    "big"
+   ],
+   "waiters": [
+    {
+     "id": "big",
+     "megabytes": 3290,
+     "waitedSeconds": 20
+    },
+    {
+     "id": "inner",
+     "megabytes": 600,
+     "waitedSeconds": 5,
+     "holder": "grant0xxxxxxxx"
+    }
+   ],
+   "admitted": [
+    "inner"
+   ]
+  }
+ ]
+}

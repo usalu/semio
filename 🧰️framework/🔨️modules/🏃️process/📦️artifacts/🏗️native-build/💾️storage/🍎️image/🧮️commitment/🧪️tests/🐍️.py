@@ -2,7 +2,7 @@
 import json,sys
 GIB=1<<30
 GROWTH_RESERVE=4*GIB;RESERVE_FLOOR=16*GIB;RESERVE_PERCENT=8;OVERCOMMIT=300;ALIGN=GIB
-CAPS={"darwin":32*GIB,"linux":128*GIB,"win32":64*GIB}
+CAPS={"darwin":32*GIB}
 def reserve(capacity):
     return max(RESERVE_FLOOR,-(-(capacity*RESERVE_PERCENT//100)//ALIGN)*ALIGN)
 def ceiling(capacity,free,allocated):

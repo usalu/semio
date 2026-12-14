@@ -21,6 +21,13 @@ workspace = true
 [lib]
 path = "../../🦀️.rs"
 
+[[test]]
+name = "scenarios"
+path = "../../🧪️tests/🧪️.rs"
+
+[features]
+testkit = []
+
 [dependencies]
 semio-framework-replica-journal = { path = "../../../../📒️journal/📦️packages/🦀️rust" }
 semio-framework-replica-boundary = { path = "../../../../🚧️boundary/📦️packages/🦀️rust" }
@@ -31,6 +38,12 @@ semio-framework-replica-state = { path = "../../../💾️state/📦️packages/
 semio-framework-replica-tiers = { path = "../../../../🎣️tiers/📦️packages/🦀️rust" }
 semio-framework-hash = { path = "../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
 serde_json = { workspace = true }
+semio-framework-replica-manifest-proof = { path = "../../../🧾️manifest-proof/📦️packages/🦀️rust" }
 semio-framework-replica-git = { path = "../../../../🌿️git/📦️packages/🦀️rust" }
 semio-framework-replica-apply = { path = "../../../🛬️materialise/📦️packages/🦀️rust" }
 semio-framework-replica-packgate = { path = "../../../🧷️packgate/📦️packages/🦀️rust" }
+semio-framework-replica-rules = { path = "../../../🔏️rules/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-framework-replica-engine = { path = ".", features = ["testkit"] }
+semio-framework-schema-validator.workspace = true

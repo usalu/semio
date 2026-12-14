@@ -5,7 +5,7 @@ while :; do
   n=$((n+1)); repo run "$t" > "🗑️generated/$p-$n.txt" 2>&1; c=$?
   echo "EXIT $c" >> "🗑️generated/$p-$n.txt"
   refused=0
-  grep -q -e "does not match the checkout's contract" -e "Repository Cargo cannot start natively" -e "HostCapacityRefused" "🗑️generated/$p-$n.txt" && refused=1
+  grep -q -e "does not match the checkout's contract" -e "Repository Cargo cannot start natively" -e "HostCapacityRefused" -e "Internal error:" -e "image graph (.cache/b/g) is full" -e "ran out of space in image" -e "LaneGrowthRefusedV1" -e "NativeBuildReserveShortfallV1" "🗑️generated/$p-$n.txt" && refused=1
   { [ $c -eq 75 ] || [ $refused -eq 1 ]; } && [ $n -lt 8 ] && { sleep 300; continue; }
   echo "$p-$n" > "🗑️generated/$p-last.txt"; exit $c
 done

@@ -6,9 +6,11 @@ import { parseRetireSubject, type RetireSubject } from "./✂️retire-subject/�
 import { type IntroduceSubject, parseIntroduceSubject } from "./🌳️introduce-subject/🧬️schema/🟦️.ts";
 import { type ChangePartNumberInput, parseChangePartNumberInput } from "./🎛️change-part-number-input/🧬️schema/🟦️.ts";
 import { type ChangeSelectionClass, parseChangeSelectionClass } from "./🎯️change-selection-class/🧬️schema/🟦️.ts";
+import { parseChangeManufacturerId, type ChangeManufacturerId } from "./🏭️change-manufacturer-id/🧬️schema/🟦️.ts";
 import { parseRenameManufacturer, type RenameManufacturer } from "./🏭️rename-manufacturer/🧬️schema/🟦️.ts";
 import { type IntroduceProductClass, parseIntroduceProductClass } from "./🏷️introduce-product-class/🧬️schema/🟦️.ts";
 import { parseRenameProduct, type RenameProduct } from "./🏷️rename-product/🧬️schema/🟦️.ts";
+import { parseSetProductType5Evidence, type SetProductType5Evidence } from "./🖼️set-product-type5-evidence/🧬️schema/🟦️.ts";
 import { parseRenameCatalogue, type RenameCatalogue } from "./📇️rename-catalogue/🧬️schema/🟦️.ts";
 import { type IntroduceGeometryObject, parseIntroduceGeometryObject } from "./📐introduce-geometry-object/🧬️schema/🟦️.ts";
 import { type IntroducePropertyDefinition, parseIntroducePropertyDefinition } from "./📐️introduce-property-definition/🧬️schema/🟦️.ts";
@@ -44,12 +46,14 @@ export type Iso16757Mutation =
   | { RemoveSelectionConstraint: RemoveSelectionConstraint }
   | { RenameCatalogue: RenameCatalogue }
   | { RenameManufacturer: RenameManufacturer }
+  | { ChangeManufacturerId: ChangeManufacturerId }
   | { IntroduceProductGroup: IntroduceProductGroup }
   | { RetireProductGroup: RetireProductGroup }
   | { RenameProductGroup: RenameProductGroup }
   | { IntroduceProduct: IntroduceProduct }
   | { RetireProduct: RetireProduct }
   | { RenameProduct: RenameProduct }
+  | { SetProductType5Evidence: SetProductType5Evidence }
   | { IntroducePropertyDefinition: IntroducePropertyDefinition }
   | { RetirePropertyDefinition: RetirePropertyDefinition }
   | { IntroduceSubject: IntroduceSubject }
@@ -75,12 +79,14 @@ export const parseIso16757Mutation: NormWireReader<Iso16757Mutation> = normWireE
   RemoveSelectionConstraint: parseRemoveSelectionConstraint,
   RenameCatalogue: parseRenameCatalogue,
   RenameManufacturer: parseRenameManufacturer,
+  ChangeManufacturerId: parseChangeManufacturerId,
   IntroduceProductGroup: parseIntroduceProductGroup,
   RetireProductGroup: parseRetireProductGroup,
   RenameProductGroup: parseRenameProductGroup,
   IntroduceProduct: parseIntroduceProduct,
   RetireProduct: parseRetireProduct,
   RenameProduct: parseRenameProduct,
+  SetProductType5Evidence: parseSetProductType5Evidence,
   IntroducePropertyDefinition: parseIntroducePropertyDefinition,
   RetirePropertyDefinition: parseRetirePropertyDefinition,
   IntroduceSubject: parseIntroduceSubject,

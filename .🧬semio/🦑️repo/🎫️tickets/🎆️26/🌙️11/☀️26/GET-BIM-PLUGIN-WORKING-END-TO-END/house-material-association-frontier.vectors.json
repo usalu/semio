@@ -1,0 +1,492 @@
+{
+  "schema": "house-material-association-frontier-v1",
+  "captures": [
+    "\ud83d\uddd1\ufe0fgenerated/acceptance-1796803866284-2d4b3063/Family-House.ifc",
+    "\ud83d\uddd1\ufe0fgenerated/house-content-preview/ifc-flight-without-body.ifc"
+  ],
+  "rows": [
+    {
+      "id": 4169,
+      "material_id": 114,
+      "material_class": "IfcMaterial",
+      "products": [
+        2126
+      ]
+    },
+    {
+      "id": 4170,
+      "material_id": 138,
+      "material_class": "IfcMaterial",
+      "products": [
+        1971,
+        2003
+      ]
+    },
+    {
+      "id": 4171,
+      "material_id": 150,
+      "material_class": "IfcMaterial",
+      "products": [
+        1965,
+        1997
+      ]
+    },
+    {
+      "id": 4172,
+      "material_id": 186,
+      "material_class": "IfcMaterial",
+      "products": [
+        2009
+      ]
+    },
+    {
+      "id": 4173,
+      "material_id": 210,
+      "material_class": "IfcMaterial",
+      "products": [
+        343,
+        350,
+        1864,
+        1872,
+        2112,
+        2106,
+        2118,
+        2124
+      ]
+    },
+    {
+      "id": 4174,
+      "material_id": 222,
+      "material_class": "IfcMaterial",
+      "products": [
+        1985
+      ]
+    },
+    {
+      "id": 4175,
+      "material_id": 234,
+      "material_class": "IfcMaterial",
+      "products": [
+        1733,
+        1752,
+        1771,
+        1790,
+        1809,
+        1828,
+        1847,
+        1977,
+        1991,
+        2100,
+        2094
+      ]
+    },
+    {
+      "id": 4176,
+      "material_id": 253,
+      "material_class": "IfcMaterialLayerSet",
+      "products": [
+        248
+      ]
+    },
+    {
+      "id": 4177,
+      "material_id": 258,
+      "material_class": "IfcMaterialLayerSet",
+      "products": [
+        256
+      ]
+    },
+    {
+      "id": 4178,
+      "material_id": 265,
+      "material_class": "IfcMaterialLayerSet",
+      "products": [
+        261
+      ]
+    },
+    {
+      "id": 4179,
+      "material_id": 277,
+      "material_class": "IfcMaterialLayerSet",
+      "products": [
+        272
+      ]
+    },
+    {
+      "id": 4180,
+      "material_id": 284,
+      "material_class": "IfcMaterialLayerSet",
+      "products": [
+        280
+      ]
+    },
+    {
+      "id": 4181,
+      "material_id": 291,
+      "material_class": "IfcMaterialLayerSet",
+      "products": [
+        287
+      ]
+    },
+    {
+      "id": 4182,
+      "material_id": 298,
+      "material_class": "IfcMaterialLayerSet",
+      "products": [
+        294
+      ]
+    },
+    {
+      "id": 4183,
+      "material_id": 305,
+      "material_class": "IfcMaterialLayerSet",
+      "products": [
+        301
+      ]
+    },
+    {
+      "id": 4184,
+      "material_id": 312,
+      "material_class": "IfcMaterialLayerSet",
+      "products": [
+        308
+      ]
+    },
+    {
+      "id": 4185,
+      "material_id": 318,
+      "material_class": "IfcMaterialLayerSet",
+      "products": [
+        315
+      ]
+    },
+    {
+      "id": 4186,
+      "material_id": 323,
+      "material_class": "IfcMaterialLayerSet",
+      "products": [
+        321
+      ]
+    },
+    {
+      "id": 4187,
+      "material_id": 330,
+      "material_class": "IfcMaterialLayerSet",
+      "products": [
+        326
+      ]
+    },
+    {
+      "id": 4188,
+      "material_id": 339,
+      "material_class": "IfcMaterialLayerSet",
+      "products": [
+        333
+      ]
+    },
+    {
+      "id": 4189,
+      "material_id": 504,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        503
+      ]
+    },
+    {
+      "id": 4190,
+      "material_id": 530,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        529
+      ]
+    },
+    {
+      "id": 4191,
+      "material_id": 554,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        553
+      ]
+    },
+    {
+      "id": 4192,
+      "material_id": 573,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        572
+      ]
+    },
+    {
+      "id": 4193,
+      "material_id": 612,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        611
+      ]
+    },
+    {
+      "id": 4194,
+      "material_id": 624,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        623
+      ]
+    },
+    {
+      "id": 4195,
+      "material_id": 636,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        635
+      ]
+    },
+    {
+      "id": 4196,
+      "material_id": 648,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        647
+      ]
+    },
+    {
+      "id": 4197,
+      "material_id": 660,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        659
+      ]
+    },
+    {
+      "id": 4198,
+      "material_id": 676,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        675
+      ]
+    },
+    {
+      "id": 4199,
+      "material_id": 686,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        685
+      ]
+    },
+    {
+      "id": 4200,
+      "material_id": 707,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        706
+      ]
+    },
+    {
+      "id": 4201,
+      "material_id": 723,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        722
+      ]
+    },
+    {
+      "id": 4202,
+      "material_id": 733,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        732
+      ]
+    },
+    {
+      "id": 4203,
+      "material_id": 743,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        742
+      ]
+    },
+    {
+      "id": 4204,
+      "material_id": 753,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        752
+      ]
+    },
+    {
+      "id": 4205,
+      "material_id": 763,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        762
+      ]
+    },
+    {
+      "id": 4206,
+      "material_id": 777,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        776
+      ]
+    },
+    {
+      "id": 4207,
+      "material_id": 793,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        792
+      ]
+    },
+    {
+      "id": 4208,
+      "material_id": 803,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        802
+      ]
+    },
+    {
+      "id": 4209,
+      "material_id": 817,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        816
+      ]
+    },
+    {
+      "id": 4210,
+      "material_id": 827,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        826
+      ]
+    },
+    {
+      "id": 4211,
+      "material_id": 848,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        847
+      ]
+    },
+    {
+      "id": 4212,
+      "material_id": 864,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        863
+      ]
+    },
+    {
+      "id": 4213,
+      "material_id": 874,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        873
+      ]
+    },
+    {
+      "id": 4214,
+      "material_id": 884,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        883
+      ]
+    },
+    {
+      "id": 4215,
+      "material_id": 894,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        893
+      ]
+    },
+    {
+      "id": 4216,
+      "material_id": 904,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        903
+      ]
+    },
+    {
+      "id": 4217,
+      "material_id": 914,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        913
+      ]
+    },
+    {
+      "id": 4218,
+      "material_id": 924,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        923
+      ]
+    },
+    {
+      "id": 4219,
+      "material_id": 1882,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        1881
+      ]
+    },
+    {
+      "id": 4220,
+      "material_id": 1905,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        1904
+      ]
+    },
+    {
+      "id": 4221,
+      "material_id": 1931,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        1930
+      ]
+    },
+    {
+      "id": 4222,
+      "material_id": 1957,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        1956
+      ]
+    },
+    {
+      "id": 4223,
+      "material_id": 2023,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        2022
+      ]
+    },
+    {
+      "id": 4224,
+      "material_id": 2037,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        2036
+      ]
+    },
+    {
+      "id": 4225,
+      "material_id": 2047,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        2046
+      ]
+    },
+    {
+      "id": 4226,
+      "material_id": 2054,
+      "material_class": "IfcMaterialLayerSetUsage",
+      "products": [
+        2053
+      ]
+    }
+  ]
+}

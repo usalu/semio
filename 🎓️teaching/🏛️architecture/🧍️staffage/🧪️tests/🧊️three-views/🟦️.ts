@@ -6,13 +6,20 @@
  * @see ../🧰️support/🧊️three-views/🟦️.ts — the sweep and the consistency rules
  * @see ../../🧫️fixtures/🧊️three-views/🔣️.json — the vectors
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { expect } from "vitest";
 import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import type { Asset, AuthoredRepresentation, Shape, PlanarViewpoint } from "../../🧬️schema/🟦️.ts";
 import type { EvaluatedState } from "../../🔨️modules/🔗️contracts/🟦️.ts";
 import { evaluate } from "../../🔨️modules/🧮️evaluation/🟦️.ts";
 import { fixture } from "../🧰️support/🧰️.ts";
-import { VIEWS, authoredScales, catalog, catalogIds, consistency, extentOf, missingViews, queries, sweep, toleranceM, type Extent } from "../🧰️support/🧊️three-views/🟦️.ts";
+import { type Check as Named, claimed } from "../🧰️support/✅️judge/🟦️.ts";
+import { type Unit, packCoverageChecks, packUnits } from "../🧰️support/🧩️shards/🟦️.ts";
+import { shardFiles } from "./🏭️folders/🟦️.ts";
+import budget from "../../🧫️fixtures/🧊️three-views-budget/🔣️.json" with { type: "json" };
+import { VIEWS, authoredScales, catalog, catalogIds, consistency, defaultState, extentOf, missingViews, queries, sweep, toleranceM, type Extent } from "../🧰️support/🧊️three-views/🟦️.ts";
 
 type Part = Partial<Extent>;
 type Travel = Record<string, { dx: number | string; dy: number | string }>;
@@ -68,10 +75,70 @@ const EDGES = ["minX", "maxX", "minY", "maxY"] as const;
 const within = (a: Extent, b: Extent): boolean => EDGES.every((edge) => Math.abs(a[edge] - b[edge]) <= vectors.extentToleranceM);
 const ids = catalogIds();
 const poseKeys = Object.keys(vectors.poses);
+const unitList: Unit[] = ids.flatMap((id) => authoredScales(catalog([id])[0]!).map((scale) => ({ id: `${id}/${scale}`, seconds: (budget.measured as Readonly<Record<string, number>>)[`${id}/${scale}`] ?? budget.baseSeconds })));
+const SHARDS = packUnits(unitList, budget);
+const TESTS = fileURLToPath(new URL("..", import.meta.url));
+const shardChecks: Named[] = [
+  ["lists every authored scale of every catalog asset as one unit, each estimated within the long budget of a case", () => {
+    for (const k of ["baseSeconds", "targetSeconds", "budgetSeconds"] as const) expect(budget[k], k).toBeGreaterThan(0);
+    expect(budget.targetSeconds).toBeLessThan(budget.budgetSeconds);
+    expect(unitList.length).toBeGreaterThanOrEqual(500);
+    for (const unit of unitList) expect(unit.seconds, unit.id).toBeLessThanOrEqual(budget.budgetSeconds);
+    for (const id of Object.keys(budget.measured)) expect(unitList.some((unit) => unit.id === id), `measured ${id}`).toBe(true);
+  }],
+  ["has shard case folders that are exactly the files of the one shared definition, one folder per shard", () => {
+    for (const n of SHARDS.keys()) for (const [file, text] of Object.entries(shardFiles(n + 1))) expect(readFileSync(join(TESTS, `🧊️three-views-shard-${n + 1}`, file), "utf8"), `shard ${n + 1} ${file}`).toBe(text);
+  }],
+  ...packCoverageChecks({ units: unitList, shards: SHARDS, budget, tests: TESTS, prefix: "🧊️three-views-shard-" }),
+];
 
-const rowOf = (asset: Asset, scale: number) => {
-  const state = evaluate(asset, { kind: "pose", pose: asset.presentation.defaultPose }, select(scale));
+const rowOf = (asset: Asset, scale: number, state: EvaluatedState = defaultState(asset, scale)) => {
   return { asset: asset.id, scale, tolerance: toleranceM(asset), dimensions: asset.dimensions, e: extentOf(state.shapes.elevation) ?? null, f: extentOf(state.shapes.front) ?? null, p: extentOf(state.shapes.plan) ?? null };
+};
+
+/** 🧩️ The sweep scenarios of shard `index` (from 0) of the {@link SHARDS}: the authored scales (units) of the assets packed by estimated work, so the shards together sweep every scale of every asset once and every shard fits the budget of its own case. */
+export const shardScenarios = (index: number) => {
+  const mine = new Set(SHARDS[index] ?? []);
+  const owned = ids.filter((id) => unitList.some((unit) => mine.has(unit.id) && unit.id.startsWith(`${id}/`)));
+  const scalesOf = (asset: Asset): number[] => authoredScales(asset).filter((scale) => mine.has(`${asset.id}/${scale}`));
+  return {
+  "every-instant": {
+    subject: () => {
+      const findings: string[] = [];
+      const rows: unknown[] = [];
+      for (const id of owned) {
+        const asset = catalog([id])[0]!;
+        for (const scale of scalesOf(asset)) {
+          const missing = missingViews(asset, scale);
+          const tolerance = toleranceM(asset);
+          for (const finding of sweep(asset, scale, (name, state) =>
+            rows.push(
+              state === undefined
+                ? { asset: id, scale, name, missing, error: true }
+                : { asset: id, scale, name, missing, tolerance, spread: Object.values(state.bones).some((bone) => Math.abs(bone.offset.abductionDeg) > 1e-9 || Math.abs(bone.offset.twistDeg) > 1e-9), e: extentOf(state.shapes.elevation) ?? null, f: extentOf(state.shapes.front) ?? null, p: extentOf(state.shapes.plan) ?? null },
+            ),
+          )) findings.push(`${id}/${scale}/${finding.check}`);
+        }
+      }
+      return { projection: [...new Set(findings)].sort(), raw: json(rows) };
+    },
+  },
+  "default-pose-one-object": {
+    subject: () => {
+      const findings: string[] = [];
+      const rows: unknown[] = [];
+      for (const id of owned) {
+        const asset = catalog([id])[0]!;
+        for (const scale of scalesOf(asset)) {
+          const state = defaultState(asset, scale);
+          for (const finding of consistency(asset, scale, state)) findings.push(`${id}/${scale}/${finding.check}`);
+          rows.push(rowOf(asset, scale, state));
+        }
+      }
+      return { projection: [...new Set(findings)].sort(), raw: json(rows) };
+    },
+  },
+  };
 };
 
 export default defineTestAdapter({
@@ -171,42 +238,7 @@ export default defineTestAdapter({
         return { projection: { enoughAssets: ids.length >= 100, enoughScales: scales >= 500, missing } };
       },
     },
-    "every-instant": {
-      subject: () => {
-        const findings: string[] = [];
-        const rows: unknown[] = [];
-        for (const id of ids) {
-          const asset = catalog([id])[0]!;
-          for (const scale of authoredScales(asset)) {
-            for (const finding of sweep(asset, scale)) findings.push(`${id}/${scale}/${finding.check}`);
-            const missing = missingViews(asset, scale);
-            for (const { name, query } of queries(asset)) {
-              try {
-                const state = evaluate(asset, query, select(scale));
-                rows.push({ asset: id, scale, name, missing, tolerance: toleranceM(asset), spread: Object.values(state.bones).some((bone) => Math.abs(bone.offset.abductionDeg) > 1e-9 || Math.abs(bone.offset.twistDeg) > 1e-9), e: extentOf(state.shapes.elevation) ?? null, f: extentOf(state.shapes.front) ?? null, p: extentOf(state.shapes.plan) ?? null });
-              } catch {
-                rows.push({ asset: id, scale, name, missing, error: true });
-              }
-            }
-          }
-        }
-        return { projection: [...new Set(findings)].sort(), raw: json(rows) };
-      },
-    },
-    "default-pose-one-object": {
-      subject: () => {
-        const findings: string[] = [];
-        const rows: unknown[] = [];
-        for (const id of ids) {
-          const asset = catalog([id])[0]!;
-          for (const scale of authoredScales(asset)) {
-            for (const finding of consistency(asset, scale)) findings.push(`${id}/${scale}/${finding.check}`);
-            rows.push(rowOf(asset, scale));
-          }
-        }
-        return { projection: [...new Set(findings)].sort(), raw: json(rows) };
-      },
-    },
+    "shards-cover-every-asset-once": { subject: () => ({ projection: claimed(shardChecks) }) },
     "dimensions-read": {
       subject: () => {
         const assets = catalog(vectors.catalog.complete);
@@ -214,7 +246,7 @@ export default defineTestAdapter({
         const rows: unknown[] = [];
         for (const asset of assets)
           for (const scale of authoredScales(asset)) {
-            const state = evaluate(asset, { kind: "pose", pose: asset.presentation.defaultPose }, select(scale));
+            const state = defaultState(asset, scale);
             const [e, f, p] = [state.shapes.elevation, state.shapes.front, state.shapes.plan].map((shapes) => extentOf(shapes)!);
             const tolerance = toleranceM(asset);
             const checks: [string, () => void][] = [
@@ -226,7 +258,7 @@ export default defineTestAdapter({
               ["front-height", () => expect(Math.abs(f!.maxY - f!.minY - asset.dimensions.heightM), "front height = heightM").toBeLessThanOrEqual(tolerance)],
             ];
             for (const [check, run] of checks) if (passed(run) !== true) failing.push(`${asset.id}/${scale}/${check}`);
-            rows.push(rowOf(asset, scale));
+            rows.push(rowOf(asset, scale, state));
           }
         return { projection: { references: assets.map((asset) => asset.id).sort(), failing }, raw: json(rows) };
       },

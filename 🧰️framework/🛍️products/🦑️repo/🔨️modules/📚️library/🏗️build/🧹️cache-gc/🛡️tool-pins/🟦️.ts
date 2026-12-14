@@ -15,6 +15,11 @@ export function cacheGcPinTextV1(key:MessageKeyV1,values:Readonly<Record<string,
 /** 📌️ The pinned paths absent under `root`. */
 export function cacheGcPinsMissingV1(root:string):readonly string[]{return CACHE_GC_TOOL_PINS_V1.pins.filter(pin=>!existsSync(join(root,pin)));}
 
+/** 🎯️ Keeps Cargo checks for bounded Rust, graph and snapshot collections; every other collection checks the full registry. */
+export function cacheGcToolSelectionV1(only:ReadonlySet<string>|undefined):readonly string[]{
+ return only!==undefined&&only.size>0&&[...only].every(id=>(CACHE_GC_TOOL_PINS_V1.boundedAreas as readonly string[]).includes(id))?CACHE_GC_TOOL_PINS_V1.rustScopedTools:CACHE_GC_TOOL_PINS_V1.setupSelection;
+}
+
 export type ToolReadinessPortsV1=Readonly<{
   missing():readonly string[];
   verifyRegistry():Promise<boolean>;
@@ -22,7 +27,7 @@ export type ToolReadinessPortsV1=Readonly<{
   write(line:string):void;
 }>;
 
-/** 🩺️ Checks the tool registry and the pinned Cargo home after a collection and repairs them through `repo tools setup all` when anything is missing, leaving out the tool kinds reclaiming does not need (such as bazel, owned by its backend installer); returns whether they are ready at the end. */
+/** 🩺️ Checks the selected tools and the pinned Cargo home after a collection and repairs them through `repo tools setup` when anything is missing, leaving out the tool kinds reclaiming does not need (such as bazel, owned by its backend installer); returns whether they are ready at the end. */
 export async function verifyToolsAfterGcV1(ports:ToolReadinessPortsV1):Promise<boolean>{
  const absent=async()=>{const missing=[...ports.missing()];if(!await ports.verifyRegistry())missing.push("tool registry");return missing;};
  ports.write(cacheGcPinTextV1("skipped",{kinds:CACHE_GC_TOOL_PINS_V1.setupExcluded.join(", ")}));

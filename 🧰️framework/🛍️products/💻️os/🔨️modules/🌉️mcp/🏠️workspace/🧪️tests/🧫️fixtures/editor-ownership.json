@@ -1,0 +1,66 @@
+{
+  "cases": [
+    {
+      "id": "map-owner",
+      "dialect": "s.gis.gismap",
+      "schema": "gis.map",
+      "kinds": [
+        {
+          "id": "s.gis.gismap",
+          "schema": "gis.map",
+          "exportFormats": [
+            "geojson"
+          ]
+        }
+      ],
+      "schemas": [
+        "s.gis.gismap",
+        "gis.map"
+      ],
+      "formats": [
+        "geojson"
+      ]
+    },
+    {
+      "id": "terrain-consumes-map",
+      "dialect": "s.gis.gisterrain",
+      "schema": "gis.terrain",
+      "kinds": [
+        {
+          "id": "s.gis.gismap",
+          "schema": "gis.map",
+          "exportFormats": [
+            "map-only"
+          ]
+        }
+      ],
+      "schemas": [
+        "s.gis.gisterrain",
+        "gis.terrain"
+      ],
+      "formats": []
+    },
+    {
+      "id": "own-schema-alias",
+      "dialect": "s.example",
+      "schema": "example.document",
+      "kinds": [
+        {
+          "id": "s.example",
+          "schema": "example.alias",
+          "exportFormats": [
+            "own"
+          ]
+        }
+      ],
+      "schemas": [
+        "s.example",
+        "example.document",
+        "example.alias"
+      ],
+      "formats": [
+        "own"
+      ]
+    }
+  ]
+}

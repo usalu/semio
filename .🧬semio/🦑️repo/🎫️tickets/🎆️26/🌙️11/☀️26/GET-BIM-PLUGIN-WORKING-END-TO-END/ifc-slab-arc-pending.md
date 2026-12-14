@@ -1,0 +1,7 @@
+# Pending slab edge and arc owner prototype
+
+`ifc-slab-edge-pair/updates.json` is pinned to `zbz-house-real-property` inventory `05babc36b7915f7a3ff186a903b181b8057268fe460d54f0c95d842c13609807`; updates SHA-256 `5b4314257579d9c2386222bd6aea2c0f62ce942c2c3073aa5f7e54490fff70de`.
+
+`ifc-slab-arc-pending` is a private experiment, inventory SHA-256 `0859c8bf1e5ef4c4883ff6a7856f717ff965bd4966d91f50743f0e7b19573c37`. The existing issued vertex is the pending edge: its creation reserves the enlarged fixed slot and its own turn must finish before the arc turn. A source-checked borrowed view lets the following turn calculate the warm arc draft, perform all fallible validation first, and charge its fixed destination once before retaining it. Denial leaves the vertex untouched. Three further turns admit exact shared warm-rounded decimal coefficients; closing progresses through separately admitted coefficient retirement and fixed-slot release. The original vertex remains independently retired.
+
+This remains a prototype, not a composable patch: borrowing edge values across crates needs authority review, and its denial, cancellation, foreign proof, and incremental retirement need actual execution against the source-backed fixture. The syntax parser with positive/negative controls passed all three files; no Rust test or compiler ran. The existing test was extended to exercise the edge loan but does not yet execute the arc owner. No row, mount, or graph-order claim is made.

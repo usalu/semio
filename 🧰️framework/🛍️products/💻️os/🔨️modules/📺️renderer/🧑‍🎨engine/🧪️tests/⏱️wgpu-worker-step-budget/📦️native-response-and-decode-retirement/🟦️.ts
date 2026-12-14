@@ -68,9 +68,9 @@ export function registerNativeResponseAndDecodeRetirementTests(): void {
     
     const localPage = fixture.localPageCancellation;
     expect(localPage.pageBytes).toBe(fixture.pageBytes);
-    expect(localPage.retainedPageBytesBeforeClose).toBe(localPage.pageBytes);
+    expect(localPage.retainedPageBytesBeforeClose).toBe(0);
     expect([localPage.publishedCancelledBytes, localPage.terminalNativeOwners, localPage.frameFaults]).toEqual([0, 0, 0]);
-    expect(localPage.pageRetirementTurns).toBe(1);
+    expect(localPage.pageRetirementTurns).toBe(0);
     
   });
   it("keeps a contended mounted-I/O task runnable until its exact generation can register", async () => {

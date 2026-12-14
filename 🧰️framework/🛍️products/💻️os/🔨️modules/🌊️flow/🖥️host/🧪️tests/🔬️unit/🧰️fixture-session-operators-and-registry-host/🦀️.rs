@@ -5,6 +5,17 @@ const FIXTURE_SESSION_GRANT:RetainedCloneGrant=RetainedCloneGrant{maximum_items:
 fn funded<R>(grant:RetainedCloneGrant,run:impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>)->R)->R{
     semio_os_flow_host_core::cold_effect(grant,run).expect("original fixture turn").expect("original fixture quote admitted")
 }
+/// 🎟️ One funded original job turn's Work loan snapshot, lent to the history of every fixture host that records edits; the snapshot aliases its caller's cancellation, so the fixture caller outlives it unretired for the test process.
+fn original_history_work()->semio_framework_job::NativeEncoderWork{
+    const FUEL:u64=1<<40;
+    let stock=RetainedCloneGrant{maximum_items:1<<20,maximum_copy_bytes:1<<30,maximum_capacity_bytes:1<<31,maximum_release_bytes:1<<31,maximum_depth:256};
+    let mut caller=semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(1),semio_framework_job::Generation(1),stock,||Some(0),FUEL,FUEL);
+    let mut work=None;
+    caller.turn(stock,|cx|{let(fuel,deadline)=(cx.fuel_remaining().min(FUEL),cx.original_absolute_deadline_us());cx.with_original_work_loan(fuel,deadline,|loaned|{work=Some(loaned.native_encoder_work());Ok(())})}).expect("funded original fixture turn");
+    std::mem::forget(caller);
+    work.expect("the fixture turn lent its Work")
+}
+fn with_history_work(mut host:FlowHost)->FlowHost{host.lend_history_work(original_history_work());host}
 fn settle_baseline(host:&mut FlowHost){
     for _ in 0..1_000_000{
         if host.baseline_publication_terminal_is_empty(){return}
@@ -138,14 +149,15 @@ impl neural::Operator for FixtureOperator {
 }
 struct FixtureRegistryHost {host:Option<FlowHost>,retirement:neural::RegistryRetirement,observation:Option<FixtureDispatchObservation>}
 impl FixtureRegistryHost {
-    fn new(host:FlowHost,family:FixtureOperatorFamily)->Self {
+    fn new(host:FlowHost,family:FixtureOperatorFamily)->Self {Self::new_at(host,family,semio_os_flow_operators::flow_extension_registry_generation())}
+    fn new_at(host:FlowHost,family:FixtureOperatorFamily,generation:u64)->Self {
         let mut registry=neural::Registry::new();
         for kind in ["core.number","core.text","core.image","core.variable","math.add","math.passThrough","dictionary.merge","plugin.left","plugin.right"] {
             registry.register_operator(NeuronKindInfo{id:kind.into(),..Default::default()},vec![neural::OperatorImpl{schemas:vec![],operator:Box::new(FixtureOperator{kind,family})}],&[]);
         }
         let (registry,retirement)=neural::SharedRegistry::new(registry);
         let infos=host.kind_infos.clone();
-        let mut host=host.with_operator_registry(registry);host.set_neuron_kind_info_map(infos);
+        let mut host=host.with_operator_registry(registry,generation);host.set_neuron_kind_info_map(infos);
         Self{host:Some(host),retirement,observation:None}
     }
     fn retire_cold(mut self){self.close();}
@@ -153,7 +165,7 @@ impl FixtureRegistryHost {
         if let Some(host)=self.host.take(){host.retire_cold();}
         for _ in 0..1_000_000 {
             if self.retirement.terminal_is_empty(){return;}
-            let copy=64;let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:self.retirement.next_capacity_byte_demand(copy).unwrap(),maximum_release_bytes:self.retirement.next_release_byte_demand().unwrap(),maximum_depth:self.retirement.next_depth_demand().unwrap()};
+            let grant=self.retirement.exact_grant(64).unwrap();let copy=grant.maximum_copy_bytes;
             if let semio_framework_value::RetainedWorkPoll::Complete(turn)=funded(grant,|effect|self.retirement.close_step(copy,effect)){turn.result.unwrap();}
         }
         panic!("original fixture registry did not close");
@@ -161,7 +173,7 @@ impl FixtureRegistryHost {
 }
 impl std::ops::Deref for FixtureRegistryHost {type Target=FlowHost;fn deref(&self)->&FlowHost{self.host.as_ref().unwrap()}}
 impl std::ops::DerefMut for FixtureRegistryHost {fn deref_mut(&mut self)->&mut FlowHost{self.host.as_mut().unwrap()}}
-impl Drop for FixtureRegistryHost {fn drop(&mut self){self.close();}}
+impl Drop for FixtureRegistryHost {fn drop(&mut self){if std::thread::panicking(){std::mem::forget(self.host.take());std::mem::forget(std::mem::replace(&mut self.observation,None));return}self.close();}}
 
 fn test_math_bridge(kind: &str, input: &Dictionary) -> Result<Dictionary, EvalError> {
     if kind == "core.number" {

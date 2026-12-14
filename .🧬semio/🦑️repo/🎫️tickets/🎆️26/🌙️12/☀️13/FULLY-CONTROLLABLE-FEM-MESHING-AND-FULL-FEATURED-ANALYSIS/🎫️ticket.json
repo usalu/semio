@@ -1,0 +1,23 @@
+{
+  "title": "Fully Controllable FEM Meshing and Full-Featured Analysis",
+  "emoji": "🕸️",
+  "status": "open",
+  "description": "The meshing must be completely controllable (accuracy, speed, singularities, etc). Make it proper fully featured FEM software. Opus 5.5 coordinates, Sonnet 5.5 agents execute, Haiku 5.5 agents explore/audit; fall back to native tools if the fleet mechanism fails.",
+  "goal": "🎯runningfem",
+  "sessions": [
+    "f9396765-76c7-4799-8557-13f0da779628"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-13 18:01:35",
+      "author": "",
+      "system": "windows",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "The meshing must be completely controllable (accuracy, speed, singularities, etc). Make it proper fully featured FEM software. Opus 5.5 coordinates, Sonnet 5.5 agents execute, Haiku 5.5 agents explore/audit; fall back to native tools if the fleet mechanism fails.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    }
+  ]
+}

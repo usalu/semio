@@ -227,7 +227,9 @@ async fn the_prefix_ring_grows_with_the_square_root_of_the_history() {
     for event in &log {
         store.ingest_remote(event.clone()).await.expect("the replica takes the log");
         while store.maintenance_retirements_under_pressure() {
-            let grant=physical_test_close_grant();
+            let base=physical_test_close_grant();
+        let demand=store.maintenance_retirements_demands(base.maximum_copy_bytes).expect("displaced owners quote their next original frontier");
+        let grant=semio_framework_value::RetainedCloneGrant{maximum_copy_bytes:base.maximum_copy_bytes.max(demand.copy_bytes),maximum_capacity_bytes:base.maximum_capacity_bytes.max(demand.capacity_bytes),maximum_release_bytes:base.maximum_release_bytes.max(demand.release_bytes),maximum_depth:base.maximum_depth.max(demand.depth),..base};
         let receipt=store.maintenance_retirements_step_cold(grant).expect("displaced owners retire under original plain full policy").progress();
         assert!(receipt.fits(grant));
         }
@@ -370,7 +372,9 @@ const LONG_HISTORY: i32 = 240;
 /// 🧹️ Retires every owner the last command displaced, as a runtime's maintenance turn does between commands.
 fn settle(store: &mut ArtifactStore<DemoSnapshot, CountedOp>) {
     while store.maintenance_retirements_under_pressure() {
-        let grant=physical_test_close_grant();
+        let base=physical_test_close_grant();
+        let demand=store.maintenance_retirements_demands(base.maximum_copy_bytes).expect("displaced owners quote their next original frontier");
+        let grant=semio_framework_value::RetainedCloneGrant{maximum_copy_bytes:base.maximum_copy_bytes.max(demand.copy_bytes),maximum_capacity_bytes:base.maximum_capacity_bytes.max(demand.capacity_bytes),maximum_release_bytes:base.maximum_release_bytes.max(demand.release_bytes),maximum_depth:base.maximum_depth.max(demand.depth),..base};
         let receipt=store.maintenance_retirements_step_cold(grant).expect("displaced owners retire under original plain full policy").progress();
         assert!(receipt.fits(grant));
     }

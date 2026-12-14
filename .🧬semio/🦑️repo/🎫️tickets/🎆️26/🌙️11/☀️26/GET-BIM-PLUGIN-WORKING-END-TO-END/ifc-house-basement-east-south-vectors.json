@@ -1,0 +1,96 @@
+{
+  "schema": "bim.ifc.house.basement-east-south/v1",
+  "source": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🏡️house/📸️snapshot.json",
+  "source_sha256": "739888a95a3e846ebf2c05f64c93d4daf098527bfcff26eb01f72a4d69c15a7b",
+  "wall": "w-b-east-1",
+  "ordinal": 5,
+  "captures": [
+    {
+      "path": "🗑️generated/acceptance-1796803866284-2d4b3063/Family-House.ifc",
+      "sha256": "86eb1eb50f2bc316b46bbb7779b0a4770e77cd947856ef5d0950ad914d1b2025"
+    },
+    {
+      "path": "🗑️generated/house-content-preview/ifc-flight-without-body.ifc",
+      "sha256": "086009f7b431d1599100a2f9360da21428ac8a69122a747503e6777c07043195"
+    }
+  ],
+  "guid": "0uhKFHrwbQbtOjNrOMAsrG",
+  "name": "Basement East South",
+  "contour_ids": [
+    613,
+    584,
+    594,
+    614,
+    613
+  ],
+  "contour_coordinates": [
+    [
+      10.185,
+      -0.185
+    ],
+    [
+      10.185,
+      0.91018869
+    ],
+    [
+      9.815,
+      1.095542809
+    ],
+    [
+      9.815,
+      0.185
+    ],
+    [
+      10.185,
+      -0.185
+    ]
+  ],
+  "axis_ids": [
+    497,
+    604
+  ],
+  "axis_coordinates": [
+    [
+      10.0,
+      0.0
+    ],
+    [
+      10.0,
+      1.0
+    ]
+  ],
+  "ids": {
+    "previous_usage": 612,
+    "curve": 615,
+    "profile": 616,
+    "placement": 617,
+    "extrusion": 618,
+    "axis": 619,
+    "body_shape": 620,
+    "axis_shape": 621,
+    "definition": 622,
+    "wall": 623,
+    "usage": 624,
+    "axis_placement": 2,
+    "storey_placement": 486,
+    "direction": 522,
+    "layers": 265
+  },
+  "depth": 2.6,
+  "offset": 0.185,
+  "reject": [
+    "profile_reordered",
+    "profile_equal_coordinate_foreign_id",
+    "contour_coordinate_changed",
+    "axis_reordered",
+    "axis_equal_coordinate_foreign_id",
+    "direction_changed",
+    "placement_changed",
+    "material_offset_changed"
+  ],
+  "layer_thicknesses": [
+    0.02,
+    0.25,
+    0.1
+  ]
+}

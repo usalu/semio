@@ -1,0 +1,6 @@
+[
+  {"schema":"sourcing","expectedSchema":"sourcing","document":"current","current":"current","accepted":true},
+  {"schema":"sourcing","expectedSchema":"sourcing","document":"stale","current":"current","accepted":false},
+  {"schema":"other","expectedSchema":"sourcing","document":"current","current":"current","accepted":false},
+  {"schema":"other","expectedSchema":"sourcing","document":"stale","current":"current","accepted":false}
+]

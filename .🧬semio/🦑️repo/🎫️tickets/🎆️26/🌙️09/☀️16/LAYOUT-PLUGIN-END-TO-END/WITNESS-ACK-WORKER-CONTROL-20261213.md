@@ -1,0 +1,7 @@
+# Witness ACK Worker Control
+
+The worker now has a single bounded positive witness ACK exchange for an exact live posted receiver and its represented pending page. It binds child, client, action owner, the full page token, immutable admission generation and request ID. Confirmation requires an exact result, accepted phase and matching settled phase. Pending and refused outcomes retain the page; only applied invokes the supplied confirmation. Duplicate completed frames are idempotent while older exchanges are rejected when a new one is active. Cancellation fences the control exchange.
+
+The controller is deliberately not connected to a production positive ACK transport. The future transport must use the current open client instance, recheck browser actor lease and document ownership and require the negotiated child capability on every live callback, and call cancel alongside receiver cancellation. The actual guest paid-delivery settlement and effect custody routes must be joined before transport is enabled. No v26 live behavior is claimed.
+
+The language-neutral identity fixture is checked against SQLite as an independent equality oracle. Test-first run 20261213T070801135Z-38057-roqga3 exposed acceptance of an older exchange while a newer one was active. Focused Bun run 20261213T070824594Z-38247-9udp4p passed 25 controller and receiver tests, 181 assertions. No compiler or Cargo build was run.

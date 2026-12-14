@@ -1930,13 +1930,13 @@
           "minProperties": 1,
           "properties": {
             "elevation": {
-              "$ref": "#/$defs/ViewSection"
+              "$ref": "#/$defs/StandardViewSection"
             },
             "front": {
-              "$ref": "#/$defs/ViewSection"
+              "$ref": "#/$defs/StandardViewSection"
             },
             "plan": {
-              "$ref": "#/$defs/ViewSection"
+              "$ref": "#/$defs/StandardViewSection"
             }
           }
         },
@@ -2068,8 +2068,28 @@
         }
       }
     },
+    "StandardViewSection": {
+      "description": "The section of one of the three standard views of a representation (`sections`): a ViewSection whose cut plane lies along the axes of the view, so it carries no `angleDeg`.",
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/ViewSection"
+        },
+        {
+          "not": {
+            "type": "object",
+            "properties": {
+              "angleDeg": true
+            },
+            "required": [
+              "angleDeg"
+            ]
+          }
+        }
+      ]
+    },
     "ViewSection": {
-      "description": "A viewpoint drawn as a section: the cut plane lies at `plane` metres along the view axis (elevation: the lateral position z of a vertical plane along the forward axis, seen from the right, the part at smaller z removed; front: the forward position x of a plane across the forward axis, seen from ahead, the part at larger x removed; plan: the height y of a horizontal plane, seen from above, the part above removed; the plan section is named Grundriss-Schnitt in German) and is named by `label`, such as A-A. The side elevation shows the cut-line marker of a front or plan section, the plan the cut-line marker of an elevation section.",
+      "description": "A viewpoint drawn as a section: the cut plane lies at `plane` metres along the view axis (elevation: the lateral position z of a vertical plane along the forward axis, seen from the right, the part at smaller z removed; front: the forward position x of a plane across the forward axis, seen from ahead, the part at larger x removed; plan: the height y of a horizontal plane, seen from above, the part above removed; the plan section is named Grundriss-Schnitt in German) and is named by `label`, such as A-A. The side elevation shows the cut-line marker of a front or plan section, the plan the cut-line marker of an elevation section. `angleDeg` turns the cut plane of the section of an architectural drawing about the vertical axis.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -2079,6 +2099,12 @@
       "properties": {
         "plane": {
           "type": "number"
+        },
+        "angleDeg": {
+          "description": "The turn of the vertical cut plane and of the view with it about the world vertical axis through the origin, in degrees, counter-clockwise in the plan (the forward axis x towards the left z), in (-90, 90), default 0: the cut of an `elevation` section runs along (cos, 0, sin) and is seen along (-sin, 0, cos), the cut of a `front` section runs along (-sin, 0, cos) and is seen along (-cos, 0, -sin); `plane` is the signed distance of the plane from the vertical axis through the origin, measured along the turned direction of the view axis ((-sin, 0, cos) for `elevation`, (cos, 0, sin) for `front`). The shapes of such a drawing are authored in the paper coordinates of the turned forward view at rest (paper x along the cut, y the height) and are carried by the frame of their bone; the plans of the set show the cut line at its angle. Only the section of an architectural drawing of the viewpoint `elevation` or `front` is turned: the section of a standard view (`sections`, StandardViewSection) and a plan section carry no angle (validator `drawing-section-angle`).",
+          "type": "number",
+          "exclusiveMinimum": -90,
+          "exclusiveMaximum": 90
         },
         "label": {
           "$ref": "#/$defs/Text"

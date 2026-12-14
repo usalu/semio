@@ -99,7 +99,7 @@ async fn produces_committed_diff() {
 async fn committed_diff_is_canonical() {
     let decoded: WriterDiff = semio_framework_pack_json::from_json_str((*DIFF), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("committed rename-writer diff decodes");
     assert_eq!(decoded.id.as_deref(), Some("mission-brief"), "rename-writer/renames-the-document-to-mission-brief: the committed diff must set the new identity");
-    assert!(decoded.document.is_none() && decoded.artifact.is_none(), "rename-writer/renames-the-document-to-mission-brief: a rename must neither replace the document child nor swap the whole artifact");
+    assert!(decoded.document.is_none(), "rename-writer/renames-the-document-to-mission-brief: a rename must not replace the document child (WriterDiff no longer has a whole-artifact field to swap)");
     let reencoded = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&decoded)).expect("committed diff re-encodes");
     let original: serde_json::Value = serde_json::from_str((*DIFF)).expect("committed diff reparses");
     assert_eq!(reencoded, original, "rename-writer/renames-the-document-to-mission-brief: committed diff JSON is not canonical");

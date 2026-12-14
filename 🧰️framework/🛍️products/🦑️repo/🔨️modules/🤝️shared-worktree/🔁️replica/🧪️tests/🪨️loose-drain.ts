@@ -8,7 +8,7 @@ import {deflateSync} from "node:zlib";
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import vectors from "./🧫️fixtures/🪨️loose-drain.json" with {type:"json"};
 import schema from "../🧷️packgate/🧬️schema/🔣️.json" with {type:"json"};
-import {LOOSE_DRAIN_POLICY_V1,createLooseWitnessCacheV1,drainLooseObjectsV1,loadLooseWitnessV1,looseObjectIdV1,looseVerdictV1,looseWitnessV1,localWitnessV1,newLooseDrainBudgetV1,takeLooseDrainV1,type LooseWitnessV1} from "../🧷️packgate/🪨️loose/🟦️.ts";
+import {LOOSE_DRAIN_POLICY_V1,createLooseWitnessCacheV1,drainLooseObjectsV1,loadLooseWitnessV1,looseObjectIdV1,loosePublishVerdictV1,looseVerdictV1,looseWitnessV1,localWitnessV1,newLooseDrainBudgetV1,takeLooseDrainV1,type LooseWitnessV1} from "../🧷️packgate/🪨️loose/🟦️.ts";
 import {absorbLooseV1,drainLooseStepV1,looseDrainCountsV1,looseWitnessStemsV1} from "../🪨️loose-drain/🟦️.ts";
 import {listOriginsV1,readEventsV1} from "../../📒️journal/🟦️.ts";
 import {LOOSE_PACK_POLICY_V1,consolidateGitV1,unpackedLooseV1} from "../🧱️consolidate/🟦️.ts";
@@ -50,6 +50,7 @@ test("the shared vectors are valid against the schema and the TypeScript drain d
  for(const row of vectors.witnesses)expect([row.id,looseWitnessV1(row.facts)]).toEqual([row.id,row.witness]);
  for(const row of vectors.localWitnesses)expect([row.id,localWitnessV1(row.facts)]).toEqual([row.id,row.witness]);
  for(const row of vectors.verdicts)expect([row.id,looseVerdictV1(row.facts)]).toEqual([row.id,row.verdict]);
+ for(const row of vectors.publishVerdicts)expect([row.id,loosePublishVerdictV1(row.facts)]).toEqual([row.id,row.verdict]);
  expect(policy.ratePerMinute+policy.burst).toBe(policy.windowBound);
  expect(policy.windowBound).toBeLessThan(196_608);
 });
@@ -190,9 +191,11 @@ gitTest("a worker drains the loose objects a kept fleet pack holds, never writes
   expect(looseOf(worker.options.worktree)).toEqual([]);
   expect((await looseEvents(store)).filter(event=>event.includes(":delete:"))).toEqual([]);
   const blob=loose.find(oid=>git(server.options.worktree,["cat-file","-t",oid]).trim()==="blob")!,before=looseDrainCountsV1(worker.replica!).absorbed;
+  const puts=async():Promise<number>=>(await looseEvents(store)).filter(event=>event.endsWith(`:put:${loosePath(blob)}`)).length,putsBefore=await puts();
   expect(rawLoose(server.options.worktree,git(server.options.worktree,["cat-file","-p",blob]),0)).toBe(blob);
-  await converge([server,worker],()=>looseDrainCountsV1(worker.replica!).absorbed>before,100);
-  expect((await looseEvents(store)).some(event=>event===`g1-server:put:${loosePath(blob)}`)).toBe(true);
+  await converge([server,worker],()=>true,5);
+  expect(await puts(),"an object the kept pack of the server holds is never published again, whatever its bytes").toBe(putsBefore);
+  expect(looseDrainCountsV1(worker.replica!).absorbed).toBe(before);
   expect(existsSync(join(worker.options.worktree,...loosePath(blob).split("/")))).toBe(false);
   const id=worker.replica!.book.find(loosePath(blob))!;
   expect(worker.replica!.files.operationAt(id)).toBe("delete");
@@ -205,6 +208,10 @@ gitTest("a worker drains the loose objects a kept fleet pack holds, never writes
   await open(worker);
   expect(await healGitV1(worker.replica!)).toBe(0);
   expect((await looseEvents(store)).filter(event=>event.includes(":delete:"))).toEqual([]);
+  expect(rawLoose(worker.options.worktree,git(server.options.worktree,["cat-file","-p",blob]),0)).toBe(blob);
+  const afterRestart=await puts(),again=await publishOnceV1(worker.replica!,undefined,[loosePath(blob)]);
+  expect(again.published,"the restart gave the absorbed object no live head: the file that is again on disk is still not news").toBe(0);
+  expect(await puts()).toBe(afterRestart);
   git(worker.options.worktree,["fsck","--full"]);
  }finally{await shut(server);await shut(worker);}
 },240_000);

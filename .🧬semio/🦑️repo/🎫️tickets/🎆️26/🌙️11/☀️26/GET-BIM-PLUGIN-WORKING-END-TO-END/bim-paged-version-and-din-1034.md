@@ -1,0 +1,17 @@
+# BIM House paged package and DIN classification
+
+The guarded candidate is `zdr-house-din-and-version` at `cbf6b0cb0b29b5b44c518320f0ace9fdf20248968a3965a18fdcbc410b047a6c`. The guard passed the live preimages for 103 paths in `20261212T103312567Z-92190-nu6ipl`. Tree-sitter parsed the nine Rust sources changed since the preceding library candidate and rejected a malformed control in `20261212T103312574Z-92191-8xroew`. No current Rust compile or export has run.
+
+## BCF
+
+- Composed the paged-source method-8 ZIP entry from the pinned framework lineage, retaining both earlier Deflate and ZIP test branches. In the previous patch, the compressor fetched a source byte on every advance, including initialization and output turns, and quoted eight CRC work units without spending them. The composed candidate quotes and reads a byte only when the encoder can accept it, charges CRC and encoder work, and charges the ZIP transition before state mutation. The initialization sweep charges the actual batch under its source quote. A staged Rust regression requires no change with nine units and fully consumes the ten-unit grant for one Arc-backed byte, then verifies evidence and source return. Existing staged paged ZIP and Deflate fixtures compare to canonical and third-party decoding; they are unrun. [Paged ZIP evidence](bcf-paged-zip-zcv-zcw.md)
+- The issued version cursor can now deliver the actual `bcf.version` bytes to an owned paid page list. A byte already accepted by the page owner stays in that owner's custody if the source commit is denied. Preparation and adoption have separate turn boundaries so both can advance under a one-unit grant. The test verifies two one-unit turns, an unfunded page step, denial between append and source commit, cancellation, and transfer and retirement. The page owner still must be handed to the mounted archive and host receiver. [Version handoff](bcf-paged-version-zcx.md)
+
+## IFC4 and geometry
+
+- The combined candidate now includes the first classification family through IFC row 64. The DIN 276 system, 18 references and the library association use actual retained graph rows. Bounded replay checks prior parent rows and refuses duplicates and unresolved or out-of-order parents. An independent projection checked the corresponding historical House rows. The remaining systems and downstream source-funded graph still need work. [DIN classification](ifc-din-classification-zci.md)
+- The separate slab prototype transfers a real outer composite ring to a closed-profile row and blocks duplicate transfer. Its House regression is staged. The source-issued slab preparation currently refuses authored holes, so voided-profile production and mounted cold export remain open. [Closed profile](ifc-house-closed-profile-prototype.md)
+
+## Capacity and remaining acceptance
+
+The shared-store retirement record still states that g1-m15 is fenced, and all integration stayed in ticket staging. Both source-hold cut pins were still live at 10:33. The formatter compile request also remained live in admission, alternating between insufficient host disk and insufficient space in the Rust image. Warden reported 28,931 MiB swap in use and negative effective memory headroom. There is no full build or current IFC–BCF counterpart result. The remaining acceptance scope includes hosted/WASM House and all six downloads, Office, edited Demo/camera/archive, current same-cut BCF-to-IFC GUID selection, registered Stdio, native WGPU House and the full source-backed cold House graph. No reliable finish time is available.

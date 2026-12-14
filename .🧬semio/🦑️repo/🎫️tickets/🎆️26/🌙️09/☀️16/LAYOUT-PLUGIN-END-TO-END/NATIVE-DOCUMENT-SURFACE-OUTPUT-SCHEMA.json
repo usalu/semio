@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Native Guest Render Receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["stage", "instance", "generation", "document", "surface", "window"],
+  "properties": {
+    "stage": { "const": "guest-rendered" },
+    "instance": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+    "generation": { "type": "string", "pattern": "^(0|[1-9][0-9]*)$" },
+    "document": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "surface": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "window": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+  }
+}

@@ -19,13 +19,9 @@ pub fn seed(context: &mut Context<'_>, args: &[String]) -> Result<i32, String> {
     Ok(0)
 }
 
-fn differing(replica: &Replica, cancelled: &dyn Fn() -> bool) -> Vec<String> {
-    let mut found: Vec<String> = replica.walk_paths(cancelled).into_iter().filter(|path| !replica.files.contains_key(path)).collect();
-    found.sort();
-    found
-}
+fn differing(replica: &Replica, cancelled: &dyn Fn() -> bool) -> usize { replica.walk_paths(cancelled).into_iter().filter(|path| !replica.files.contains_key(path)).count() }
 
-/// 🧳️ Runs `join`: folds the journal, refuses a worktree whose shared files differ from the store, adopts the files that match and applies the rest; 0 when nothing is left queued, 1 when something is.
+/// 🧳️ Runs `join`: folds the journal, adopts the files that match and applies the rest; a fresh worktree whose shared files differ from the store joins receive-only (the rebaseline marker): every differing file is kept under `lost/` and set back to the fleet's head, and nothing is published until the replica caught up, so neither the fleet nor the joining machine loses work; 0 when nothing is left queued, 1 when something is.
 pub fn join(context: &mut Context<'_>, args: &[String]) -> Result<i32, String> {
     let parsed = parse("join", args)?;
     let voice = Voice { languages: notice_languages(parsed.values.get("--language").map(String::as_str), context.environment)? };
@@ -38,10 +34,8 @@ pub fn join(context: &mut Context<'_>, args: &[String]) -> Result<i32, String> {
     let cancelled = context.cancelled;
     let fresh = !["state.ckp", "state.wal"].iter().any(|name| identity.worktree.join(".cache").join("f").join(name).exists());
     let outcome = locked(context, &identity, |replica| {
-        if fresh {
-            let conflicts = differing(replica, cancelled);
-            if !conflicts.is_empty() { return Ok(Err(conflicts)); }
-        }
+        let differs = if fresh { differing(replica, cancelled) } else { 0 };
+        if differs > 0 { replica.mark_rebaseline(serde_json::json!({"by": "join", "reason": "differing"})); }
         let total = replica.files.len() + replica.queue.len();
         let adopted = replica.files.len();
         loop {
@@ -49,15 +43,11 @@ pub fn join(context: &mut Context<'_>, args: &[String]) -> Result<i32, String> {
             let followed = replica.follow_once().map_err(engine)?;
             if replica.queue.is_empty() || followed.applied + followed.dropped + followed.kept == 0 { break; }
         }
-        Ok(Ok((total, adopted, replica.queue.len())))
+        Ok((total, adopted, replica.queue.len(), differs))
     })?;
-    let result = match outcome { Ok(result) => result, Err(code) => return Ok(code) };
-    match result {
-        Err(conflicts) => { voice.say(context, "error.refused", &[("count", conflicts.len().to_string()), ("paths", conflicts.iter().take(5).cloned().collect::<Vec<_>>().join(", "))])?; Ok(1) }
-        Ok((files, adopted, queued)) => {
-            if cancelled() { return Ok(130); }
-            voice.say(context, "join.done", &[("files", files.to_string()), ("adopted", adopted.to_string()), ("queued", queued.to_string())])?;
-            Ok(i32::from(queued > 0))
-        }
-    }
+    let (files, adopted, queued, differs) = match outcome { Ok(result) => result, Err(code) => return Ok(code) };
+    if cancelled() { return Ok(130); }
+    if differs > 0 { voice.say(context, "join.rebaseline", &[("count", differs.to_string())])?; }
+    voice.say(context, "join.done", &[("files", files.to_string()), ("adopted", adopted.to_string()), ("queued", queued.to_string())])?;
+    Ok(i32::from(queued > 0))
 }

@@ -1,0 +1,66 @@
+[
+ {
+  "name": "rust image 72 GiB in back-off: oversize wins, retrying never helps",
+  "imageBytes": 77309411328,
+  "backoffUntilMs": 3600005,
+  "nowMs": 5,
+  "effective": null,
+  "reason": "kick-oversize"
+ },
+ {
+  "name": "rust image 72 GiB, no back-off yet",
+  "imageBytes": 77309411328,
+  "backoffUntilMs": null,
+  "nowMs": 5,
+  "effective": null,
+  "reason": "kick-oversize"
+ },
+ {
+  "name": "products image 24 GiB inside its back-off",
+  "imageBytes": 25769803776,
+  "backoffUntilMs": 100000,
+  "nowMs": 5,
+  "effective": null,
+  "reason": "kick-backoff"
+ },
+ {
+  "name": "products image 24 GiB, the kick ran and returned nothing",
+  "imageBytes": 25769803776,
+  "backoffUntilMs": null,
+  "nowMs": 5,
+  "effective": false,
+  "reason": "kick-ineffective"
+ },
+ {
+  "name": "image exactly at the limit is still an image macOS unmaps",
+  "imageBytes": 34359738368,
+  "backoffUntilMs": null,
+  "nowMs": 5,
+  "effective": false,
+  "reason": "kick-ineffective"
+ },
+ {
+  "name": "image one byte above the limit",
+  "imageBytes": 34359738369,
+  "backoffUntilMs": null,
+  "nowMs": 5,
+  "effective": false,
+  "reason": "kick-oversize"
+ },
+ {
+  "name": "size unknown, nothing known",
+  "imageBytes": null,
+  "backoffUntilMs": null,
+  "nowMs": 5,
+  "effective": null,
+  "reason": "kick-unavailable"
+ },
+ {
+  "name": "back-off that ended",
+  "imageBytes": 25769803776,
+  "backoffUntilMs": 5,
+  "nowMs": 5,
+  "effective": null,
+  "reason": "kick-unavailable"
+ }
+]

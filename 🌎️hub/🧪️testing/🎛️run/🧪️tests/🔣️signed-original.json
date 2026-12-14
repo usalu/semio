@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "scenario": "two-client-document",
+      "backend": "sqlite",
+      "mode": "release",
+      "enabled": true,
+      "args": [
+        "--testNamePattern=isolated Layout original upload"
+      ],
+      "allowed": true
+    },
+    {
+      "scenario": "two-client-document",
+      "backend": "sqlite",
+      "mode": "prototype",
+      "enabled": true,
+      "args": [
+        "--testNamePattern=isolated Layout original upload"
+      ],
+      "allowed": false
+    },
+    {
+      "scenario": "two-client-document",
+      "backend": "sqlite",
+      "mode": "release",
+      "enabled": false,
+      "args": [
+        "--testNamePattern=isolated Layout original upload"
+      ],
+      "allowed": false
+    },
+    {
+      "scenario": "document-growth",
+      "backend": "sqlite",
+      "mode": "release",
+      "enabled": true,
+      "args": [
+        "--testNamePattern=isolated Layout original upload"
+      ],
+      "allowed": false
+    },
+    {
+      "scenario": "two-client-document",
+      "backend": null,
+      "mode": "release",
+      "enabled": true,
+      "args": [
+        "--testNamePattern=isolated Layout original upload"
+      ],
+      "allowed": false
+    },
+    {
+      "scenario": "two-client-document",
+      "backend": "sqlite",
+      "mode": "release",
+      "enabled": true,
+      "args": [
+        "--testNamePattern=isolated Layout original"
+      ],
+      "allowed": false
+    },
+    {
+      "scenario": "two-client-document",
+      "backend": "sqlite",
+      "mode": "release",
+      "enabled": true,
+      "args": [
+        "--testNamePattern=isolated Layout original upload",
+        "--reporter=dot"
+      ],
+      "allowed": false
+    },
+    {
+      "scenario": "two-client-document",
+      "backend": "sqlite",
+      "mode": "release",
+      "enabled": true,
+      "args": [],
+      "allowed": false
+    }
+  ]
+}

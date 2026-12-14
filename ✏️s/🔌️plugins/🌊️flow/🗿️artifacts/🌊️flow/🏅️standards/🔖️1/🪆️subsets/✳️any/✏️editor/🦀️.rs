@@ -31,7 +31,7 @@ use crate::editor::flow::host::{cold_grant, flow_content_leaves_emit, flow_remov
 #[cfg(test)]
 use crate::editor::flow::host::{host_from_snapshot, sync_host_selection_domains};
 use crate::{FlowMutation, FlowSnapshot, FlowWorkingScene, FLOW_DOCUMENT_SCHEMA};
-use flow::{flow_host_with_session, FlowEvalSession, FlowHost, FLOW_LOD_MODE_AUTOMATIC};
+use flow::{FlowEvalSession, FlowHost, FLOW_LOD_MODE_AUTOMATIC};
 use semio_framework_artifact_flow_flow::{CameraJson, Widget};
 #[cfg(test)] use semio_framework_artifact_flow_flow::{SynapseSpec, WidgetLayout};
 use semio_os_infinite_directed_presentation::DagDrawLod;

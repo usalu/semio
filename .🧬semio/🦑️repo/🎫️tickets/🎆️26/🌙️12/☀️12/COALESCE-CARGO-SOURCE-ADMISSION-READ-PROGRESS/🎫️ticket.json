@@ -1,0 +1,51 @@
+{
+  "title": "Coalesce Cargo Source Admission Read Progress",
+  "emoji": "🚦",
+  "status": "closed",
+  "description": "Coalesce validated repeated Cargo source-admission read presentation rows with bounded latest flush; preserve boundaries and callbacks.",
+  "summary": "Coalesced validated Cargo source-admission reads in bounded presentation; focused SQLite oracle and Original publisher checks passed. Typecheck cancelled due to host pressure.",
+  "goal": "RUNNING-FRAMEWORK",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-12 10:11:09",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "2dab52f85178f2288e999a81f1422a5d11c2d98a",
+      "prompt": "Coalesce validated repeated Cargo source-admission read presentation rows with bounded latest flush; preserve boundaries and callbacks."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-12 10:16:41",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "2dab52f85178f2288e999a81f1422a5d11c2d98a",
+      "summary": "Coalesced validated Cargo source-admission reads in bounded presentation; focused SQLite oracle and Original publisher checks passed. Typecheck cancelled due to host pressure.",
+      "files": [
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🧬️schema/📈️progress.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🧪️tests/🧫️fixtures/📈️progress/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🧪️tests/📈️progress/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🧪️tests/📈️progress/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/LAYOUT-PLUGIN-END-TO-END/cargo-read-progress-coalescing.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️12/COALESCE-CARGO-SOURCE-ADMISSION-READ-PROGRESS/cargo-read-progress.md"
+        }
+      ]
+    }
+  ]
+}

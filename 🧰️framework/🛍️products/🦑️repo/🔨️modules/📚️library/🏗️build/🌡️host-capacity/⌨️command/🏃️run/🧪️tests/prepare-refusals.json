@@ -115,8 +115,8 @@
     "reason": "toolRegistry",
     "path": "/work/repo/🧰️x.json",
     "value": "sample-value",
-    "en": "The tool registry of the checkout is unreadable or not trusted. Repair the tool registry at the path (repo tools setup all) or reinstall repo. Path: /work/repo/🧰️x.json; value: sample-value.",
-    "de": "Das Werkzeugverzeichnis des Checkouts ist unlesbar oder nicht vertrauenswürdig. Das Werkzeugverzeichnis am Pfad reparieren (repo tools setup all) oder repo neu installieren. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
+    "en": "The tool registry of the checkout is unreadable, or it differs from the registry compiled into this repo binary (an edited registry is untrusted until repo is rebuilt; repo tools setup all does not change that). Reinstall repo with `repo run repo-mcp:install`. Path: /work/repo/🧰️x.json; value: sample-value.",
+    "de": "Das Werkzeugverzeichnis des Checkouts ist unlesbar oder weicht vom in diese repo-Binärdatei einkompilierten Verzeichnis ab (ein geändertes Verzeichnis gilt bis zum Neubau von repo als nicht vertrauenswürdig; repo tools setup all ändert das nicht). repo mit `repo run repo-mcp:install` neu installieren. Pfad: /work/repo/🧰️x.json; Wert: sample-value."
   },
   {
     "reason": "launcherRegistry",

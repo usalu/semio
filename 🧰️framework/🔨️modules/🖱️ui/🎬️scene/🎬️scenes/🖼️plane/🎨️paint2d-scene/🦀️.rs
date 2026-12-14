@@ -5,7 +5,7 @@ use super::*;
 /// ⎋️ Exact admitted-operation authority scoped to the actor and mounted window.
 #[derive(Clone,Debug,PartialEq,Serialize,Deserialize,protocol::value::ToValue)]
 #[serde(rename_all="camelCase",deny_unknown_fields)]
-#[value(crate="protocol::value",rename_all="camelCase")]
+#[value(crate="protocol::value",rename_all="camelCase",deny_unknown_fields)]
 pub struct Paint2dSelectionCancellation {
     #[serde(deserialize_with="read_cancellation_scope")]
     pub actor:String,

@@ -1,0 +1,5 @@
+# First Column Product Audit
+
+Exact house-bcf-first-column-product inventory f4f1183bc3ae6dbc44ff844c8f5a8c8368069bff1e6a5901cd427da77a325184 was reviewed without a build. OriginalStoreyLevels::get takes SnapshotRead<ModelSnapshot> and &str and returns Option<StoreyLevel>, matching the new root closure. The reviewed body retains graph nonce, source point scan and storey receipt through its ordered placement, solid and shape. No definite Rust type error was found.
+
+House has rotation 0, no tilt, a centered circular profile and StoreyTop offset −.54. The general route must reject unsupported orientation/tilt rather than silently apply the unrotated geometry. Body turns charge nine work before owned point scanning charges 32 and publication adds work; measure the entire caller quote under the mounted cap. Root basis preparation charges a fixed 24 while levels.get performs binary search and variable-length key comparison, which is not a general bound for arbitrary storey counts and keys. A paid retained lookup or source-bound quote is needed for general input. No mounted progress was demonstrated.

@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-os-flow-vcs",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261212T1200",
+ "origin": "g1-server",
+ "atMs": 1797102674822,
+ "digest": "a1835acbfc183f7a",
+ "firstError": {
+  "code": "E0004",
+  "target": "lib:semio_os_flow_vcs",
+  "message": "non-exhaustive patterns: `ArtifactCanonicalJsonText::Octets(_)` not covered",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🌿️vcs/📦️packages/🦀️rust/../../🧪️tests/🔬️flow-canonical/🦀️.rs",
+  "line": 17
+ }
+}

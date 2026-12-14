@@ -2,16 +2,55 @@
   {
     "name": "compiler disk full",
     "message": "Cargo artifact build failed: owner\nNo space left on device",
-    "retry": true
+    "retry": true,
+    "tempfail": false
   },
   {
     "name": "compiler error",
     "message": "Cargo artifact build failed: owner\nsyntax error",
-    "retry": false
+    "retry": false,
+    "tempfail": false
   },
   {
     "name": "consumer disk full",
     "message": "No space left on device",
-    "retry": false
+    "retry": false,
+    "tempfail": false
+  },
+  {
+    "name": "tempfail only",
+    "message": "Cargo artifact build failed: owner\nsemio-framework (host): compiler broker refused admission: [admission-tempfail] waited 120 s in the compiler queue",
+    "retry": false,
+    "tempfail": true
+  },
+  {
+    "name": "tempfail with the generic compile line",
+    "message": "Cargo artifact build failed: owner\nerror: could not compile `serde` (lib)\nsemio-framework (host): compiler broker refused admission: [admission-tempfail] waited 120 s in the compiler queue",
+    "retry": false,
+    "tempfail": true
+  },
+  {
+    "name": "tempfail plus compile error",
+    "message": "Cargo artifact build failed: owner\nsemio-framework (host): compiler broker refused admission: [admission-tempfail] waited 120 s in the compiler queue\nerror[E0425]: cannot find value `x` in this scope",
+    "retry": false,
+    "tempfail": false
+  },
+  {
+    "name": "tempfail plus another exit status",
+    "message": "Cargo artifact build failed: owner\nsemio-framework (host): compiler broker refused admission: [admission-tempfail] waited 120 s in the compiler queue\n  process didn't exit successfully: `rustc a` (exit status: 101)",
+    "retry": false,
+    "tempfail": false
+  },
+  {
+    "name": "compile error only",
+    "message": "Cargo artifact build failed: owner\nerror[E0425]: cannot find value `x` in this scope",
+    "retry": false,
+    "tempfail": false
+  },
+  {
+    "name": "tempfail text outside a compiler build",
+    "message": "semio-framework (host): compiler broker refused admission: [admission-tempfail] waited 120 s in the compiler queue",
+    "retry": false,
+    "tempfail": false
   }
 ]

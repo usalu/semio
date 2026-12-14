@@ -15,13 +15,13 @@ const expected=(()=>{const done=Bun.spawnSync([python,"-I",oracle]);if(done.exit
 const now=fixture.nowMs,host={totalMegabytes:32768};
 const grants:HostGrantV1[]=fixture.grants.map(row=>({operation:"cargo",jobs:1,reservedMegabytes:row.observedMegabytes,startMs:1,bootAtMs:1,...row}) as never);
 const waiter=(id:string,arrivedAtMs:number,need:number):HostWaiterV1=>({request:{id,operation:"cargo",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:need,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs,pid:99,startMs:1} as never);
-const evaluation=(headroom:number,rows:{id:string;reason:string}[]):HostEvaluationV1=>({floorMegabytes:4096,unrealizedMegabytes:0,headroomMegabytes:headroom,binding:"available",loadRoom:null,reachableMegabytes:0,decisions:rows.map(row=>({id:row.id,verdict:"wait",jobs:0,reservedMegabytes:0,reason:row.reason}))} as never);
+const evaluation=(headroom:number,rows:{id:string;reason:string}[],ahead:readonly number[]=[]):HostEvaluationV1=>({floorMegabytes:4096,unrealizedMegabytes:0,headroomMegabytes:headroom,binding:"available",loadRoom:null,reachableMegabytes:0,decisions:[...ahead.map((megabytes,index)=>({id:`ahead-${index}xxxxxxxxxx`,verdict:"admit",jobs:1,reservedMegabytes:megabytes,reason:"fits"})),...rows.map(row=>({id:row.id,verdict:"wait",jobs:0,reservedMegabytes:0,reason:row.reason}))]} as never);
 
 test("the estimate of a waiting request is the end of the grant that frees enough, equal to the oracle",()=>{
  fixture.cases.forEach((row,index)=>{
-  const asking=waiter(`ask-${index}xxxxxxxxxx`,now-60000,row.need),[report]=hostWaitReportsV1(policy,host,grants,[asking],evaluation(row.headroom,[{id:asking.request.id,reason:row.reason}]),now);
+  const asking=waiter(`ask-${index}xxxxxxxxxx`,now-60000,row.need),[report]=hostWaitReportsV1(policy,host,grants,[asking],evaluation(row.headroom,[{id:asking.request.id,reason:row.reason}],"aheadMegabytes" in row?row.aheadMegabytes:[]),now);
   expect(report!.etaMilliseconds,row.name).toBe(expected[index]!.eta);
-  expect(report!.basis,row.name).toBe(expected[index]!.basis);
+  expect(report!.basis as unknown,row.name).toBe(expected[index]!.basis);
   expect(report!.releasedBy?.label??null,row.name).toBe(expected[index]!.by===null?null:fixture.grants.find(grant=>grant.id===expected[index]!.by)?.label??`cargo ${expected[index]!.by!.slice(0,6)}`);
   expect(report!.waitedMilliseconds).toBe(60000);
  });

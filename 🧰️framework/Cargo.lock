@@ -4913,20 +4913,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-framework-3d-brep-curve-tests"
-version = "0.1.0"
-dependencies = [
- "semio-framework-3d-brep-curve",
- "semio-framework-3d-brep-polynomial",
- "semio-framework-3d-brep-vector",
- "semio-framework-async-macros",
- "semio-framework-geometry",
- "semio-framework-value",
- "semio-framework-value-derive",
- "serde_json",
-]
-
-[[package]]
 name = "semio-framework-3d-brep-engine"
 version = "0.1.0"
 dependencies = [
@@ -4965,6 +4951,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-3d-brep-engine-session-cursors"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-engine",
+ "semio-framework-3d-brep-native-registry",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-validation",
+ "semio-framework-3d-testing-support",
+ "semio-framework-job",
+ "semio-framework-value",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-engine-solid-exchange"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-engine",
+]
+
+[[package]]
 name = "semio-framework-3d-brep-engine-tests"
 version = "0.1.0"
 dependencies = [
@@ -4985,62 +4992,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-framework-3d-brep-engine-unit-tests"
-version = "0.1.0"
-dependencies = [
- "parry3d",
- "semio-framework-3d-brep-analysis",
- "semio-framework-3d-brep-boolean",
- "semio-framework-3d-brep-construction",
- "semio-framework-3d-brep-curve",
- "semio-framework-3d-brep-engine",
- "semio-framework-3d-brep-intersect",
- "semio-framework-3d-brep-kernel-contract",
- "semio-framework-3d-brep-mesh-io",
- "semio-framework-3d-brep-native-face-publication",
- "semio-framework-3d-brep-native-registry",
- "semio-framework-3d-brep-offset",
- "semio-framework-3d-brep-queries",
- "semio-framework-3d-brep-representation",
- "semio-framework-3d-brep-shape-value",
- "semio-framework-3d-brep-solid-boundaries",
- "semio-framework-3d-brep-surface",
- "semio-framework-3d-brep-sweep",
- "semio-framework-3d-brep-tessellation",
- "semio-framework-3d-brep-tolerance",
- "semio-framework-3d-brep-validation",
- "semio-framework-3d-brep-vector",
- "semio-framework-3d-testing-support",
- "semio-framework-async-macros",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-mesh-engine",
- "semio-framework-pack-json",
- "semio-framework-trace",
- "semio-framework-value",
- "semio-os-store-test-support",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "semio-framework-3d-brep-intersect"
 version = "0.1.0"
 dependencies = [
  "semio-framework-3d-brep-curve",
- "semio-framework-3d-brep-representation",
- "semio-framework-3d-brep-surface",
- "semio-framework-3d-brep-vector",
- "semio-framework-async-macros",
- "semio-framework-geometry",
-]
-
-[[package]]
-name = "semio-framework-3d-brep-intersect-tests"
-version = "0.1.0"
-dependencies = [
- "semio-framework-3d-brep-curve",
- "semio-framework-3d-brep-intersect",
  "semio-framework-3d-brep-representation",
  "semio-framework-3d-brep-surface",
  "semio-framework-3d-brep-vector",
@@ -5160,21 +5115,6 @@ dependencies = [
  "semio-framework-3d-brep-construction",
  "semio-framework-3d-brep-curve",
  "semio-framework-3d-brep-intersect",
- "semio-framework-3d-brep-representation",
- "semio-framework-3d-brep-surface",
- "semio-framework-3d-brep-tolerance",
- "semio-framework-3d-brep-vector",
- "semio-framework-async-macros",
-]
-
-[[package]]
-name = "semio-framework-3d-brep-queries-tests"
-version = "0.1.0"
-dependencies = [
- "semio-framework-3d-brep-construction",
- "semio-framework-3d-brep-curve",
- "semio-framework-3d-brep-intersect",
- "semio-framework-3d-brep-queries",
  "semio-framework-3d-brep-representation",
  "semio-framework-3d-brep-surface",
  "semio-framework-3d-brep-tolerance",
@@ -5436,17 +5376,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-framework-3d-mesh-clipping-tests"
-version = "0.1.0"
-dependencies = [
- "semio-framework-3d-mesh-clipping",
- "semio-framework-3d-mesh-contract",
- "semio-framework-mesh-engine",
- "semio-framework-value",
- "serde_json",
-]
-
-[[package]]
 name = "semio-framework-3d-mesh-contract"
 version = "0.1.0"
 dependencies = [
@@ -5461,25 +5390,6 @@ version = "0.1.0"
 dependencies = [
  "parry3d",
  "semio-framework-3d-mesh-contract",
- "semio-framework-3d-testing-support",
- "semio-framework-mesh-engine",
- "semio-framework-pack-json",
- "semio-framework-test-fixtures",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-native-owned",
- "semio-os-store-test-support",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "semio-framework-3d-mesh-document-tests"
-version = "0.1.0"
-dependencies = [
- "parry3d",
- "semio-framework-3d-mesh-contract",
- "semio-framework-3d-mesh-document",
  "semio-framework-3d-testing-support",
  "semio-framework-mesh-engine",
  "semio-framework-pack-json",
@@ -6033,6 +5943,16 @@ dependencies = [
  "semio-framework-value-testing-admission",
  "semio-framework-value-testing-allocator",
  "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-framework-dsl-record-borrowed-cursor"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record-emission",
+ "semio-framework-io-control",
+ "semio-framework-value",
  "serde_json",
 ]
 
@@ -7200,33 +7120,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-framework-manifest-app-surface-tests"
-version = "0.1.0"
-dependencies = [
- "semio-framework-artifact-reference",
- "semio-framework-async-macros",
- "semio-framework-interaction",
- "semio-framework-kernel",
- "semio-framework-kernel-history",
- "semio-framework-kernel-identity",
- "semio-framework-kernel-ui",
- "semio-framework-manifest-actions",
- "semio-framework-manifest-address",
- "semio-framework-manifest-app-surface",
- "semio-framework-manifest-arg-schema",
- "semio-framework-manifest-media",
- "semio-framework-onboarding",
- "semio-framework-pack-json",
- "semio-framework-replication",
- "semio-framework-value",
- "semio-ui-contract",
- "semio-ui-declaration",
- "semio-ui-locale",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "semio-framework-manifest-arg-schema"
 version = "0.1.0"
 dependencies = [
@@ -7867,6 +7760,7 @@ dependencies = [
  "semio-framework-value-shared-issuance",
  "semio-framework-value-testing-admission",
  "semio-framework-value-testing-allocator",
+ "semio-framework-value-testing-effect-bank",
  "serde",
  "serde_json",
 ]
@@ -7941,35 +7835,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-framework-pack-record-encode-cursor-tests"
-version = "0.1.0"
-dependencies = [
- "blake3",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack-error",
- "semio-framework-pack-format",
- "semio-framework-pack-record-encode",
- "semio-framework-pack-record-encode-cursor",
- "semio-framework-pack-record-preflight",
- "semio-framework-pack-record-schema",
- "semio-framework-replication-codec",
- "semio-framework-trace",
- "semio-framework-trace-memory-testing",
- "semio-framework-value",
- "semio-framework-value-clone-source",
- "semio-framework-value-clone-source-testing",
- "semio-framework-value-native-encoding",
- "semio-framework-value-paged-text",
- "semio-framework-value-persistent",
- "semio-framework-value-retirement",
- "semio-framework-value-testing-allocator",
- "semio-framework-value-testing-effect-bank",
- "serde_json",
-]
-
-[[package]]
 name = "semio-framework-pack-record-preflight"
 version = "0.1.0"
 dependencies = [
@@ -8000,31 +7865,6 @@ dependencies = [
  "semio-framework-pack-format-catalog",
  "semio-framework-pack-format-retained",
  "semio-framework-pack-record",
- "semio-framework-pack-record-schema",
- "semio-framework-replication-codec",
- "semio-framework-replication-wire-core",
- "semio-framework-trace",
- "semio-framework-trace-memory-testing",
- "semio-framework-value",
- "semio-framework-value-native-owned",
- "semio-framework-value-persistent",
- "semio-framework-value-testing-allocator",
- "semio-framework-value-testing-effect-bank",
- "serde_json",
-]
-
-[[package]]
-name = "semio-framework-pack-record-retained-tests"
-version = "0.1.0"
-dependencies = [
- "semio-framework-dsl-record",
- "semio-framework-hash",
- "semio-framework-pack-error",
- "semio-framework-pack-format",
- "semio-framework-pack-format-catalog",
- "semio-framework-pack-format-retained",
- "semio-framework-pack-record",
- "semio-framework-pack-record-retained",
  "semio-framework-pack-record-schema",
  "semio-framework-replication-codec",
  "semio-framework-replication-wire-core",
@@ -8480,24 +8320,6 @@ dependencies = [
  "semio-framework-replication-conflict",
  "semio-framework-replication-ids",
  "semio-framework-replication-mutation",
- "semio-framework-test-fixtures",
- "semio-framework-trace",
- "semio-framework-value",
- "semio-framework-value-clone-source-testing",
- "semio-framework-value-persistent",
- "serde_json",
-]
-
-[[package]]
-name = "semio-framework-replication-mutation-messages-tests"
-version = "0.1.0"
-dependencies = [
- "semio-framework-diagnostic",
- "semio-framework-mutation-diff",
- "semio-framework-replication-conflict",
- "semio-framework-replication-ids",
- "semio-framework-replication-mutation",
- "semio-framework-replication-mutation-messages",
  "semio-framework-test-fixtures",
  "semio-framework-trace",
  "semio-framework-value",
@@ -9353,24 +9175,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-framework-value-factory-tests"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value-clone-source",
- "semio-framework-value-clone-source-testing",
- "semio-framework-value-control-contract",
- "semio-framework-value-derive",
- "semio-framework-value-factory",
- "semio-framework-value-receiving",
- "semio-framework-value-retirement",
- "semio-framework-value-retirement-contract",
- "semio-framework-value-retirement-queue",
- "semio-framework-value-testing-allocator",
- "semio-framework-value-testing-effect-bank",
- "serde_json",
-]
-
-[[package]]
 name = "semio-framework-value-failure-tests"
 version = "0.1.0"
 dependencies = [
@@ -9553,22 +9357,6 @@ name = "semio-framework-value-native-encoding-action-tests"
 version = "0.1.0"
 dependencies = [
  "semio-framework-value-native-encoding",
- "semio-framework-value-testing-allocator",
- "serde_json",
-]
-
-[[package]]
-name = "semio-framework-value-native-encoding-tests"
-version = "0.1.0"
-dependencies = [
- "semio-framework-test-fixtures",
- "semio-framework-value-call",
- "semio-framework-value-control-contract",
- "semio-framework-value-native-encoding",
- "semio-framework-value-native-outcome",
- "semio-framework-value-receiving",
- "semio-framework-value-retirement",
- "semio-framework-value-retirement-contract",
  "semio-framework-value-testing-allocator",
  "serde_json",
 ]
@@ -10163,31 +9951,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-framework-value-retained-clone-tests"
-version = "0.1.0"
-dependencies = [
- "semio-framework-test-fixtures",
- "semio-framework-value-clone-selection",
- "semio-framework-value-clone-source",
- "semio-framework-value-clone-source-testing",
- "semio-framework-value-control-contract",
- "semio-framework-value-derive",
- "semio-framework-value-intrinsic",
- "semio-framework-value-native-clone-engine",
- "semio-framework-value-native-cursor-backing",
- "semio-framework-value-native-sorted",
- "semio-framework-value-paged-clone",
- "semio-framework-value-paged-list",
- "semio-framework-value-retained-clone",
- "semio-framework-value-retirement",
- "semio-framework-value-shared-issuance",
- "semio-framework-value-testing-allocator",
- "semio-framework-value-testing-effect-bank",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "semio-framework-value-retained-map"
 version = "0.1.0"
 dependencies = [
@@ -10375,6 +10138,20 @@ dependencies = [
  "semio-framework-value-clone-source-testing",
  "semio-framework-value-factory",
  "semio-framework-value-native-owned",
+ "semio-framework-value-snapshot-read-registry",
+ "semio-framework-value-testing-presence-retirement",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-framework-value-snapshot-read-registry"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-job",
+ "semio-framework-trace",
+ "semio-framework-value",
+ "semio-framework-value-clone-source-testing",
+ "semio-framework-value-native-owned",
  "semio-framework-value-testing-presence-retirement",
  "serde_json",
 ]
@@ -10490,6 +10267,33 @@ dependencies = [
  "semio-framework-value-retirement",
  "semio-framework-value-schema",
  "semio-framework-value-testing-allocator",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-framework-value-tests-3"
+version = "0.1.0"
+dependencies = [
+ "blake3",
+ "encoding_rs",
+ "semio-framework-artifact-reference",
+ "semio-framework-diagnostic",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-io-base64",
+ "semio-framework-test-fixtures",
+ "semio-framework-value",
+ "semio-framework-value-clone-source",
+ "semio-framework-value-clone-source-testing",
+ "semio-framework-value-control-contract",
+ "semio-framework-value-factory",
+ "semio-framework-value-ordered",
+ "semio-framework-value-paged-list",
+ "semio-framework-value-read",
+ "semio-framework-value-retirement",
+ "semio-framework-value-testing-allocator",
+ "semio-framework-value-testing-effect-bank",
  "serde",
  "serde_json",
 ]

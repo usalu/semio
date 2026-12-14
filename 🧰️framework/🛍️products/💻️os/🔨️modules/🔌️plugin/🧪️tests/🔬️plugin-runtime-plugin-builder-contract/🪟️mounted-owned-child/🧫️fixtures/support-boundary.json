@@ -1,0 +1,1 @@
+{"package":"semio-plugin-tests-mounted-fixtures","exports":["TestApp","TestMembers","meta","contract_composed_app_raw","contract_app_raw","register_test_child","prepare_original_fixture_child"]}

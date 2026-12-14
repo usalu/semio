@@ -3,7 +3,7 @@ import{test,expect}from"bun:test";
 import{spawnSync}from"node:child_process";
 import{Database}from"bun:sqlite";
 import{lstatSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync}from"node:fs";
-import{basename,join}from"node:path";
+import{basename,join,win32}from"node:path";
 import{testScratchRootV1}from"../../../../../../🧪️testing/🏖️sandbox/🟦️.ts";
 import{testPythonV1}from"../../../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import{validateJsonSchemaSubset}from"../../../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -14,20 +14,13 @@ import{createNativeImageVolumeSilenceSeedV1,nativeImageSeededCreateArgumentsV1}f
 import{nativeImageSparseGrowArgumentsV1}from"../../🪶️sparse/🟦️.ts";
 import{nativeImageAttachArgumentsV1,nativeImageAttachProgramV1}from"../../👤️owners/🟦️.ts";
 import{nativeImageContainerFreeBytesSyncV1,nativeImageContainerFreeBytesV1,nativeImageEffectiveAvailableBytesV1,nativeImageRealAvailableBytesV1}from"../../⚖️availability/🟦️.ts";
-import{nativeImageHdiutilCommandV1,nativeImageHdiutilProgramV1}from"../../🛠️hdiutil/🟦️.ts";
+import{nativeImageHdiutilCommandV1}from"../../🛠️hdiutil/🧾️command/🟦️.ts";
+import{nativeImageHdiutilProgramV1}from"../../🛠️hdiutil/🟦️.ts";
 import{nativeImageVolumeLatchedV1,nativeImageRefreshDueV1,nativeImageRefreshProbeDueV1,nativeImageRefreshMechanismV1}from"../../⚖️availability/🟦️.ts";
-import{createNativeImageLinuxReclaimPortV1,createNativeImageReclaimPortV1,createNativeImageWindowsReclaimPortV1,createNativeImageDarwinReclaimPortV1,guardDetachedNativeImageMountV1,nativeImageReclaimDueV1,nativeImageReclaimMechanismV1,reclaimNativeImageV1,refreshNativeImageV1,type NativeImageReclaimPortV1}from"../🟦️.ts";
+import{createNativeImageReclaimPortV1,createNativeImageDarwinReclaimPortV1,guardDetachedNativeImageMountV1,nativeImageReclaimDueV1,nativeImageReclaimMechanismV1,reclaimNativeImageV1,refreshNativeImageV1,type NativeImageReclaimPortV1}from"../🟦️.ts";
 const protocol=imageSchema.definitions.ImageProtocol.const,MiB=1048576;
 const env={PATH:"/usr/bin:/bin:/usr/sbin:/sbin",LANG:"C",LC_ALL:"C"};
 const run=(program:string,args:readonly string[])=>{const row=spawnSync(program,[...args],{encoding:"utf8",env});if(row.status!==0)throw Error(program+" "+args.join(" ")+": "+row.stderr);return row.stdout;};
-const scripted=(cycle:typeof fixture.cycles[number],log:string[])=>{
- const seen=new Map<string,number>(),outputs:Readonly<Record<string,readonly string[]|undefined>>=cycle.outputs,scratch=()=>{const row=log.find(line=>/fstrim|mount -o|Mount-VHD/u.test(line));return row?.match(/(\/[^ ]*semio-reclaim-[^ ]*)$/u)?.[1]??"";};
- return async(program:string,args:readonly string[])=>{
-  const name=basename(program),windows=name==="powershell.exe",script=windows?args.at(-1)!:"",key=windows?name+" "+script.split(" ")[0]:name+" "+args[0],values=outputs[key]??[""],index=seen.get(key)??0;seen.set(key,index+1);
-  log.push(name+" "+(windows?script:args.join(" ")));
-  return values[Math.min(index,values.length-1)]!.replaceAll("<scratch>",scratch());
- };
-};
 const oracle=(...args:string[])=>{
  const python=testPythonV1();
  if(!python)throw Error("Python required by the reclaim oracle");
@@ -46,31 +39,6 @@ test("the corpus is schema-valid and the decision equals the independent oracle 
  expect(validateJsonSchemaSubset(schema.definitions.Corpus,fixture,schema)).toEqual([]);
  const expected=fixture.cases.map(row=>row.due),ours=fixture.cases.map(row=>nativeImageReclaimDueV1(fixture.rule,row.allocatedBytes,row.usedBytes,row.hostFreeBytes));
  expect(ours).toEqual(expected);expect(JSON.parse(oracle("decide",join(import.meta.dir,"🔣️.json")))).toEqual(expected);
-});
-for(const cycle of fixture.cycles)test("cycle corpus: "+cycle.name,async()=>{
- const log:string[]=[],run=scripted(cycle,log),steps:number[]=[];
- expect(createNativeImageReclaimPortV1(cycle.platform,{image:cycle.image,cwd:"/",run})).not.toBeNull();
- const port=cycle.platform==="linux"?createNativeImageLinuxReclaimPortV1({image:cycle.image,run,allocated:()=>5}):createNativeImageWindowsReclaimPortV1({image:cycle.image,run,allocated:()=>5});
- const outcome=await reclaimNativeImageV1(port,{check:()=>{},progress:done=>steps.push(done),sleep:async()=>{}});
- expect(outcome.settled).toBe(true);expect(steps.at(-1)).toBe(protocol.reclaim.progressSteps);
- const scratch=log.map(line=>line.match(/(\/[^ ]*semio-reclaim-[^ ]*)/u)?.[1]).find(Boolean);
- expect(log.map(line=>scratch?line.replaceAll(scratch,"<scratch>"):line)).toEqual(cycle.expected);
-});
-test("a failed mount releases the loop device again and cancellation during the trim still detaches",async()=>{
- const log:string[]=[];let associated=false;
- const failing=createNativeImageLinuxReclaimPortV1({image:"/i/fixed.img",allocated:()=>1,run:async(program,args)=>{
-  log.push(basename(program)+" "+args[0]);
-  if(basename(program)==="mount")throw Error("mount failed");
-  if(args[0]==="--find")associated=true;
-  if(args[0]==="--detach")associated=false;
-  return associated&&(args[0]==="--find"||args[0]==="--associated")?"/dev/loop1\n":"";
- }});
- await expect(reclaimNativeImageV1(failing,{check:()=>{},sleep:async()=>{}})).rejects.toThrow("mount failed");
- expect(log).toEqual(["losetup --associated","losetup --find","mount -o","losetup --detach","losetup --associated"]);
- const trims:string[]=[];let checks=0;
- const base=createNativeImageLinuxReclaimPortV1({image:"/i/fixed.img",allocated:()=>1,run:async(program,args)=>{trims.push(basename(program)+" "+args[0]);return args[0]==="--find"?"/dev/loop1\n":args[0]==="--source"?"":args[0]==="--associated"&&trims.filter(row=>row==="losetup --find").length?"/dev/loop1\n":"";}});
- await expect(reclaimNativeImageV1(base,{check:()=>{if(++checks>=3)throw Error("cancelled");},sleep:async()=>{}})).rejects.toThrow("cancelled");
- expect(trims.at(-1)).toBe("losetup --detach");expect(trims).not.toContain("fstrim --verbose");
 });
 test("reclaim cleans up a partial attach and retains both failures when detach refuses",async()=>{
  const db=new Database(":memory:");
@@ -105,7 +73,7 @@ test("Darwin reclaim uses the supplied cleanup runner after a partial attach fai
  let scratch:string|undefined;
  const plistImage=image.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
  const roster=(attached:boolean)=>`<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>images</key><array>${attached?`<dict><key>image-path</key><string>${plistImage}</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/owned</string></dict></array></dict>`:""}</array></dict></plist>`;
- const port=createNativeImageDarwinReclaimPortV1({image,cwd:directory,
+ const port=createNativeImageDarwinReclaimPortV1({image,cwd:directory,attachPorts:{storageKit:async()=>"healthy",markers:()=>{}},
   run:async(_program,args)=>{
    calls.push("work "+args[0]);
    if(args[0]==="info")return roster(false);
@@ -142,10 +110,9 @@ test("Darwin scratch disposal preserves files when a reported mount still holds 
  }finally{if(scratch)rmSync(scratch,{recursive:true,force:true});}
 });
 
-test("only the three known platforms get a port and windows is named by either spelling",()=>{
- expect(createNativeImageReclaimPortV1("plan9",{image:"/i",cwd:"/",run:async()=>""})).toBeNull();
- expect(createNativeImageReclaimPortV1("win32",{image:"C:\\i.vhdx",cwd:"C:\\",run:async()=>""})).not.toBeNull();
- expect(nativeImageReclaimMechanismV1("win32")?.imageName).toBe("fixed.vhdx");expect(nativeImageReclaimMechanismV1("linux")?.imageName).toBe("fixed.img");
+test("only macOS gets a port, because only it keeps images that hold host blocks",()=>{
+ for(const platform of["plan9","linux","win32","windows"]){expect(createNativeImageReclaimPortV1(platform,{image:"/i",cwd:"/",run:async()=>""}),platform).toBeNull();expect(nativeImageReclaimMechanismV1(platform),platform).toBeNull();}
+ expect(createNativeImageReclaimPortV1("darwin",{image:"/i/fixed.dmg",cwd:"/",run:async()=>""})).not.toBeNull();expect(nativeImageReclaimMechanismV1("darwin")?.imageName).toBe("fixed.dmg");
 });
 test("availability corpus: the stale-statfs decision equals the independent oracle on every case",()=>{
  const expected=fixture.availability.map(row=>row.effectiveBytes);
@@ -164,9 +131,8 @@ test("the container free bytes come from the diskutil plist and only on macOS",(
  const calls:string[]=[];expect(nativeImageContainerFreeBytesSyncV1("/m","darwin",(program,args)=>{calls.push(program+" "+args.join(" "));return plist;})).toBe(81800000000);
  expect(calls).toEqual(["/usr/sbin/diskutil info -plist /m"]);expect(nativeImageContainerFreeBytesSyncV1("/m","linux",()=>plist)).toBeUndefined();expect(nativeImageContainerFreeBytesSyncV1("/m","darwin",()=>undefined)).toBeUndefined();
 });
-test("every platform names its mechanism and an unknown platform names none",()=>{
- for(const platform of["darwin","linux","windows"])expect(nativeImageReclaimMechanismV1(platform)?.mechanism).toBeString();
- expect(nativeImageReclaimMechanismV1("darwin")?.mechanism).toBe("unmap-on-attach");expect(nativeImageReclaimMechanismV1("plan9")).toBeNull();
+test("macOS names its mechanism and every other platform names none",()=>{
+  expect(nativeImageReclaimMechanismV1("darwin")?.mechanism).toBe("unmap-on-attach");expect(nativeImageReclaimMechanismV1("plan9")).toBeNull();
 });
 test("every attach goes through the UNMAP-capable stack and nothing else attaches",()=>{
  expect(nativeImageAttachProgramV1).toBe("/usr/sbin/diskutil");
@@ -237,7 +203,7 @@ test("the macOS cleanup waits for a late device after a failed attach and forces
  try{
   for(const failing of[true,false]){
    const seen:string[]=[],sleeps:number[]=[];let infos=0;
-   const port=createNativeImageDarwinReclaimPortV1({image,cwd:directory,holders:async()=>0,sleep:async milliseconds=>{sleeps.push(milliseconds);},
+   const port=createNativeImageDarwinReclaimPortV1({image,cwd:directory,attachPorts:{storageKit:async()=>"healthy",markers:()=>{}},holders:async()=>0,sleep:async milliseconds=>{sleeps.push(milliseconds);},
     run:async(_program,args)=>{if(args[0]==="info")return empty;if(failing)throw Error("attach ended by its deadline");return "";},
     cleanupRun:async(_program,args)=>{
      if(args[0]==="info")return ++infos>=(failing?3:1)?attached:empty;
@@ -258,7 +224,7 @@ test("a cleanup runner that is never cancelled detaches after the work runner wa
  const controller=new AbortController(),calls:string[]=[];
  const roster=(on:boolean)=>`<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>images</key><array>${on?`<dict><key>image-path</key><string>${image}</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/d</string></dict></array></dict>`:""}</array></dict></plist>`;
  try{
-  const port=createNativeImageDarwinReclaimPortV1({image,cwd:directory,
+  const port=createNativeImageDarwinReclaimPortV1({image,cwd:directory,attachPorts:{storageKit:async()=>"healthy",markers:()=>{}},
    run:async(_program,args)=>{if(controller.signal.aborted)throw Error("cancelled");calls.push("work "+args[0]);if(args[0]==="info")return roster(false);controller.abort();return "";},
    cleanupRun:async(_program,args)=>{calls.push("cleanup "+args.join(" "));return args[0]==="info"?roster(true):"";}});
   await expect(reclaimNativeImageV1(port,{check:()=>{if(controller.signal.aborted)throw Error("cancelled");},sleep:async()=>{}})).rejects.toThrow("cancelled");
@@ -287,7 +253,7 @@ test("a port that mounts canonically gives an attached image back attached on ev
  expect(inactive).toEqual(["attach","detach /dev/disk9 cleanup","dispose"]);
 });
 
-test("Darwin and Linux ports with a mount point attach there and never create a scratch mount, and a cancelled cycle remounts with the runner no cancellation reaches",async()=>{
+test("the Darwin port with a mount point attaches there and never create a scratch mount, and a cancelled cycle remounts with the runner no cancellation reaches",async()=>{
  const directory=mkdtempSync(join(testScratchRootV1("reclaim"),"canonical-")),image=join(directory,"fixed.dmg"),root=join(directory,"m");
  writeFileSync(image,"owned image");mkdirSync(root);
  const controller=new AbortController(),calls:string[]=[];let attached=true;
@@ -300,13 +266,6 @@ test("Darwin and Linux ports with a mount point attach there and never create a 
   await expect(reclaimNativeImageV1(port,{check:()=>{if(controller.signal.aborted)throw Error("cancelled");},sleep:async()=>{}})).rejects.toThrow("cancelled");
   expect(calls).toEqual(["work info -plist","work detach /dev/d",`work image attach --nobrowse --mountOptions owners --mountPoint ${root} ${image}`,"cleanup info -plist",`cleanup image attach --nobrowse --mountOptions owners --mountPoint ${root} ${image}`]);
   expect(attached).toBe(true);
-  const linux:string[]=[];
-  const linuxPort=createNativeImageLinuxReclaimPortV1({image:"/i/fixed.img",mountPoint:"/cache/r/m",allocated:()=>5,run:async(program,args)=>{linux.push(basename(program)+" "+args.join(" "));return args[0]==="--find"?"/dev/loop7\n":args[0]==="--associated"?"/dev/loop7\n":args[0]==="--source"?"/cache/r/m\n":"";}});
-  expect(linuxPort.mountsCanonically).toBe(true);
-  await linuxPort.attach();
-  expect(linux).toContain("mount -o discard,noatime /dev/loop7 /cache/r/m");
-  linuxPort.dispose();
-  expect(createNativeImageLinuxReclaimPortV1({image:"/i/fixed.img",run:async()=>""}).mountsCanonically).toBe(false);
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
 
@@ -426,4 +385,20 @@ test("a command that outlives its deadline or is cancelled is killed through the
  expect(signals[1]!.aborted,"a cancelled attach kills the child").toBe(true);
  const quick=nativeImageBoundedRunnerV1(async()=>"ok",{milliseconds:60000});
  expect(await quick("x",[])).toBe("ok");
+});
+
+test("a quiescent reclaim port forces a busy detach only without holders and names the holders of a used image otherwise",async()=>{
+ const plist=`<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>images</key><array><dict><key>image-path</key><string>/i/fixed.dmg</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/d</string><key>mount-point</key><string>/m</string></dict></array></dict></array></dict></plist>`;
+ for(const[holders,calls]of[[0,["detach /dev/d","detach -force /dev/d"]],[2,["detach /dev/d"]]] as const){
+  const seen:string[]=[],port=createNativeImageDarwinReclaimPortV1({image:"/i/fixed.dmg",cwd:"/",quiescent:true,latched:()=>false,holders:async()=>holders,run:async(_program,args)=>{
+   if(args[0]==="info")return plist;
+   seen.push(args.join(" "));
+   if(args.join(" ")==="detach /dev/d")throw Error("hdiutil exited with status 16 couldn't unmount disk15 - Resource busy");
+   return "";
+  }});
+  const failure=await port.detach((await port.attachedDevice())!).then(()=>undefined,error=>error as Error);
+  expect(seen).toEqual([...calls]);
+  if(holders===0)expect(failure).toBeUndefined();
+  else{expect(failure?.message).toContain("2 process(es) keep files open on /m");expect(failure?.message).toContain("Prozess(e)");expect(failure?.message).toContain("Resource busy");}
+ }
 });

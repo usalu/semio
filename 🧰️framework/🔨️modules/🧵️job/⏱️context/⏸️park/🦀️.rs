@@ -42,7 +42,7 @@ impl OriginalOwnedCallerTurn{
     pub fn original_deadline_us(&self)->u64{self.deadline}
     pub fn original_epoch(&self)->u64{self.epoch}
     pub fn original_clock(&self)->fn()->Option<u64>{self.clock}
-    /// 🤝️ See `README.md`.
+    /// 🤝️ See `README.md`; a host that drives this turn must own an `OriginalJobReturnBirth` and serve it before and after the producer, as `ComputeOriginalCaller::turn_serviced` does, because `execute` never births the return table itself.
     pub async fn execute<R>(mut self,run:impl for<'turn> AsyncFnOnce(&mut StepContext<'turn>,OriginalSourceTurnWitness<'turn>)->Result<R,OriginalTurnFailure>)->OriginalOwnedCallerReturn<R>{
         let mut receiving_refusal=None;
         let original=if self.issued||!self.ready{Err(ValueError::invariant("owned original turn cannot issue its wallet twice").into())}else{

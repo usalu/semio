@@ -2,15 +2,19 @@ import {createHash} from "node:crypto";
 import {validateJsonSchemaSubset} from "../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {UNIT_CEILING_POLICY_V1,runtimeCeilingOfCommandV1,type CompileBudgetKindV1,type CompileBudgetPolicyV1} from "../../../📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import {REPO_LIGHT_WARDEN_DOORS_V1} from "../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🛡️warden/🟦️.ts";
+import buildPolicy from "../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json" with {type:"json"};
 import {queuedRunV1} from "./🌊️pressure/🟦️.ts";
 import { refuseProcessV1 } from "../../../📖️texts/🟦️.ts";
 
 const MESSAGES=schema.definitions.Messages.const;
 
 /** 🎚️ The authored numbers of the host warden (schema `Policy`): the ladder lines, the per-tick maxima, the loop intervals and the file names of its directory. */
-export type HostWardenPolicyV1=Readonly<typeof schema.definitions.Policy.const>;
-/** 🧱️ Warden policy with the admission floor required by the memory safety law. */
-export type HostWardenMemoryPolicyV1=HostWardenPolicyV1&Readonly<{memoryLowAvailableBasisPoints:number}>;
+export type HostWardenPolicyV1=Readonly<typeof schema.definitions.Policy.const&{memoryLowAvailableBasisPoints:number}>;
+/** 🧠️ The slice of the policy the memory safety law reads (the ladder lines, the ceilings of the compressed memory, the swap and both together, the victim bounds and the release hold): the law decides from these numbers alone, so a caller or a test passes just them.
+ * @see ./🪓️memory-safety/🟦️.ts
+ * @see ./🌊️pressure/🟦️.ts */
+export type HostWardenMemoryPolicyV1=Readonly<Pick<HostWardenPolicyV1,"dangerBasisPoints"|"dangerMaximumMegabytes"|"dangerMinimumMegabytes"|"guardBasisPoints"|"guardMaximumMegabytes"|"guardMinimumMegabytes"|"memoryBackingDangerBasisPoints"|"memoryBackingGuardBasisPoints"|"memoryChurnManagedShareBasisPoints"|"memoryChurnMegabytesPerSecond"|"memoryCompressedDangerBasisPoints"|"memoryCompressedGuardBasisPoints"|"memoryDeficitMinimumMegabytes"|"memoryForeignKinds"|"memoryGrowthMegabytesPerMinute"|"memoryLowAvailableBasisPoints"|"memoryOwnedShareBasisPoints"|"memoryProtectedLabels"|"memoryReleaseSeconds"|"memoryReliefBasisPoints"|"memorySwapDangerBasisPoints"|"memorySwapFullBasisPoints"|"memorySwapGuardBasisPoints"|"memorySwapHardBasisPoints"|"memoryTerminateMaximumPerTick"|"memoryUnderServiceMinimumMegabytes"|"memoryVictimDeficitBasisPoints"|"memoryVictimMinimumMegabytes"|"memoryVictimTinyMegabytes"|"suspendFootprintMaximumMegabytes"|"swapDiskReserveMegabytes">>;
 /** 🧩️ One kind of subject (schema `Kinds`): the pattern over the command line, the cost rank, the actions the warden may take, the cancel signal and the scope a signal reaches. */
 export type HostWardenKindV1=Readonly<{name:string;rank:number;pattern:string;actions:readonly("suspend"|"cancel")[];signal:"SIGKILL"|"SIGTERM";scope:"process"|"group"|"tree";capMegabytes?:number;capBasisPoints?:number;capCritical?:boolean;lastResort?:boolean;ceiling?:"unit";admission?:number;adopts?:boolean;standalone?:boolean;source?:string}>;
 /** 🗃️ The pattern tables classification reads: roots (repo-started by ancestry), identities (repo-owned by what the process is, whatever its ancestry), never (excluded whatever they hold) and the ordered kinds. */
@@ -52,9 +56,10 @@ export type HostWardenMirrorV1=HostWardenStateV1|Readonly<{version:1;atMs:number
 /** 🏷️ Names of the closed definitions a value can be required to match. */
 export type HostWardenDefinitionV1="Host"|"ProcessRow"|"Subject"|"Previous"|"Action"|"Decision"|"Alarm"|"Ceiling"|"Claim"|"Cancel"|"Lock"|"Journal"|"Protect"|"State"|"Mode"|"Absent"|"Mirror";
 
-/** 🎚️ The authored policy of the warden, frozen. */
-export const HOST_WARDEN_POLICY_V1:HostWardenPolicyV1=Object.freeze({...schema.definitions.Policy.const});
-/** 🧱️ Bind the warden memory line to the validated host admission floor. */
+/** 🎚️ The authored policy of the warden, frozen. The line below which memory counts as low (`memoryLowAvailableBasisPoints`) is the free-memory floor of the capacity gate (`hostCapacity.memory.floorBasisPoints` of the build policy): admission and the warden share one number and never disagree where safe ends.
+ * @see ../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json */
+export const HOST_WARDEN_POLICY_V1:HostWardenPolicyV1=Object.freeze({...schema.definitions.Policy.const,memoryLowAvailableBasisPoints:buildPolicy.hostCapacity.memory.floorBasisPoints});
+/** 🧱️ Bind the warden memory line to the validated host admission floor of a given host policy (the authored policy carries the shipped floor already). */
 export function hostWardenMemoryPolicyV1(hostPolicy:Readonly<{memory:Readonly<{floorBasisPoints:number}>}>,policy:HostWardenPolicyV1=HOST_WARDEN_POLICY_V1):HostWardenMemoryPolicyV1{return Object.freeze({...policy,memoryLowAvailableBasisPoints:hostPolicy.memory.floorBasisPoints});}
 
 export const HOST_WARDEN_TABLES_V1:HostWardenTablesV1=Object.freeze({roots:Object.freeze([...schema.definitions.Roots.const]),identities:Object.freeze([...schema.definitions.Identities.const]),never:Object.freeze([...schema.definitions.Never.const]),services:Object.freeze([...schema.definitions.Services.const]),kinds:Object.freeze(schema.definitions.Kinds.const.map(kind=>Object.freeze({...kind,actions:Object.freeze([...kind.actions])}))) as readonly HostWardenKindV1[]});
@@ -581,9 +586,10 @@ export function swapGrowthWardenV1(samples:readonly Readonly<{atMs:number;used:n
 }
 
 /** 🛂️ The roots of heavy trees that run without a grant of the capacity gate: a subject of a kind with `admission` that has no process among its ancestors holding a live grant (`grants`, by pid) and no subject with `admission` among its ancestors (the tree is admitted, or refused, at its topmost heavy process), and that is not itself a grant holder, holds no grant below it (a service host whose worker holds the plan grant is admitted) and carries no sheltering grant (the loop passes the grants of the previous tick as well, one tick of grace for a grant file that is being rewritten). The loop claims a grant for them at the same queue and ends what the host cannot carry. Pure, sorted by pid.
+ * A process below a light door (`lightDoors`, e.g. the native `repo tools exec --light` that runs a tool such as `bun -e` or `rustup`) is never a root: the query holds no grant by design.
  * A service (`service`, see `markWardenSubjectsV1`: the graph service, an MCP server) never needs a grant: it is never claimed for, refused or ended. A tree that waits at the gate is not running without a grant: a process of it (or the tree itself) that has a request in the queue of the gate (`waiting`, the pids of the pending requests other than the warden's own claims) is the way a grant is asked for, and ending it for the wait would end a resident service host whenever its worker queues behind the peers for longer than the claim time, again and again, so no read could ever finish.
  * @see ./🧬️schema/🔣️.json (`unadmittedClaimSeconds`), ./🧪️tests/🛡️grant-covers-life/🟦️.ts */
-export function unadmittedWardenRootsV1(rows:readonly HostWardenRowV1[],subjects:readonly HostWardenSubjectV1[],grants:readonly Pick<HostWardenGrantV1,"pid">[],waiting:readonly Pick<HostWardenGrantV1,"pid">[]|undefined,lightDoors:readonly string[]):readonly HostWardenSubjectV1[]{
+export function unadmittedWardenRootsV1(rows:readonly HostWardenRowV1[],subjects:readonly HostWardenSubjectV1[],grants:readonly Pick<HostWardenGrantV1,"pid">[],waiting:readonly Pick<HostWardenGrantV1,"pid">[]|undefined,lightDoors:readonly string[]=REPO_LIGHT_WARDEN_DOORS_V1):readonly HostWardenSubjectV1[]{
  const byPid=new Map(rows.map(row=>[row.pid,row] as const)),granted=new Set(grants.map(grant=>grant.pid)),waits=new Set((waiting??[]).map(entry=>entry.pid)),heavy=new Set(subjects.filter(subject=>subject.admission!==undefined).map(subject=>subject.pid)),children=new Map<number,number[]>();
  for(const row of rows){const list=children.get(row.parent)??[];list.push(row.pid);children.set(row.parent,list);}
  const reaches=(pid:number,pids:ReadonlySet<number>):boolean=>{const seen=new Set<number>([pid]);for(const stack=[...children.get(pid)??[]];stack.length>0&&seen.size<4096;){const at=stack.pop()!;if(seen.has(at))continue;seen.add(at);if(pids.has(at))return true;stack.push(...children.get(at)??[]);}return false;};
@@ -591,11 +597,28 @@ export function unadmittedWardenRootsV1(rows:readonly HostWardenRowV1[],subjects
   if(subject.admission===undefined||subject.service===true||lightDoors.some(pattern=>new RegExp(pattern).test(byPid.get(subject.pid)?.command??""))||granted.has(subject.pid)||waits.has(subject.pid)||subject.grantMegabytes!==undefined||reaches(subject.pid,granted)||reaches(subject.pid,waits))return false;
   const seen=new Set<number>([subject.pid]);
   for(let at=byPid.get(subject.parent??byPid.get(subject.pid)?.parent??0);at!==undefined&&!seen.has(at.pid)&&at.pid>1&&seen.size<256;at=byPid.get(at.parent)){
-   if(granted.has(at.pid)||waits.has(at.pid)||heavy.has(at.pid))return false;
+   if(granted.has(at.pid)||waits.has(at.pid)||heavy.has(at.pid)||lightDoors.some(pattern=>new RegExp(pattern).test(at.command)))return false;
    seen.add(at.pid);
   }
   return true;
  }).sort((left,right)=>left.pid-right.pid);
+}
+
+/** 💤️ The unadmitted roots that are idle orphans: the parent is the init process (the spawner died) and the whole tree below the root used under `unadmittedIdleCpuSeconds` of processor time over the last `unadmittedIdleSeconds` (the observation `history`, kept by the caller between ticks, holds per root the first reading of the current window; a reading that spent more processor time starts a new window, a root that is no longer unadmitted is forgotten). A tree whose processor time is unknown is never idle. The loop neither claims nor refuses such a root and releases the claim it holds (a 30 MB dummy that waits for nothing held 1024 MB at the gate); `kill` is set only for the known test dummy (`bun -e setInterval(()=>{},1000)`, schema `unadmittedIdleKillPattern`), any other idle orphan is reported and left to its owner. Pure apart from `history`, sorted by pid.
+ * @see ./🧬️schema/🔣️.json (`unadmittedIdleSeconds`), ./🧪️tests/💤️idle-orphan/🟦️.ts */
+export function idleOrphanWardenRootsV1(history:Map<string,Readonly<{atMs:number;cpuSeconds:number}>>,rows:readonly HostWardenRowV1[],roots:readonly HostWardenSubjectV1[],nowMs:number,policy:HostWardenPolicyV1=HOST_WARDEN_POLICY_V1):readonly Readonly<{subject:HostWardenSubjectV1;kill:boolean;idleSeconds:number}>[]{
+ const byPid=new Map(rows.map(row=>[row.pid,row] as const)),children=new Map<number,number[]>(),live=new Set(roots.map(root=>root.id));
+ for(const row of rows){const list=children.get(row.parent)??[];list.push(row.pid);children.set(row.parent,list);}
+ for(const id of[...history.keys()])if(!live.has(id))history.delete(id);
+ const treeCpu=(pid:number):number|undefined=>{let total=0;const seen=new Set<number>();for(const stack=[pid];stack.length>0&&seen.size<4096;){const at=stack.pop()!;if(seen.has(at))continue;seen.add(at);const cpu=byPid.get(at)?.cpuSeconds;if(cpu===undefined)return undefined;total+=cpu;stack.push(...children.get(at)??[]);}return total;};
+ const kill=new RegExp(policy.unadmittedIdleKillPattern,"u"),found:{subject:HostWardenSubjectV1;kill:boolean;idleSeconds:number}[]=[];
+ for(const subject of roots){
+  const row=byPid.get(subject.pid),cpu=treeCpu(subject.pid),entry=history.get(subject.id);
+  if(row===undefined||cpu===undefined){history.delete(subject.id);continue;}
+  if(entry===undefined||nowMs<entry.atMs||cpu-entry.cpuSeconds>=policy.unadmittedIdleCpuSeconds){history.set(subject.id,{atMs:nowMs,cpuSeconds:cpu});continue;}
+  if(row.parent===1&&nowMs-entry.atMs>=policy.unadmittedIdleSeconds*1000)found.push({subject,kill:kill.test(row.command),idleSeconds:Math.floor((nowMs-entry.atMs)/1000)});
+ }
+ return found.sort((left,right)=>left.subject.pid-right.subject.pid);
 }
 
 /** 🌱️ The additional claims a running tree needs because it grew beyond what its grants book: a subject with a booked grant (`grantMegabytes`) that holds at least `claimGrowthMinimumMegabytes` and `claimGrowthMarginBasisPoints` more than that, and has no ancestor that is such a subject itself (the claim of the topmost grower covers the tree), gets one claim for the difference plus `claimGrowthHeadroomBasisPoints` of what it holds, rounded up to `claimGrowthStepMegabytes`. A claim that the gate cannot carry leaves the subject above its grant, where the victim tiers rank it first, so growth is held in the queue of the gate and is never silently outgrown. Pure, sorted by pid.

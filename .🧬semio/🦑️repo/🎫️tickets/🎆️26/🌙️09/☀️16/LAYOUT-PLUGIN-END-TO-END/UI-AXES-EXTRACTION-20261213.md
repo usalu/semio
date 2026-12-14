@@ -1,0 +1,11 @@
+# UI axes generator extraction
+
+The UI axes GenerateAxesScript now lives at `🧰️framework/🔨️modules/🖱️ui/🎚️axes/🏭️generate/🟦️.ts` and the existing axes script reexports it. The original source read, two-output plan, write-if-changed publisher and message are unchanged. The new package entry `🧰️framework/🔨️modules/🖱️ui/📦️packages/🦀️rust/🎚️generate.ts` receives the issued process invocation and runs the same ScriptRouter; `@semio-tech/ui-rs:generate` points to it. The taxonomy contract includes both new source files; dynamic schema index contracts were not changed.
+
+The targeted managed test went red as intended (5 pass / 1 fail, old command) on run `20261213T012907753Z-59305-4d9fg3`. Final run `20261213T013111938Z-63033-nlyaaf` passed 6/6 on snapshot `0ad0be598494`: output plan and byte publication tests, source and projection oracle, declared routing and an independent esbuild graph excluding Cargo testing and source-witness. The new test checks issued routing in source; it does not execute the command under an issued invocation. The authoritative native Rust stamp fixture was not run and actual end-to-end command execution remains to verify.
+
+The lightweight JavaScript reproduction of native closure scanning, run `20261213T013032955Z-62132-lhdli9`, measured actual new entry: 266 files, 3,661,108 bytes, source-witness absent. This is actual source input, but the scanner is a reproduction, not the native stamp implementation. Earlier proposed virtual skeleton measured 266 files / 3,660,295 bytes; the original router measured 2,621 / 29,098,609. See `UI-AXES-CLOSURE-MEASUREMENT-20261213.md` and generated proof script for method and limitations.
+
+## Issued generator provenance
+
+Native Cargo preparation recorded the real `@semio-tech/ui-rs:generate` run with command `./🎚️generate.ts generate` at 01:33:34 UTC. The authoritative stamp contains 279 input rows, includes the new entrypoint and generator, and excludes the unrelated compiler source-witness file. The input digest is `71ef7255617dfad9e478c383b20bcd03982a2132edce0a1f027b0a6205b07bec`. The two-output digest is `15eabfbb664dc90ea4f2a8d2900923e5d8ddabe3c99c3ce56a4c58965c13e22c`. This was the actual repository preparation route, separate from the JavaScript scanner reproduction. The duplicate standalone invocation was cancelled while waiting on the hosted graph.

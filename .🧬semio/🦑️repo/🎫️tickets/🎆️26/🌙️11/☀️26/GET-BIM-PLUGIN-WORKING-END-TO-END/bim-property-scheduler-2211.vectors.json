@@ -1,0 +1,54 @@
+{
+  "cases": [
+    {
+      "name": "denied type retirement",
+      "typeProbe": 2,
+      "previous": 1,
+      "grant": 16,
+      "expectedDemand": 32,
+      "expectedStep": "Pending",
+      "remainingType": 2,
+      "remainingPrevious": 1
+    },
+    {
+      "name": "type takes priority",
+      "typeProbe": 2,
+      "previous": 1,
+      "grant": 32,
+      "expectedDemand": 32,
+      "expectedStep": "Pending",
+      "remainingType": 1,
+      "remainingPrevious": 1
+    },
+    {
+      "name": "type proof released",
+      "typeProbe": 1,
+      "previous": 1,
+      "grant": 32,
+      "expectedDemand": 32,
+      "expectedStep": "Pending",
+      "remainingType": 0,
+      "remainingPrevious": 1
+    },
+    {
+      "name": "predecessor retirement",
+      "typeProbe": 0,
+      "previous": 1,
+      "grant": 16,
+      "expectedDemand": 16,
+      "expectedStep": "Pending",
+      "remainingType": 0,
+      "remainingPrevious": 0
+    },
+    {
+      "name": "ordinary continuation",
+      "typeProbe": 0,
+      "previous": 0,
+      "grant": 0,
+      "expectedDemand": 0,
+      "expectedStep": "Published",
+      "remainingType": 0,
+      "remainingPrevious": 0
+    }
+  ]
+}

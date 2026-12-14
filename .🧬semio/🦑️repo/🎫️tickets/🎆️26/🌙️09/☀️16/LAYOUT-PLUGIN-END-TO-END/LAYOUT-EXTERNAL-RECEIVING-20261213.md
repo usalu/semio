@@ -1,0 +1,7 @@
+# Layout External Receiving
+
+QuestionDictionary already implements DslOwnedReceivingField and DslOwnedReceivingRecord with a retained DictionaryReceiving and uniqueness validation in framework value/dictionary/validation/dsl. ArtifactChild<S> implements a bounded ScalarReceiving owner in os/store/child, validating and moving the nested ArtifactRef.
+
+ArtifactLink and LinkPin already invoke dsl_owned_scalar_receiving!(move ...) in framework schema/artifact-reference/link/schema/codec. This macro implements DslOwnedReceivingField with ScalarReceiving. take_artifact_link validates the exact target, pin branch and role before moving owned values; the existing link-schema-neutral tests compare all pin branches with Serde and check malformed input remains intact. No additional ArtifactRef receiver is needed for either embedded Link or Child path. No new framework production code was needed for these live owners. Their existing Rust tests were not run in this audit.
+
+Layout persisted authored IDs are Strings; its static Dialect/StandardId/SubsetId constants do not add snapshot receiver fields. EnergyModelSnapshot uses NativeIntrinsicReceiving for its explicitly declared single document Value field. Layout declares a real structural multi-field Pack, so that one-field Energy override is not a schema-compatible replacement. The Layout-owned graph and its missing derived nested implementations remain Tree’s work.

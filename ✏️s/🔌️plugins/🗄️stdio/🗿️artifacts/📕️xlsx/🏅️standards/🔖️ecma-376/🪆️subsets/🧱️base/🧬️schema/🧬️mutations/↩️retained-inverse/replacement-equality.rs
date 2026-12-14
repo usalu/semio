@@ -55,10 +55,9 @@ impl StoreReplacementEquality {
         Ok((demand, work.checked_add(1).ok_or_else(fault)?))
     }
 
-    /// 📦 Quotes the selected equality child and its parent result receipt.
+    /// 📦 Quotes the retained items of one equality turn: the owner publishes a single progress item per turn, so any funded turn needs one.
     pub fn advance_item_demand(&self, left: RetainedCloneRef<'_, XmlNode>, right: RetainedCloneRef<'_, XmlNode>, body: usize, maximum: u64) -> Result<usize, ValueError> {
-        if self.advance_quote(left, right, body, maximum)?.1 == 0 { return Ok(0); }
-        Ok(self.owner.item_demand(left, right, body, maximum - 1)?.max(1))
+        Ok(usize::from(self.advance_quote(left, right, body, maximum)?.1 != 0))
     }
 
     /// ⏭ Runs or exactly recovers the selected comparison before recording its result.

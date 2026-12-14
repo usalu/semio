@@ -363,3 +363,18 @@ fn combine(mut a:RetirementDemand,b:RetirementDemand)->Result<RetirementDemand,V
 }
 fn funded(effect:&RetainedAllocationEffect<'_>,demand:RetirementDemand,work:u64)->Result<bool,ValueError>{Ok(retained_clone_grant_admits(effect.grant(),demand)&&effect.remaining_work_units()?>=work)}
 fn changed()->ValueError{ValueError::invariant("workbook physical commit state changed")}
+
+#[cfg(test)]
+mod size_law{
+    use super::*;
+    /// 📏️ A native move quotes `2*size+1`, so the owner must stay within half of the 4096 byte caller body.
+    #[test]
+    fn the_workbook_physical_commit_move_quote_stays_within_the_caller_body(){
+        let owner=WorkbookPhysicalCommit::default();
+        let fields=[("source",std::mem::size_of_val(&owner.source)),("workbook",std::mem::size_of_val(&owner.workbook)),("proof",std::mem::size_of_val(&owner.proof)),("sources",std::mem::size_of_val(&owner.sources)),("candidate",std::mem::size_of_val(&owner.candidate)),("post_gate",std::mem::size_of_val(&owner.post_gate)),("post_flight",std::mem::size_of_val(&owner.post_flight))];
+        eprintln!("workbook physical commit {} bytes: {fields:?}",size_of::<WorkbookPhysicalCommit>());
+        let quote=2*size_of::<WorkbookPhysicalCommit>()+1;
+        assert!(quote<=4096,"the move quote {quote} exceeds the 4096 byte body; field sizes {fields:?}");
+        std::mem::forget(owner);
+    }
+}

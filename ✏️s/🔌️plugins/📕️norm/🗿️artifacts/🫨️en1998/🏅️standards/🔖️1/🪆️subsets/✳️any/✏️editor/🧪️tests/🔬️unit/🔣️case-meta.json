@@ -1,0 +1,13 @@
+{
+  "numeric": {
+    "path": "cases[id=case-c98-33].numbers[id=lap_rotation_length].value",
+    "unit": "mm",
+    "en": "Straight end-lap length",
+    "de": "Gerade Endstoßlänge"
+  },
+  "text": {
+    "path": "cases[id=case-c98-33].texts[id=lap_rotation_source].value",
+    "en": "Source for geometry, materials and confinement",
+    "de": "Quelle für Geometrie, Werkstoffe und Umschnürung"
+  }
+}

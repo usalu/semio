@@ -52,13 +52,6 @@
         "diskutil unmount disk15s2",
    "diskutil apfs deleteVolume disk15s2"
       ]
-    },
-    {
-      "name": "Linux: fstrim on the mounted filesystem and nothing else",
-      "platform": "linux",
-      "image": "/cache/r/fixed.img",
-      "outputs": {"fstrim --verbose": ["/cache/r/m: 21.4 GiB (22980255744 bytes) trimmed"]},
-      "expected": ["fstrim --verbose /cache/r/m"]
     }
   ]
 }

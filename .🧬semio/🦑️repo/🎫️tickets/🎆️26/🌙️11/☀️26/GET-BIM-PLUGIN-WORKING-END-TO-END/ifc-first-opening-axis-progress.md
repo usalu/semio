@@ -1,0 +1,9 @@
+# First original opening axis and placement
+
+Private lower stage `ifc-first-opening-axis` has manifest SHA-256 `6f42f30ae0d3e3a7a35f3dadc52463bdff7704d5a80d5f6aa2a9372c61d75521`. It verifies the typed first opening point, host wall/material, last-wall material, host placement and existing writer-owned upward direction. It scans one prior graph row per paid turn before admitting a new reference direction, then funds the explicit 3D axis row. A previously matching direction causes a refusal, preserving the first-opening chronology without pretending general reuse is solved. On replay it checks actual direction and axis rows.
+
+Successor `ifc-first-opening-placement` has manifest `fef228c9295ca1571b00d8421010062b165b5338fb5f0bc9722c201153ef91a4`. It uses the original paid local-placement donor to connect the typed opening axis to the verified host placement and checks that actual row on replay. The upper owner must revalidate the original issued opening membership, anchor and direction on every turn.
+
+Both candidate children parsed with tree-sitter positive and negative controls (runs `20261212T183143358Z-93889-e8acma` and `20261212T183417796Z-96097-hv1msi`). The Rust unit test, source-bound denial/replay/cancellation fixture, typecheck and cumulative fuel-fit test remain unrun. The first-direction donor does not populate the ordinary warm shared map; future openings need a separately funded reusable direction lookup and must not assume first-only chronology.
+
+Independent IfcOpenShell validated language-neutral `ifc-first-opening-axis-vectors.json` against the SHA-pinned historical House capture in run `20261212T183446362Z-96529-p5jqgz`: #926 is the first matching [0,1,0] direction, #927 references #925/#522/#926, and #928 references host placement #667 and axis #927. This does not execute the staged Rust.

@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "value": 0,
+      "accepted": false
+    },
+    {
+      "value": 1,
+      "accepted": true
+    },
+    {
+      "value": 8388608,
+      "accepted": true
+    },
+    {
+      "value": 8388609,
+      "accepted": true
+    },
+    {
+      "value": 9007199254740991,
+      "accepted": true
+    },
+    {
+      "value": 9007199254740992,
+      "accepted": false
+    },
+    {
+      "value": 1.5,
+      "accepted": false
+    },
+    {
+      "value": -1,
+      "accepted": false
+    },
+    {
+      "value": null,
+      "accepted": false
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "name": "foreign sparsebundle",
+      "path": "foreign/operator.sparsebundle",
+      "kind": "directory",
+      "detach": false
+    },
+    {
+      "name": "foreign missing dmg",
+      "path": "foreign/unknown.dmg",
+      "kind": "missing",
+      "detach": false
+    },
+    {
+      "name": "managed missing image",
+      "path": "scratch/owner/.cache/b/d/fixed.dmg",
+      "kind": "missing",
+      "detach": true
+    }
+  ]
+}

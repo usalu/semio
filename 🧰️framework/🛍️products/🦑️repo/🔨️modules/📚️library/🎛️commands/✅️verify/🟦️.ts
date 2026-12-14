@@ -209,6 +209,15 @@ export abstract class VerifyScript extends VerifyGateLanes {
       if (breaches.length && segments[1] !== "report") throw refuseVerifyV1("failed","run.os-owned-preferences-or-host");
       return;
     }
+    if (segments[0] === "cargo-members") {
+      if (segments.length > 2 || (segments.length === 2 && segments[1] !== "--json")) throw refuseVerifyV1("usage","run.expected-cargo-members");
+      const { cargoMembershipFindingsV1 } = await import("../../🗂️workspaces/🦀️cargo/🟦️.ts"), { cargoMembershipReportV1, sayCargoMembershipFindingsV1 } = await import("../../🗂️workspaces/🦀️cargo/🧭️membership/🟦️.ts");
+      const report = cargoMembershipReportV1(cargoMembershipFindingsV1(this.root));
+      if (segments[1] === "--json") console.log(JSON.stringify(report)); else sayCargoMembershipFindingsV1(report.findings);
+      if (report.findings.length) throw refuseVerifyV1("breach","run.cargo-members-drift",{count:report.findings.length});
+      if (segments[1] !== "--json") sayVerifyV1("run.cargo-members-clean");
+      return;
+    }
     if (segments[0] === "package-export-targets") {
       if (segments.length !== 1) throw refuseVerifyV1("usage","run.expected-package-export-targets");
       this.runPackageExportTargets();

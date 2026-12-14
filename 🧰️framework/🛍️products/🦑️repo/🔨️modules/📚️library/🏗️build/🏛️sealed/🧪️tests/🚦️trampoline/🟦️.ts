@@ -23,7 +23,7 @@ const script=fileURLToPath(new URL("../🧫️fixtures/📜️trampoline.ts",imp
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const promote=async(root:string)=>{const entry=sealedEntryOfV1(root,fixtureEntryV1);return resolveSealedImplementationV1(root,entry,{capture:fixtureCaptureV1(root),loader:fixtureLoaderV1,policy:testPolicyV1});};
 const run=(root:string,args:string[],environment:Record<string,string|undefined>={},after?:(pid:number)=>void)=>new Promise<{code:number|null;out:string;err:string}>(accept=>{
- const child=spawn(process.execPath,[script,...args],{env:{...process.env,FIXTURE_ROOT:root,SEMIO_LANGUAGE:undefined,LANG:undefined,LANGUAGE:undefined,LC_ALL:undefined,LC_MESSAGES:undefined,SEMIO_REPO_IMPLEMENTATION:undefined,SEMIO_REPO_SEAL:undefined,SEMIO_STALE_REEXEC:undefined,FIXTURE_PROMOTION:"drift",...environment} as NodeJS.ProcessEnv,stdio:["ignore","pipe","pipe"]});
+ const child=spawn(process.execPath,[script,...args],{env:{...process.env,FIXTURE_ROOT:root,SEMIO_SEALED_PARTITION_PIN:undefined,SEMIO_SEALED_PARTITION_ROOT:undefined,SEMIO_SEALED_PARTITION_DIGEST:undefined,SEMIO_SEALED_DOOR_DIGEST:undefined,SEMIO_LANGUAGE:undefined,LANG:undefined,LANGUAGE:undefined,LC_ALL:undefined,LC_MESSAGES:undefined,SEMIO_REPO_IMPLEMENTATION:undefined,SEMIO_REPO_SEAL:undefined,SEMIO_STALE_REEXEC:undefined,FIXTURE_PROMOTION:"drift",...environment} as NodeJS.ProcessEnv,stdio:["ignore","pipe","pipe"]});
  let out="",err="";child.stdout.on("data",data=>out+=data);child.stderr.on("data",data=>err+=data);child.on("close",(code,signal)=>accept({code:code??(signal==="SIGTERM"?143:null),out,err}));after?.(child.pid!);
 });
 const fresh=async()=>{const root=makeFixtureWorkspaceV1("A");roots.push(root);return root;};
@@ -212,8 +212,10 @@ test("explicit promotion: a drifted tree that stayed quiet for the settle window
  const young=await run(root,["x"],open);
  expect(young,"the edit is younger than the window").toMatchObject({code:0,out:"DOOR A x\n"});expect(young.err).not.toContain("Promoted the sealed snapshot");
  await new Promise(accept=>setTimeout(accept,50));
- const settled=await run(root,["x"],quiet);
- expect(settled,"the drift was seen and the window is over, so the check is not skipped by the notice window").toMatchObject({code:0,out:"DOOR B x\n"});expect(settled.err).toContain("Promoted the sealed snapshot");
+ const before=readSealedPointerV1(entry)!.digest,settled=await run(root,["x"],quiet);
+ expect(settled,"the drift was seen and the window is over: the command runs the promoted snapshot and does not wait").toMatchObject({code:0,out:"DOOR A x\n"});expect(settled.err).toContain("background-promotion");expect(settled.err).toContain("Grund: background-promotion");
+ expect(await waitForV1(()=>readSealedPointerV1(entry)?.digest!==before)).toBe(true);
+ expect(await run(root,["x"],quiet)).toMatchObject({code:0,out:"DOOR B x\n"});
  expect(readSealedPointerV1(entry)).toBeDefined();
 },300_000);
 
@@ -256,5 +258,38 @@ test("a promote run promotes the whole generation: the door and every kernel of 
  try{
   await startImplementationV1(root,["repo","status"],{SEMIO_REPO_SEAL:"promote"},{promote:async(_root,entry)=>{calls.push(entry);return{status:"promoted",pointer:{digest:"a".repeat(64)}};}});
   expect(new Set(calls).size).toBe(Object.keys(kernelSchema.properties.kernels.const).length+1);
+ }finally{process.exitCode=exit??0;}
+});
+
+test("a current command promotes with the wait demand and refuses (exit 75) when no promotion succeeded; an ordinary command asks no demand",async()=>{
+ const {startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts"),root=await fresh(),exit=process.exitCode,demands:unknown[]=[];
+ try{
+  await startImplementationV1(root,["repo","run","repo-mcp:install"],{SEMIO_REPO_SEAL:"sealed"},{promote:async(_root,_entry,_environment,_write,_stage,_generation,demand)=>{demands.push(demand?.current);return{status:"busy",pointer:{digest:"a".repeat(64)}};}});
+  expect(process.exitCode).toBe(75);expect(demands.length).toBeGreaterThan(0);expect(demands.every(value=>value===true)).toBe(true);
+  process.exitCode=0;demands.length=0;
+  await startImplementationV1(root,["repo","run","os-hub-ts:two-client-e2e"],{SEMIO_REPO_SEAL:"sealed"},{promote:async(_root,_entry,_environment,_write,_stage,_generation,demand)=>{demands.push(demand?.current);return{status:"promoted",pointer:{digest:"a".repeat(64)}};}});
+  expect(demands.length).toBeGreaterThan(0);expect(demands.every(value=>value===undefined)).toBe(true);
+ }finally{process.exitCode=exit??0;}
+});
+
+test("a current command never adopts the stale partition pin of the process that started it: it promotes first, an ordinary command still keeps the strict inherited admission",async()=>{
+ const {startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts"),root=await fresh(),exit=process.exitCode,demands:unknown[]=[],pinned={SEMIO_REPO_SEAL:"sealed",SEMIO_SEALED_PARTITION_PIN:"pin-of-a-stale-parent",SEMIO_SEALED_PARTITION_ROOT:root,SEMIO_SEALED_PARTITION_DIGEST:"a".repeat(64),SEMIO_SEALED_DOOR_DIGEST:"b".repeat(64)};
+ try{
+  const seen:Record<string,string|undefined>[]=[];
+  await startImplementationV1(root,["repo","run","repo-mcp:install"],{...pinned},{promote:async(_root,_entry,environment,_write,_stage,_generation,demand)=>{demands.push(demand?.current);seen.push({...environment});return{status:"busy",pointer:{digest:"a".repeat(64)}};}});
+  expect(process.exitCode).toBe(75);expect(demands.length).toBeGreaterThan(0);expect(demands.every(value=>value===true)).toBe(true);
+  for(const environment of seen)for(const name of["SEMIO_SEALED_PARTITION_PIN","SEMIO_SEALED_PARTITION_ROOT","SEMIO_SEALED_PARTITION_DIGEST","SEMIO_SEALED_DOOR_DIGEST"])expect(environment[name],name).toBeUndefined();
+  process.exitCode=0;demands.length=0;
+  await startImplementationV1(root,["repo","run","os-hub-ts:two-client-e2e"],{...pinned},{promote:async(_root,_entry,_environment,_write,_stage,_generation,demand)=>{demands.push(demand?.current);return{status:"promoted",pointer:{digest:"a".repeat(64)}};}});
+  expect(process.exitCode).toBe(1);expect(demands.every(value=>value===undefined)).toBe(true);
+ }finally{process.exitCode=exit??0;}
+});
+
+test("a signal cancels the promotion a current command waits for: nothing runs and the exit code is 130",async()=>{
+ const {startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts"),root=await fresh(),exit=process.exitCode;let calls=0;
+ try{
+  const started=startImplementationV1(root,["repo","run","repo-mcp:install"],{SEMIO_REPO_SEAL:"sealed"},{promote:(_root,_entry,_environment,_write,_stage,_generation,demand)=>new Promise((_accept,reject)=>{calls++;demand!.signal.addEventListener("abort",()=>reject(new Error("aborted")));if(calls===1)setTimeout(()=>process.emit("SIGINT"),50);})});
+  await started;
+  expect(process.exitCode).toBe(130);expect(calls).toBe(1);
  }finally{process.exitCode=exit??0;}
 });

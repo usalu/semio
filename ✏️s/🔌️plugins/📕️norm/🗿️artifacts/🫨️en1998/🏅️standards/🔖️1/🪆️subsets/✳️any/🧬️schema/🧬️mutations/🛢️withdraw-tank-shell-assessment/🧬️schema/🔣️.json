@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1998/mutation/withdraw-tank-shell-assessment/schema.json",
+  "title": "WithdrawTankShellAssessment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "assessmentId"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "withdrawTankShellAssessment"
+    },
+    "assessmentId": {
+      "type": "string",
+      "minLength": 1,
+      "x-semio-ui": {
+        "label": {
+          "en": "Assessment",
+          "de": "Bewertung"
+        },
+        "role": "value"
+      }
+    }
+  }
+}

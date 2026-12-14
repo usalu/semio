@@ -1,0 +1,33 @@
+{
+  "schema": "house-analytical-slabs-v1",
+  "captures": [
+    "\ud83d\uddd1\ufe0fgenerated/acceptance-1796803866284-2d4b3063/Family-House.ifc",
+    "\ud83d\uddd1\ufe0fgenerated/house-content-preview/ifc-flight-without-body.ifc"
+  ],
+  "members": [
+    {
+      "id": 3620,
+      "name": "sl-a",
+      "polyline": 3617,
+      "points": 4
+    },
+    {
+      "id": 3630,
+      "name": "sl-b",
+      "polyline": 3627,
+      "points": 6
+    },
+    {
+      "id": 3640,
+      "name": "sl-g",
+      "polyline": 3637,
+      "points": 6
+    },
+    {
+      "id": 3650,
+      "name": "sl-u",
+      "polyline": 3647,
+      "points": 6
+    }
+  ]
+}

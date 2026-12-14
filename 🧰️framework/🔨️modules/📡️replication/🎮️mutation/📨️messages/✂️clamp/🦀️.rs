@@ -155,4 +155,6 @@ impl FinalMessageSelection {
     pub fn terminal_is_empty(&self) -> bool { self.output.is_empty() && self.output.capacity() == 0 && self.pending.is_none() && self.active.is_none() }
 }
 impl Drop for FinalMessageSelection { fn drop(&mut self) { assert!(std::thread::panicking() || self.terminal_is_empty(), "final selection must transfer or close every retained row and scaffold"); if self.terminal_is_empty() { unsafe { ManuallyDrop::drop(&mut self.output); } } } }
-
+#[cfg(test)]
+#[path="🧪️tests/🦀️.rs"]
+mod tests;

@@ -19,6 +19,6 @@ test("a busy largest group does not hide another eligible group",async()=>{
   const run=Function(...Object.keys(ports),code+";return invalidateGroup;")(...Object.values(ports));
   for(let i=0;i<4;i++){const proof={live:true,intents:new Map(),directories:new Map(dirs.map(path=>[path,{}])),rows:new Map(dirs.map((path,index)=>[path+"/x",{path:path+"/x",allocatedBytes:index?10:20,modified:0,hash:"h",kind:"inference"}]))};if(!await run({root}, {}, proof, protectedSources,busySources)||retired)break;}
   const oracle=db.query("select c.id from (select 'a' id,20 n union all select 'b',10) c where not exists (select 1 from json_each(?1) j where j.value=c.id) order by c.n desc limit 1").get(JSON.stringify(scenario.busy)) as {id:string}|null;
-  expect(protectedSources.size,scenario.name).toBe(0);expect(attempts,scenario.name).toEqual(scenario.expectedAttempts);expect(retired,scenario.name).toBe(scenario.retired);expect(retired,scenario.name).toBe(oracle?.id??null);
+  expect(protectedSources.size,scenario.name).toBe(0);expect(attempts,scenario.name).toEqual(scenario.expectedAttempts);expect(retired,scenario.name).toBe((scenario.retired) as never);expect(retired,scenario.name).toBe((oracle?.id??null) as never);
  }}finally{db.close();}
 });

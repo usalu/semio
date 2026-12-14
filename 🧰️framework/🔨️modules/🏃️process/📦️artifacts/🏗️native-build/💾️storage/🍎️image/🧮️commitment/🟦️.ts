@@ -1,4 +1,5 @@
-import{lstatSync,readFileSync,readdirSync,statfsSync}from"node:fs";
+import{lstatSync,readFileSync,readdirSync}from"node:fs";
+import {nativeStatfsSyncV1} from "../../🌐️platform/📋️contract/📐️statfs/🟦️.ts";
 import{join}from"node:path";
 import schema from"./🧬️schema/🔣️.json" with { type: "json" };
 import{nativeImageShardCapBytesV1,nativeImageShardFoldV1,nativeImageShardLayoutsV1,readNativeImageShardLedgerV1}from"../🧩️shard/🟦️.ts";
@@ -41,7 +42,7 @@ const blocksOf=(path:string):number=>{try{return lstatSync(path).blocks*512;}cat
 const receiptBytesOf=(directory:string):number=>{try{const size=(JSON.parse(readFileSync(join(directory,protocol.receiptName),"utf8")) as {maximumPhysicalBytes?:unknown}).maximumPhysicalBytes;return Number.isSafeInteger(size)&&(size as number)>0?size as number:0;}catch{return 0;}};
 /** 🔭️ Measures every image below a cache base (`.cache/b`): the home image of each partition by the capacity its receipt pins and every live shard by its ledger, with the host blocks each holds, against the volume that holds the base. Reads receipts, ledgers and `stat` only. */
 export function measureNativeImageCommitmentV1(cacheBase:string):NativeImageCommitmentV1{
- const row=statfsSync(cacheBase),rows:NativeImageCommitmentRowV1[]=[];
+ const row=nativeStatfsSyncV1(cacheBase),rows:NativeImageCommitmentRowV1[]=[];
  let names:string[]=[];try{names=readdirSync(cacheBase).sort();}catch{}
  for(const name of names){
   const directory=join(cacheBase,name),home=join(directory,protocol.imageName),capacityBytes=receiptBytesOf(directory);

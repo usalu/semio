@@ -1,0 +1,586 @@
+{
+  "scope": {
+    "spaceId": "s",
+    "documentId": "d"
+  },
+  "socket": "sock",
+  "actor": "a",
+  "cases": [
+    {
+      "name": "matched observation",
+      "request": {
+        "kind": "browser-actor-action",
+        "scope": {
+          "spaceId": "s",
+          "documentId": "d"
+        },
+        "verifiedSurfaceId": "window:w",
+        "appChannelVersion": 1,
+        "activationGeneration": "g",
+        "instanceId": 0,
+        "surfaceRevision": 7,
+        "actionSequence": 8,
+        "clientInstanceId": "c"
+      },
+      "reply": {
+        "kind": "browser-actor-action-result",
+        "scope": {
+          "spaceId": "s",
+          "documentId": "d"
+        },
+        "verifiedSurfaceId": "window:w",
+        "appChannelVersion": 1,
+        "activationGeneration": "g",
+        "instanceId": 0,
+        "surfaceRevision": 7,
+        "actionSequence": 8,
+        "clientInstanceId": "c",
+        "outcome": "guest-applied"
+      },
+      "patches": [
+        {
+          "upserts": [
+            {
+              "mutations": [
+                {
+                  "mutationId": "m1",
+                  "store": "pages/child"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "sent": [
+        {
+          "socket": "sock",
+          "frame": {
+            "Commands": {
+              "batch_id": "b1",
+              "envelopes": [
+                {
+                  "document_id": "d",
+                  "actor": "a",
+                  "mutation_id": "m1"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "received": [
+        {
+          "socket": "sock",
+          "frame": {
+            "Ack": {
+              "batch_id": "b1",
+              "frontier": {
+                "document_id": "d"
+              },
+              "stages": [
+                "Persisted",
+                {
+                  "Applied": {
+                    "outcome": "Accepted"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expected": [
+        "m1"
+      ]
+    },
+    {
+      "name": "different mutation",
+      "request": {
+        "kind": "browser-actor-action",
+        "scope": {
+          "spaceId": "s",
+          "documentId": "d"
+        },
+        "verifiedSurfaceId": "window:w",
+        "appChannelVersion": 1,
+        "activationGeneration": "g",
+        "instanceId": 0,
+        "surfaceRevision": 7,
+        "actionSequence": 8,
+        "clientInstanceId": "c"
+      },
+      "reply": {
+        "kind": "browser-actor-action-result",
+        "scope": {
+          "spaceId": "s",
+          "documentId": "d"
+        },
+        "verifiedSurfaceId": "window:w",
+        "appChannelVersion": 1,
+        "activationGeneration": "g",
+        "instanceId": 0,
+        "surfaceRevision": 7,
+        "actionSequence": 8,
+        "clientInstanceId": "c",
+        "outcome": "guest-applied"
+      },
+      "patches": [
+        {
+          "upserts": [
+            {
+              "mutations": [
+                {
+                  "mutationId": "m2",
+                  "store": "pages/child"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "sent": [
+        {
+          "socket": "sock",
+          "frame": {
+            "Commands": {
+              "batch_id": "b1",
+              "envelopes": [
+                {
+                  "document_id": "d",
+                  "actor": "a",
+                  "mutation_id": "m1"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "received": [
+        {
+          "socket": "sock",
+          "frame": {
+            "Ack": {
+              "batch_id": "b1",
+              "frontier": {
+                "document_id": "d"
+              },
+              "stages": [
+                "Persisted",
+                {
+                  "Applied": {
+                    "outcome": "Accepted"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expected": []
+    },
+    {
+      "name": "foreign socket",
+      "request": {
+        "kind": "browser-actor-action",
+        "scope": {
+          "spaceId": "s",
+          "documentId": "d"
+        },
+        "verifiedSurfaceId": "window:w",
+        "appChannelVersion": 1,
+        "activationGeneration": "g",
+        "instanceId": 0,
+        "surfaceRevision": 7,
+        "actionSequence": 8,
+        "clientInstanceId": "c"
+      },
+      "reply": {
+        "kind": "browser-actor-action-result",
+        "scope": {
+          "spaceId": "s",
+          "documentId": "d"
+        },
+        "verifiedSurfaceId": "window:w",
+        "appChannelVersion": 1,
+        "activationGeneration": "g",
+        "instanceId": 0,
+        "surfaceRevision": 7,
+        "actionSequence": 8,
+        "clientInstanceId": "c",
+        "outcome": "guest-applied"
+      },
+      "patches": [
+        {
+          "upserts": [
+            {
+              "mutations": [
+                {
+                  "mutationId": "m1",
+                  "store": "pages/child"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "sent": [
+        {
+          "socket": "sock",
+          "frame": {
+            "Commands": {
+              "batch_id": "b1",
+              "envelopes": [
+                {
+                  "document_id": "d",
+                  "actor": "a",
+                  "mutation_id": "m1"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "received": [
+        {
+          "socket": "other",
+          "frame": {
+            "Ack": {
+              "batch_id": "b1",
+              "frontier": {
+                "document_id": "d"
+              },
+              "stages": [
+                "Persisted",
+                {
+                  "Applied": {
+                    "outcome": "Accepted"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expected": []
+    },
+    {
+      "name": "different actor",
+      "request": {
+        "kind": "browser-actor-action",
+        "scope": {
+          "spaceId": "s",
+          "documentId": "d"
+        },
+        "verifiedSurfaceId": "window:w",
+        "appChannelVersion": 1,
+        "activationGeneration": "g",
+        "instanceId": 0,
+        "surfaceRevision": 7,
+        "actionSequence": 8,
+        "clientInstanceId": "c"
+      },
+      "reply": {
+        "kind": "browser-actor-action-result",
+        "scope": {
+          "spaceId": "s",
+          "documentId": "d"
+        },
+        "verifiedSurfaceId": "window:w",
+        "appChannelVersion": 1,
+        "activationGeneration": "g",
+        "instanceId": 0,
+        "surfaceRevision": 7,
+        "actionSequence": 8,
+        "clientInstanceId": "c",
+        "outcome": "guest-applied"
+      },
+      "patches": [
+        {
+          "upserts": [
+            {
+              "mutations": [
+                {
+                  "mutationId": "m1",
+                  "store": "pages/child"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "sent": [
+        {
+          "socket": "sock",
+          "frame": {
+            "Commands": {
+              "batch_id": "b1",
+              "envelopes": [
+                {
+                  "document_id": "d",
+                  "actor": "foreign",
+                  "mutation_id": "m1"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "received": [
+        {
+          "socket": "sock",
+          "frame": {
+            "Ack": {
+              "batch_id": "b1",
+              "frontier": {
+                "document_id": "d"
+              },
+              "stages": [
+                "Persisted",
+                {
+                  "Applied": {
+                    "outcome": "Accepted"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expected": []
+    },
+    {
+      "name": "wrong owner",
+      "request": {
+        "kind": "browser-actor-action",
+        "scope": {
+          "spaceId": "s",
+          "documentId": "d"
+        },
+        "verifiedSurfaceId": "window:w",
+        "appChannelVersion": 1,
+        "activationGeneration": "g",
+        "instanceId": 0,
+        "surfaceRevision": 7,
+        "actionSequence": 8,
+        "clientInstanceId": "c"
+      },
+      "reply": {
+        "kind": "browser-actor-action-result",
+        "scope": {
+          "spaceId": "s",
+          "documentId": "d"
+        },
+        "verifiedSurfaceId": "window:w",
+        "appChannelVersion": 1,
+        "activationGeneration": "g",
+        "instanceId": 0,
+        "surfaceRevision": 7,
+        "actionSequence": 9,
+        "clientInstanceId": "c",
+        "outcome": "guest-applied"
+      },
+      "patches": [
+        {
+          "upserts": [
+            {
+              "mutations": [
+                {
+                  "mutationId": "m1",
+                  "store": "pages/child"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "sent": [
+        {
+          "socket": "sock",
+          "frame": {
+            "Commands": {
+              "batch_id": "b1",
+              "envelopes": [
+                {
+                  "document_id": "d",
+                  "actor": "a",
+                  "mutation_id": "m1"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "received": [
+        {
+          "socket": "sock",
+          "frame": {
+            "Ack": {
+              "batch_id": "b1",
+              "frontier": {
+                "document_id": "d"
+              },
+              "stages": [
+                "Persisted",
+                {
+                  "Applied": {
+                    "outcome": "Accepted"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expected": []
+    },
+    {
+      "name": "parent row",
+      "request": {
+        "kind": "browser-actor-action",
+        "scope": {
+          "spaceId": "s",
+          "documentId": "d"
+        },
+        "verifiedSurfaceId": "window:w",
+        "appChannelVersion": 1,
+        "activationGeneration": "g",
+        "instanceId": 0,
+        "surfaceRevision": 7,
+        "actionSequence": 8,
+        "clientInstanceId": "c"
+      },
+      "reply": {
+        "kind": "browser-actor-action-result",
+        "scope": {
+          "spaceId": "s",
+          "documentId": "d"
+        },
+        "verifiedSurfaceId": "window:w",
+        "appChannelVersion": 1,
+        "activationGeneration": "g",
+        "instanceId": 0,
+        "surfaceRevision": 7,
+        "actionSequence": 8,
+        "clientInstanceId": "c",
+        "outcome": "guest-applied"
+      },
+      "patches": [
+        {
+          "upserts": [
+            {
+              "mutations": [
+                {
+                  "mutationId": "m1"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "sent": [
+        {
+          "socket": "sock",
+          "frame": {
+            "Commands": {
+              "batch_id": "b1",
+              "envelopes": [
+                {
+                  "document_id": "d",
+                  "actor": "a",
+                  "mutation_id": "m1"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "received": [
+        {
+          "socket": "sock",
+          "frame": {
+            "Ack": {
+              "batch_id": "b1",
+              "frontier": {
+                "document_id": "d"
+              },
+              "stages": [
+                "Persisted",
+                {
+                  "Applied": {
+                    "outcome": "Accepted"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expected": []
+    },
+    {
+      "name": "unpersisted",
+      "request": {
+        "kind": "browser-actor-action",
+        "scope": {
+          "spaceId": "s",
+          "documentId": "d"
+        },
+        "verifiedSurfaceId": "window:w",
+        "appChannelVersion": 1,
+        "activationGeneration": "g",
+        "instanceId": 0,
+        "surfaceRevision": 7,
+        "actionSequence": 8,
+        "clientInstanceId": "c"
+      },
+      "reply": {
+        "kind": "browser-actor-action-result",
+        "scope": {
+          "spaceId": "s",
+          "documentId": "d"
+        },
+        "verifiedSurfaceId": "window:w",
+        "appChannelVersion": 1,
+        "activationGeneration": "g",
+        "instanceId": 0,
+        "surfaceRevision": 7,
+        "actionSequence": 8,
+        "clientInstanceId": "c",
+        "outcome": "guest-applied"
+      },
+      "patches": [
+        {
+          "upserts": [
+            {
+              "mutations": [
+                {
+                  "mutationId": "m1",
+                  "store": "pages/child"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "sent": [
+        {
+          "socket": "sock",
+          "frame": {
+            "Commands": {
+              "batch_id": "b1",
+              "envelopes": [
+                {
+                  "document_id": "d",
+                  "actor": "a",
+                  "mutation_id": "m1"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "received": [],
+      "expected": []
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+# Window resource page range
+
+Encoder attempt dec13c failed in `semio-plugin-window-transient` because `WindowResourcePage::text_range` was absent. Its authenticated replica conflict loser `d5f5ba8cc3c2e6c5190b7535c9fd1541e6cad1aa474c82a4bad3872f732810ba` contained the exact shared UTF-8 page range implementation; the recorded winner matched the live source. That range was restored and both page-offset multiplications use checked arithmetic. The existing contiguous `text` method delegates to it. The bounded callback probes at most three preceding octets and refuses inconsistent boundaries; exact resource length and one-based page validity are checked.
+
+A language-neutral text fixture covers a four-byte scalar spanning a page edge and an exact boundary. An independent Python UTF-8 decoding oracle passed both cases. The mounted Rust law covers both vectors, exact source slicing, invalid index, mismatched source length and an always-false boundary predicate; it has not yet been compiled or run. Scoped source limits and pinned Rustfmt parsing pass. The original source has no new runtime or dev dependency.
+
+The dec13c pixels-codecs library did emit a 17,348,376-byte rlib and 2,148,327-byte rmeta in lane p93423 at 09:06:42–47 UTC and logged only warnings for that library. The overall Cargo invocation later failed, and the paged PNG/URI behavior laws remain unrun. The post-failure graph has 1,223 units after successful registry hydration, but no successful whole-invocation provenance receipt or qualified encoder exists.

@@ -1,0 +1,7 @@
+import {test,expect} from "bun:test";
+import {Database} from "bun:sqlite";
+import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
+import fixture from "./budget-now.json" with {type:"json"};
+import {nativeImageBudgetBytesV1,nativeImageBudgetNowBytesV1,nativeImageHostFloorBytesV1} from "../../🟦️.ts";
+
+test("image budget reserves swap and host free space",()=>{const db=new Database(":memory:"),p=schema.definitions.Protocol.const.volume;try{for(const row of fixture.cases){const floor=nativeImageHostFloorBytesV1(row.volume??undefined),oracle=db.query(`select max(${row.volume==null?0:p.imageBudget.minimumBytes},max(0,min(max(0,?1-${row.volume==null?"0":"min(coalesce(?2,0)*?3/10000,?4)"}),max(0,?5+?6-?7-min(coalesce(?2,0)*?3/10000,?4))))) as budget`).get(nativeImageBudgetBytesV1(row.volume??undefined),row.ram,p.swapReserve.ramMultipleBasisPoints,p.swapReserve.maximumBytes,row.allocated,row.free,floor) as {budget:number};const current=nativeImageBudgetNowBytesV1(row.volume??undefined,{ramBytes:row.ram??undefined,allocatedBytes:row.allocated,hostFreeBytes:row.free});expect(current,row.name).toBe(oracle.budget);expect(nativeImageBudgetBytesV1(row.volume??undefined,row.ram??undefined)).toBe(Math.max(row.volume==null?0:p.imageBudget.minimumBytes,nativeImageBudgetBytesV1(row.volume??undefined)-(row.volume==null?0:Math.min((row.ram??0)*p.swapReserve.ramMultipleBasisPoints/10000,p.swapReserve.maximumBytes))));}}finally{db.close();}});

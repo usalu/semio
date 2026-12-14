@@ -682,6 +682,7 @@ dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-dsl",
  "semio-framework-dsl-record-ownership",
+ "semio-framework-dsl-record-receiving-owned",
  "semio-framework-io-control",
  "semio-framework-pack-json",
  "semio-framework-value",
@@ -700,6 +701,20 @@ dependencies = [
  "semio-framework-dsl",
  "semio-framework-value",
  "semio-framework-value-native-owned",
+ "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-dsl-record-receiving-owned"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record-ownership",
+ "semio-framework-io-control",
+ "semio-framework-value",
+ "semio-framework-value-native-owned",
+ "semio-framework-value-native-receiving-original",
+ "semio-framework-value-native-storage",
+ "semio-framework-value-ordered",
  "semio-framework-value-persistent",
 ]
 
@@ -3122,6 +3137,7 @@ dependencies = [
  "semio-framework-value-control-contract",
  "semio-framework-value-paged-list",
  "semio-framework-value-retirement-contract",
+ "semio-framework-value-retirement-frontier",
 ]
 
 [[package]]
@@ -3129,6 +3145,15 @@ name = "semio-framework-value-retirement-contract"
 version = "0.1.0"
 dependencies = [
  "semio-framework-value-control-contract",
+]
+
+[[package]]
+name = "semio-framework-value-retirement-frontier"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value-control-contract",
+ "semio-framework-value-paged-list",
+ "semio-framework-value-retirement-contract",
 ]
 
 [[package]]
@@ -4667,6 +4692,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-os-store-one-item-operation-wire"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-pack-json",
+ "semio-framework-replication",
+ "semio-framework-value",
+ "semio-framework-value-factory",
+ "semio-framework-value-native-owned",
+ "semio-framework-value-persistent",
+ "semio-os-pack",
+ "semio-os-spr",
+ "semio-os-store-canonical-json",
+ "semio-os-store-ledger",
+]
+
+[[package]]
 name = "semio-os-store-one-item-publication"
 version = "0.1.0"
 dependencies = [
@@ -4687,6 +4729,7 @@ dependencies = [
  "semio-os-store-command",
  "semio-os-store-ledger",
  "semio-os-store-one-item",
+ "semio-os-store-one-item-operation-wire",
  "semio-os-vcs",
  "serde",
 ]
@@ -7374,6 +7417,7 @@ dependencies = [
  "semio-framework",
  "semio-framework-artifact-reference",
  "semio-framework-async",
+ "semio-framework-hash",
  "semio-framework-job",
  "semio-framework-pack-json",
  "semio-framework-schema-registry",
@@ -7655,6 +7699,7 @@ dependencies = [
  "semio-framework-async",
  "semio-framework-composition-admission",
  "semio-framework-diagnostic",
+ "semio-framework-hash",
  "semio-framework-job",
  "semio-framework-job-payload",
  "semio-framework-pack-json",
@@ -7665,6 +7710,8 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-native-owned",
  "semio-os-kernel",
+ "semio-os-store-engine-bundle",
+ "semio-os-store-snapshot-clone",
  "semio-plugin-app-builder",
  "semio-plugin-builder",
  "semio-plugin-composition-publication",
@@ -8205,6 +8252,7 @@ dependencies = [
  "semio-s-artifact-norm-iso16757-checks-part1",
  "semio-s-artifact-norm-iso16757-model",
  "semio-s-plugin-norm-compliance",
+ "serde_json",
 ]
 
 [[package]]
@@ -8214,6 +8262,7 @@ dependencies = [
  "semio-framework-async-macros",
  "semio-framework-hash",
  "semio-framework-schema",
+ "semio-framework-value",
  "semio-framework-value-derive",
  "semio-os-kernel",
  "semio-s-artifact-norm-iso16757-model",
@@ -8390,6 +8439,7 @@ dependencies = [
  "semio-framework-artifact-reference",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
+ "semio-framework-hash",
  "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-schema",
@@ -8402,11 +8452,25 @@ dependencies = [
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-norm-contract",
+ "semio-s-artifact-norm-iso16757-model-catalogue",
  "semio-s-artifact-norm-iso16757-model-graphql",
  "semio-s-artifact-norm-iso16757-model-json-schema",
  "semio-s-artifact-norm-iso16757-model-proto",
  "semio-s-artifact-norm-iso16757-model-typescript",
  "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-compliance",
+ "serde",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-iso16757-model-catalogue"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-derive",
  "semio-s-plugin-norm-compliance",
  "serde",
 ]

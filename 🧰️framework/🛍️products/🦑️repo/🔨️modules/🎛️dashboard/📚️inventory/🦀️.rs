@@ -56,6 +56,16 @@ struct Snapshot {
 /// 📍️ Where the snapshot of a workspace lives.
 pub fn cache_path(root: &Path) -> PathBuf { root.join(".🧬semio/🦑️repo/⚡️cache/🎛️dashboard/commands.json") }
 
+/// 🏷️ Folds the projects the manifests state (name, root) into the graph projects (name, root) by manifest ownership; yields the projects as (name, root) in name order and the number of name conflicts.
+pub fn fold_projects(graph: &[[String; 2]], manifests: &[[String; 2]]) -> (Vec<[String; 2]>, usize) {
+    let project = |row: &[String; 2]| ProjectFacts { name: row[0].clone(), root: row[1].clone(), ..Default::default() };
+    let mut snapshot = Snapshot::default();
+    snapshot.graph.value = graph.iter().map(project).collect();
+    for (index, row) in manifests.iter().enumerate() { snapshot.manifests.insert(format!("{index:08}"), Manifest { project: Some(project(row)), ..Default::default() }); }
+    let facts = snapshot.facts();
+    (facts.projects.into_iter().map(|project| [project.name, project.root]).collect(), facts.problems.len())
+}
+
 fn read_snapshot(path: &Path, root: &Path) -> Option<Snapshot> {
     let file = std::fs::File::open(path).ok()?;
     if file.metadata().ok()?.len() > SNAPSHOT_LIMIT { return None; }

@@ -1,0 +1,34 @@
+[
+  {
+    "name": "live",
+    "workspace": "/repo",
+    "source": "/repo",
+    "digest": null,
+    "receipt": null,
+    "expected": "empty"
+  },
+  {
+    "name": "retained",
+    "workspace": "/repo",
+    "source": "/cut",
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "receipt": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "expected": "cut"
+  },
+  {
+    "name": "wrong-digest",
+    "workspace": "/repo",
+    "source": "/cut",
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "receipt": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "expected": "refuse"
+  },
+  {
+    "name": "missing-digest",
+    "workspace": "/repo",
+    "source": "/cut",
+    "digest": null,
+    "receipt": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "expected": "refuse"
+  }
+]

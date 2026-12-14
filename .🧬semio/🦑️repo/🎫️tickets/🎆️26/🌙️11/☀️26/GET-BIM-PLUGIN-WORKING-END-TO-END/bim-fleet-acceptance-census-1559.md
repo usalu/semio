@@ -1,0 +1,5 @@
+# BIM Fleet Acceptance Census 15:59 UTC
+
+A read-only managed worker census at 1797091193058 reported zero ready, one working, seven silent, ten offline and one absent. The summary fleet reader reported scheduler HTTP 401 and several reader timeouts. Its host sample reports 3,740,774,400 free bytes against the 14,495,514,624-byte floor, memory danger with warning pressure and 29,481 MB swap. These are transient observations, not worker admission. The current capacity_status command separately fails loading hostAvailableOrFreeBytesV1 from the live sampler.
+
+No new source-matching browser, registered Stdio worker or native WGPU artifact was established by this bounded check. The existing browser no-launch guard requires authenticated same-source installer and workspace child proof plus normal disk and memory admission; the registered Stdio route requires a matching published source/worker provenance. Earlier reports recorded g1-m15 as retired, most recently at 14:24; this check did not independently reread the retirement marker. No job, build, publication, authentication mutation or cleanup ran.

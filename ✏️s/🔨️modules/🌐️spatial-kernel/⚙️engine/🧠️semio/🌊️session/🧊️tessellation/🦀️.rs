@@ -42,7 +42,7 @@ pub(super) struct RetainedTessellation {
     pub(super) geometry:Option<GeometryHandle>,
     pub(super) admission_claim:String,
     pub(super) validation_units:usize,
-    pub(super) validation_scope:Option<semio_framework_3d_brep_engine::PreviewReach>,
+    pub(super) validation_scope:Option<semio_framework_3d_brep_engine_session_cursors::PreviewReach>,
     pub(super) validation:Option<semio_framework_3d_brep_validation::BodyValidationJob>,
     pub(super) validated:bool,
     pub(super) job:TessellationJob,

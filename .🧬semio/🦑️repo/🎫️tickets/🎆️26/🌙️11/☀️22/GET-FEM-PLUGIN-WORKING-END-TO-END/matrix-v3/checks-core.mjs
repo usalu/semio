@@ -10,7 +10,15 @@ export const mk = (id, area, action, expected, inv, run, o = {}) => ({ id, area,
 export function coreChecks(a) {
   const d = a.dim, K = [];
   const add = (...args) => K.push(mk(...args));
-  const openPanel = async (x, name, ready, ms = 8000) => { await x.panel(name, false); return x.timed(() => x.btn(name).first().click({ timeout: 8000 }), async () => (await x.isPressed(name)) === true && await ready(), { ms }); };
+  const READY = { Artifact: { metric: { name: "count", arg: "[role=tree]", op: "gt", n: "base" } }, Results: { metric: { name: "count", arg: '[id*="-play-results"]', op: "gt", n: "base" } }, History: { appears: "Commit Checkpoint" }, Settings: { appears: "\\bDriver\\b" }, Command: { metric: { name: "count", arg: '[id^="command.category."]', op: "gt", n: "base" } } };
+  const openPanel = async (x, name, ready, ms = 8000) => { await x.panel(name, false); return x.timed(() => x.btn(name).first().click({ timeout: 8000 }), async () => (await x.isPressed(name)) === true && await ready(), { ms, fx: READY[name], label: `open ${name}` }); };
+  const tabs = (op) => ({ metric: { name: "rows", arg: { sel: "[role=tab]", re: "^Results" }, op, n: "base" } });
+  const SEL = (op, n) => ({ sel: { op, n } });
+  const clicked = async (x, at, mod, spec, step, verify, ms = 10000, hover = 1500) => {
+    await x.hoverClick(...at, { mod, fx: spec, hover }); const r = await x.fxAfter(() => x.until(verify, ms, 40), { wait: ms });
+    if (r.v >= 0) x.record(r.probe, step, r.harnessMs); return r.v;
+  };
+  const afterUp = async (x, step, verify, ms = 25000) => { const r = await x.fxAfter(() => x.until(verify, ms, 40), { wait: ms }); if (r.v >= 0) x.record(r.probe, step, r.harnessMs); return r.v; };
   const dist2 = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
 
   add("shell.editor-role", "shell", "Boot: Role group", "Editor role pressed, editing UI (Actions, Utilities) shown", { 2: [1], 3: [1] }, async x => {
@@ -79,16 +87,16 @@ export function coreChecks(a) {
     await x.panel("Settings", false);
     return { pass: ms >= 0 && miss.length === 0, observed: `opened in ${ms} ms; missing=[${miss}]` };
   });
-  add("shell.command-menu", "shell", "Top Command", "Menu with Layout, App, Appearance, Language tabs", { 2: [14], 3: [168] }, async x => {
+  add("shell.command-menu", "shell", "Top Command", "Menu with Layout, Appearance, Language tabs (App tab only in dev builds: recorder command)", { 2: [14], 3: [168] }, async x => {
     const ms = await openPanel(x, "Command", async () => x.page.locator('[id^="command.category."]').first().isVisible().catch(() => false));
-    const t = await x.text(); const miss = ["Layout", "App", "Appearance", "Language"].filter(n => !new RegExp(`\\b${n}\\b`).test(t));
+    const t = await x.text(); const miss = ["Layout", "Appearance", "Language"].filter(n => !new RegExp(`\\b${n}\\b`).test(t));
     await x.panel("Command", false);
     return { pass: ms >= 0 && miss.length === 0, observed: `opened in ${ms} ms; missing=[${miss}]` };
   });
   add("shell.command-locale", "shell", "Command > Set Locale", "Locale picker input has non-zero size and is usable", { 2: [], 3: [169] }, async x => {
     const rowId = await x.commandRow(/^Set Locale/); if (!rowId) { await x.panel("Command", false); return { pass: false, observed: "no Set Locale row in the Command panel" }; }
     const row = x.page.locator(`[id="${rowId}"]`).first(), input = x.page.locator(`[id="${rowId}.arg.locale.input"]`).first();
-    const ms = (await input.count()) ? 0 : await x.timed(() => x.press(row), async () => (await input.count()) > 0, { ms: 4000 });
+    const ms = (await input.count()) ? 0 : await x.timed(() => x.press(row), async () => (await input.count()) > 0, { ms: 4000, fx: { metric: { name: "count", arg: `[id="${rowId}.arg.locale.input"]`, op: "gt", n: "base" } }, label: "open locale picker" });
     const box = await input.boundingBox().catch(() => null);
     await x.panel("Command", false);
     return { pass: !!box && box.width > 4 && box.height > 4, observed: `${rowId} input box=${JSON.stringify(box)} after ${ms} ms` };
@@ -103,28 +111,28 @@ export function coreChecks(a) {
   add("win.focus", "windows", "Model window Focus", "Results tab removed, Model tab and view kept, drawn and wider than before", { 2: [11], 3: [41, 162] }, async x => {
     await x.panel("Artifact", false); await x.panel("Inspection", false); await x.panel("History", false); await x.panel("Results", false);
     await x.layoutSettled(); const before = await resultsTabs(x), v0 = await x.viewCenter();
-    const ms = await x.timed(() => x.winButtons("Model").getByRole("button", { name: "Focus", exact: true }).click({ timeout: 8000 }), async () => (await resultsTabs(x)) === 0, { ms: 6000 });
+    const ms = await x.timed(() => x.winButtons("Model").getByRole("button", { name: "Focus", exact: true }).click({ timeout: 8000 }), async () => (await resultsTabs(x)) === 0, { ms: 6000, fx: tabs("lt"), label: "focus Model" });
     await x.layoutSettled(); const v1 = await x.viewCenter();
-    const modelTab = await x.page.getByRole("tab", { name: "Model" }).count(), view = await x.page.locator(`[aria-label="${a.viewLabel}"]`).count(), colors = await x.drawn();
+    const modelTab = await x.page.getByRole("tab", { name: "Model" }).count(), view = await x.page.locator(`[aria-label="${a.viewLabel}"]`).count(), colors = await x.drawn({ x: v1.cx - v1.width / 2, y: v1.cy - v1.height / 2, width: v1.width, height: v1.height });
     return { pass: before > 0 && ms >= 0 && modelTab > 0 && view > 0 && colors > 4 && v1.width > v0.width * 1.2, observed: `Results tabs ${before} -> ${await resultsTabs(x)} after ${ms} ms; Model tab=${modelTab} view=${view} colors=${colors}; view width ${Math.round(v0.width)} -> ${Math.round(v1.width)}` };
   }, { fresh: true });
   add("win.focus-restore", "windows", "Focus again", "Both windows back, Model view narrower again", { 2: [11], 3: [41] }, async x => {
     const v0 = await x.viewCenter();
-    const ms = await x.timed(() => x.winButtons("Model").getByRole("button", { name: /Focus|Restore|Unfocus/ }).first().click({ timeout: 8000 }), async () => (await resultsTabs(x)) > 0, { ms: 6000 });
+    const ms = await x.timed(() => x.winButtons("Model").getByRole("button", { name: /Focus|Restore|Unfocus/ }).first().click({ timeout: 8000 }), async () => (await resultsTabs(x)) > 0, { ms: 6000, fx: tabs("gt"), label: "restore windows" });
     await x.layoutSettled(); const v1 = await x.viewCenter();
     return { pass: ms >= 0 && v1.width < v0.width * 0.9, observed: `Results tabs=${await resultsTabs(x)} after ${ms} ms; tabs=${(await x.tabs()).join(",")}; view width ${Math.round(v0.width)} -> ${Math.round(v1.width)}` };
   });
   add("win.close", "windows", "Results window Close", "Results window removed", { 2: [10], 3: [160] }, async x => {
     const before = await x.tabs();
-    const ms = await x.timed(() => x.winButtons("Results").getByRole("button", { name: "Close", exact: true }).click({ timeout: 8000 }), async () => (await x.tabs()).length < before.length, { ms: 6000 });
+    const ms = await x.timed(() => x.winButtons("Results").getByRole("button", { name: "Close", exact: true }).click({ timeout: 8000 }), async () => (await x.tabs()).length < before.length, { ms: 6000, fx: tabs("lt"), label: "close Results" });
     const after = await x.tabs();
     return { pass: ms >= 0 && after.length < before.length, observed: `${before.join(",")} -> ${after.join(",")} after ${ms} ms` };
   });
   add("win.reset-panels", "windows", "Command > Layout > Reset panels", "Closed Results window restored", { 2: [12], 3: [] }, async x => {
     await openPanel(x, "Command", async () => x.page.locator('[id="command.os.os.resetDock"]').first().count());
     const reset = x.page.locator('[id="command.os.os.resetDock"]').first(); await x.revealCommandList(reset);
-    let ms = await x.timed(() => reset.click({ timeout: 6000 }), async () => (await resultsTabs(x)) > 0, { ms: 5000 });
-    if (ms < 0) { ms = await x.timed(() => x.btn(/Reset panels/, false).first().click({ timeout: 4000 }).catch(() => {}), async () => (await resultsTabs(x)) > 0, { ms: 5000 }); }
+    let ms = await x.timed(() => reset.click({ timeout: 6000 }), async () => (await resultsTabs(x)) > 0, { ms: 5000, fx: tabs("gt"), label: "reset panels" });
+    if (ms < 0) { ms = await x.timed(() => x.btn(/Reset panels/, false).first().click({ timeout: 4000 }).catch(() => {}), async () => (await resultsTabs(x)) > 0, { ms: 5000, fx: tabs("gt"), label: "reset panels" }); }
     return { pass: ms >= 0, observed: `Results tabs=${await resultsTabs(x)} after ${ms} ms; tabs=${(await x.tabs()).join(",")}` };
   });
   add("win.reopen-display", "windows", "Display panel: drag window entry back", "Closed window returns", { 2: [], 3: [161] }, async x => {
@@ -138,8 +146,8 @@ export function coreChecks(a) {
     if (!(await leafOf().count())) { await entry.click(); await x.until(async () => (await leafOf().count()) > 0, 3000, 40); }
     const b = await leafOf().boundingBox();
     if (!b) return { pass: false, observed: "Results section has no draggable window entry" };
-    await x.rawDrag(b.x + b.width / 2, b.y + b.height / 2, 1500, 500);
-    const t = Date.now(); const ms = await x.until(async () => (await resultsTabs(x)) > 0, 8000, 40); if (ms >= 0) x.lat(Date.now() - t);
+    await x.rawDrag(b.x + b.width / 2, b.y + b.height / 2, 1500, 500, { fxUp: tabs("gt") });
+    const t = Date.now(), probe = await x.fxWait(8000); const ms = await x.until(async () => (await resultsTabs(x)) > 0, 8000, 40); if (ms >= 0) x.record(probe, "drop window entry", Date.now() - t);
     return { pass: ms >= 0, observed: `Results tabs=${await resultsTabs(x)} after ${ms} ms past the drop; tabs=${(await x.tabs()).join(",")}; single first drag` };
   });
 
@@ -168,7 +176,7 @@ export function coreChecks(a) {
 
   add("role.viewer-editor", "roles", "Role Viewer, then Editor", "Viewer layout (no Inspection, Results, enabled Utilities or editing action; the palette keeps only the read-only Copy and document transfer verbs), then Editor restores editing UI", { 2: [20, "V2D-01", "V2D-02", "V2D-03", "V2D-07"], 3: [158, 159, "V3D-01", "V3D-02", "V3D-03"] }, async x => {
     await x.panel("Inspection", false); await x.panel("History", false);
-    const switchMs = await x.timed(() => x.btn("Viewer").first().click(), async () => (await x.isPressed("Viewer")) === true && (await x.page.getByRole("tab", { name: "Results" }).count()) === 0, { ms: 20000 });
+    const switchMs = await x.timed(() => x.btn("Viewer").first().click(), async () => (await x.isPressed("Viewer")) === true && (await x.page.getByRole("tab", { name: "Results" }).count()) === 0, { ms: 20000, fx: { pressed: { sel: await x.tag(x.btn("Viewer").first()) }, ...tabs("lt") }, label: "switch to Viewer" });
     const v = { pressed: await x.isPressed("Viewer"), results: await x.page.getByRole("tab", { name: "Results" }).count(), insp: await x.page.getByRole("button", { name: "Inspection", exact: true }).count() };
     const utilBtn = x.page.getByRole("button", { name: /^Utilities/ }); v.utilsEnabled = (await utilBtn.count()) > 0 && await utilBtn.first().isEnabled();
     const actionsBtn = x.page.getByRole("button", { name: /^Actions/ }); let items = [];
@@ -219,7 +227,7 @@ export function coreChecks(a) {
     return { pass: r0.ok && r1.ok && cleared && restoredMs >= 0 && solved >= 0, effectMs: Math.max(clearedAt, restoredAt), settleMs: solved, observed: `Demo=${JSON.stringify(demo)} cleared=${cleared} after ${clearedAt} ms (${JSON.stringify(c0)}) restored=${restoredMs >= 0} after ${restoredAt} ms (${JSON.stringify(c1)}) solved=${solved} caption=${JSON.stringify(await x.caption())}` };
   }, { timeout: 420000, fresh: true, interactiveMs: 30000, settleBudgetMs: 120000 });
   add("example.listing", "examples", "Example combobox open", `Lists No example, ${a.examples.join(", ")} and not Demo Session`, { 2: [18], 3: [154] }, async x => {
-    const t = Date.now(); const o = await x.options(x.page.getByRole("combobox", { name: "Example" }).first()); const ms = x.lat(Date.now() - t); await x.page.keyboard.press("Escape");
+    const pr = await x.effect({ metric: { name: "count", arg: "[role=option]", op: "gt", n: "base" } }, () => x.options(x.page.getByRole("combobox", { name: "Example" }).first()), { wait: 5000 }), o = pr.out, ms = x.record(pr, "open Example list", pr.harnessMs); await x.page.keyboard.press("Escape");
     const miss = a.examples.filter(e => !o.includes(e)), session = o.filter(s => /demo.?session|demo-sitzung/i.test(s));
     return { pass: miss.length === 0 && o.some(s => /no example/i.test(s)) && session.length === 0, observed: `options=[${o}] missing=[${miss}] demoSession=[${session}] opened in ${ms} ms (U7: Demo Session stays unlisted)` };
   }, { interactiveMs: 500 });
@@ -241,10 +249,10 @@ export function coreChecks(a) {
     await x.toSummary(); const tree = { x: 0, y: 30, width: 300, height: 900 }, seen = [];
     for (const spot of [a.nodeA.at, a.nodeB.at, a.nodeC.at]) {
       await x.hover(...a.empty, 800); const h0 = await x.hash(), t0 = await x.hash(tree), e0 = await b64(x);
-      const t = Date.now(); await x.page.mouse.move(...spot);
-      const ms = await x.until(async () => (await x.hash()) !== h0 || (await x.hash(tree)) !== t0, 4000, 30);
+      await x.fxArm({ any: [{ drew: true }, { changed: "[role=tree]" }] }, { from: "move" }); const t = Date.now(); await x.page.mouse.move(...spot);
+      const hv = await x.fxAfter(() => x.until(async () => (await x.hash()) !== h0 || (await x.hash(tree)) !== t0, 4000, 30), { wait: 4000 }); await x.fxOff(); const ms = hv.v;
       if (ms < 0) { seen.push(`${spot}: no change within 4 s`); continue; }
-      x.fx(Date.now() - t); await x.stable(a.modelClip, 3000, 100);
+      x.record(hv.probe, "hover entity", hv.harnessMs); await x.stable(a.modelClip, 3000, 100);
       const viewHit = (await x.hash()) !== h0, treeHit = (await x.hash(tree)) !== t0;
       const diff = viewHit ? await x.diffShots(e0, await b64(x)) : { n: 0 };
       const near = diff.n > 0 && dist2([a.modelClip.x + diff.cx, a.modelClip.y + diff.cy], spot) <= 80;
@@ -257,87 +265,87 @@ export function coreChecks(a) {
   });
   add("sel.click-replace", "selection", "Click entity A then entity B", "Selection replaced: only B selected", { 2: [32], 3: [14] }, async x => {
     await x.toSummary(); const A = await x.pickAt(a.nodeA); const idA = (await x.selIds())[0]; const B = await x.pickAt(a.nodeB, { differs: true, lat: true }); const s = await x.selection(); const ids = await x.selIds();
-    return { pass: A.ok && B.ok && s.n === 1 && ids.length === 1 && ids[0] !== idA, observed: `A=${A.ok}(${idA}) B=${B.ok} in ${B.effectMs} ms selected=[${ids}] selection=${JSON.stringify(s)}` };
+    return { pass: A.ok && B.ok && s.n === 1 && ids.length === 1 && ids[0] !== idA, observed: `A=${A.ok}(${idA}) B=${B.ok} in ${B.effectMs} ms (harness ${B.harnessMs} ms, down-to-shown ${B.downToShownMs} ms) selected=[${ids}] selection=${JSON.stringify(s)}` };
   });
   add("sel.shift-additive", "selection", "Pick A, Shift+click B", "A kept and B added (selection lists both)", { 2: [33], 3: [29] }, async x => {
     await x.toSummary(); await x.pickAt(a.nodeB); const idB = (await x.selIds())[0]; await x.toSummary();
-    await x.pickAt(a.nodeA); const idA = (await x.selIds())[0]; const tc = await x.hoverClick(...a.nodeB.at, { mod: "Shift" });
-    const ms = await x.until(async () => { const i = await x.selIds(); return i.length >= 2 && i.includes(idA); }, 10000, 40); if (ms >= 0) x.lat(Date.now() - tc); const s = await x.selection(); const ids = await x.selIds();
+    await x.pickAt(a.nodeA); const idA = (await x.selIds())[0]; const ms = await clicked(x, a.nodeB.at, "Shift", SEL("gte", 2), "shift+click B", async () => { const i = await x.selIds(); return i.length >= 2 && i.includes(idA); }); const s = await x.selection(); const ids = await x.selIds();
     return { pass: ms >= 0, observed: `A=${idA} B=${idB} selected=[${ids}] n=${s.n} (${ms} ms)` };
   });
   add("sel.ctrl-subtractive", "selection", "Ctrl+click entity B added before", "B (and what it added) removed from the selection, A kept", { 2: [34], 3: [29] }, async x => {
     await x.toSummary(); await x.pickAt(a.nodeA); const idA = (await x.selIds())[0]; await x.hoverClick(...a.nodeB.at, { mod: "Shift" });
     await x.until(async () => (await x.selIds()).length >= 2, 10000, 40); const before = await x.selIds();
-    const tc = await x.hoverClick(...a.nodeB.at, { mod: "Control" });
-    const ms = await x.until(async () => { const i = await x.selIds(); return i.length < before.length && i.includes(idA); }, 10000, 40); if (ms >= 0) x.lat(Date.now() - tc);
+    const ms = await clicked(x, a.nodeB.at, "Control", SEL("lt", "base"), "ctrl+click B", async () => { const i = await x.selIds(); return i.length < before.length && i.includes(idA); });
     return { pass: ms >= 0 && before.length >= 2, observed: `before=[${before}] after=[${await x.selIds()}] (${ms} ms); expected fewer entities, A kept` };
   });
   add("sel.shift-ctrl-invertive", "selection", "Shift+Ctrl+click B twice", "Toggles: B added, then removed", { 2: [35], 3: [29] }, async x => {
     await x.toSummary(); await x.pickAt(a.nodeA); const base = await x.selIds();
-    let tc = await x.hoverClick(...a.nodeB.at, { mod: ["Shift", "Control"] }); const m1 = await x.until(async () => (await x.selIds()).length > base.length, 10000, 40); if (m1 >= 0) x.lat(Date.now() - tc); const s1 = await x.selIds();
-    tc = await x.hoverClick(...a.nodeB.at, { mod: ["Shift", "Control"] }); const m2 = await x.until(async () => (await x.selIds()).length < s1.length, 10000, 40); if (m2 >= 0) x.lat(Date.now() - tc); const s2 = await x.selIds();
+    const m1 = await clicked(x, a.nodeB.at, ["Shift", "Control"], SEL("gt", "base"), "toggle B on", async () => (await x.selIds()).length > base.length); const s1 = await x.selIds();
+    const m2 = await clicked(x, a.nodeB.at, ["Shift", "Control"], SEL("lt", "base"), "toggle B off", async () => (await x.selIds()).length < s1.length); const s2 = await x.selIds();
     return { pass: m1 >= 0 && m2 >= 0, observed: `base=[${base}] first=[${s1}] second=[${s2}]` };
   });
   add("sel.empty-click", "selection", "Click empty canvas", "Selection cleared, Summary shown", { 2: [41], 3: [30] }, async x => {
-    await x.pickAt(a.nodeA); const tc = await x.hoverClick(...a.empty, { hover: 150 });
-    const ms = await x.until(async () => (await x.selection()).summary, 10000, 40); if (ms >= 0) x.lat(Date.now() - tc);
+    await x.pickAt(a.nodeA);
+    const ms = await clicked(x, a.empty, undefined, SEL("summary"), "click empty canvas", async () => (await x.selection()).summary, 10000, 150);
     return { pass: ms >= 0, observed: `summary=${ms >= 0} after ${ms} ms` };
   });
   if (d === 2) {
     for (const [mode, inv, steps] of [["Selective", 36], ["Additive", 37], ["Subtractive", 38], ["Invertive", 39]]) add(`sel.mode-${mode.toLowerCase()}`, "selection", `Utilities Mode radio ${mode}, then click`, mode === "Selective" ? "Click replaces selection" : mode === "Additive" ? "Click adds to selection (2)" : mode === "Subtractive" ? "Click on selected entity removes it (1)" : "Click on selected entity toggles it off, unselected on", { 2: [inv], 3: [] }, async x => {
-      await x.util("Direct Select").catch(() => {}); await x.toSummary(); x.lat(await x.radio(mode === "Subtractive" ? "Additive" : mode));
+      await x.util("Direct Select").catch(() => {}); await x.toSummary(); x.lat(await x.radio(mode === "Subtractive" ? "Additive" : mode), "mode switch");
       const count = async n => { await x.until(async () => (await x.selection()).n === n, 25000, 40); return x.selection(); };
       await x.pickAt(a.nodeA);
       if (mode === "Selective") { const r = await x.pickAt(a.nodeB, { differs: true, lat: true }); const s = await x.selection(); return { pass: s.n === 1, observed: `selection=${JSON.stringify(s)} in ${r.effectMs} ms` }; }
-      let tc = await x.hoverClick(...a.nodeB.at); const s = await count(2); x.lat(Date.now() - tc);
+      await clicked(x, a.nodeB.at, undefined, SEL("eq", 2), "click B", async () => (await x.selection()).n === 2, 25000); const s = await count(2);
       if (mode === "Additive") return { pass: s.n === 2, observed: `selection=${JSON.stringify(s)}` };
-      if (mode === "Subtractive") { await x.radio("Subtractive"); tc = await x.hoverClick(...a.nodeB.at); const s1 = await count(1); x.lat(Date.now() - tc); return { pass: s.n === 2 && s1.n === 1, observed: `Additive A+B -> ${s.n}, Subtractive click B -> ${JSON.stringify(s1)}` }; }
-      tc = await x.hoverClick(...a.nodeB.at); const s2 = await count(1); x.lat(Date.now() - tc);
+      if (mode === "Subtractive") { x.lat(await x.radio("Subtractive"), "mode switch"); await clicked(x, a.nodeB.at, undefined, SEL("eq", 1), "click B", async () => (await x.selection()).n === 1, 25000); const s1 = await count(1); return { pass: s.n === 2 && s1.n === 1, observed: `Additive A+B -> ${s.n}, Subtractive click B -> ${JSON.stringify(s1)}` }; }
+      await clicked(x, a.nodeB.at, undefined, SEL("eq", 1), "click B", async () => (await x.selection()).n === 1, 25000); const s2 = await count(1);
       return { pass: s.n === 2 && s2.n === 1, observed: `toggle on=${s.n} off=${s2.n}` };
     }, { after: x => x.radio("Selective") });
   }
   add("sel.marquee", "selection", "Marquee Select drag", "Entities inside rectangle selected (N SELECTED header with list)", { 2: [23, 43], 3: [24, 28] }, async x => {
     await x.toSummary();
     if (d === 3) {
-      await x.drag(...a.marquee, { n: 6, dt: 100, mod: "Shift" });
-      const ms = await x.until(async () => (await x.selection()).n >= 2, 25000, 40); if (ms >= 0) x.lat(Date.now() - x.dragUp); const s = await x.selection();
+      await x.drag(...a.marquee, { n: 6, dt: 100, mod: "Shift", fxUp: SEL("gte", 2) });
+      const ms = await afterUp(x, "marquee release", async () => (await x.selection()).n >= 2); const s = await x.selection();
       return { pass: ms >= 0 && /selected/i.test(await x.insp()), observed: `Shift+left drag (3D marquee is a host gesture, no Utilities entry): selection=${JSON.stringify(s)} ms=${ms}` };
     }
     await x.utilsOpen();
     if (!(await x.btn("Marquee Select").count())) return { pass: false, observed: "Marquee Select button missing" };
-    await x.util("Marquee Select"); const armed = await x.pressedTools(); await x.drag(...a.marquee, { n: 6, dt: 100 });
-    const ms = await x.until(async () => (await x.selection()).n >= 2, 25000, 40); if (ms >= 0) x.lat(Date.now() - x.dragUp); const s = await x.selection();
+    await x.util("Marquee Select"); const armed = await x.pressedTools(); await x.drag(...a.marquee, { n: 6, dt: 100, fxUp: SEL("gte", 2) });
+    const ms = await afterUp(x, "marquee release", async () => (await x.selection()).n >= 2); const s = await x.selection();
     return { pass: ms >= 0 && /selected/i.test(await x.insp()), observed: `armed=[${armed}] radios=[${await x.radioChecked()}] selection=${JSON.stringify(s)} ms=${ms}` };
   });
   add("sel.marquee-tiny", "selection", "Marquee drag of 2 px on entity", "Acts as a click: that entity alone selected", { 2: [42], 3: [24] }, async x => {
     await x.toSummary(); const [px, py] = a.nodeA.at;
     if (d === 3) {
       await x.hover(px, py, 1500); await x.page.keyboard.down("Shift");
-      await x.page.mouse.down(); await x.page.mouse.move(px + 2, py + 1, { steps: 2 }); await x.page.mouse.up(); const tu = Date.now(); await x.page.keyboard.up("Shift");
-      const ms = await x.until(async () => (await x.selIds()).length >= 1 && !(await x.selection()).summary, 15000, 40); if (ms >= 0) x.lat(Date.now() - tu); const ids = await x.selIds();
+      await x.page.mouse.down(); await x.page.mouse.move(px + 2, py + 1, { steps: 2 }); await x.fxArm(SEL("picked")); await x.page.mouse.up(); x.dragUp = Date.now(); await x.page.keyboard.up("Shift");
+      const ms = await afterUp(x, "tiny marquee release", async () => (await x.selIds()).length >= 1 && !(await x.selection()).summary, 15000); const ids = await x.selIds();
       return { pass: ms >= 0 && ids.length === 1, observed: `Shift+2 px drag selected=[${ids}] (${ms} ms)` };
     }
     await x.utilsOpen(); if (!(await x.btn("Marquee Select").count())) return SKIP("no Marquee Select");
     await x.util("Marquee Select"); await x.hover(px, py, 1500);
-    await x.page.mouse.down(); await x.page.mouse.move(px + 2, py + 1, { steps: 2 }); await x.page.mouse.up(); const tu = Date.now();
-    const ms = await x.until(async () => (await x.selection()).n >= 1, 25000, 40); if (ms >= 0) x.lat(Date.now() - tu);
+    await x.page.mouse.down(); await x.page.mouse.move(px + 2, py + 1, { steps: 2 }); await x.fxArm(SEL("picked")); await x.page.mouse.up(); x.dragUp = Date.now();
+    const ms = await afterUp(x, "tiny marquee release", async () => (await x.selection()).n >= 1);
     const s = await x.selection();
     return { pass: s.n === 1, observed: `selection=${JSON.stringify(s)}` };
   });
+  /** 🚫 Lasso Select is N/A by design in 3D: the 3D inventory has no lasso entry; 3D selects by pick and by the Shift+drag marquee (sel.marquee). */
   add("sel.lasso", "selection", "Lasso Select polygon", "Entities inside polygon selected", { 2: [24], 3: [] }, async x => {
     await x.toSummary(); if (!(await x.btn("Lasso Select").count())) { await x.utilsOpen(); }
     if (!(await x.btn("Lasso Select").count())) return SKIP("no Lasso Select button");
-    await x.util("Lasso Select"); await x.lasso(a.lasso);
-    const ms = await x.until(async () => (await x.selection()).n >= 2, 25000, 40); if (ms >= 0) x.lat(Date.now() - x.dragUp); const s = await x.selection();
+    await x.util("Lasso Select"); await x.lasso(a.lasso, { fxUp: SEL("gte", 2) });
+    const ms = await afterUp(x, "lasso release", async () => (await x.selection()).n >= 2); const s = await x.selection();
     return { pass: ms >= 0, observed: `selection=${JSON.stringify(s)}` };
-  });
+  }, { skipIf: d !== 2 });
+  /** 🚫 The Pan utility is N/A by design in 3D: the 3D inventory has no Pan entry; 3D pans by gesture, covered by the cam.pan-* rows. */
   add("util.pan", "utilities", "Pan utility, slow drag +150,+100", "Structure shifts collinearly with the drag (|cos| above 0.85, 0.3 to 3 times its length) and returns when dragged back", { 2: [25], 3: [] }, async x => {
     await x.toSummary(); await x.utilsOpen();
     if (!(await x.btn("Pan").count())) return SKIP("no Pan utility");
     await x.util("Pan"); const [ex, ey] = a.empty, v = [150, 100];
     const m = await x.gesture([ex - 100, ey], v, { n: 10, hover: 400 }), r = x.panVerdict(m, v);
     return { pass: r.pass, observed: r.text };
-  }, { after: async x => { x.needsReload = true; } });
+  }, { skipIf: d !== 2, after: async x => { x.needsReload = true; } });
   add("util.wheel-zoom", "utilities", "Mouse wheel over Model, then back", "Structure spread changes by more than 5 percent and returns within 15 percent when the wheel is reversed", { 2: [17], 3: [38] }, async x => {
     await x.toSummary(); await x.stable(); const s0 = await x.structure(); await x.page.mouse.move(...a.wheel);
     const w = await x.wheelZoom(-500), ms = w.ms; if (ms >= 0) x.lat(ms);
@@ -356,8 +364,8 @@ export function coreChecks(a) {
     });
     const stats = await x.camStats(); await x.camWatch(false);
     const commit = await x.turnsDuring(() => x.page.waitForTimeout(2500)), drained = await quiet(60000);
-    return { pass: settled === 0 && idle === 0 && moving === 0 && drained === 0 && stats.longest <= CAMERA_LONG_TASK_MS, observed: `turns: idle ${idle} (settled ${settled}), while moving ${moving}, commit after the pause ${commit}, drained ${drained}; longest task while moving ${stats.longest.toFixed(0)} ms (${stats.longTasks} long), frames p95 ${stats.p95.toFixed(0)} max ${stats.max.toFixed(0)} ms` };
-  }, { interactiveMs: 60000 });
+    return { pass: settled === 0 && idle === 0 && moving === 0 && drained === 0 && stats.appLongest <= CAMERA_LONG_TASK_MS, observed: `turns: idle ${idle} (settled ${settled}), while moving ${moving}, commit after the pause ${commit}, drained ${drained}; longest app script while moving ${stats.appLongest.toFixed(0)} ms (${stats.longTasks} long tasks), frames p95 ${stats.p95.toFixed(0)} max ${stats.max.toFixed(0)} ms` };
+  }, { interactiveMs: 60000, after: async x => { if (d === 2) x.needsReload = true; } });
 
   if (d === 3) {
     const cam = (id, inv, action, expected, button, mod, kind, util) => add(`cam.${id}`, "camera", action, expected, { 2: [], 3: [inv] }, async x => {
@@ -403,11 +411,11 @@ export function coreChecks(a) {
     if (!(await box.count())) return { pass: false, observed: `checkbox ${o} missing` };
     if (d === 2) {
       const G = "(r>200&&g<90&&b<90)||(r>230&&g>120&&g<190&&b<70)||(r<110&&g>170&&b>150&&b<230)", n = async () => (await x.analyze(gumClip, G)).n, settle = async want => x.until(async () => want(await n()), 20000, 60);
-      const n0 = await n(); await x.tap(box); x.fx(await settle(v => v < n0 - 15)); const nOff = await n(); const off = !(await x.isOn(box));
+      const n0 = await n(); const pr = await x.effect({ drew: true }, () => x.tap(box), { wait: 20000, verify: () => settle(v => v < n0 - 15) }), ms = pr.v; if (ms >= 0) x.record(pr, `uncheck ${o}`, pr.harnessMs); const nOff = await n(); const off = !(await x.isOn(box));
       await x.tap(box); await settle(v => Math.abs(v - n0) <= 15); const nOn = await n(); const on = await x.isOn(box);
       return { pass: off && on && nOff < n0 - 15 && Math.abs(nOn - n0) <= 15, observed: `unchecked=${off} gumball pixels ${n0} -> ${nOff} rechecked=${on} -> ${nOn}` };
     }
-    await box.hover().catch(() => {}); const h0 = await x.stable(gumClip); const tt = Date.now(); await x.tap(box); const c1 = await x.changed(h0, null, 15000, gumClip); if (c1 >= 0) x.fx(Date.now() - tt);
+    await box.hover().catch(() => {}); const h0 = await x.stable(gumClip); const pr = await x.effect({ drew: true }, () => x.tap(box), { wait: 15000, verify: () => x.changed(h0, null, 15000, gumClip) }), c1 = pr.v; if (c1 >= 0) x.record(pr, `uncheck ${o}`, pr.harnessMs);
     const off = !(await x.isOn(box)); const h1 = await x.stable(gumClip);
     await x.tap(box); await x.changed(h1, null, 15000, gumClip); const on = await x.isOn(box); const h2 = await x.stable(gumClip);
     return { pass: off && on && h0 !== h1 && h0 === h2, observed: `unchecked=${off} imageChanged=${h0 !== h1} rechecked=${on} imageRestored=${h0 === h2}` };
@@ -440,8 +448,8 @@ export function coreChecks(a) {
     let n0 = await nHist(x), quiet = 0;
     await x.until(async () => { const n = await nHist(x); quiet = n === n0 ? quiet + 1 : 0; n0 = n; return quiet >= 4; }, 90000, 300);
     await x.panel("History", false); await x.panel("Inspection", true); await x.stable(gumClip, 6000, 150);
-    const h0 = await x.hash(gumClip); await x.page.mouse.move(...a.wheel); const t = Date.now(); await x.page.keyboard.press("Control+z");
-    const vis = await x.changed(h0, null, 20000, gumClip); if (vis >= 0) x.fx(Date.now() - t);
+    const h0 = await x.hash(gumClip); await x.page.mouse.move(...a.wheel); const pr = await x.effect({ drew: true }, () => x.page.keyboard.press("Control+z"), { wait: 20000, verify: () => x.changed(h0, null, 20000, gumClip) });
+    const vis = pr.v; if (vis >= 0) x.record(pr, "undo (Ctrl+Z)", pr.harnessMs);
     const ms = await x.until(async () => (await nHist(x)) !== n0, 60000, 200);
     return { pass: ms >= 0 && vis >= 0, observed: `commands ${n0} -> ${await nHist(x)} (${ms} ms); image reverted after ${vis} ms` };
   });
@@ -502,26 +510,35 @@ export function coreChecks(a) {
   const entityPoint = async (x, reselect) => {
     const cl = a.modelClip, park = () => x.page.mouse.move(20, 500);
     await park(); await x.stable(cl, 3000, 100); const on = await b64(x, cl);
+    if (d === 3) {
+      await x.tap(x.btn("Transform").first()); await x.stable(cl, 3000, 100); await park(); const off = await b64(x, cl);
+      await x.util("Transform"); await x.stable(cl, 3000, 100); await park();
+      const diff = await x.diffShots(on, off, cl.height - 130);
+      return { on, pt: diff.n >= 40 ? [cl.x + diff.cx, cl.y + diff.cy, diff.n] : null };
+    }
     await x.runAction("clearSelection", {}, { verify: { pre: async () => 0, post: async () => (await x.selection()).summary }, timeout: 20000 });
     await x.canvasLayout(); await park(); await x.stable(cl, 3000, 100); const off = await b64(x, cl);
     await reselect(); await park();
     const diff = await x.diffShots(on, off);
-    return diff.n >= 8 ? [cl.x + diff.cx, cl.y + diff.cy, diff.n] : null;
+    return { on, pt: diff.n >= 8 ? [cl.x + diff.cx, cl.y + diff.cy, diff.n] : null };
   };
   const focusCheck = (id, action, group, row, inv) => add(id, "inspection", action, "Camera recentres on the entity: its highlight ends within 12 percent of the view size from the view centre, after the view had been displaced", inv, async x => {
     const reselect = () => x.selectRow(a.rows[row], { group });
     await x.panel("Inspection", true); const r = await reselect();
     if (!r.ok) return { pass: false, observed: `precondition: ${r.why ?? "row not selectable"}` };
+    if (d === 3) { await x.util("Transform"); await x.panel("Inspection", true); await reselect(); }
     const btn = x.inspTree().getByRole("button", { name: "Focus", exact: true }).first();
     if (!(await btn.count())) return { pass: false, observed: `no Focus button on the ${row} inspection; inventory F39 lists Focus for it` };
     const c = await x.viewCenter(), tol = 0.12 * Math.min(c.width, c.height), cl = a.modelClip;
     await x.page.mouse.move(cl.x + 20, cl.y + 60); await x.page.mouse.wheel(0, -700); await x.stable(cl, 6000, 150);
-    const p0 = await entityPoint(x, reselect); await x.ensureInsp();
-    const h0 = await x.hash(cl); const t = Date.now(); await btn.click({ timeout: 6000 });
-    const ms = await x.changed(h0, null, 8000, cl); if (ms >= 0) x.fx(Date.now() - t);
-    await x.stable(cl, 6000, 150); const p1 = await entityPoint(x, reselect);
+    let e0 = await entityPoint(x, reselect); await x.ensureInsp();
+    if (!e0.pt && d === 3) { await x.page.mouse.move(cl.x + 20, cl.y + 60); await x.page.mouse.wheel(0, 450); await x.stable(cl, 6000, 150); e0 = await entityPoint(x, reselect); await x.ensureInsp(); }
+    const p0 = e0.pt, h0 = await x.hash(cl); const pr = await x.effect({ drew: true }, () => btn.click({ timeout: 6000 }), { wait: 8000, verify: () => x.changed(h0, null, 8000, cl) });
+    const ms = pr.v; if (ms >= 0) x.record(pr, "Focus button", pr.harnessMs);
+    await x.stable(cl, 6000, 150); const e1 = await entityPoint(x, reselect);
+    const p1 = e1.pt, how = d === 3 ? "Transform gumball at the selection pivot" : "selection highlight";
     const d0 = p0 ? dist2(p0, [c.cx, c.cy]) : Infinity, d1 = p1 ? dist2(p1, [c.cx, c.cy]) : null;
-    const seen = `view centre (${Math.round(c.cx)},${Math.round(c.cy)}) tolerance ${Math.round(tol)} px; before Focus ${p0 ? `entity at (${Math.round(p0[0])},${Math.round(p0[1])}), ${Math.round(d0)} px away` : "entity highlight off-screen or undetectable"}; image changed after ${ms} ms; after Focus ${p1 ? `entity at (${Math.round(p1[0])},${Math.round(p1[1])}), ${Math.round(d1)} px away` : "highlight not detectable"}`;
+    const seen = `view centre (${Math.round(c.cx)},${Math.round(c.cy)}) tolerance ${Math.round(tol)} px; before Focus ${p0 ? `entity at (${Math.round(p0[0])},${Math.round(p0[1])}), ${Math.round(d0)} px away` : "entity highlight off-screen or undetectable"}; image changed after ${ms} ms; after Focus ${p1 ? `entity at (${Math.round(p1[0])},${Math.round(p1[1])}), ${Math.round(d1)} px away (${how})` : "highlight not detectable"}`;
     if (!p1) return ms >= 0 ? SKIP(`selection highlight of ${row} not measurable; ${seen}`) : { pass: false, observed: `Focus changed nothing; ${seen}` };
     return { pass: r.ok && ms >= 0 && d1 <= tol && d0 > d1 + 10, observed: seen };
   }, { fresh: true, timeout: 300000, after: async x => { x.needsReload = true; } });
@@ -540,44 +557,57 @@ export function coreChecks(a) {
     }
     return ids;
   };
-  add("inspect.select-cap", "inspection", "House: open a node select (element Start or support Node) and pick the last node", "The select lists every node (no 24-option cap, U6) and the last node can be chosen; the document keeps it", { 2: [], 3: [57, 59] }, async x => {
+  add("inspect.select-cap", "inspection", "House: open the node reference (element Start or support Node) and pick the last node", "The reference is a windowed picker (more than 32 targets) that reaches every node by scrolling and the last node can be chosen; the document keeps it", { 2: [], 3: [57, 59] }, async x => {
     const sw = await switchExample(x, "House"); if (!sw.ok) return { pass: false, observed: `precondition: House did not load (${sw.missing ? `options ${sw.options}` : `installed ${sw.effect} ms solved ${sw.solved}`})` };
     await x.panel("Artifact", true); const n = await x.groupCount("Nodes");
-    if (n === null || n <= 24) return { pass: false, observed: `precondition: House has ${n} nodes, the cap needs more than 24` };
+    if (n === null || n <= 32) return { pass: false, observed: `precondition: House has ${n} nodes, the picker needs more than 32` };
     const nodes = await nodeIdsOf(x, n), last = nodes[nodes.length - 1]; let owner = null;
     for (const [group, label, keys] of [["Elements", "Start", ["element.start"]], ["Supports", "Node", ["support.node", "support.node-id"]]]) { const ids = await x.entityIds(group); if (ids.length) { owner = { group, label, keys, id: ids[0] }; break; } }
     if (!owner || !last) return { pass: false, observed: `precondition: ${nodes.length} node ids, no element or support row with a node select in the House tree` };
     const row = new RegExp("^" + esc(owner.id) + "\\b"), sel = await x.selectRow(row, { group: owner.group }); if (!sel.ok) return { pass: false, observed: `precondition: ${owner.group} row ${owner.id} not selectable` };
-    const f = await x.field(owner.label, owner.keys); if (!f) return { pass: false, observed: `${owner.label} select missing on ${owner.group} ${owner.id}` };
-    const t = Date.now(); const options = await x.options(f.loc); x.lat(Date.now() - t); await x.page.keyboard.press("Escape");
-    const capped = options.length <= 24 && options.length < n, has = options.some(o => o === last || o.startsWith(last));
-    if (!has) return { pass: false, observed: `select lists ${options.length} of ${n} nodes${capped ? " (capped, U6)" : ""}; node #${nodes.length} "${last}" is not selectable` };
-    const e = await x.editField(row, owner.label, { keys: owner.keys, value: last, group: owner.group, stay: false });
-    return { pass: e.pass && !capped, effectMs: e.effectMs, observed: `${n} nodes, select lists ${options.length} options; picking #${nodes.length} "${last}": ${e.observed}` };
+    const insp = x.inspTree(), picker = insp.getByRole("treeitem", { name: new RegExp("^" + esc(owner.label) + "(?: |$)") }).first();
+    if (!(await picker.count())) return { pass: false, observed: `${owner.label} picker missing on ${owner.group} ${owner.id}; inspection="${(await x.insp()).slice(0, 160)}"` };
+    const optionIds = async () => insp.locator('[id*=".option."]').evaluateAll(es => es.map(e => e.id.split(".option.").pop()));
+    const t = Date.now(); await x.tap(picker); const opened = await x.until(async () => (await optionIds()).length > 0, 8000, 40); if (opened >= 0) x.lat(Date.now() - t);
+    const seen = new Set(); let still = 0, rounds = 0;
+    while (opened >= 0 && still < 4 && rounds++ < 120) {
+      const before = seen.size; for (const id of await optionIds()) seen.add(id);
+      still = seen.size === before ? still + 1 : 0; if (nodes.every(id => seen.has(id))) break;
+      await insp.locator('[id*=".option."]').last().scrollIntoViewIfNeeded().catch(() => {}); await x.page.waitForTimeout(120);
+    }
+    const missing = nodes.filter(id => !seen.has(id));
+    if (opened < 0 || missing.length) return { pass: false, observed: `${n} nodes, picker opened=${opened >= 0}; reached ${seen.size} options in ${rounds} scroll rounds; unreachable: ${missing.slice(0, 8).join(",")}${missing.length > 8 ? ` +${missing.length - 8}` : ""}` };
+    const option = insp.locator(`[id$=".option.${last}"]`).first(); await option.scrollIntoViewIfNeeded(); const tp = Date.now(); await option.click({ timeout: 8000 });
+    const shows = async () => (((await picker.innerText().catch(() => "")) ?? "").includes(last));
+    const applied = await x.until(shows, 30000, 60); if (applied >= 0) x.lat(Date.now() - tp);
+    const other = (await x.entityIds(owner.group)).find(id => id !== owner.id);
+    if (other) await x.selectRow(new RegExp("^" + esc(other) + "(?: |$)"), { group: owner.group });
+    const back = await x.selectRow(row, { group: owner.group }), kept = back.ok && (await x.until(async () => (await insp.getByRole("treeitem", { name: new RegExp("^" + esc(owner.label) + "(?: |$)") }).first().innerText().catch(() => "")).includes(last), 15000, 80)) >= 0;
+    return { pass: applied >= 0 && kept, effectMs: applied >= 0 ? applied : undefined, observed: `${n} nodes, picker opened after ${opened} ms, reached all ${seen.size} options by scrolling (${rounds} rounds); picked #${nodes.length} "${last}": row shows it after ${applied} ms, kept after reselect=${kept}` };
   }, { skipIf: d !== 3, slow: true, fresh: true, timeout: 900000, interactiveMs: 1500, after: async x => { x.needsReload = true; } });
 
   const cnt = async x => { const c = await x.counts(); return c; };
   const delDef = (id, action, expected, inv, how) => add(id, "delete", action, expected, inv, async x => {
     const c0 = await cnt(x); if (!c0) return { pass: false, observed: "no summary counts" };
-    const mark = x.mark(); const picked = await how(x); if (picked && picked.ok === false) return { pass: false, observed: `precondition: ${JSON.stringify(picked)}` };
-    const ms = await x.until(async () => { const k = await x.summaryCounts(); return Object.keys(k).length && sum(k) < sum(c0); }, 40000, 50);
-    if (ms >= 0 && x.tAct) x.lat(Date.now() - x.tAct);
+    const mark = x.mark(); x.tAct = 0; x.delSpec = { metric: { name: "summarySum", op: "lt", n: sum(c0) } }; const picked = await how(x); if (picked && picked.ok === false) return { pass: false, observed: `precondition: ${JSON.stringify(picked)}` };
+    const gone = () => x.until(async () => { const k = await x.summaryCounts(); return Object.keys(k).length && sum(k) < sum(c0); }, 40000, 50);
+    const dl = x.tAct ? await x.fxAfter(gone, { wait: 20000 }) : { v: await gone(), probe: null }; await x.fxOff(); const ms = dl.v;
+    if (ms >= 0 && x.tAct) x.record(dl.probe, "delete", dl.harnessMs);
     const c1 = await x.counts(); const con = x.consoleSince(mark);
     return { pass: !!c1 && sum(c1) < sum(c0) && con.fatal === 0, observed: `entities ${sum(c0)} -> ${c1 ? sum(c1) : "?"} (${ms} ms) fatal=${con.fatal}` };
   }, { timeout: 120000, fresh: true });
   add("del.reference", "delete", "Fresh baseline", "Demo counts captured", { 2: [], 3: [] }, async x => ({ pass: !!(await cnt(x)), observed: JSON.stringify(await x.counts()) }), { fresh: true });
-  delDef("del.key-canvas", "Canvas pick then Delete key", "Entity removed", { 2: [47], 3: [42] }, async x => { const r = await x.pickAt(a.nodeA); await x.page.mouse.move(...a.nodeA.at); x.tAct = Date.now(); await x.page.keyboard.press("Delete"); return r; });
+  delDef("del.key-canvas", "Canvas pick then Delete key", "Entity removed", { 2: [47], 3: [42] }, async x => { const r = await x.pickAt(a.nodeA); await x.page.mouse.move(...a.nodeA.at); x.tAct = Date.now(); await x.fxArm(x.delSpec); await x.page.keyboard.press("Delete"); return r; });
   const nodesNow = async x => { await x.panel("Artifact", true); return x.groupCount("Nodes"); };
 
   const keyHist = async (x, keys) => {
     await x.panel("Artifact", true); const g0 = await x.groupCount("Nodes");
-    const ad = await x.runAction("addNode", { x: 3.5, y: 3.5, z: 0 }, { verify: { pre: async () => g0, post: async p => (await x.groupCount("Nodes")) === p + 1 } });
+    const ad = await x.runAction("addNode", { x: 3.5, y: 3.5, z: 0 }, { measure: false, verify: { pre: async () => g0, post: async p => (await x.groupCount("Nodes")) === p + 1 } });
     if (!ad.pass) return { pass: false, observed: `precondition addNode failed: ${ad.observed}` };
     await x.page.evaluate(() => document.activeElement?.blur?.()); await x.hover(...a.wheel, 400);
     const seen = [];
     for (const [key, want] of keys) {
-      const tk = Date.now(); await x.page.keyboard.press(key);
-      const ms = await x.until(async () => (await nodesNow(x)) === g0 + want, 40000, 50); if (ms >= 0) x.lat(Date.now() - tk); seen.push(`${key} -> nodes ${await nodesNow(x)} (want ${g0 + want}, ${ms} ms)`);
+      await x.fxArm({ metric: { name: "groupCount", arg: "Nodes", op: "eq", n: g0 + want } }, { from: "key" }); await x.page.keyboard.press(key); const kr = await x.fxAfter(() => x.until(async () => (await nodesNow(x)) === g0 + want, 40000, 50), { wait: 20000 }); await x.fxOff(); const ms = kr.v; if (ms >= 0) x.record(kr.probe, key, kr.harnessMs); seen.push(`${key} -> nodes ${await nodesNow(x)} (want ${g0 + want}, ${ms} ms)`);
       if (ms < 0) return { pass: false, observed: seen.join("; ") };
       await x.page.mouse.move(...a.wheel);
     }
@@ -588,16 +618,16 @@ export function coreChecks(a) {
   add("hist.redo-y", "history", "Ctrl+Z then Ctrl+Y", "Edit re-applied", { 2: [114], 3: [47] }, async x => keyHist(x, [["Control+z", 0], ["Control+y", 1]]));
   const histEdit = async x => {
     await x.panel("Artifact", true); const g0 = await x.groupCount("Nodes");
-    const ad = await x.runAction("addNode", { x: 2.5, y: 2.5, z: 0 }, { verify: { pre: async () => g0, post: async p => (await x.groupCount("Nodes")) === p + 1 } });
+    const ad = await x.runAction("addNode", { x: 2.5, y: 2.5, z: 0 }, { measure: false, verify: { pre: async () => g0, post: async p => (await x.groupCount("Nodes")) === p + 1 } });
     return { ad, g0 };
   };
   add("hist.buttons", "history", "History panel Undo then Redo buttons", "Undo removes the node just added, Redo restores it", { 2: [115, 116], 3: [48] }, async x => {
     const { ad, g0 } = await histEdit(x); if (!ad.pass) return { pass: false, observed: `precondition addNode failed: ${ad.observed}` };
     await x.panel("History", true);
-    const press = async n => { await x.historyPanel().getByRole("button", { name: n, exact: true }).first().click({ timeout: 8000 }); return Date.now(); };
+    const press = async (n, want) => { const b = x.historyPanel().getByRole("button", { name: n, exact: true }).first(); await x.fxArm({ metric: { name: "groupCount", arg: "Nodes", op: "eq", n: want } }); await b.click({ timeout: 8000 }); };
     const nodes = async () => { const v = await x.groupCount("Nodes"); await x.panel("History", true); return v; };
-    let tp = await press("Undo"); const um = await x.until(async () => (await nodes()) === g0, 30000, 50); if (um >= 0) x.lat(Date.now() - tp); const u = await nodes();
-    tp = await press("Redo"); const rm = await x.until(async () => (await nodes()) === g0 + 1, 30000, 50); if (rm >= 0) x.lat(Date.now() - tp); const r = await nodes();
+    await press("Undo", g0); const ur = await x.fxAfter(() => x.until(async () => (await nodes()) === g0, 30000, 50), { wait: 20000 }); await x.fxOff(); const um = ur.v; if (um >= 0) x.record(ur.probe, "Undo button", ur.harnessMs); const u = await nodes();
+    await press("Redo", g0 + 1); const rr = await x.fxAfter(() => x.until(async () => (await nodes()) === g0 + 1, 30000, 50), { wait: 20000 }); await x.fxOff(); const rm = rr.v; if (rm >= 0) x.record(rr.probe, "Redo button", rr.harnessMs); const r = await nodes();
     return { pass: um >= 0 && rm >= 0, observed: `nodes base ${g0} after edit ${g0 + 1} after Undo ${u} (${um} ms) after Redo ${r} (${rm} ms)` };
   });
   add("hist.command-log", "history", "History Commands list after edits", "Rows listed for the executed edits", { 2: [8], 3: [54] }, async x => {
@@ -607,45 +637,44 @@ export function coreChecks(a) {
   });
   add("hist.palette-undo-redo", "history", "Palette Undo and Redo", "Edit reverted and re-applied", { 2: [115, 116], 3: [121] }, async x => {
     await x.toSummary(); const base = sum(await x.summaryCounts()); const g = await x.groupCount("Nodes");
-    const ad = await x.runAction("addNode", { x: 1.5, y: 1.5, z: 0 }, { verify: { pre: async () => x.groupCount("Nodes"), post: async p => (await x.groupCount("Nodes")) === p + 1 } });
-    const un = await x.runAction("undo", {}, { verify: { pre: async () => 0, post: async () => (await x.groupCount("Nodes")) === g } });
-    const re = await x.runAction("redo", {}, { verify: { pre: async () => 0, post: async () => (await x.groupCount("Nodes")) === g + 1 } });
+    const ad = await x.runAction("addNode", { x: 1.5, y: 1.5, z: 0 }, { measure: false, verify: { pre: async () => x.groupCount("Nodes"), post: async p => (await x.groupCount("Nodes")) === p + 1 } });
+    const NODES = n => ({ metric: { name: "groupCount", arg: "Nodes", op: "eq", n } });
+    const un = await x.runAction("undo", {}, { verify: { fx: NODES(g), pre: async () => 0, post: async () => (await x.groupCount("Nodes")) === g } });
+    const re = await x.runAction("redo", {}, { verify: { fx: NODES(g + 1), pre: async () => 0, post: async () => (await x.groupCount("Nodes")) === g + 1 } });
     return { pass: ad.pass && un.pass && re.pass, observed: `add:${ad.pass} undo:${un.pass} redo:${re.pass} base=${base}` };
   }, { timeout: 330000 });
-  delDef("del.key-tree", "Tree row select then Delete key", "Entity removed", { 2: [48], 3: [42] }, async x => { const r = await x.selectRow(a.rows.element2, { group: "Elements" }); await x.page.evaluate(() => document.activeElement?.blur?.()); await x.hover(...a.wheel, 400); x.tAct = Date.now(); await x.page.keyboard.press("Delete"); return r; });
-  delDef("del.backspace-tree", "Tree row select then Backspace", "Entity removed", { 2: [49], 3: [43] }, async x => { const r = await x.selectRow(a.rows.element, { group: "Elements" }); await x.page.evaluate(() => document.activeElement?.blur?.()); await x.hover(...a.wheel, 400); x.tAct = Date.now(); await x.page.keyboard.press("Backspace"); return r; });
-  delDef("del.backspace-canvas", "Canvas pick then Backspace", "Entity removed", { 2: [50], 3: [43] }, async x => { const r = await x.pickAt(a.nodeB); await x.page.mouse.move(...a.nodeB.at); x.tAct = Date.now(); await x.page.keyboard.press("Backspace"); return r; });
-  delDef("del.inspection-element", "Inspection Delete on element", "Element removed", { 2: [51], 3: [44] }, async x => { const r = await x.selectRow(a.rows.element3 ?? a.rows.element2, { group: "Elements" }); if (r.ok === false) return r; x.tAct = Date.now(); await x.btn("Delete").last().click({ timeout: 6000 }); return r; });
-  delDef("del.inspection-node", "Inspection Delete on node", "Node and dependents removed", { 2: [52], 3: [] }, async x => { const r = await x.selectRow(a.rows.node2, { group: "Nodes" }); if (r.ok === false) return r; x.tAct = Date.now(); await x.btn("Delete").last().click({ timeout: 6000 }); return r; });
+  delDef("del.key-tree", "Tree row select then Delete key", "Entity removed", { 2: [48], 3: [42] }, async x => { const r = await x.selectRow(a.rows.element2, { group: "Elements" }); await x.page.evaluate(() => document.activeElement?.blur?.()); await x.hover(...a.wheel, 400); x.tAct = Date.now(); await x.fxArm(x.delSpec); await x.page.keyboard.press("Delete"); return r; });
+  delDef("del.backspace-tree", "Tree row select then Backspace", "Entity removed", { 2: [49], 3: [43] }, async x => { const r = await x.selectRow(a.rows.element, { group: "Elements" }); await x.page.evaluate(() => document.activeElement?.blur?.()); await x.hover(...a.wheel, 400); x.tAct = Date.now(); await x.fxArm(x.delSpec); await x.page.keyboard.press("Backspace"); return r; });
+  delDef("del.backspace-canvas", "Canvas pick then Backspace", "Entity removed", { 2: [50], 3: [43] }, async x => { const r = await x.pickAt(a.nodeB); await x.page.mouse.move(...a.nodeB.at); x.tAct = Date.now(); await x.fxArm(x.delSpec); await x.page.keyboard.press("Backspace"); return r; });
+  delDef("del.inspection-element", "Inspection Delete on element", "Element removed", { 2: [51], 3: [44] }, async x => { const r = await x.selectRow(a.rows.element3 ?? a.rows.element2, { group: "Elements" }); if (r.ok === false) return r; x.tAct = Date.now(); await x.fxArm(x.delSpec); await x.btn("Delete").last().click({ timeout: 6000 }); return r; });
+  delDef("del.inspection-node", "Inspection Delete on node", "Node and dependents removed", { 2: [52], 3: [] }, async x => { const r = await x.selectRow(a.rows.node2, { group: "Nodes" }); if (r.ok === false) return r; x.tAct = Date.now(); await x.fxArm(x.delSpec); await x.btn("Delete").last().click({ timeout: 6000 }); return r; });
   const ENT = d === 2 ? [["support", "Supports"], ["loadNodal", "Load Cases"], ["region", "Regions"], ["combination", "Combinations"], ["loadCase", "Load Cases"], ["section", "Sections"], ["material", "Materials"]] : [["support", "Supports"], ["loadNodal", "Load Cases"], ["solid", "Solids"], ["combination", "Combinations"], ["loadCase", "Load Cases"], ["section", "Sections"], ["material", "Materials"]];
   const REFUSAL = { material: [/Nothing was removed: the material .* is still used by/, /Nichts wurde entfernt: Das Material .* wird noch von/], section: [/Nothing was removed: the section .* is still used by/, /Nichts wurde entfernt: Der Querschnitt .* wird noch von/], loadCase: [/Nothing was removed: the load case .* is still used by the combinations/, /Nichts wurde entfernt: Der Lastfall .* wird noch von den Kombinationen/] };
   for (const [k, g] of ENT) {
     if (REFUSAL[k]) add(`del.inspection-${k}`, "delete", `Inspection Delete on a referenced ${k}`, `Refused with an accessible EN notice naming the referrers; nothing removed`, { 2: [53], 3: [] }, async x => {
       const c0 = await cnt(x); if (!c0) return { pass: false, observed: "no summary counts" };
       const mark = x.mark(); const r = await x.selectRow(a.rows[k], { group: g }); if (r.ok === false) return { pass: false, observed: `precondition: ${JSON.stringify(r)}` };
-      const ta = Date.now(); await x.btn("Delete").last().click({ timeout: 6000 });
-      const notice = await x.waitAlert(REFUSAL[k][0], 20000); if (notice) x.lat(Date.now() - ta); const c1 = await x.counts(); const con = x.consoleSince(mark);
+      await x.fxArm({ appears: REFUSAL[k][0].source }); await x.btn("Delete").last().click({ timeout: 6000 }); let notice = null; const nr = await x.fxAfter(async () => { notice = await x.waitAlert(REFUSAL[k][0], 20000); return notice ? 0 : -1; }, { wait: 20000 }); await x.fxOff(); if (notice) x.record(nr.probe, "refusal notice", nr.harnessMs); const c1 = await x.counts(); const con = x.consoleSince(mark);
       return { pass: !!notice && !!c1 && sum(c1) === sum(c0) && con.fatal === 0, observed: `notice=${JSON.stringify(notice)} entities ${sum(c0)} -> ${c1 ? sum(c1) : "?"} fatal=${con.fatal}` };
     }, { timeout: 120000, fresh: true });
     else if (k === "loadNodal") add(`del.inspection-${k}`, "delete", "Inspection Delete on a nodal load", "The load row leaves its load case (the case count is unchanged)", { 2: [53], 3: [] }, async x => {
       const mark = x.mark(); const r = await x.selectRow(a.rows[k], { group: g }); if (r.ok === false) return { pass: false, observed: `precondition: ${JSON.stringify(r)}` };
       const rows = () => x.rowLoc(a.rows[k]).count(); const n0 = await rows();
-      const ta = Date.now(); await x.btn("Delete").last().click({ timeout: 6000 });
-      const ms = await x.until(async () => (await rows()) < n0, 40000, 50); if (ms >= 0) x.lat(Date.now() - ta); const con = x.consoleSince(mark);
+      await x.fxArm({ metric: { name: "rows", arg: { sel: "[role=tree] [role=treeitem],[role=tree] [role=button]", re: a.rows[k].source }, op: "lt", n: "base" } }); await x.btn("Delete").last().click({ timeout: 6000 }); const lr = await x.fxAfter(() => x.until(async () => (await rows()) < n0, 40000, 50), { wait: 20000 }); await x.fxOff(); const ms = lr.v; if (ms >= 0) x.record(lr.probe, "delete load row", lr.harnessMs); const con = x.consoleSince(mark);
       return { pass: ms >= 0 && con.fatal === 0, observed: `load rows ${n0} -> ${await rows()} (${ms} ms) fatal=${con.fatal}` };
     }, { timeout: 120000, fresh: true });
-    else delDef(`del.inspection-${k}`, `Inspection Delete on ${k}`, `${k} removed`, { 2: [53], 3: [] }, async x => { const r = await x.selectRow(k === "support" ? a.rows.supportB ?? a.rows.support : a.rows[k], { group: g }); if (r.ok === false) return r; x.tAct = Date.now(); await x.btn("Delete").last().click({ timeout: 6000 }); return r; });
+    else delDef(`del.inspection-${k}`, `Inspection Delete on ${k}`, `${k} removed`, { 2: [53], 3: [] }, async x => { const r = await x.selectRow(k === "support" ? a.rows.supportB ?? a.rows.support : a.rows[k], { group: g }); if (r.ok === false) return r; x.tAct = Date.now(); await x.fxArm(x.delSpec); await x.btn("Delete").last().click({ timeout: 6000 }); return r; });
   }
   add("del.palette-remove-selection", "delete", "Palette Remove Selection with element selected", "Selection removed (count drops)", { 2: [105], 3: [109] }, async x => {
     await x.selectRow(a.rows.element2, { group: "Elements" }); const g = await x.groupCount("Elements");
-    const r = await x.runAction("removeSelection", {}, { verify: { pre: async () => 0, post: async () => (await x.groupCount("Elements")) < g } });
+    const r = await x.runAction("removeSelection", {}, { verify: { fx: { metric: { name: "groupCount", arg: "Elements", op: "lt", n: g } }, pre: async () => 0, post: async () => (await x.groupCount("Elements")) < g } });
     return r;
   }, { timeout: 120000, fresh: true });
   add("del.combination-term-zero", "delete", "Combination term factor 0", "The term leaves the Inspection and the other term stays", { 2: [54], 3: [93] }, async x => {
     await x.selectRow(a.rows.combination, { group: "Combinations" });
     const f = await x.field(/dead/i, ["combination.term.dead"]); if (!f) return { pass: false, observed: "no term factor field" };
-    const inputs = () => x.inspTree().locator("input").count(); const n0 = await inputs(); await x.setField(f, 0); const ta = Date.now();
-    const ms = await x.until(async () => (await inputs()) === n0 - 1 && !(await x.field(/dead/i, ["combination.term.dead"])), 30000, 50); if (ms >= 0) x.lat(Date.now() - ta);
+    const inputs = () => x.inspTree().locator("input").count(); const n0 = await inputs(); x.fxEdit = { spec: { metric: { name: "count", arg: '[id="framework.panelTab.framework.panel.inspection"] input', op: "lt", n: "base" } }, armed: false }; await x.setField(f, 0); x.fxEdit = null;
+    const tr = await x.fxAfter(() => x.until(async () => (await inputs()) === n0 - 1 && !(await x.field(/dead/i, ["combination.term.dead"])), 30000, 50), { wait: 20000 }); await x.fxOff(); const ms = tr.v; if (ms >= 0) x.record(tr.probe, "term factor 0", tr.harnessMs);
     return { pass: ms >= 0 && (await x.field(/live/i, ["combination.term.live"])) !== null, observed: `inputs ${n0} -> ${await inputs()}, term removed after ${ms} ms` };
   }, { fresh: true });
 
@@ -668,15 +697,15 @@ export function coreChecks(a) {
     const row = x.page.locator('[id="panel:framework.panel.history/framework.history.commitCheckpoint"]').first();
     const run = x.page.locator('[id="panel:framework.panel.history/framework.history.commitCheckpoint/framework.history.commitCheckpoint.run"]').first();
     if (!(await row.count())) return { pass: false, observed: "the History panel has no Commit Checkpoint row" };
-    const info = await row.evaluate(r => { const b = r.querySelector("button"); const described = id => id ? id.split(/s+/).map(i => document.getElementById(i)?.textContent?.trim() ?? "").join(" ").trim() : ""; return { aria: r.getAttribute("aria-disabled"), text: r.innerText.replace(/s+/g, " ").trim(), btnDisabled: !!b?.disabled || b?.getAttribute("aria-disabled") === "true", btnDescription: [b?.getAttribute("aria-description") ?? "", described(b?.getAttribute("aria-describedby")), b?.getAttribute("title") ?? ""].join(" ").trim(), rowDescription: described(r.getAttribute("aria-describedby")) }; });
+    const info = await row.evaluate(r => { const b = r.querySelector("button"); const described = id => id ? id.split(/\s+/).map(i => document.getElementById(i)?.textContent?.trim() ?? "").join(" ").trim() : ""; return { aria: r.getAttribute("aria-disabled"), text: r.innerText.replace(/\s+/g, " ").trim(), btnDisabled: !!b?.disabled || b?.getAttribute("aria-disabled") === "true", btnDescription: [b?.getAttribute("aria-description") ?? "", described(b?.getAttribute("aria-describedby")), b?.getAttribute("title") ?? ""].join(" ").trim(), rowDescription: described(r.getAttribute("aria-describedby")) }; });
     const reason = /nothing to commit|nichts festzuschreiben/i;
     const named = reason.test(info.text) || reason.test(info.rowDescription);
     const buttonNamed = reason.test(info.btnDescription) || reason.test(info.text);
-    const before = await nHist(x);
+    const docOf = l => l.filter(c => !/Panel/.test(c)), before = await x.commands(), wrote0 = await checkoutEnabled(x);
     const r = await x.runAction("commitCheckpoint", {}, { timeout: 6000 });
-    const after = await nHist(x);
+    const after = await x.commands(), wrote1 = await checkoutEnabled(x);
     const refused = !r.pass && /disabled/.test(r.observed);
-    return { pass: info.aria === "true" && info.btnDisabled && named && buttonNamed && refused && after === before, observed: `row aria-disabled=${info.aria}; button disabled=${info.btnDisabled}; reason in row=${named}; reason on button=${buttonNamed}; runner: ${r.observed}; commands ${before}->${after}; row text "${info.text.slice(0, 120)}"` };
+    return { pass: info.aria === "true" && info.btnDisabled && named && buttonNamed && refused && docOf(after).length === docOf(before).length && wrote0 === wrote1, observed: `row aria-disabled=${info.aria}; button disabled=${info.btnDisabled}; reason in row=${named}; reason on button=${buttonNamed}; runner: ${r.observed}; document commands ${docOf(before).length}->${docOf(after).length} (panel commands ${before.length}->${after.length} ignored), checkpoint written ${wrote0}->${wrote1}; row text "${info.text.slice(0, 120)}"; parts ${[info.aria === "true", info.btnDisabled, named, buttonNamed, refused, docOf(after).length === docOf(before).length, wrote0 === wrote1]}` };
   }, { fresh: true });
   ckp("ckp.create-alternative", "Palette Create Alternative", "A new alternative row appears in the History alternative list, no vcs error", { 2: [118], 3: [51] }, async x => {
     const c = await commitAndWait(x); if (!c.pass) return { pass: false, observed: `precondition commit failed: ${c.observed}` };
@@ -716,7 +745,7 @@ export function coreChecks(a) {
 
   const exportArchive = async x => {
     let tDl = 0; const dl = x.page.waitForEvent("download", { timeout: 60000 }).then(dw => { tDl = Date.now(); return dw; }).catch(() => null);
-    const t0 = Date.now(); await x.runAction("exportDocument", {}); const d1 = await dl; if (tDl) x.lat(tDl - t0);
+    x.execAt = 0; await x.runAction("exportDocument", {}); const d1 = await dl; if (tDl && x.execAt) x.lat(tDl - x.execAt);
     if (!d1) return { pass: false, observed: "no download event" };
     const path = `${x.dirs.out}/export-${a.key}.semio-archive`; await d1.saveAs(path);
     const size = statSync(path).size; const pass = size > 0 && /\.semio-archive$/.test(d1.suggestedFilename()); if (pass) x.exported = path;
@@ -736,7 +765,9 @@ export function coreChecks(a) {
   add("io.import-archive", "import-export", "Import the exported archive", "Archive restored (counts equal), edits still work", { 2: [111], 3: [120] }, async x => {
     if (!x.exported) { const r = await exportArchive(x); if (!r.pass) return { pass: false, observed: `own export failed: ${r.observed}` }; }
     const c0 = await x.counts(); const mark = x.mark();
-    const picked = await x.importFile(x.exported); if (!picked.ok) return { pass: false, observed: picked.why }; await x.until(async () => a.pending.test(await x.caption()), 5000, 100);
+    const picked = await x.importFile(x.exported); if (!picked.ok) return { pass: false, observed: picked.why };
+    const opened = await x.waitAlert(/Opened .* as a new document|als neues Dokument geöffnet/, 240000); if (!opened) return { pass: false, observed: "no 'Opened as a new document' notice after the import" };
+    await x.until(async () => a.pending.test(await x.caption()), 5000, 100);
     const settled = await x.solved(200000); await x.toSummary(); const c1 = await x.counts();
     const edit = await x.editField(a.rows.node, "X", { keys: ["node.x"], value: 6.25, group: "Nodes" }); const con = x.consoleSince(mark);
     return { pass: settled >= 0 && JSON.stringify(c0) === JSON.stringify(c1) && edit.pass && con.fatal === 0, observed: `solved=${settled} ms; counts ${JSON.stringify(c0)} -> ${JSON.stringify(c1)}; edit: ${edit.observed}; fatal=${con.fatal} ${con.fatalFirst.join("|")}` };

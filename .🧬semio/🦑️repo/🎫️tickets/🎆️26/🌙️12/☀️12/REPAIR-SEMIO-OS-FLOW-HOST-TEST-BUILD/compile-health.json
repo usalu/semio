@@ -1,0 +1,11 @@
+{
+ "version": 1,
+ "crate": "semio-os-flow-host",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "ok",
+ "revision": "tree-20261213T1200",
+ "origin": "g1-server",
+ "atMs": 1797168635004,
+ "digest": ""
+}

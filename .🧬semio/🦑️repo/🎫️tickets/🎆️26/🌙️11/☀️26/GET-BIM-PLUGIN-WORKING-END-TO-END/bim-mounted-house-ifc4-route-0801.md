@@ -1,0 +1,13 @@
+# Mounted House IFC4 export route
+
+The staged mounted IFC4 command now hands its graph from a committed render projection to the same segmented queue as the cold IFC4 route. The writer checks the issued snapshot and leaves the completed graph intact before byte encoding. The command retires the graph and queue under the same held original. IFC4 may still use the ordinary codec on the same frozen document when provider preflight requires it before any byte output. IFC2X3 and BCF retain their ordinary command paths.
+
+The page producer advances up to 64 existing bounded steps per work callback and yields on the caller's deadline, cancellation, or lack of admitted progress. This avoids a separate mounted worker turn for every byte of a House-sized file. The staged House regression now exercises the host's segmented queue, expects segmented completion, drains and retires the original download, and compares it byte for byte with the ordinary IFC4 writer. The same fixture keeps its existing BCF GUID, refusal and cancellation cases. The new Rust path remains uncompiled and unrun.
+
+Pinned IfcOpenShell decoded the historical House IFC4 export in `20261212T075923688Z-23341-gh5mrs`. Its SHA-256 is `86eb1eb50f2bc316b46bbb7779b0a4770e77cd947856ef5d0950ad914d1b2025`. It has 6,052 strictly increasing STEP row IDs, 15 slabs, 30 walls, 35 openings and four storeys. This supports the test's preflight fixture assumptions and does not verify output from the new runtime or resolve the historical paired-GUID failure.
+
+[The issued point-admission turn](ifc-issued-point-admission-zag.md) checks the source, slab proof and operation before probing the suspended writer's deduplication cache and reserving row backing on a miss. It does not publish the point payload or seal the earlier graph allocation. Cold House export still requires full source-funded geometry, graph construction and finish.
+
+The composed `zy-house-final` candidate has 91 verified paths and inventory SHA-256 `4a6e91261693cdb6092e454c63131dca37cbf37e3819eb746fef23d7ef1f2699`. The two warm graph endpoint hunks and four issued-admission hunks were verified disjoint before composing the shared IFC root in `20261212T080009290Z-23984-4jq7es`. Guarded preflight passed in `20261212T080024618Z-24234-vbk3dp`. All four changed Rust sources passed third-party syntax parsing, and the original warm constituent and merged root passed registered rustfmt. No compiler, Rust test or acceptance run executed. No live source or physical build overlay changed.
+
+The host continued to report warning memory pressure, approximately 10.1 GiB swap and −3,086 MiB effective spare in the later sample. Fleet status still showed zero ready workers. Compilation and the full BIM acceptance matrix remain open.

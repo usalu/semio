@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "request": 17,
+  "instance": 7,
+  "generation": 2,
+  "plugin": "layout",
+  "actor": "actor://private",
+  "document": "private-document",
+  "surface": "layout-a",
+  "link": "image-1",
+  "source": "blake3:abababababababababababababababababababababababababababababababab",
+  "selectorDigest": "8563deb49425969085170bdb9213ea37ab7c30fd09792d10724561d4c33785f4",
+  "offset": 1024,
+  "length": 512,
+  "documentDigest": "a43eaa2d4401fdd996bfe3de85c4255f923fa7aa93a6158898183030e8023d4f",
+  "linkDigest": "ffc4a18d9a6ff83927cc509e02c33d186d73454533ba3cd1f8453d8ad0eb7602",
+  "frontierOrdinal": 2,
+  "frontierEdit": "edit-1",
+  "frontierCommit": 3,
+  "frontierChainByte": 171,
+  "frontierDigest": "a415209a2e366d290e28271a6c5770b503f2a0d64c2bf195003ebf9764452706"
+}

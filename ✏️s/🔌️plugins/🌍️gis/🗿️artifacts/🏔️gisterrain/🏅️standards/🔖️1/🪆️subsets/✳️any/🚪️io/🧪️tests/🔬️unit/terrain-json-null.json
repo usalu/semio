@@ -1,0 +1,1 @@
+{"cases":[{"name":"omitted optional fields","value":{"exaggeration":1},"accepted":true},{"name":"nullable mesh","value":{"exaggeration":1,"mesh":null},"accepted":true},{"name":"null imported map","value":{"exaggeration":1,"importedMap":null},"accepted":false},{"name":"null elevation source","value":{"exaggeration":1,"elevationSource":null},"accepted":false}]}

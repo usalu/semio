@@ -81,3 +81,8 @@ Check all8 (15 packages, after peer's tool-run fix): decl-views, decl-views-chil
 - tests-17 `check --tests`: GREEN (all18, exit 0). Last fix: the test reads `mounted.pending_publication_outcome.phase`, whose enum `PendingPublicationOutcomePhase` was `pub(crate)` while its field is already `pub`; made it `#[doc(hidden)] pub` in `🧵️retained-command/🪟️mounted/♻️frontier/🦀️.rs`. Earlier fix: `commit_work(u128::from(native))?;observed=native;`.
 - tests-09 and tests-17 `check --tests` are green; tests-11, decl-views, decl-views-child-tests were green earlier.
 - `test -p` runs: not obtained. Immediately after the green check, `repo cargo test` refused with the stale-binary-contract error again (capacity policy changed by a peer; reinstall running). Script ready: `🗑️generated/plugin-r2a/runtest.sh <crates>` (one cargo at a time). Pass counts pending.
+
+## Update 13 (Dec 9, 22:5x)
+- Enum `PendingPublicationOutcomePhase` now plain `pub` with an emoji docstring (no doc(hidden)); tests-17 check green.
+- `repo cargo test -p tests-09` (fc577cbda8c4 install): dependency compile died with ENOSPC; the Rust image `.cache/b/r/m` is at 269 MiB free of 40 GiB (100 percent). System-cargo attempts earlier were SIGTERMed by the memory warden (exit 143).
+- I stopped my retry loop and started no cargo; I do not run `repo cache gc` (my brief forbids it). Needs the coordinator or lane IN/DF to free the image. Test runs and counts still pending (script: 🗑️generated/plugin-r2a/retry.sh).

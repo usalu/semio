@@ -18,8 +18,12 @@ def upgrade(case):
         return "none", None
     top = sorted(held, key=lambda row: (-row["publishedAtMs"], row["sha256"]))[0]
     have = case["installed"]
-    if have["sha256"] == top["sha256"] or (top["sourceDigest"] is not None and have["sourceDigest"] == top["sourceDigest"]):
+    if have["sha256"] == top["sha256"]:
         return "current", None
+    if top["sourceDigest"] is not None and have["sourceDigest"] == top["sourceDigest"]:
+        named = next((row for row in rows if row["sha256"] == have["sha256"]), None)
+        mine = named is not None and named.get("publisher", "g1-m01") == top.get("publisher", "g1-m01") and named["sourceDigest"] == top["sourceDigest"] and top["publishedAtMs"] > named["publishedAtMs"]
+        return ("stage", top["sha256"]) if mine else ("current", None)
     own = [row["publishedAtMs"] for row in rows if row["sha256"] == have["sha256"]]
     baseline = own[0] if own else (have["mtimeMs"] or 0)
     return ("current", None) if top["publishedAtMs"] <= baseline else ("stage", top["sha256"])

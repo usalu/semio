@@ -1,0 +1,60 @@
+{
+  "title": "Control Event Retirement",
+  "cases": [
+    {
+      "name": "denied-reservation",
+      "reserve": false,
+      "action": false,
+      "retire": false,
+      "close": false,
+      "inputOwned": true,
+      "eventOwned": false,
+      "actionDone": false,
+      "terminal": false
+    },
+    {
+      "name": "reserved-before-action",
+      "reserve": true,
+      "action": false,
+      "retire": false,
+      "close": false,
+      "inputOwned": false,
+      "eventOwned": true,
+      "actionDone": false,
+      "terminal": false
+    },
+    {
+      "name": "denied-retirement",
+      "reserve": true,
+      "action": true,
+      "retire": false,
+      "close": false,
+      "inputOwned": false,
+      "eventOwned": true,
+      "actionDone": true,
+      "terminal": false
+    },
+    {
+      "name": "normal-retirement",
+      "reserve": true,
+      "action": true,
+      "retire": true,
+      "close": false,
+      "inputOwned": false,
+      "eventOwned": false,
+      "actionDone": true,
+      "terminal": true
+    },
+    {
+      "name": "cancel-before-action",
+      "reserve": true,
+      "action": false,
+      "retire": true,
+      "close": true,
+      "inputOwned": false,
+      "eventOwned": false,
+      "actionDone": false,
+      "terminal": true
+    }
+  ]
+}

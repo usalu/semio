@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "exact",
+      "visible": true,
+      "source": true,
+      "identity": true,
+      "accepted": true
+    },
+    {
+      "name": "hidden",
+      "visible": false,
+      "source": true,
+      "identity": true,
+      "accepted": false
+    },
+    {
+      "name": "stale-source",
+      "visible": true,
+      "source": false,
+      "identity": true,
+      "accepted": false
+    },
+    {
+      "name": "foreign-document",
+      "visible": true,
+      "source": true,
+      "identity": false,
+      "accepted": false
+    }
+  ],
+  "streams": [
+    {
+      "name": "long-stable",
+      "frames": 2050,
+      "conflict": false,
+      "accepted": true
+    },
+    {
+      "name": "long-conflict",
+      "frames": 2050,
+      "conflict": true,
+      "accepted": false
+    }
+  ]
+}

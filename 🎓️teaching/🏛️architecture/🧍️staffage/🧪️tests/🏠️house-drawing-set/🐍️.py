@@ -91,7 +91,6 @@ def catalog_houses(ctx):
     return Outcome(rows)
 
 
-DEFERRED = ["hillside-badminton-house"]
 TOLERANCE = 1e-3
 
 
@@ -156,9 +155,14 @@ def cantilever_ranges(asset):
 
 
 def through(ranges, drawing, shift=0.0):
-    axis = 2 if drawing["viewpoint"] == "elevation" else 0
+    theta = np.radians(drawing["section"].get("angleDeg", 0.0))
+    normal = np.array([-np.sin(theta), np.cos(theta)]) if drawing["viewpoint"] == "elevation" else np.array([np.cos(theta), np.sin(theta)])
     plane = drawing["section"]["plane"] + shift
-    return any(lo[axis] - TOLERANCE <= plane <= hi[axis] + TOLERANCE for _, lo, hi in ranges)
+    for _, lo, hi in ranges:
+        along = np.array([[x, z] for x in (lo[0], hi[0]) for z in (lo[2], hi[2])]) @ normal
+        if along.min() - TOLERANCE <= plane <= along.max() + TOLERANCE:
+            return True
+    return False
 
 
 def cantilever_sections(ctx):
@@ -168,13 +172,12 @@ def cantilever_sections(ctx):
         ranges = cantilever_ranges(asset)
         sections = [d for d in asset["representations"]["500"]["drawings"] if d["kind"] == "section"]
         storeys = [s["id"] for s in asset["building"]["storeys"]]
-        extra = [] if asset["id"] in DEFERRED else ["section-cantilever"] if sections and ranges and not any(through(ranges, d) for d in sections) else []
+        extra = ["section-cantilever"] if sections and ranges and not any(through(ranges, d) for d in sections) else []
         rows.append({
             "id": folder.name,
             "solids": sorted(r[0] for r in ranges),
             "through": [[d["id"], through(ranges, d)] for d in sections],
             "shiftedThrough": [[d["id"], through(ranges, d, 100.0)] for d in sections],
-            "deferred": asset["id"] in DEFERRED,
             "missing": missing(asset["title"], storeys, asset["representations"]["500"]["drawings"]) + extra,
         })
     return Outcome(rows)

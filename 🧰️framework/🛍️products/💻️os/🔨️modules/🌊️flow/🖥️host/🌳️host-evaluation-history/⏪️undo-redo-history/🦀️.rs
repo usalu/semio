@@ -2,8 +2,31 @@
 
 use super::*;
 
+/// 🎟️ Lends the original caller's Work loan to every native hop of one history dispatch ([`semio_os_kernel::os_vcs::io::binary::entity_identity::control::IdentityWorkLender`]).
+struct HistoryIdentityWork<'w>(&'w mut semio_framework_job::NativeEncoderWork);
+impl semio_os_kernel::os_vcs::io::binary::entity_identity::control::IdentityWorkLender for HistoryIdentityWork<'_> {
+    fn lend(&mut self, control: &mut semio_framework_value::NativeEncodeControl<'_>, operation: &mut dyn FnMut(&mut semio_framework_value::NativeEncodeControl<'_>) -> Result<(), semio_framework_value::ValueError>) -> Result<(), semio_framework_value::ValueError> {
+        self.0.lend(control, |control| operation(control))
+    }
+}
+
+
 // #region History
 impl FlowHost {
+    /// 🧾️ Dispatches one history `command` on `store` under the caller's Work loan; without a loan the store refuses it as `UnsupportedOwner`.
+    pub fn dispatch_history(store: &mut FlowStore, work: Option<&mut semio_framework_job::NativeEncoderWork>, command: ArtifactCommand<FlowMutation>) -> Result<(), String> {
+        use semio_os_kernel::os_vcs::io::binary::entity_identity::control::{EntityIdentityAuthority, Observer};
+        let mut observer = |_: semio_framework_value::native_encoding::NativeEncodeProgress| true;
+        let observer: &mut Observer<'_> = &mut observer;
+        let mut identity = EntityIdentityAuthority::new(1usize << 24, observer).map_err(|error| format!("{error:?}"))?;
+        if let Some(work) = work {
+            identity = identity.with_work_lender(Box::new(HistoryIdentityWork(work)));
+        }
+        let result = ::semio_framework_async::poll::resolve_ready(store.dispatch(command, &mut identity)).map(drop).map_err(|error| format!("{error:?}"));
+        drop(identity.pause().map_err(|error| format!("{error:?}"))?);
+        result
+    }
+
     /// 🧾️ Lazily seeds the undo/redo store from `baseline`.
     ///
     /// ⚠️ `baseline` is CONSUMED only on the first call — the store is seeded once, and every later
@@ -21,6 +44,29 @@ impl FlowHost {
         let store=(producer.construct)(baseline).ok()?;
         self.history_store = Some(store);
         self.history_store.as_mut()
+    }
+
+    /// 🎟️ Installs the Work loan snapshot (`StepContext::native_encoder_work`) of the turn that edits this host; every history row, undo and redo dispatches under it until [`Self::take_history_work`].
+    pub fn lend_history_work(&mut self, work: semio_framework_job::NativeEncoderWork) {
+        assert!(self.history_work.is_none(), "the previous history Work loan is settled before the next is lent");
+        self.history_work = Some(work);
+    }
+
+    /// 🧮️ Returns the lent Work loan so the turn owner charges `performed()` back to its context.
+    pub fn take_history_work(&mut self) -> Option<semio_framework_job::NativeEncoderWork> {
+        self.history_work.take()
+    }
+
+    /// 🎟️ Lends the Work of the running turn `cx` to this host's history until [`Self::settle_history_work`].
+    pub fn lend_history_work_of_turn(&mut self, cx: &semio_framework_job::StepContext<'_>) {
+        self.lend_history_work(cx.native_encoder_work());
+    }
+
+    /// 🧮️ Ends the lend: charges the Work the history performed back to the turn `cx` that lent it.
+    pub fn settle_history_work(&mut self, cx: &mut semio_framework_job::StepContext<'_>) {
+        if let Some(work) = self.take_history_work() {
+            cx.consume_fuel(work.performed());
+        }
     }
 
     /// 🧾️ Appends the concrete leaves a gesture site just emitted to the edit in progress.
@@ -89,9 +135,9 @@ impl FlowHost {
             }
         }
         let recorded = !operations.is_empty();
-        let refusal = match self.history_store_from_baseline(baseline) {
-            Some(store) if recorded => history_identity!(|identity| ::semio_framework_async::poll::resolve_ready(store.dispatch(ArtifactCommand::Apply { mutations: operations, transaction: None }, &mut identity))).err().map(|error| format!("{error:?}")),
-            _ => {
+        let refusal = match self.history_store_from_baseline(baseline).is_some() && recorded {
+            true => Self::dispatch_history(self.history_store.as_mut().expect("seeded history store"), self.history_work.as_mut(), ArtifactCommand::Apply { mutations: operations, transaction: None }).err(),
+            false => {
                 operations.into_iter().for_each(retire_flow_mutation);
                 None
             }
@@ -232,7 +278,7 @@ impl FlowHost {
         let Some(store) = self.history_store.as_mut() else {
             return false;
         };
-        if history_identity!(|identity| ::semio_framework_async::poll::resolve_ready(store.dispatch(ArtifactCommand::Undo, &mut identity))).is_err() {
+        if Self::dispatch_history(store, self.history_work.as_mut(), ArtifactCommand::Undo).is_err() {
             return false;
         }
         let Ok(mut restored) = store.snapshot() else {
@@ -250,7 +296,7 @@ impl FlowHost {
         let Some(store) = self.history_store.as_mut() else {
             return false;
         };
-        if history_identity!(|identity| ::semio_framework_async::poll::resolve_ready(store.dispatch(ArtifactCommand::Redo, &mut identity))).is_err() {
+        if Self::dispatch_history(store, self.history_work.as_mut(), ArtifactCommand::Redo).is_err() {
             return false;
         }
         let Ok(mut restored) = store.snapshot() else {

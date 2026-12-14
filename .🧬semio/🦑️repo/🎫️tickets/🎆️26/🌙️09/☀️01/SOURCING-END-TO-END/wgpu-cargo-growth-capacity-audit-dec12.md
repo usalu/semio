@@ -1,0 +1,7 @@
+# WGPU Cargo growth audit
+
+The 7372 MB logged as reserved is the configured host free-memory floor plus interactive reserve, not a held grant. The broker decision computes available minus floor minus the remaining interactive reserve (adjusted by foreign memory); the printed figure is not that dynamic result. The host-capacity source formats the waiting line from these policy values.
+
+A status sample showed the real 84 MB cargo-growth waiter, a Cargo plan of 2048 MB (1692 MB dynamically charged), React’s retained 768 MB command grant and a GC grant. The waiter had the generic unit-growth label, insufficient to prove a parent-linked self-deadlock. A later evaluation admitted that 84 MB growth as light-lane, and the queue listed it running. Thus this observed wait resolved. A separate React growth request was queued for memory.
+
+The supported capacity-run CLI can request an initial reservation, for example `repo capacity run --memory=2304 --cpu=1 -- repo cargo --store=shared --configuration=prototype --parallelism=1 -- check ...`. The gate inherits a live parent grant and the compiler broker derives its parent allowance from its live reservation. 2304 exceeds the observed unit forecast of 2132 MB, but is not a guarantee: compiler overhead or dynamic reservation changes can still need growth, and initial admission remains governed by host safety and queue rules. It cannot change a running command. The direct Cargo CLI exposes no memory option. No scheduler settings or running owners were changed.

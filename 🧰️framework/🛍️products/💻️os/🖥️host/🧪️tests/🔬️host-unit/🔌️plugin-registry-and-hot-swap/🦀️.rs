@@ -5,7 +5,7 @@
         let mut host = PluginHost::new();
         let manifest = PluginManifest {
             plugin_id: "draw".into(),
-            label: "Draw".into(),
+            label: LocalizedLabel::data("Draw"),
             version: "0.1.0".into(),
             apps: vec![AppDefinition {
                 id: "draw-play".into(),
@@ -177,7 +177,7 @@
             plugin_id: "draw".into(),
             manifest: PluginManifest {
                 plugin_id: "draw".into(),
-                label: "Draw".into(),
+                label: LocalizedLabel::data("Draw"),
                 version: "0.1.0".into(),
                 apps: vec![draw_app.clone()],
                 capabilities: vec![],
@@ -197,7 +197,7 @@
             plugin_id: "draw".into(),
             manifest: PluginManifest {
                 plugin_id: "draw".into(),
-                label: "Draw".into(),
+                label: LocalizedLabel::data("Draw"),
                 version: "0.2.0".into(),
                 apps: vec![draw_app, note_app],
                 capabilities: vec![],

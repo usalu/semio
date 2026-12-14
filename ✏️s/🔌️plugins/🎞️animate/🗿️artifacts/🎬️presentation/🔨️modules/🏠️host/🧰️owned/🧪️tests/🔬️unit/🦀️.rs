@@ -57,7 +57,7 @@ async fn document_text_round_trip_with_operation_applied() {
 /// instead of being caught here.
 #[test]
 fn a_live_owner_dropped_during_a_panic_unwinds_instead_of_aborting() {
-    let authority = PresentationPackSnapshotAuthority::with_live_value(semio_framework_job::OperationId(9_101), semio_framework_job::Generation(1), store::os_store::owned_schema_decode::OwnedSchemaPath::ROOT, empty_presentation_snapshot());
+    let authority = PresentationPackSnapshotAuthority::with_live_value(None, store::os_store::owned_schema_decode::OwnedSchemaPath::ROOT, empty_presentation_snapshot());
     assert!(!store::os_store::owned_schema_decode::ArtifactEnvelopeSnapshotFieldAuthority::terminal_is_empty(&authority), "the fixture must hold a LIVE owner, or this law proves nothing");
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));

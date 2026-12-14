@@ -16,6 +16,7 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+serde = { workspace = true, optional = true }
 semio-ui-contract.workspace = true
 semio-framework = { path = "../../../../../../../../../../../../../🧰️framework/📦️packages/🦀️rust" }
 semio-framework-2d = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📦️packages/🦀️rust" }
@@ -47,6 +48,9 @@ semio-s-artifact-stdio-json = { workspace = true }
 semio-s-artifact-stdio-xlsx-base-model = { workspace = true }
 semio-s-artifact-stdio-zip = { workspace = true }
 semio-s-artifact-vcs-vcs-viewer = { path = "../../../../👁️viewer/👥️presence/🧬️schema/📦️packages/🦀️rust" }
+
+[features]
+test-support = ["dep:serde"]
 
 [dev-dependencies]
 serde.workspace = true

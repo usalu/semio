@@ -1,0 +1,106 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/hub/trusted-release-selected-member/v1",
+  "title": "Trusted release selected member proof data",
+  "description": "A data projection checked against the exact authenticated group transport; this schema does not issue source or artifact custody.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "groupOwnerSha256",
+    "groupDescriptor",
+    "selectedApp",
+    "member",
+    "groupEvidenceSha256"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "groupOwnerSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "groupDescriptor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "byteLength",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "byteLength": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4194304
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "selectedApp": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "member": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "component",
+        "package",
+        "apps",
+        "componentFile",
+        "descriptorFile",
+        "receipt",
+        "browserActor"
+      ],
+      "properties": {
+        "component": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "package": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "apps": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "componentFile": {
+          "type": "object"
+        },
+        "descriptorFile": {
+          "type": "object"
+        },
+        "receipt": {
+          "type": "object"
+        },
+        "browserActor": {
+          "type": "object"
+        }
+      }
+    },
+    "groupEvidenceSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+# House First Wall Provenance
+
+The historical first wall starts at IFC rows #494–495: a ten-vertex Cartesian point list and a sixteen-face triangulated mesh. The normal exporter obtains its envelope from wall layout and the attached roof profile, then welds mesh vertices. The independent House vector fixture records the historical rows and roof parity.
+
+The isolated zgt-roof-attachment-scope delta binds the existing sampled roof attachment to the source lease, revision and wall ordinal. It validates operation, generation and original source parent when reading wall shapes and gable underside, and exposes completed sampled and restricted profile rows through the same source scope. The existing issued House roof-profile regression was extended to cover incomplete, wrong-wall and same-source reads. The update manifest SHA-256 is 40713d72e0aebb78d8d0cd751735091b4a4755aa4e46adc83b8e76c6ee48d7bc; its preimages are from zgr-house-bcf-storeys-and-building-close.
+
+This is a provenance prerequisite, not a funded wall mesh or an IFC row. In particular, the wall elevation grid still accepts raw shape and axis inputs, and the funded envelope, welding and graph publication remain to be implemented. No Cargo build or test was run under the current capacity constraint. The equivalent edits were parsed with a Rust tree-sitter parser before reconstruction; the reconstructed stage itself has not been compiled.

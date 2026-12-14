@@ -10,6 +10,7 @@ import {hostCapacityDirectoryV1} from "../../../../../../../🔨️modules/🏃�
 import {machineStateDirectoryV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {brokenParseCargoV1,brokenReadBoardsV1,brokenSectionV1} from "../../💥️broken/🟦️.ts";
 import {journalMachineV1} from "../../📜️change-journal/🟦️.ts";
+import {healthEnvironmentV1} from "../../🏥️compile-health/🏠️environment/🟦️.ts";
 import {createTestFileCapacityV1,type TestFileCapacityV1} from "../../🔬️test-file/🛂️capacity/🟦️.ts";
 import {checkoutTestMemoRootV1,offloadCheckoutTestV1} from "../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🔌️client/🟦️.ts";
 import type {CheckoutTestOverlayEntryV1} from "../../🌐️remote-execution/🚀️offload/🔬️checkout-test/📐️policy/🟦️.ts";
@@ -122,8 +123,8 @@ export function rustUnitsHintV1(request:Readonly<{group:RustGroupV1;phase:"check
 
 /** ⚙️ The bare local run: `repo cargo ... --manifest-path <overlay workspace> -p crate` from the door chosen by {@link rustDoorV1}, output collected up to a cap, cancellable (its own process group ends together); `environment` (the grant of the caller) reaches the child so its nested `repo cargo` books inside it; the machine state (stores, caches) stays that of the checkout the overlay was cut from, as for every gate that runs in an overlay. The child speaks English so its admission line (`gate.cores.admission`) can be read: when `admitted` answers `false` the run ends before anything compiled. */
 export const rustSpawnV1:RustLocalPortV1=request=>new Promise((resolve,reject)=>{
- const door=request.door??rustDoorV1(request),rule=rules.gate.cores,pattern=new RegExp(rule.admission,"u");
- const child=spawn(process.env[rules.gate.binaryVariable]??"repo",door.kind==="live"?[...rustDoorArgumentsV1(request.group,request.phase,request.overlay)]:[...rustArgumentsV1(request.group,request.phase)],{cwd:door.cwd,env:{...process.env,...request.environment,[rule.languageVariable]:rule.language,SEMIO_WORKSPACE_ROOT:door.root,SEMIO_MACHINE_STATE_DIRECTORY:machineStateDirectoryV1()??machinePathV1(request.root,".cache"),...door.kind==="live"?{[CARGO_LAND_OVERLAY_VARIABLE_V1]:request.overlay}:{}},stdio:["ignore","pipe","pipe"],detached:process.platform!=="win32",...request.signal?{signal:request.signal}:{}});
+ const door=request.door??rustDoorV1(request),rule=rules.gate.cores,pattern=new RegExp(rule.admission,"u"),bound=healthEnvironmentV1(process.env);
+ const child=spawn(bound[rules.gate.binaryVariable]??"repo",door.kind==="live"?[...rustDoorArgumentsV1(request.group,request.phase,request.overlay)]:[...rustArgumentsV1(request.group,request.phase)],{cwd:door.cwd,env:{...bound,...request.environment,[rule.languageVariable]:rule.language,SEMIO_WORKSPACE_ROOT:door.root,SEMIO_MACHINE_STATE_DIRECTORY:machineStateDirectoryV1()??machinePathV1(request.root,".cache"),...door.kind==="live"?{[CARGO_LAND_OVERLAY_VARIABLE_V1]:request.overlay}:{}},stdio:["ignore","pipe","pipe"],detached:process.platform!=="win32",...request.signal?{signal:request.signal}:{}});
  const out:Buffer[]=[];let size=0,text="",decided=request.admitted===undefined;
  const stop=():void=>{try{if(process.platform==="win32"||child.pid===undefined)child.kill();else process.kill(-child.pid,"SIGTERM");}catch{try{child.kill();}catch{}}};
  const take=(chunk:Buffer):void=>{if(size<rules.affected.maximumBytes){out.push(chunk);size+=chunk.length;}};

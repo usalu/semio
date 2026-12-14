@@ -1,0 +1,66 @@
+{
+  "terminalCases": [
+    {
+      "name": "terminal on acknowledgement",
+      "turns": [
+        {
+          "status": "idle",
+          "receipt": null
+        }
+      ],
+      "expected": "retired"
+    },
+    {
+      "name": "empty poll drains more work",
+      "turns": [
+        {
+          "status": "more-work",
+          "receipt": null
+        },
+        {
+          "status": "idle",
+          "receipt": null
+        }
+      ],
+      "expected": "retired"
+    },
+    {
+      "name": "exact repeated retired receipt drains without another acknowledgement",
+      "turns": [
+        {
+          "status": "more-work",
+          "receipt": "retired"
+        },
+        {
+          "status": "idle",
+          "receipt": "retired"
+        },
+        {
+          "status": "idle",
+          "receipt": null
+        }
+      ],
+      "expected": "retired"
+    },
+    {
+      "name": "foreign retirement receipt is refused",
+      "turns": [
+        {
+          "status": "idle",
+          "receipt": "foreign"
+        }
+      ],
+      "expected": "unconfirmed"
+    },
+    {
+      "name": "checkpoint output is refused",
+      "turns": [
+        {
+          "status": "checkpoint-ready",
+          "receipt": null
+        }
+      ],
+      "expected": "unconfirmed"
+    }
+  ]
+}

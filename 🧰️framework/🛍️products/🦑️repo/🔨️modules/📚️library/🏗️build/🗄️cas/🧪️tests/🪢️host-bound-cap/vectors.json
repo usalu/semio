@@ -1,0 +1,9 @@
+{
+ "$comment": "Numbers of g1-server on 2026-12-13: cas.dmg declares 111999959040 bytes, holds 29262000000 host bytes (27.25 GiB) while the store holds 0.9 GiB; the host (926 GiB) has 76 GiB free at 05:41, 53 GiB at 05:17; the volume reports at most what the host can give. At 04:47 the store fell from 4.5 GB to 0.9 GB with the cap at its 1 GiB minimum although a deletion inside gives the host nothing back (the image is above the 32 GiB unmap limit).",
+ "role": "cache-host",
+ "rows": [
+  {"name":"05:26 guard log free 12.5 GB below the 13.4 GB reserve, store 4.5 GB: the cap keeps what is stored","total":111999959040,"allocated":29262000000,"hostTotal":994000000000,"hostFree":81604378624,"volumeFree":12499902464,"store":4500000000,"bound":true},
+  {"name":"05:17 host 53 GiB free: still bound, store 4.5 GB","total":111999959040,"allocated":29262000000,"hostTotal":994000000000,"hostFree":56908316672,"volumeFree":0,"store":4500000000,"bound":true},
+  {"name":"host with room for the whole image: not bound, the free-space rule shrinks the cap as before","total":111999959040,"allocated":29262000000,"hostTotal":994000000000,"hostFree":300000000000,"volumeFree":100000000000,"store":4500000000,"bound":false}
+ ]
+}

@@ -23,3 +23,15 @@
 ## Not done
 - compile check of the new crate and model, fixing any path/dependency errors (likely: unused deps in new Cargo.toml to prune; possible `pack` alias or derive path issues)
 - re-measure both crates, tests of model + dependents, Cargo.lock refresh via `repo cargo -- metadata`
+
+## Update (checks 2-4, 12/12 ~06:00)
+- check2: failed at manifest load because a concurrent writer clobbered my xlsx `Cargo.toml` + `📋️build-owners.json` entries; re-applied in place (both now contain the snapshot-model entries).
+- check3: failed in generated-source producer actor-typegen (peer reverted `cargoSelectionPeakHintV1` in cargo-grant; coordinator restored it).
+- check4: failed in generated-source producer schema-entity-catalog: `Export named 'repositoryCacheLaneReservationsV1' not found` in `.../🏪️store/🎟️reservation/🟦️.ts` (peer tooling half-edit; installed repo/contract mismatch, reinstall running). Log `🗑️generated/xsp/check4.txt`. My crates were never reached, so compile status of the split is still UNKNOWN.
+- xlsx-base-inferences split: not done, it is TS2's (cluster C3 in brief-test-splits.md / result-bn3.md).
+- Still to do once repo cargo works: check both crates, `metadata` lock refresh for locks listing xlsx-base-model, re-measure, dependents' tests, then add `semio-s-artifact-stdio-xlsx-base-snapshot-model` to `🪐️space/.../🔀️xlsx-dependency/🔣️.json` retainedXlsxByLock (hub lock after opc-diff; fixture-sweep lock after base-model). `🧩️composition/🔣️.json` needs no change (symbolPackages names the model, which still exports the paths).
+
+## Update 2 (check5, 07:50)
+- Tooling now works; check5 compiled the framework closure and stopped at the first xlsx error, NOT in my crates: `semio-s-artifact-stdio-xlsx-base-replacement-equality` (`🧬️mutations/↩️retained-inverse/replacement-equality.rs:61`): `no method named item_demand found for RetainedEqualityOwner<T>`. Same in git HEAD: HEAD's `🌱️value/🌳️tree/🟰️equal/🦀️.rs` has `demand`/`work_demand`/`close_demand` but never `item_demand`, so this crate (and every xlsx crate depending on it, i.e. the model closure) did not compile before my split either. Its only caller is `post-equality-drive.rs:63` (`1 + child` items). Not fixed here: the replacement for an item-count quote is an API decision for the owner of retained-inverse / the equal module.
+- Also 4 transient `failed to write .../fingerprint/invoked.timestamp` errors (peer cargo churn on the shared target; disk has 109 GiB free).
+- Split compile status: still unverified. Lock refresh / re-measure / dependents tests / xlsx-dependency fixture remain pending behind this.

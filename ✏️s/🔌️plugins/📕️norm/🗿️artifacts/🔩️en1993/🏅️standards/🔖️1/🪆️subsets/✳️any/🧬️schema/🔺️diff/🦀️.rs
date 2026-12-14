@@ -32,6 +32,7 @@ pub use semio_s_artifact_norm_en1993_diff_rows_frame::*;
 #[value(rename_all = "camelCase", default)]
 #[artifact_schema(id = "s.norm-eurocode-structural.en1993")]
 pub struct En1993Diff {
+    #[state(artifact)]
     pub cases: semio_s_plugin_norm_compliance::design_case::CaseRowDelta,
     #[state(artifact)]
     pub annex: Option<semio_s_plugin_norm_compliance::AnnexChoice>,

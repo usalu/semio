@@ -1,0 +1,14 @@
+# Hosted Original Bootstrap Seam
+
+Private donor: 🗑️generated/hosted-original-ifc-bootstrap-seam.rs. It advances the existing private OriginalIfcColdBootstrap, selecting IFC4 and making admission and advance separate turns. The result is a partial StagedExport, not an authorized completed document. It has not been compiled or mounted. IFC2X3 is excluded because its paid bootstrap uses separate owner-history and world prerequisites.
+
+The hosted ModelExportWork receives ArtifactCommandInputs.snapshot_read. Its take_current(input.operation.generation, input.operation.canonical_base_revision, cx) moves the original issuer-bound SnapshotRead under the initiating source binding; do not reconstruct it from input.snapshot. Retain the read across steps, feed this seam, retain the returned writer with properly funded transfer, and close bootstrap with OriginalIfcColdBootstrap::close_slot. Retire the writer and read in the correct paid lifecycle before termination. The currently staged fixture family chain, a complete source-driven production driver, publication/encoding and full lifecycle remain required before routing normal IFC output through this path. Keep cold_ifc_refusal unchanged until completeness is proven. No runtime or compiler validation was performed.
+
+
+## Canonical 1021 successor
+
+Delta hosted-ifc-bootstrap-custody-delta, manifest SHA-256 5b09caace4e342836b024b3622caa8605544d4762ccb015f1182825e7d935cb6, replaces canonical editor object 81cbf1afea81872ea9f8f23d2ca816c7917f804fbd45fa4985794c32fc693e0c with 8590888f579c5b18443dd22b46aaf4c76d71f660c390713ddf572dca7c09ac3f, against live preimage 99575249c8063c1326003b3b7fa7065c4674631d2870fce1d8d4f0aadb330844. Builder stage-hosted-bootstrap-custody.mjs checks both preimages before writing private objects. The pinned canonical root object 9f4b3fd574e92c3c092218553a7098f01bcd40c6ac4d41b3250963d488e6478d supplies OriginalIfcColdBootstrap.
+
+Unlike the earlier live-source reading, canonical ModelExportWork already owns and authenticates a paid SnapshotRead and retires it. The successor adds the bootstrap slot, an IFC4-only advance method, close demand and close step ahead of carrier and read, and a terminal-empty guard. It does not call the method: eventual admission must follow existing source validation and an independently proved complete paid family plan, and a returned writer must enter that driver rather than existing warm-stage serialization. IFC2X3 is not admitted.
+
+The full extension verifier rehashed the 143-delta chain, reused 751 receipts and parsed the one new source via rustfmt. Existing four preimage drifts were unchanged. RetainedCloneProgress derives PartialEq; bootstrap carrier admission already charges transfer before returning the writer. No compiler, runtime, hosted output, or end-to-end proof was run.

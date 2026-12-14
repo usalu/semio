@@ -1,0 +1,18 @@
+[
+  {
+    "id": 2056,
+    "placement": 2055,
+    "key": "sr-cellar",
+    "label": "Cellar Stair",
+    "kind": "STRAIGHT_RUN_STAIR",
+    "guid": "0MH8EqKNfiO9qrILhN7ILJ"
+  },
+  {
+    "id": 2070,
+    "placement": 2069,
+    "key": "sr-main",
+    "label": "Main Stair",
+    "kind": "HALF_TURN_STAIR",
+    "guid": "3jPqHTe7Iyf5Ms3g0VRTEU"
+  }
+]

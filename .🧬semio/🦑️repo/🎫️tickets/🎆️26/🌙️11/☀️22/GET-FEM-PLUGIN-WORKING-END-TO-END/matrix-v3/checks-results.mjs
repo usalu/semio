@@ -21,16 +21,18 @@ export function resultsChecks(a) {
   const playing = async x => { if (/▶/.test(await x.caption())) return true; if (d === 3) return false; const h = new Set([await x.hash(RC)]); for (let i = 0; i < 3; i++) { await x.page.waitForTimeout(700); h.add(await x.hash(RC)); } return h.size > 1; };
   const settlePlayback = async (x, want, max = 20000) => (await x.until(async () => (await playing(x)) === want, max, 400)) >= 0;
   const ensurePaused = async x => { const p = await tbtn(x, /^Play$/, "play"); if (!p) return false; if (await playing(x)) { await p.click(); await settlePlayback(x, false); } return !(await playing(x)); };
-  const firstEffect = async (x, c0, h0, t0) => { const e = await x.until(async () => (await x.caption()) !== c0 || (await x.hash(RC)) !== h0, 45000, 40); if (e >= 0) x.lat(Date.now() - t0); return e; };
+  const RESULT_FX = { any: [{ appears: a.pending.source }, { drew: true }] };
+  const probed = async (x, spec, go) => { x.fxEdit = { spec, armed: false }; try { const out = await go(); const probe = x.fxEdit.armed ? await x.fxWait(8000) : { fired: false, ms: -1 }; return { out, probe, t: x.fxT0 }; } finally { x.fxEdit = null; await x.fxOff(); } };
+  const firstEffect = async (x, c0, h0, p, step) => { const e = await x.until(async () => p.probe.fired || (await x.caption()) !== c0 || (await x.hash(RC)) !== h0, 45000, 40); if (e >= 0) x.record(p.probe, step, Date.now() - p.t); return e; };
   const docValue = async (x, label, want, ms = 20000) => { await x.toSummary(); const at = await x.until(async () => (await analysisValue(x, label)) === want, ms, 80); return { at, value: await analysisValue(x, label) }; };
   const analysisValue = async (x, label) => { const m = new RegExp(String.raw`${label}\s+(-?[\d.]+(?:e[-+]?\d+)?)`, "i").exec(await x.text()); return m ? Number(m[1]) : null; };
   const frames = async (x, n = 8, dt = 600) => { const hs = []; for (let i = 0; i < n; i++) { await x.page.waitForTimeout(dt); hs.push(await x.hash(RC)); } return hs; };
   const pickOpt = async (x, label, key, want) => {
     const c = await ctl(x, label, key); if (!c) return { ok: false, why: `control ${label} missing` };
-    const r = await x.chooseOption(c.loc, want instanceof RegExp || typeof want === "number" ? want : new RegExp(`^${want}`)); if (!r.ok) return { ok: false, why: `option ${want} not in [${r.options}]` };
+    const p = await probed(x, RESULT_FX, () => x.chooseOption(c.loc, want instanceof RegExp || typeof want === "number" ? want : new RegExp(`^${want}`))), r = p.out; if (!r.ok) return { ok: false, why: `option ${want} not in [${r.options}]` };
     const t0 = Date.now() - r.ms;
     await x.until(async () => { const v = await x.readField(await ctl(x, label, key)); return want instanceof RegExp ? want.test(v) : same(v, r.picked); }, 20000, 40); const shown = await x.readField((await ctl(x, label, key)));
-    return { ok: true, picked: r.picked, shown, options: r.options, t0 };
+    return { ok: true, picked: r.picked, shown, options: r.options, t0, p: { probe: p.probe, t: t0 } };
   };
   const display = (id, label, key, optRe, inv, resultCaption, settleBudget = 120000) => add(`res.${id}`, "results", `Results panel ${label} > ${optRe}`, `${label} updates and Results settles`, inv, async x => {
     await x.toSummary();
@@ -38,7 +40,7 @@ export function resultsChecks(a) {
     if (c && optRe.test(now)) { const away = await x.chooseOption(c.loc, undefined, { other: now }); if (!away.ok) return { pass: false, observed: `no option away from "${now}" in [${away.options}]` }; await settleEdit(x, 120000); }
     const h0 = await x.hash(RC); const c0 = await x.caption();
     const r = await pickOpt(x, label, key, optRe); if (!r.ok) return { pass: false, observed: r.why };
-    await firstEffect(x, c0, h0, r.t0); const ms = await x.changed(h0, null, 45000, RC);
+    await firstEffect(x, c0, h0, r.p, `choose ${label} ${optRe.source}`); const ms = await x.changed(h0, null, 45000, RC);
     const settled = resultCaption
       ? await x.until(async () => resultCaption.test(await x.caption()), 120000, 100)
       : await settleEdit(x, 120000);
@@ -58,7 +60,7 @@ export function resultsChecks(a) {
       const h0 = await x.hash(RC), c0 = await x.caption();
       const selected = await pickOpt(x, "Mode", "mode", option);
       if (!selected.ok) return { pass: false, observed: selected.why };
-      await firstEffect(x, c0, h0, selected.t0);
+      await firstEffect(x, c0, h0, selected.p, `choose Mode ${expected.source.slice(0, 18)}`);
       const settled = await x.until(async () => expected.test(await x.caption()), 150000, 100);
       observed.push(`${selected.shown}: ${JSON.stringify(await x.caption())} after ${settled} ms`);
       if (settled < 0) return { pass: false, observed: observed.join(" | ") };
@@ -72,8 +74,8 @@ export function resultsChecks(a) {
     if (ready < 0) return { pass: false, observed: `initial modal results did not settle: ${JSON.stringify(await x.caption())}` };
     const c = await ctl(x, "Mode Index", "mode-index"); if (!c) return { pass: false, observed: "Mode Index control missing" };
     const h0 = await x.hash(RC); const cap0 = await x.caption();
-    const t = Date.now(); await x.setField(c, 2);
-    await firstEffect(x, cap0, h0, t); const ms = await x.changed(h0, null, 45000, RC);
+    const p = await probed(x, RESULT_FX, () => x.setField(c, 2));
+    await firstEffect(x, cap0, h0, p, "Mode Index 2"); const ms = await x.changed(h0, null, 45000, RC);
     const settled = await x.until(async () => /^Mode 2: .* Hz\b/.test(await x.caption()), 200000, 100);
     const cap = await x.caption();
     await pickOpt(x, "Mode", "mode", /Static/).catch(() => {});
@@ -81,38 +83,38 @@ export function resultsChecks(a) {
   }, { fresh: true, timeout: 420000, settleBudgetMs: 200000 });
   add("res.deformation-scale", "results", "Deformation Scale 500", "Deformation magnified: Results image changes", { 2: [126], 3: [148] }, async x => {
     const c = await ctl(x, "Deformation Scale", "deformation-scale"); if (!c) return { pass: false, observed: "control missing" };
-    const h0 = await x.hash(RC), c0 = await x.caption(); const t = Date.now(); await x.setField(c, 500); await firstEffect(x, c0, h0, t); const ms = await x.changed(h0, null, 45000, RC);
+    const h0 = await x.hash(RC), c0 = await x.caption(); const p = await probed(x, RESULT_FX, () => x.setField(c, 500)); await firstEffect(x, c0, h0, p, "Deformation Scale 500"); const ms = await x.changed(h0, null, 45000, RC);
     const doc = await docValue(x, "Deformation Scale", 500);
     const settled = await settleEdit(x, 120000); const cap = d === 3 ? await x.caption() : "";
     return { pass: ms >= 0 && settled >= 0 && same(await x.readField((await ctl(x, "Deformation Scale", "deformation-scale"))), 500) && doc.value === 500, settleMs: settled >= 0 ? settled : undefined, observed: `imageChanged after ${ms} ms, Inspection summary document value ${doc.value} (after ${doc.at} ms), caption settled after ${settled} ms "${cap}"` };
   }, { timeout: 300000, settleBudgetMs: 120000 });
   add("res.modal-count", "results", "Modal Count 4", "Value kept, re-solve completes", { 2: [135], 3: [146] }, async x => {
     const c = await ctl(x, "Modal Count", "modal-count"); if (!c) return { pass: false, observed: "control missing" };
-    await x.setField(c, 4); const t = Date.now(); const landed = await x.until(async () => (await analysisValue(x, "Modal Count")) === 4, 30000, 100); if (landed >= 0) x.lat(Date.now() - t);
+    const p = await probed(x, RESULT_FX, () => x.setField(c, 4)); const landed = await x.until(async () => (await analysisValue(x, "Modal Count")) === 4, 30000, 100); if (landed >= 0) x.record(p.probe, "Modal Count 4", Date.now() - p.t);
     const doc = await docValue(x, "Modal Count", 4); const v = await x.readField((await ctl(x, "Modal Count", "modal-count"))); const s = await settleEdit(x);
     return { pass: same(v, 4) && landed >= 0 && doc.value === 4 && s >= 0, settleMs: s >= 0 ? s : undefined, observed: `value=${v} document value landed after ${landed} ms (Inspection summary ${doc.value}) solved after ${s} ms` };
   }, { timeout: 260000, settleBudgetMs: 120000 });
   add("res.buckling-count", "results", "Buckling Count 2", "Value kept, re-solve completes", { 2: [135], 3: [147] }, async x => {
     const c = await ctl(x, "Buckling Count", "buckling-count"); if (!c) return { pass: false, observed: "control missing" };
-    await x.setField(c, 2); const t = Date.now(); const landed = await x.until(async () => (await analysisValue(x, "Buckling Count")) === 2, 30000, 100); if (landed >= 0) x.lat(Date.now() - t);
+    const p = await probed(x, RESULT_FX, () => x.setField(c, 2)); const landed = await x.until(async () => (await analysisValue(x, "Buckling Count")) === 2, 30000, 100); if (landed >= 0) x.record(p.probe, "Buckling Count 2", Date.now() - p.t);
     const doc = await docValue(x, "Buckling Count", 2); const v = await x.readField((await ctl(x, "Buckling Count", "buckling-count"))); const s = await settleEdit(x);
     return { pass: same(v, 2) && landed >= 0 && doc.value === 2 && s >= 0, settleMs: s >= 0 ? s : undefined, observed: `value=${v} document value landed after ${landed} ms (Inspection summary ${doc.value}) solved after ${s} ms` };
   }, { timeout: 260000, settleBudgetMs: 120000 });
 
   add("res.step-forward", "playback", "Step +", "Results frame advances (image changes)", { 2: [127], 3: [138] }, async x => {
     const b = await tbtn(x, /^Step \+$/, "forward"); if (!b) return { pass: false, observed: "Step + missing" };
-    const h0 = await x.hash(RC); const mark = x.mark(); const t = Date.now(); await b.click(); const ms = await x.changed(h0, null, 20000, RC); if (ms >= 0) x.fx(Date.now() - t); const con = x.consoleSince(mark);
+    const h0 = await x.hash(RC); const mark = x.mark(); const pr = await x.effect({ drew: true }, () => b.click(), { wait: 20000, verify: () => x.changed(h0, null, 20000, RC) }), ms = pr.v; if (ms >= 0) x.record(pr, "Step +", pr.harnessMs); const con = x.consoleSince(mark);
     return { pass: ms >= 0 && con.fatal === 0, observed: `imageChanged after ${ms} ms fatal=${con.fatal} ${con.fatalFirst.join("|")}` };
   }, { fresh: true });
   add("res.step-back", "playback", "Step - after Step +", "Frame goes back to the earlier image", { 2: [128], 3: [139] }, async x => {
     const f = await tbtn(x, /^Step \+$/, "forward"), b = await tbtn(x, /^Step [-−–]$/, "backward"); if (!f || !b) return { pass: false, observed: "Step buttons missing" };
     await x.stable(RC, 8000, 150); const h0 = await x.hash(RC); await f.click(); await x.changed(h0, null, 15000, RC); await x.stable(RC, 8000, 150); const h1 = await x.hash(RC);
-    const t = Date.now(); await b.click(); const back = await x.equals(h0, 8000, RC); if (back >= 0) x.fx(Date.now() - t); const h2 = await x.hash(RC);
+    const pr = await x.effect({ drew: true }, () => b.click(), { wait: 8000, verify: () => x.equals(h0, 8000, RC) }), back = pr.v; if (back >= 0) x.record(pr, "Step -", pr.harnessMs); const h2 = await x.hash(RC);
     return { pass: h1 !== h0 && back >= 0, observed: `frames ${h0} -> ${h1} -> ${h2}; Step - returned to the start image after ${back} ms (back equals start: ${h2 === h0})` };
   });
   add("res.play-pause", "playback", "Play, sample 8 frames, Pause", "Animates (>=3 distinct frames), the Play toggle reads pressed (or the caption shows the play mark), a second click stops it and the frames freeze; no panic", { 2: [129], 3: [140] }, async x => {
     const p = await tbtn(x, /^Play$/, "play"); if (!p) return { pass: false, observed: "Play missing" };
-    const mark = x.mark(); const h0 = await x.hash(RC); const t = Date.now(); await p.click(); const first = await x.changed(h0, null, 5000, RC); if (first >= 0) x.fx(Date.now() - t);
+    const mark = x.mark(); const h0 = await x.hash(RC); const pr = await x.effect({ drew: true }, () => p.click(), { wait: 5000, verify: () => x.changed(h0, null, 5000, RC) }), first = pr.v; if (first >= 0) x.record(pr, "Play", pr.harnessMs);
     const hs = await frames(x); const toggled = (await p.getAttribute("aria-pressed").catch(() => null)) === "true" || (await p.getAttribute("aria-checked").catch(() => null)) === "true" || /▶/.test(await x.caption());
     await p.click(); const stopped = await settlePlayback(x, false); await x.stable(RC, 6000, 200); const hp = await frames(x, 3); const con = x.consoleSince(mark);
     return { pass: first >= 0 && toggled && stopped && new Set(hs).size >= 3 && new Set(hp).size === 1 && con.fatal === 0, observed: `distinct=${new Set(hs).size} toggledOn=${toggled} stopped=${stopped} frozen=${new Set(hp).size === 1} fatal=${con.fatal} ${con.fatalFirst.join("|")}` };
@@ -120,20 +122,20 @@ export function resultsChecks(a) {
   add("res.readouts", "playback", "Play in Results window, read caption readouts", "Phase and Hz readouts update while playing and freeze on pause", { 2: [], 3: [145] }, async x => {
     const p = await tbtn(x, /^Play$/, "play"); if (!p) return { pass: false, observed: "Play missing" };
     if (!(await ensurePaused(x))) return { pass: false, observed: "could not reach the paused precondition" };
-    const t = Date.now(); await p.click(); const started = await settlePlayback(x, true); if (started) x.lat(Date.now() - t); const caps = []; for (let i = 0; i < 6; i++) { await x.page.waitForTimeout(700); caps.push(await x.caption()); }
+    const pr = await x.effect({ any: [{ drew: true }, { appears: "▶" }] }, () => p.click(), { wait: 20000, verify: async () => ((await settlePlayback(x, true)) ? 0 : -1) }), started = pr.v >= 0; if (started) x.record(pr, "Play", pr.harnessMs); const caps = []; for (let i = 0; i < 6; i++) { await x.page.waitForTimeout(700); caps.push(await x.caption()); }
     await p.click(); const stopped = await settlePlayback(x, false); const c1 = await x.caption(); const moved = await x.until(async () => (await x.caption()) !== c1, 1500, 100); const c2 = await x.caption();
     return { pass: started && stopped && new Set(caps).size >= 2 && moved < 0 && c1 === c2, observed: `started=${started} stopped=${stopped} distinct captions=${new Set(caps).size} frozen=${c1 === c2} sample="${caps[2]}"` };
   }, { skipIf: d !== 3, timeout: 120000 });
   add("res.space-toggle", "playback", "Space over Results window", "Playback toggles on (frames change)", { 2: [130], 3: [141] }, async x => {
     if (!(await ensurePaused(x))) return { pass: false, observed: "could not reach the paused precondition" };
-    await x.page.evaluate(() => document.activeElement?.blur?.()); await x.hover(...a.resultsHover, 400); const t = Date.now(); await x.page.keyboard.press("Space");
-    const started = await settlePlayback(x, true); if (started) x.lat(Date.now() - t); const hs = await frames(x); await x.page.keyboard.press("Space"); const stopped = await settlePlayback(x, false); await x.stable(RC, 4000, 200); const hp = await frames(x, 3);
+    await x.page.evaluate(() => document.activeElement?.blur?.()); await x.hover(...a.resultsHover, 400); const pr = await x.effect({ any: [{ drew: true }, { appears: "▶" }] }, () => x.page.keyboard.press("Space"), { wait: 20000, verify: async () => ((await settlePlayback(x, true)) ? 0 : -1) });
+    const started = pr.v >= 0; if (started) x.record(pr, "Space", pr.harnessMs); const hs = await frames(x); await x.page.keyboard.press("Space"); const stopped = await settlePlayback(x, false); await x.stable(RC, 4000, 200); const hp = await frames(x, 3);
     return { pass: started && stopped && new Set(hs).size >= 3 && new Set(hp).size === 1, observed: `started=${started} stopped=${stopped} distinct=${new Set(hs).size} frozenAfterSecondSpace=${new Set(hp).size === 1}` };
   }, { timeout: 120000 });
   add("res.speed", "playback", "Speed slider", "Value applied, playback still animates", { 2: [131], 3: [142] }, async x => {
     const c = await ctl(x, "Speed", "speed"); if (!c) return { pass: false, observed: "Speed control missing" };
     if (!(await ensurePaused(x))) return { pass: false, observed: "could not reach the paused precondition" };
-    const v0 = await x.readField(c); const t = Date.now(); await x.setField(c, 2); const landed = await x.until(async () => (await x.readField((await ctl(x, "Speed", "speed")))) !== v0, 5000, 40); if (landed >= 0) x.lat(Date.now() - t);
+    const v0 = await x.readField(c); const sl = await x.tag(c.loc); const sp = await probed(x, { field: { sel: sl, ne: v0 } }, () => x.setField(c, 2)); const landed = await x.until(async () => (await x.readField((await ctl(x, "Speed", "speed")))) !== v0, 5000, 40); if (landed >= 0) x.record(sp.probe, "Speed first key step", Date.now() - sp.t);
     const v1 = await x.readField((await ctl(x, "Speed", "speed")));
     const p = await tbtn(x, /^Play$/, "play"); let distinct = 0;
     if (p) { await p.click(); await settlePlayback(x, true); distinct = new Set(await frames(x, 6, 400)).size; await ensurePaused(x); }
@@ -148,7 +150,7 @@ export function resultsChecks(a) {
   });
   add("res.phase", "playback", "Phase slider to 0.5", "Phase set (readback) and Results image changes", { 2: [134], 3: [137] }, async x => {
     const c = await ctl(x, "Phase", "phase"); if (!c) return { pass: false, observed: "Phase control missing" };
-    const h0 = await x.hash(RC); const v0 = await x.readField(c); const t = Date.now(); await x.setField(c, 0.5); const ms = await x.changed(h0, null, 20000, RC); if (ms >= 0) x.fx(Date.now() - t);
+    const h0 = await x.hash(RC); const v0 = await x.readField(c); const p = await probed(x, { drew: true }, () => x.setField(c, 0.5)); const ms = await x.changed(h0, null, 20000, RC); if (ms >= 0) x.record(p.probe, "Phase first key step", Date.now() - p.t);
     const reached = await x.until(async () => same(await x.readField((await ctl(x, "Phase", "phase"))), 0.5), 5000, 40); const v1 = await x.readField((await ctl(x, "Phase", "phase")));
     return { pass: ms >= 0 && reached >= 0 && same(v1, 0.5) && !same(v0, 0.5), observed: `phase ${v0} -> ${v1} (wanted 0.5, reached after ${reached} ms) imageChanged after ${ms} ms` };
   });

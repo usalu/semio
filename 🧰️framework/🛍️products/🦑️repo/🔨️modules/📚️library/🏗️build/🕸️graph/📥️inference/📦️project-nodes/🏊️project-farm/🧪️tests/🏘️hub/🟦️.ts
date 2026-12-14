@@ -20,7 +20,7 @@ class Worker extends EventEmitter{
   if(message.type==="run"){
    this.script.jobs.push(this.script.tag);
    const failing=this.script.failures>0;if(failing)this.script.failures--;
-   setImmediate(()=>this.emit("message",failing?{type:"failure",id:message.id,name:"Error",message:"scripted failure",code:null,rssMegabytes:1}:{type:"result",id:message.id,reply:{names:["inference/np/000000000000000000000000.json"],cpuMilliseconds:1},rssMegabytes:1}));
+   setImmediate(()=>this.emit("message",failing?{type:"failure",id:message.id,name:"Error",message:"scripted failure",code:null,rssMegabytes:1}:{type:"result",id:message.id,reply:{names:["inference/np/000000000000000000000000-aaaaaaaaaaaa.json"],cpuMilliseconds:1},rssMegabytes:1}));
   }else if(message.type==="shutdown"){this.exitCode=0;setImmediate(()=>this.emit("exit"));}
   return true;
  }

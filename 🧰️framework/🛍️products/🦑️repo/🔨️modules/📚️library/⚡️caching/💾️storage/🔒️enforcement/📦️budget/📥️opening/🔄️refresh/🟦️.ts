@@ -1,5 +1,6 @@
 import {createHash} from "node:crypto";
-import {existsSync,lstatSync,mkdirSync,readFileSync,statfsSync,writeFileSync} from "node:fs";
+import {existsSync,lstatSync,mkdirSync,readFileSync,writeFileSync} from "node:fs";
+import {nativeStatfsSyncV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {nativeImageRootV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
@@ -28,7 +29,7 @@ export type ImageRefreshPortsV1=Readonly<{
  releaseReserve?:(root:string)=>unknown;ensureReserve?:(root:string)=>unknown;
 }>;
 const stampPath=(directory:string)=>join(tmpdir(),"semio-image-refresh-"+createHash("sha256").update(directory).digest("hex").slice(0,16)+".json");
-const free=(path:string)=>{try{const row=statfsSync(path);return Number(row.bavail)*row.bsize;}catch{return undefined;}};
+const free=(path:string)=>{try{const row=nativeStatfsSyncV1(path);return Number(row.bavail)*row.bsize;}catch{return undefined;}};
 
 /** 🔄️ Makes the volume of one idle image report its true available space again: when the volume figure is low and the container holds more than the tolerance beyond it, the image is quiescent (the exclusive `native-fixed-image:<directory>` lease is obtained without waiting, which proves that no repository process holds a lease on it), no process holds a file of the mounted image (a census that fails closed: a compiler can outlive its lease) and no cycle ran within the retry window, it releases the reserve, detaches and attaches the image at its mount point (a busy refusal escalates to a forced unmount only under that proof) and creates the reserve again. Skipped with its reason on every other path; never throws except for cancellation. The cycle is the same effect as the reclaim of host blocks, so a macOS volume that sampled the host free space when it attached and latched at zero is cured without a manual remount.
  * @see ../♻️reset/🟦️.ts */

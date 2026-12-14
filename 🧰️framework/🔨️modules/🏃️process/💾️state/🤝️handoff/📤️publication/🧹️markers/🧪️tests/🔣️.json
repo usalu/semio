@@ -1,0 +1,13 @@
+{
+  "records": [
+    {
+      "name": "first.json",
+      "text": "first immutable record\n"
+    },
+    {
+      "name": "second.json",
+      "text": "second immutable record\n"
+    }
+  ],
+  "foreign": "unowned content\n"
+}

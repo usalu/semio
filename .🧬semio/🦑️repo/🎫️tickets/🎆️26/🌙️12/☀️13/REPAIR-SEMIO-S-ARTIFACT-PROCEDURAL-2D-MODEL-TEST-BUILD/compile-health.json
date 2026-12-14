@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-procedural-2d-model",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261213T0000",
+ "origin": "g1-server",
+ "atMs": 1797155997143,
+ "digest": "1ce2360d86dda1f7",
+ "firstError": {
+  "code": "E0061",
+  "target": "lib:semio_s_artifact_procedural_2d_model",
+  "message": "this function takes 4 arguments but 3 arguments were supplied",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/../../🦀️.rs",
+  "line": 96
+ }
+}

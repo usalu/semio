@@ -1,0 +1,65 @@
+#[cfg(test)]
+mod frontier_emission {
+    use super::exchange_boundary::{Ifc2x3Frontier, Ifc2x3FrontierStep};
+    use super::IFC2X3_DOCUMENT_WRITE_OPTIONS;
+    use crate::part21::{
+        write_part21_with, Part21Document, Part21FrozenDocument, Part21Header, Part21Instance,
+        Part21OwnedStep, Part21Value,
+    };
+    use crate::snapshot::Ifc2x3EdmPreamble;
+
+    #[test]
+    fn plain_provider_emits_canonical_ifc2x3_bytes() {
+        let mut header = Part21Header::iso_10303_21_minimum();
+        header.file_schema = vec![Part21Value::List(vec![Part21Value::Str("IFC2X3".into())])];
+        let source = Part21Document {
+            header,
+            instances: vec![Part21Instance {
+                id: 1,
+                entities: vec![(
+                    "IFCSIUNIT".into(),
+                    vec![Part21Value::Derived, Part21Value::Enum("LENGTHUNIT".into()), Part21Value::Unset, Part21Value::Enum("METRE".into())],
+                )],
+            }],
+        };
+        let expected = write_part21_with::<Ifc2x3EdmPreamble>(&source, IFC2X3_DOCUMENT_WRITE_OPTIONS, None);
+        let mut frontier = Ifc2x3Frontier::new(Part21FrozenDocument::new(source));
+        assert!(frontier.take_plain_cursor().is_none());
+        assert!((0..1000).any(|_| match frontier.step() {
+            Ifc2x3FrontierStep::Progress => false,
+            Ifc2x3FrontierStep::HeaderReferencesDecimalsKeywordsAndBinaryReady => true,
+            other => panic!("provider refused fixture: {other:?}"),
+        }));
+        let mut cursor = frontier.take_plain_cursor().expect("ready IFC2X3 provider cursor");
+        assert!(frontier.take_source().is_none());
+        assert!(!cursor.start_output());
+        assert!((0..10_000).any(|_| match cursor.prepare() {
+            Part21OwnedStep::Progress => false,
+            Part21OwnedStep::PreflightCandidate => {
+                assert!(cursor.commit());
+                false
+            }
+            Part21OwnedStep::Ready => true,
+            other => panic!("preflight refused fixture: {other:?}"),
+        }));
+        assert!(cursor.start_output());
+        let mut bytes = Vec::new();
+        assert!((0..10_000).any(|_| match cursor.prepare() {
+            Part21OwnedStep::Progress => false,
+            Part21OwnedStep::Byte(byte) => {
+                assert_eq!(cursor.prepare(), Part21OwnedStep::Byte(byte));
+                bytes.push(byte);
+                assert!(cursor.commit());
+                false
+            }
+            Part21OwnedStep::Done => true,
+            other => panic!("output refused fixture: {other:?}"),
+        }));
+        assert_eq!(bytes, expected.into_bytes());
+        assert!(bytes.windows(2).any(|pair| pair == b"\r\n"));
+        assert_eq!(cursor.into_source().document().instances[0].id, 1);
+        if let Some(output) = std::env::var_os("BIM_CHECKPOINT_IFC_OUT") {
+            std::fs::write(output, bytes).expect("write fixture in ticket generated directory");
+        }
+    }
+}

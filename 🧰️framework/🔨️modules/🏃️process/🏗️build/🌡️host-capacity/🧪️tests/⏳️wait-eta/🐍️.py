@@ -19,7 +19,7 @@ for grant in fixture["grants"]:
 ends.sort(key=lambda row: (row[0], row[1]))
 
 def answer(case):
-    short = max(0, case["need"] - max(0, case["headroom"]))
+    short = max(0, case["need"] - (case["headroom"] - sum(case.get("aheadMegabytes", []))))
     if case["reason"].startswith("pressure"):
         return {"eta": None, "basis": "host", "by": None}
     if case["reason"] == "load":

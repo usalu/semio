@@ -1,0 +1,39 @@
+[
+  {
+    "steps": [
+      "begin",
+      "response",
+      "confirmation-failed",
+      "retry-accept",
+      "confirmation-succeeded"
+    ],
+    "settled": true
+  },
+  {
+    "steps": [
+      "begin",
+      "foreign-response",
+      "retire"
+    ],
+    "settled": false
+  },
+  {
+    "steps": [
+      "begin",
+      "response",
+      "conflicting-response",
+      "confirmation-failed",
+      "retire"
+    ],
+    "settled": false
+  },
+  {
+    "steps": [
+      "begin",
+      "second-begin",
+      "response",
+      "confirmation-succeeded"
+    ],
+    "settled": true
+  }
+]

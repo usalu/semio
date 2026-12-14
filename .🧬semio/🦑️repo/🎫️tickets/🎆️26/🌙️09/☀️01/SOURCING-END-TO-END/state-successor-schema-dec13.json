@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Persistent State Successor Proof Cases",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/case"
+      }
+    }
+  },
+  "$defs": {
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "parent",
+        "child",
+        "backing",
+        "allocation",
+        "sequence"
+      ],
+      "properties": {
+        "parent": {
+          "type": "string",
+          "minLength": 1
+        },
+        "child": {
+          "type": "string",
+          "minLength": 1
+        },
+        "backing": {
+          "type": "string",
+          "minLength": 1
+        },
+        "allocation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "allocation",
+        "sequence",
+        "durable"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "allocation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "durable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "input",
+        "expected"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "expected": {
+          "enum": [
+            "retired",
+            "refused",
+            "retry"
+          ]
+        },
+        "input": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "writer",
+            "source",
+            "observed",
+            "emptyBefore",
+            "emptyAfter",
+            "candidate",
+            "stop"
+          ],
+          "properties": {
+            "writer": {
+              "type": "boolean"
+            },
+            "source": {
+              "$ref": "#/$defs/identity"
+            },
+            "observed": {
+              "$ref": "#/$defs/identity"
+            },
+            "emptyBefore": {
+              "type": "boolean"
+            },
+            "emptyAfter": {
+              "type": "boolean"
+            },
+            "candidate": {
+              "$ref": "#/$defs/candidate"
+            },
+            "stop": {
+              "enum": [
+                "none",
+                "successor",
+                "physical"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+# GIS Standalone Lightweight Recheck
+
+At this check both documented standalone ports 6040 (GIS2D) and 6083 (GIS3D) refused loopback connections. The official component source verifier, invoked through registered light Bun against the live checkout, reported the prototype GIS browser module stale: 455 changed source rows including 70 host/guest contract rows. The release GIS browser module reported unattested, receipt-missing. These are point-in-time findings, not claims about every cache entry. The prototype staged package contains a receipt and sources list, but is not current according to the owner.
+
+The repository-owned GIS2D capture harness preflight passed through registered light Node: it rejected a blank synthetic PNG and accepted a painted synthetic PNG. This is only a harness self-check: no actual server, browser, screenshot or GIS acceptance ran. The output path printed by preflight is a proposed destination, not evidence that a screenshot was created.
+
+The normal standalone route performs component source checks and builds stale closure members; previous exact GIS2D preparation required multiple GiB and substantial compilation. A source-attested compile-free local path for the current GIS component or both applications was not established. The old retained cut and historical browser products are not a current-source acceptance substitute. No new standalone server, build, capacity grant or browser was started; the active signed Hub and replica were untouched.

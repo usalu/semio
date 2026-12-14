@@ -1,0 +1,251 @@
+{
+  "description": "Proposed exact original-raster authority transitions; a current matching key is reusable only while owned in flight or authoritatively resident.",
+  "cases": [
+    {
+      "name": "queue and checkout suppress duplicate",
+      "events": [
+        {
+          "kind": "offer",
+          "hash": "a",
+          "generation": 1
+        },
+        {
+          "kind": "accepted",
+          "generation": 1
+        },
+        {
+          "kind": "checkout",
+          "generation": 1
+        },
+        {
+          "kind": "offer",
+          "hash": "a",
+          "generation": 1
+        }
+      ],
+      "expected": [
+        "decode",
+        "queued",
+        "in-flight",
+        "reuse-in-flight"
+      ]
+    },
+    {
+      "name": "actual resident avoids decode",
+      "events": [
+        {
+          "kind": "offer",
+          "hash": "a",
+          "generation": 1
+        },
+        {
+          "kind": "accepted",
+          "generation": 1
+        },
+        {
+          "kind": "present",
+          "generation": 1,
+          "resident": true
+        },
+        {
+          "kind": "offer",
+          "hash": "a",
+          "generation": 2
+        }
+      ],
+      "expected": [
+        "decode",
+        "queued",
+        "resident",
+        "reuse-resident"
+      ]
+    },
+    {
+      "name": "absent after present retries",
+      "events": [
+        {
+          "kind": "offer",
+          "hash": "a",
+          "generation": 1
+        },
+        {
+          "kind": "accepted",
+          "generation": 1
+        },
+        {
+          "kind": "present",
+          "generation": 1,
+          "resident": false
+        },
+        {
+          "kind": "offer",
+          "hash": "a",
+          "generation": 2
+        }
+      ],
+      "expected": [
+        "decode",
+        "queued",
+        "retry",
+        "decode"
+      ]
+    },
+    {
+      "name": "changed hash cannot reuse",
+      "events": [
+        {
+          "kind": "offer",
+          "hash": "a",
+          "generation": 1
+        },
+        {
+          "kind": "accepted",
+          "generation": 1
+        },
+        {
+          "kind": "present",
+          "generation": 1,
+          "resident": true
+        },
+        {
+          "kind": "offer",
+          "hash": "b",
+          "generation": 2
+        }
+      ],
+      "expected": [
+        "decode",
+        "queued",
+        "resident",
+        "decode"
+      ]
+    },
+    {
+      "name": "eviction retry",
+      "events": [
+        {
+          "kind": "offer",
+          "hash": "a",
+          "generation": 1
+        },
+        {
+          "kind": "accepted",
+          "generation": 1
+        },
+        {
+          "kind": "present",
+          "generation": 1,
+          "resident": true
+        },
+        {
+          "kind": "evicted"
+        },
+        {
+          "kind": "offer",
+          "hash": "a",
+          "generation": 2
+        }
+      ],
+      "expected": [
+        "decode",
+        "queued",
+        "resident",
+        "retry",
+        "decode"
+      ]
+    },
+    {
+      "name": "old present cannot seal replacement",
+      "events": [
+        {
+          "kind": "offer",
+          "hash": "a",
+          "generation": 1
+        },
+        {
+          "kind": "accepted",
+          "generation": 1
+        },
+        {
+          "kind": "offer",
+          "hash": "b",
+          "generation": 2
+        },
+        {
+          "kind": "accepted",
+          "generation": 2
+        },
+        {
+          "kind": "present",
+          "generation": 1,
+          "resident": true
+        },
+        {
+          "kind": "offer",
+          "hash": "b",
+          "generation": 2
+        }
+      ],
+      "expected": [
+        "decode",
+        "queued",
+        "decode",
+        "queued",
+        "stale",
+        "reuse-in-flight"
+      ]
+    },
+    {
+      "name": "backpressure reoffers",
+      "events": [
+        {
+          "kind": "offer",
+          "hash": "a",
+          "generation": 1
+        },
+        {
+          "kind": "busy",
+          "generation": 1
+        },
+        {
+          "kind": "offer",
+          "hash": "a",
+          "generation": 2
+        }
+      ],
+      "expected": [
+        "decode",
+        "retry",
+        "decode"
+      ]
+    },
+    {
+      "name": "close revokes",
+      "events": [
+        {
+          "kind": "offer",
+          "hash": "a",
+          "generation": 1
+        },
+        {
+          "kind": "accepted",
+          "generation": 1
+        },
+        {
+          "kind": "close"
+        },
+        {
+          "kind": "present",
+          "generation": 1,
+          "resident": true
+        }
+      ],
+      "expected": [
+        "decode",
+        "queued",
+        "retire",
+        "stale"
+      ]
+    }
+  ]
+}

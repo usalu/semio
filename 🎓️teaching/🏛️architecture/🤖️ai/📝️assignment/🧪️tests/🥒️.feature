@@ -19,3 +19,4 @@ Feature: Large language models finger exercise
     Then both evaluations agree
     And every sentence of group A equals the conjecture, every sentence of groups B and C equals its negation and the two insufficient sentences equal neither
     And every sentence has a formula in the shared logic source that both languages display
+    And every numbered sentence is a bordered cell of the Print class with its number chip on the border

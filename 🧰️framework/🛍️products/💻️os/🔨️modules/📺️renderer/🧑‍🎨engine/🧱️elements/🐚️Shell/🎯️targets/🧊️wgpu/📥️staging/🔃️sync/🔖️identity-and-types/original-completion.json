@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "document": "doc-a",
+  "link": "image-1",
+  "nextLink": "image-2",
+  "hashByte": 7,
+  "expected": "exact-cancel-stale-kept"
+}

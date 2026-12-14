@@ -1,13 +1,14 @@
 import { refuseWorkspacesV1 } from "../../📖️texts/🟦️.ts";
 import{existsSync,mkdirSync}from"node:fs";
-import{join}from"node:path";
-import{ensureCargoLockV1,ensureCargoRegistryV1,registerCargoLockEnsurerV1,type CargoLockEnsureRequestV1,type CargoLockOutcomeV1,type CargoLockPortV1}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
+import{join,resolve}from"node:path";
+import{cargoLockManifestsV1,ensureCargoLockV1,ensureCargoRegistryV1,registerCargoLockEnsurerV1,type CargoLockEnsureRequestV1,type CargoLockOutcomeV1,type CargoLockPortV1}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
 import{acquireResourceLease,checkResourceLeaseControl}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import{captureOwnedCommandResultV1}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import{resolveLanguageV1}from"../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import{CATALOG_LANGUAGES_V1}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import{repositoryCachePartitionRootV1,repositoryLeaseDirectoryV1}from"../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
-import{cargoInvocationManifestV1}from"../🟦️.ts";
+import{cargoInvocationManifestV1,discoverCargoWorkspaces,type CargoWorkspaceScope}from"../🟦️.ts";
+import type{ResourceLeaseControl}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 
 const limits=Object.freeze({maximumBytes:16777216,maximumLines:65536}),poll=250;
 
@@ -29,6 +30,32 @@ function repositoryCargoLockPortV1(request:Omit<CargoLockEnsureRequestV1,"force"
 export function ensureRepositoryCargoLockV1(request:CargoLockEnsureRequestV1):Promise<CargoLockOutcomeV1>{
  const manifest=cargoInvocationManifestV1(request.args,request.cwd);
  return ensureCargoLockV1({workspaceRoot:request.workspaceRoot,manifest,receiptDirectory:repositoryCargoLockReceiptDirectoryV1(request.lockCustody?.receiptWorkspace??request.workspaceRoot),language:resolveLanguageV1(CATALOG_LANGUAGES_V1,[],request.environment).language,offline:request.environment.CARGO_NET_OFFLINE==="true",force:request.force,immutable:request.lockCustody?.immutable},repositoryCargoLockPortV1(request,request.lockCustody?.leaseDirectory??repositoryLeaseDirectoryV1(request.workspaceRoot)));
+}
+
+/** 🧭️ The workspaces whose lock depends on any edited manifest: the owner of a member, and every owner that reaches it as a member or through a path dependency, so one dependency edit names every lock it makes stale.
+ * @see https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html */
+export function cargoLockAffectedOwnersV1(root:string,edited:readonly string[],owners:readonly CargoWorkspaceScope[]=discoverCargoWorkspaces(root)):readonly CargoWorkspaceScope[]{
+ const changed=new Set(edited.map(path=>resolve(root,path)));
+ return owners.filter(owner=>{
+  const members=owner.contribution.members.filter(member=>!/[*?\[{]/u.test(member)).map(member=>resolve(root,owner.directory,member,"Cargo.toml"));
+  return cargoLockManifestsV1(root,[resolve(root,owner.manifest),...members]).some(path=>changed.has(path));
+ });
+}
+
+/** ♻️ Refreshes the lock of each owner in turn, receipt-checked so a current lock costs nothing; returns the manifests whose lock was looked at. */
+export async function refreshCargoLocksV1(root:string,owners:readonly CargoWorkspaceScope[],environment:Readonly<Record<string,string|undefined>>,control:ResourceLeaseControl,ports:Readonly<{lock?:(owner:CargoWorkspaceScope)=>Promise<void>}>={}):Promise<readonly string[]>{
+ const done:string[]=[];
+ for(const owner of owners){
+  control.signal.throwIfAborted();
+  if(ports.lock)await ports.lock(owner);else await ensureRepositoryCargoLockV1({workspaceRoot:root,cwd:resolve(root,owner.directory),program:"cargo",prefix:[],args:["metadata","--manifest-path",resolve(root,owner.manifest)],environment,control,force:false});
+  done.push(owner.manifest);
+ }
+ return done;
+}
+
+/** 🧾️ One transaction for a dependency edit: names the owners the edited manifests make stale and refreshes all their locks before returning, so no later build waits for one. */
+export async function refreshCargoLocksAfterDependencyEditV1(root:string,edited:readonly string[],environment:Readonly<Record<string,string|undefined>>,control:ResourceLeaseControl,ports:Readonly<{lock?:(owner:CargoWorkspaceScope)=>Promise<void>}>={}):Promise<readonly string[]>{
+ return refreshCargoLocksV1(root,cargoLockAffectedOwnersV1(root,edited),environment,control,ports);
 }
 
 /** 📥️ Makes the shared Cargo home hold every locked crate of the workspace of one Cargo invocation before an offline Cargo reads it: only the network grant (`CARGO_NET_OFFLINE`) forbids fetching what is missing, never the `--offline` of the child, and the fetch runs under the same per-home try-lease, progress and cancellation as the native route. */

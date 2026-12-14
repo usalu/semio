@@ -135,18 +135,23 @@ export async function heapCensusV1({stats=async()=>(await import(["bun","jsc"].j
  }catch{return undefined;}
 }
 
-/** 🔭️ Samples the process while it grows: every `sampleMilliseconds` it looks at the resident set and the cached footprint (cheap) and, when either moved by `sampleGrowthBytes` since the last row, when `sampleQuietMilliseconds` passed or when the main thread was blocked for `sampleLagMilliseconds`, it counts the runtime heap (`bun:jsc` `heapStats`) and emits ONE row: the step it is in, footprint, resident set, managed heap, external memory, array buffers, objects, the loop lag and the `sampleTypes` most numerous object types, so a growth is attributed to objects, strings, buffers or memory outside the heap. Counting walks the whole heap (seconds on a heap of ten million objects whose pages are partly swapped out) and a starved loop asks again every pulse, so the counting itself is bounded: after a count that took C milliseconds the next waits C * (100 - censusDutyPercent) / censusDutyPercent milliseconds, a starved row in between carries the last counts, and a regular row waits.
+function createCensusBudgetV1(now,policy){
+ let quietUntil=-Infinity,flight=false;
+ return Object.freeze({begin(){if(flight||now()<quietUntil)return false;flight=true;return true;},end(began){const ended=now(),took=Math.max(0,ended-began);quietUntil=ended+took*(100-policy.censusDutyPercent)/policy.censusDutyPercent;flight=false;}});
+}
+
+/** 🔭️ Samples the process while it grows: every `sampleMilliseconds` it looks at the resident set and the cached footprint (cheap) and, when either moved by `sampleGrowthBytes` since the last row, when `sampleQuietMilliseconds` passed or when the main thread was blocked for `sampleLagMilliseconds`, it counts the runtime heap (`bun:jsc` `heapStats`) and emits ONE row: the step it is in, footprint, resident set, managed heap, external memory, array buffers, objects, the loop lag and the `sampleTypes` most numerous object types, so a growth is attributed to objects, strings, buffers or memory outside the heap. Counting walks the whole heap (seconds on a heap of ten million objects whose pages are partly swapped out) and a starved loop asks again every pulse, so the counting itself is bounded: after a count that took C milliseconds the next waits C * (100 - censusDutyPercent) / censusDutyPercent milliseconds, a starved row in between carries the last counts once any have been measured, and a regular row waits.
  * @param {{meter:{bytes:()=>number};stats?:()=>Promise<any>|any;usage?:()=>{rss:number;arrayBuffers?:number};now?:()=>number;phase?:()=>string|undefined;emit:(fields:Record<string,string|number>)=>void;policy?:typeof FOOTPRINT_POLICY_V1}} options */
-export function createHeapSamplerV1({meter,stats=async()=>(await import(["bun","jsc"].join(":"))).heapStats(),statsSync=()=>createRequire(import.meta.url)("bun:jsc").heapStats(),stack=()=>String(new Error().stack).split("\n").slice(3,3+P.pulseFrames).map(line=>{const row=/^\s*(?:at )?(.*?)\s*\((?:.*?)([^/]*):(\d+):\d+\)$/u.exec(line);return row===null?line.trim().slice(-80):(row[1]||"?")+"@"+row[2]+":"+row[3];}).join(" < "),starved=fields=>fields,usage=()=>process.memoryUsage(),now=()=>Date.now(),phase=()=>"-",emit,policy=P}){
- let last=now(),wrote=-Infinity,rssAt=0,footprintAt=0,flight=false,quietUntil=-Infinity,known={heap:0,extra:0,objects:0,types:"-"};
+export function createHeapSamplerV1({meter,stats=async()=>(await import(["bun","jsc"].join(":"))).heapStats(),statsSync=()=>createRequire(import.meta.url)("bun:jsc").heapStats(),stack=()=>String(new Error().stack).split("\n").slice(3,3+P.pulseFrames).map(line=>{const row=/^\s*(?:at )?(.*?)\s*\((?:.*?)([^/]*):(\d+):\d+\)$/u.exec(line);return row===null?line.trim().slice(-80):(row[1]||"?")+"@"+row[2]+":"+row[3];}).join(" < "),starved=fields=>fields,usage=()=>process.memoryUsage(),now=()=>Date.now(),phase=()=>"-",emit,policy=P,budget=createCensusBudgetV1(now,policy)}){
+ let last=now(),wrote=-Infinity,rssAt=0,footprintAt=0,flight=false,known;
  const counted=row=>{known={heap:megabytes(row.heapSize??0),extra:megabytes(row.extraMemorySize??0),objects:row.objectCount??0,types:Object.entries(row.objectTypeCounts??{}).sort((a,b)=>b[1]-a[1]).slice(0,policy.sampleTypes).map(([name,count])=>name+" "+count).join(", ")||"-"};return known;};
- const walked=began=>{const took=Math.max(0,now()-began);quietUntil=now()+took*(100-policy.censusDutyPercent)/policy.censusDutyPercent;};
  return Object.freeze({starved(at){
   if(flight||at-last<policy.pulseStarvedMilliseconds)return;
   flight=true;
   try{
    const memory=usage();
-   if(now()>=quietUntil){const began=now();try{counted(statsSync());}finally{walked(began);}}
+   if(budget.begin()){const began=now();try{counted(statsSync());}finally{budget.end(began);}}
+   if(known===undefined)return;
    emit({phase:phase()??"-",blocked:at-last,rss:megabytes(memory.rss),heap:known.heap,extra:known.extra,objects:known.objects,stack:stack(),types:known.types},"starved");
   }catch{}finally{flight=false;}
  },async tick(){
@@ -155,10 +160,10 @@ export function createHeapSamplerV1({meter,stats=async()=>(await import(["bun","
   try{
    const memory=usage(),footprint=meter.bytes(),moved=Math.max(Math.abs(memory.rss-rssAt),Math.abs(footprint-footprintAt));
    if(moved<policy.sampleGrowthBytes&&at-wrote<policy.sampleQuietMilliseconds&&lag<policy.sampleLagMilliseconds)return;
-   if(now()<quietUntil)return;
+   if(!budget.begin())return;
    flight=true;
    const began=now();let counts;
-   try{counts=counted(await stats());}finally{walked(began);}
+   try{counts=counted(await stats());}finally{budget.end(began);}
    wrote=at;rssAt=memory.rss;footprintAt=footprint;
    emit({phase:phase()??"-",footprint:megabytes(footprint),moved:megabytes(moved),rss:megabytes(memory.rss),heap:counts.heap,extra:counts.extra,buffers:megabytes(memory.arrayBuffers??0),objects:counts.objects,lag,types:counts.types});
   }catch{}finally{flight=false;}
@@ -188,13 +193,14 @@ const defaultSleep=(milliseconds,signal)=>new Promise((resolve,reject)=>{
 export function createFootprintGateV1({meter=createFootprintMeterV1(),live=liveBytesV1,basis="footprint",grantBytes,release=releaseRuntimeMemoryV1,heapCensus=heapCensusV1,heartbeat,sample,declare,phase=()=>"-",setTimer=setInterval,clearTimer=clearInterval,sleep=defaultSleep,now=()=>Date.now(),report,environment=process.env,policy=P}){
  const relievers=new Set(),stats={admitted:0,settled:0,waits:0,waitedMilliseconds:0,peakBytes:0,declaredBytes:0,peakLiveBytes:0},byLive=basis==="live";
  let lastSettle=-Infinity,said=-Infinity,calmUntil=-Infinity,beatAt=-Infinity,timer,sampleTimer;
+ const censusBudget=createCensusBudgetV1(now,policy);
  const grant=()=>{const bytes=grantBytes();return bytes>0?bytes:undefined;};
  const say=(key,fields)=>{if(report!==undefined)for(const line of renderFootprintMessageV1(key,fields,environment))report(line);};
  const measure=()=>{const bytes=meter.bytes();stats.peakBytes=Math.max(stats.peakBytes,bytes);if(declare!==undefined&&stats.peakBytes>=stats.declaredBytes+policy.declareStepMegabytes*MEGABYTE){stats.declaredBytes=stats.peakBytes;try{declare(megabytes(stats.peakBytes));}catch{}}return bytes;};
  const liveNow=()=>{const bytes=live();stats.peakLiveBytes=Math.max(stats.peakLiveBytes,bytes);measure();return bytes;};
  const level=()=>byLive?liveNow():measure();
  const reading=async how=>byLive?liveNow():how==="cached"?(meter.measured()?measure():await meter.refresh()):how==="fresh"?await meter.fresh():await meter.refresh();
- const census=async at=>{const row=await heapCensus();if(row!==undefined)say("census",{footprint:megabytes(at),heap:row.heapMegabytes,extra:row.extraMegabytes,objects:row.objects,types:row.types});};
+ const census=async at=>{if(!censusBudget.begin())return;const began=now();try{const row=await heapCensus();if(row!==undefined)say("census",{footprint:megabytes(at),heap:row.heapMegabytes,extra:row.extraMegabytes,objects:row.objects,types:row.types});}finally{censusBudget.end(began);}};
  const settle=async(relieve=true)=>{
   const before=level();
   if(relieve)for(const reliever of[...relievers])try{await reliever();}catch{}
@@ -240,7 +246,7 @@ export function createFootprintGateV1({meter=createFootprintMeterV1(),live=liveB
    },policy.watchMilliseconds);
    timer.unref?.();
    if(sample!==undefined&&sampleTimer===undefined){
-    const sampler=createHeapSamplerV1({meter,now,phase,policy,emit:(fields,key="sampled")=>{for(const line of renderFootprintMessageV1(key,fields,environment))sample(line);}});
+    const sampler=createHeapSamplerV1({meter,now,phase,policy,budget:censusBudget,emit:(fields,key="sampled")=>{for(const line of renderFootprintMessageV1(key,fields,environment))sample(line);}});
     pulser=at=>sampler.starved(at);
     sampleTimer=setTimer(()=>{void sampler.tick();},policy.sampleMilliseconds);sampleTimer.unref?.();
    }

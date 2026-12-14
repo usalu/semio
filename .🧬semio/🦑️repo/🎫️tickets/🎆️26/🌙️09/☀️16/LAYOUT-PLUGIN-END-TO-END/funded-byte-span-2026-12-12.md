@@ -1,0 +1,5 @@
+# Funded Reserved Byte Spans
+
+PagedList<u8> now provides a quote and original-effect append for up to 4096 bytes in one already reserved leaf. Each call checks logical leaf ordinal, slots and physical capacity, pays one path traversal and one unit per copied byte, then performs one slice copy and one list-length update. The caller retains its borrowed source and owns its separate source cursor, CRC and cancellation checkpoint. The helper allocates nothing; the quote reports exact selected count, item and copy demands, depth and work. A smaller effect grant or work budget accepts a smaller prefix, and structural errors occur before mutation.
+
+Neutral page and item-bound cases passed an independent Node Buffer comparison (20261212T122037108Z-71998-hdta5z). Rust tests cover same-leaf truncation, source preservation, zero/partial grant, copy/depth denial and exact short-work receipt. Rustfmt parsed the final source and test (20261212T122143130Z-72855-p88w95), with formatting differences. Native Rust typechecking and tests remain unrun while the waiting build owns capacity. PNG and URI wiring is owned by their respective agents.

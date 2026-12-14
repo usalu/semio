@@ -1,0 +1,37 @@
+{
+  "paths": [
+    "alpha.txt",
+    "beta.txt",
+    "gamma.txt"
+  ],
+  "text": "replica fixture",
+  "limit": 1,
+  "expectedApplied": [
+    1,
+    1,
+    1
+  ],
+  "expectedMore": [
+    true,
+    true,
+    false
+  ],
+  "blocked": {
+    "oldest": "x.txt",
+    "ready": "y.txt",
+    "oldestText": "lost content",
+    "readyText": "kept content",
+    "applied": [
+      0,
+      1,
+      0,
+      1
+    ],
+    "more": [
+      true,
+      false,
+      false,
+      false
+    ]
+  }
+}

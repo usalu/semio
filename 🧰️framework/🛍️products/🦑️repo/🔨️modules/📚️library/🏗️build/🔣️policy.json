@@ -29,6 +29,12 @@
       "retries": 3,
       "tokenEnvironment": "SEMIO_REMOTE_CACHE_TOKEN"
     },
+    "refusal": {
+      "holdBaseMilliseconds": 5000,
+      "holdMaximumMilliseconds": 600000,
+      "holdFactor": 2,
+      "observeMilliseconds": 1000
+    },
     "server": {
       "host": "127.0.0.1",
       "port": 6090,
@@ -241,15 +247,15 @@
       "rampIdleObservedBasisPoints": 2500,
       "maximumQuiet": 16,
       "quietSoftStopGrants": 1,
-      "rampIdleKeepMegabytes": 3072,
+      "rampIdleKeepMegabytes": 1024,
       "rampIdleKeepBasisPoints": 15000,
       "settledAfterMilliseconds": 900000,
       "settledKeepBasisPoints": 15000,
       "retainedKeepMegabytes": 256,
       "retainedKeepBasisPoints": 12500,
       "elastic": {"warmupMilliseconds": 60000, "convergeMilliseconds": 60000, "minimumObservations": 3, "marginMinimumMegabytes": 256, "riseFactor": 2, "riseWindowMilliseconds": 300000, "curveKeepBasisPoints": 2500, "regrowBasisPoints": 10000, "classKeepBasisPoints": 1500, "planPeakKeepBasisPoints": 8000},
-      "unobserved": {"afterMilliseconds": 900000, "keepMegabytes": 1024, "keepBasisPoints": 2500},
-      "idle": {"afterMilliseconds": 600000, "childlessAfterMilliseconds": 120000, "observedBasisPoints": 1500, "releaseBasisPoints": 3000, "keepMegabytes": 512, "keepBasisPoints": 20000, "serviceKeepMegabytes": 64},
+      "unobserved": {"afterMilliseconds": 300000, "keepMegabytes": 1024, "keepBasisPoints": 2500},
+      "idle": {"afterMilliseconds": 600000, "childlessAfterMilliseconds": 120000, "observedBasisPoints": 4000, "releaseBasisPoints": 5000, "keepMegabytes": 512, "keepBasisPoints": 20000, "serviceKeepMegabytes": 64},
       "childStartMegabytes": 512, "rampLookaheadMilliseconds": 30000, "compressedReclaimBasisPoints": 5000, "pressureCharge": {"compressedBasisPoints": 10000, "swapBasisPoints": 5000, "swapToleratedBasisPoints": 2500, "maximumBasisPoints": 750}, "unitPeak": {"marginBasisPoints": 1000}, "interactiveReserveBasisPoints": 2500, "interactiveReserveMinimumMegabytes": 2048, "interactiveReserveMaximumMegabytes": 8192, "sessionCapBasisPoints": 4000
     },
     "swap": {
@@ -271,7 +277,7 @@
       "backingCriticalBasisPoints": 8000
     },
     "load": {
-      "perCoreCeiling": 2,
+      "perCoreCeiling": 4,
       "overrideAfterMilliseconds": 120000
     },
     "files": {
@@ -292,7 +298,7 @@
       "maximumWaitersPerSession": 12,
       "maximumSpawnedWaiters": 8,
       "bypassMilliseconds": 30000,
-      "headOfLineMilliseconds": 1800000,
+      "headOfLineMilliseconds": 300000,
       "interactiveAhead": true,
       "maximumBypasses": 6,
       "agingMilliseconds": 300000,
@@ -308,9 +314,9 @@
       "farHeadBasisPoints": 7500,
       "farHeadMilliseconds": 300000,
       "backfillMarginBasisPoints": 5000,
-      "backfillAllowanceMilliseconds": 600000,
       "backfillAssumedMilliseconds": 300000,
-      "backfillFreezeMilliseconds": 900000
+      "backfill": {"horizonMarginBasisPoints": 5000, "overdueBasisPoints": 5000, "maximumBasisPoints": 5000, "durationQuantileBasisPoints": 7500, "minimumSamples": 3},
+      "persistentOperations": ["interactive-service"]
     },
     "gates": {
       "typecheck": {"cpu": 1, "megabytes": 2048},

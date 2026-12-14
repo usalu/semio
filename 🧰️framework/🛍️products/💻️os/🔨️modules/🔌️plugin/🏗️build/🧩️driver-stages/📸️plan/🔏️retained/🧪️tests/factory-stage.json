@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "valid",
+      "accepted": true
+    },
+    {
+      "name": "wrong-app",
+      "accepted": false
+    },
+    {
+      "name": "wrong-facet",
+      "accepted": false
+    },
+    {
+      "name": "both-claims",
+      "accepted": false
+    },
+    {
+      "name": "wrong-source",
+      "accepted": false
+    },
+    {
+      "name": "missing-factory",
+      "accepted": false
+    },
+    {
+      "name": "missing-emission-owner",
+      "accepted": false
+    }
+  ]
+}

@@ -1311,5 +1311,55 @@
    },
    "verdict": "not-object"
   }
+ ],
+ "publishVerdicts": [
+  {
+   "id": "pack-held-object",
+   "facts": {
+    "path": ".git/objects/3b/18e512dba79e4c8300dd08aeb37f8e728b8dad",
+    "held": true
+   },
+   "verdict": "held"
+  },
+  {
+   "id": "new-object-no-pack",
+   "facts": {
+    "path": ".git/objects/3b/18e512dba79e4c8300dd08aeb37f8e728b8dad",
+    "held": false
+   },
+   "verdict": "publish"
+  },
+  {
+   "id": "pack-file-is-not-an-object",
+   "facts": {
+    "path": ".git/objects/pack/pack-3b18e512dba79e4c8300dd08aeb37f8e728b8dad.idx",
+    "held": true
+   },
+   "verdict": "not-object"
+  },
+  {
+   "id": "temporary-name-is-not-an-object",
+   "facts": {
+    "path": ".git/objects/3b/tmp_obj_zuQDGi",
+    "held": true
+   },
+   "verdict": "not-object"
+  },
+  {
+   "id": "worktree-file-is-not-an-object",
+   "facts": {
+    "path": "README.md",
+    "held": false
+   },
+   "verdict": "not-object"
+  },
+  {
+   "id": "sha256-object-is-not-an-object",
+   "facts": {
+    "path": ".git/objects/3b/18e512dba79e4c8300dd08aeb37f8e728b8dadaabbccddeeff00112233445566",
+    "held": true
+   },
+   "verdict": "not-object"
+  }
  ]
 }

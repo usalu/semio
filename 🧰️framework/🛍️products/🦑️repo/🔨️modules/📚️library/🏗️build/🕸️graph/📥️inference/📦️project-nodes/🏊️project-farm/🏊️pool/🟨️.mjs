@@ -1,4 +1,5 @@
 import{graphMemoryAllocationV1,GRAPH_MEMORY_POLICY_V1,hostMemoryMegabytesV1}from"../../../../../🧠️memory/🟨️.mjs";
+import{hostEnvironmentPriorityV1}from"../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
 import { createBoundedCacheV1 } from "../../../../../🧊️bounded/🟨️.mjs";
 import {processPidExistsV1} from "../../../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟨️.mjs";
 import { readProcessFootprintBytesV1 } from "../../../../../🧠️memory/🦶️footprint/🟨️.mjs";
@@ -22,6 +23,14 @@ export const GRAPH_FARM_POLICY_V1 = freeze(structuredClone(schema.$defs.Policy.c
 /** 🗣️ The bilingual texts of the farm, read from the schema file. */
 export const GRAPH_FARM_MESSAGES_V1 = freeze(structuredClone(schema.$defs.Messages.const));
 const P = GRAPH_FARM_POLICY_V1, MEGABYTE = 1048576;
+
+/** 🏦️ How many workers a background (batch) process plans: what the grant the gate gave it pays for beside its parent, at least the one pool inside its own grant; the tree of such a process is judged against that grant whole, so the free memory of the host never widens it. Infinity for a foreground process and for one without a live grant.
+ * @see ./🧪️tests/🏦️background-grant */
+export function backgroundGrantWorkersV1(environment, policy = P) {
+  if (hostEnvironmentPriorityV1(environment) !== "batch") return Infinity;
+  const allocation = graphMemoryAllocationV1(environment);
+  return allocation.qualified ? Math.max(1, Math.floor(allocation.workerMegabytes / policy.workerMegabytes)) : Infinity;
+}
 
 /** ⏱️ What a job is expected to cost in a farm child, in milliseconds, from its kind and the cost table: a look of up to six owners, a verification, a warm settling, or an inference that grows with the megabytes the cost table knows for its owner (`costMegabytes`). The one source of the order of the queue.
  * @see ./🧪️tests/⏱️queue-order */
@@ -96,7 +105,7 @@ export function planGraphFarmV1({ projects, environment = {}, cores, policy = P,
     return { workers: forced, reason: forced === 0 ? "disabled" : "forced" };
   }
   if (projects < policy.minimumProjects) return { workers: 0, reason: "small" };
-  const bounds = [["work", Math.floor(projects / policy.projectsPerWorker)], ["cpu", cores - policy.cpuReserve], ["memory", maximumWorkers]];
+  const bounds = [["work", Math.floor(projects / policy.projectsPerWorker)], ["cpu", cores - policy.cpuReserve], ["memory", maximumWorkers], ["grant", backgroundGrantWorkersV1(environment, policy)]];
   const [reason, workers] = bounds.reduce((best, row) => row[1] < best[1] ? row : best);
   return workers < minimumWorkers ? { workers: 0, reason } : { workers, reason };
 }

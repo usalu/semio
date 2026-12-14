@@ -6,10 +6,11 @@ import { captureOwnedCommandResultV1, runOwnedCommand } from "../../../../../../
 import {nativeRepoPublicationV1} from "../🔨️build/📍️publication/🟦️.ts";
 import { repositoryLeaseDirectoryV1 } from "../../../📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
 import { createHash, randomBytes } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { nativeRepoLayoutV1 } from "./✅️verification/🟨️.mjs";
+import { replacementEnvironmentV1 } from "../../../📚️library/🏗️build/🧷️format-stamps/🔄️reexec/🤝️supervision/🟨️.mjs";
 import {withNativeRepoInstallationArtifactV1,type ExpectedNativeRepoReleaseV1} from "./✅️verification/📦️release/🟦️.ts";
 import installationSchema from "./🧬️schema/🔣️.json" with { type: "json" };
 
@@ -33,19 +34,20 @@ export function nativeRepoActiveFrontendV1(platform:string,root:string,expected:
  return Object.freeze({generation,frontend,path});
 }
 
-/** 🧭️ Proves that an installation can launch a registered tool under its caller's control. */
+/** 🧭️ Proves that an installation can launch a registered tool under its caller's control. The probed command is another implementation than the sealed door that runs this install, so the partition pin it inherited names a door that is not the probed one and is refused ("Strict inherited partition admission required"); the probe starts without it.
+ * @see ../../../📚️library/🏗️build/🧷️format-stamps/🔄️reexec/🧬️schema/🔣️.json `replacementUnset` */
 export async function probeNativeRepoToolDispatchV1(program:string,root:string,environment:NodeJS.ProcessEnv,invocation:ScriptInvocation,control:ResourceLeaseControl):Promise<void>{
  requireIssuedResourceControlInvocationV1(control,invocation);
  checkScriptInvocation(invocation);
  const challenge=randomBytes(16).toString("hex");
  const result=await captureOwnedCommandResultV1(program,[...installationPolicy.toolProbe,challenge],root,{
-  control,env:scriptResourceProcessEnvironmentV1(control,scriptInvocationEnvironment(invocation,environment)),
+  control,env:scriptResourceProcessEnvironmentV1(control,scriptInvocationEnvironment(invocation,replacementEnvironmentV1(environment))),
   output:{maximumBytes:4096,maximumLines:16},
  });
  checkResourceLeaseControl(control);
  checkScriptInvocation(invocation);
  if(result.signal!==null)throw Error(`Repository tool dispatch stopped by ${result.signal} / Repo-Werkzeugaufruf durch ${result.signal} beendet`);
- if(result.status!==0)throw Error(`Repository tool dispatch exited with ${result.status} / Repo-Werkzeugaufruf endete mit ${result.status}`);
+ if(result.status!==0){const cause=result.stderr.split(/\r?\n/u).find(line=>line.trim()!=="")?.trim().slice(0,240);throw Error(`Repository tool dispatch exited with ${result.status} / Repo-Werkzeugaufruf endete mit ${result.status}${cause===undefined?"":`: ${cause}`}`);}
  if(result.stdout!==challenge)throw Error("Repository tool dispatch produced an incorrect response / Repo-Werkzeugaufruf hat eine falsche Antwort geliefert");
 }
 
@@ -78,7 +80,54 @@ export class InstallScript extends BundleScript {
   await probeNativeRepoToolDispatchV1("repo",this.repoRoot,environment,this.invocation,control);
   const active=nativeRepoActiveFrontendV1(process.platform,plan.root,plan.digest);
   console.log(`[repo] Installed native repository command: ${plan.executable} dispatching to generation ${active.generation} (${active.frontend}) at ${active.path}`);
+  const [{requireGreenPublicationV1},{fleetFetchContextV1}]=await Promise.all([import("../🔨️build/🟢️green/🟦️.ts"),import("../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts")]);
+  await requireGreenPublicationV1({binary:source,context:fleetFetchContextV1(process.env,this.repoRoot),generation:active.generation});
+  await stageNativeDaemonAfterInstallV1(active.path,this.repoRoot,process.env,line=>console.log(line));
+  await publishNativeAfterInstallV1(active.path,active.generation,this.repoRoot,process.env,line=>console.log(line));
+  await startGraphServiceAfterInstallV1(run,environment,line=>console.log(line));
  }
+}
+
+/** 🚚️ Hands the installed generation to the fleet daemon of this machine: its `repo` becomes `native/repo` of the entry directory when that entry belongs to this worktree (a fresh file after its self-check, never an in-place overwrite), and the daemon supervisor restarts onto it by itself once the file changed. Without this the installed generation never reaches the daemon, which keeps running the binary it was last given and none of the native fixes of an install is live. A machine without an entry for this worktree is left alone; a failure never fails the install, it is said in both languages. Resolves to whether the daemon binary is now the installed generation.
+ * @see ../../../🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs `stageNativeV1` */
+export async function stageNativeDaemonAfterInstallV1(binary:string,worktree:string,environment:NodeJS.ProcessEnv,say:(line:string)=>void):Promise<boolean>{
+ try{
+  const {stageNativeV1,entryDirectoryV1,limitsV1}=await import("../../../🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs");
+  const entry=entryDirectoryV1(environment),manifest=existsSync(join(entry,"entry.json"))?JSON.parse(readFileSync(join(entry,"entry.json"),"utf8")) as {worktree?:string}:undefined;
+  if(manifest?.worktree===undefined||resolve(manifest.worktree)!==resolve(worktree)){say("[repo] This machine runs no fleet daemon of this worktree, the native daemon binary stays / Dieser Rechner führt keinen Flotten-Daemon dieses Arbeitsverzeichnisses aus, die native Daemon-Binärdatei bleibt");return false;}
+  const result=await stageNativeV1(entry,binary,environment,limitsV1(environment),line=>say(`[repo] ${line}`));
+  if(result.action==="refused")say(`[repo] The installed generation was not handed to the fleet daemon (${result.reason}); the daemon keeps its binary / Die installierte Generation wurde nicht an den Flotten-Daemon übergeben (${result.reason}); der Daemon behält seine Binärdatei`);
+  return result.action!=="refused";
+ }catch(error){
+  say(`[repo] The fleet daemon binary could not be refreshed after the install (${String((error as Error)?.message??error).slice(0,200)}) / Die Binärdatei des Flotten-Daemons konnte nach der Installation nicht erneuert werden`);
+  return false;
+ }
+}
+
+/** 📤️ Offers the installed generation to the whole fleet: its binary is published below `<store>/v1/native/<target>/` with the digest of the native sources it reports in its self-check (a binary that does not pass its self-check is never published), content addressed and complete by one rename, so every worker of this platform stages it by itself on its own upgrade timer instead of waiting for a human copy. A machine that belongs to no fleet publishes nothing; a failure never fails the install, it is said in both languages. Resolves to whether a record was written.
+ * @see ../../../🤝️shared-worktree/🔁️replica/🔄️native/🧬️schema/🔣️.json `Publication`
+ * @see ../../../🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs `publishNativeV1` */
+export async function publishNativeAfterInstallV1(binary:string,generation:string,worktree:string,environment:NodeJS.ProcessEnv,say:(line:string)=>void):Promise<boolean>{
+ try{
+  const [{publishNativeV1,nativeSelfCheckV1,limitsV1},{fleetFetchContextV1},{readFleetMachineV1}]=await Promise.all([import("../../../🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs"),import("../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts"),import("../../../📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts")]);
+  const store=fleetFetchContextV1(environment,worktree).storeRoot,machine=readFleetMachineV1(worktree);
+  if(store===undefined||machine===undefined){say("[repo] This machine belongs to no fleet, no native binary is published / Dieser Rechner gehört zu keiner Flotte, es wird keine native Binärdatei veröffentlicht");return false;}
+  const check=await nativeSelfCheckV1(binary,environment,limitsV1(environment));
+  if(!check.ok){say(`[repo] The native binary is not published, its self-check failed (${check.reason}) / Die native Binärdatei wird nicht veröffentlicht, ihr Selbsttest ist fehlgeschlagen (${check.reason})`);return false;}
+  const written=publishNativeV1(store,binary,{sourceDigest:check.digest,generation,publisher:machine.originId});
+  say(written?`[repo] The native binary is published for the fleet (sources ${check.digest===null?"unknown":check.digest.slice(0,12)}) / Die native Binärdatei ist für die Flotte veröffentlicht (Quellen ${check.digest===null?"unbekannt":check.digest.slice(0,12)})`:"[repo] The store already holds this native binary / Der Store enthält diese native Binärdatei schon");
+  return written;
+ }catch(error){
+  say(`[repo] The native binary could not be published (${String((error as Error)?.message??error).slice(0,200)}) / Die native Binärdatei konnte nicht veröffentlicht werden`);
+  return false;
+ }
+}
+
+/** 🏡️ Leaves the graph service of this host running once an install has landed, so the first `repo run` after it never pays a cold start (the service of a replaced generation stops itself when its implementation is replaced, and nothing else starts the next one). The service is another implementation than the sealed door that runs this install, so it starts without that door's partition pin (otherwise "Strict inherited partition admission required" ends the start). A failure never fails the install; it is said in both languages.
+ * @see ../../../../📚️library/🏗️build/🏡️resident */
+export async function startGraphServiceAfterInstallV1(run:(program:string,args:string[],env:NodeJS.ProcessEnv)=>Promise<void>,environment:NodeJS.ProcessEnv,say:(line:string)=>void):Promise<boolean>{
+ try{await run("repo",["service","host","start"],replacementEnvironmentV1(environment));say("[repo] The graph service of this host is running / Der Graphdienst dieses Rechners läuft");return true;}
+ catch(error){const reason=String((error as Error)?.message??error).slice(0,200);say(`[repo] The graph service could not be started after the install (${reason}); the first repo run starts it / Der Graphdienst konnte nach der Installation nicht gestartet werden (${reason}); der erste repo-Aufruf startet ihn`);return false;}
 }
 
 /** 🔗️Invokes the native installer with the existing authenticated root invocation. */

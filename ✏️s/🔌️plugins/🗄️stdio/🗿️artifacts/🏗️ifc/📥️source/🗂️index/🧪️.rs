@@ -33,7 +33,7 @@ fn original_id_index_reuses_the_same_bounded_rows_for_actual_request_identity_so
         let demand = close.next_owner_demands::<IfcSourceIndex>(owner.is_some(), &None, 4096).unwrap();
         caller
             .turn(loan, |cx| {
-                cx.with_original_retirement(|cx| semio_framework_job::close_original_retained_step(cx, demand, |grant| if close.is_empty() { { let turn = close.begin_granted(&mut owner, grant); semio_framework_value::RetainedWorkOutcome { work: turn.work, result: turn.result.map(|step| step.unwrap()) } } } else { close.step_granted(grant) }))
+                cx.with_original_retirement(|cx| semio_framework_job::close_original_retained_effect_step(cx, demand, |effect| if close.is_empty() { close.begin_granted(&mut owner, effect).result.map(|step| step.unwrap()).map_err(Into::into) } else { match close.step_granted(effect.grant().maximum_copy_bytes, effect) { semio_framework_value::RetainedWorkPoll::Complete(turn) => turn.result, semio_framework_value::RetainedWorkPoll::Pending { .. } => Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default())) } }))
             })
             .unwrap();
     }
@@ -105,7 +105,7 @@ fn contextual_source_index_retains_every_exact_id_and_rejects_ambiguous_identity
         let demand = close.next_owner_demands::<IfcSourceIndex>(owner.is_some(), &None, 4096).unwrap();
         caller
             .turn(loan, |cx| {
-                cx.with_original_retirement(|cx| semio_framework_job::close_original_retained_step(cx, demand, |grant| if close.is_empty() { { let turn = close.begin_granted(&mut owner, grant); semio_framework_value::RetainedWorkOutcome { work: turn.work, result: turn.result.map(|step| step.unwrap()) } } } else { close.step_granted(grant) }))
+                cx.with_original_retirement(|cx| semio_framework_job::close_original_retained_effect_step(cx, demand, |effect| if close.is_empty() { close.begin_granted(&mut owner, effect).result.map(|step| step.unwrap()).map_err(Into::into) } else { match close.step_granted(effect.grant().maximum_copy_bytes, effect) { semio_framework_value::RetainedWorkPoll::Complete(turn) => turn.result, semio_framework_value::RetainedWorkPoll::Pending { .. } => Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default())) } }))
             })
             .unwrap();
     }

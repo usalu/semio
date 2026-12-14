@@ -85,10 +85,10 @@ fn flow_window_ownership_runtime_isolates_restores_and_resets_exact_windows() {
                         (&right, FlowCommand::NodeGraphViewport(node_graph_viewport::NodeGraphViewport { viewport: semio_os_kernel::Viewport2d { x: -21.0, y: 5.0, zoom: 0.75 } })),
                         (&right, FlowCommand::SetGridFactor(set_grid_factor::SetGridFactor { value: 20.0 })),
                     ] {
-                        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut *app, &command, &ActionMeta { instance_id: FLOW_WINDOW_OWNERSHIP_INSTANCE, view_state: Some(context.clone()), ..artifact_app_laws::meta(semio_os_kernel::LOCAL_ACTOR_ID) }, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.map_err(|error| format!("{error:?}"))?;
+                        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut *app, &command, &ActionMeta { instance_id: FLOW_WINDOW_OWNERSHIP_INSTANCE, view_state: Some(std::sync::Arc::new(context.clone())), ..artifact_app_laws::meta(semio_os_kernel::LOCAL_ACTOR_ID) }, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.map_err(|error| format!("{error:?}"))?;
                         lanes.0 += drain(&mut app, scope.cx()).await?.0;
                     }
-                    semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut *app, &FlowCommand::AddGeneration(add_generation::AddGeneration {}), &ActionMeta { instance_id: FLOW_WINDOW_OWNERSHIP_INSTANCE, view_state: Some(generation.clone()), ..artifact_app_laws::meta(semio_os_kernel::LOCAL_ACTOR_ID) }, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.map_err(|error| format!("{error:?}"))?;
+                    semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut *app, &FlowCommand::AddGeneration(add_generation::AddGeneration {}), &ActionMeta { instance_id: FLOW_WINDOW_OWNERSHIP_INSTANCE, view_state: Some(std::sync::Arc::new(generation.clone())), ..artifact_app_laws::meta(semio_os_kernel::LOCAL_ACTOR_ID) }, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.map_err(|error| format!("{error:?}"))?;
                     lanes.1 += drain(&mut app, scope.cx()).await?.1;
                     let document_after = app.document_pack().await.map_err(|error| format!("{error:?}"))?;
                     if document_before.pack != document_after.pack || document_before.spr != document_after.spr { return Err("Flow window publications changed document bytes".into()); }
@@ -125,7 +125,7 @@ fn flow_window_ownership_runtime_isolates_restores_and_resets_exact_windows() {
                     if lanes != (4, 1) { return Err(format!("Flow exact-window publication lane count changed: {lanes:?} instead of (4, 1) window-config/window-transient pages")); }
                     let config_packs = app.window_config_packs().await.map_err(|error| format!("{error:?}"))?;
                     let operation = artifact_app_laws::LAW_DOCUMENT_LOAD_OPERATION;
-                    app.begin_document_archive_load(operation, archive_before).map_err(|error| format!("{error:?}"))?;
+                    artifact_app_laws::admit_document_archive_load(&mut *app, operation, archive_before, scope.cx()).map_err(|error| format!("{error:?}"))?;
                     let mut polls = 0usize;
                     let status = loop {
                         let status = app.poll_document_archive_load(operation, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.map_err(|error| format!("{error:?}"))?;
@@ -220,7 +220,7 @@ fn flow_two_window_config_commands_in_one_turn_both_land() {
                 let mut app: Box<FlowRuntime> = Box::new(artifact_app_laws::new_app_with_registry_and_members::<EditorApp<FlowPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>(manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await);
                 app.bind_instance_id(FLOW_ONE_TURN_INSTANCE).await;
                 let outcome: Result<(), String> = async {
-                    let meta = ActionMeta { instance_id: FLOW_ONE_TURN_INSTANCE, view_state: Some(window.clone()), ..artifact_app_laws::meta(semio_os_kernel::LOCAL_ACTOR_ID) };
+                    let meta = ActionMeta { instance_id: FLOW_ONE_TURN_INSTANCE, view_state: Some(std::sync::Arc::new(window.clone())), ..artifact_app_laws::meta(semio_os_kernel::LOCAL_ACTOR_ID) };
                     semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut *app, &FlowCommand::SetGridVisible(set_grid_visible::SetGridVisible { pressed: Some(false) }), &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.map_err(|error| format!("{error:?}"))?;
                     semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut *app, &FlowCommand::SetGridFactor(set_grid_factor::SetGridFactor { value: 20.0 }), &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.map_err(|error| format!("{error:?}"))?;
                     let receipt = artifact_app_laws::settle_registered_typed_operation(&mut *app, FLOW_ONE_TURN_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.map_err(|error| format!("{error:?}"))?;

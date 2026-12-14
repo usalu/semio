@@ -1,0 +1,11 @@
+{
+  "source": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🏡️house/📸️snapshot.json",
+  "roof": "rf-main",
+  "firstPointList": 1980,
+  "layerCount": 5,
+  "points": 12,
+  "faces": 20,
+  "verticalSpeed": 1e-8,
+  "quantum": 1e-9,
+  "precision": 9
+}

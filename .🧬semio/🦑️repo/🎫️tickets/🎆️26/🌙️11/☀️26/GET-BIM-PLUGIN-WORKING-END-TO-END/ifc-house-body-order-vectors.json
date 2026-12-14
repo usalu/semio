@@ -1,0 +1,48 @@
+{
+  "captures": [
+    {
+      "path": "🗑️generated/acceptance-1796803866284-2d4b3063/Family-House.ifc",
+      "sha256": "86eb1eb50f2bc316b46bbb7779b0a4770e77cd947856ef5d0950ad914d1b2025"
+    },
+    {
+      "path": "🗑️generated/house-content-preview/ifc-flight-without-body.ifc",
+      "sha256": "086009f7b431d1599100a2f9360da21428ac8a69122a747503e6777c07043195"
+    }
+  ],
+  "cases": [
+    {
+      "name": "Ground Floor Slab",
+      "ids": [
+        1927,
+        1928,
+        1929,
+        1930
+      ],
+      "profile": 1926,
+      "placement": 1906,
+      "slab": "sl-g"
+    },
+    {
+      "name": "Upper Floor Slab",
+      "ids": [
+        1953,
+        1954,
+        1955,
+        1956
+      ],
+      "profile": 1952,
+      "placement": 1932,
+      "slab": "sl-u"
+    }
+  ],
+  "types": [
+    "IfcExtrudedAreaSolid",
+    "IfcShapeRepresentation",
+    "IfcProductDefinitionShape",
+    "IfcSlab"
+  ],
+  "origin": 2,
+  "direction": 522,
+  "context": 5,
+  "depth": 0.3
+}

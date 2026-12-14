@@ -1,0 +1,7 @@
+# New Ground Bay Isolated Energy Source
+
+The staged New-wall source uses the exact original room and wall lease to own a station-1/32 probe, first-obstacle and outside-room tests, a paid isolated facet and an exhaustive authored opening-host census. For each matching host it requests an `OriginalFinishOpeningFrame`, separately captures the authenticated axis center and width, and requires that the same probe's facet excludes the opening reach. Completion also requires the original New phase, positive room height, wall thermal stack and absence of an override. The New authoring adapter implements `IfcWallDerivedSource` and emits the existing derived-only authoring group.
+
+This corrects the unsafe alternative of treating independent front/back-face exclusions as proof of the axis center. The 1214 lower `axis_center_step` derives the axis point from the same authenticated wall and opening. The structural postimage parses with rustfmt. No compiler or source-matched fixture has run; in particular, the fixture must supply authenticated frames for every requested hosted opening and retain the selected room owner throughout the proof.
+
+The private ordinal-11 fixture computes the witness while the ordinal-6 Reused room selection, its gross owner and its cover are in scope. It obtains requested opening frames from the existing indexed frame slots, then retains the completed witness until the Existing-to-New authoring transition and checks rows #5174–#5176. The root fixture postimage also passes rustfmt syntax parsing; the fixture remains unexecuted.

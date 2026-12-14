@@ -168,6 +168,10 @@ impl WorkbookPostGate {
     pub fn comparison_quote<S:WorkbookPartStorage>(&self,original:RetainedCloneRef<'_,S>,post:RetainedCloneRef<'_,S>,workbook:&StoreWorkbookSource,body:usize,maximum:u64)->Result<(RetirementDemand,u64),ValueError>{
         self.comparison.quote(self.path.as_ref().ok_or_else(changed)?,original,post,workbook,body,maximum)
     }
+    /// 📦 Quotes the retained items of the pending native comparison.
+    pub fn comparison_item_demand<S:WorkbookPartStorage>(&self,original:RetainedCloneRef<'_,S>,post:RetainedCloneRef<'_,S>,workbook:&StoreWorkbookSource,body:usize,maximum:u64)->Result<usize,ValueError>{
+        self.comparison.item_demand(self.path.as_ref().ok_or_else(changed)?,original,post,workbook,body,maximum)
+    }
     /// ⏭ Drives or exactly recovers the resident native equality action.
     pub fn comparison_into<'r,S:WorkbookPartStorage>(&mut self,original:RetainedCloneRef<'_,S>,post:RetainedCloneRef<'_,S>,workbook:&StoreWorkbookSource,body:usize,maximum:u64,effect:&mut RetainedAllocationEffect<'_>,reply:Reply<'r,RetainedCloneStep>,recover:bool)->Result<Done<'r,RetainedCloneStep>,ValueError>{
         self.comparison.advance_into(self.path.as_ref().ok_or_else(changed)?,original,post,workbook,body,maximum,effect,reply,recover)

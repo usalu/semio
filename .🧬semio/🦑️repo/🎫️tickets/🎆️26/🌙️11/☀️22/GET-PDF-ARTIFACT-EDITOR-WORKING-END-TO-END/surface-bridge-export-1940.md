@@ -1,0 +1,5 @@
+# Surface Bridge Export
+
+`surface-views` imports `surfaceKindSceneFromLanes`, which is absent from the current bridge. Generated patch `🗑️generated/pdf-surface-bridge-repair-1939.patch` adds it against base SHA-256 `bd59b146d5fdcef25112f2519a61c454dce40c8583b87097be73e2ff851c1242`. It delegates the existing canvas kind to `canvas2dSceneFromLanes`, preserving the canonical fold of overlay layers into `layersJson`; all other kinds use `sceneFromLanes` with the bridge's existing lane table. Both functions are already exported by the framework barrel.
+
+An isolated probe assembled from the actual bridge table and helper, with imports pointed to the canonical live scene modules, passed text-editor, table, canvas overlay, unknown-kind and empty-map cases in run `20261213T194026111Z-24547-fok7w3`. The initial probe `20261213T194014634Z-23973-aze13n` expected unknown-kind object identity; canonical `sceneFromLanes` returns a shallow clone when the supplied map is nonempty, so the corrected test checks its value. This is not a full bridge typecheck or browser startup test. No live or staged source was changed.

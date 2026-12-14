@@ -211,7 +211,9 @@
       "arguments": [
        "cache",
        "gc",
-       "--reclaim=23622320128"
+       "--reclaim=23622320128",
+       "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs",
+       "--within=180"
       ]
      },
      {
@@ -302,7 +304,9 @@
       "arguments": [
        "cache",
        "gc",
-       "--reclaim=21474836480"
+       "--reclaim=21474836480",
+       "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs",
+       "--within=180"
       ]
      },
      {
@@ -513,7 +517,9 @@
       "arguments": [
        "cache",
        "gc",
-       "--reclaim=21474836480"
+       "--reclaim=21474836480",
+       "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs",
+       "--within=180"
       ]
      },
      {
@@ -531,7 +537,9 @@
       "arguments": [
        "cache",
        "gc",
-       "--reclaim=21474836480"
+       "--reclaim=21474836480",
+       "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs",
+       "--within=180"
       ]
      },
      {
@@ -549,7 +557,9 @@
       "arguments": [
        "cache",
        "gc",
-       "--reclaim=21474836480"
+       "--reclaim=21474836480",
+       "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs",
+       "--within=180"
       ]
      },
      {
@@ -567,7 +577,9 @@
       "arguments": [
        "cache",
        "gc",
-       "--reclaim=21474836480"
+       "--reclaim=21474836480",
+       "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs",
+       "--within=180"
       ]
      },
      {
@@ -585,7 +597,9 @@
       "arguments": [
        "cache",
        "gc",
-       "--reclaim=21474836480"
+       "--reclaim=21474836480",
+       "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs",
+       "--within=180"
       ]
      },
      {
@@ -603,7 +617,9 @@
       "arguments": [
        "cache",
        "gc",
-       "--reclaim=21474836480"
+       "--reclaim=21474836480",
+       "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs",
+       "--within=180"
       ]
      },
      {
@@ -621,7 +637,9 @@
       "arguments": [
        "cache",
        "gc",
-       "--reclaim=21474836480"
+       "--reclaim=21474836480",
+       "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs",
+       "--within=180"
       ]
      },
      {
@@ -1140,7 +1158,9 @@
       "arguments": [
        "cache",
        "gc",
-       "--reclaim=21474836480"
+       "--reclaim=21474836480",
+       "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs",
+       "--within=180"
       ]
      },
      {
@@ -1212,7 +1232,9 @@
       "arguments": [
        "cache",
        "gc",
-       "--reclaim=21474836480"
+       "--reclaim=21474836480",
+       "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs",
+       "--within=180"
       ]
      },
      {
@@ -1230,7 +1252,9 @@
       "arguments": [
        "cache",
        "gc",
-       "--reclaim=21474836480"
+       "--reclaim=21474836480",
+       "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs",
+       "--within=180"
       ]
      },
      {
@@ -1396,7 +1420,9 @@
       "arguments": [
        "cache",
        "gc",
-       "--reclaim=21474836480"
+       "--reclaim=21474836480",
+       "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs",
+       "--within=180"
       ]
      },
      {
@@ -1501,7 +1527,9 @@
       "arguments": [
        "cache",
        "gc",
-       "--reclaim=21474836480"
+       "--reclaim=21474836480",
+       "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs",
+       "--within=180"
       ]
      },
      {
@@ -1803,7 +1831,7 @@
        "cache",
        "gc",
        "--reclaim=11542724608",
-       "--area=compile-cache-products,bazel-actions,bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,fleet-cache-index"
+       "--area=compile-cache-products,bazel-actions,fleet-cache-index"
       ],
       "scope": "image",
       "image": "products"
@@ -1826,7 +1854,7 @@
        "cache",
        "gc",
        "--reclaim=11435350426",
-       "--area=compile-cache-products,bazel-actions,bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,fleet-cache-index"
+       "--area=compile-cache-products,bazel-actions,fleet-cache-index"
       ],
       "scope": "image",
       "image": "products"
@@ -1849,7 +1877,7 @@
        "cache",
        "gc",
        "--reclaim=11327976244",
-       "--area=compile-cache-products,bazel-actions,bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,fleet-cache-index"
+       "--area=compile-cache-products,bazel-actions,fleet-cache-index"
       ],
       "scope": "image",
       "image": "products"
@@ -1872,7 +1900,7 @@
        "cache",
        "gc",
        "--reclaim=11220602062",
-       "--area=compile-cache-products,bazel-actions,bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,fleet-cache-index"
+       "--area=compile-cache-products,bazel-actions,fleet-cache-index"
       ],
       "scope": "image",
       "image": "products"
@@ -1895,7 +1923,7 @@
        "cache",
        "gc",
        "--reclaim=11113227880",
-       "--area=compile-cache-products,bazel-actions,bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,fleet-cache-index"
+       "--area=compile-cache-products,bazel-actions,fleet-cache-index"
       ],
       "scope": "image",
       "image": "products"
@@ -1918,7 +1946,7 @@
        "cache",
        "gc",
        "--reclaim=11005853698",
-       "--area=compile-cache-products,bazel-actions,bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,fleet-cache-index"
+       "--area=compile-cache-products,bazel-actions,fleet-cache-index"
       ],
       "scope": "image",
       "image": "products"
@@ -1941,7 +1969,7 @@
        "cache",
        "gc",
        "--reclaim=10898479516",
-       "--area=compile-cache-products,bazel-actions,bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,fleet-cache-index"
+       "--area=compile-cache-products,bazel-actions,fleet-cache-index"
       ],
       "scope": "image",
       "image": "products"
@@ -2202,7 +2230,7 @@
        "cache",
        "gc",
        "--reclaim=11542724608",
-       "--area=compile-cache-products,bazel-actions,bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,fleet-cache-index"
+       "--area=compile-cache-products,bazel-actions,fleet-cache-index"
       ],
       "scope": "image",
       "image": "products"
@@ -2233,7 +2261,9 @@
       "arguments": [
        "cache",
        "gc",
-       "--reclaim=27917287424"
+       "--reclaim=27917287424",
+       "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs",
+       "--within=180"
       ]
      },
      {
@@ -2257,7 +2287,7 @@
        "cache",
        "gc",
        "--reclaim=11542724608",
-       "--area=compile-cache-products,bazel-actions,bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,fleet-cache-index"
+       "--area=compile-cache-products,bazel-actions,fleet-cache-index"
       ],
       "scope": "image",
       "image": "products"
@@ -3082,7 +3112,9 @@
       "arguments": [
        "cache",
        "gc",
-       "--reclaim=21474836480"
+       "--reclaim=21474836480",
+       "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs",
+       "--within=180"
       ]
      },
      {
@@ -3127,7 +3159,9 @@
       "arguments": [
        "cache",
        "gc",
-       "--reclaim=21474836480"
+       "--reclaim=21474836480",
+       "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs",
+       "--within=180"
       ]
      },
      {
@@ -3172,7 +3206,9 @@
       "arguments": [
        "cache",
        "gc",
-       "--reclaim=21474836480"
+       "--reclaim=21474836480",
+       "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs",
+       "--within=180"
       ]
      },
      {
@@ -3217,7 +3253,9 @@
       "arguments": [
        "cache",
        "gc",
-       "--reclaim=21474836480"
+       "--reclaim=21474836480",
+       "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs",
+       "--within=180"
       ]
      }
     ]
@@ -3791,7 +3829,9 @@
       "arguments": [
        "cache",
        "gc",
-       "--reclaim=21474836480"
+       "--reclaim=21474836480",
+       "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs",
+       "--within=180"
       ]
      },
      {
@@ -3809,7 +3849,9 @@
       "arguments": [
        "cache",
        "gc",
-       "--reclaim=21474836480"
+       "--reclaim=21474836480",
+       "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs",
+       "--within=180"
       ]
      },
      {
@@ -3827,7 +3869,9 @@
       "arguments": [
        "cache",
        "gc",
-       "--reclaim=21474836480"
+       "--reclaim=21474836480",
+       "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs",
+       "--within=180"
       ]
      },
      {
@@ -3845,7 +3889,9 @@
       "arguments": [
        "cache",
        "gc",
-       "--reclaim=21474836480"
+       "--reclaim=21474836480",
+       "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs",
+       "--within=180"
       ]
      },
      {
@@ -3863,7 +3909,9 @@
       "arguments": [
        "cache",
        "gc",
-       "--reclaim=21474836480"
+       "--reclaim=21474836480",
+       "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs",
+       "--within=180"
       ]
      },
      {
@@ -3881,7 +3929,9 @@
       "arguments": [
        "cache",
        "gc",
-       "--reclaim=21474836480"
+       "--reclaim=21474836480",
+       "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs",
+       "--within=180"
       ]
      },
      {
@@ -3899,7 +3949,9 @@
       "arguments": [
        "cache",
        "gc",
-       "--reclaim=21474836480"
+       "--reclaim=21474836480",
+       "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs",
+       "--within=180"
       ]
      },
      {
@@ -4002,7 +4054,9 @@
       "arguments": [
        "cache",
        "gc",
-       "--reclaim=21474836480"
+       "--reclaim=21474836480",
+       "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs",
+       "--within=180"
       ]
      },
      {

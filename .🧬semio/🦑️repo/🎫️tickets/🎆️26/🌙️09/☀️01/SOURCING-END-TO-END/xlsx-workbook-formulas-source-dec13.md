@@ -1,0 +1,7 @@
+# XLSX Workbook Formula Owner Source — December 13
+
+The current XLSX workspace declares the workbook-formulas member and reference-work declares its path dependency, but the complete `✏️editor/🧮️workbook-formulas` directory is absent: neither manifest nor root exists. The required owned workbook, worksheet, cell and formula-presence modules are absent as well. A manifest on its own would still point to no crate root and cannot produce a coherent target or verified graph advance.
+
+Some earlier borrowed sheet/group/formula inventory leaves survive in reference-work; they refer to their old super-module contracts and are not the missing owned authorities. The separate workbook-source package and manifest exist and provide authentic insertion-view discovery and borrowed entry authority, but they do not supply owned formula certificates or the required owner lifetimes. Moving them or re-exporting borrowed cursors would not establish the missing custody.
+
+A native replica conflict listing filtered to the exact missing source names and workbook-formulas returned zero recoverable conflict records. The four currently present short checkout cuts were probed at the exact workbook-formulas root and manifest and the snapshot-alias/stable-preview leaf paths; none was present. Earlier checkpoint/Git findings remain in the existing XLSX source audit. No source was fabricated and no cache data was changed.

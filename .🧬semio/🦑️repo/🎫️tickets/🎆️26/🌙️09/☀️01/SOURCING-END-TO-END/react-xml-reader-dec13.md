@@ -1,0 +1,5 @@
+# React XML Native Reader — 2026-12-13
+
+Attempt `react-paged-fixed-3840-dec13` captured `413bace59a7110082a2cf32c504ac7ada67d1dbaacaa9f247a7b366c8334d7e3`. The strict descriptor built and three component models staged; final component first reported E0560 because XML snapshot field decoding initialized nonexistent `Reader.source`. The known-doomed lifecycle was canceled with result 130, no readiness or History.
+
+Removed only `source:None` from that initializer. The Reader declares exactly bytes, position, binary, rows, limits and control; sibling document and node initializers use the same fields. Its controlled take still charges each advance, and the sidecar writes cumulative position and rows back. Neutral six-field fixture and SQLite oracle were red before the change and green afterward; scoped source limits passed. Existing XML document/node laws cover binary/text streams, counters and cancellation, but were not run during the active build. Real Rust compilation and mounted behavior remain pending.

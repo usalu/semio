@@ -1,0 +1,160 @@
+{
+  "valid": [
+    {
+      "phase": "request",
+      "outcome": null,
+      "receiver": 3,
+      "operationId": "17",
+      "tokenGeneration": "99",
+      "sequence": 2,
+      "attempt": 1,
+      "admissionGeneration": "4",
+      "requestId": "7"
+    },
+    {
+      "phase": "result",
+      "outcome": "pending",
+      "receiver": 3,
+      "operationId": "17",
+      "tokenGeneration": "99",
+      "sequence": 2,
+      "attempt": 1,
+      "admissionGeneration": "4",
+      "requestId": "7"
+    },
+    {
+      "phase": "accepted",
+      "outcome": "pending",
+      "receiver": 3,
+      "operationId": "17",
+      "tokenGeneration": "99",
+      "sequence": 2,
+      "attempt": 1,
+      "admissionGeneration": "4",
+      "requestId": "7"
+    },
+    {
+      "phase": "settled",
+      "outcome": "applied",
+      "receiver": 3,
+      "operationId": "17",
+      "tokenGeneration": "99",
+      "sequence": 2,
+      "attempt": 1,
+      "admissionGeneration": "4",
+      "requestId": "8"
+    },
+    {
+      "phase": "release",
+      "outcome": "refused",
+      "receiver": 3,
+      "operationId": "17",
+      "tokenGeneration": "99",
+      "sequence": 2,
+      "attempt": 1,
+      "admissionGeneration": "4",
+      "requestId": "9"
+    },
+    {
+      "phase": "request",
+      "outcome": null,
+      "receiver": 4294967295,
+      "operationId": "18446744073709551615",
+      "tokenGeneration": "18446744073709551615",
+      "sequence": 4294967295,
+      "attempt": 255,
+      "admissionGeneration": "18446744073709551615",
+      "requestId": "18446744073709551615"
+    }
+  ],
+  "rejected": [
+    {
+      "phase": "request",
+      "outcome": "applied",
+      "receiver": 3,
+      "operationId": "17",
+      "tokenGeneration": "99",
+      "sequence": 2,
+      "attempt": 1,
+      "admissionGeneration": "4",
+      "requestId": "7"
+    },
+    {
+      "phase": "result",
+      "outcome": null,
+      "receiver": 3,
+      "operationId": "17",
+      "tokenGeneration": "99",
+      "sequence": 2,
+      "attempt": 1,
+      "admissionGeneration": "4",
+      "requestId": "7"
+    },
+    {
+      "phase": "request",
+      "outcome": null,
+      "receiver": 3,
+      "operationId": "17",
+      "tokenGeneration": "99",
+      "sequence": 2,
+      "attempt": 1,
+      "admissionGeneration": "4",
+      "requestId": "0"
+    },
+    {
+      "phase": "request",
+      "outcome": null,
+      "receiver": -1,
+      "operationId": "17",
+      "tokenGeneration": "99",
+      "sequence": 2,
+      "attempt": 1,
+      "admissionGeneration": "4",
+      "requestId": "7"
+    },
+    {
+      "phase": "request",
+      "outcome": null,
+      "receiver": 3,
+      "operationId": "17",
+      "tokenGeneration": "01",
+      "sequence": 2,
+      "attempt": 1,
+      "admissionGeneration": "4",
+      "requestId": "7"
+    },
+    {
+      "phase": "request",
+      "outcome": null,
+      "receiver": 3,
+      "operationId": "17",
+      "tokenGeneration": "99",
+      "sequence": 4294967296,
+      "attempt": 1,
+      "admissionGeneration": "4",
+      "requestId": "7"
+    },
+    {
+      "phase": "request",
+      "outcome": null,
+      "receiver": 3,
+      "operationId": "17",
+      "tokenGeneration": "99",
+      "sequence": 2,
+      "attempt": 256,
+      "admissionGeneration": "4",
+      "requestId": "7"
+    },
+    {
+      "phase": "request",
+      "outcome": null,
+      "receiver": 3,
+      "operationId": "17",
+      "tokenGeneration": "99",
+      "sequence": 2,
+      "attempt": 1,
+      "admissionGeneration": "18446744073709551616",
+      "requestId": "7"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# Bay Roof Layer Zero Seam
+
+Both SHA-pinned captures agree: #1958 is roof placement, #1959 Bay Roof, #1960 point list of 208 points, #1961 face set of 412 triangles, #1962 Tessellation representation, #1963 definition, #1964 placement and #1965 layer-zero roof slab. The first four points are (9.93372437,4.167251543,2.78), (9.9,2.5,2.78), (9.9,4.188194302,2.78), (9.93372437,4.167251543,2.79); first six one-based faces are (1,2,3), (4,5,6), (1,7,2), (4,6,8), (1,9,7), (4,8,10).
+
+Exact house-bcf-first-roof-product inventory 8ae9f843… provides root roof placement/product; generic paid mesh point and face donors used by wall meshes can be wrapped in a same-read, same-writer roof-layer frontier. The existing public wall wrapper requires a wall attachment and cannot supply roof authority. The missing major dependency is an incremental source-bound Bay curved outline, triangulation, point deduplication and layer producer preserving warm order. roof_geometry_controlled returns complete vectors and its cancellation callback is not a resumable paid mesh producer. Existing rectangle and gable underside proofs do not establish this curved roof mesh. No build was run.

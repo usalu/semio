@@ -69,6 +69,7 @@ semio_ui_contract = { path = "../../../../../../../../../../../../../../../🧰�
 
 [dev-dependencies]
 semio-framework-value-testing-admission = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/📥️admission/📦️packages/🦀️rust" }
+semio-framework-value-clone-source-testing = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
 unit_tests = { path = "../../../../../🧪️tests/🔬️unit/📦️packages/🦀️rust", package = "semio-s-artifact-flow-flow-unit-tests", features = ["testkit"] }
 semio-framework-value-native-owned = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }

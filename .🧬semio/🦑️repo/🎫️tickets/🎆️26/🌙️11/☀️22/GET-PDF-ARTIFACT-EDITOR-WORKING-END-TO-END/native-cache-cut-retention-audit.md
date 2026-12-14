@@ -1,0 +1,17 @@
+# Native Cache Source-Cut Retention Audit
+
+The unit-cache wrapper authenticates a checkout snapshot from its root, origin, digest and receipt before using it as a compiler frame. The attempt identifier is telemetry only.
+
+Successful Rust unit publication passes the live workspace origin to the retention declaration, while dependency paths can be under the authenticated snapshot. Consequently, snapshot workspace sources are omitted from the declaration. The collector judges declarations against the live tree and treats source-less units as non-roots; after the unreached grace it can remove them even while their cut is retained. The observed sweep removed 799 unreached units and two aged units between attempts; the sampled key was unchanged.
+
+A complete fix needs authenticated cut identity and snapshot-relative source declarations at publication, validation of a retained snapshot and bounded expiry at collection, transitive dependency reachability, and enforcement of existing cache budgets. Snapshot retention is independently bounded and can prune a cut. Existing records do not carry the authenticated cut identity, so attempt telemetry cannot safely reconstruct authority for them. Increasing the general grace or exempting all attempts would weaken collection beyond the requested scope. The active run was not changed.
+
+## Implementation and verification
+
+New publications record a verified snapshot identity and immutable publication time; workspace source declarations are relative to that snapshot. The collector authenticates each candidate against the workspace-specific snapshot location and receipt/ledger digest, admits at most four cuts, and judges each cut’s transitive graph against its snapshot for at most 48 hours after publication. The existing live-entry age and count bounds still apply. Ordinary attempt IDs remain telemetry. Earlier records without authenticated identity do not gain retroactive authority.
+
+The language-neutral cut fixtures and SQLite recursive reachability oracle pass, as do publication/schema checks and cases for valid, invalid, expired, claimed-after-expiry, key-budget and four-cut limits. Existing store contract and unreached-grace suites passed (28 tests). A wider run initially had two fixture failures, both traced to pre-existing assumptions and now corrected. The retained original identity implementation reproduces different keys for an unrelated checkout when the fixture names the original workspace instead of that checkout. The retained original Entry schema requires at least one output, while the claim fixture supplied none. The fixtures now name the actual root and supply a real CAS object. Both wider suites pass: 16 tests, 478 assertions.
+
+## Collector I/O review
+
+The collector attempts at most four newest cut identities per sweep, including invalid candidates. It uses the checkout owner’s shared generation lease and holder while judging each cut, preventing pruning during the read; cancellation propagates. The owner bounds each receipt at 65,536 bytes and each row ledger at 268,435,456 bytes and validates physical metadata before hashing. An oversized-receipt regression fails closed. Each accepted cut performs one additional staleness pass over the existing scanned declarations; source digest reads have the existing tree judge’s per-file behavior and no new byte cap. Invalid candidates can occupy the four attempt slots, intentionally failing closed.

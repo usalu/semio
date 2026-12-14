@@ -25,3 +25,5 @@ export function adoptRecordedRootsV1(index:{rows:ArrayLike<{kind:string;path:str
 export function createRowRebaserV1():<Row extends {path:string;fact:unknown}>(rows:ArrayLike<Row>&Iterable<Row>)=>ArrayLike<Row>&Iterable<Row>;
 /** 🚚️ The value as it reads under `live` when it was recorded under `former`; undefined when the roots cannot be told apart by text. */
 export function rebaseBetweenRootsV1<T>(value:T,former:string,live:string):T|undefined;
+/** 🛤️ The rows as they read under `live` when recorded under any of the snapshot lanes `formers`, without teaching the process. */
+export function rebaseRowsBetweenRootsV1<T extends{path:string;fact:unknown}>(rows:readonly T[],formers:readonly string[],live:string):readonly T[];

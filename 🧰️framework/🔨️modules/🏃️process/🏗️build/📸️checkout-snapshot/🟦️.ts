@@ -2,7 +2,8 @@ import {createHash,randomBytes} from "node:crypto";
 import {CheckoutRowTableV1,compareUtf8PathsV1} from "./📦️row-table/🟦️.ts";
 import {constants,createReadStream,type BigIntStats} from "node:fs";
 import {chmod,copyFile,lstat,mkdir,open,readFile,readdir,readlink,realpath,rename,rm,stat,symlink,utimes,writeFile} from "node:fs/promises";
-import {lstatSync,readFileSync,statfsSync} from "node:fs";
+import {lstatSync,readFileSync} from "node:fs";
+import {nativeStatfsSyncV1} from "../../📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {basename,dirname,join,relative,resolve,sep} from "node:path";
 import {churnLanguagesV1,concurrentEditV1} from "../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import {inspectStableTreePairV1,observeChurningTreeV1,observeStableTreeV1,type StableTreeEntryV1,type StableTreeOptionsV1} from "../../../📁️filesystem/🧾️observation/🔁️churn/📸️snapshot/🟦️.ts";
@@ -33,7 +34,7 @@ export type CheckoutProgressV1=Readonly<{phase:"copy"|"seal"|"reuse";files:numbe
 /** 🧹️ The retention a capture applies before and after it; every field defaults to the protocol. */
 export type CheckoutRetentionV1=Readonly<{retained?:number;maximumTotalBytes?:number;minimumFreeBytes?:number;free?:(path:string)=>number}>;
 /** 🎛️ The ports of one capture (see above); `retention` overrides the pruning numbers, `step` names the queue step whose attempts share one snapshot and `fresh` demands a new capture for it. */
-export type CheckoutSnapshotRequestV1=Readonly<{retention?:CheckoutRetentionV1;workspace:string;state?:string;entries?:readonly string[];omitGeneratedOutputLinks?:boolean;omitGeneratedDependencyBindingLink?:(path:string)=>boolean;signal?:AbortSignal;onProgress?:(event:CheckoutProgressV1)=>void;onEvent?:(text:string)=>void;onReuseTiming?:(stage:"inventory"|"bytes"|"confirmation",milliseconds:number)=>void;environment?:Readonly<Record<string,string|undefined>>;observation?:StableTreeOptionsV1;readOnly?:boolean;step?:string;owner?:number;fresh?:boolean;now?:()=>number;afterCopy?:(path:string)=>void|Promise<void>;settle?:CheckoutSettlerV1|false;churn?:"tolerant";closure?:readonly string[];fileObserver?:(root:string)=>CheckoutSnapshotFileObserverV1}>;
+export type CheckoutSnapshotRequestV1=Readonly<{retention?:CheckoutRetentionV1;workspace:string;state?:string;entries?:readonly string[];omitGeneratedOutputLinks?:boolean;omitGeneratedDependencyBindingLink?:(path:string)=>boolean;signal?:AbortSignal;onProgress?:(event:CheckoutProgressV1)=>void;onEvent?:(text:string)=>void;onReuseTiming?:(stage:"inventory"|"bytes"|"confirmation",milliseconds:number)=>void;environment?:Readonly<Record<string,string|undefined>>;observation?:StableTreeOptionsV1;readOnly?:boolean;step?:string;owner?:number;fresh?:boolean;now?:()=>number;afterCopy?:(path:string)=>void|Promise<void>;settle?:CheckoutSettlerV1|false;churn?:"tolerant"|"stable";closure?:readonly string[];fileObserver?:(root:string)=>CheckoutSnapshotFileObserverV1}>;
 
 type SelectionV1=Readonly<{entries:readonly string[];omitGeneratedOutputLinks:boolean}>;
 type ReceiptV1=Readonly<{version:1;origin:string;digest:string;files:number;links:number;bytes:number;selection?:SelectionV1}>;
@@ -416,7 +417,7 @@ async function captureCheckoutSnapshotOwnedV1(request:CheckoutSnapshotRequestV1,
    return value;
   };
   const {table,seenDirectories,attempts}=await(async()=>{
-  const seen=await(request.churn==="tolerant"?observeChurningTreeV1:observeStableTreeV1)(roots,consume,{...request.observation,signal,environment,include:selected,leaf:link,
+  const seen=await(request.churn!=="stable"?observeChurningTreeV1:observeStableTreeV1)(roots,consume,{...request.observation,signal,environment,include:selected,leaf:link,
    prepareRetry:async roster=>{
     const obsolete:string[]=[],discard:Array<readonly [Set<string>,string]>=[];
     for(const [staged,current] of [[stagedDirectories,roster.directories],[stagedLeaves,roster.entries]] as const){
@@ -807,11 +808,14 @@ export async function withExistingCheckoutSnapshotV1<T>(workspace:string,sourceR
  });
 }
 
+/** 🪪️ Whether the process now running under a recorded holder pid is the process that recorded it: the holder file was written after the process started (a start time later than the record means the pid was reused); an unreadable start time keeps the holder, because refusing to remove is the safe side. Pure and language-agnostic. */
+export const checkoutHolderSameProcessV1=(startMs:number|undefined,recordedMs:number,slackMs:number=2000):boolean=>startMs===undefined||startMs<=recordedMs+slackMs;
+
 async function liveHoldersV1(base:string,id:string):Promise<number>{
  const directory=join(base,protocol.holdersName,id);let live=0;
  for(const name of await readdir(directory).catch(()=>[])){
-  const match=new RegExp("^([1-9][0-9]*)(?:-[a-f0-9]{"+(protocol.scopedHolderTokenBytes*2)+"})?$","u").exec(name),pid=match?Number(match[1]):0;
-  if(Number.isSafeInteger(pid)&&pid>0&&alive(pid))live++;else await rm(join(directory,name),{force:true});
+  const match=new RegExp("^([1-9][0-9]*)(?:-[a-f0-9]{"+(protocol.scopedHolderTokenBytes*2)+"})?$","u").exec(name),pid=match?Number(match[1]):0,recorded=(await lstat(join(directory,name)).catch(()=>undefined))?.mtimeMs;
+  if(Number.isSafeInteger(pid)&&pid>0&&alive(pid)&&recorded!==undefined&&checkoutHolderSameProcessV1(processIdentityOfV1(pid)?.startMs,recorded))live++;else await rm(join(directory,name),{force:true});
  }
  return live;
 }
@@ -835,16 +839,16 @@ async function retireCheckoutSnapshotInV1(base:string,id:string):Promise<boolean
  return moved;
 }
 
-/** 🧹️ Removes snapshots, oldest use first, while there are more than `retained`, their recorded bytes exceed `maximumTotalBytes` or the free space of the volume is below `minimumFreeBytes`. Only a snapshot a live process holds (see {@link holdCheckoutSnapshotV1}) or one named in `keep` is protected: age protects nothing. Abandoned stage directories of dead captures are removed too. Returns the ids removed. */
-export async function pruneCheckoutSnapshotsV1(request:Readonly<{workspace:string;state?:string;keep?:readonly string[];retained?:number;maximumTotalBytes?:number;minimumFreeBytes?:number;free?:(path:string)=>number;onEvent?:(text:string)=>void;environment?:Readonly<Record<string,string|undefined>>}>):Promise<readonly string[]>{
+/** 🧹️ Removes snapshots, oldest use first, while there are more than `retained`, their recorded bytes exceed `maximumTotalBytes` or the free space of the volume is below `minimumFreeBytes`. Only a snapshot a live process holds (see {@link holdCheckoutSnapshotV1}; the holder must still be the process that recorded it, pid and start time), one named in `keep` or one used within `quietMs` is protected: age protects nothing. With `quietMs` given (pressure retirement) the `retained` most recently used snapshots are protected as well, held or not, so a held old one never costs a newer one its place. Abandoned stage directories of dead captures are removed too. Returns the ids removed. */
+export async function pruneCheckoutSnapshotsV1(request:Readonly<{workspace:string;state?:string;keep?:readonly string[];retained?:number;maximumTotalBytes?:number;minimumFreeBytes?:number;quietMs?:number;free?:(path:string)=>number;onEvent?:(text:string)=>void;environment?:Readonly<Record<string,string|undefined>>}>):Promise<readonly string[]>{
  const environment=request.environment??process.env,state=request.state?resolve(request.state):machinePathV1(resolve(request.workspace),protocol.stateDirectory),removed=[...await pruneCheckoutBaseV1(checkoutSnapshotBaseV1(request.workspace,environment),request,environment)];
  for(const name of protocol.retiredDirectories)removed.push(...await pruneCheckoutBaseV1(join(state,name),{...request,retained:0,keep:[]},environment));
  return Object.freeze(removed);
 }
 
-async function pruneCheckoutBaseV1(base:string,request:Readonly<{keep?:readonly string[];retained?:number;maximumTotalBytes?:number;minimumFreeBytes?:number;free?:(path:string)=>number;onEvent?:(text:string)=>void}>,environment:Readonly<Record<string,string|undefined>>):Promise<readonly string[]>{
+async function pruneCheckoutBaseV1(base:string,request:Readonly<{keep?:readonly string[];retained?:number;maximumTotalBytes?:number;minimumFreeBytes?:number;quietMs?:number;free?:(path:string)=>number;onEvent?:(text:string)=>void}>,environment:Readonly<Record<string,string|undefined>>):Promise<readonly string[]>{
  const kept=new Set(request.keep??[]),rows:{id:string;used:number;bytes:number;held:boolean}[]=[];
- const free=request.free??((path:string):number=>{const row=statfsSync(path);return Number(row.bavail)*Number(row.bsize);});
+ const free=request.free??((path:string):number=>{const row=nativeStatfsSyncV1(path);return Number(row.bavail)*Number(row.bsize);});
  for(const entry of await readdir(base,{withFileTypes:true}).catch(()=>[])){
   if(entry.isFile()&&entry.name.startsWith(protocol.stepPrefix)){
    const row=(()=>{try{return JSON.parse(readFileSync(join(base,entry.name),"utf8")) as {owner?:unknown};}catch{return {} as {owner?:unknown};}})();
@@ -859,14 +863,15 @@ async function pruneCheckoutBaseV1(base:string,request:Readonly<{keep?:readonly 
   }
   if(!snapshotIdPattern.test(entry.name))continue;
   const receiptPath=join(base,entry.name,protocol.receiptName),info=await lstat(receiptPath).catch(()=>undefined),receipt=JSON.parse(await readFile(receiptPath,"utf8").catch(()=>"{}")) as {bytes?:number};
-  rows.push({id:entry.name,used:info===undefined?0:info.mtimeMs,bytes:receipt.bytes??0,held:kept.has(entry.name)||await liveHoldersV1(base,entry.name)>0});
+  rows.push({id:entry.name,used:info===undefined?0:info.mtimeMs,bytes:receipt.bytes??0,held:kept.has(entry.name)||(info!==undefined&&Date.now()-info.mtimeMs<(request.quietMs??0))||await liveHoldersV1(base,entry.name)>0});
  }
  rows.sort((left,right)=>left.used-right.used||(left.id<right.id?-1:1));
  const retained=request.retained??protocol.retained,budget=request.maximumTotalBytes??protocol.maximumTotalBytes,floor=request.minimumFreeBytes??protocol.minimumFreeBytes,removed:string[]=[];
  let count=rows.length,total=rows.reduce((sum,row)=>sum+row.bytes,0);
  const measure=():number=>{try{return free(base);}catch{return Number.POSITIVE_INFINITY;}};
+ const newest=request.quietMs===undefined?new Set<string>():new Set(rows.slice(Math.max(0,rows.length-retained)).map(row=>row.id));
  for(const row of rows){
-  if(row.held)continue;
+  if(row.held||newest.has(row.id))continue;
   if(!(count>retained||total>budget||measure()<floor))break;
   if(!await retireCheckoutSnapshotInV1(base,row.id))continue;
   count--;total-=row.bytes;removed.push(row.id);

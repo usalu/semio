@@ -1,0 +1,7 @@
+# Paged Archive Constructor Repair
+
+The verified folder ingress produces only a memberless version-1 parent. It rejects a nonzero member frame before verification and retains the exact Pack and SPR pages. The sole `ActiveDocumentArchiveLoad::new_paged` caller passes that verified owner to an older five-argument constructor, causing E0061. `🗑️generated/paged-archive-call-1928.patch` moves its verified pages with `into_pages()`, supplies an empty member vector, and requests current-document validation. The hydration ladder checks both schema and the original document ID before loading. This is a separate hunk around line 836.
+
+The supplemental generated patches add an ingress test that submits a nonzero member frame with a matching SHA-256 and expects refusal, and a registered-app test that reopens its own Pack through `load_paged_document` and checks identity and Pack. Their focused package/filter pairs are `semio-os-channel-archive-ingress --test reopen-law verified_folder_ingress_rejects_member_frame` and `semio-plugin-tests-17 --lib paged_folder_archive_reopens_same_document`. They are uncompiled and do not yet establish a passing result. The latter does not independently test a foreign document's rejection.
+
+`generate-paged-archive-repair.py` verified equal live and held bytes and generated the patches without changing either source or stage. Run `20261213T193029561Z-96842-nwns9h` records base hashes and stage paths of 220, 242 and 222 UTF-16 code units. No build was launched.

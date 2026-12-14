@@ -3,7 +3,7 @@
 //! Holds the `🔖️SpaceRunner` region of the module; the root re-exports its items.
 
 use super::*;
-use super::media::media_from_document_with_type;
+use super::media_from_document_with_type;
 use workflow::WorkflowOutputBinding;
 
 //#region 🔖️SpaceRunner

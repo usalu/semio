@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "rows": [
+    {"path": "src/mod.rs", "kind": "absent"},
+    {"path": "src/lib.rs", "kind": "file", "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bytes": 17},
+    {"path": "src/über.rs", "kind": "file", "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "bytes": 4}
+  ]
+}

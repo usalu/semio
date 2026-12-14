@@ -1,0 +1,7 @@
+# Verified WASM Publication Capture
+
+The ordinary WASM producer passes its live observed output inventory to the paid repository publisher. That publisher snapshots and validates the bounded expected digest map before starting asynchronous work. The owned capture then applies the same complete roster and digest comparison used by verified publication before any destination replacement. The capture owner already rechecks captured bytes and identities during commit preparation; the existing package `beforeCommit` recheck and funded cleanup remain in place. A staged file cannot be accepted merely because its original producer path was later restored.
+
+This verifies the exact staged output against the producer's observed package, not source freshness. Prepared-cut and other custom WASM publication callers have not been changed to pass an expected inventory.
+
+The language-neutral `verified-capture.json` drives authored paid-publication tests for changed, missing and extra captured members and preservation of the prior destination. Registered lightweight Node checks exercised the shared actual capture validation with simulated capture and destination ports, including those cases and mutation of the caller's expected map after acceptance. A separate extraction exercised actual repository-wrapper snapshot and forwarding with simulated paid ports. Both passed. `repo test-file` could not start the real paid and lower publisher suites because the workspace dependency store timed out with exit 75; no heavy build ran.

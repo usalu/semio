@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "browser": true,
+      "valid": true,
+      "lease": false,
+      "chromium": false,
+      "expected": "lease"
+    },
+    {
+      "browser": true,
+      "valid": true,
+      "lease": true,
+      "chromium": false,
+      "expected": "chromium"
+    },
+    {
+      "browser": true,
+      "valid": true,
+      "lease": true,
+      "chromium": true,
+      "expected": "renderer"
+    },
+    {
+      "browser": false,
+      "valid": true,
+      "lease": false,
+      "chromium": false,
+      "expected": "renderer"
+    },
+    {
+      "browser": true,
+      "valid": false,
+      "lease": false,
+      "chromium": false,
+      "expected": "invalid"
+    }
+  ]
+}

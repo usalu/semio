@@ -40,6 +40,36 @@ def authorized(now,command):
 
 def known(now): return "".join("semio-mesh-%s %s\n"%(e["originId"],k["key"]) for e,_,hosts in usable(now) for k in hosts)
 
+def mac_verdict(mac):
+    if not re.fullmatch(r"[0-9a-f]{2}(:[0-9a-f]{2}){5}",mac): return "malformed"
+    if mac=="00:00:00:00:00:00": return "zero"
+    if mac in POLICY["mac"]["placeholders"]: return "placeholder"
+    first=int(mac[:2],16)
+    return "multicast" if first&POLICY["mac"]["multicastBit"] else "locally-administered" if first&POLICY["mac"]["locallyAdministeredBit"] else "usable"
+
+def route_device(platform,text):
+    if platform=="macos":
+        m=re.search(r"^\s*interface:\s*(\S+)\s*$",text,re.M); return m.group(1) if m else None
+    if platform=="linux":
+        rows=[]
+        for line in text.split("\n"):
+            d=re.match(r"default\b.*?\bdev\s+(\S+)",line)
+            if d:
+                m=re.search(r"\bmetric\s+(\d+)",line); rows.append((int(m.group(1)) if m else 0,d.group(1)))
+        return sorted(rows,key=lambda r:r[0])[0][1] if rows else None
+    m=re.search(r"^\s*(\d+)\s*$",text,re.M); return m.group(1) if m else None
+
+def hardware(platform,text,device):
+    def clean(v):
+        v=v.strip().lower().replace("-",":"); return v if re.fullmatch(r"[0-9a-f]{2}(:[0-9a-f]{2}){5}",v) else None
+    if platform=="macos":
+        for block in re.split(r"\n\s*\n",text):
+            d=re.search(r"^Device:\s*(\S+)\s*$",block,re.M)
+            if d and d.group(1)==device:
+                e=re.search(r"^Ethernet Address:\s*(\S+)\s*$",block,re.M); return clean(e.group(1) if e else "")
+        return None
+    return clean(text.split("\n")[0])
+
 failures=[]
 now=FIXTURE["nowMs"]
 for case in FIXTURE["gate"]:
@@ -50,6 +80,12 @@ for case in FIXTURE["rotation"]:
 for entry in FIXTURE["roster"]:
     for key in entry["userKeys"]+entry["hostKeys"]:
         if fingerprint(key["key"])!=key["fingerprint"]: failures.append("fingerprint of "+entry["originId"])
+for case in FIXTURE["mac"]:
+    if mac_verdict(case["mac"])!=case["expected"]: failures.append("mac %r"%case["mac"])
+for case in FIXTURE["route"]:
+    device=route_device(case["platform"],case["routeText"])
+    got=None if device is None else hardware(case["platform"],case["hardwareText"],device)
+    if device!=case["device"] or got!=case["expected"]: failures.append("route "+case["platform"]+" "+repr(device))
 if authorized(now,FIXTURE["gateCommand"])!=FIXTURE["authorized"]: failures.append("authorized_keys differs")
 if known(now)!=FIXTURE["known"]: failures.append("known_hosts differs")
 for line in failures: print(line)

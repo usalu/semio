@@ -9,25 +9,43 @@
           "lane": "[repo cargo] building in lane {lane} ({choice}), {live} of {maximum} lanes held",
           "laneWaiting": "[repo cargo] every lane is held, waiting for a free one: {holders}",
           "laneUnavailable": "[repo cargo] cannot open a lane in {root}: {reason}",
+          "laneRefused": "[repo cargo] the lane pool cannot hold another lane now, waiting for held lanes to finish (a build never shares another build's directories): {reason}",
+          "laneRefusedWaiting": "[repo cargo] still waiting for a lane, {seconds} s so far (Ctrl-C cancels)",
+          "tempfailRetry": "[repo cargo] units waited too long for compiler admission and ended so that Cargo frees its unit locks; running the build again in {seconds} s (run {round}), finished units are kept",
           "pool": "[repo cargo] {tokens} job tokens, memory broker budget {budget} GiB for compiler units",
+          "profileChanged": "[repo cargo] the Cargo profile configuration changed ({before} -> {after}, {file} written {seconds} s ago, journal origin {origin}): the {lanes} warm lanes rebuild their units in full on their next build; each further edit of a [profile] section costs every lane a full rebuild",
+          "tokensGrown": "[repo cargo] job tokens grown from {from} to {to} of {preferred}: the cores our observed CPU use leaves free carry more compilers ({busy} of {ceiling} cores busy)",
+          "tokensShrunk": "[repo cargo] job tokens reduced from {from} to {to} of {preferred}: the host is busy ({busy} of {ceiling} cores)",
           "poolUnavailable": "[repo cargo] job tokens and memory broker unavailable ({reason}); compiling on Cargo's own scheduler",
           "growthUnavailable": "[repo cargo] internal fault: the memory broker has no growth port ({reason}); a compiler unit above its grant could never grow it",
           "swept": "[repo cargo] removed {count} session directories of ended builds",
           "collected": "[repo cargo] released {lanes} idle lanes ({gib} GiB) under disk pressure",
           "fullRetry": "[repo cargo] the disk is full; collected and running Cargo again ({attempt})",
-          "retentionFailed": "[repo cargo] the outputs of lane {lane} could not be retained: {reason}"
+          "retryVolumeShort": "[repo cargo] not running Cargo again: the {kind} volume has {free} bytes free, {required} are required",
+          "retryVolumeUnknown": "[repo cargo] not running Cargo again: the {kind} volume could not be measured",
+          "retentionFailed": "[repo cargo] the outputs of lane {lane} could not be retained: {reason}",
+          "laneCapacityFault": "[repo cargo] cache capacity fault, not a compile error: lane {lane} ran out of space (No space left on device, its image holds {usedGib} GiB of {capacityGib} GiB, {freeGib} GiB free on the host); nothing in it was reclaimable, the peak is recorded so the next lane of this crate set is born larger, run `repo cache gc` or narrow the crate set and repeat the command"
         },
         "de": {
           "lane": "[repo cargo] Build in Spur {lane} ({choice}), {live} von {maximum} Spuren belegt",
           "laneWaiting": "[repo cargo] alle Spuren sind belegt, warte auf eine freie: {holders}",
           "laneUnavailable": "[repo cargo] in {root} kann keine Spur geöffnet werden: {reason}",
+          "laneRefused": "[repo cargo] der Spurenpool kann jetzt keine weitere Spur halten, warte auf das Ende belegter Spuren (ein Build teilt nie die Verzeichnisse eines anderen): {reason}",
+          "laneRefusedWaiting": "[repo cargo] warte weiter auf eine Spur, bisher {seconds} s (Strg-C bricht ab)",
+          "tempfailRetry": "[repo cargo] Einheiten warteten zu lange auf die Compiler-Zulassung und endeten, damit Cargo seine Einheiten-Sperren freigibt; der Build läuft in {seconds} s erneut (Lauf {round}), fertige Einheiten bleiben erhalten",
           "pool": "[repo cargo] {tokens} Job-Tokens, Speicherbudget des Brokers {budget} GiB für Compiler-Einheiten",
+          "profileChanged": "[repo cargo] die Cargo-Profilkonfiguration hat sich geändert ({before} -> {after}, {file} vor {seconds} s geschrieben, Journal-Ursprung {origin}): die {lanes} warmen Spuren bauen ihre Einheiten beim nächsten Build vollständig neu; jede weitere Änderung an einem [profile]-Abschnitt kostet jede Spur einen vollständigen Neubau",
+          "tokensGrown": "[repo cargo] Job-Tokens von {from} auf {to} von {preferred} erhöht: die Kerne, die unsere beobachtete CPU-Nutzung frei lässt, tragen mehr Compiler ({busy} von {ceiling} Kernen belegt)",
+          "tokensShrunk": "[repo cargo] Job-Tokens von {from} auf {to} von {preferred} verringert: der Rechner ist ausgelastet ({busy} von {ceiling} Kernen)",
           "poolUnavailable": "[repo cargo] Job-Tokens und Speicher-Broker nicht verfügbar ({reason}); Kompilierung mit dem eigenen Scheduler von Cargo",
           "growthUnavailable": "[repo cargo] interner Fehler: der Speicher-Broker hat keinen Wachstumsanschluss ({reason}); eine Compiler-Einheit über ihrer Zusage könnte sie nie vergrößern",
           "swept": "[repo cargo] {count} Sitzungsverzeichnisse beendeter Builds entfernt",
           "collected": "[repo cargo] {lanes} ruhende Spuren ({gib} GiB) unter Plattendruck freigegeben",
           "fullRetry": "[repo cargo] die Platte ist voll; aufgeräumt und Cargo läuft erneut ({attempt})",
-          "retentionFailed": "[repo cargo] die Ausgaben der Spur {lane} konnten nicht aufbewahrt werden: {reason}"
+          "retryVolumeShort": "[repo cargo] Cargo läuft nicht erneut: auf dem Volume {kind} sind {free} Bytes frei, {required} werden benötigt",
+          "retryVolumeUnknown": "[repo cargo] Cargo läuft nicht erneut: das Volume {kind} konnte nicht gemessen werden",
+          "retentionFailed": "[repo cargo] die Ausgaben der Spur {lane} konnten nicht aufbewahrt werden: {reason}",
+          "laneCapacityFault": "[repo cargo] Cache-Kapazitätsfehler, kein Kompilierfehler: der Platz der Spur {lane} ist ausgegangen (No space left on device, ihr Image belegt {usedGib} GiB von {capacityGib} GiB, {freeGib} GiB frei auf dem Host); nichts darin war freigebbar, der Höchststand ist vermerkt, damit die nächste Spur dieser Crate-Menge größer geboren wird, `repo cache gc` ausführen oder die Crate-Menge verkleinern und den Befehl wiederholen"
         }
       }
     }

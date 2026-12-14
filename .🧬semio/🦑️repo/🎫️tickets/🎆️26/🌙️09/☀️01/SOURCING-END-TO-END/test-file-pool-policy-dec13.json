@@ -1,0 +1,69 @@
+{
+  "valid": true,
+  "cases": [
+    {
+      "name": "configured pool",
+      "valid": true
+    },
+    {
+      "name": "pool required",
+      "path": "pool",
+      "remove": true,
+      "valid": false
+    },
+    {
+      "name": "width positive",
+      "path": "pool.concurrency",
+      "value": 0,
+      "valid": false
+    },
+    {
+      "name": "maximum width integer",
+      "path": "pool.maximumConcurrency",
+      "value": 1.5,
+      "valid": false
+    },
+    {
+      "name": "grace can be zero",
+      "path": "pool.graceMs",
+      "value": 0,
+      "valid": true
+    },
+    {
+      "name": "grace nonnegative",
+      "path": "pool.graceMs",
+      "value": -1,
+      "valid": false
+    },
+    {
+      "name": "watchdog ticks positive",
+      "path": "pool.tickMs",
+      "value": 0,
+      "valid": false
+    },
+    {
+      "name": "progress variable required",
+      "path": "pool.variables.progress",
+      "remove": true,
+      "valid": false
+    },
+    {
+      "name": "jobs environment name",
+      "path": "pool.variables.jobs",
+      "value": "jobs=yes",
+      "valid": false
+    },
+    {
+      "name": "closed pool fields",
+      "path": "pool.unexpected",
+      "value": true,
+      "valid": false
+    },
+    {
+      "name": "closed variable fields",
+      "path": "pool.variables.unexpected",
+      "value": "OTHER",
+      "valid": false
+    }
+  ]
+}

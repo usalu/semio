@@ -1,0 +1,9 @@
+# December 13 Replica Convergence Checkpoint
+
+At 09:38 Pacific the worker and coordinator attestations were fresh within two seconds. Both reported coordinator cursor `(1465, 65717)`, worker cursor `(102, 220616)`, and zero incoming items. Their manifest hashes differed. The worker reported sync disabled while the coordinator reported sync enabled. The worker's fresh shared-source health had no verification timestamp and reported blocked trust with two image-shard drift paths. The original retirement lift marker remains and there is no completed resync receipt.
+
+The worker continues to receive coordinator events through the supported script fallback. Earlier local work displaced by rebaseline was retained in independently verified archives. The new Play capture matched all 38 checked archive entries while using the current Products reservation, and read-only peer checks identified the exact published bases used during the recovery. The receive-only fence and existing stale-origin protections were left in effect.
+
+The running replica has an automatic rebaseline completion path. It must see caught-up cursors, an empty apply queue, a whole publish walk without retry and a final empty queue. File-tier checkpoints survive graceful maintenance restarts, while an incomplete whole publish walk is in memory. Latest logs report repeated comparison mismatches and activity compaction lag. The comparison count is per pass. The evidence leaves the reason the current pass has yet to complete unresolved. [Liveness audit](replica-rebaseline-liveness.md)
+
+The older last-good fallback lacked dynamically imported files. The source repair now captures the closure starting from the non-test module tree, and its focused suite passed. The installed boot and old seal were left in place during the release. [Fallback repair](replica-last-good-closure.md)

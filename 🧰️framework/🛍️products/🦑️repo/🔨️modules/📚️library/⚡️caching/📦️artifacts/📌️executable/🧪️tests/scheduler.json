@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "kind": "complete",
+      "events": [
+        "digest",
+        "task",
+        "pin",
+        "proof",
+        "body",
+        "unpin"
+      ]
+    },
+    {
+      "kind": "changed",
+      "events": [
+        "digest",
+        "task",
+        "pin",
+        "proof",
+        "unpin"
+      ]
+    },
+    {
+      "kind": "cancel",
+      "events": [
+        "digest",
+        "task",
+        "pin",
+        "proof",
+        "body",
+        "unpin"
+      ]
+    }
+  ]
+}

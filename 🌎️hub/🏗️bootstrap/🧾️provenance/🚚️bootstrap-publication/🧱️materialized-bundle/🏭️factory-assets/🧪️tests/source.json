@@ -1,0 +1,30 @@
+{
+  "manifest": "[package.metadata.semio]\nfactory-codec-owner=\"editor\"\nfactory-creation-target={app=\"example#editor\",artifact=\"example.kind\",schema=\"example.schema\"}\nfactory-shards=[{package=\"editor\",manifest=\"f/Cargo.toml\",component=\"editor\",apps=[\"example#editor\"]}]\n",
+  "descriptor": "canonical merged descriptor bytes",
+  "cases": [
+    {
+      "id": "exact",
+      "accept": true
+    },
+    {
+      "id": "no-creation-target",
+      "accept": true
+    },
+    {
+      "id": "foreign-creation-app",
+      "accept": false
+    },
+    {
+      "id": "foreign-authority",
+      "accept": false
+    },
+    {
+      "id": "missing-codec-owner",
+      "accept": false
+    },
+    {
+      "id": "edited-descriptor",
+      "accept": false
+    }
+  ]
+}

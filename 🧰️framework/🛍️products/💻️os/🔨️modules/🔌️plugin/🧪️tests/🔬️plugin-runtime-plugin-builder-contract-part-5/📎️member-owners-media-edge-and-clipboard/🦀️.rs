@@ -46,7 +46,7 @@ fn install_test_member_owners(app: &mut VcsArtifactApp<TestApp, TestMembers>, ch
                 settled = Some(status);
                 break;
             }
-            PluginApp::maintenance_step(&mut consumer, cx, artifact_app_laws::fixture_mounted_policy().maintenance).expect("the archive load maintenance step");
+            for _ in 0..MAINTENANCE_STAGES { PluginApp::maintenance_step(&mut consumer, cx, artifact_app_laws::fixture_mounted_policy().maintenance).expect("the archive load maintenance step"); }
         }
         let status = settled.expect("the archive load settles within its authored turn bound");
         PluginApp::acknowledge_document_archive_load(&mut consumer, 9).expect("acknowledge");
@@ -181,7 +181,9 @@ fn install_test_member_owners(app: &mut VcsArtifactApp<TestApp, TestMembers>, ch
             command_id: "copy".into(),
         };
         let admitted = artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, None, None, &meta(), &mut identity, cx, mounted_policy.maintenance).await.expect("app-owned copy admitted");
-        let result = settle_reserved(&mut app, admitted, cx).await;
+        let mut result = settle_reserved(&mut app, admitted, cx).await;
+        let receipt = artifact_app_laws::settle_registered_typed_operation(&mut app.0, meta().instance_id, artifact_app_laws::fixture_mounted_policy(), &mut identity, cx).await.expect("copy receipt");
+        result.requested_effects.extend(receipt.effects);
         assert!(result.mutations.is_empty(), "copy must not record an undo entry");
         assert_eq!(result.requested_effects.len(), 1);
         let Effect::ClipboardWrite { fragment } = &result.requested_effects[0] else { panic!("expected ClipboardWrite effect") };

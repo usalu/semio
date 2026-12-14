@@ -1,0 +1,14 @@
+[
+  {
+    "operation": "reorder",
+    "accept": true
+  },
+  {
+    "operation": "mutate",
+    "accept": false
+  },
+  {
+    "operation": "pack",
+    "accept": false
+  }
+]

@@ -1,0 +1,78 @@
+{
+  "objects": [
+    {
+      "path": ".git/objects/ab/0123456789abcdef0123456789abcdef012345",
+      "id": "ab0123456789abcdef0123456789abcdef012345"
+    },
+    {
+      "path": ".git/objects/ab/0123456789abcdef0123456789abcdef01234/",
+      "id": null
+    },
+    {
+      "path": ".git/objects/ab/0123456789ab/def0123456789abcdef012345",
+      "id": null
+    },
+    {
+      "path": ".git/objects/ab/0123456789ABCDEF0123456789ABCDEF012345",
+      "id": null
+    },
+    {
+      "path": ".git/objects/ab/0123456789abcdef0123456789abcdef01234",
+      "id": null
+    },
+    {
+      "path": ".git/objects/abc/0123456789abcdef0123456789abcdef012345",
+      "id": null
+    },
+    {
+      "path": "other/.git/objects/ab/0123456789abcdef0123456789abcdef012345",
+      "id": null
+    }
+  ],
+  "summary": {
+    "rows": [
+      {
+        "kind": "missing-local",
+        "path": ".git/objects/ab/0123456789abcdef0123456789abcdef012345"
+      },
+      {
+        "kind": "content",
+        "path": ".git/objects/ab/0123456789abcdef0123456789abcdef012345"
+      },
+      {
+        "kind": "missing-local",
+        "path": ".git/objects/cd/0123456789abcdef0123456789abcdef012345"
+      },
+      {
+        "kind": "content",
+        "path": ".git/refs/heads/main"
+      },
+      {
+        "kind": "content",
+        "path": "models/tree.json"
+      }
+    ],
+    "expected": [
+      {
+        "kind": "content",
+        "prefix": ".git/objects",
+        "count": 1
+      },
+      {
+        "kind": "content",
+        "prefix": ".git/refs",
+        "count": 1
+      },
+      {
+        "kind": "content",
+        "prefix": "models",
+        "count": 1
+      },
+      {
+        "kind": "missing-local",
+        "prefix": ".git/objects",
+        "count": 2
+      }
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "steps",
+    "ack"
+  ],
+  "properties": {
+    "steps": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "reserve",
+          "start",
+          "accept",
+          "reject",
+          "ack",
+          "disconnect",
+          "guest-ack-failed",
+          "guest-ack-accepted",
+          "retry"
+        ]
+      },
+      "minItems": 1
+    },
+    "ack": {
+      "type": "boolean"
+    }
+  }
+}

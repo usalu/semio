@@ -1,0 +1,9 @@
+# Basement Wall Six Receivers
+
+Private stage `ifc-basement-wall-six-receivers` has updates SHA-256 `3d33047d25fec9dd35ff8ebdd1a894994043b8498990ee77bc641de45268ac05`, based on `house-bcf-straight-wall-writer-retirement`. The contour owner now binds its wall ordinal and selects the corresponding typed prior material: Bay ordinal four for wall five, and the committed ordinal-five material for wall six. Its initial admission requires that actual predecessor at the current writer frontier; point and profile turns revalidate the same typed predecessor. The existing wall-five entry is preserved.
+
+A separate body entry admits wall six only after the actual typed ordinal-five material receipt and delegates to the existing paid body state machine. Its axis frontier accepts the corresponding typed wall-six body. The upper owner must still revalidate original wall source, profile, storey and datums on every turn; shape and material integration are separate. No live source or upper route was changed.
+
+IfcOpenShell independently inspected the historical first capture in run `20261212T173459466Z-50462-djh53a`: the second basement wall curve is #627 with point IDs `[585,625,626,591,585]`, profile #628, placement #629, extrusion #630 reusing direction #522, axis #631 with points `[605,498]`, shape #632–634, wall #635 and usage #636. This was a read-only historical probe, not a fresh writer run.
+
+The separate `ifc-basement-wall-six-predecessor-test` successor has updates `c4a074bd0d132b53bdd9635bf7934fa64639c2d22f50920080ac5533348c27e0` and stages tests for the allowed and rejected ordinal mapping. It has not been compiled or run and does not establish a typed source-backed fixture. Tree-sitter parsed both staged receiver files and the test successor in `20261212T173536218Z-51036-9mdz83`; this is syntax evidence only.

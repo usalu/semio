@@ -1,0 +1,71 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/framework/process/state/handoff/publication/observation.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "authority",
+    "stage",
+    "backing",
+    "nativeReceipt",
+    "dataBinding",
+    "outerBinding",
+    "charge"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "authority": {
+      "enum": [
+        "exact",
+        "foreign"
+      ]
+    },
+    "stage": {
+      "enum": [
+        "absent",
+        "verified",
+        "foreign"
+      ]
+    },
+    "backing": {
+      "enum": [
+        "absent",
+        "verified",
+        "owned",
+        "foreign"
+      ]
+    },
+    "nativeReceipt": {
+      "enum": [
+        "absent",
+        "exact",
+        "foreign"
+      ]
+    },
+    "dataBinding": {
+      "enum": [
+        "unobserved",
+        "original",
+        "destination",
+        "foreign"
+      ]
+    },
+    "outerBinding": {
+      "enum": [
+        "absent",
+        "exact",
+        "foreign"
+      ]
+    },
+    "charge": {
+      "enum": [
+        "reserved",
+        "committed",
+        "foreign"
+      ]
+    }
+  }
+}

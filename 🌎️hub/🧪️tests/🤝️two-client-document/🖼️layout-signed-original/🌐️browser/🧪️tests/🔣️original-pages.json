@@ -1,0 +1,262 @@
+{
+  "hex": "aabbccddee",
+  "pageBytes": 2,
+  "cases": [
+    {
+      "name": "contiguous",
+      "pages": [
+        [
+          0,
+          "aabb"
+        ],
+        [
+          2,
+          "ccdd"
+        ],
+        [
+          4,
+          "ee"
+        ]
+      ],
+      "valid": true
+    },
+    {
+      "name": "gap",
+      "pages": [
+        [
+          0,
+          "aabb"
+        ],
+        [
+          3,
+          "ddee"
+        ]
+      ],
+      "valid": false
+    },
+    {
+      "name": "duplicate",
+      "pages": [
+        [
+          0,
+          "aabb"
+        ],
+        [
+          0,
+          "aabb"
+        ],
+        [
+          2,
+          "ccdd"
+        ],
+        [
+          4,
+          "ee"
+        ]
+      ],
+      "valid": false
+    },
+    {
+      "name": "truncated",
+      "pages": [
+        [
+          0,
+          "aabb"
+        ],
+        [
+          2,
+          "ccdd"
+        ]
+      ],
+      "valid": false
+    },
+    {
+      "name": "wrong-bytes",
+      "pages": [
+        [
+          0,
+          "aabb"
+        ],
+        [
+          2,
+          "ffdd"
+        ],
+        [
+          4,
+          "ee"
+        ]
+      ],
+      "valid": false
+    },
+    {
+      "name": "oversize",
+      "pages": [
+        [
+          0,
+          "aabbcc"
+        ],
+        [
+          3,
+          "ddee"
+        ]
+      ],
+      "valid": false
+    },
+    {
+      "name": "out-of-order",
+      "pages": [
+        [
+          2,
+          "ccdd"
+        ],
+        [
+          0,
+          "aabb"
+        ],
+        [
+          4,
+          "ee"
+        ]
+      ],
+      "valid": false
+    }
+  ],
+  "replays": [
+    {
+      "name": "incomplete first pass",
+      "pages": [
+        [
+          0,
+          "aabb"
+        ]
+      ],
+      "passes": 0
+    },
+    {
+      "name": "complete first pass",
+      "pages": [
+        [
+          0,
+          "aabb"
+        ],
+        [
+          2,
+          "ccdd"
+        ],
+        [
+          4,
+          "ee"
+        ]
+      ],
+      "passes": 1
+    },
+    {
+      "name": "partial replay",
+      "pages": [
+        [
+          0,
+          "aabb"
+        ],
+        [
+          2,
+          "ccdd"
+        ],
+        [
+          4,
+          "ee"
+        ],
+        [
+          0,
+          "aabb"
+        ]
+      ],
+      "passes": 1
+    },
+    {
+      "name": "two complete passes",
+      "pages": [
+        [
+          0,
+          "aabb"
+        ],
+        [
+          2,
+          "ccdd"
+        ],
+        [
+          4,
+          "ee"
+        ],
+        [
+          0,
+          "aabb"
+        ],
+        [
+          2,
+          "ccdd"
+        ],
+        [
+          4,
+          "ee"
+        ]
+      ],
+      "passes": 2
+    },
+    {
+      "name": "third pass",
+      "pages": [
+        [
+          0,
+          "aabb"
+        ],
+        [
+          2,
+          "ccdd"
+        ],
+        [
+          4,
+          "ee"
+        ],
+        [
+          0,
+          "aabb"
+        ],
+        [
+          2,
+          "ccdd"
+        ],
+        [
+          4,
+          "ee"
+        ],
+        [
+          0,
+          "aabb"
+        ]
+      ],
+      "passes": null
+    },
+    {
+      "name": "replay starts inside the file",
+      "pages": [
+        [
+          0,
+          "aabb"
+        ],
+        [
+          2,
+          "ccdd"
+        ],
+        [
+          4,
+          "ee"
+        ],
+        [
+          2,
+          "ccdd"
+        ]
+      ],
+      "passes": null
+    }
+  ]
+}

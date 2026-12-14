@@ -125,7 +125,7 @@ fn the_completion_effect_addresses_the_same_preview_instance() {
         panic!("fill completion must dispatch an addressed action");
     };
     assert_eq!(action, COMMIT_FILL_ACTION_ID);
-    assert_eq!(args.get(TOOL_RUN_ARG_WINDOW_ID).and_then(semio_framework_value::DslValue::as_str), Some("preview-1"));
+    assert_eq!(args.get(semio_framework_tool_run::TOOL_RUN_ARG_WINDOW_ID).and_then(semio_framework_value::DslValue::as_str), Some("preview-1"));
     assert_eq!(args.get("windowKindId").and_then(semio_framework_value::DslValue::as_str), Some(crate::editor::grid2d::modes::edit::windows::preview::WINDOW_KIND_ID));
 }
 

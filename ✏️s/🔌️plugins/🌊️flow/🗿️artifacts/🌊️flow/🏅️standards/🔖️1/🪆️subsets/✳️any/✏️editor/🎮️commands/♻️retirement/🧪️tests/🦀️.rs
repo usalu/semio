@@ -39,7 +39,7 @@ use crate::editor::flow::host::{host_from_snapshot, sync_host_selection_domains}
 #[allow(unused_imports)]
 use crate::{FlowMutation, FLOW_DOCUMENT_SCHEMA};
 #[allow(unused_imports)]
-use flow::{flow_host_with_session, FlowEvalSession, FlowHost, FLOW_LOD_MODE_AUTOMATIC};
+use flow::{FlowEvalSession, FlowHost, FLOW_LOD_MODE_AUTOMATIC};
 #[allow(unused_imports)]
 use semio_framework_artifact_flow_flow::CameraJson;
 #[allow(unused_imports)]
@@ -132,6 +132,16 @@ use crate::editor::flow::*;
 use semio_framework_value::{retirement::controlled::ControlledRetirement,retained_clone::RetainedCloneGrant};
 
 
+/// 🧵️ Drives one controlled close turn under a real original invocation and returns its settled step; the driver proves the turn's heap equals its receipt.
+fn step_of<T:semio_framework_value::RetireOwned>(owner:&mut ControlledRetirement<T>,grant:RetainedCloneGrant)->semio_framework_value::RetainedCloneStep{semio_framework_value_clone_source_testing::drive::drive(grant,1<<16,|effect|owner.step(effect.grant().maximum_copy_bytes,effect)).result.unwrap()}
+/// 🧵️ Drives one factory-ticket close turn under a real original invocation and returns its settled step.
+fn ticket_step(owner:&mut Option<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>,grant:RetainedCloneGrant)->semio_framework_value::RetainedCloneStep{semio_framework_value_clone_source_testing::drive::drive(grant,1<<16,|effect|semio_framework_value::close_factory_ticket(owner,effect.grant().maximum_copy_bytes,effect)).result.unwrap()}
+/// 🧵️ Drives one whole-owner admission under a real original invocation; a denied grant leaves the source in place and answers no ticket.
+fn admit_of<T:semio_framework_value::RetireOwned>(source:&mut Option<T>,grant:RetainedCloneGrant)->(Option<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>,semio_framework_value::RetainedCloneProgress){
+ let mut ticket=None;
+ let step=semio_framework_value_clone_source_testing::drive::drive(grant,1<<16,|effect|{let turn=semio_framework_value::retirement::admit_owned_retirement(source,effect);semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome{result:turn.result.map(|admitted|match admitted{Some((owner,progress))=>{ticket=Some(owner);semio_framework_value::RetainedCloneStep::Progress(progress)},None=>semio_framework_value::RetainedCloneStep::Progress(Default::default())}).map_err(Into::into),work:turn.work})}).result.unwrap();
+ (ticket,step.progress())
+}
 fn observe<T>(work:impl FnOnce()->T)->(T,usize,usize){let(value,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(work);(value,heap.requested_bytes,heap.released_bytes)}
 
 #[test]
@@ -142,8 +152,8 @@ fn original_flow_commands_close_full_sources_with_system_receipts(){
   let(mut owner,born,free)=observe(||ControlledRetirement::new(commands).unwrap_or_else(|_|unreachable!("every defining command must retain full close authority")));assert_eq!((born,free),(0,0));let mut idle=0;let mut cancelled=false;
   for turn in 0..100000{
    if owner.terminal_is_empty(){break}let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:owner.next_capacity_byte_demand(copy).unwrap(),maximum_release_bytes:owner.next_release_byte_demand().unwrap(),maximum_depth:owner.next_depth_demand().unwrap()};
-   let(step,born,free)=observe(||owner.step(RetainedCloneGrant{maximum_items:0,..grant}).unwrap());assert_eq!(step.progress(),Default::default());assert_eq!((born,free),(0,0));if turn==cancel{cancelled=true;}
-   let(step,born,free)=observe(||owner.step(grant).unwrap());let receipt=step.progress();assert!(receipt.fits(grant));assert_eq!((born,free),(receipt.retained_capacity_bytes,receipt.released_bytes));births+=born;releases+=free;if receipt==Default::default(){idle+=1}else{idle=0}assert!(idle<64,"original full command close stalled at turn {turn} copy {copy}");
+   let step=step_of(&mut owner,RetainedCloneGrant{maximum_items:0,..grant});assert_eq!(step.progress(),Default::default());if turn==cancel{cancelled=true;}
+   let step=step_of(&mut owner,grant);let receipt=step.progress();assert!(receipt.fits(grant));let(born,free)=(receipt.retained_capacity_bytes,receipt.released_bytes);births+=born;releases+=free;if receipt==Default::default(){idle+=1}else{idle=0}assert!(idle<64,"original full command close stalled at turn {turn} copy {copy}");
   }
   assert!(cancelled);assert!(owner.terminal_is_empty());assert_eq!(original+births,releases);assert_eq!(observe(||drop(owner)),((),0,0));
  }}
@@ -156,8 +166,8 @@ fn original_flow_snapshot_preserves_local_scene_and_full_system_receipts(){
   let scene=source.content.local_owner::<FlowWorkingScene>().unwrap();let pointer=Arc::as_ptr(&scene);assert_eq!(scene.widgets.len(),1);assert_eq!(observe(||drop(scene)),((),0,0));
   let(mut owner,born,free)=observe(||ControlledRetirement::new(source).unwrap_or_else(|_|unreachable!()));assert_eq!((born,free),(0,0));let(mut births,mut releases,mut idle)=(0,0,0);let mut cancelled=false;
   for turn in 0..100000{if owner.terminal_is_empty(){break}let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:owner.next_capacity_byte_demand(copy).unwrap(),maximum_release_bytes:owner.next_release_byte_demand().unwrap(),maximum_depth:owner.next_depth_demand().unwrap()};
-   let(step,born,free)=observe(||owner.step(RetainedCloneGrant{maximum_items:0,..grant}).unwrap());assert_eq!(step.progress(),Default::default());assert_eq!((born,free),(0,0));if let Some(source)=owner.original(){let scene=source.content.local_owner::<FlowWorkingScene>().unwrap();assert_eq!(Arc::as_ptr(&scene),pointer);assert_eq!(observe(||drop(scene)),((),0,0));}if turn==cancel{cancelled=true;}
-   let(step,born,free)=observe(||owner.step(grant).unwrap());let receipt=step.progress();assert!(receipt.fits(grant));assert_eq!((born,free),(receipt.retained_capacity_bytes,receipt.released_bytes));births+=born;releases+=free;if receipt==Default::default(){idle+=1}else{idle=0}assert!(idle<64,"original editor snapshot close stalled");}
+   let step=step_of(&mut owner,RetainedCloneGrant{maximum_items:0,..grant});assert_eq!(step.progress(),Default::default());if let Some(source)=owner.original(){let scene=source.content.local_owner::<FlowWorkingScene>().unwrap();assert_eq!(Arc::as_ptr(&scene),pointer);assert_eq!(observe(||drop(scene)),((),0,0));}if turn==cancel{cancelled=true;}
+   let step=step_of(&mut owner,grant);let receipt=step.progress();assert!(receipt.fits(grant));let(born,free)=(receipt.retained_capacity_bytes,receipt.released_bytes);births+=born;releases+=free;if receipt==Default::default(){idle+=1}else{idle=0}assert!(idle<64,"original editor snapshot close stalled");}
   assert!(cancelled);assert!(owner.terminal_is_empty());assert_eq!(original+births,releases);assert_eq!(observe(||drop(owner)),((),0,0));
  }}
 }
@@ -173,9 +183,9 @@ fn original_flow_completion_rejection_admits_whole_source_and_exact_system_recei
    Source{emit,ephemeral:semio_plugin::EphemeralEmit::default(),fault:fault()}
   });let original=born-free;
   let pointer=source.fault.message.as_ptr();let capacity=semio_framework_value::retirement::owned_retirement_birth_bytes::<Source>();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:capacity,maximum_release_bytes:0,maximum_depth:1};
-  let((error,source),born,free)=observe(||semio_framework_value::retirement::admit_owned_retirement(source,RetainedCloneGrant{maximum_items:0,..grant}).result.err().unwrap());assert_eq!((born,free),(0,0));assert_eq!(source.fault.message.as_ptr(),pointer);assert_eq!(error.retained_progress(),Default::default());assert_eq!(observe(||drop(error)),((),0,0));
-  let((owner,receipt),born,free)=observe(||semio_framework_value::retirement::admit_owned_retirement(source,grant).result.unwrap_or_else(|_|panic!("whole original rejection admission")));assert!(receipt.fits(grant));assert_eq!((born,free),(receipt.retained_capacity_bytes,receipt.released_bytes));let(mut births,mut releases)=(born,free);let mut owner=Some(owner);let mut idle=0;
-  for turn in 0..100000{if owner.is_none(){break}let demand=semio_framework_value::factory_ticket_demands(owner.as_ref().unwrap(),copy).unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};let(step,born,free)=observe(||semio_framework_value::close_factory_ticket(&mut owner,RetainedCloneGrant{maximum_items:0,..grant}).result.unwrap());assert_eq!(step.progress(),Default::default());assert_eq!((born,free),(0,0));let(step,born,free)=observe(||semio_framework_value::close_factory_ticket(&mut owner,grant).result.unwrap());let receipt=step.progress();assert!(receipt.fits(grant));assert_eq!((born,free),(receipt.retained_capacity_bytes,receipt.released_bytes));births+=born;releases+=free;if receipt==Default::default(){idle+=1}else{idle=0}assert!(idle<64,"original whole rejection stalled turn={turn} copy={copy} demand={demand:?}");}
+  let mut source=Some(source);let(denied,progress)=admit_of(&mut source,RetainedCloneGrant{maximum_items:0,..grant});assert!(denied.is_none());assert_eq!(source.as_ref().unwrap().fault.message.as_ptr(),pointer);assert_eq!(progress,Default::default());
+  let(owner,receipt)=admit_of(&mut source,grant);let owner=owner.unwrap_or_else(||panic!("whole original rejection admission"));assert!(receipt.fits(grant));assert!(source.is_none());let(mut births,mut releases)=(receipt.retained_capacity_bytes,receipt.released_bytes);let mut owner=Some(owner);let mut idle=0;
+  for turn in 0..100000{if owner.is_none(){break}let demand=semio_framework_value::factory_ticket_demands(owner.as_ref().unwrap(),copy).unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};let step=ticket_step(&mut owner,RetainedCloneGrant{maximum_items:0,..grant});assert_eq!(step.progress(),Default::default());let step=ticket_step(&mut owner,grant);let receipt=step.progress();assert!(receipt.fits(grant));let(born,free)=(receipt.retained_capacity_bytes,receipt.released_bytes);births+=born;releases+=free;if receipt==Default::default(){idle+=1}else{idle=0}assert!(idle<64,"original whole rejection stalled turn={turn} copy={copy} demand={demand:?}");}
   assert!(owner.is_none());assert_eq!(original+births,releases);assert_eq!(observe(||drop(owner)),((),0,0));
  }}
 }

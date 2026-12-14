@@ -4,8 +4,6 @@ use semio_os_infinite_world_scene::WorldAssetIoAuthority;
 use semio_os_infinite_world_scene::WorldAssetRequestKind;
 use semio_os_infinite_world_scene::WorldAssetResponsePage;
 
-static SOURCE_LAWS:Mutex<()>=Mutex::new(());
-pub(super) fn fixture_guard()->std::sync::MutexGuard<'static,()>{let guard=SOURCE_LAWS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);install_launch();guard}
 
 #[test]
 fn a_contended_renderer_io_poll_wakes_itself_until_the_exact_session_can_register(){
@@ -65,7 +63,6 @@ fn renderer_source_io_contiguous_cancelled_birth_keeps_unfilled_backing_and_both
  with_node(slot,generation,|node|{while !node.request_committed&&node.failure.is_none(){node.prepare(RendererIoPath::from_path(&path));}for _ in 0..64{if node.contiguous.as_ref().is_some_and(OriginalContiguousJobBytes::ready){break}node.pump();}let backing=node.contiguous.as_ref().expect("original loan/backing candidate");assert!(backing.ready());assert!(backing.borrowed_bytes().unwrap().is_empty());assert!(!node.caller.original_loans_are_returned());let(_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(read.take()));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert!(SLOTS[slot].detached.load(Ordering::Acquire));}).unwrap();wait_until(||generation_closed(slot,generation));std::fs::remove_file(path).unwrap();
 }
 
-fn install_launch(){let admission=format!("{{\"version\":1,\"declaration\":{},\"scriptOwner\":\"fixture:renderer-original-io\",\"scriptDeadlineEpochMilliseconds\":null}}",include_str!("../../../../⌨️native-entrypoint/🎟️launch/🔣️.json"));crate::native_launch::install_native_launch_fixture(&admission).unwrap();let _=renderer_worker_pool();}
 fn wait_until(mut ready:impl FnMut()->bool){renderer_source_io_return_wake();let deadline=std::time::Instant::now()+std::time::Duration::from_secs(120);while !ready(){assert!(std::time::Instant::now()<deadline,"actual original source/worker cleanup did not reach its expected frontier");pump_renderer_source_io_sessions(1);std::thread::yield_now();}}
 fn drive<F:Future+Unpin>(future:&mut F)->F::Output{let waker=std::task::Waker::from(std::sync::Arc::new(LawWake));let mut context=Context::from_waker(&waker);let mut answer=None;wait_until(||match Pin::new(&mut *future).poll(&mut context){Poll::Ready(value)=>{answer=Some(value);true},Poll::Pending=>false});answer.unwrap()}
 fn generation_closed(slot:usize,generation:u64)->bool{SLOTS[slot].generation.load(Ordering::Acquire)==generation&&matches!(SLOTS[slot].state.load(Ordering::Acquire),VACANT|EXHAUSTED)}

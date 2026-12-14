@@ -10,7 +10,7 @@ import {cacheLedgerV1,cacheAreaBudgetBytesV1,cacheRootDirectoryV1} from "../../.
 import {cacheRunnerPortsV1,collectCacheV1} from "../../../🧹️cache-gc/🏃️runner/🟦️.ts";
 import {collectRemoteCacheForLedgerV1} from "../../⌨️command/🟦️.ts";
 import {RemoteCacheStoreV1} from "../../💾️store/🟦️.ts";
-import {acquireRemoteCacheLockV1,collectRemoteCacheDirectoryV1,findDanglingRemoteCacheResultsV1,planRemoteCacheCollectionV1,REMOTE_CACHE_COLLECTOR_LOCK_V1,scanRemoteCacheDirectoryV1,type RemoteCacheDropV1,type RemoteCacheRowV1} from "../🟦️.ts";
+import {acquireRemoteCacheLockV1,collectRemoteCacheDirectoryV1,findDanglingRemoteCacheResultsV1,liveRemoteCacheReferencesV1,planRemoteCacheCollectionV1,REMOTE_CACHE_COLLECTOR_LOCK_V1,scanRemoteCacheDirectoryV1,type RemoteCacheDropV1,type RemoteCacheRowV1} from "../🟦️.ts";
 import {ownProcessIdentityV1,readProcessStartV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 
 const python=testPythonV1(),oracle=join(import.meta.dir,"../../🔬️action-result/🧪️tests/🐍️oracle/🐍️.py"),scratch:string[]=[];
@@ -137,4 +137,19 @@ test("the scan gives the same index at every width, and a narrow scan yields to 
  const narrow=await scanRemoteCacheDirectoryV1(root,{concurrency:4});clearInterval(ticker);
  expect([...narrow].sort()).toEqual([...wide].sort());expect(narrow.size).toBe(300);
  expect(turns,"timers ran between the batches").toBeGreaterThan(5);
+});
+
+test("one pass over the action results serves both the dangling check and the live references",async()=>{
+ const folder=directory("one-pass"),store=await RemoteCacheStoreV1.open({directory:folder,maximumBytes:2**30,maximumEntryBytes:2**22,maximumAgeMilliseconds:0});
+ const blob=new TextEncoder().encode("alpha\n"),hash=sha(blob);
+ const pointer=(value:string)=>{const digest=new Uint8Array([0x0a,0x40,...new TextEncoder().encode(value),0x10,0x06]);return new Uint8Array([0x12,digest.length+5,0x0a,0x01,0x70,0x12,digest.length,...digest]);};
+ await store.put("main","cas",hash,body(blob),{mode:"content",verify:true,declaredLength:blob.length});
+ await store.put("main","ac",sha("good"),body(pointer(hash)),{mode:"replace"});
+ await store.close();const root=join(folder,"v1"),index=await scanRemoteCacheDirectoryV1(root),parsed=new Map<string,readonly string[]>();
+ expect([...await findDanglingRemoteCacheResultsV1(root,index,{},undefined,parsed)]).toEqual([]);
+ const reread=await liveRemoteCacheReferencesV1(root,[...index.keys()],new Map());
+ rmSync(join(root,"main","ac",sha("good").slice(0,2),sha("good")));
+ const shared=await liveRemoteCacheReferencesV1(root,[...index.keys()],new Map(),undefined,undefined,parsed);
+ expect([...shared].sort(),"the live set comes from the one read, the file is gone").toEqual([...reread].sort());
+ expect(shared.has(hash)).toBe(true);
 });

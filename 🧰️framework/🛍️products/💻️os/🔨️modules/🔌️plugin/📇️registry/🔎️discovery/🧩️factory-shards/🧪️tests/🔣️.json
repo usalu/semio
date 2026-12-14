@@ -1,0 +1,10 @@
+[
+  {"name":"complete","value":[{"package":"alpha","manifest":"plugin/alpha/Cargo.toml","component":"alpha","apps":["example@1/*#editor"]},{"package":"beta","manifest":"plugin/beta/Cargo.toml","component":"beta","apps":["example@1/*#viewer"]}],"valid":true},
+  {"name":"empty","value":[],"valid":false},
+  {"name":"escape","value":[{"package":"alpha","manifest":"plugin/../Cargo.toml","component":"alpha","apps":["a"]}],"valid":false},
+  {"name":"duplicate app","value":[{"package":"alpha","manifest":"a/Cargo.toml","component":"alpha","apps":["a"]},{"package":"beta","manifest":"b/Cargo.toml","component":"beta","apps":["a"]}],"valid":false},
+  {"name":"duplicate component","value":[{"package":"alpha","manifest":"a/Cargo.toml","component":"same","apps":["a"]},{"package":"beta","manifest":"b/Cargo.toml","component":"same","apps":["b"]}],"valid":false},
+  {"name":"windows absolute","value":[{"package":"alpha","manifest":"C:/Cargo.toml","component":"alpha","apps":["a"]}],"valid":false},
+  {"name":"missing app","value":[{"package":"alpha","manifest":"a/Cargo.toml","component":"alpha","apps":[]}],"valid":false},
+  {"name":"extra field","value":[{"package":"alpha","manifest":"a/Cargo.toml","component":"alpha","apps":["a"],"extra":true}],"valid":false}
+]

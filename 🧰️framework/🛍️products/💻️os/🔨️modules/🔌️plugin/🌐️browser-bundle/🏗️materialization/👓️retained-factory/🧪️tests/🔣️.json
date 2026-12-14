@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "exact",
+      "field": "none",
+      "accepted": true
+    },
+    {
+      "id": "component-receipt",
+      "field": "receipt",
+      "accepted": false
+    },
+    {
+      "id": "raw-component",
+      "field": "raw",
+      "accepted": false
+    },
+    {
+      "id": "package-base",
+      "field": "base",
+      "accepted": false
+    },
+    {
+      "id": "wrong-profile",
+      "field": "profile",
+      "accepted": false
+    },
+    {
+      "id": "missing-core",
+      "field": "core",
+      "accepted": false
+    }
+  ]
+}

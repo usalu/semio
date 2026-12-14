@@ -10,7 +10,13 @@ export function nativeSourceWatchPlanV1(root:string,workspaceRoot:string):Promis
 export function inferReadOnlyBuildProjectSourcesV1(json:unknown,root:string,workspaceRoot:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl):Promise<GeneratedProjectV1&{root:string;namedInputs:Record<string,unknown[]>}>;
 /** 🔁️ Opens the answer of derived facts (the command walks a project record named) against the live files. */
 export function openGenerationDeriverV1(host:{workspaceRoot:string;registry:unknown}):Promise<(row:{kind:string;path:string;fact:unknown},signal?:AbortSignal)=>Promise<{fact:unknown;rows:readonly {kind:string;path:string;fact:unknown}[]}>>;
-export function discoverBuildOwnerAdmissionFactsV1(owner:import("../🚪️admission/🟦️.ts").BuildOwnerRegistryV1["owners"][number],targets:readonly string[],registry:import("../🚪️admission/🟦️.ts").BuildOwnerRegistryV1,context:BuildInferenceContextV1,inputNames?:readonly string[]):Promise<import("../🚪️admission/🟦️.ts").BuildOwnerAdmissionFactsV1&{project:GeneratedProjectV1&{name:string}}>;
+export function discoverBuildOwnerAdmissionFactsV1(owner:import("../🚪️admission/🟦️.ts").BuildOwnerRegistryV1["owners"][number],targets:readonly string[],registry:import("../🚪️admission/🟦️.ts").BuildOwnerRegistryV1,context:BuildInferenceContextV1,inputNames?:readonly string[],mode?:"split"|"inputs"|"targets"|"whole",effects?:import("../🚪️admission/🟦️.ts").BuildOwnerInputEffectsV1):Promise<import("../🚪️admission/🟦️.ts").BuildOwnerAdmissionFactsV1&{project:GeneratedProjectV1&{name:string}}>;
+/** 🧪️ Observes one owner in a single pass, the reference the split observation is proven equal to. */
+export function discoverBuildOwnerAdmissionFactsUnsplitV1(owner:import("../🚪️admission/🟦️.ts").BuildOwnerRegistryV1["owners"][number],targets:readonly string[],registry:import("../🚪️admission/🟦️.ts").BuildOwnerRegistryV1,context:BuildInferenceContextV1,inputNames?:readonly string[]):Promise<import("../🚪️admission/🟦️.ts").BuildOwnerAdmissionFactsV1&{project:GeneratedProjectV1&{name:string}}>;
+/** 🧬️ Joins the target half of an owner with its input half. */
+export function mergeOwnerAdmissionFactsV1(base:import("../🚪️admission/🟦️.ts").BuildOwnerAdmissionFactsV1,input:import("../🚪️admission/🟦️.ts").BuildOwnerAdmissionFactsV1|undefined):import("../🚪️admission/🟦️.ts").BuildOwnerAdmissionFactsV1;
+/** 🚪️ The effects of no requested input set. */
+export const EMPTY_OWNER_INPUT_EFFECTS_V1:import("../🚪️admission/🟦️.ts").BuildOwnerInputEffectsV1;
 export function readBuildOwnerRegistrySourceV1(workspaceRoot:string,policy?:"current"):string;
 export function settleBuildOwnerRegistrySourceV1(workspaceRoot:string,text:string|undefined):void;
 /** 🔏️ Names the revision of the Source this module has on disk right now. */
@@ -23,7 +29,7 @@ export function createMetadata(...args:readonly unknown[]):unknown;
 declare const plugin:BuildInferencePluginV1;
 export default plugin;
 export const libraryBootstrap:Promise<unknown>;
-export { ownerFactsFarmV1, ownerFactsHeavyV1, OWNER_FARM_V1 } from "./🔎️owner-discovery/🏭️farm/🟨️.mjs";
+export { discoverOwnerOrderedV1, ownerFactsFarmV1, ownerFactsHeavyV1, ownerHeavyStateV1, OWNER_FARM_V1 } from "./🔎️owner-discovery/🏭️farm/🟨️.mjs";
 export const cacheInternals:BuildInferenceInternalsV1;
 export function discoverBuildProjectsV1(files:readonly string[],options:Readonly<Record<string,unknown>>,context:BuildInferenceContextV1):Promise<GeneratedNodesV1>;
 export function discoverBuildDependenciesV1(options:Readonly<Record<string,unknown>>,context:BuildDependencyContextV1):Promise<readonly BuildInferenceEdgeV1[]>;

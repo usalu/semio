@@ -41470,6 +41470,120 @@
     ]
    },
    {
+    "id": "guitar-turning",
+    "title": {
+     "en": "Guitar turning face-up",
+     "de": "Gitarre dreht sich mit der Decke nach oben"
+    },
+    "description": {
+     "en": "Key of the carry clip: half-way between the stand and the bag both hands turn the lifted guitar face-up.",
+     "de": "Schlüssel des Trageclips: Auf halbem Weg zwischen Ständer und Tasche drehen beide Hände die angehobene Gitarre mit der Decke nach oben."
+    },
+    "key": true,
+    "bones": {
+     "guitar-slide-x": {
+      "dx": 0.187445
+     },
+     "guitar-slide-y": {
+      "dy": 0.44
+     },
+     "guitar": {
+      "angleDeg": 37.5
+     },
+     "bag-lid": {
+      "angleDeg": 105
+     }
+    },
+    "ground": "authored",
+    "contacts": [
+     "stand-foot-front-left",
+     "stand-foot-front-right",
+     "stand-foot-rear-left",
+     "stand-foot-rear-right",
+     "footstool-foot-front-left",
+     "footstool-foot-front-right",
+     "footstool-foot-rear-left",
+     "footstool-foot-rear-right",
+     "bag-floor-tail",
+     "bag-floor-head",
+     "guitar-grip-neck",
+     "guitar-grip-body"
+    ],
+    "thermal": {
+     "regions": {
+      "top": {
+       "exposedFraction": 0.75,
+       "sunlitFraction": 0
+      },
+      "back-ribs": {
+       "exposedFraction": 0.7,
+       "sunlitFraction": 0
+      },
+      "neck": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0,
+       "contact": {
+        "fraction": 0.08,
+        "tempC": 33.5
+       }
+      },
+      "tuners": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0
+      },
+      "stand-frame": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0
+      },
+      "stand-padding": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0
+      },
+      "bag-shell": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0
+      },
+      "footstool-frame": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0
+      },
+      "footstool-pad": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0
+      }
+     },
+     "emitters": {}
+    },
+    "loads": [
+     {
+      "id": "string-tension-bridge",
+      "kind": "imposed",
+      "title": {
+       "en": "String tension pulling the bridge towards the head (six nylon strings at pitch, about 36 kgf)",
+       "de": "Saitenzug, der den Steg zum Kopf zieht (sechs gestimmte Nylonsaiten, etwa 36 kp)"
+      },
+      "anchor": "saddle-load",
+      "fxN": -285.6072,
+      "fyN": 219.1541,
+      "source": "literature",
+      "reference": "french-2009"
+     },
+     {
+      "id": "string-tension-head",
+      "kind": "imposed",
+      "title": {
+       "en": "String tension pulling the head towards the bridge",
+       "de": "Saitenzug, der den Kopf zum Steg zieht"
+      },
+      "anchor": "nut-load",
+      "fxN": 285.6072,
+      "fyN": -219.1541,
+      "source": "literature",
+      "reference": "french-2009"
+     }
+    ]
+   },
+   {
     "id": "guitar-over-bag",
     "title": {
      "en": "Guitar turned face-up over the bag",
@@ -41797,6 +41911,114 @@
     ]
    },
    {
+    "id": "bag-tipping",
+    "title": {
+     "en": "Gig bag tipping up",
+     "de": "Gigbag kippt auf"
+    },
+    "description": {
+     "en": "Key of the carry clip: half-way up, the closed bag turns about its tail edge under the hand at the head end.",
+     "de": "Schlüssel des Trageclips: Auf halbem Weg dreht sich die geschlossene Tasche unter der Hand am Kopfende um ihre Bodenkante."
+    },
+    "key": true,
+    "bones": {
+     "guitar-slide-x": {
+      "dx": 0.408325
+     },
+     "guitar-slide-y": {
+      "dy": -0.005875
+     },
+     "guitar": {
+      "angleDeg": 52.5
+     },
+     "bag": {
+      "angleDeg": -22.5
+     }
+    },
+    "ground": "authored",
+    "contacts": [
+     "stand-foot-front-left",
+     "stand-foot-front-right",
+     "stand-foot-rear-left",
+     "stand-foot-rear-right",
+     "footstool-foot-front-left",
+     "footstool-foot-front-right",
+     "footstool-foot-rear-left",
+     "footstool-foot-rear-right",
+     "bag-tail-edge",
+     "bag-grip-head"
+    ],
+    "thermal": {
+     "regions": {
+      "top": {
+       "exposedFraction": 0.2,
+       "sunlitFraction": 0
+      },
+      "back-ribs": {
+       "exposedFraction": 0.2,
+       "sunlitFraction": 0
+      },
+      "neck": {
+       "exposedFraction": 0.2,
+       "sunlitFraction": 0
+      },
+      "tuners": {
+       "exposedFraction": 0.2,
+       "sunlitFraction": 0
+      },
+      "stand-frame": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0
+      },
+      "stand-padding": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0
+      },
+      "bag-shell": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0
+      },
+      "footstool-frame": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0
+      },
+      "footstool-pad": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0
+      }
+     },
+     "emitters": {}
+    },
+    "loads": [
+     {
+      "id": "string-tension-bridge",
+      "kind": "imposed",
+      "title": {
+       "en": "String tension pulling the bridge towards the head (six nylon strings at pitch, about 36 kgf)",
+       "de": "Saitenzug, der den Steg zum Kopf zieht (sechs gestimmte Nylonsaiten, etwa 36 kp)"
+      },
+      "anchor": "saddle-load",
+      "fxN": -332.5966,
+      "fyN": 137.766,
+      "source": "literature",
+      "reference": "french-2009"
+     },
+     {
+      "id": "string-tension-head",
+      "kind": "imposed",
+      "title": {
+       "en": "String tension pulling the head towards the bridge",
+       "de": "Saitenzug, der den Kopf zum Steg zieht"
+      },
+      "anchor": "nut-load",
+      "fxN": 332.5966,
+      "fyN": -137.766,
+      "source": "literature",
+      "reference": "french-2009"
+     }
+    ]
+   },
+   {
     "id": "bag-tipped",
     "title": {
      "en": "Gig bag tipped up on its tail",
@@ -41903,6 +42125,120 @@
       "reference": "french-2009"
      }
     ]
+   },
+   {
+    "id": "bag-rising",
+    "title": {
+     "en": "Gig bag rising to the shoulders",
+     "de": "Gigbag steigt zu den Schultern"
+    },
+    "description": {
+     "en": "Key of the carry clip: half-way up, the bag hangs from the straps and swings upright against the back.",
+     "de": "Schlüssel des Trageclips: Auf halbem Weg hängt die Tasche an den Gurten und schwingt aufrecht an den Rücken."
+    },
+    "key": true,
+    "bones": {
+     "guitar-slide-x": {
+      "dx": 0.468075
+     },
+     "guitar-slide-y": {
+      "dy": 0.372565
+     },
+     "guitar": {
+      "angleDeg": 11.5
+     },
+     "bag-slide-x": {
+      "dx": 0.100555
+     },
+     "bag-slide-y": {
+      "dy": 0.4
+     },
+     "bag": {
+      "angleDeg": -63.5
+     }
+    },
+    "ground": "authored",
+    "contacts": [
+     "stand-foot-front-left",
+     "stand-foot-front-right",
+     "stand-foot-rear-left",
+     "stand-foot-rear-right",
+     "footstool-foot-front-left",
+     "footstool-foot-front-right",
+     "footstool-foot-rear-left",
+     "footstool-foot-rear-right",
+     "strap-shoulders",
+     "strap-back"
+    ],
+    "thermal": {
+     "regions": {
+      "top": {
+       "exposedFraction": 0.2,
+       "sunlitFraction": 0
+      },
+      "back-ribs": {
+       "exposedFraction": 0.2,
+       "sunlitFraction": 0
+      },
+      "neck": {
+       "exposedFraction": 0.2,
+       "sunlitFraction": 0
+      },
+      "tuners": {
+       "exposedFraction": 0.2,
+       "sunlitFraction": 0
+      },
+      "stand-frame": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0
+      },
+      "stand-padding": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0
+      },
+      "bag-shell": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0
+      },
+      "footstool-frame": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0
+      },
+      "footstool-pad": {
+       "exposedFraction": 1,
+       "sunlitFraction": 0
+      }
+     },
+     "emitters": {}
+    },
+    "loads": [
+     {
+      "id": "string-tension-bridge",
+      "kind": "imposed",
+      "title": {
+       "en": "String tension pulling the bridge towards the head (six nylon strings at pitch, about 36 kgf)",
+       "de": "Saitenzug, der den Steg zum Kopf zieht (sechs gestimmte Nylonsaiten, etwa 36 kp)"
+      },
+      "anchor": "saddle-load",
+      "fxN": -160.6312,
+      "fyN": 322.1764,
+      "source": "literature",
+      "reference": "french-2009"
+     },
+     {
+      "id": "string-tension-head",
+      "kind": "imposed",
+      "title": {
+       "en": "String tension pulling the head towards the bridge",
+       "de": "Saitenzug, der den Kopf zum Steg zieht"
+      },
+      "anchor": "nut-load",
+      "fxN": 160.6312,
+      "fyN": -322.1764,
+      "source": "literature",
+      "reference": "french-2009"
+     }
+    ]
    }
   ],
   "clips": [
@@ -41961,19 +42297,8 @@
      },
      {
       "t": 3.75,
-      "pose": "guitar-lifted",
-      "ease": "out",
-      "bones": {
-       "guitar": {
-        "angleDeg": 37.5
-       },
-       "guitar-slide-x": {
-        "dx": 0.187445
-       },
-       "guitar-slide-y": {
-        "dy": 0.44
-       }
-      }
+      "pose": "guitar-turning",
+      "ease": "out"
      },
      {
       "t": 4.5,
@@ -42012,22 +42337,8 @@
      },
      {
       "t": 8.25,
-      "pose": "bag-closed",
-      "ease": "out",
-      "bones": {
-       "bag": {
-        "angleDeg": -22.5
-       },
-       "guitar": {
-        "angleDeg": 52.5
-       },
-       "guitar-slide-x": {
-        "dx": 0.408325
-       },
-       "guitar-slide-y": {
-        "dy": -0.005875
-       }
-      }
+      "pose": "bag-tipping",
+      "ease": "out"
      },
      {
       "t": 9,
@@ -42041,28 +42352,8 @@
      },
      {
       "t": 10.05,
-      "pose": "bag-tipped",
-      "ease": "out",
-      "bones": {
-       "bag": {
-        "angleDeg": -63.5
-       },
-       "bag-slide-x": {
-        "dx": 0.100555
-       },
-       "bag-slide-y": {
-        "dy": 0.4
-       },
-       "guitar": {
-        "angleDeg": 11.5
-       },
-       "guitar-slide-x": {
-        "dx": 0.468075
-       },
-       "guitar-slide-y": {
-        "dy": 0.372565
-       }
-      }
+      "pose": "bag-rising",
+      "ease": "out"
      },
      {
       "t": 10.5,

@@ -868,7 +868,7 @@
           "de": "Linke Ferse"
         },
         "support": "contact",
-        "normalDeg": 124.0931,
+        "normalDeg": 90,
         "footprintLengthM": 0.062,
         "footprintWidthM": 0.058,
         "frictionCoefficient": 0.9
@@ -884,7 +884,7 @@
           "de": "Linker Fußballen"
         },
         "support": "contact",
-        "normalDeg": 124.0931,
+        "normalDeg": 90,
         "footprintLengthM": 0.095,
         "footprintWidthM": 0.086,
         "frictionCoefficient": 0.9
@@ -900,7 +900,7 @@
           "de": "Rechte Ferse"
         },
         "support": "contact",
-        "normalDeg": 124.0931,
+        "normalDeg": 90,
         "footprintLengthM": 0.062,
         "footprintWidthM": 0.058,
         "frictionCoefficient": 0.9
@@ -916,7 +916,7 @@
           "de": "Rechter Fußballen"
         },
         "support": "contact",
-        "normalDeg": 124.0931,
+        "normalDeg": 90,
         "footprintLengthM": 0.095,
         "footprintWidthM": 0.086,
         "frictionCoefficient": 0.9

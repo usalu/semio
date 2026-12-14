@@ -223,6 +223,13 @@ fn create_link(real_root: &Path, parent: &Path, parent_facts: &Metadata, plan: &
     else { Ok(()) }
 }
 
+#[cfg(not(any(unix, windows)))]
+fn prepare_parent(_endpoint: &Path, _parent: &Path) -> io::Result<()> { Err(ErrorKind::Unsupported.into()) }
+
+#[cfg(not(any(unix, windows)))]
+fn create_link(_real_root: &Path, _parent: &Path, _parent_facts: &Metadata, _plan: &Plan,
+    _cancelled: &mut impl FnMut() -> bool) -> io::Result<()> { Err(ErrorKind::Unsupported.into()) }
+
 /// 🔁️ Publishes one link and re-observes the source identity when a peer lane sync replaced it mid-publication.
 fn publish(real_root: &Path, plan: &Plan, cancelled: &mut impl FnMut() -> bool) -> io::Result<()> {
     let mut plan = Plan { source: plan.source.clone(), destination: plan.destination.clone(), owner: plan.owner.clone() };

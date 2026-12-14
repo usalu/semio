@@ -1,0 +1,23 @@
+{
+  "description": "Maximum binary-search probes and quoted work for ordered opening-type keys",
+  "cases": [
+    {
+      "keyBytes": 9,
+      "entries": 0,
+      "calls": 1,
+      "work": 4
+    },
+    {
+      "keyBytes": 9,
+      "entries": 1,
+      "calls": 1,
+      "work": 14
+    },
+    {
+      "keyBytes": 9,
+      "entries": 4,
+      "calls": 2,
+      "work": 68
+    }
+  ]
+}

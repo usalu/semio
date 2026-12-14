@@ -8,18 +8,21 @@
  * - the cut-line markers of the other drawings of the set: a plan carries the cut lines of the longitudinal and cross sections, a section the cut levels of the floor plans, drawn with the section marker of `../✂️section`; the room labels and notes of a drawing are `text` shapes in
  *   `{ en, de }` ({@link DrawingText}), drawn at their paper size in the language of the depiction and absent from a textless one.
  *
+ * A vertical section whose plane is turned (`section.angleDeg`, {@link turnOf}) is drawn in the turned view: the twin stands on a frame bone that turns the whole rig about the world vertical axis ({@link sectionFrame}) and holds the shapes as its front elevation, so bodies, lofts and members are projected along the turned plane and the planar shapes are the paper coordinates of the turned view at rest, carried by their bone.
+ *
  * Paper x of a reverse drawing is `-x` of its forward view: a point at forward paper x lies at `-x` (hand-computed in `🧫️fixtures/🏠️house-drawings/🔣️.json`, reproduced with shapely by `🧪️tests/🏠️house-drawings/🐍️.py`).
  *
  * @see ../../../🧬️schema/🟦️.ts — {@link ArchitecturalDrawing}
  * @see ../✂️section/🟦️.ts — the cut-line marker
  * @see ../../../🧪️tests/🏠️house-drawings/🥒️.feature — the scenarios
  */
-import type { ArchitecturalDrawing, Asset, DrawingText, AuthoredRepresentation, DrawingKind, PlanarViewpoint, ScaleDenominator, Shape, Slug, Text, ViewSection } from "../../../🧬️schema/🟦️.ts";
+import type { ArchitecturalDrawing, Asset, Bone, DrawingText, AuthoredRepresentation, DrawingKind, PlanarViewpoint, Rig, ScaleDenominator, Shape, Slug, Text, ViewSection } from "../../../🧬️schema/🟦️.ts";
 import type { EvaluatedShape, EvaluatedState } from "../../🔗️contracts/🟦️.ts";
 import { RepresentationError, pickRepresentation } from "../../🖨️representation/🧭️pick/🟦️.ts";
 import { LABEL_TEXT_MM } from "../../📐️units/🟦️.ts";
 import type { Canvas, Ctx } from "../🧱️canvas/🟦️.ts";
 import { drawSectionMarker } from "../✂️section/🟦️.ts";
+import { sectionFrame, type SectionFrame } from "../🔭️views/🟦️.ts";
 
 /** 📏️ The largest scale denominator at which a drawing carries the cut-line markers of the other drawings of its set (1:200 and larger; at 1:500 the site plan keeps the paper for the site). */
 export const DRAWING_MARKER_MAX_DENOMINATOR = 200;
@@ -30,7 +33,7 @@ export const isDrawingText = (shape: Shape | DrawingText): shape is DrawingText 
 /** ✂️ A cut-line marker another drawing of the set stands for in this one: the section of the longitudinal (`elevation`) or cross (`front`) section in a plan, the cut level of a floor plan (`plan`) in a section. */
 export type HostedMarker = { readonly id: Slug; readonly viewpoint: "elevation" | "front" | "plan"; readonly section: ViewSection };
 
-/** 🗺️ Everything the depiction needs of one drawing at one scale: the drawing, the twin asset whose representation holds only its shapes, the texts, the markers and whether paper x is mirrored. */
+/** 🗺️ Everything the depiction needs of one drawing at one scale: the drawing, the twin asset whose representation holds only its shapes, the viewpoint the twin holds them in (that of the drawing, the front elevation of the turned twin for a turned section), the texts, the markers and whether paper x is mirrored. */
 export type DrawingPlan = {
   readonly drawing: ArchitecturalDrawing;
   readonly asset: Asset;
@@ -72,16 +75,32 @@ function markersOf(drawings: readonly ArchitecturalDrawing[], drawing: Architect
   return [];
 }
 
+/** 🧭️ The frame of the turned view of a drawing: that of a section of the side or the front elevation with an `angleDeg` other than 0, `undefined` for every other drawing. */
+export function turnOf(drawing: ArchitecturalDrawing): SectionFrame | undefined {
+  const section = drawing.section;
+  return section === undefined || drawing.viewpoint === "plan" || (section.angleDeg ?? 0) === 0 ? undefined : sectionFrame(drawing.viewpoint, section.plane, section.angleDeg!);
+}
+
+/** 🎡️ The rig standing on a fixed frame bone abducted by `yawDeg`, which turns every bone about the world vertical axis through the origin. */
+export function turnedRig(rig: Rig, yawDeg: number): Rig {
+  let id = "section-frame";
+  while (rig.bones.some((bone) => bone.id === id)) id = `${id}-of-drawing`;
+  const frame: Bone = { id, parent: null, title: { en: "Section frame", de: "Schnittrahmen" }, x: 0, y: 0, angleDeg: 0, abductionDeg: yawDeg, lengthM: 0, joint: { type: "fixed" } };
+  return { ...rig, root: id, bones: [frame, ...rig.bones.map((bone) => (bone.parent === null ? { ...bone, parent: id } : bone))] };
+}
+
 function derive(asset: Asset, picked: Extract<ReturnType<typeof pickRepresentation>, { readonly kind: "authored" }>, drawing: ArchitecturalDrawing): DrawingPlan {
   const { drawings, sections: _sections, geometry: _geometry, ...rest } = picked.representation;
   const shapes = drawing.geometry.filter((shape): shape is Shape => !isDrawingText(shape));
-  const geometry = { elevation: [] as readonly Shape[], front: [] as readonly Shape[], plan: [] as readonly Shape[], [drawing.viewpoint]: shapes };
+  const turn = turnOf(drawing);
+  const viewpoint: PlanarViewpoint = turn === undefined ? drawing.viewpoint : "front";
+  const geometry = { elevation: [] as readonly Shape[], front: [] as readonly Shape[], plan: [] as readonly Shape[], [viewpoint]: shapes };
   const twin = { ...rest, geometry } as AuthoredRepresentation;
   return {
     drawing,
-    asset: { ...asset, representations: { ...asset.representations, [picked.denominator]: twin } },
+    asset: { ...asset, ...(turn === undefined ? {} : { rig: turnedRig(asset.rig, turn.yawDeg) }), representations: { ...asset.representations, [picked.denominator]: twin } },
     denominator: picked.denominator,
-    viewpoint: drawing.viewpoint,
+    viewpoint,
     mirrored: drawing.facing === "reverse",
     texts: drawing.geometry.filter(isDrawingText),
     markers: markersOf(drawings ?? [], drawing),

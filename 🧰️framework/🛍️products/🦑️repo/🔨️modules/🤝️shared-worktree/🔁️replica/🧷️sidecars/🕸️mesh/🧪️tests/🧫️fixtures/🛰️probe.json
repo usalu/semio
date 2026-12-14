@@ -1,0 +1,330 @@
+{
+ "reason": [
+  {
+   "name": "login: the gate answered",
+   "status": 0,
+   "answer": {
+    "ok": true
+   },
+   "error": "",
+   "ok": true,
+   "expected": "login"
+  },
+  {
+   "name": "login: an older gate refused the verb, the key was accepted",
+   "status": 77,
+   "answer": {
+    "ok": false,
+    "reason": "verb-unknown"
+   },
+   "error": "",
+   "ok": true,
+   "expected": "login"
+  },
+  {
+   "name": "nothing listens on the port",
+   "status": 255,
+   "answer": null,
+   "error": "ssh: connect to host 192.168.178.65 port 22977: Connection refused",
+   "ok": false,
+   "expected": "refused"
+  },
+  {
+   "name": "no answer in time",
+   "status": 255,
+   "answer": null,
+   "error": "ssh: connect to host 192.168.178.70 port 22977: Operation timed out",
+   "ok": false,
+   "expected": "timeout"
+  },
+  {
+   "name": "killed by the probe timeout, no text",
+   "status": 255,
+   "answer": null,
+   "error": "",
+   "ok": false,
+   "expected": "timeout"
+  },
+  {
+   "name": "no route",
+   "status": 255,
+   "answer": null,
+   "error": "ssh: connect to host 10.0.0.3 port 22977: No route to host",
+   "ok": false,
+   "expected": "no-route"
+  },
+  {
+   "name": "network unreachable",
+   "status": 255,
+   "answer": null,
+   "error": "connect: Network is unreachable",
+   "ok": false,
+   "expected": "no-route"
+  },
+  {
+   "name": "the key is not accepted",
+   "status": 255,
+   "answer": null,
+   "error": "g1@192.168.178.77: Permission denied (publickey).",
+   "ok": false,
+   "expected": "denied"
+  },
+  {
+   "name": "the host key does not match",
+   "status": 255,
+   "answer": null,
+   "error": "Host key verification failed.",
+   "ok": false,
+   "expected": "host-key"
+  },
+  {
+   "name": "no ssh client",
+   "status": 127,
+   "answer": null,
+   "error": "ssh missing / ssh fehlt",
+   "ok": false,
+   "expected": "no-ssh"
+  },
+  {
+   "name": "no address",
+   "status": 255,
+   "answer": null,
+   "error": "no address / keine Adresse",
+   "ok": false,
+   "expected": "no-address"
+  },
+  {
+   "name": "something else",
+   "status": 1,
+   "answer": null,
+   "error": "kex_exchange_identification: read: Connection reset by peer",
+   "ok": false,
+   "expected": "error"
+  }
+ ],
+ "addresses": [
+  {
+   "name": "m05: a real adapter and a VMware host-only adapter",
+   "interfaces": {
+    "Ethernet": [
+     {
+      "address": "192.168.178.65",
+      "family": "IPv4",
+      "internal": false,
+      "mac": "3c:9c:0f:81:4c:aa"
+     }
+    ],
+    "VMware Network Adapter VMnet1": [
+     {
+      "address": "192.168.32.1",
+      "family": "IPv4",
+      "internal": false,
+      "mac": "00:50:56:c0:00:01"
+     }
+    ]
+   },
+   "expected": [
+    "192.168.178.65"
+   ]
+  },
+  {
+   "name": "a Hyper-V switch and a docker bridge are left out, by name or by hardware address",
+   "interfaces": {
+    "Wi-Fi": [
+     {
+      "address": "192.168.178.20",
+      "family": "IPv4",
+      "internal": false,
+      "mac": "aa:bb:cc:00:00:01"
+     }
+    ],
+    "vEthernet (Default Switch)": [
+     {
+      "address": "172.20.0.1",
+      "family": "IPv4",
+      "internal": false,
+      "mac": "00:15:5d:01:02:03"
+     }
+    ],
+    "Ethernet 3": [
+     {
+      "address": "192.168.99.1",
+      "family": "IPv4",
+      "internal": false,
+      "mac": "00:15:5d:aa:bb:cc"
+     }
+    ],
+    "docker0": [
+     {
+      "address": "172.17.0.1",
+      "family": "IPv4",
+      "internal": false,
+      "mac": "02:42:ac:11:00:01"
+     }
+    ]
+   },
+   "expected": [
+    "192.168.178.20"
+   ]
+  },
+  {
+   "name": "loopback, link-local and IPv6 never count",
+   "interfaces": {
+    "en0": [
+     {
+      "address": "192.168.178.77",
+      "family": "IPv4",
+      "internal": false,
+      "mac": "c8:80:6d:15:54:60"
+     },
+     {
+      "address": "fe80::1",
+      "family": "IPv6",
+      "internal": false,
+      "mac": "c8:80:6d:15:54:60"
+     }
+    ],
+    "lo0": [
+     {
+      "address": "127.0.0.1",
+      "family": "IPv4",
+      "internal": true,
+      "mac": "00:00:00:00:00:00"
+     }
+    ],
+    "en1": [
+     {
+      "address": "169.254.3.4",
+      "family": "IPv4",
+      "internal": false,
+      "mac": "c8:80:6d:15:54:61"
+     }
+    ]
+   },
+   "expected": [
+    "192.168.178.77"
+   ]
+  },
+  {
+   "name": "only virtual adapters: they are kept rather than publishing nothing",
+   "interfaces": {
+    "bridge100": [
+     {
+      "address": "192.168.64.1",
+      "family": "IPv4",
+      "internal": false,
+      "mac": "02:00:00:00:00:01"
+     }
+    ]
+   },
+   "expected": [
+    "192.168.64.1"
+   ]
+  },
+  {
+   "name": "two real adapters keep both",
+   "interfaces": {
+    "en0": [
+     {
+      "address": "192.168.178.169",
+      "family": "IPv4",
+      "internal": false,
+      "mac": "aa:aa:aa:00:00:01"
+     }
+    ],
+    "en5": [
+     {
+      "address": "192.168.178.156",
+      "family": "IPv4",
+      "internal": false,
+      "mac": "aa:aa:aa:00:00:02"
+     }
+    ]
+   },
+   "expected": [
+    "192.168.178.169",
+    "192.168.178.156"
+   ]
+  }
+ ],
+ "due": [
+  {
+   "name": "never probed first, oldest next, batch of two",
+   "self": "g1-server",
+   "roster": [
+    "g1-server",
+    "g1-m01",
+    "g1-m03",
+    "g1-m05",
+    "g1-m06"
+   ],
+   "probes": {
+    "g1-m01": 1000000,
+    "g1-m03": 2000000
+   },
+   "nowMs": 9000000,
+   "everyMs": 900000,
+   "batch": 2,
+   "expected": [
+    "g1-m05",
+    "g1-m06"
+   ]
+  },
+  {
+   "name": "all probed recently: nobody is due",
+   "self": "g1-server",
+   "roster": [
+    "g1-server",
+    "g1-m01",
+    "g1-m03"
+   ],
+   "probes": {
+    "g1-m01": 8800000,
+    "g1-m03": 8900000
+   },
+   "nowMs": 9000000,
+   "everyMs": 900000,
+   "batch": 2,
+   "expected": []
+  },
+  {
+   "name": "the oldest due peers go first",
+   "self": "g1-m01",
+   "roster": [
+    "g1-m01",
+    "g1-m03",
+    "g1-m05",
+    "g1-m06"
+   ],
+   "probes": {
+    "g1-m03": 1000,
+    "g1-m05": 500,
+    "g1-m06": 2000
+   },
+   "nowMs": 9000000,
+   "everyMs": 900000,
+   "batch": 2,
+   "expected": [
+    "g1-m05",
+    "g1-m03"
+   ]
+  },
+  {
+   "name": "a peer probed exactly one period ago is due",
+   "self": "g1-m01",
+   "roster": [
+    "g1-m01",
+    "g1-m03"
+   ],
+   "probes": {
+    "g1-m03": 8100000
+   },
+   "nowMs": 9000000,
+   "everyMs": 900000,
+   "batch": 2,
+   "expected": [
+    "g1-m03"
+   ]
+  }
+ ]
+}

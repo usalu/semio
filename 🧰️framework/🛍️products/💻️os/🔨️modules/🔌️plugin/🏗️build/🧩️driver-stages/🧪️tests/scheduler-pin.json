@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "cancelled": false,
+      "events": [
+        "prepare",
+        "pin",
+        "body",
+        "unpin"
+      ]
+    },
+    {
+      "cancelled": true,
+      "events": [
+        "prepare",
+        "pin",
+        "body",
+        "unpin"
+      ]
+    }
+  ]
+}

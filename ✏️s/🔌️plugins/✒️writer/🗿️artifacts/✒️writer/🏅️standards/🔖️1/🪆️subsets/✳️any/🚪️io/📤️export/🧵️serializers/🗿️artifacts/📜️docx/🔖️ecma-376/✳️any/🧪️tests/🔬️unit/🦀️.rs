@@ -16,7 +16,7 @@ use crate::standards::v1::subsets::any::io::export::serializers::artifacts::docx
 #[semio_framework_async_macros::async_test]
 async fn writer_into_docx_round_trips_through_docx_into_writer() {
     let snapshot = crate::writer_snapshot_with_text("writer.document", "id", "plain", "writer://id", "hello");
-    let outcome = WriterIntoDocx::serialize(&snapshot, &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty()).await.expect("serialize");
+    let outcome = semio_framework_test_original_snapshot_owners::with_encoding(|owner| semio_framework_async::poll::resolve_ready(WriterIntoDocx::serialize(&snapshot, &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty(), &mut semio_os_kernel::io::io_mechanism::IoRunControl::encoding(owner.native(), semio_framework_test_original_snapshot_owners::original_grant())))).expect("serialize");
     let IoPayload::Binary(bytes) = outcome.value else { panic!("expected binary payload") };
     let decoded = <DocxSnapshot as pack::snapshot::ArtifactPack>::decode_pack(&bytes).expect("decode");
     assert!(!decoded.project_document().expect("project").body.is_empty());

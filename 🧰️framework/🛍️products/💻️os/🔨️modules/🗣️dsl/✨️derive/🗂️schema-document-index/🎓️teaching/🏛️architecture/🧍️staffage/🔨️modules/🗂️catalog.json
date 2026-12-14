@@ -1,0 +1,7 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog",
+  "documents": {
+    "semio.staffage/v2/sway-keyer": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🩺️check/⚖️moment/🎹️keyer/🧬️schema/🔣️.json"
+  }
+}

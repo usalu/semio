@@ -62,7 +62,7 @@ test("the nx cache is a declared top-level partition with a funded namespace env
  try{const row=fixture.nxPartition,declared=policy.partitions.nx as Record<string,unknown>,actual=readRepositoryCacheBudgetV1(policy).partitions;expect(declared).toEqual(row.declaration);
   const oracle=database.query("SELECT json_extract(?1,'$.nx.directory') directory,(SELECT count(*) FROM json_each(?1) p WHERE p.key<>'nx' AND (instr(json_extract(p.value,'$.directory')||'/',json_extract(?1,'$.nx.directory')||'/')=1 OR instr(json_extract(?1,'$.nx.directory')||'/',json_extract(p.value,'$.directory')||'/')=1)) overlaps,(json_extract(?1,'$.nx.capacityBytes')-1048576-json_extract(?1,'$.nx.maximumArtifactBytes'))/(?2+?3) children").get(JSON.stringify(policy.partitions),row.childPhysicalBytes,row.childMetadataBytes)as{directory:string;overlaps:number;children:number};
   expect(oracle.directory).toBe(".cache/b/n");expect(oracle.overlaps).toBe(0);expect(oracle.children).toBeGreaterThanOrEqual(row.minimumChildren);expect(actual.nx.maximumArtifactBytes).toBe(row.declaration.maximumArtifactBytes);
-  for(const[id,partition]of Object.entries(actual))if(id!=="nx")expect(partition.maximumArtifactBytes,id).toBe(partition.filesystemBytes);
+  for(const[id,partition]of Object.entries(actual))if(id!=="nx"&&id!=="state")expect(partition.maximumArtifactBytes,id).toBe(partition.filesystemBytes);
  }finally{database.close();}
 });
 
@@ -489,4 +489,16 @@ print(json.dumps({platform:[max(min(d,67108864),min(d,max(int(free)*pct//100//10
 test("the essential partitions are the authored flag the native readers also use",()=>{
   expect([...essentialRepositoryCachePartitionsV1(policy as never)].sort()).toEqual(["leases","rust"]);
   expect(readRepositoryCacheBudgetV1(policy,true).partitions.products.directory).toBe(".cache/b/p");
+});
+
+/** 🌱️ An image below the host-derived stretch ceiling is never retired as oversize, so a stretched image survives the oversize retirement; the ceiling equals an independent Python model on a 256 GB, a 1 TB and an unknown volume. */
+test("host-derived ceiling: a stretched image is not oversize, one above the volume-scaled maximum is, and the model agrees",()=>{
+ const{imageGrowCapBytesV1}=require("../📐️elastic/🟦️.ts"),GiB=2**30,volumes=[256e9,994662584320,undefined];
+ const model=`import json,sys
+GIB=1<<30
+def scaled(v):return 128*GIB if v is None else min(128*GIB,max(4*GIB,v*1200//10000))
+print(json.dumps([max(min(32*GIB,scaled(v)),min(128*GIB,scaled(v))) for v in json.loads(sys.argv[1])]))`,run=Bun.spawnSync(["python3","-I","-c",model,JSON.stringify(volumes)]);
+ expect(run.exitCode,run.stderr.toString()).toBe(0);
+ expect(volumes.map(volume=>imageGrowCapBytesV1("darwin",volume))).toEqual(JSON.parse(run.stdout.toString()));
+ expect(imageGrowCapBytesV1("darwin",994662584320)).toBe(Math.floor(994662584320*1200/10000));expect(40*GiB<imageGrowCapBytesV1("darwin",994662584320)).toBe(true);
 });

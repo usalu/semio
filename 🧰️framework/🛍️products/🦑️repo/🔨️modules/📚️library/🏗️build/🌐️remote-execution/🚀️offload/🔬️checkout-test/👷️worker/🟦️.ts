@@ -32,8 +32,8 @@ export type CheckoutTestOverlayPortV1=(request:Readonly<{nonce:string;entries:re
 
 /** 🦀️ The command line of the cargo gate in the overlay `root`: the crates the manifest paths name, in the Cargo workspace they share, `repo cargo ... check ... [--manifest-path <workspace>] --jobs N -p crate...` with N from the memory this machine has free now (the memory cap of the Rust gate policy at most). */
 const cargoArgumentsV1=async(repo:string,root:string,manifests:readonly string[],family?:string):Promise<readonly string[]>=>{
- const [{freemem},{rustArgumentsV1,rustJobsV1},{rustGroupOfManifestsV1}]=await Promise.all([import("node:os"),import("../../../../🦀️rust-change/🟦️.ts"),import("../../../../🦀️rust-change/🧭️ownership/🟦️.ts")]);
- return [repo,...rustArgumentsV1({id:0,...rustGroupOfManifestsV1(root,manifests),jobs:rustJobsV1(Math.floor(freemem()/1048576)),...family===undefined?{}:{family}},"check")];
+ const [{hostAvailableOrFreeBytesV1},{rustArgumentsV1,rustJobsV1},{rustGroupOfManifestsV1}]=await Promise.all([import("../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts"),import("../../../../🦀️rust-change/🟦️.ts"),import("../../../../🦀️rust-change/🧭️ownership/🟦️.ts")]);
+ return [repo,...rustArgumentsV1({id:0,...rustGroupOfManifestsV1(root,manifests),jobs:rustJobsV1(Math.floor(hostAvailableOrFreeBytesV1()/1048576)),...family===undefined?{}:{family}},"check")];
 };
 
 /** 🚨️ The typed fault of a test run that gave no verdict: its exit code, the signal that ended it (a status above 128 names it), the bounded tails of both streams and the message in both languages. Pure; nothing is thrown.

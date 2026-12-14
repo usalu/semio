@@ -14,6 +14,9 @@ impl Runner for Fake {
         self.seen.borrow_mut().push((tool.to_owned(), arguments.to_vec()));
         Ok(if self.codes.borrow().is_empty() { 0 } else { self.codes.borrow_mut().remove(0) })
     }
+    fn capture(&self, tool: &str, arguments: &[String], directory: &Path) -> Result<(i32, Vec<u8>), Text> {
+        self.run(tool, arguments, directory, &|| false).map(|code| (code, Vec::new()))
+    }
 }
 
 fn words(row: &Value) -> Vec<String> { row.as_array().unwrap().iter().map(|word| word.as_str().unwrap().to_owned()).collect() }

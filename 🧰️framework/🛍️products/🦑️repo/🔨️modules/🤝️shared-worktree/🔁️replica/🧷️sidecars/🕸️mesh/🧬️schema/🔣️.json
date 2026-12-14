@@ -1,206 +1,1870 @@
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "semio://shared-worktree/replica/sidecars/mesh",
-  "title": "Fleet SSH Mesh",
-  "description": "EN: The SSH mesh of a fleet group: every machine runs a user-level sshd (no privileges) that only accepts the fleet keys of the roster and only runs the fleet gate (a forced command with a closed set of verbs), and every machine reaches every other with its own fleet key. Keys, roster and revocations travel through the replica store (`<store>/v1/fleet/mesh/`). DE: Das SSH-Netz einer Flottengruppe: jede Maschine betreibt einen sshd ohne Privilegien, der nur die Flottenschlüssel des Verzeichnisses annimmt und nur das Flottentor ausführt (erzwungener Befehl mit geschlossener Verbmenge); Schlüssel, Verzeichnis und Widerrufe reisen über den Replikaspeicher.",
-  "definitions": {
-    "Origin": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"},
-    "PublicKey": {"type": "string", "pattern": "^ssh-ed25519 [A-Za-z0-9+/]{68}$"},
-    "Fingerprint": {"type": "string", "pattern": "^SHA256:[A-Za-z0-9+/]{43}$"},
-    "Platform": {"enum": ["linux", "macos", "windows"]},
-    "Verb": {"enum": ["status", "stopped", "resume", "restart-replica", "adopt", "collect", "reap", "shell"]},
-    "Policy": {
-      "description": "EN: The mesh policy. `port` of the user-level sshd; keys rotate after `rotateDays`, a rotated user key stays accepted and a rotated host key stays known for `overlapDays`; a next host key becomes active `hostActivationMilliseconds` after it was published; roster entries not refreshed for `rosterStaleDays` are ignored; `provisionMilliseconds` is the round of the sidecar; `verbs` is the closed set of the gate with the kind of arguments each takes and whether it is allowed (`shell` is off: no blanket shell); `agentNames` are the process names (basename, exact) the gate may resume; `resumeAfterSeconds` is how long a process must be stopped before it counts as paused; `reapParentNames` are the names of the parents the gate may end after SIGCHLD left their zombies; candidate binaries per platform; the per-account directory and the service name. DE: Die Netzrichtlinie: Port, Rotation, Überlappung, Verbmenge des Tors (keine Shell), wiederaufnehmbare Prozessnamen, Binärkandidaten, Verzeichnis und Dienstname.",
-      "const": {
-        "port": 22977,
-        "rotateDays": 30,
-        "overlapDays": 3,
-        "hostActivationMilliseconds": 600000,
-        "rosterStaleDays": 14,
-        "provisionMilliseconds": 60000,
-        "connectTimeoutSeconds": 6,
-        "commandTimeoutSeconds": 900,
-        "verbs": {
-          "status": {"enabled": true, "arguments": "none"},
-          "stopped": {"enabled": true, "arguments": "none"},
-          "resume": {"enabled": true, "arguments": "pids"},
-          "restart-replica": {"enabled": true, "arguments": "none"},
-          "adopt": {"enabled": true, "arguments": "digest"},
-          "collect": {"enabled": true, "arguments": "none"},
-          "reap": {"enabled": true, "arguments": "none"},
-          "shell": {"enabled": false, "arguments": "any"}
-        },
-        "agentNames": ["claude", "codex", "droid", "kiro-cli", "cursor-agent", "copilot", "gemini", "node", "bun", "repo"],
-        "resumeAfterSeconds": 60,
-        "reapParentNames": ["bun", "node", "repo"],
-        "reapMinimum": 5,
-        "binaries": {
-          "sshd": {"macos": ["/usr/sbin/sshd"], "linux": ["/usr/sbin/sshd", "/usr/local/sbin/sshd", "/usr/bin/sshd"], "windows": ["C:\\Windows\\System32\\OpenSSH\\sshd.exe", "C:\\Program Files\\OpenSSH\\sshd.exe"]},
-          "ssh": {"macos": ["/usr/bin/ssh"], "linux": ["/usr/bin/ssh", "/usr/local/bin/ssh"], "windows": ["C:\\Windows\\System32\\OpenSSH\\ssh.exe", "C:\\Program Files\\OpenSSH\\ssh.exe"]},
-          "keygen": {"macos": ["/usr/bin/ssh-keygen"], "linux": ["/usr/bin/ssh-keygen", "/usr/local/bin/ssh-keygen"], "windows": ["C:\\Windows\\System32\\OpenSSH\\ssh-keygen.exe", "C:\\Program Files\\OpenSSH\\ssh-keygen.exe"]}
-        },
-        "directory": {"macos": "Library/Application Support/semio/fleet/mesh", "linux": ".local/share/semio/fleet/mesh", "windows": "AppData\\Local\\semio\\fleet\\mesh"},
-        "service": {"macos": "tech.semio.fleet.mesh", "linux": "semio-fleet-mesh.service", "windows": "semio-fleet-mesh"},
-        "replica": {"macos": "tech.semio.fleet.replica", "linux": "semio-fleet-replica", "windows": "semio-fleet-replica"}
-      }
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio://shared-worktree/replica/sidecars/mesh",
+ "title": "Fleet SSH Mesh",
+ "description": "EN: The SSH mesh of a fleet group: every machine runs a user-level sshd (no privileges) that only accepts the fleet keys of the roster and only runs the fleet gate (a forced command with a closed set of verbs), and every machine reaches every other with its own fleet key. Keys, roster and revocations travel through the replica store (`<store>/v1/fleet/mesh/`). DE: Das SSH-Netz einer Flottengruppe: jede Maschine betreibt einen sshd ohne Privilegien, der nur die Flottenschlüssel des Verzeichnisses annimmt und nur das Flottentor ausführt (erzwungener Befehl mit geschlossener Verbmenge); Schlüssel, Verzeichnis und Widerrufe reisen über den Replikaspeicher.",
+ "definitions": {
+  "Origin": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+  },
+  "PublicKey": {
+   "type": "string",
+   "pattern": "^ssh-ed25519 [A-Za-z0-9+/]{68}$"
+  },
+  "Fingerprint": {
+   "type": "string",
+   "pattern": "^SHA256:[A-Za-z0-9+/]{43}$"
+  },
+  "Platform": {
+   "enum": [
+    "linux",
+    "macos",
+    "windows"
+   ]
+  },
+  "Verb": {
+   "enum": [
+    "status",
+    "stopped",
+    "resume",
+    "restart-replica",
+    "adopt",
+    "collect",
+    "reap",
+    "shell"
+   ]
+  },
+  "Policy": {
+   "description": "EN: The mesh policy. `port` of the user-level sshd; keys rotate after `rotateDays`, a rotated user key stays accepted and a rotated host key stays known for `overlapDays`; a next host key becomes active `hostActivationMilliseconds` after it was published; roster entries not refreshed for `rosterStaleDays` are ignored; `provisionMilliseconds` is the round of the sidecar; `verbs` is the closed set of the gate with the kind of arguments each takes and whether it is allowed (`shell` is off: no blanket shell); `agentNames` are the process names (basename, exact) the gate may resume; `resumeAfterSeconds` is how long a process must be stopped before it counts as paused; `reapParentNames` are the names of the parents the gate may end after SIGCHLD left their zombies; candidate binaries per platform; the per-account directory and the service name. DE: Die Netzrichtlinie: Port, Rotation, Überlappung, Verbmenge des Tors (keine Shell), wiederaufnehmbare Prozessnamen, Binärkandidaten, Verzeichnis und Dienstname.",
+   "const": {
+    "gateVersion": 7,
+    "port": 22977,
+    "mac": {
+     "placeholders": [
+      "02:00:00:00:00:00"
+     ],
+     "multicastBit": 1,
+     "locallyAdministeredBit": 2
     },
-    "Key": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["key", "fingerprint", "createdMs", "activeFromMs", "retiresMs"],
-      "properties": {
-        "key": {"$ref": "#/definitions/PublicKey"},
-        "fingerprint": {"$ref": "#/definitions/Fingerprint"},
-        "createdMs": {"type": "integer", "minimum": 0},
-        "activeFromMs": {"type": "integer", "minimum": 0},
-        "retiresMs": {"type": ["integer", "null"], "minimum": 0}
-      }
+    "restart": {
+     "kickstartTimeoutMilliseconds": 120000,
+     "confirmAttempts": 30,
+     "confirmIntervalMilliseconds": 1000
     },
-    "RosterEntry": {
-      "description": "EN: `<store>/v1/fleet/mesh/roster/<origin>.json`, written only by its origin: the account, the addresses and port to reach it, its user keys (accepted by every peer until `retiresMs`) and host keys (known to every peer until `retiresMs`; the sshd presents the newest active one), the MAC addresses for wake-on-LAN, the sequence that grows with every change and the wall clock of the last refresh. DE: Der Verzeichniseintrag einer Herkunft, nur von ihr geschrieben.",
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["version", "originId", "platform", "user", "port", "addresses", "macs", "userKeys", "hostKeys", "sequence", "wallMs"],
-      "properties": {
-        "version": {"const": 1},
-        "originId": {"$ref": "#/definitions/Origin"},
-        "platform": {"$ref": "#/definitions/Platform"},
-        "user": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$"},
-        "port": {"type": "integer", "minimum": 1024, "maximum": 65535},
-        "addresses": {"type": "array", "maxItems": 8, "items": {"type": "string", "pattern": "^[0-9.]{7,15}$"}},
-        "macs": {"type": "array", "maxItems": 8, "items": {"type": "string", "pattern": "^[0-9a-f]{2}(:[0-9a-f]{2}){5}$"}},
-        "userKeys": {"type": "array", "minItems": 1, "maxItems": 4, "items": {"$ref": "#/definitions/Key"}},
-        "hostKeys": {"type": "array", "minItems": 1, "maxItems": 4, "items": {"$ref": "#/definitions/Key"}},
-        "sequence": {"type": "integer", "minimum": 1},
-        "wallMs": {"type": "integer", "minimum": 0}
-      }
+    "rotateDays": 30,
+    "overlapDays": 3,
+    "hostActivationMilliseconds": 600000,
+    "rosterStaleDays": 14,
+    "probe": {
+     "everyMilliseconds": 900000,
+     "batch": 2,
+     "timeoutSeconds": 12
     },
-    "Revocation": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["kind", "value", "byOrigin", "atMs", "reason"],
-      "properties": {
-        "kind": {"enum": ["origin", "key"]},
-        "value": {"type": "string", "minLength": 1, "maxLength": 64},
-        "byOrigin": {"$ref": "#/definitions/Origin"},
-        "atMs": {"type": "integer", "minimum": 0},
-        "reason": {"type": "string", "maxLength": 300}
-      }
+    "virtualInterfaces": {
+     "names": ["^vEthernet", "^VMware", "^VirtualBox", "^vboxnet", "^Hyper-V", "^WSL", "^docker", "^br-", "^veth", "^virbr", "^vmnet", "^bridge", "^utun", "^awdl", "^llw", "^tun\\d", "^tap\\d", "^ap\\d", "^anpi", "^gif", "^stf", "^Loopback", "^Bluetooth"],
+     "macPrefixes": ["00:50:56", "00:0c:29", "00:05:69", "08:00:27", "0a:00:27", "00:15:5d", "02:42:", "00:1c:42", "00:16:3e"]
     },
-    "Revocations": {
-      "description": "EN: `<store>/v1/fleet/mesh/revoked.json`: origins and key fingerprints no peer accepts or trusts any more; an origin whose current key is revoked rotates it at its next round. DE: Widerrufene Herkünfte und Schlüssel.",
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["version", "entries"],
-      "properties": {
-        "version": {"const": 1},
-        "entries": {"type": "array", "maxItems": 512, "items": {"$ref": "#/definitions/Revocation"}}
-      }
+    "provisionMilliseconds": 60000,
+    "connectTimeoutSeconds": 6,
+    "commandTimeoutSeconds": 900,
+    "verbs": {
+     "ping": {
+      "enabled": true,
+      "arguments": "none"
+     },
+     "status": {
+      "enabled": true,
+      "arguments": "none"
+     },
+     "stopped": {
+      "enabled": true,
+      "arguments": "none"
+     },
+     "resume": {
+      "enabled": true,
+      "arguments": "pids"
+     },
+     "restart-replica": {
+      "enabled": true,
+      "arguments": "none"
+     },
+     "adopt": {
+      "enabled": true,
+      "arguments": "digest"
+     },
+     "collect": {
+      "enabled": true,
+      "arguments": "none"
+     },
+     "reap": {
+      "enabled": true,
+      "arguments": "none"
+     },
+     "shell": {
+      "enabled": false,
+      "arguments": "any"
+     }
     },
-    "Process": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["pid", "ppid", "comm"],
-      "properties": {
-        "pid": {"type": "integer", "minimum": 1},
-        "ppid": {"type": "integer", "minimum": 0},
-        "comm": {"type": "string", "maxLength": 128},
-        "stoppedForMs": {"type": "integer", "minimum": 0}
-      }
+    "agentNames": [
+     "claude",
+     "codex",
+     "droid",
+     "kiro-cli",
+     "cursor-agent",
+     "copilot",
+     "gemini",
+     "node",
+     "bun",
+     "repo"
+    ],
+    "resumeAfterSeconds": 60,
+    "reapParentNames": [
+     "bun",
+     "node",
+     "repo"
+    ],
+    "reapMinimum": 5,
+    "binaries": {
+     "sshd": {
+      "macos": [
+       "/usr/sbin/sshd"
+      ],
+      "linux": [
+       "/usr/sbin/sshd",
+       "/usr/local/sbin/sshd",
+       "/usr/bin/sshd"
+      ],
+      "windows": [
+       "C:\\Windows\\System32\\OpenSSH\\sshd.exe",
+       "C:\\Program Files\\OpenSSH\\sshd.exe"
+      ]
+     },
+     "ssh": {
+      "macos": [
+       "/usr/bin/ssh"
+      ],
+      "linux": [
+       "/usr/bin/ssh",
+       "/usr/local/bin/ssh"
+      ],
+      "windows": [
+       "C:\\Windows\\System32\\OpenSSH\\ssh.exe",
+       "C:\\Program Files\\OpenSSH\\ssh.exe"
+      ]
+     },
+     "keygen": {
+      "macos": [
+       "/usr/bin/ssh-keygen"
+      ],
+      "linux": [
+       "/usr/bin/ssh-keygen",
+       "/usr/local/bin/ssh-keygen"
+      ],
+      "windows": [
+       "C:\\Windows\\System32\\OpenSSH\\ssh-keygen.exe",
+       "C:\\Program Files\\OpenSSH\\ssh-keygen.exe"
+      ]
+     }
     },
-    "GateStatus": {
-      "description": "EN: What the gate verb `status` prints: the machine, its disk and load, the installed boot program, the replica service and the stopped and zombie processes. DE: Was das Torverb `status` ausgibt.",
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["version", "platform", "wallMs", "uptimeSeconds", "load", "diskFreeBytes", "bootVersion", "replicaPid", "stopped", "zombies"],
-      "properties": {
-        "version": {"const": 1},
-        "platform": {"$ref": "#/definitions/Platform"},
-        "wallMs": {"type": "integer"},
-        "uptimeSeconds": {"type": "integer", "minimum": 0},
-        "load": {"type": "number", "minimum": 0},
-        "diskFreeBytes": {"type": ["integer", "null"], "minimum": 0},
-        "bootVersion": {"type": ["integer", "null"]},
-        "replicaPid": {"type": ["integer", "null"]},
-        "stopped": {"type": "array", "maxItems": 256, "items": {"$ref": "#/definitions/Process"}},
-        "zombies": {"type": "array", "maxItems": 1024, "items": {"$ref": "#/definitions/Process"}}
-      }
+    "directory": {
+     "macos": "Library/Application Support/semio/fleet/mesh",
+     "linux": ".local/share/semio/fleet/mesh",
+     "windows": "AppData\\Local\\semio\\fleet\\mesh"
     },
-    "MeshState": {
-      "description": "EN: `<store>/v1/origins/<origin>/mesh.json`, published by the mesh sidecar every round: whether the service and its sshd run (with the tail of the sshd log), the roster sequence it serves, how many peers it accepts and knows, the last probe of each peer and the last notice. DE: Der Netzzustand einer Herkunft.",
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["version", "originId", "wallMs", "service", "accepted", "known", "sshd", "peers", "notice"],
-      "properties": {
-        "version": {"const": 1},
-        "originId": {"$ref": "#/definitions/Origin"},
-        "wallMs": {"type": "integer"},
-        "service": {"enum": ["running", "installed", "missing", "unsupported"]},
-        "accepted": {"type": "integer", "minimum": 0},
-        "known": {"type": "integer", "minimum": 0},
-        "sshd": {"description": "EN: The sshd of the mesh service as `meshServeReportV1` reads it: its pid (null when none runs), the age of `serve.json` (null without one) the last lines of `sshd.log` and the last lines of `service.log` (what the service printed before or instead of serving), so a peer that is refused can read why. DE: Der sshd des Netzdienstes: PID (null, wenn keiner läuft), Alter von `serve.json`, die letzten Zeilen von `sshd.log` und von `service.log` (was der Dienst vor oder statt des Betriebs ausgab).", "type": "object", "additionalProperties": false, "required": ["pid", "ageMs", "logTail", "serviceTail"], "properties": {"pid": {"type": ["integer", "null"]}, "ageMs": {"type": ["integer", "null"], "minimum": 0}, "logTail": {"type": "string", "maxLength": 1000}, "serviceTail": {"type": "string", "maxLength": 1000}}},
-        "peers": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "required": ["reachable", "atMs"], "properties": {"reachable": {"type": "boolean"}, "atMs": {"type": "integer"}, "error": {"type": "string", "maxLength": 300}}}},
-        "unmeshed": {"description": "EN: Origins the fleet enrolled (a fresh attestation or address row in the store) that this machine finds without a usable roster entry (`no-roster-entry`) or with one its sidecar has stopped refreshing (`stale-entry`): no healer can reach them over the mesh. DE: Eingeschriebene Herkünfte ohne brauchbaren Verzeichniseintrag.", "type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["originId", "reason", "attestAgeMs"], "properties": {"originId": {"$ref": "#/definitions/Origin"}, "reason": {"enum": ["no-roster-entry", "stale-entry"]}, "attestAgeMs": {"type": ["integer", "null"], "minimum": 0}}}},
-        "notice": {"oneOf": [{"type": "null"}, {"$ref": "#/definitions/Notice"}]}
-      }
+    "service": {
+     "macos": "tech.semio.fleet.mesh",
+     "linux": "semio-fleet-mesh.service",
+     "windows": "semio-fleet-mesh"
     },
-    "Notice": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["key", "params", "en", "de"],
-      "properties": {
-        "key": {"type": "string"},
-        "params": {"type": "object", "additionalProperties": {"type": "string"}},
-        "en": {"type": "string"},
-        "de": {"type": "string"}
-      }
+    "replica": {
+     "macos": "tech.semio.fleet.replica",
+     "linux": "semio-fleet-replica",
+     "windows": "semio-fleet-replica"
     },
-    "Messages": {
-      "description": "EN: The typed notices of the mesh and its gate, English and German, with `{name}` placeholders. DE: Die typisierten Meldungen des Netzes und seines Tors.",
-      "const": {
-        "mesh.provisioned": {"en": "Mesh of {origin} ready: sshd on port {port}, {accepted} peer keys accepted, {known} peer hosts known.", "de": "Netz von {origin} bereit: sshd auf Port {port}, {accepted} Peer-Schlüssel angenommen, {known} Peer-Rechner bekannt."},
-        "mesh.sshd-missing": {"en": "No sshd found on {platform} (looked for {candidates}); the mesh cannot accept connections here.", "de": "Kein sshd auf {platform} gefunden (gesucht: {candidates}); das Netz kann hier keine Verbindungen annehmen."},
-        "mesh.key-rotated": {"en": "Rotated the mesh {kind} key of {origin}: new {fingerprint}, the previous one stays valid until {until}.", "de": "Netz-{kind}-Schlüssel von {origin} rotiert: neu {fingerprint}, der vorige bleibt bis {until} gültig."},
-        "mesh.key-revoked": {"en": "The mesh key {fingerprint} of {origin} is revoked; rotating it now.", "de": "Der Netzschlüssel {fingerprint} von {origin} ist widerrufen; er wird jetzt rotiert."},
-        "mesh.revoked": {"en": "Revoked {kind} {value} by {by}: {reason}", "de": "{kind} {value} durch {by} widerrufen: {reason}"},
-        "mesh.service-installed": {"en": "Installed the mesh service {service}.", "de": "Netzdienst {service} eingerichtet."},
-        "mesh.service-failed": {"en": "Could not install the mesh service {service}: {error}", "de": "Netzdienst {service} konnte nicht eingerichtet werden: {error}"},
-        "mesh.peer-unreachable": {"en": "Peer {peer} is not reachable over the mesh: {error}", "de": "Peer {peer} ist über das Netz nicht erreichbar: {error}"},
-        "gate.refused": {"en": "The fleet gate refused {verb} from {peer}: {reason}.", "de": "Das Flottentor hat {verb} von {peer} abgelehnt: {reason}."},
-        "gate.done": {"en": "The fleet gate ran {verb} for {peer}: {result}.", "de": "Das Flottentor hat {verb} für {peer} ausgeführt: {result}."},
-        "gate.failed": {"en": "The fleet gate could not run {verb} for {peer}: {error}", "de": "Das Flottentor konnte {verb} für {peer} nicht ausführen: {error}"},
-        "reason.empty": {"en": "no command", "de": "kein Befehl"},
-        "reason.verb-unknown": {"en": "the verb is not one of the gate", "de": "das Verb gehört nicht zum Tor"},
-        "reason.verb-refused": {"en": "the policy does not allow this verb", "de": "die Richtlinie erlaubt dieses Verb nicht"},
-        "reason.argument-invalid": {"en": "an argument is not of the declared kind", "de": "ein Argument hat nicht die erklärte Art"}
-      }
-    },
-    "GateCase": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["command", "expected"],
-      "properties": {
-        "command": {"type": "string"},
-        "expected": {"type": "object"}
-      }
-    },
-    "Fixture": {
-      "description": "EN: The language-agnostic cases of the pure mesh rules, played by `🟨️.mjs`, the Rust twin and the Python oracle. DE: Die sprachunabhängigen Fälle der reinen Netzregeln.",
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["version", "nowMs", "self", "gateCommand", "gate", "rotation", "roster", "revocations", "authorized", "known"],
-      "properties": {
-        "version": {"const": 1},
-        "nowMs": {"type": "integer"},
-        "gate": {"type": "array", "items": {"$ref": "#/definitions/GateCase"}},
-        "rotation": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["createdMs", "expected"], "properties": {"createdMs": {"type": "integer"}, "expected": {"enum": ["keep", "rotate"]}}}},
-        "roster": {"type": "array", "items": {"$ref": "#/definitions/RosterEntry"}},
-        "revocations": {"$ref": "#/definitions/Revocations"},
-        "self": {"$ref": "#/definitions/Origin"},
-        "gateCommand": {"type": "string"},
-        "authorized": {"type": "string"},
-        "known": {"type": "string"}
-      }
+    "disk": {
+     "floorBytes": 25769803776,
+     "keepSeals": 2,
+     "runLogDays": 1,
+     "viewDays": 7,
+     "censusMilliseconds": 60000,
+     "statusMilliseconds": 12000,
+     "statusCacheMilliseconds": 1800000,
+     "removeMilliseconds": 120000,
+     "cacheDays": 7,
+     "collectMilliseconds": 300000,
+     "imageFloorBytes": 17287340032,
+     "imageQuietMilliseconds": 900000,
+     "imageDetachMilliseconds": 60000,
+     "partsMilliseconds": 25000,
+     "mountsMilliseconds": 5000,
+     "kindMilliseconds": 3000,
+     "openMilliseconds": 2000,
+     "wardenStaleMilliseconds": 30000
     }
+   }
+  },
+  "Key": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "key",
+    "fingerprint",
+    "createdMs",
+    "activeFromMs",
+    "retiresMs"
+   ],
+   "properties": {
+    "key": {
+     "$ref": "#/definitions/PublicKey"
+    },
+    "fingerprint": {
+     "$ref": "#/definitions/Fingerprint"
+    },
+    "createdMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "activeFromMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "retiresMs": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    }
+   }
+  },
+  "RosterEntry": {
+   "description": "EN: `<store>/v1/fleet/mesh/roster/<origin>.json`, written only by its origin: the account, the addresses and port to reach it, its user keys (accepted by every peer until `retiresMs`) and host keys (known to every peer until `retiresMs`; the sshd presents the newest active one), the MAC addresses for wake-on-LAN, the sequence that grows with every change and the wall clock of the last refresh. DE: Der Verzeichniseintrag einer Herkunft, nur von ihr geschrieben.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "originId",
+    "platform",
+    "user",
+    "port",
+    "addresses",
+    "macs",
+    "userKeys",
+    "hostKeys",
+    "sequence",
+    "wallMs"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "originId": {
+     "$ref": "#/definitions/Origin"
+    },
+    "platform": {
+     "$ref": "#/definitions/Platform"
+    },
+    "user": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9._-]{1,64}$"
+    },
+    "port": {
+     "type": "integer",
+     "minimum": 1024,
+     "maximum": 65535
+    },
+    "addresses": {
+     "type": "array",
+     "maxItems": 8,
+     "items": {
+      "type": "string",
+      "pattern": "^[0-9.]{7,15}$"
+     }
+    },
+    "macs": {
+     "type": "array",
+     "maxItems": 8,
+     "items": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{2}(:[0-9a-f]{2}){5}$"
+     }
+    },
+    "userKeys": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 4,
+     "items": {
+      "$ref": "#/definitions/Key"
+     }
+    },
+    "hostKeys": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 4,
+     "items": {
+      "$ref": "#/definitions/Key"
+     }
+    },
+    "sequence": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "wallMs": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "Revocation": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "kind",
+    "value",
+    "byOrigin",
+    "atMs",
+    "reason"
+   ],
+   "properties": {
+    "kind": {
+     "enum": [
+      "origin",
+      "key"
+     ]
+    },
+    "value": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 64
+    },
+    "byOrigin": {
+     "$ref": "#/definitions/Origin"
+    },
+    "atMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "reason": {
+     "type": "string",
+     "maxLength": 300
+    }
+   }
+  },
+  "Revocations": {
+   "description": "EN: `<store>/v1/fleet/mesh/revoked.json`: origins and key fingerprints no peer accepts or trusts any more; an origin whose current key is revoked rotates it at its next round. DE: Widerrufene Herkünfte und Schlüssel.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "entries"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "entries": {
+     "type": "array",
+     "maxItems": 512,
+     "items": {
+      "$ref": "#/definitions/Revocation"
+     }
+    }
+   }
+  },
+  "Process": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "pid",
+    "ppid",
+    "comm"
+   ],
+   "properties": {
+    "pid": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "ppid": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "comm": {
+     "type": "string",
+     "maxLength": 128
+    },
+    "stoppedForMs": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "BootStatus": {
+   "description": "EN: What the boot program of the machine reports about itself in `status`, structured fields only (no log text): its own state (phase, source, digest, reason up to 200 characters, number of attempts and the last outcome, next try, the pre-launch step it is in with its age, boot version, ages), the health gate of the native binary, the installed native binary with its source digest and the daemon child with whether it lives and its age; each part is null while the machine has none. DE: Was die Boot-Stufe der Maschine in `status` über sich meldet, nur strukturierte Felder (kein Protokolltext).",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "state",
+    "gate",
+    "native",
+    "daemon",
+    "exits",
+    "facts",
+    "stall",
+    "shim",
+    "engine"
+   ],
+   "properties": {
+    "state": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "additionalProperties": false,
+     "required": [
+      "phase",
+      "source",
+      "digest",
+      "reason",
+      "attempts",
+      "lastOutcome",
+      "nextMs",
+      "step",
+      "stepAgeMs",
+      "bootVersion",
+      "startedAgeMs",
+      "ageMs"
+     ],
+     "properties": {
+      "phase": {
+       "type": "string"
+      },
+      "source": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "digest": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "reason": {
+       "type": "string",
+       "maxLength": 200
+      },
+      "attempts": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "lastOutcome": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "maxLength": 200
+      },
+      "nextMs": {
+       "type": [
+        "integer",
+        "null"
+       ]
+      },
+      "step": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "stepAgeMs": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "minimum": 0
+      },
+      "bootVersion": {
+       "type": [
+        "integer",
+        "null"
+       ]
+      },
+      "startedAgeMs": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "minimum": 0
+      },
+      "ageMs": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "minimum": 0
+      }
+     }
+    },
+    "gate": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "additionalProperties": false,
+     "required": [
+      "ok",
+      "sha256",
+      "reason",
+      "ageMs"
+     ],
+     "properties": {
+      "ok": {
+       "type": "boolean"
+      },
+      "sha256": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "reason": {
+       "type": "string",
+       "maxLength": 200
+      },
+      "ageMs": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "minimum": 0
+      }
+     }
+    },
+    "native": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "additionalProperties": false,
+     "required": [
+      "bytes",
+      "mtimeMs",
+      "sourceDigest"
+     ],
+     "properties": {
+      "bytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "mtimeMs": {
+       "type": "integer"
+      },
+      "sourceDigest": {
+       "type": [
+        "string",
+        "null"
+       ]
+      }
+     }
+    },
+    "exits": {
+     "type": "array",
+     "maxItems": 3,
+     "items": {
+      "type": "string",
+      "maxLength": 120
+     }
+    },
+    "facts": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "description": "EN: The daemon child as the files of `.cache/f` of the worktree show it, readable while the daemon hangs: beat, ready marker, single-instance lock, health, status, size and age of the checkpoint and journal, resync markers. No log text. DE: Der Daemon-Kindprozess, wie ihn die Dateien von `.cache/f` zeigen.",
+     "additionalProperties": false,
+     "required": [
+      "beat",
+      "ready",
+      "lock",
+      "health",
+      "status",
+      "checkpoint",
+      "journal",
+      "resync"
+     ],
+     "properties": {
+      "beat": {
+       "type": [
+        "object",
+        "null"
+       ],
+       "additionalProperties": false,
+       "required": [
+        "phase",
+        "activity",
+        "lagMs",
+        "turns",
+        "pid",
+        "ageMs",
+        "startedAgeMs"
+       ],
+       "properties": {
+        "phase": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "activity": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "lagMs": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "turns": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "pid": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "ageMs": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "startedAgeMs": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        }
+       }
+      },
+      "ready": {
+       "type": [
+        "object",
+        "null"
+       ],
+       "additionalProperties": false,
+       "required": [
+        "pid",
+        "waiting"
+       ],
+       "properties": {
+        "pid": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "waiting": {
+         "type": "boolean"
+        }
+       }
+      },
+      "lock": {
+       "type": [
+        "object",
+        "null"
+       ],
+       "additionalProperties": false,
+       "required": [
+        "pid",
+        "alive",
+        "startedAgeMs"
+       ],
+       "properties": {
+        "pid": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "alive": {
+         "type": "boolean"
+        },
+        "startedAgeMs": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        }
+       }
+      },
+      "health": {
+       "type": [
+        "object",
+        "null"
+       ],
+       "additionalProperties": false,
+       "required": [
+        "pid",
+        "code",
+        "failures",
+        "bytes",
+        "ageMs"
+       ],
+       "properties": {
+        "pid": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "code": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "failures": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "bytes": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "ageMs": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        }
+       }
+      },
+      "status": {
+       "type": [
+        "object",
+        "null"
+       ],
+       "additionalProperties": false,
+       "required": [
+        "bytes",
+        "ageMs"
+       ],
+       "properties": {
+        "bytes": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "ageMs": {
+         "type": [
+          "integer",
+          "null"
+         ],
+         "minimum": 0
+        }
+       }
+      },
+      "checkpoint": {
+       "type": [
+        "object",
+        "null"
+       ],
+       "additionalProperties": false,
+       "required": [
+        "bytes",
+        "ageMs"
+       ],
+       "properties": {
+        "bytes": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "ageMs": {
+         "type": [
+          "integer",
+          "null"
+         ],
+         "minimum": 0
+        }
+       }
+      },
+      "journal": {
+       "type": [
+        "object",
+        "null"
+       ],
+       "additionalProperties": false,
+       "required": [
+        "bytes",
+        "ageMs"
+       ],
+       "properties": {
+        "bytes": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "ageMs": {
+         "type": [
+          "integer",
+          "null"
+         ],
+         "minimum": 0
+        }
+       }
+      },
+      "resync": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "rebaseline",
+        "resynced"
+       ],
+       "properties": {
+        "rebaseline": {
+         "type": "boolean"
+        },
+        "resynced": {
+         "type": "boolean"
+        }
+       }
+      }
+     }
+    },
+    "daemon": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "additionalProperties": false,
+     "required": [
+      "pid",
+      "alive",
+      "ageMs",
+      "native"
+     ],
+     "properties": {
+      "pid": {
+       "type": [
+        "integer",
+        "null"
+       ]
+      },
+      "alive": {
+       "type": "boolean"
+      },
+      "ageMs": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "minimum": 0
+      },
+      "native": {
+       "type": "boolean"
+      }
+     }
+    },
+    "shim": {
+     "description": "EN: The last line the service shim (`boot.sh`) noted in `shim.txt` (which runtime it starts, why one was stopped, that the image opener was cut off) and its age, so a machine whose boot program never writes its state is still seen at the step where it stands; null without the file. DE: Die letzte Zeile, die die Dienst-Schale (`boot.sh`) in `shim.txt` vermerkt hat, und ihr Alter; null ohne die Datei.",
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "text",
+        "ageMs"
+       ],
+       "properties": {
+        "text": {
+         "type": "string",
+         "maxLength": 400
+        },
+        "ageMs": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        }
+       }
+      }
+     ]
+    },
+    "stall": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "pid",
+        "stalledMs",
+        "step",
+        "stepAgeMs",
+        "ageMs"
+       ],
+       "properties": {
+        "pid": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "stalledMs": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "step": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "stepAgeMs": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "ageMs": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        }
+       }
+      }
+     ]
+    },
+    "engine": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  },
+  "GateStatus": {
+   "description": "EN: What the gate verb `status` prints: the machine, its disk and load, the installed boot program, the replica service and the stopped and zombie processes. DE: Was das Torverb `status` ausgibt.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "platform",
+    "wallMs",
+    "uptimeSeconds",
+    "load",
+    "diskFreeBytes",
+    "bootVersion",
+    "replicaPid",
+    "stopped",
+    "zombies"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "platform": {
+     "$ref": "#/definitions/Platform"
+    },
+    "wallMs": {
+     "type": "integer"
+    },
+    "uptimeSeconds": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "load": {
+     "type": "number",
+     "minimum": 0
+    },
+    "diskFreeBytes": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "bootVersion": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "replicaPid": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "boot": {
+     "anyOf": [
+      {
+       "$ref": "#/definitions/BootStatus"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "stopped": {
+     "type": "array",
+     "maxItems": 256,
+     "items": {
+      "$ref": "#/definitions/Process"
+     }
+    },
+    "zombies": {
+     "type": "array",
+     "maxItems": 1024,
+     "items": {
+      "$ref": "#/definitions/Process"
+     }
+    },
+    "disk": {
+     "anyOf": [
+      {
+       "$ref": "#/definitions/DiskStatus"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "blocked": {
+     "description": "EN: The block of status that did not answer (step boot or disk) and why; null when both answered. DE: Der Block, der nicht antwortete.",
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "step",
+        "reason",
+        "path",
+        "kind",
+        "flags",
+        "open"
+       ],
+       "properties": {
+        "step": {
+         "enum": [
+          "boot",
+          "disk"
+         ]
+        },
+        "reason": {
+         "type": "string",
+         "maxLength": 200
+        },
+        "path": {
+         "description": "EN: The last path the status child touched before it stopped answering; null when it named none. DE: Der letzte Pfad, den das Statuskind berührte.",
+         "type": [
+          "string",
+          "null"
+         ],
+         "maxLength": 160
+        },
+        "kind": {
+         "description": "EN: What `lstat` of that path answers in a child of its own: its type, `missing`, `error`, or `no-answer` when that child was killed too. DE: Was lstat des Pfads antwortet.",
+         "enum": [
+          "file",
+          "directory",
+          "symlink",
+          "fifo",
+          "socket",
+          "device",
+          "missing",
+          "error",
+          "no-answer",
+          null
+         ],
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "flags": {
+         "description": "EN: The BSD file flags of that path (`stat -f %Sf` in a killable child): `dataless` names a file whose content lives only in iCloud, `none` no flags; null off macOS or without an answer. DE: Die BSD-Dateiflags des Pfads.",
+         "type": [
+          "string",
+          "null"
+         ],
+         "maxLength": 80
+        },
+        "open": {
+         "description": "EN: Whether the first byte of that path can be read, asked in a child that is killed after `openMilliseconds`: `opens`, `denied` (a consent or permission refusal), `missing`, `error`, or `blocked` (no answer in time). DE: Ob das erste Byte des Pfads lesbar ist.",
+         "enum": [
+          "opens",
+          "denied",
+          "missing",
+          "error",
+          "blocked",
+          null
+         ],
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       }
+      }
+     ]
+    },
+    "mounts": {
+     "description": "EN: The mount table below the home folder, the worktree and /Volumes, read with `mount` in a killable child (which never touches the mounts); null when it did not answer or the platform has none. DE: Die Einhängetabelle.",
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "array",
+       "maxItems": 64,
+       "items": {
+        "$ref": "#/definitions/Mount"
+       }
+      }
+     ]
+    }
+   }
+  },
+  "MeshState": {
+   "description": "EN: `<store>/v1/origins/<origin>/mesh.json`, published by the mesh sidecar every round: whether the service and its sshd run (with the tail of the sshd log), the roster sequence it serves, how many peers it accepts and knows, the last probe of each peer and the last notice. DE: Der Netzzustand einer Herkunft.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "originId",
+    "wallMs",
+    "service",
+    "accepted",
+    "known",
+    "sshd",
+    "peers",
+    "notice"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "originId": {
+     "$ref": "#/definitions/Origin"
+    },
+    "wallMs": {
+     "type": "integer"
+    },
+    "service": {
+     "enum": [
+      "running",
+      "installed",
+      "missing",
+      "unsupported"
+     ]
+    },
+    "accepted": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "known": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "sshd": {
+     "description": "EN: The sshd of the mesh service as `meshServeReportV1` reads it: its pid (null when none runs), the age of `serve.json` (null without one) the last lines of `sshd.log` and the last lines of `service.log` (what the service printed before or instead of serving), so a peer that is refused can read why. DE: Der sshd des Netzdienstes: PID (null, wenn keiner läuft), Alter von `serve.json`, die letzten Zeilen von `sshd.log` und von `service.log` (was der Dienst vor oder statt des Betriebs ausgab).",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "pid",
+      "ageMs",
+      "logTail",
+      "serviceTail"
+     ],
+     "properties": {
+      "pid": {
+       "type": [
+        "integer",
+        "null"
+       ]
+      },
+      "ageMs": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "minimum": 0
+      },
+      "logTail": {
+       "type": "string",
+       "maxLength": 1000
+      },
+      "serviceTail": {
+       "type": "string",
+       "maxLength": 1000
+      }
+     }
+    },
+    "peers": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "reachable",
+       "atMs"
+      ],
+      "properties": {
+       "reachable": {
+        "type": "boolean"
+       },
+       "atMs": {
+        "type": "integer"
+       },
+       "error": {
+        "type": "string",
+        "maxLength": 300
+       }
+      }
+     }
+    },
+    "probes": {
+     "description": "EN: The last login probe of every other roster peer, one light call of the `ping` verb (no census, no status) per peer and probe period, spread over the rounds: when it ran, whether the key was accepted and the gate answered, and the reason when not (`refused`: nothing listens on the port; `timeout`: no answer; `no-route`; `denied`: the key is not accepted; `host-key`; `no-ssh`; `no-address`; `error`). DE: Die letzte Anmeldeprobe jedes anderen Teilnehmers des Verzeichnisses.",
+     "type": "object",
+     "additionalProperties": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["atMs", "ok", "reason"],
+      "properties": {
+       "atMs": {"type": "integer", "minimum": 0},
+       "ok": {"type": "boolean"},
+       "reason": {"enum": ["login", "refused", "timeout", "no-route", "denied", "host-key", "no-ssh", "no-address", "error"]},
+       "address": {"type": "string", "maxLength": 64},
+       "error": {"type": "string", "maxLength": 300}
+      }
+     }
+    },
+    "unmeshed": {
+     "description": "EN: Origins the fleet enrolled (a fresh attestation or address row in the store) that this machine finds without a usable roster entry (`no-roster-entry`) or with one its sidecar has stopped refreshing (`stale-entry`): no healer can reach them over the mesh. DE: Eingeschriebene Herkünfte ohne brauchbaren Verzeichniseintrag.",
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "originId",
+       "reason",
+       "attestAgeMs"
+      ],
+      "properties": {
+       "originId": {
+        "$ref": "#/definitions/Origin"
+       },
+       "reason": {
+        "enum": [
+         "no-roster-entry",
+         "stale-entry"
+        ]
+       },
+       "attestAgeMs": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "minimum": 0
+       }
+      }
+     }
+    },
+    "notice": {
+     "oneOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/definitions/Notice"
+      }
+     ]
+    }
+   }
+  },
+  "Notice": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "key",
+    "params",
+    "en",
+    "de"
+   ],
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "params": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "en": {
+     "type": "string"
+    },
+    "de": {
+     "type": "string"
+    }
+   }
+  },
+  "Messages": {
+   "description": "EN: The typed notices of the mesh and its gate, English and German, with `{name}` placeholders. DE: Die typisierten Meldungen des Netzes und seines Tors.",
+   "const": {
+    "mesh.provisioned": {
+     "en": "Mesh of {origin} ready: sshd on port {port}, {accepted} peer keys accepted, {known} peer hosts known.",
+     "de": "Netz von {origin} bereit: sshd auf Port {port}, {accepted} Peer-Schlüssel angenommen, {known} Peer-Rechner bekannt."
+    },
+    "mesh.sshd-missing": {
+     "en": "No sshd found on {platform} (looked for {candidates}); the mesh cannot accept connections here.",
+     "de": "Kein sshd auf {platform} gefunden (gesucht: {candidates}); das Netz kann hier keine Verbindungen annehmen."
+    },
+    "mesh.key-rotated": {
+     "en": "Rotated the mesh {kind} key of {origin}: new {fingerprint}, the previous one stays valid until {until}.",
+     "de": "Netz-{kind}-Schlüssel von {origin} rotiert: neu {fingerprint}, der vorige bleibt bis {until} gültig."
+    },
+    "mesh.key-revoked": {
+     "en": "The mesh key {fingerprint} of {origin} is revoked; rotating it now.",
+     "de": "Der Netzschlüssel {fingerprint} von {origin} ist widerrufen; er wird jetzt rotiert."
+    },
+    "mesh.revoked": {
+     "en": "Revoked {kind} {value} by {by}: {reason}",
+     "de": "{kind} {value} durch {by} widerrufen: {reason}"
+    },
+    "mesh.service-installed": {
+     "en": "Installed the mesh service {service}.",
+     "de": "Netzdienst {service} eingerichtet."
+    },
+    "mesh.service-failed": {
+     "en": "Could not install the mesh service {service}: {error}",
+     "de": "Netzdienst {service} konnte nicht eingerichtet werden: {error}"
+    },
+    "mesh.peer-unreachable": {
+     "en": "Peer {peer} is not reachable over the mesh: {error}",
+     "de": "Peer {peer} ist über das Netz nicht erreichbar: {error}"
+    },
+    "gate.refused": {
+     "en": "The fleet gate refused {verb} from {peer}: {reason}.",
+     "de": "Das Flottentor hat {verb} von {peer} abgelehnt: {reason}."
+    },
+    "gate.done": {
+     "en": "The fleet gate ran {verb} for {peer}: {result}.",
+     "de": "Das Flottentor hat {verb} für {peer} ausgeführt: {result}."
+    },
+    "gate.failed": {
+     "en": "The fleet gate could not run {verb} for {peer}: {error}",
+     "de": "Das Flottentor konnte {verb} für {peer} nicht ausführen: {error}"
+    },
+    "mesh.disk-stuck": {
+     "en": "Disk below the {level} mark and stuck: nothing the product may remove is left ({passes} passes found nothing); {help}.",
+     "de": "Platte unter der Marke {level} und festgefahren: nichts, was das Produkt entfernen darf, ist übrig ({passes} Läufe fanden nichts); {help}."
+    },
+    "mesh.disk-help-build-images": {
+     "en": "only the build images, {size}, could free space; the gate verb collect retires them below the hard floor, least recently used first",
+     "de": "nur die Build-Images, {size}, könnten Platz schaffen; das Tor-Verb collect zieht sie unter der harten Untergrenze zurück, die am längsten ungenutzten zuerst"
+    },
+    "mesh.image-removing": {
+     "en": "Retiring build image {name} ({size}, last written {age} h ago); free space {free} below the hard floor {floor}.",
+     "de": "Build-Image {name} wird zurückgezogen ({size}, zuletzt vor {age} h beschrieben); freier Platz {free} unter der harten Untergrenze {floor}."
+    },
+    "mesh.image-removed": {
+     "en": "Retired build image {name}: {size} freed; it is a cache and is rebuilt or fetched again.",
+     "de": "Build-Image {name} zurückgezogen: {size} freigegeben; es ist ein Cache und wird neu gebaut oder wieder geholt."
+    },
+    "mesh.image-held": {
+     "en": "Kept build image {name} ({size}): {holder} holds it.",
+     "de": "Build-Image {name} ({size}) behalten: {holder} hält es."
+    },
+    "mesh.image-quiet": {
+     "en": "Kept build image {name} ({size}): written {age} min ago, so a build may still use it.",
+     "de": "Build-Image {name} ({size}) behalten: vor {age} min beschrieben, ein Build könnte es noch nutzen."
+    },
+    "mesh.image-failed": {
+     "en": "Build image {name} ({size}) could not be removed: {error}.",
+     "de": "Build-Image {name} ({size}) konnte nicht entfernt werden: {error}."
+    },
+    "mesh.image-cancelled": {
+     "en": "Build image retirement cancelled before {name}; images retired so far stay retired.",
+     "de": "Rückzug der Build-Images vor {name} abgebrochen; bisher zurückgezogene bleiben zurückgezogen."
+    },
+    "mesh.image-timed-out": {
+     "en": "Build image retirement ran out of time before {name}; the next collect continues.",
+     "de": "Dem Rückzug der Build-Images ging vor {name} die Zeit aus; das nächste collect macht weiter."
+    },
+    "mesh.disk-help-none": {
+     "en": "no cache of this machine could free space; a person has to free space",
+     "de": "kein Cache dieser Maschine könnte Platz schaffen; eine Person muss Platz schaffen"
+    },
+    "mesh.mac-unusable": {
+     "en": "The hardware address {mac} of {origin} cannot wake the machine ({reason}); no wake-on-LAN address is published.",
+     "de": "Die Hardware-Adresse {mac} von {origin} kann die Maschine nicht wecken ({reason}); es wird keine Wake-on-LAN-Adresse veröffentlicht."
+    },
+    "mac.placeholder": {
+     "en": "the operating system hides the real address behind its placeholder",
+     "de": "das Betriebssystem versteckt die echte Adresse hinter seinem Platzhalter"
+    },
+    "mac.zero": {
+     "en": "the address is all zero",
+     "de": "die Adresse ist null"
+    },
+    "mac.locally-administered": {
+     "en": "the address is locally administered, not a hardware address",
+     "de": "die Adresse ist lokal verwaltet, keine Hardware-Adresse"
+    },
+    "mac.multicast": {
+     "en": "the address is a multicast address",
+     "de": "die Adresse ist eine Multicast-Adresse"
+    },
+    "mac.malformed": {
+     "en": "the address is not six hexadecimal pairs",
+     "de": "die Adresse besteht nicht aus sechs Hexadezimalpaaren"
+    },
+    "mac.none": {
+     "en": "no interface carries the default route",
+     "de": "keine Schnittstelle trägt die Standardroute"
+    },
+    "reason.empty": {
+     "en": "no command",
+     "de": "kein Befehl"
+    },
+    "reason.verb-unknown": {
+     "en": "the verb is not one of the gate",
+     "de": "das Verb gehört nicht zum Tor"
+    },
+    "reason.verb-refused": {
+     "en": "the policy does not allow this verb",
+     "de": "die Richtlinie erlaubt dieses Verb nicht"
+    },
+    "reason.argument-invalid": {
+     "en": "an argument is not of the declared kind",
+     "de": "ein Argument hat nicht die erklärte Art"
+    }
+   }
+  },
+  "GateCase": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "command",
+    "expected"
+   ],
+   "properties": {
+    "command": {
+     "type": "string"
+    },
+    "expected": {
+     "type": "object"
+    }
+   }
+  },
+  "Fixture": {
+   "description": "EN: The language-agnostic cases of the pure mesh rules, played by `🟨️.mjs`, the Rust twin and the Python oracle. DE: Die sprachunabhängigen Fälle der reinen Netzregeln.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "nowMs",
+    "self",
+    "gateCommand",
+    "gate",
+    "rotation",
+    "roster",
+    "revocations",
+    "authorized",
+    "known",
+    "mac",
+    "route"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "nowMs": {
+     "type": "integer"
+    },
+    "gate": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/GateCase"
+     }
+    },
+    "mac": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "mac",
+       "expected"
+      ],
+      "properties": {
+       "mac": {
+        "type": "string"
+       },
+       "expected": {
+        "enum": [
+         "usable",
+         "malformed",
+         "zero",
+         "placeholder",
+         "multicast",
+         "locally-administered"
+        ]
+       }
+      }
+     }
+    },
+    "route": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "platform",
+       "routeText",
+       "device",
+       "hardwareText",
+       "expected"
+      ],
+      "properties": {
+       "platform": {
+        "$ref": "#/definitions/Platform"
+       },
+       "routeText": {
+        "type": "string"
+       },
+       "device": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "hardwareText": {
+        "type": "string"
+       },
+       "expected": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "rotation": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "createdMs",
+       "expected"
+      ],
+      "properties": {
+       "createdMs": {
+        "type": "integer"
+       },
+       "expected": {
+        "enum": [
+         "keep",
+         "rotate"
+        ]
+       }
+      }
+     }
+    },
+    "roster": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/RosterEntry"
+     }
+    },
+    "revocations": {
+     "$ref": "#/definitions/Revocations"
+    },
+    "self": {
+     "$ref": "#/definitions/Origin"
+    },
+    "gateCommand": {
+     "type": "string"
+    },
+    "authorized": {
+     "type": "string"
+    },
+    "known": {
+     "type": "string"
+    }
+   }
+  },
+  "DiskCategory": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "tier",
+    "bytes",
+    "files",
+    "partial"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "tier": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "bytes": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "files": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "partial": {
+     "type": "boolean"
+    }
+   },
+   "description": "EN: One category of semio-owned disk use; bytes and files are null when the census budget never reached the category (never 0), partial when its walk ended at its share of the time. DE: Eine Kategorie; null, wenn das Zeitbudget sie nie erreichte."
+  },
+  "DiskStatus": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "freeBytes",
+    "volumeBytes",
+    "usedBytes",
+    "floorBytes",
+    "censusAgeMs",
+    "categories"
+   ],
+   "properties": {
+    "freeBytes": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "floorBytes": {
+     "type": "integer"
+    },
+    "censusAgeMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "categories": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/DiskCategory"
+     }
+    },
+    "volumeBytes": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "usedBytes": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "stuck": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": ["level", "sinceMs", "passes", "nextMs", "helpKind", "helpBytes", "notice"],
+     "properties": {
+      "level": {"enum": ["soft", "hard"]},
+      "sinceMs": {"type": "integer", "minimum": 0},
+      "passes": {"type": "integer", "minimum": 1},
+      "nextMs": {"type": "integer", "minimum": 0},
+      "helpKind": {"enum": ["build-images", "none"]},
+      "helpBytes": {"type": "integer", "minimum": 0},
+      "notice": {"$ref": "#/definitions/Notice"}
+     },
+     "description": "EN: Present only while the disk warden of the machine reports that its last reclaim found nothing it may remove and nothing changed since; names the one thing that helps. DE: Nur vorhanden, solange der Platten-Wächter der Maschine meldet, dass seine letzte Rückgewinnung nichts fand, was er entfernen darf, und sich seither nichts änderte; nennt das eine, was hilft."
+    }
+   }
+  },
+  "CollectResult": {
+   "type": "object",
+   "additionalProperties": false,
+   "description": "EN: What collect freed and what blocks the floor. DE: Was collect freigegeben hat und was die Untergrenze blockiert.",
+   "required": [
+    "floorBytes",
+    "freeBeforeBytes",
+    "freeAfterBytes",
+    "freedBytes",
+    "reached",
+    "steps",
+    "remaining",
+    "blocked",
+    "images"
+   ],
+   "properties": {
+    "images": {
+     "type": "array",
+     "description": "EN: One row per build image that collect looked at below the hard floor, least recently used first: its size, the bytes it freed (0 unless removed) and the state; the notice carries both languages. DE: Eine Zeile je Build-Image, das collect unter der harten Untergrenze ansah, die am längsten ungenutzten zuerst.",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "bytes", "freedBytes", "state", "notice"],
+      "properties": {
+       "name": {"type": "string"},
+       "bytes": {"type": "integer", "minimum": 0},
+       "freedBytes": {"type": "integer", "minimum": 0},
+       "state": {"enum": ["removed", "held", "quiet", "failed", "cancelled", "timed-out"]},
+       "notice": {"$ref": "#/definitions/Notice"}
+      }
+     }
+    },
+    "floorBytes": {
+     "type": "integer"
+    },
+    "freeBeforeBytes": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "freeAfterBytes": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "freedBytes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "reached": {
+     "type": "boolean"
+    },
+    "steps": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "tier",
+       "name",
+       "bytes",
+       "files"
+      ],
+      "properties": {
+       "tier": {
+        "type": "integer"
+       },
+       "name": {
+        "type": "string"
+       },
+       "bytes": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "files": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "note": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "remaining": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/DiskCategory"
+     }
+    },
+    "blocked": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "bytes",
+       "reason"
+      ],
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "bytes": {
+        "type": "integer"
+       },
+       "reason": {
+        "enum": [
+         "census-only",
+         "not-aged",
+         "newest-seals-kept",
+         "young",
+         "above-image-floor",
+         "image-held"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "Mount": {
+   "description": "EN: One mounted file system: its device, mount point and type. DE: Ein eingehängtes Dateisystem.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "device",
+    "path",
+    "type"
+   ],
+   "properties": {
+    "device": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "path": {
+     "type": "string",
+     "maxLength": 240
+    },
+    "type": {
+     "type": "string",
+     "maxLength": 40
+    }
+   }
   }
+ }
 }

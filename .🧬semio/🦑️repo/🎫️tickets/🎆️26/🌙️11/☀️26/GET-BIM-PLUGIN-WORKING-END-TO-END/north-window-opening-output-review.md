@@ -1,0 +1,3 @@
+# North Window Opening Output Review
+
+Source-only review of inventory 663d053fc7aaf9d0f9f9254e1c1b09f1f07649519e8522410c1282d3be8a56d2 found no concrete new generalized-type/import, shape custody or late-replay defect. No stale IfcFirstOpeningOutput reference remains in the exact staged Rust tree. Generalized IfcOpeningOutput pins graph nonce, opening and host ordinals, host, placement and definition; completed replay verifies rows without requiring the tail, while uncommitted product and relation still require their immediate predecessor frontier. The fixture has output and late-body replay assertions but is uncompiled. The known mounted 64-unit fuel gate remains. No build was run.

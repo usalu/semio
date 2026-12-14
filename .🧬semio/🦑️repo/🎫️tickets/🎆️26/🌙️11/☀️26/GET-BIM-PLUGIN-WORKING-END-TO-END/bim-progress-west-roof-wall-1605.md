@@ -1,0 +1,11 @@
+# BIM west roof wall and quantity custody
+
+The private paid IFC4 editor now advances the west mesh wall after the east and two swept roof walls. The east and west mesh walls use the same roof sampling, storey lookup, cap and opening proof. The source retains each wall's completed quantities before donating its mesh to the writer. Cancellation quotes the same retained wall source that it retires, and keeps the original read alive through cleanup.
+
+The House fixture now advances the shared west source to attachment #583 and lends the retained east and west quantities after mesh donation. The independent IfcOpenShell oracle matched the east and west tags, attachments #514 and #583, and all eight ordered quantities in each retained capture. The Rust fixture passed source verification and still needs execution. [Quantity vectors](editor-roof-mesh-quantities.vectors.json) · [Capture verifier](verify-editor-roof-mesh-quantities.py)
+
+The same candidate adds explicit fallback classification keys and a source-authenticated historical assignment lookup for the final group. The IfcOpenShell synthetic oracle passed for the fallback row, code reuse and grouping. The assignment traversal still needs to call this path. Stdio gained a private one-level SQL aggregate source for FILE_SCHEMA. The independent IfcOpenShell and SQLite checks agreed on the aggregate, child and text; schema publication and registration remain open. [Classification](ifc4-missing-classification-code-1525.md)
+
+Canonical `bim-canonical-1605.json` SHA `673608baa9fd36589083b637cae316e241f82f4554e1b89ea73ce3ae6322ea7e` contains 473 stages. Source verification parsed eight changed Rust files in `20261213T160530766Z-2574-83w46n`. Locked inventory `fa21ad569c13a69ad4ea5c3f5f658a2b0c96a1b20164fc469fa3f69b9b0709a3` passed guarded linkage for 588 inputs in `20261213T160623791Z-2959-pzbymj`. The guarded Cargo child remained live and waiting on its memory reservation. No shared product files were written.
+
+The next editor seam is the curved basement bay at wall ordinal 4. In the retained fixture the bay lookup and opening census feed the authored profile and axis writer, followed by basement wall material usage. Normal IFC4 and BCF dispatch still needs the complete continuation, graph handoff, and fresh runtime verification.

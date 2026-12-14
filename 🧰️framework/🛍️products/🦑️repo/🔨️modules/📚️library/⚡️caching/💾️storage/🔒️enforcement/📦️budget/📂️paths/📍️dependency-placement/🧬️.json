@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Repository Dependency Placement Facts",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "alternate",
+    "defaultBorn",
+    "activeOwners",
+    "alternateProvisioned",
+    "sameVolume"
+  ],
+  "properties": {
+    "alternate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 256
+    },
+    "defaultBorn": {
+      "type": "boolean"
+    },
+    "activeOwners": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "alternateProvisioned": {
+      "type": "boolean"
+    },
+    "sameVolume": {
+      "type": "boolean"
+    }
+  }
+}

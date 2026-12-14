@@ -34,6 +34,7 @@ const command=(label:string,mode:Mode):string=>`export async function runReplica
  return {exitCode:0};
 }
 `;
+const unpin=(store:string):void=>rmSync(join(store,"v1","bootstrap","event-pins.json"),{force:true});
 const resilienceStub="import {existsSync} from \"node:fs\";\nimport {join} from \"node:path\";\nexport async function selfCheckV1(root:string){return {ok:!existsSync(join(root,\"broken.flag\")),error:\"broken.flag present\"};}\nexport async function startRejectionV1(root:string){return existsSync(join(root,\"revert.flag\"))?\"ran before and was superseded (revert)\":null;}\n";
 const tree=(label:string,worktree:string):{repo:string;module:string;script:string}=>{
  const repo=temp(label),module=join(repo,...module_.split("/")),script=join(module,"🔁️replica","📜️script.ts");
@@ -107,6 +108,7 @@ test("without any local snapshot the stage fetches a verified snapshot from the 
  const first=await seal(donor,"store-first","ok",1000),second=await seal(donor,"store-second","ok",2000);
  for(const digest of [first,second])expect((await publishCodeSnapshotV1({root:donor.repo,store,digest,originId:"p1"})).published).toBe(true);
  expect((await listStoreCodeV1(store)).map(item=>item.digest)).toEqual([second,first]);
+ unpin(store);
  const where=tree("fetch",command("worktree","throws"));machine(where.repo,store);
  put(store,"v1/origins/peer/attest.json",JSON.stringify({code:first,wallMs:Date.now()}));
  const attested=await stage(where,["run"],{SEMIO_FLEET_BOOT_STORE_MS:"5000"});
@@ -127,6 +129,7 @@ test("a store snapshot that two live origins run is preferred over an older loca
  const store=temp("store"),donor=tree("donor-proven",command("donor","ok"));
  const proven=await seal(donor,"store-proven","ok",3000);
  expect((await publishCodeSnapshotV1({root:donor.repo,store,digest:proven,originId:"p1"})).published).toBe(true);
+ unpin(store);
  const where=tree("prefer",command("worktree","throws"));machine(where.repo,store);
  await seal(where,"local-old","ok",1000);
  put(where.module,"🔁️replica/⌨️command/🟦️.ts",command("worktree","throws"));

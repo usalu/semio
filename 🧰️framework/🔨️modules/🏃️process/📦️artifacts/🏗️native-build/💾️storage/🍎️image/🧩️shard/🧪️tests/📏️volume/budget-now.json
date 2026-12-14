@@ -1,0 +1,53 @@
+{
+  "cases": [
+    {
+      "name": "unknown volume no ram",
+      "volume": null,
+      "ram": null,
+      "allocated": 21474836480,
+      "free": 64424509440
+    },
+    {
+      "name": "large host reserve capped",
+      "volume": 1073741824000,
+      "ram": 137438953472,
+      "allocated": 171798691840,
+      "free": 107374182400
+    },
+    {
+      "name": "small host reserve",
+      "volume": 536870912000,
+      "ram": 8589934592,
+      "allocated": 107374182400,
+      "free": 193273528320
+    },
+    {
+      "name": "below floor forces retirement",
+      "volume": 536870912000,
+      "ram": 17179869184,
+      "allocated": 107374182400,
+      "free": 10737418240
+    },
+    {
+      "name": "fully exhausted",
+      "volume": 536870912000,
+      "ram": 17179869184,
+      "allocated": 2147483648,
+      "free": 0
+    },
+    {
+      "name": "tiny volume with large ram",
+      "volume": 68719476736,
+      "ram": 137438953472,
+      "allocated": 10737418240,
+      "free": 42949672960
+    },
+    {
+      "name": "unknown volume bounded current",
+      "volume": null,
+      "ram": 17179869184,
+      "allocated": 53687091200,
+      "free": 12884901888
+    }
+  ]
+}

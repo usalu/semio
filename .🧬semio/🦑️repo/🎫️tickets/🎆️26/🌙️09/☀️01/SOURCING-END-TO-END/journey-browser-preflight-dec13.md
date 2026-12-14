@@ -1,0 +1,7 @@
+# Journey Browser Preflight — December 13
+
+All six actual React journey source files parse and their direct import specifiers resolve using Bun. The watcher starts `run-all-journeys.ts`, which passes English and German arguments and a per-journey artifact directory; the common kit uses the repository browser-path resolver and Playwright resolved from the OS dev package's owned dependency store. The program-matrix driver, core receipt, trusted extension, archive gate and framework plugin-module imports succeeded without executing journeys.
+
+Playwright resolves revision 1248 to the existing repository cache Chromium executable under `chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`. The matching `chromium_headless_shell-1248/chrome-headless-shell-mac-arm64/chrome-headless-shell` exists and is executable; both directories have installation-complete and dependency-validated markers. These checks do not prove launch, rendering, application readiness, transitive runtime dynamic imports or source-bound browser acceptance.
+
+Runs: browser resolution `20261213T021615514Z-11706-79ej94`, dependency imports `20261213T021648969Z-12069-1fcuqn`, parsing and headless executable access `20261213T021657652Z-12156-dlruhs`, direct import resolution `20261213T021720287Z-12451-2smpvt`. No browser was launched or downloaded; no watcher or app was changed.

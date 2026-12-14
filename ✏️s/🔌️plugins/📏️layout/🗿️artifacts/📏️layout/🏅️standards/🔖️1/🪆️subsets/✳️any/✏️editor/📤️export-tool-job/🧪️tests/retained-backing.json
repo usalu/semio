@@ -1,0 +1,40 @@
+[
+  {
+    "target": 0,
+    "limit": 8,
+    "capacity": 0,
+    "accepted": true
+  },
+  {
+    "target": 8,
+    "limit": 8,
+    "capacity": 0,
+    "accepted": false
+  },
+  {
+    "target": 8,
+    "limit": 8,
+    "capacity": 64,
+    "accepted": true
+  },
+  {
+    "target": 9,
+    "limit": 8,
+    "capacity": 16,
+    "refused": true
+  },
+  {
+    "target": 8,
+    "limit": 8,
+    "capacity": 64,
+    "cancel": true,
+    "accepted": false
+  },
+  {
+    "target": 4096,
+    "limit": 4096,
+    "capacity": 4096,
+    "initialCapacity": 1,
+    "refused": true
+  }
+]

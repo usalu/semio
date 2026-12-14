@@ -1,0 +1,5 @@
+# Shell V5 Candidate Typecheck
+
+The virtual whole-project candidate run `20261213T180833992Z-46981-h3hun2` completed with TypeScript 5.9.3 after normal 4096 MB admission. It used the real React package tsconfig, checked 7,415 source files, and verified the v5 patch, config and four existing changed-file preimages remained stable during the check. It reported 262 diagnostics in 55 files and exited 1. None of the five candidate files had a diagnostic; `shell-v5-diagnostics-1815.py` read the complete recorded JSON and reported those counts in run `20261213T181630624Z-38875-84vt74`. The errors include unrelated-looking scene model and store/renderer protocol mismatches, but they cannot be definitively classified as pre-existing until a baseline is compared. The check did not lock or hash every dependency, so concurrent changes outside the touched files remain a limitation.
+
+A separate baseline run `20261213T181639478Z-39517-shx5aj` is queued through ordinary 4096 MB admission. No real candidate error or safe targeted correction is established at this point. No production source was changed.

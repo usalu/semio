@@ -2,11 +2,9 @@ import type {NativeProtectedParentRequestV1,NativeImageMaintenanceRequestV1,Nati
 export type {NativeProtectedParentRequestV1,NativeImageMaintenanceRequestV1,NativeImageRetirementExpectationV1,NativeImageRetirementRequestV1,NativeImageMaintenanceResultV1,NativeImageMaintenanceWaitObservationV1,NativeImageMaintenanceWaitObserverV1,NativeImageMaintenanceCustodyV1,NativeImageStorageV1,NativeProtectedParentReadV1,NativeProtectedMaintenanceRequestV1,NativeProtectedMaintenanceAssociationV1,NativeProtectedMaintenanceDeclarationV1,NativeProtectedMaintenanceProviderV1,NativePhysicalIdentityV1} from "../../📋️contract/🟦️.ts";
 import {existsSync,lstatSync,opendirSync,readlinkSync,statfsSync} from "node:fs";
 import {basename,dirname,join,resolve,relative,isAbsolute,sep} from "node:path";
-import {nativeImageShardMountPointV1} from "../../🍎️image/🧩️shard/🟦️.ts";
 import {nativeStorageSiblingMountOfV1,nativeStorageSiblingParentDirectoryV1,requireNativeStorageSiblingV1} from "../../📍️sibling/🟦️.ts";
-import {nativeStorageAttachedV1,nativeStorageBackingFilenameV1,nativeStorageFilesystemBytesV1,nativeStorageSpaceV1,nativeStorageFreshSpaceV1,nativeStorageUsedBytesV1} from "../../🔌️backends/📋️contract/🟦️.ts";
+import {nativeStorageAttachedV1,nativeStorageMountPointV1,nativeStorageBackingFilenameV1,nativeStorageFilesystemBytesV1,nativeStorageSpaceV1,nativeStorageFreshSpaceV1,nativeStorageUsedBytesV1} from "../../🔌️backends/📋️contract/🟦️.ts";
 export {nativeDirectoryUsedBytesSyncV1,nativeFreeSpaceSyncV1,nativePartitionOfV1,nativeStatfsSyncV1,nativeStatfsV1,type NativeFreeSpaceV1,type NativePartitionV1} from "./📐️statfs/🟦️.ts";
-export {nativeWindowsAllocationUnitV1} from "../../📁️directory/🪟️host/📐️allocation/🟦️.ts";
 import {requireMaterializedPathV1,type ResourceLeaseControl} from "../../../../../🔒️leases/🎛️control/🟦️.ts";
 import type {ResourceLeaseWriterProofV1} from "../../../../../🔒️leases/🟦️.ts";
 import type {NativeStoragePortV1} from "../../🔌️port/🟦️.ts";
@@ -48,7 +46,7 @@ export function nativeImageServiceEntryV1(name:unknown):boolean{return typeof na
 export function requireNativeStoragePathV1(root:string,path:string):string{
  root=resolve(root);path=requireMaterializedPathV1(path);const suffix=relative(root,path);if(suffix===".."||suffix.startsWith(".."+sep)||isAbsolute(suffix))throw Error("Native storage path escapes enforcing boundary");
  const owner=lstatSync(root);if(!owner.isDirectory()||owner.isSymbolicLink())throw Error("Native storage root identity changed");let device=owner.dev;const parts=suffix.split(/[\\/]/u).filter(Boolean);if(parts.length&&nativeImageServiceEntryV1(parts[0]))throw Error("Native application path enters reserved platform service domain");
- let current=root;for(const[index,part]of parts.entries()){current=join(current,part);let status;try{status=lstatSync(current);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")continue;throw error;}if(status.isSymbolicLink())throw Error("Native storage symlink escapes enforcing boundary");if(status.dev!==device){if(!status.isDirectory()||basename(root)!==protocol.mountDirectory||!nativeImageShardMountPointV1(dirname(root),current))throw Error("Native storage path crosses filesystem boundary");device=status.dev;}if(index<parts.length-1&&!status.isDirectory())throw Error("Native storage ancestor must be an original directory");}return path;
+ let current=root;for(const[index,part]of parts.entries()){current=join(current,part);let status;try{status=lstatSync(current);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")continue;throw error;}if(status.isSymbolicLink())throw Error("Native storage symlink escapes enforcing boundary");if(status.dev!==device){if(!status.isDirectory()||basename(root)!==protocol.mountDirectory||!nativeStorageMountPointV1(dirname(root),current))throw Error("Native storage path crosses filesystem boundary");device=status.dev;}if(index<parts.length-1&&!status.isDirectory())throw Error("Native storage ancestor must be an original directory");}return path;
 }
 
 
@@ -65,12 +63,29 @@ export function nativeImageDirectoryNamesV1(path:string,maximum:number):readonly
 
 /** 🚧️ Keeps every pending publication invisible to ordinary readers, including unsafe namespace shapes. */
 export function requireNativeImagePublicationSettledV1(directory:string):void{const path=requireMaterializedPathV1(join(directory,protocol.publicationDirectory));try{lstatSync(path);}catch(error){if(error&&typeof error==="object"&&"code"in error&&error.code==="ENOENT")return;throw error;}throw Error("Pending Native image publication must settle before ordinary admission");}
-/** 🔗️ Refuses to retire an image whose mount root a live link of the checkout still points into (the root `node_modules` of the dependencies image): deleting it would leave every tool that resolves through the link failing until a reinstall. Retire after the link is gone or dangles. Pure over the filesystem, language-agnostic.
- * @see ./🧪️tests/🟦️.ts */
-export function requireNativeImageUnlinkedV1(directory:string):void{const checkout=resolve(directory,"..","..","..");if(basename(dirname(directory))!=="b"||basename(dirname(dirname(directory)))!==".cache")return;const link=join(checkout,"node_modules");let target:string;try{if(!lstatSync(link).isSymbolicLink())return;target=resolve(dirname(link),readlinkSync(link));}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return;throw error;}if(!(target+sep).startsWith(directory+sep)||!existsSync(target))return;throw Error("Live link "+link+" points into the Native image "+directory+"; retiring it would break every tool that resolves through the link, so remove the link first");}
+/** 🔗️ What still uses an image, in the order link, generation, pointer, consumer: the root `node_modules` link of the checkout that points into it (`root-link`, or `detached-link` when the link dangles because the image is not mounted), a generation of its store (`j/<20 hex>`), a published pointer (`pointer/*.pointer.json`) and a recorded consumer (`consumer/*.consumer.json`) below its mount root `m`. Only an image directly below `<checkout>/.cache/b` has consumers; a store below an unmounted image is no content. Pure over the filesystem, language-agnostic.
+ * @see ./🧪️tests/🧷️consumers.test.ts */
+export type NativeImageConsumerKindV1="root-link"|"detached-link"|"generation"|"pointer"|"consumer";
+export function nativeImageConsumersV1(directory:string,mounted:(directory:string)=>boolean=nativeImageMountedV1):readonly Readonly<{kind:NativeImageConsumerKindV1;path:string}>[]{
+ if(basename(dirname(directory))!=="b"||basename(dirname(dirname(directory)))!==".cache")return[];
+ const up=mounted(directory),mount=join(directory,"m"),found:{kind:NativeImageConsumerKindV1;path:string}[]=[],names=(folder:string):readonly string[]=>{try{return nativeImageDirectoryNamesV1(folder,protocol.maximumDirectoryInventoryEntries);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT"||(error as NodeJS.ErrnoException).code==="ENOTDIR")return[];throw error;}};
+ const link=join(resolve(directory,"..","..",".."),"node_modules");
+ try{if(lstatSync(link).isSymbolicLink()){const target=resolve(dirname(link),readlinkSync(link));if(target.startsWith(directory+sep)){if(existsSync(target))found.push({kind:"root-link",path:link});else if(!up)found.push({kind:"detached-link",path:link});}}}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}
+ if(!up)return found;
+ for(const name of names(join(mount,"j")))if(/^[a-f0-9]{20}$/u.test(name))found.push({kind:"generation",path:join(mount,"j",name)});
+ for(const[folder,kind,suffix]of[["pointer","pointer",".pointer.json"],["consumer","consumer",".consumer.json"]]as const)for(const name of names(join(mount,folder)))if(name.length>suffix.length&&name.endsWith(suffix))found.push({kind,path:join(mount,folder,name)});
+ return found;
+}
 
-/** 🔗️ Whether a live link of the checkout points into the image, the question `requireNativeImageUnlinkedV1` answers by refusing: callers that must not enter a retirement that would be refused (a refusal inside it closes the whole process admission) ask this first and keep the image. Pure over the filesystem. @see ./🧪️tests/🟦️.ts */
-export function nativeImageLinkedV1(directory:string):boolean{try{requireNativeImageUnlinkedV1(directory);return false;}catch(error){return String((error as Error).message).startsWith("Live link ");}}
+/** 🧲️ Whether an image counts as mounted: not when its mount root `m` exists as an empty mountpoint of the directory that holds it (the same device); an image whose mount root is gone has no store to name either. */
+export function nativeImageMountedV1(directory:string):boolean{try{return lstatSync(join(directory,"m")).dev!==lstatSync(directory).dev;}catch{return true;}}
+
+/** 🔗️ Refuses to retire an image that anything still uses (`nativeImageConsumersV1`): deleting it would leave every tool that resolves through the root `node_modules` link failing until a reinstall, and strand the pointers and consumers that name its store. Retire after the consumers are gone.
+ * @see ./🧪️tests/🧷️consumers.test.ts */
+export function requireNativeImageUnlinkedV1(directory:string,mounted:(directory:string)=>boolean=nativeImageMountedV1):void{const consumers=nativeImageConsumersV1(directory,mounted);if(consumers.length===0)return;throw Error("Live consumer ("+[...new Set(consumers.map(consumer=>consumer.kind))].join(", ")+"): "+consumers.slice(0,4).map(consumer=>consumer.kind.endsWith("link")?"Live link "+consumer.path+" points into the Native image "+directory:consumer.path+" names the store of the Native image "+directory).join("; ")+"; retiring it would break every tool that resolves through it, so remove them first");}
+
+/** 🔗️ Whether anything still uses the image, the question `requireNativeImageUnlinkedV1` answers by refusing: callers that must not enter a retirement that would be refused (a refusal inside it closes the whole process admission) ask this first and keep the image. Pure over the filesystem. */
+export function nativeImageLinkedV1(directory:string,mounted:(directory:string)=>boolean=nativeImageMountedV1):boolean{return nativeImageConsumersV1(directory,mounted).length>0;}
 
 declare const protectedParentBrand:unique symbol;
 /** 🔐️ Identifies only a live actual protected EX callback, never an image or a writer port. */

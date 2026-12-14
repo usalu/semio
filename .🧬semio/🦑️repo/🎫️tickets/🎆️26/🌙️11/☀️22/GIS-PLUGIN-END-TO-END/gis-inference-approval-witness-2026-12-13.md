@@ -1,0 +1,9 @@
+# GIS Inference Approval Witness
+
+The gateway's durable approval receipt can succeed even when a follow-up events call fails. The acceptance test previously rejected that response because its optional job page was null. The quartet now authenticates the applied receipt against the offered job and proposal hash, checks the mutation and command hash, and accepts a missing job page only with the named events warning. It still verifies that replay is rejected and that the human ledger and second client observe the edit.
+
+The quartet approves only a completed, uncancelled offer whose preview names the same job and proposal. A stale offer or an offer with a missing or mismatched preview stops before approval. The gateway now maps stale offered Hub jobs to its existing stale proposal state. It preserves approved and cancelled states and the historical proposal hash.
+
+Managed run `20261212T235638958Z-67550-7iapnc` reproduced the earlier failure on an applied receipt with a missing event page. Run `20261212T235814474Z-68247-8irvxm` passed 11 isolated cases by evaluating the actual acceptance code with protocol fixtures. The changed harness parsed in `20261212T235814473Z-68248-ju8u97`. The underlying native state expression passed all four neutral cases in `20261212T235743196Z-68013-dz48i0`. The native gateway crate and authenticated two-client runtime remain to be verified.
+
+The exact Surface product files in slot `c31d3002bfa916304f57c297` still respond to stat and time out during body reads. Runs `20261212T235537457Z-67129-obclks` and `20261212T235552397Z-67234-wx7ek7` independently confirmed the condition, so no new browser package hash or renderer verdict was recorded. The signed release, receipt and recovery watchers, named JavaScript run, and renewed source holder were live. The graphless Cargo metadata request entered the host capacity queue, with no native test verdict.

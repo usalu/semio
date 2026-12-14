@@ -292,7 +292,7 @@ pub struct Gis3dCommandJobFactory {
 }
 
 impl Gis3dCommandJobFactory {
-    fn new(controller_id: &str) -> Self {
+    pub(crate) fn new(controller_id: &str) -> Self {
         Self { keys: GIS3D_RETAINED_TOOL_IDS.iter().map(|tool_id| ToolFactoryKey::new(controller_id, *tool_id)).collect() }
     }
 

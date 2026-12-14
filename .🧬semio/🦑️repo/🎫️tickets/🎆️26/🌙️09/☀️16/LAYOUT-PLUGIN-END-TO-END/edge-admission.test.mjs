@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+const db=new DatabaseSync(":memory:");
+const validate=db.prepare("SELECT length(?) BETWEEN 1 AND 4096 AND ? > 0 AND ? > 0 AND ? = ? AS valid");
+for(const [q,p,s,rest,expected] of [["{}",3,2,0,1],["",3,2,0,0],["{}",0,2,0,0],["{}",3,0,0,0],["{}",3,2,1,0]]) assert.equal(validate.get(q,p,s,rest,0).valid,expected);
+const source=readFileSync("✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🔎️original-body/pair-admission.rs","utf8");
+assert.match(source,/pub fn advance_edge/);
+assert.match(source,/EdgeQueryWire::parse/);
+assert.match(source,/self\.advance_fields\(request,.*false/s);
+console.log("five SQLite frame laws and source checks passed");
+for(const x of ["EdgeQueryMetadataCursor","next_cost","view_cost","edge_cursor"])assert.ok(source.includes(x),x);

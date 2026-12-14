@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "name": "missing disk refuses without crashing",
+      "disk": false,
+      "warden": null,
+      "swapOut": 0,
+      "launch": false
+    },
+    {
+      "name": "explicit null warden uses existing absent semantics",
+      "disk": true,
+      "warden": null,
+      "swapOut": 0,
+      "launch": true
+    },
+    {
+      "name": "warden hold keeps launch queued",
+      "disk": true,
+      "warden": {
+        "hold": true
+      },
+      "swapOut": 0,
+      "launch": false
+    },
+    {
+      "name": "swap-out keeps launch queued",
+      "disk": true,
+      "warden": {
+        "hold": false
+      },
+      "swapOut": 0.04,
+      "launch": false
+    }
+  ]
+}

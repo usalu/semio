@@ -147,11 +147,11 @@ pub async fn settle_framework_reserved_admission<A:semio_plugin_decl_app::Artifa
     semio_plugin_instance_app::settle_framework_reserved_admission(app,admitted,cx,&mut fixture_next_host_turn).await
 }
 
-/// 🔬️ [`settle_framework_reserved_admission`] that also answers how many host turns the reserved job drive and its commit were issued.
-pub async fn settle_framework_reserved_admission_counted<A:semio_plugin_decl_app::ArtifactApp,M:store::ReferenceSpaceMember+store::MemberFactory+Send+'static>(app:&mut semio_plugin_instance_app::VcsArtifactApp<A,M>,admitted:semio_framework::kernel::InvocationResult,cx:&mut semio_framework_job::StepContext<'_>)->Result<(semio_framework::kernel::InvocationResult,usize),semio_framework_job::OriginalTurnFailure>{
+/// 🔬️ [`settle_framework_reserved_admission`] that also answers how many host turns the reserved job drive and its commit were issued, and how many of them were job step crossings.
+pub async fn settle_framework_reserved_admission_counted<A:semio_plugin_decl_app::ArtifactApp,M:store::ReferenceSpaceMember+store::MemberFactory+Send+'static>(app:&mut semio_plugin_instance_app::VcsArtifactApp<A,M>,admitted:semio_framework::kernel::InvocationResult,cx:&mut semio_framework_job::StepContext<'_>)->Result<(semio_framework::kernel::InvocationResult,usize,usize),semio_framework_job::OriginalTurnFailure>{
     let mut turns=0usize;
-    let settled=semio_plugin_instance_app::settle_framework_reserved_admission(app,admitted,cx,&mut |cx|{turns+=1;fixture_next_host_turn(cx)}).await?;
-    Ok((settled,turns))
+    let (settled,steps)=semio_plugin_instance_app::settle_framework_reserved_admission_measured(app,admitted,cx,&mut |cx|{turns+=1;fixture_next_host_turn(cx)}).await?;
+    Ok((settled,turns,steps as usize))
 }
 
 /// 🎟️ Drives the actual borrowed action endpoint and pays remaining original fixture sources under its authored close loan.
@@ -168,8 +168,10 @@ pub async fn dispatch_fixture_action<P:PluginApp>(app:&mut P,action:&str,args:Op
     for _ in 0..OriginalFixtureCaller::maximum_turns(){
         fixture_renew_turn(cx,fresh_fuel,fresh_grant)?;
         semio_framework_job::testkit::renew_payload_page_grant(cx);
+        semio_framework_job::StepContext::clear_silent_gate();
         result=Box::pin(app.handle_action(action,&mut original_args,&mut original_meta,identity,cx)).await;
         if !matches!(result,Ok(None)){break}
+        note_action_turn_gate();
         if let Err(failure)=app.maintenance_step(cx,close_loan){result=Err(failure.into());break}
     }
     let stalled = matches!(result, Ok(None)).then(|| format!(
@@ -183,6 +185,17 @@ pub async fn dispatch_fixture_action<P:PluginApp>(app:&mut P,action:&str,args:Op
         stalled.expect("pending fixture dispatch recorded its original turn"),
     ).into())
 }
+
+thread_local!{static ACTION_TURN_GATES:std::cell::RefCell<Vec<String>>=const{std::cell::RefCell::new(Vec::new())};}
+
+fn note_action_turn_gate(){
+    let text=semio_framework_job::StepContext::silent_gate_text();
+    let gate=text.strip_prefix("gate=").and_then(|rest|rest.split(' ').next()).unwrap_or("none").to_owned();
+    ACTION_TURN_GATES.with(|gates|gates.borrow_mut().push(gate));
+}
+
+/// 🔬️ Drains the gate that held each advance without progress of this thread's fixture action dispatches, in order, one entry per advance.
+pub fn take_action_turn_gates()->Vec<String>{ACTION_TURN_GATES.with(|gates|std::mem::take(&mut *gates.borrow_mut()))}
 
 /// 🧭️ Drives the actual addressed command endpoint and pays remaining original fixture sources under its authored close loan.
 pub async fn dispatch_fixture_command<P:PluginApp>(app:&mut P,address:&semio_framework::manifest::CommandAddress,args:Option<semio_framework_value::DslValue>,active_mode:Option<&str>,meta:&ActionMeta,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>,close_loan:RetainedCloneGrant)->Result<semio_framework::kernel::InvocationResult,semio_framework_job::OriginalTurnFailure>{
@@ -465,6 +478,94 @@ where
 {
     let archive = PluginApp::document_load_archive(app, files)?;
     admit_document_archive_load(app, LAW_DOCUMENT_LOAD_OPERATION, archive, cx)?;
+    settle_document_archive_load(app, LAW_DOCUMENT_LOAD_OPERATION, identity, cx).await
+}
+
+/// 📜️ The version-1 memberless folder archive of `files`: version octet, minimally framed Pack and SPR, one zero member octet.
+fn folder_archive_bytes(files: &store::os_store::serialization::ArtifactPackFiles) -> Vec<u8> {
+    fn frame(bytes: &mut Vec<u8>, field: &[u8]) {
+        let mut length = field.len();
+        while length >= 128 {
+            bytes.push((length & 127) as u8 | 128);
+            length >>= 7;
+        }
+        bytes.push(length as u8);
+        bytes.extend_from_slice(field);
+    }
+    let mut bytes = vec![1u8];
+    frame(&mut bytes, &files.pack);
+    frame(&mut bytes, &files.spr);
+    bytes.push(0);
+    bytes
+}
+
+/// 🪟️ Loads `files` the way the host reopens a folder document whose archive exceeds one retained turn grant: the sealed version-1 archive crosses the bounded paged ingress one page per turn, and only the verified original pages enter the app's paged load registry, which then settles like [`load_document`].
+pub async fn load_paged_document<A, M>(app: &mut VcsArtifactApp<A, M>, files: &store::os_store::serialization::ArtifactPackFiles, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>) -> Result<(),semio_framework_job::OriginalTurnFailure>
+where
+    A: ArtifactApp,
+    M: store::ReferenceSpaceMember + store::MemberFactory + Send + 'static,
+{
+    use protocol::channel::archive_ingress::{DocumentArchiveIngressLimits, DocumentArchiveIngressSeal, PagedDocumentArchiveIngress, DOCUMENT_ARCHIVE_INGRESS_PAGE_BYTES};
+    let bytes = folder_archive_bytes(files);
+    let seal = DocumentArchiveIngressSeal { bytes: bytes.len(), sha256: semio_framework_hash::Sha256::digest(&bytes) };
+    let limits = DocumentArchiveIngressLimits { archive_bytes: bytes.len(), pack_bytes: files.pack.len(), spr_bytes: files.spr.len() };
+    let mut ingress = PagedDocumentArchiveIngress::new(seal, limits)?;
+    let mut verified = None;
+    let fresh = OriginalFixtureCaller::turn_fuel();
+    let (fresh_grant, _) = cx.original_turn_ceiling();
+    next_archive_host_event(cx)?;
+    let mut idle = 0usize;
+    while verified.is_none() {
+        fixture_renew_turn(cx, fresh, fresh_grant)?;
+        let accepted = ingress.accepted();
+        let outcome = if !ingress.ready() {
+            let page = &bytes[accepted..bytes.len().min(accepted + DOCUMENT_ARCHIVE_INGRESS_PAGE_BYTES)];
+            let grant = cx.retained_grant();
+            if accepted < bytes.len() {
+                cx.with_original_effect(grant, |_, effect| ingress.step(accepted, page, effect))?.map(|(turn, work)| (turn.result, work))
+            } else {
+                cx.with_original_effect(grant, |_, effect| ingress.finish(effect))?.map(|(turn, work)| (turn.result, work))
+            }
+        } else {
+            let grant = cx.retained_grant();
+            match cx.with_original_effect(grant, |_, effect| ingress.take_verified(effect))? {
+                Some((transfer, work)) => {
+                    cx.consume_work(work);
+                    if let Some((taken, progress)) = transfer? {
+                        verified = Some(taken);
+                        cx.consume_retained(progress)?;
+                    }
+                    None
+                }
+                None => None,
+            }
+        };
+        if let Some((result, work)) = outcome {
+            cx.consume_work(work);
+            match result {
+                Ok(progress) => cx.consume_retained(progress)?,
+                Err(error) => {
+                    cx.consume_retained(error.retained_progress())?;
+                    return Err(error.into());
+                }
+            }
+        }
+        idle = if ingress.accepted() > accepted || ingress.ready() || verified.is_some() { 0 } else { idle + 1 };
+        if idle >= LAW_DOCUMENT_LOAD_MAXIMUM_IDLE_TURNS {
+            return Err(semio_framework_value::ValueError::invariant("the paged archive ingress made no progress within its original caller bound").into());
+        }
+    }
+    let mut admitted = false;
+    for _ in 0..OriginalFixtureCaller::maximum_turns() {
+        fixture_renew_turn(cx, fresh, fresh_grant)?;
+        if PluginApp::begin_paged_document_archive_load(app, LAW_DOCUMENT_LOAD_OPERATION, &mut verified, cx)? {
+            admitted = true;
+            break;
+        }
+    }
+    if !admitted {
+        return Err(semio_framework_value::ValueError::invariant("the paged archive admission exceeded its original caller bound").into());
+    }
     settle_document_archive_load(app, LAW_DOCUMENT_LOAD_OPERATION, identity, cx).await
 }
 
@@ -760,7 +861,9 @@ pub fn assert_viewer_genesis_children_declared<V: semio_plugin_decl_surface::Art
         for _ in 0..OriginalFixtureCaller::maximum_turns(){
             if let Err(failure)=fixture_renew_turn(cx,fresh_fuel,fresh_grant){refused=Some(failure.into());break}
             semio_framework_job::testkit::renew_payload_page_grant(cx);
+            let ingress_before=cx.retained_progress();let ingress_turn=std::time::Instant::now();
             let driven=cx.with_retained_loan(mounted_policy.preparation,|same|{admitted=semio_framework_async::poll::resolve_ready(app.drive_typed(&mut source,&mut owned,&mut metadata,identity,same))?;Ok(())});
+            if std::env::var_os("SEMIO_COMMAND_COST_TRACE").is_some(){let after=cx.retained_progress();eprintln!("INGRESS-TURN {:>7} B {:>5} i {:>6} us gate {}",after.copied_bytes.saturating_sub(ingress_before.copied_bytes),after.copied_items.saturating_sub(ingress_before.copied_items),ingress_turn.elapsed().as_micros(),semio_framework_job::StepContext::silent_gate_text().chars().take(200).collect::<String>());}
             if let Err(failure)=driven{refused=Some(failure);break}
             if admitted.is_some(){break}
             if let Err(failure)=app.maintenance_step(cx,mounted_policy.maintenance){refused=Some(failure.into());break}
@@ -971,3 +1074,4 @@ impl KeyedCancellationFixture {
         panic!("original keyed fixture issuer closure stalled")
     }
 }
+

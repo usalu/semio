@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "prepare",
+      "valid": true,
+      "value": {
+        "phase": "prepare",
+        "operationId": "op-1",
+        "entryId": "page-1",
+        "owner": "",
+        "slot": "pages",
+        "frontier": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "id": "client-child-claim",
+      "valid": false,
+      "value": {
+        "phase": "prepare",
+        "operationId": "op-1",
+        "entryId": "page-1",
+        "owner": "",
+        "slot": "pages",
+        "frontier": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "childId": "attacker"
+      }
+    },
+    {
+      "id": "issued",
+      "valid": true,
+      "value": {
+        "phase": "prepared",
+        "operationId": "op-1",
+        "reservation": "r1",
+        "childId": "c1",
+        "artifactId": "a1",
+        "packSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "sprSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      }
+    },
+    {
+      "id": "submit",
+      "valid": true,
+      "value": {
+        "phase": "submit",
+        "operationId": "op-1",
+        "reservation": "r1",
+        "transactionDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    },
+    {
+      "id": "submit-projection",
+      "valid": false,
+      "value": {
+        "phase": "submit",
+        "operationId": "op-1",
+        "reservation": "r1",
+        "transactionDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "childId": "attacker"
+      }
+    },
+    {
+      "id": "unknown",
+      "valid": true,
+      "value": {
+        "phase": "terminal",
+        "operationId": "op-1",
+        "status": "unknown"
+      }
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "files": [
+    {"name":"framework.js", "sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bytes":17},
+    {"name":"snippets/ü.js", "sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "bytes":4},
+    {"name":"framework_bg.wasm", "sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "bytes":0}
+  ]
+}

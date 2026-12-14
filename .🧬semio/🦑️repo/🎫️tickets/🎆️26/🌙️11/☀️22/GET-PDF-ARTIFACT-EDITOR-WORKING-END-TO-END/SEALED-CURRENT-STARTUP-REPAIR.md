@@ -1,0 +1,5 @@
+# Sealed Current Startup Repair
+
+The current-command trampoline imported a missing classifier. The existing contract identifies repo run repo-mcp:install as current and os-hub-ts:two-client-e2e as ordinary. The policy and schema now declare that exact command, and the classifier observes that declaration. Current commands always check drift and demand promotion when the tree differs, including when a previous failure was recorded; ordinary commands retain their existing policy. Three bilingual messages required by the trampoline are declared.
+
+The existing focused tests initially failed on the missing export. After repair, repo tools exec --light bun -- test on the trampoline test file with -t current command passed four tests and 32 assertions, covering refusal, inherited pins, cancellation, classification and current drift. The separate policy suite cannot load because moduleNewestChangeV1 is missing from the promotion module; it also imports schemaRowsOfSnapshotV1. No build was run.

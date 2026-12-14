@@ -1,0 +1,7 @@
+# XLSX array validation ownership, December 12
+
+The bounded array field validator depends only on the existing model ArrayRangeCursor. It trims the range, validates its bounds, checks that the original formula begins with an equals sign and contains a non-whitespace body, and detects a changed input allocation. The command owner still checks its Original source and pays for every step; the move does not place that authority in the model. The same validator now belongs to the array-formula model, and commands, formula transfer, lifecycle, editor and existing tests import that type directly. No compatibility reexport was added. Both relevant Cargo owners already directly depend on the model.
+
+A read-only traversal of explicit production path mounts found 2,276 physical lines in the model before moving the 94-line validator, under the 4,000 active-line ceiling even without discounting inactive lines. This is a conservative source traversal, not the broker's exact compile admission receipt. Scoped model repo limits passed after the move. A combined limits check reported 11 pre-existing missing XLSX modules, with no error for the moved path. Existing language-neutral validation TSV and mounted paid-work tests remain the behavioral laws; no Rust compilation or heavy test was launched while owners are active.
+
+The direct `repo limits` check of `🎮️commands/🦀️.rs` subsequently succeeded: host test unit 3,955 of 4,000 active lines across 24 files (near warning, no excess). This verifies that the move cleared the observed source-unit refusal.

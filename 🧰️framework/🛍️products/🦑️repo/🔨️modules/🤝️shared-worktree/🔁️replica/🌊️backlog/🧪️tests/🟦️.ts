@@ -32,6 +32,18 @@ test("an origin further behind than the bound is named with the busiest source o
  expect(backlogLinesV1(report,"both")[0]).toContain("w is");
 });
 
+test("events with the entry kind and the reassertion are read as events, not as a corrupt segment",async()=>{
+ const store=mkdtempSync(join(tmpdir(),"backlog-"));scratch.push(store);
+ const events=Array.from({length:WATCH_POLICY_V1.backlog.maximumBehindEvents+100},(_,index):FleetEventV1=>{
+  const base=put("s",1_700_000_000_000,index,`.git/objects/aa/${index}`,10);
+  return index%3===0?{...base,kind:"file"}:index%3===1?{...base,kind:"file",reassert:true}:{version:1,hlc:base.hlc,operation:"delete",path:base.path,base:hash,kind:"file",executable:false};
+ });
+ await appendEventsV1(store,"s",events);
+ await writeAttestationV1(store,attestation("w",{}));
+ const read=await readBacklogV1(store),report=backlogReportV1(read.behind,read.tail);
+ expect(report.over).toEqual([{origin:"w",events:events.length,bound:WATCH_POLICY_V1.backlog.maximumBehindEvents}]);
+ expect(report.top[0]).toEqual({source:"vcs",events:events.length,share:100});
+});
 test("no origin over the bound reads no journal tail",async()=>{
  const store=mkdtempSync(join(tmpdir(),"backlog-"));scratch.push(store);
  await appendEventsV1(store,"s",[put("s",1_700_000_000_000,1,"a.ts",1)]);

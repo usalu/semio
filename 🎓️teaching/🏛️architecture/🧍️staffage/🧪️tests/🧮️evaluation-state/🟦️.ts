@@ -143,7 +143,7 @@ export default defineTestAdapter({
           const delta = [now.x - rest.o[0], 0, now.z - rest.o[2]];
           const state = evaluate(patched, { kind: "clip", clip: "walk", timeS }, at100);
           for (const [index, [x, y]] of (fixture.groundProjection.points as [number, number][]).entries()) {
-            const world = add(rest.o as number[], multiply(rest.u as number[], x), multiply(rest.v as number[], y), delta) as number[];
+            const world = add([...rest.o], multiply([...rest.u], x), multiply([...rest.v], y), delta) as number[];
             const expected = { elevation: [world[0]!, world[1]!], front: [x + delta[2]!, y], plan: [x + delta[0]!, y + delta[2]!] };
             for (const view of VIEWS) {
               const actual = state.shapes[view][0]!.rings[0]![index]!;
@@ -322,7 +322,7 @@ export default defineTestAdapter({
       },
       oracle: () => {
         const { bounds, frame, kinematics } = evaluate(asset, { kind: "pose", pose: fixture.boundsPose }, at100);
-        return { projection: { onGround: bounds.minY < 0.005 && bounds.minY > -0.05, heightMatches: num(abs(bounds.maxY - bounds.minY - asset.dimensions.heightM)) < 0.05, frame, atRest: deepEqual(arr(kinematics.comVelocity), [0, 0, 0]) as boolean } };
+        return { projection: { onGround: bounds.minY < 0.005 && bounds.minY > -0.05, heightMatches: num(abs(bounds.maxY - bounds.minY - asset.dimensions.heightM)) < 0.05, frame, atRest: Boolean(deepEqual(arr(kinematics.comVelocity), [0, 0, 0])) } };
       },
     },
     "distributed-load": {
@@ -368,7 +368,7 @@ export default defineTestAdapter({
         const { clip, timeS, load, fyN } = fixture.loadScale;
         const state = evaluate(asset, { kind: "clip", clip, timeS });
         const at = state.loads.find((f) => f.id === load)!.at;
-        return { projection: { fyN, atAnchor: deepEqual([at.x, at.y], [state.anchors["bag-strap"]!.at.x, state.anchors["bag-strap"]!.at.y]) as boolean } };
+        return { projection: { fyN, atAnchor: Boolean(deepEqual([at.x, at.y], [state.anchors["bag-strap"]!.at.x, state.anchors["bag-strap"]!.at.y])) } };
       },
     },
     "mean-velocity": {

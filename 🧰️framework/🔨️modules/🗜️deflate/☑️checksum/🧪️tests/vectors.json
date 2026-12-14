@@ -1,0 +1,93 @@
+{
+  "chunkSizes": [
+    1,
+    7,
+    64,
+    4096,
+    5552,
+    65536
+  ],
+  "cases": [
+    {
+      "length": 0,
+      "multiplier": 37,
+      "offset": 11,
+      "seedCrc": 0,
+      "seedAdler": 1,
+      "crc": 0,
+      "adler": 1
+    },
+    {
+      "length": 1,
+      "multiplier": 37,
+      "offset": 11,
+      "seedCrc": 0,
+      "seedAdler": 1,
+      "crc": 1171273221,
+      "adler": 786444
+    },
+    {
+      "length": 9,
+      "multiplier": 37,
+      "offset": 11,
+      "seedCrc": 0,
+      "seedAdler": 1,
+      "crc": 400318366,
+      "adler": 273679256
+    },
+    {
+      "length": 4096,
+      "multiplier": 37,
+      "offset": 11,
+      "seedCrc": 0,
+      "seedAdler": 1,
+      "crc": 4252742148,
+      "adler": 1817180266
+    },
+    {
+      "length": 5551,
+      "multiplier": 0,
+      "offset": 255,
+      "seedCrc": 0,
+      "seedAdler": 1,
+      "crc": 1831154719,
+      "adler": 1443076749
+    },
+    {
+      "length": 5552,
+      "multiplier": 0,
+      "offset": 255,
+      "seedCrc": 3735928559,
+      "seedAdler": 4293984240,
+      "crc": 4207505542,
+      "adler": 3324943242
+    },
+    {
+      "length": 5553,
+      "multiplier": 0,
+      "offset": 255,
+      "seedCrc": 12345,
+      "seedAdler": 4293984240,
+      "crc": 1969399615,
+      "adler": 1657183369
+    },
+    {
+      "length": 16384,
+      "multiplier": 37,
+      "offset": 11,
+      "seedCrc": 4275878590,
+      "seedAdler": 3774983117,
+      "crc": 2605575371,
+      "adler": 3965291949
+    },
+    {
+      "length": 65536,
+      "multiplier": 37,
+      "offset": 11,
+      "seedCrc": 0,
+      "seedAdler": 1,
+      "crc": 3593618714,
+      "adler": 1977190258
+    }
+  ]
+}

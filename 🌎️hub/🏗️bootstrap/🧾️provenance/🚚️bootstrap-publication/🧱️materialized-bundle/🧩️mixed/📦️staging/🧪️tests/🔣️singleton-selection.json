@@ -1,0 +1,195 @@
+{
+  "cases": [
+    {
+      "id": "exact",
+      "expected": [
+        {
+          "pluginId": "stdio",
+          "packageId": "semio:stdio",
+          "version": "0.1.0"
+        },
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:sourcing",
+          "version": "0.1.0"
+        }
+      ],
+      "actual": [
+        {
+          "pluginId": "stdio",
+          "packageId": "semio:stdio",
+          "version": "0.1.0"
+        },
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:sourcing",
+          "version": "0.1.0"
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "id": "permuted",
+      "expected": [
+        {
+          "pluginId": "stdio",
+          "packageId": "semio:stdio",
+          "version": "0.1.0"
+        },
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:sourcing",
+          "version": "0.1.0"
+        }
+      ],
+      "actual": [
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:sourcing",
+          "version": "0.1.0"
+        },
+        {
+          "pluginId": "stdio",
+          "packageId": "semio:stdio",
+          "version": "0.1.0"
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "id": "missing",
+      "expected": [
+        {
+          "pluginId": "stdio",
+          "packageId": "semio:stdio",
+          "version": "0.1.0"
+        },
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:sourcing",
+          "version": "0.1.0"
+        }
+      ],
+      "actual": [
+        {
+          "pluginId": "stdio",
+          "packageId": "semio:stdio",
+          "version": "0.1.0"
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "id": "duplicate",
+      "expected": [
+        {
+          "pluginId": "stdio",
+          "packageId": "semio:stdio",
+          "version": "0.1.0"
+        },
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:sourcing",
+          "version": "0.1.0"
+        }
+      ],
+      "actual": [
+        {
+          "pluginId": "stdio",
+          "packageId": "semio:stdio",
+          "version": "0.1.0"
+        },
+        {
+          "pluginId": "stdio",
+          "packageId": "semio:stdio",
+          "version": "0.1.0"
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "id": "foreign",
+      "expected": [
+        {
+          "pluginId": "stdio",
+          "packageId": "semio:stdio",
+          "version": "0.1.0"
+        },
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:sourcing",
+          "version": "0.1.0"
+        }
+      ],
+      "actual": [
+        {
+          "pluginId": "stdio",
+          "packageId": "semio:stdio",
+          "version": "0.1.0"
+        },
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:foreign",
+          "version": "0.1.0"
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "id": "version",
+      "expected": [
+        {
+          "pluginId": "stdio",
+          "packageId": "semio:stdio",
+          "version": "0.1.0"
+        },
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:sourcing",
+          "version": "0.1.0"
+        }
+      ],
+      "actual": [
+        {
+          "pluginId": "stdio",
+          "packageId": "semio:stdio",
+          "version": "0.1.0"
+        },
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:sourcing",
+          "version": "0.2.0"
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "id": "duplicate-expected",
+      "expected": [
+        {
+          "pluginId": "stdio",
+          "packageId": "semio:stdio",
+          "version": "0.1.0"
+        },
+        {
+          "pluginId": "stdio",
+          "packageId": "semio:stdio",
+          "version": "0.1.0"
+        }
+      ],
+      "actual": [
+        {
+          "pluginId": "stdio",
+          "packageId": "semio:stdio",
+          "version": "0.1.0"
+        },
+        {
+          "pluginId": "sourcing",
+          "packageId": "semio:sourcing",
+          "version": "0.1.0"
+        }
+      ],
+      "accepted": false
+    }
+  ]
+}

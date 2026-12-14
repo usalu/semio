@@ -1,0 +1,33 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "sourceCutSha256",
+    "provenanceSha256",
+    "executableName",
+    "executableSha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "semio.cargo.native-publication-attestation/v1"
+    },
+    "sourceCutSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "provenanceSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "executableName": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+(?:\\.exe)?$",
+      "maxLength": 200
+    },
+    "executableSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

@@ -1,0 +1,81 @@
+[
+  {
+    "name": "ordered-nested-reference",
+    "header": true,
+    "ids": [
+      1,
+      2
+    ],
+    "references": [
+      1
+    ],
+    "outcome": "ready"
+  },
+  {
+    "name": "forward-reference",
+    "header": true,
+    "ids": [
+      1,
+      2,
+      8
+    ],
+    "references": [
+      8,
+      1
+    ],
+    "outcome": "ready"
+  },
+  {
+    "name": "unsorted-valid",
+    "header": true,
+    "ids": [
+      2,
+      1
+    ],
+    "references": [
+      2
+    ],
+    "outcome": "ordinary"
+  },
+  {
+    "name": "duplicate",
+    "header": true,
+    "ids": [
+      1,
+      1
+    ],
+    "references": [],
+    "outcome": "ordinary"
+  },
+  {
+    "name": "missing",
+    "header": true,
+    "ids": [
+      1,
+      2
+    ],
+    "references": [
+      7
+    ],
+    "outcome": "missing"
+  },
+  {
+    "name": "zero",
+    "header": true,
+    "ids": [
+      0,
+      2
+    ],
+    "references": [],
+    "outcome": "invalid-instance"
+  },
+  {
+    "name": "bad-header",
+    "header": false,
+    "ids": [
+      1
+    ],
+    "references": [],
+    "outcome": "invalid-header"
+  }
+]

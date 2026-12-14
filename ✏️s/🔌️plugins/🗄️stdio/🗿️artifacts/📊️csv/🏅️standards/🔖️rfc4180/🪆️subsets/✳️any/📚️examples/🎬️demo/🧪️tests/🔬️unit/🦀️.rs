@@ -65,7 +65,7 @@ impl SubsetRoundtripSpec for CsvAnyRoundtrip {
 #[semio_framework_async_macros::async_test]
 async fn demo_subset_integrated_roundtrip() {
     let asset = ExampleAsset { bytes: NATIVE_BYTES, text: Some(std::str::from_utf8(NATIVE_BYTES).expect("utf-8 csv")), provenance: "✳️any/📚️examples/🎬️demo/🖼️assets/🧪️example/📊️.csv" };
-    test_support::assert_subset_roundtrip::<CsvAnyRoundtrip>(&asset, None).await;
+    semio_os_store_test_support::assert_subset_roundtrip::<CsvAnyRoundtrip>(&asset, None).await;
 }
 
 #[test]

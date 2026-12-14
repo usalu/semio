@@ -1,0 +1,7 @@
+# IFC2X3 Column And Beam Type Continuation
+
+Warm profiled_type uses IFCCOLUMNTYPE with COLUMN and IFCBEAMTYPE with BEAM in IFC2X3 as well as IFC4. The House column ct-chs-168 has Circle profile diameter 0.168 and m-steel. The House beam bt-ipe-240 has IShape width 0.12, depth 0.24, web 0.0062, flange 0.0098 and m-steel. Neither source owner has extra property sets. Their material links are deferred relationships.
+
+Given the final roof layer-set receipt 262, the warm recipe predicts 263 ProfileKind, 264 Diameter, 265 two-property authoring set and 266 column type. The beam then predicts profile properties 267–271, authoring set 272 and beam type 273. These are source-order predictions rather than independently captured IFC2X3 output.
+
+Private staged code authenticates the final roof typed receipt and source extent, writes the column ProfileKind and positive finite Diameter, resolves extra keys in paid bytewise steps, and emits the two-property set and column root. A focused funded fixture splice asserts the four rows and replay. The sources are rustfmt-parsed only; compiling, running and independent schema verification remain. Private beam continuation now borrows the four column proofs, emits the ordered I-shape properties with four retained donors, resolves extra keys in paid bytewise steps, and emits the five-property authoring set and beam type. Its fixture splice asserts rows 267–273 and replay. It has only been syntax-parsed; integration and funded execution remain.

@@ -1,0 +1,7 @@
+# Original slab edge source match
+
+`ifc-slab-edge-source-match` is a private two-file experimental successor of `zcp-house-arc-owner-review`, inventory `1f69bd754c8c8b7bdd1bb028a515f884506c1ed3734ba85b333d3a7727a3d8f6`. Updates SHA-256 `c57c980ba19420416192fcd6eeb9713a0e41fdd871747acbaf6cf1c217c9ae9e`, inventory SHA-256 `37bb75be3de5b474ce8859fda66d9e150f43ca03003c016751e6721c81580f86`. Live digests and exact staged predecessors come from zcp.
+
+The authored point donor now borrows the issued vertex before admitting the combined destination and vertex transfer, avoiding an intermediate paid copy that could be lost on a later failure. Its first closing mutation ends the turn. The arc owner can match each paid point donor to its exact original edge ordinal, coordinate bits and outgoing start bulge, including ring wrap. The House fixture stages denial, funded point transfer, original start/end matching and wrong-side rejection. Controlled Rust syntax parsing passed; neither type-check nor execution occurred.
+
+There is no writer ID transition or appended edge row yet. House curved edge 2 follows two straight edges, so a valid writer-owned edge cursor must account for prior segment receipts before accepting that arc and must atomically retain each actual writer-issued point ID. Circle, trim and composite segment creation and their funded backing are still absent. The candidate must remain private and the House gates remain unchanged.

@@ -1,0 +1,5 @@
+[
+  {"op": "loft", "scale": "200", "solid": "sleeve-l"},
+  {"op": "loft", "scale": "200", "solid": "sleeve-r"},
+  {"op": "note", "scale": "200", "key": "silhouette", "en": "Both sleeves are drawn as the lofts of their body solids, one definition for the three views, in place of bodies of revolution that were rounder than the sleeves.", "de": "Beide Ärmel sind als Lofts ihrer Körper gezeichnet, eine Definition für die drei Ansichten, anstelle von Rotationskörpern, die runder waren als die Ärmel."}
+]

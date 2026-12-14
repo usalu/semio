@@ -1,0 +1,11 @@
+# Large PDF Source and Convergence Follow-up
+
+The thesis opened in both locales, but the Source window exceeded the scene producer node limit before first-page and thumbnail readiness. The Source path serializes the full snapshot via `SnapshotDetailsProvider::source` or `snapshot_edit_source`. The eager text window builds all carriers before checking the node budget.
+
+Shell intentionally keeps every tab in a stack mounted. Keep mounted body and draft residency and decouple first fetch from that state. Select the active tab of each stack for the initial fetch, fetch other bodies on their first activation and retain them for the current owner. Cover both primary and spawned document refresh. The isolated visible-window model passed nine cases. Real integration and the browser rerun remain pending.
+
+Stdio Source can publish resource pages using the same request and ownership protocol as the PDF page window. Current text resource preparation still serializes and hashes the entire input, and the borrowed page API is specific to Canvas2d. The durable Source provider must serialize ranges on demand, use revision-bound keys, retain only bounded pages, and cancel stale work when the draft revision changes. Extend the existing scene-resource fixture for TextEditor, UTF-8 boundaries, cancellation and ownership, and reconstruct the result with an independent JSON reader. Test initial first-page and thumbnail readiness and explicit Source activation separately.
+
+The reviewed convergence bundle at `~/.local/share/semio/replica-recovery/pdf-convergence-inputs-20261213-1735.zip` retains both current policy bytes and additive PDF patches plus the Details test and diagnostic. SHA-256 `07f85769165527ee09e0b3968a1e8caa38a144d1cddff161cbcb7c556064a3ad`. No documented coordinator delivery path was found and receipt is unconfirmed. Repeated local reapplication ceased after the replica restored its selected versions.
+
+The superseded local port 58090 proxy had no active connections and was retired, releasing a 512 MB reservation. The replacement at port 58313 and original preview at port 59098 returned HTTP 200 after that change. The full revised browser test remained queued at 17:37 UTC while the graph plan and existing admitted work occupied memory. Prior full run duration was approximately eight and a half minutes from launch.

@@ -1,0 +1,14 @@
+case	sheet	profile	date	family	payload	code	expect
+entry	5	current	202103	710.06	710.06	1	entry
+exit	5	current	202103	710.06	710.06	2	exit
+both	5	current	202103	710.06	710.06	3	both
+invalid	5	current	202103	710.06	710.06	4	none
+missing	5	current	202103	710.06	710.06		none
+before	5	current	202102	710.06	710.06	1	none
+bad-month	5	current	202113	710.06	710.06	1	none
+bad-year	5	current	000003	710.06	710.06	1	none
+legacy	5	legacy	202103	710.06	710.06	1	none
+unselected	5	none	202103	710.06	710.06	1	none
+wrong-sheet	4	current	202103	710.06	710.06	1	none
+wrong-family	5	current	202103	710.05	710.05	1	none
+wrong-payload	5	current	202103	710.06	710.05	1	none

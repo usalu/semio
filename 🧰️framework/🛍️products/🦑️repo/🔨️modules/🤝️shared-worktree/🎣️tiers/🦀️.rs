@@ -265,8 +265,248 @@ impl EventSource {
     }
 }
 
+/// 🛰️ The declared event daemon of the machine (schema `EventDaemonPolicy`): platforms, program, listing command, read interval and read timeout.
+pub fn event_daemon_policy() -> Value { serde_json::from_str::<Value>(include_str!("🧬️schema/🔣️.json")).unwrap()["definitions"]["EventDaemonPolicy"]["const"].clone() }
+
+/// 🛰️ One generation of the event daemon: process id and start time (whitespace collapsed).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EventDaemonGeneration { pub pid: u32, pub start: String }
+
+/// 🛰️ The generation of `program` in a `ps -axo pid=,lstart=,comm=` listing: the row whose command has exactly that base name (the lowest process id when several do); rows that are no process are skipped. Twin of `eventDaemonGenerationV1`.
+pub fn event_daemon_generation(listing: &str, program: &str) -> Option<EventDaemonGeneration> {
+    let mut found: Option<EventDaemonGeneration> = None;
+    for line in listing.lines() {
+        let words: Vec<&str> = line.split_whitespace().collect();
+        if words.len() < 7 { continue; }
+        let (Ok(pid), Ok(_), Ok(_)) = (words[0].parse::<u32>(), words[3].parse::<u8>(), words[5].parse::<u16>()) else { continue };
+        let clock: Vec<&str> = words[4].split(':').collect();
+        if words[5].len() != 4 || words[3].len() > 2 || clock.len() != 3 || !clock.iter().enumerate().all(|(index, part)| (if index == 0 { (1..=2).contains(&part.len()) } else { part.len() == 2 }) && part.bytes().all(|byte| byte.is_ascii_digit())) { continue; }
+        if words[6..].join(" ").rsplit('/').next() != Some(program) { continue; }
+        if found.as_ref().is_none_or(|known| pid < known.pid) { found = Some(EventDaemonGeneration { pid, start: words[1..6].join(" ") }); }
+    }
+    found
+}
+
+/// 🛰️ One read of the event daemon: no observation keeps what is known, the first generation seen is the baseline, a later different generation is a restart. Twin of `eventDaemonStepV1`.
+pub fn event_daemon_step(known: Option<EventDaemonGeneration>, observed: Option<EventDaemonGeneration>) -> (Option<EventDaemonGeneration>, bool) {
+    match observed {
+        None => (known, false),
+        Some(seen) => { let restarted = known.as_ref().is_some_and(|old| *old != seen); (Some(seen), restarted) }
+    }
+}
+
 fn depth(path: &str) -> usize { if path.is_empty() { 0 } else { 1 + path.bytes().filter(|byte| *byte == b'/').count() } }
+
+/// 🪞️ The echo-revert hold of the machine (schema `EchoRevertPolicy`): the window in seconds during which a local write of the content an apply just replaced is kept back.
+pub fn echo_revert_window_seconds() -> u64 { serde_json::from_str::<Value>(include_str!("🧬️schema/🔣️.json")).unwrap()["definitions"]["EchoRevertPolicy"]["const"]["windowSeconds"].as_u64().unwrap() }
+
+/// 🪞️ The verdict on one local write of `sha256` (schema `EchoRevertCase`): hold inside the window, restore after it while the replaced content still sits on disk, publish otherwise.
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+pub enum EchoVerdict { Publish, Hold, Restore }
+
+/// 🪞️ What the last apply of a path replaced and applied, and when.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EchoRecord { pub replaced: String, pub applied: String, pub at_ms: u64 }
+
+/// 🪞️ See [`EchoVerdict`].
+pub fn echo_revert_verdict(record: Option<&EchoRecord>, sha256: &str, now_ms: u64, window_seconds: u64, held: bool) -> EchoVerdict {
+    let Some(record) = record else { return EchoVerdict::Publish };
+    if sha256 != record.replaced || sha256 == record.applied { return EchoVerdict::Publish; }
+    if now_ms.saturating_sub(record.at_ms) < window_seconds * 1000 { return EchoVerdict::Hold; }
+    if held { EchoVerdict::Restore } else { EchoVerdict::Publish }
+}
+
+/// 🧓 The stale-base guard of the machine (schema `StaleBasePolicy`): how long before the event of its base a file may have been written last, in seconds.
+pub fn stale_base_slack_seconds() -> u64 { serde_json::from_str::<Value>(include_str!("🧬️schema/🔣️.json")).unwrap()["definitions"]["StaleBasePolicy"]["const"]["slackSeconds"].as_u64().unwrap() }
+
+/// 🧓 The earliest stamp that counts as evidence of a stale copy, in milliseconds: an older stamp is synthetic.
+pub fn stale_base_floor_milliseconds() -> u64 { serde_json::from_str::<Value>(include_str!("🧬️schema/🔣️.json")).unwrap()["definitions"]["StaleBasePolicy"]["const"]["floorMilliseconds"].as_u64().unwrap() }
+
+/// 🧓 The verdict on one local write on top of a base (schema `StaleBaseCase`): stale when the file was last written more than `slack_seconds` before the event that created the base content, however long ago, unless the stamp lies before `floor_ms` (synthetic).
+pub fn stale_base_is_stale(base_hlc_ms: Option<u64>, mtime_ms: u64, slack_seconds: u64, floor_ms: u64) -> bool { base_hlc_ms.is_some_and(|base| mtime_ms + slack_seconds * 1000 < base && mtime_ms >= floor_ms) }
+
+fn ring_const(name: &str) -> u64 { serde_json::from_str::<Value>(include_str!("🧬️schema/🔣️.json")).unwrap()["definitions"]["RecentHashRingPolicy"]["const"][name].as_u64().unwrap() }
+
+/// 🗃️ Depth of the recent-hash ring per path (schema `RecentHashRingPolicy`).
+pub fn ring_depth() -> usize { ring_const("depth") as usize }
+/// 🗃️ Paths kept in memory.
+pub fn ring_paths() -> usize { ring_const("paths") as usize }
+/// 🗃️ Paths persisted in the replica state.
+pub fn ring_saved() -> usize { ring_const("saved") as usize }
+/// 🗃️ Seconds between two persists.
+pub fn ring_save_seconds() -> u64 { ring_const("saveSeconds") }
+/// 🗃️ The memo key of the ring and of the snapshot jump time in the replica state.
+pub const RING_MEMO: &str = "recent.hashes";
+/// 🧳️ The memo key of the snapshot jump time (schema `JumpPolicy`).
+pub const JUMP_MEMO: &str = "snapshot.jump";
+
+/// 🗃️ Pushes the content a head replaced into the ring of its path (twin of `ringPushV1`).
+pub fn ring_push(ring: &[String], replaced: &str, depth: usize) -> Vec<String> {
+    let mut next = ring.to_vec();
+    if next.last().map(String::as_str) != Some(replaced) { next.push(replaced.to_owned()); }
+    if next.len() > depth { next.drain(..next.len() - depth); }
+    next
+}
+
+/// 🗃️ The verdict on one incoming put against the ring of its path (schema `RingCase`): true to hold.
+pub fn ring_holds(ring: &[String], head: &str, sha256: &str, base: Option<&str>, saw_head: bool, reassert: bool) -> bool {
+    let limit = ring.iter().position(|item| item == head).unwrap_or(ring.len());
+    let older = |content: &str| ring.iter().position(|item| item == content).is_some_and(|at| at < limit);
+    sha256 != head && older(sha256) && base.is_none_or(|base| if base == head { !(saw_head || reassert) } else { older(base) })
+}
+
+/// 🕳️ What to do with a manifest path that is absent locally and was never in the local state (twin of `absentHeadVerdictV1`): `ignore`, `held`, `materialise` or `finding`; deletes of unknown state are never published.
+pub fn absent_head_verdict(operation: &str, admitted: bool, blob_present: bool) -> &'static str {
+    if operation != "put" { return "ignore"; }
+    if !admitted { return "held"; }
+    if blob_present { "materialise" } else { "finding" }
+}
+
+/// 🩹️ A number of the schema `RejudgePolicy`.
+pub fn rejudge_policy(key: &str) -> u64 { serde_json::from_str::<Value>(include_str!("🧬️schema/🔣️.json")).unwrap()["definitions"]["RejudgePolicy"]["const"][key].as_u64().unwrap() }
+
+/// 🩹️ What the re-judge of a stranded path decides (schema `RejudgeCase`): keep the head, wait for the want, adopt the entry of the given hlc, or give the path up as lost.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Rejudged { Keep, Wait, Adopt(String), Lost }
+
+/// 🩹️ The verdict on a path whose head blob may be unobtainable (schema `RejudgeCase`, twin of `rejudgeVerdictV1`): the head is kept while its blob is in the store, awaited while its want is younger than the policy bound, and then replaced by the newest candidate that is later than the head and has its blob; no such candidate leaves the path lost.
+pub fn rejudge_verdict(head_hlc: &str, head_present: bool, waited_ms: u64, candidates: &[(String, bool)]) -> Rejudged {
+    if head_present { return Rejudged::Keep; }
+    if waited_ms < rejudge_policy("waitMilliseconds") { return Rejudged::Wait; }
+    candidates.iter().filter(|(hlc, present)| *present && hlc.as_str() > head_hlc).map(|(hlc, _)| hlc).max().map_or(Rejudged::Lost, |hlc| Rejudged::Adopt(hlc.clone()))
+}
+
+/// 🔓️ The verdict on one put of an origin held by the publish gate (schema `ReleaseCase`): true to keep it held; unique, newer or unknown-based puts are released (twin of `heldReleaseVerdictV1`).
+pub fn held_stays_held(ring: &[String], head: Option<&str>, sha256: &str, base: Option<&str>) -> bool {
+    let Some(head) = head else { return false };
+    let limit = ring.iter().position(|item| item == head).unwrap_or(ring.len());
+    !(base == Some(head) && sha256 != head && !ring.iter().position(|item| item == sha256).is_some_and(|at| at < limit))
+}
+
+/// 🧭️ The marker file of a receive-only restart, relative to the worktree (schema `RebaselinePolicy`).
+pub const REBASELINE_FILE: &str = ".cache/f/boot/rebaseline.json";
+
+/// 🧭️ The verdict on one local file while the rebaseline marker exists (schema `RebaselineCase`, twin of `rebaselineVerdictV1`): `"publish"`, `"hold"` or `"restore"`.
+pub fn rebaseline_verdict(active: bool, caught_up: bool, head: &str, same: bool) -> &'static str {
+    if !active { "publish" } else if !caught_up { "hold" } else if head == "none" || same { "publish" } else { "restore" }
+}
+
+/// 🧭️ The file that records the hlc of the own retirement record the replica last resynced for, relative to the worktree (schema `RebaselinePolicy`).
+pub const RESYNCED_FILE: &str = ".cache/f/boot/resynced.json";
+
+/// 🧭️ How long the own retirement record read stays fresh while it is not in force, in milliseconds (schema `RebaselinePolicy`).
+pub const OWN_RECORD_FRESH_MILLISECONDS: u64 = 2_000;
+
+/// 🔁️ Whether a replica resyncs receive-only before its first publish after its own retirement was lifted (schema `LiftResyncCase`, twin of `liftResyncVerdictV1`): the own record is lifted and later than `done`.
+pub fn lift_resync_verdict(record: Option<(&str, bool)>, done: Option<&str>) -> &'static str {
+    match record { Some((hlc, false)) if done.is_none_or(|done| hlc > done) => "resync", _ => "none" }
+}
+
+/// 🧮️ How often the register-lag figures are read, in milliseconds (schema `RegisterLagPolicy`).
+pub const REGISTER_LAG_CHECK_MILLISECONDS: u64 = 60_000;
+
+/// 🧮️ Whether the applied register lags behind the fleet head it folded (schema `RegisterLagCase`, twin of `registerLagVerdictV1`): `"lagging"` or `"ok"`.
+pub fn register_lag_verdict(manifest_live: u64, files: u64, queue: u64) -> &'static str {
+    if manifest_live < 1_000 || queue * 10_000 > manifest_live * 100 { "ok" } else if files * 10_000 < manifest_live * 9_000 { "lagging" } else { "ok" }
+}
+
+/// 🚪️ How often the figures of the publish ground are read again while it is not `ok`, in milliseconds (schema `PublishGroundPolicy`).
+pub const PUBLISH_GROUND_RETRY_MILLISECONDS: u64 = 2_000;
+
+/// 🚪️ The reason a replica publishes or does not (schema `PublishGroundCase`, twin of `publishGroundVerdictV1`): `"unsealed"` when the running native binary is no sealed one of the store, `"basis"` when the manifest is not proven by the journals, `"register"` when the live register holds less than `survivorBasisPoints` of the rows the manifest expects (`manifest_rows + missing - extra`), else `"ok"`; only `"ok"` publishes.
+pub fn publish_ground_verdict(sealed: bool, basis: &str, manifest_rows: u64, missing: u64, extra: u64, files: u64) -> &'static str {
+    static POLICY: std::sync::LazyLock<(u64, u64)> = std::sync::LazyLock::new(|| { let schema: Value = serde_json::from_str(include_str!("🧬️schema/🔣️.json")).unwrap(); let policy = &schema["definitions"]["PublishGroundPolicy"]["const"]; (policy["minimumTracked"].as_u64().unwrap(), policy["survivorBasisPoints"].as_u64().unwrap()) });
+    let expected = (manifest_rows + missing).saturating_sub(extra);
+    if !sealed { "unsealed" } else if basis != "journal" { "basis" } else if expected < POLICY.0 { "ok" } else if files * 10_000 < expected * POLICY.1 { "register" } else { "ok" }
+}
+
+/// 🧳️ The sender rule after a snapshot jump (schema `JumpCase`): true for a leftover that is never published.
+pub fn jump_leftover(jump_ms: Option<u64>, mtime_ms: u64) -> bool { jump_ms.is_some_and(|jump| mtime_ms < jump) }
+
+/// 🧓 The verdict of the quarantine on one live put (schema `StaleContentCase`): stale only when it leaves content that differs from its predecessor, that content is an older version of the path (an earlier event, oldest first, or the Git HEAD as the oldest) that appeared before the first appearance of the predecessor, and the put was written on top of the predecessor or of another older known version (`base`); unique or newer content is never stale.
+pub fn stale_content_is_stale(earlier: &[String], predecessor: &str, sha256: &str, head_sha256: Option<&str>, base: Option<&str>) -> bool {
+    let rank = |content: &str| -> Option<i64> { if head_sha256 == Some(content) { Some(-1) } else { earlier.iter().position(|item| item == content).map(|index| index as i64) } };
+    let live = rank(predecessor).unwrap_or(earlier.len() as i64);
+    sha256 != predecessor && rank(sha256).is_some_and(|put| put < live) && base.is_some_and(|base| base == predecessor || rank(base).is_some_and(|written| written < live))
+}
+
+/// 🚪️ The minimum-publisher-code gate (schema `PublishFloorPolicy`): the floor of the publish level an origin must attest.
+pub fn minimum_publish_code() -> u64 { publish_policy("minimumPublishCode") }
+
+/// 🚪️ The publish level this code attests.
+pub fn current_publish_code() -> u64 { publish_policy("currentPublishCode") }
+
+/// 🚪️ How often the attestation of an origin is read, in seconds.
+pub fn publish_check_seconds() -> u64 { publish_policy("checkSeconds") }
+
+fn publish_policy(key: &str) -> u64 { serde_json::from_str::<Value>(include_str!("🧬️schema/🔣️.json")).unwrap()["definitions"]["PublishFloorPolicy"]["const"][key].as_u64().unwrap() }
+
+/// 🚪️ What the store says of the publish level of one origin (schema `PublishGateCase`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PublishObservation { Unreadable, Missing, Attested(Option<u64>) }
+
+/// 🚷️ The verdict on one put of an origin against its retirement record (schema `RetiredPutCase`): refused (`retired`) when the record is in force and the hlc of the put is later than the hlc of the record, admitted otherwise (`new-path` when the path had no head and no tombstone at the hlc of the put, else `ok`); a refused put never enters the fold, so it can neither become the head nor wedge the path.
+pub fn retired_put_verdict(retirement: Option<(&str, bool)>, hlc: &str, path_had_head: bool) -> PublishGate {
+    match retirement {
+        Some((since, true)) if hlc > since => if path_had_head { PublishGate { admit: false, reason: "retired" } } else { PublishGate { admit: true, reason: "new-path" } },
+        _ => PublishGate { admit: true, reason: "ok" },
+    }
+}
+
+/// ♻️ A number of the schema `RetirementPolicy`.
+pub fn retirement_policy(key: &str) -> u64 { serde_json::from_str::<Value>(include_str!("🧬️schema/🔣️.json")).unwrap()["definitions"]["RetirementPolicy"]["const"][key].as_u64().unwrap() }
+
+/// 🛂️ The verdict on one put of an origin against a lifted retirement with a probation (schema `ProbationPutCase`): `retirement` is the record's hlc, whether it is in force and the end of the probation in milliseconds; refused (`probation`) while the probation lasts when the put is later than the record, the path has a head put (`head`, its sha256) and the put differs from it, admitted otherwise. Twin of `probationPutVerdictV1`.
+pub fn probation_put_verdict(retirement: Option<(&str, bool, Option<u64>)>, now: u64, hlc: &str, head: Option<&str>, sha256: &str) -> PublishGate {
+    match (retirement, head) {
+        (Some((since, false, Some(until))), Some(head)) if now < until && hlc > since && head != sha256 => PublishGate { admit: false, reason: "probation" },
+        _ => PublishGate { admit: true, reason: "ok" },
+    }
+}
+
+/// ♻️ The verdict of the retirement watch on one record (schema `RetirementWatchCase`): `Ok(())` to lift, else the first reason to keep. Twin of `retirementWatchVerdictV1`.
+pub fn retirement_watch(retired: bool, auto_lift: bool, record_ms: u64, attestation: Option<(u64, Option<u64>, Option<u64>, Option<bool>)>, now: u64) -> Result<(), &'static str> {
+    if !retired { return Err("not-retired"); }
+    if !auto_lift { return Err("no-auto-lift"); }
+    if now.saturating_sub(record_ms) < retirement_policy("minimumRetiredMilliseconds") { return Err("cooldown"); }
+    let Some((wall_ms, incoming, publish_code, sync)) = attestation else { return Err("no-attestation") };
+    if now.saturating_sub(wall_ms) > retirement_policy("attestationFreshMilliseconds") { return Err("stale"); }
+    if publish_code.is_none_or(|level| level < minimum_publish_code()) { return Err("publish-code"); }
+    if incoming.is_none_or(|count| count > retirement_policy("incomingAtMost")) { return Err("incoming"); }
+    if sync != Some(true) { return Err("sync"); }
+    Ok(())
+}
+
+/// 🌱️ Whether a sender that is held back (retired, or lagging behind the store) publishes one put (schema `NewPathPutCase`): only when the path has no head and no tombstone it knows of, because the first put of a path cannot overwrite anything and so cannot be stale; every other put of a held sender stays held (`held`). A sender that is not held publishes as always (`ok`). Twin of `newPathPutVerdictV1`.
+pub fn new_path_put_verdict(held: bool, head: bool, tombstone: bool) -> PublishGate {
+    if !held { PublishGate { admit: true, reason: "ok" } } else if head || tombstone { PublishGate { admit: false, reason: "held" } } else { PublishGate { admit: true, reason: "new-path" } }
+}
+
+/// 🧯️ Whether a boot source names code the boot stage chose because the worktree code did not start (`last-good`, `snapshot` or `store`); the Rust twin of `fallbackCodeV1`.
+pub fn fallback_code_of(source: &str) -> bool { matches!(source, "last-good" | "snapshot" | "store") }
+
+/// 🧯️ Whether this daemon runs fallback code, read from `SEMIO_FLEET_BOOT_SOURCE`.
+pub fn fallback_code() -> bool { fallback_code_of(&std::env::var("SEMIO_FLEET_BOOT_SOURCE").unwrap_or_default()) }
+
+/// 🚪️ The verdict on the events of one origin: whether they are applied, and why (`ok`, `unreadable`, `below`, `missing`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PublishGate { pub admit: bool, pub reason: &'static str }
+
+/// 🚪️ See [`PublishGate`]: a missing attestation holds nothing (while the daemon runs fallback code of the boot stage, `fallback`, it is held), an unreadable one keeps the verdict it had (`was_held`), an attestation without `publishCode` is level 0, a level below the floor is held.
+pub fn publish_gate_verdict(observation: PublishObservation, floor: u64, was_held: bool, fallback: bool) -> PublishGate {
+    let level = match observation { PublishObservation::Unreadable => return PublishGate { admit: !was_held, reason: "unreadable" }, PublishObservation::Missing => return PublishGate { admit: !fallback, reason: "missing" }, PublishObservation::Attested(level) => level.unwrap_or(0) };
+    if level >= floor { PublishGate { admit: true, reason: "ok" } } else { PublishGate { admit: false, reason: "below" } }
+}
 
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;
+
+/// 🥇️ Splits the paths of one publish round into what it takes and what waits: every hot path in order, then at most `cap` bulk paths (everything below `.git/objects/`); the rest of the bulk waits for the next round.
+pub fn publish_split(paths: &[String], cap: usize) -> (Vec<String>, Vec<String>) {
+    let bulk = |path: &&String| path.starts_with(".git/objects/");
+    let mut take: Vec<String> = paths.iter().filter(|path| !bulk(path)).cloned().collect();
+    let objects: Vec<&String> = paths.iter().filter(bulk).collect();
+    take.extend(objects.iter().take(cap).map(|path| (*path).clone()));
+    (take, objects.iter().skip(cap).map(|path| (*path).clone()).collect())
+}

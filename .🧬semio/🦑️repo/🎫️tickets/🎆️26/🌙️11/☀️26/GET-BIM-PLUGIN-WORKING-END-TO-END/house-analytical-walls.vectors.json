@@ -1,0 +1,159 @@
+{
+  "schema": "house-analytical-walls-v1",
+  "captures": [
+    "\ud83d\uddd1\ufe0fgenerated/acceptance-1796803866284-2d4b3063/Family-House.ifc",
+    "\ud83d\uddd1\ufe0fgenerated/house-content-preview/ifc-flight-without-body.ifc"
+  ],
+  "members": [
+    {
+      "id": 3658,
+      "name": "w-a-east",
+      "vertices": 4
+    },
+    {
+      "id": 3666,
+      "name": "w-a-north-1-0",
+      "vertices": 4
+    },
+    {
+      "id": 3674,
+      "name": "w-a-south",
+      "vertices": 4
+    },
+    {
+      "id": 3682,
+      "name": "w-a-west-1-0",
+      "vertices": 4
+    },
+    {
+      "id": 3816,
+      "name": "w-b-bay",
+      "vertices": 130
+    },
+    {
+      "id": 3824,
+      "name": "w-b-east-1",
+      "vertices": 4
+    },
+    {
+      "id": 3832,
+      "name": "w-b-east-2",
+      "vertices": 4
+    },
+    {
+      "id": 3840,
+      "name": "w-b-north",
+      "vertices": 4
+    },
+    {
+      "id": 3848,
+      "name": "w-b-south",
+      "vertices": 4
+    },
+    {
+      "id": 3856,
+      "name": "w-b-spine",
+      "vertices": 4
+    },
+    {
+      "id": 3864,
+      "name": "w-b-west",
+      "vertices": 4
+    },
+    {
+      "id": 3933,
+      "name": "w-g-bay",
+      "vertices": 130
+    },
+    {
+      "id": 3941,
+      "name": "w-g-cross",
+      "vertices": 4
+    },
+    {
+      "id": 3947,
+      "name": "w-g-east-1",
+      "vertices": 4
+    },
+    {
+      "id": 3953,
+      "name": "w-g-east-2",
+      "vertices": 4
+    },
+    {
+      "id": 3959,
+      "name": "w-g-north",
+      "vertices": 4
+    },
+    {
+      "id": 3965,
+      "name": "w-g-south",
+      "vertices": 4
+    },
+    {
+      "id": 3973,
+      "name": "w-g-spine",
+      "vertices": 4
+    },
+    {
+      "id": 3981,
+      "name": "w-g-wc",
+      "vertices": 4
+    },
+    {
+      "id": 3987,
+      "name": "w-g-west",
+      "vertices": 4
+    },
+    {
+      "id": 3995,
+      "name": "w-u-bath",
+      "vertices": 4
+    },
+    {
+      "id": 4001,
+      "name": "w-u-bath-east",
+      "vertices": 4
+    },
+    {
+      "id": 4070,
+      "name": "w-u-bay",
+      "vertices": 130
+    },
+    {
+      "id": 4078,
+      "name": "w-u-bedrooms",
+      "vertices": 4
+    },
+    {
+      "id": 4084,
+      "name": "w-u-east-1",
+      "vertices": 4
+    },
+    {
+      "id": 4090,
+      "name": "w-u-east-2",
+      "vertices": 4
+    },
+    {
+      "id": 4096,
+      "name": "w-u-north",
+      "vertices": 4
+    },
+    {
+      "id": 4102,
+      "name": "w-u-south",
+      "vertices": 4
+    },
+    {
+      "id": 4108,
+      "name": "w-u-spine",
+      "vertices": 4
+    },
+    {
+      "id": 4114,
+      "name": "w-u-west",
+      "vertices": 4
+    }
+  ]
+}

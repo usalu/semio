@@ -45,7 +45,7 @@ test("shared light lane cases", () => {
    const remaining=row.waiters.map(waiter=>waiter.request.id).filter(id=>!ids.has(id));
    expect({decisions,availableMegabytes:residual.get(availableMegabytes,size,held)!.available,remaining},row.name).toEqual(row.expected);
    const result=hostLightLaneV1(row.policy as never,row.host as never,row.ledger as never,row.waiters as never)!;
-   expect(result.decisions,row.name).toEqual(row.expected.decisions);
+   expect(result.decisions as unknown,row.name).toEqual(row.expected.decisions);
    expect(result.host.availableMegabytes,row.name).toBe(row.expected.availableMegabytes);
    expect(result.waiters.map(waiter=>waiter.request.id),row.name).toEqual(row.expected.remaining);
   }

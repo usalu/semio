@@ -1,4 +1,5 @@
-import {readdirSync,readFileSync,rmSync,statfsSync} from "node:fs";
+import {readdirSync,readFileSync,rmSync} from "node:fs";
+import {nativeStatfsSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 
@@ -14,7 +15,7 @@ export function spoolBoundV1(root:string):number{
  const policy=fleet.spool,known=bounds.get(root),now=Date.now();
  if(known!==undefined&&now-known.at<policy.boundTtlMilliseconds)return known.entries;
  let entries=policy.minimumEntries;
- try{const stats=statfsSync(root);entries=Math.floor(Number(stats.bavail)*Number(stats.bsize)*policy.freeSharePercent/100/policy.entryBytes);}catch{}
+ try{const stats=nativeStatfsSyncV1(root);entries=Math.floor(Number(stats.bavail)*Number(stats.bsize)*policy.freeSharePercent/100/policy.entryBytes);}catch{}
  entries=Math.min(policy.maximumEntries,Math.max(policy.minimumEntries,entries));
  bounds.set(root,{at:now,entries});return entries;
 }

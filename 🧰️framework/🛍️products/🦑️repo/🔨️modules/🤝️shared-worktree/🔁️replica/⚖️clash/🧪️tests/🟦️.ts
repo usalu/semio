@@ -7,7 +7,7 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {clashKeyV1,clashV1,retiredV1,staleRepublishV1} from "../🟦️.ts";
 import {formatHlcV1} from "../../../📒️journal/🟦️.ts";
-import {closeReplicaV1,followOnceV1,openReplicaV1,publishOnceV1,type ReplicaEventV1} from "../../🟦️.ts";
+import {closeReplicaV1,echoRecords,followOnceV1,openReplicaV1,publishOnceV1,type ReplicaEventV1} from "../../🟦️.ts";
 import {buildFleetV1,checkFleetV1,disposeFleetV1,roundV1,settleV1,type ChaosFleetV1,type ChaosMachineV1} from "../../🧪️tests/🌪️harness.ts";
 
 const posixTest=process.platform==="win32"||Bun.spawnSync(["git","--version"]).exitCode!==0?test.skip:test;
@@ -189,7 +189,7 @@ posixTest("the 06:14 incident: a replica republishing old content with a fresh h
  await sync(fleet);
  put(m2,"inc.txt","version one\n");
  const id=m2.replica!.book.find("inc.txt")!;
- m2.replica!.folds.remove(id);m2.replica!.files.clearId(id);
+ m2.replica!.folds.remove(id);m2.replica!.files.clearId(id);echoRecords.get(m2.replica!)?.delete("inc.txt");
  await publish(m2);
  expect(m2.replica!.manifest.get("inc.txt")).toMatchObject({operation:"put"});
  await sync(fleet);
@@ -206,7 +206,7 @@ posixTest("the 06:14 incident after a restart of the machines that hold the newe
  for(const who of [m0,m1]){await closeReplicaV1(who.replica!);who.replica=await openReplicaV1(who.options,event=>who.events.push(event));}
  put(m2,"inc2.txt","version one\n");
  const id=m2.replica!.book.find("inc2.txt")!;
- m2.replica!.folds.remove(id);m2.replica!.files.clearId(id);
+ m2.replica!.folds.remove(id);m2.replica!.files.clearId(id);echoRecords.get(m2.replica!)?.delete("inc2.txt");
  await publish(m2);
  await sync(fleet);
  for(const who of [m0,m1,m2])expect(text(who,"inc2.txt")).toBe("version two\n");
@@ -223,7 +223,7 @@ posixTest("a machine that reads the newer content and the stale republish in one
  await roundV1(m2);
  put(m2,"inc3.txt","version one\n");
  const id=m2.replica!.book.find("inc3.txt")!;
- m2.replica!.folds.remove(id);m2.replica!.files.clearId(id);
+ m2.replica!.folds.remove(id);m2.replica!.files.clearId(id);echoRecords.get(m2.replica!)?.delete("inc3.txt");
  await publish(m2);
  await sync(fleet);
  for(const who of [m0,m1,m2])expect(text(who,"inc3.txt")).toBe("version two\n");

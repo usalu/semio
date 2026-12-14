@@ -1,0 +1,5 @@
+# Hub resume concurrency
+
+The held `b0164726da11` native build recognizes `CARGO_BUILD_JOBS=1` as an explicit local job limit. Without an inherited Cargo jobserver it requests one compiler job, opens a one-token pool, and skips its opportunistic growth controller because the explicit limit is set. The pool removes the variable from Cargo's child environment and passes its jobserver instead. The target-recipe fixture identifies this variable as a scheduling input excluded from recipe identity; release compiler settings are unchanged. Existing unit admission and warden protections remain active. A single high-memory unit can still exceed the cap.
+
+The connected owner `run` accepts `PDF_CONNECTED_SOURCE_ROOT` for a retained source, while `run-fresh` captures a fresh source. Preserve existing source custody, activation and receipt inputs, and verify that no inherited jobserver overrides the new local pool and that the launch reports one planned and leased compiler job. No job or reservation was started during this audit.

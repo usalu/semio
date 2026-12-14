@@ -280,6 +280,36 @@ exit 0`),directory=temp("funded-queue"),controller=new AbortController();
  }
 },stretchedBudgetMillisecondsV1(10000));
 
+test("a read that waits for a grant the host can never give ends at once and names what the host can grant, so the next one asks for that",async()=>{
+ const repo=fake("resize-queue",`echo start >> "$(dirname "$0")/starts"
+while [ ! -f "$(dirname "$0")/finish" ]; do sleep 0.05; done
+exit 0`),directory=temp("resize-queue"),controller=new AbortController(),lines:string[]=[];
+ let samples=0;
+ const options=input(repo,directory,{signal:controller.signal,say:(line:string)=>lines.push(line),reachMegabytes:async()=>10900,capacityWait:async()=>{samples++;return{id:"fixture-grant",scope:"fixture-scope",arrivedAtMs:Date.now(),reservedMegabytes:19200};},policy:{...policy,inferStallMilliseconds:5000,inferMaximumMilliseconds:20000,stallDumpMilliseconds:120,readBeatMilliseconds:500}});
+ try{
+  const result=await inferGraphReadV1(options);
+  expect(samples).toBeGreaterThan(0);
+  expect(result).toMatchObject({ok:false,grantableMegabytes:10752});
+  expect(lines.some(line=>line.includes("19200")&&line.includes("10752")),lines.join("\n")).toBe(true);
+ }finally{controller.abort();writeFileSync(join(repo.dir,"finish"),"");}
+},stretchedBudgetMillisecondsV1(20000));
+
+test("a read that waits for no more than the host can grant is left waiting",async()=>{
+ const repo=fake("resize-fits",`echo start >> "$(dirname "$0")/starts"
+while [ ! -f "$(dirname "$0")/finish" ]; do sleep 0.05; done
+exit 0`),directory=temp("resize-fits"),controller=new AbortController();
+ let samples=0;
+ const options=input(repo,directory,{signal:controller.signal,reachMegabytes:async()=>24000,capacityWait:async()=>{samples++;return{id:"fixture-grant",scope:"fixture-scope",arrivedAtMs:Date.now(),reservedMegabytes:19200};},policy:{...policy,inferStallMilliseconds:5000,inferMaximumMilliseconds:20000,stallDumpMilliseconds:120,readBeatMilliseconds:500}});
+ try{
+  const run=inferGraphReadV1(options);
+  await until("the capacity queue was sampled",()=>samples>=2);
+  await sleep(200);
+  expect(alive(recordOf(directory)!.read!)).toBe(true);
+  writeFileSync(join(repo.dir,"finish"),"");
+  expect(await run).toMatchObject({ok:true,status:0});
+ }finally{controller.abort();writeFileSync(join(repo.dir,"finish"),"");}
+},stretchedBudgetMillisecondsV1(20000));
+
 for(const row of [{name:"lost",verdict:"stalled"},{name:"absolute",verdict:"too-long"},{name:"memory",verdict:"memory-overrun"}] as const)test("the graph watchdog stops a "+row.name+" read despite prior capacity evidence",async()=>{
  const {directory,startedMs:base,child,repo}=progressFixture("wait-hard-"+row.name),controller=new AbortController();
  let at=base,samples=0;

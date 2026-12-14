@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-repo-remote-cache-staleness",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261213T0000",
+ "origin": "g1-server",
+ "atMs": 1797145312554,
+ "digest": "c220ada311750f51",
+ "firstError": {
+  "code": "E0499",
+  "target": "lib:semio_framework_repo_remote_cache_staleness",
+  "message": "cannot borrow `next` as mutable more than once at a time",
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🏷️retention/🍂️staleness/📦️packages/🦀️rust/../../🧪️tests/🦀️.rs",
+  "line": 109
+ }
+}

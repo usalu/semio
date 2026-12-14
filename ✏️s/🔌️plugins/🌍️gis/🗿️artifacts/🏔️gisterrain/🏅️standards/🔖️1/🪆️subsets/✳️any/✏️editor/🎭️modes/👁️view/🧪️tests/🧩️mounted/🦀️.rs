@@ -93,7 +93,8 @@ async fn the_definition_binds_the_world3d_surface_to_the_composite_body() {
 
 #[semio_framework_async_macros::async_test]
 async fn editor_utilities_and_the_data_panel_project_the_mounted_artifact() {
-    use crate::artifact::editor::gis3d::{create_gis3d_app, terrain_data, unit_tests::context};
+    use crate::artifact::editor::gis3d::{create_gis3d_app, terrain_data};
+    use crate::context;
     let declaration = create_gis3d_app();
     for (id, _, _, _) in UTILITIES {
         assert!(declaration.utilities.iter().any(|utility| utility.id == id && utility.allows_actions_while_active));

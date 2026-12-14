@@ -1,0 +1,17 @@
+# WGPU Multi-Page Reader Contract
+
+The checkpoint already transfers an authenticated page as PagedBytes and the advanced WindowResourceWitness without duplicating payload. PagedBytes now offers contiguous_at; PagedList can index retained page owners and already owns funded backing and controlled retirement mechanisms. No existing composite lane reader or owner binds those parts. A reader implemented against a borrowed slice would assume contiguous page-owner storage, while one implemented against PagedList would prematurely choose the unimplemented bank's ownership shape and lifetime. Neither proves authenticated admission or funded cancellation. No runtime or checkpoint code was changed.
+
+## Minimal owner and reader contract
+
+A lane candidate owns a PagedList of page records containing the moved PagedBytes owner and exact byte extent, plus the immutable PageFrontier, WindowResource identity, advanced WindowResourceWitness, next page index, total accepted length and terminal state. Admission reserves the list slot under the original allocation effect before taking a page; it verifies frontier, same resource, expected witness/page ordinal and checked total extent, then moves the verified page and advanced witness into that reserved slot as one funded transition. A failed or denied admission leaves the checkpoint or candidate retaining all ownership; a partial transition cannot expose a page. Candidate completion requires terminal witness and exact total extent. Lane publication must independently enforce the same-generation all-lanes gate.
+
+A borrowed sequential cursor holds page index, intra-page offset and total consumed. Each read step borrows one bounded contiguous_at span from one authenticated PagedBytes owner, capped by the caller's byte grant; a page boundary advances the cursor by one funded metadata step. No flattening, source duplication or unbounded page scan occurs. Only the complete immutable candidate can be borrowed; its lifetime prevents retirement while a span exists. Random offsets require a separately admitted cumulative-offset index or a resumable bounded search, not a linear synchronous scan. Parser/hash consumers must stop at their own work/cancellation checkpoints.
+
+Cancellation, stale generation, a bad witness or explicit replacement stops admission and transfers both the incomplete checkpoint and all candidate pages to original controlled retirement. Retire each nested byte owner before returning its list backing, charge actual work and released physical bytes under the existing effect, preserve state on insufficient grant, and expose terminal empty only after all pages and structural backing are released. Display retains the prior committed bank until a complete current candidate pair publishes.
+
+## Required neutral laws
+
+Use one corpus shared by owner and reader tests: empty, one page, split multibyte UTF-8, multiple pages with uneven extents, cross-page reads, final partial span, zero grant and EOF; compare concatenated visits with an independent contiguous byte oracle. Cover wrong page ordinal, mismatched resource or frontier, duplicate page, bad final digest, total-length overflow, underfunded slot reservation, cancellation after each admission boundary, deferred retirement during a live borrow, bounded retries to terminal release, same-generation publication and preservation of the old bank on refusal. Verify no payload copy is charged on page move and that all capacity and release receipts match actual backing.
+
+No native test or build was run.

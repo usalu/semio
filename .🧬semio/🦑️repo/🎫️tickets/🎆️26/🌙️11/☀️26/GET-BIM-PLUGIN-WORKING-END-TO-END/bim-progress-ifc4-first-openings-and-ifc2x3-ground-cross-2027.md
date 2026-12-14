@@ -1,0 +1,21 @@
+# BIM IFC4 Openings and IFC2X3 Ground Cross
+
+The latest private package `bim-build-2027` preserves the previously pinned source and adds the rest of the IFC4 wall authoring sequence, first Existing door, five Existing windows, and three New Bay windows. The door and windows authenticate the host directly from the issued original opening frame before using the matching fill containment receipt. The window continuation lends its final authoring receipt at #5261. Source syntax and preimage checks passed in `20261213T202545713Z-77552-ewykbi`. The [guarded launcher](run-bim-with-live-budget-overlay-1735.ts) authenticated all 678 package inputs and the two live toolchain inputs, then linked both runner entry points in `20261213T202612451Z-77688-5gv3ir`. Inventory SHA-256 `8ca5a84aee902ee3b0a8c87435009d6c9c1e6083293b8ff981f9974d782b48bd`. Locked manifest SHA-256 `aecd1fb3882c48417037403aede408d7392fe13efb423396eb13a9470f284174`.
+
+- IfcOpenShell matched the last seven authored walls through Upper West #5228 in two retained exports, including relationship targets, names, GUIDs and values. It matched Cellar Door #5232 and all eight Existing and New Bay window groups with the same checks. [Final walls](house-final-upper-walls-authoring.vectors.json) · [First door](house-first-existing-door-authoring.vectors.json) · [Windows](house-existing-new-bay-window-authoring.vectors.json)
+- The staged IFC2X3 fixture now drives the curved Ground Bay profile through product and material usage. It derives the next Ground Cross wall from the issued curved usage and retains a compact Ground Bay host receipt over product retirement. The complete wall host inventory and paid deferred opening writer remain open. The new IFC2X3 fixtures have source verification only. [IFC2X3 frontier](ifc2x3-editor-publication-frontier.md)
+- The staged IFC4-to-Stdio transfer has an exclusive, controlled resident slot and a small-graph fixture covering denied admission, foreign input, replay and retirement. The installed Stdio destination still needs host-issued custody and document load. Its current receiver still reserves the full entity vector. [Stdio destination contract](stdio-ifc4-destination-contract-2020.md)
+
+At 20:26 UTC native child PID 38562 remained queued on the older 1806 package. The tool reported 381 MiB admission headroom against the 2,898 MiB request, zero grants and 31,226 MiB swap in use. A process sample still showed `fseventsd` at about 4,047 MiB resident and one CPU core. The sample leaves the event producer unproven. Work stayed in private exact-source stages while the coordinator fence is active. The new stages still need Rust type checking and fresh runtime evidence. [Native queue audit](bim-native-queue-narrow-retest-audit-2008.md) · [Memory attribution](fsevents-replica-memory-attribution.md)
+
+## IFC2X3 Ground East South successor
+
+`bim-build-2028` adds the next straight wall fixture, ordinal 13, using the product and material usage issued by the preceding Ground Cross wall. The source and preimage checks passed in `20261213T202709663Z-78010-9s1cn2`. Inventory `5933b8496df092217248cb5f09391a50ba77cb5711a317b0a682f9e3c0e005e1`. Locked manifest `e48b9b1c1ca6a381751dd15a59c28c096982c6e94f4a3e99ce026502ef2539e7`. The owned host census and deferred opening pass still need implementation and runtime evidence.
+
+## Current candidate through Kitchen North Window
+
+`bim-build-2029` adds original IFC4 opening authoring for six more concrete products. It funds a source-bound host lookup before each child, passes the preceding door/window receipt to the matching writer, and retires the children in reverse order. IfcOpenShell matched all six relationships and values in two retained exports through Kitchen North Window #5279 in `20261213T202751901Z-78242-5rr35m`. [Ground door and window vectors](house-ground-openings-authoring.vectors.json)
+
+The 681-file package passed source syntax and preimage checks in `20261213T202823207Z-78377-r6t7e9`. Inventory `f0c63dbe44555cc5938175eec26a43beedab0ead6a10ffc1a5aa837de3992e1d`. Locked manifest `86043fe6e386a6d049f38e21648b953bafdbf992af74b71d967a60fa46278c00`.
+
+The guarded launcher authenticated the 2029 input package and linked the runner entry points in `20261213T202849401Z-78493-x2pn69`. Compilation and the installed runtime acceptance are pending.

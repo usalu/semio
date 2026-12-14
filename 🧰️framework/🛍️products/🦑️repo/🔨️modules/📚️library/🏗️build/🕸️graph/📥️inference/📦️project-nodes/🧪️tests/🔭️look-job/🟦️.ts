@@ -28,7 +28,7 @@ test("the take pass starts the queue with its lanes, every look runs in the look
  const take=source.slice(source.indexOf("const resolveOwners=async"),source.indexOf("let warmState"));
  expect(take).toMatch(/lookQueue\?\.start\(\[\.\.\.lanes,split\.heavy\],.*\},signal\);/u);
  expect(take).toContain("finally{stopper.abort();");
- expect(source).toContain("withTakeLookScopeV1(()=>runClosureTakeV1(()=>lookProject(job,takeAway,signal),signal))");
+ expect(source).toContain("withTakeLookScopeV1(()=>runClosureTakeV1(()=>lookProject(job,takeAway,signal),signal,{reask:true}))");
  expect(source).toContain("farm?.onReady(()=>lookQueue?.kick())");
  expect(source).toContain("farm===undefined||options?.ownerAdmission?undefined:createLookQueueV1(");
  expect(source).toContain("readParentObservedCountsV1()");

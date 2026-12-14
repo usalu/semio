@@ -1,0 +1,5 @@
+# Lane image test policy
+
+The schema v1 host floor for the test's 400 GB volume is 32 GiB: 10% is clamped to the schema maximum. Its former host-free sample had more than 16 GiB above that floor, so the authored birth rule correctly admitted it. The test now obtains the floor from the live protocol, proves refusal with 15 GiB room and birth with 16 GiB room, checks those adjacent comparisons independently with SQLite, and preserves the 13 GiB-room measured-need case. Focused registered Bun run 20261212T233200205Z-51510-j6bn1b passed one test and 13 assertions; scoped repo limits passed.
+
+The separate 32 GiB growth expectation is unresolved, not simply relabeled stale. The active growth planner can enlarge a full 32 GiB image to 44 GiB via hostGrowth, while the shard protocol description says Darwin shards are at most 32 GiB for APFS block return and the independent growth Python oracle and growth-suite invariant still impose that cap. No production policy or 32 GiB assertion was changed.

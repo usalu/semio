@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "body": {
+    "packBase64": "R0lTLXBhY2s=",
+    "sprBase64": "R0lTLXNwcg=="
+  },
+  "cases": [
+    {
+      "id": "map canonical pair",
+      "kind": "s.gis.gismap",
+      "mutation": null,
+      "pass": true
+    },
+    {
+      "id": "terrain canonical pair",
+      "kind": "s.gis.gisterrain",
+      "mutation": null,
+      "pass": true
+    },
+    {
+      "id": "map snapshot sends current full stamp when present",
+      "kind": "s.gis.gismap",
+      "mutation": null,
+      "pass": true,
+      "stamped": true
+    },
+    {
+      "id": "owner changed kind",
+      "kind": "s.gis.gisterrain",
+      "mutation": "kind",
+      "pass": false
+    },
+    {
+      "id": "snapshot reported wrong size",
+      "kind": "s.gis.gismap",
+      "mutation": "size",
+      "pass": false
+    },
+    {
+      "id": "snapshot included modified bytes",
+      "kind": "s.gis.gisterrain",
+      "mutation": "bytes",
+      "pass": false
+    },
+    {
+      "id": "snapshot omitted envelope",
+      "kind": "s.gis.gisterrain",
+      "mutation": "envelope",
+      "pass": false
+    },
+    {
+      "id": "validation found bad pair",
+      "kind": "s.gis.gisterrain",
+      "mutation": "invalid",
+      "pass": false
+    },
+    {
+      "id": "validation read another revision",
+      "kind": "s.gis.gismap",
+      "mutation": "validation-digest",
+      "pass": false
+    },
+    {
+      "id": "head changed on second open",
+      "kind": "s.gis.gisterrain",
+      "mutation": "changed-head",
+      "pass": false
+    }
+  ]
+}

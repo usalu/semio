@@ -171,7 +171,7 @@ fn remodel_window_ownership_runtime_isolates_renders_and_reopens_six_windows() {
                 reopened.bind_instance_id(89).await;
                 let reopened_outcome: Result<_, String> = async {
                     semio_plugin::artifact_app_laws::load_document(&mut reopened, &document_before, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.map_err(|error| format!("{error:?}"))?;
-                    for pack in packs { reopened.load_window_config_pack(pack).await.map_err(|error| format!("{error:?}"))?; }
+                    for pack in packs { semio_plugin::restore_fixture_window_config(&mut *reopened, pack, scope.cx()).await.map_err(|error| format!("{error:?}"))?; }
                     let reopened_model_left = model_scene(&mut reopened, &model_left, scope.cx()).await?;
                     let reopened_model_right = model_scene(&mut reopened, &model_right, scope.cx()).await?;
                     let reopened_frames_left = frames_scene(&mut reopened, &frames_left, scope.cx()).await?;

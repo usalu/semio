@@ -17,9 +17,12 @@ import {workspaceIdV1} from "../../📨️protocol/📍️endpoint/🏠️host/�
 import {openServiceKeyV1} from "../../📨️protocol/📍️endpoint/🟨️.mjs";
 import {BusyErrorV1,createGovernorV1} from "../🚦️governor/🟨️.mjs";
 import {failureRefusalV1,serviceRouteV1,settleFailureMirrorV1} from "../🧯️failure/🟨️.mjs";
+import {diskFullOfV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/💽️disk-full/🟦️.ts";
+import {relieveFullGraphImageV1} from "../../../🧹️cache-gc/🚀️launch/🟦️.ts";
 import {createIndexPoolV1} from "./🧊️pool/🟨️.mjs";
 import {snapshotKeyV1,snapshotReadHeldV1} from "../../../📸️snapshot/📌️read/🟦️.ts";
 import {planRetentionV1} from "./🧹️retention/🟨️.mjs";
+import {probeSliceWorkerV1,workerNoticeOfStateV1,workerStateV1} from "./🩺️worker-state/🟨️.mjs";
 import {boundedCacheStatsV1} from "../../../🧊️bounded/🟨️.mjs";
 import {describeHostReasonV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
 import {createHostReloadV1} from "../../🔄️reload/🟨️.mjs";
@@ -329,8 +332,17 @@ export function createHostServiceV1(options){
    client.aliveKey="host-alive-scope";
    const scope=await scopeOf(workspace,frame,controller.signal);
    client.aliveKey="host-alive";
-   let outcome;
-   do outcome=await attach(workspace,client,indexKey,scope);while(outcome.error?.code==="unanswered"&&!controller.signal.aborted);
+   let outcome,relieved=false;
+   for(;;){
+    do outcome=await attach(workspace,client,indexKey,scope);while(outcome.error?.code==="unanswered"&&!controller.signal.aborted);
+    if(outcome.error&&!relieved&&!controller.signal.aborted&&diskFullOfV1(outcome.error)!==undefined){
+     relieved=true;client.aliveKey="host-alive-relieve";
+     const relief=await(options.relieveGraphImage??relieveFullGraphImageV1)(workspace.root,{signal:controller.signal});
+     log("graph-image-relief",JSON.stringify(relief));client.aliveKey="host-alive";
+     if(relief.relieved){client.job=undefined;continue;}
+    }
+    break;
+   }
    if(outcome.error)throw outcome.error;
   }catch(error){
    if(error instanceof BusyErrorV1)await refuse(connection,frame.id,"busy","busy",{inFlight:error.inFlight,queued:error.queued},"later");
@@ -381,7 +393,7 @@ export function createHostServiceV1(options){
  const ownerLine=row=>row.name+" ("+(row.kind??"-")+", "+Math.round(row.seconds)+", "+(row.rows??0)+")";
  const withNoticeV1=(connection,notice,rest,message)=>{
   if(notice===undefined)return message;
-  const extra=text(connection,"host-slice-owners-"+notice.key,{...rest,owners:"",used:notice.used,budget:notice.budget,kind:notice.kind??"",minimum:notice.minimum??0,floor:notice.floor??0,limit:notice.limit??0,cause:notice.cause??""});
+  const extra=text(connection,"host-slice-owners-"+notice.key,{...rest,owners:"",used:notice.used,budget:notice.budget,kind:notice.kind??"",minimum:notice.minimum??0,floor:notice.floor??0,limit:notice.limit??0,cause:notice.cause??"",pid:notice.pid??0,phase:notice.phase??"-",cpu:notice.cpu??0,still:notice.still??0});
   if(typeof message!=="object"||message===null||typeof extra!=="object"||extra===null)return message;
   return Object.fromEntries(Object.entries(message).map(([language,line])=>[language,extra[language]===undefined?line:line+" | "+extra[language]]));
  };
@@ -424,7 +436,13 @@ export function createHostServiceV1(options){
       const now=Date.now();
       job.quietAt=sliceQuietSinceV1(job.quietAt,now,detail,observed);
       const quietMilliseconds=job.quietAt===undefined?0:now-job.quietAt;
-      if(quietMilliseconds>=policy.workerQuietNoticeMilliseconds)job.quietNotice={key:"worker-quiet",used:0,budget:0,limit:Math.round(quietMilliseconds/1000)};else job.quietNotice=undefined;
+      if(detail?.reservation!==undefined)job.reservation=detail.reservation;
+      if(typeof detail?.sliceReport==="string")job.report=detail.sliceReport;
+      if(quietMilliseconds>=policy.workerQuietNoticeMilliseconds){
+       if(job.probedAt===undefined||now-job.probedAt>=policy.workerProbeMilliseconds){job.probedAt=now;job.facts=(ports.probeWorker??probeSliceWorkerV1)(job.report);}
+       const state=workerStateV1({reservation:job.reservation,facts:job.facts,clock:job.clock,nowMs:now,hangMilliseconds:policy.workerHangMilliseconds});
+       job.clock=state.clock;job.quietNotice=workerNoticeOfStateV1(state,Math.round(quietMilliseconds/1000));
+      }else{job.quietNotice=undefined;job.facts=undefined;job.clock=undefined;job.probedAt=undefined;}
       if(detail?.sliceReport!==undefined){
        const report=detail.sliceReport;
        if(typeof report==="string"&&Buffer.byteLength(report)<=READY_SLICE_REPORT_POLICY_V1.fileBytes)return Promise.all(subscribers().map(client=>{

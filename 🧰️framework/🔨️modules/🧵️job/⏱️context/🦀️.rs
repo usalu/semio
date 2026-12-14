@@ -590,6 +590,8 @@ impl<'a> StepContext<'a> {
         TurnReserve{previous,held,held_release,page:floor.items>0}
     }
     /// 🛟️ Gives a [`Self::reserve_turn_floor`] hold back to the turn: the held items are spendable again, the previous policy governs and the payload page grant the earlier phases may have taken is renewed for the phase that reserved it.
+    /// 🔄️ Starts a new owner pass: the one payload page step of a pass is a fresh currency, so a page granted to an earlier pass or phase can never starve this owner.
+    pub fn renew_payload_page_grant(&mut self){self.payload_page_granted=false}
     pub fn release_turn_reserve(&mut self,reserve:TurnReserve)->usize{self.retained_policy=reserve.previous;if reserve.page{self.payload_page_granted=false}reserve.held}
     fn visible_source_remaining(&self)->Option<(RetainedCloneGrant,u64)>{
         let source=self.return_budget.as_ref()?.get();

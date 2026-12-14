@@ -1,4 +1,4 @@
-/** 🧊️ The seven views as looks of one geometry: the materials of the seven variants against the colours the 2D depiction paints for the same shapes, the animated colour channels against the 2D views at the same instants, and the glyph sizes against the 2D arrows and curls.
+/** 🧊️ The seven views as looks of one geometry: the materials of the seven variants against the colours the 2D depiction paints for the same shapes, the animated colour tracks against the 2D views at the same instants, and the glyph sizes against the 2D arrows and curls.
  *
  * THE REFERENCES are the 2D depiction itself (`depict`, items `shape:<id>`, `force:*`, `moment:*`) and three's colour management (`Color.setHex(hex, SRGBColorSpace)`) for the sRGB to linear conversion.
  *
@@ -284,7 +284,7 @@ export default defineTestAdapter({
         const projection: Record<string, unknown> = {};
         for (const view of ["thermal", "forces", "moments"] as const) {
           const document = await modelOf(asset, { style: "realistic", scale: SCALE, view, poses: [], clips: ["walk"] });
-          expect(document.animations[0]!.channels.some((c) => "material" in c.target), view).toBe(true);
+          expect(document.animations[0]!.tracks.some((c) => "material" in c.target), view).toBe(true);
           for (const timeS of [0, 0.2, 0.5, 0.8]) {
             const sampled = sampleMaterials(document, "walk", timeS);
             const query = { kind: "clip", clip: "walk", timeS } as const;

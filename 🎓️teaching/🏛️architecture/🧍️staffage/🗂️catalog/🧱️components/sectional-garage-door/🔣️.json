@@ -10589,7 +10589,7 @@
               "bone": "track",
               "role": "detail",
               "z": 4.5,
-              "filled": false,
+              "filled": true,
               "tone": 0.35,
               "region": "track-steel",
               "material": "steel",
@@ -10606,16 +10606,28 @@
                 [
                   0.06,
                   1.25
+                ],
+                [
+                  0.06,
+                  1.2475
+                ],
+                [
+                  -0.0725,
+                  1.2475
+                ],
+                [
+                  -0.0725,
+                  1.205
                 ]
               ],
-              "closed": false
+              "closed": true
             },
             {
               "id": "bearing-flag-left",
               "bone": "track",
               "role": "detail",
               "z": 5.4,
-              "filled": false,
+              "filled": true,
               "tone": 0.4,
               "region": "track-steel",
               "material": "steel",
@@ -10632,9 +10644,21 @@
                 [
                   0.13,
                   1.25
+                ],
+                [
+                  0.13,
+                  1.2475
+                ],
+                [
+                  -0.0725,
+                  1.2475
+                ],
+                [
+                  -0.0725,
+                  1.205
                 ]
               ],
-              "closed": false
+              "closed": true
             },
             {
               "id": "hanger-left-a",
@@ -10761,7 +10785,7 @@
               "bone": "track",
               "role": "detail",
               "z": 4.5,
-              "filled": false,
+              "filled": true,
               "tone": 0.35,
               "region": "track-steel",
               "material": "steel",
@@ -10778,16 +10802,28 @@
                 [
                   0.06,
                   -1.25
+                ],
+                [
+                  0.06,
+                  -1.2475
+                ],
+                [
+                  -0.0725,
+                  -1.2475
+                ],
+                [
+                  -0.0725,
+                  -1.205
                 ]
               ],
-              "closed": false
+              "closed": true
             },
             {
               "id": "bearing-flag-right",
               "bone": "track",
               "role": "detail",
               "z": 5.4,
-              "filled": false,
+              "filled": true,
               "tone": 0.4,
               "region": "track-steel",
               "material": "steel",
@@ -10804,9 +10840,21 @@
                 [
                   0.13,
                   -1.25
+                ],
+                [
+                  0.13,
+                  -1.2475
+                ],
+                [
+                  -0.0725,
+                  -1.2475
+                ],
+                [
+                  -0.0725,
+                  -1.205
                 ]
               ],
-              "closed": false
+              "closed": true
             },
             {
               "id": "hanger-right-a",
@@ -10918,7 +10966,7 @@
               "bone": "track",
               "role": "detail",
               "z": 5.4,
-              "filled": false,
+              "filled": true,
               "tone": 0.35,
               "region": "track-steel",
               "material": "steel",
@@ -10926,7 +10974,7 @@
               "points": [
                 [
                   -0.075,
-                  -0.56
+                  -0.5625
                 ],
                 [
                   -0.075,
@@ -10935,9 +10983,21 @@
                 [
                   0.125,
                   -0.5
+                ],
+                [
+                  0.125,
+                  -0.5025
+                ],
+                [
+                  -0.0725,
+                  -0.5025
+                ],
+                [
+                  -0.0725,
+                  -0.5625
                 ]
               ],
-              "closed": false
+              "closed": true
             },
             {
               "id": "cone-stationary",
@@ -11269,6 +11329,54 @@
               "closed": false
             },
             {
+              "id": "jamb-bracket-0",
+              "bone": "track",
+              "role": "detail",
+              "z": 0.8,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": -0.075,
+              "y": 0,
+              "w": 0.095,
+              "h": 0.06,
+              "penMm": 0.18
+            },
+            {
+              "id": "jamb-bracket-1",
+              "bone": "track",
+              "role": "detail",
+              "z": 0.8,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": -0.075,
+              "y": 0.67,
+              "w": 0.095,
+              "h": 0.06,
+              "penMm": 0.18
+            },
+            {
+              "id": "jamb-bracket-2",
+              "bone": "track",
+              "role": "detail",
+              "z": 0.8,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": -0.075,
+              "y": 1.34,
+              "w": 0.095,
+              "h": 0.06,
+              "penMm": 0.18
+            },
+            {
               "id": "flag-bracket",
               "bone": "track",
               "role": "detail",
@@ -11446,6 +11554,21 @@
               "h": 0.3215
             },
             {
+              "id": "ceiling-foot-0",
+              "bone": "track",
+              "role": "detail",
+              "z": 1.3,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": 1.26,
+              "y": 2.8,
+              "w": 0.08,
+              "h": 0.05
+            },
+            {
               "id": "hanger-1",
               "bone": "track",
               "role": "detail",
@@ -11459,6 +11582,21 @@
               "y": 2.5285,
               "w": 0.03,
               "h": 0.3215
+            },
+            {
+              "id": "ceiling-foot-1",
+              "bone": "track",
+              "role": "detail",
+              "z": 1.3,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": 2.46,
+              "y": 2.8,
+              "w": 0.08,
+              "h": 0.05
             },
             {
               "id": "brace",
@@ -14259,6 +14397,166 @@
               }
             },
             {
+              "id": "jamb-bracket-left-0",
+              "bone": "track",
+              "role": "detail",
+              "z": 1,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": 1.205,
+              "y": 0,
+              "w": 0.045,
+              "h": 0.06,
+              "penMm": 0.18
+            },
+            {
+              "id": "jamb-bracket-left-1",
+              "bone": "track",
+              "role": "detail",
+              "z": 1,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": 1.205,
+              "y": 0.67,
+              "w": 0.045,
+              "h": 0.06,
+              "penMm": 0.18
+            },
+            {
+              "id": "jamb-bracket-left-2",
+              "bone": "track",
+              "role": "detail",
+              "z": 1,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": 1.205,
+              "y": 1.34,
+              "w": 0.045,
+              "h": 0.06,
+              "penMm": 0.18
+            },
+            {
+              "id": "flag-bracket-left",
+              "bone": "track",
+              "role": "detail",
+              "z": 1,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": 1.205,
+              "y": 1.86,
+              "w": 0.045,
+              "h": 0.28,
+              "penMm": 0.18
+            },
+            {
+              "id": "bearing-post-left",
+              "bone": "track",
+              "role": "detail",
+              "z": 1,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": 1.205,
+              "y": 2.14,
+              "w": 0.045,
+              "h": 0.52,
+              "penMm": 0.18
+            },
+            {
+              "id": "bearing-post-right",
+              "bone": "track",
+              "role": "detail",
+              "z": 1,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": -1.25,
+              "y": 2.14,
+              "w": 0.045,
+              "h": 0.52,
+              "penMm": 0.18
+            },
+            {
+              "id": "jamb-bracket-right-0",
+              "bone": "track",
+              "role": "detail",
+              "z": 1,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": -1.25,
+              "y": 0,
+              "w": 0.045,
+              "h": 0.06,
+              "penMm": 0.18
+            },
+            {
+              "id": "jamb-bracket-right-1",
+              "bone": "track",
+              "role": "detail",
+              "z": 1,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": -1.25,
+              "y": 0.67,
+              "w": 0.045,
+              "h": 0.06,
+              "penMm": 0.18
+            },
+            {
+              "id": "jamb-bracket-right-2",
+              "bone": "track",
+              "role": "detail",
+              "z": 1,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": -1.25,
+              "y": 1.34,
+              "w": 0.045,
+              "h": 0.06,
+              "penMm": 0.18
+            },
+            {
+              "id": "flag-bracket-right",
+              "bone": "track",
+              "role": "detail",
+              "z": 1,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": -1.25,
+              "y": 1.86,
+              "w": 0.045,
+              "h": 0.28,
+              "penMm": 0.18
+            },
+            {
               "id": "track-left",
               "bone": "track",
               "role": "detail",
@@ -14268,9 +14566,9 @@
               "region": "track-steel",
               "material": "steel",
               "kind": "rect",
-              "x": 1.2095,
+              "x": 1.2175,
               "y": 0,
-              "w": 0.038,
+              "w": 0.03,
               "h": 2.526
             },
             {
@@ -14319,6 +14617,44 @@
               "h": 0.3215
             },
             {
+              "id": "ceiling-foot-left",
+              "bone": "track",
+              "role": "detail",
+              "z": 5.3,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "poly",
+              "closed": true,
+              "points": [
+                [
+                  1.19,
+                  2.8475
+                ],
+                [
+                  1.19,
+                  2.85
+                ],
+                [
+                  1.245,
+                  2.85
+                ],
+                [
+                  1.245,
+                  2.8
+                ],
+                [
+                  1.2425,
+                  2.8
+                ],
+                [
+                  1.2425,
+                  2.8475
+                ]
+              ]
+            },
+            {
               "id": "track-right",
               "bone": "track",
               "role": "detail",
@@ -14330,7 +14666,7 @@
               "kind": "rect",
               "x": -1.2475,
               "y": 0,
-              "w": 0.038,
+              "w": 0.03,
               "h": 2.526
             },
             {
@@ -14377,6 +14713,44 @@
               "y": 2.5285,
               "w": 0.03,
               "h": 0.3215
+            },
+            {
+              "id": "ceiling-foot-right",
+              "bone": "track",
+              "role": "detail",
+              "z": 5.3,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "poly",
+              "closed": true,
+              "points": [
+                [
+                  -1.19,
+                  2.8475
+                ],
+                [
+                  -1.19,
+                  2.85
+                ],
+                [
+                  -1.245,
+                  2.85
+                ],
+                [
+                  -1.245,
+                  2.8
+                ],
+                [
+                  -1.2425,
+                  2.8
+                ],
+                [
+                  -1.2425,
+                  2.8475
+                ]
+              ]
             },
             {
               "id": "track-end-bar",
@@ -16590,7 +16964,7 @@
               "bone": "track",
               "role": "detail",
               "z": 4.5,
-              "filled": false,
+              "filled": true,
               "tone": 0.35,
               "region": "track-steel",
               "material": "steel",
@@ -16607,16 +16981,28 @@
                 [
                   0.06,
                   1.25
+                ],
+                [
+                  0.06,
+                  1.2475
+                ],
+                [
+                  -0.0725,
+                  1.2475
+                ],
+                [
+                  -0.0725,
+                  1.205
                 ]
               ],
-              "closed": false
+              "closed": true
             },
             {
               "id": "bearing-flag-left",
               "bone": "track",
               "role": "detail",
               "z": 5.4,
-              "filled": false,
+              "filled": true,
               "tone": 0.4,
               "region": "track-steel",
               "material": "steel",
@@ -16633,9 +17019,21 @@
                 [
                   0.13,
                   1.25
+                ],
+                [
+                  0.13,
+                  1.2475
+                ],
+                [
+                  -0.0725,
+                  1.2475
+                ],
+                [
+                  -0.0725,
+                  1.205
                 ]
               ],
-              "closed": false
+              "closed": true
             },
             {
               "id": "hanger-left-a",
@@ -16683,6 +17081,51 @@
               "h": 0.03
             },
             {
+              "id": "ceiling-foot-left-a",
+              "bone": "track",
+              "role": "detail",
+              "z": 5.6,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": 1.26,
+              "y": 1.19,
+              "w": 0.08,
+              "h": 0.055
+            },
+            {
+              "id": "ceiling-foot-left-b",
+              "bone": "track",
+              "role": "detail",
+              "z": 5.6,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": 2.46,
+              "y": 1.19,
+              "w": 0.08,
+              "h": 0.055
+            },
+            {
+              "id": "brace-foot-left",
+              "bone": "track",
+              "role": "detail",
+              "z": 5.6,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": 2.135,
+              "y": 1.19,
+              "w": 0.08,
+              "h": 0.055
+            },
+            {
               "id": "track-right",
               "bone": "track",
               "role": "detail",
@@ -16717,7 +17160,7 @@
               "bone": "track",
               "role": "detail",
               "z": 4.5,
-              "filled": false,
+              "filled": true,
               "tone": 0.35,
               "region": "track-steel",
               "material": "steel",
@@ -16734,16 +17177,28 @@
                 [
                   0.06,
                   -1.25
+                ],
+                [
+                  0.06,
+                  -1.2475
+                ],
+                [
+                  -0.0725,
+                  -1.2475
+                ],
+                [
+                  -0.0725,
+                  -1.205
                 ]
               ],
-              "closed": false
+              "closed": true
             },
             {
               "id": "bearing-flag-right",
               "bone": "track",
               "role": "detail",
               "z": 5.4,
-              "filled": false,
+              "filled": true,
               "tone": 0.4,
               "region": "track-steel",
               "material": "steel",
@@ -16760,9 +17215,21 @@
                 [
                   0.13,
                   -1.25
+                ],
+                [
+                  0.13,
+                  -1.2475
+                ],
+                [
+                  -0.0725,
+                  -1.2475
+                ],
+                [
+                  -0.0725,
+                  -1.205
                 ]
               ],
-              "closed": false
+              "closed": true
             },
             {
               "id": "hanger-right-a",
@@ -16810,6 +17277,51 @@
               "h": 0.03
             },
             {
+              "id": "ceiling-foot-right-a",
+              "bone": "track",
+              "role": "detail",
+              "z": 5.6,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": 1.26,
+              "y": -1.245,
+              "w": 0.08,
+              "h": 0.055
+            },
+            {
+              "id": "ceiling-foot-right-b",
+              "bone": "track",
+              "role": "detail",
+              "z": 5.6,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": 2.46,
+              "y": -1.245,
+              "w": 0.08,
+              "h": 0.055
+            },
+            {
+              "id": "brace-foot-right",
+              "bone": "track",
+              "role": "detail",
+              "z": 5.6,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": 2.135,
+              "y": -1.245,
+              "w": 0.08,
+              "h": 0.055
+            },
+            {
               "id": "track-end-bar",
               "bone": "track",
               "role": "detail",
@@ -16829,7 +17341,7 @@
               "bone": "track",
               "role": "detail",
               "z": 5.4,
-              "filled": false,
+              "filled": true,
               "tone": 0.35,
               "region": "track-steel",
               "material": "steel",
@@ -16837,7 +17349,7 @@
               "points": [
                 [
                   -0.075,
-                  -0.56
+                  -0.5625
                 ],
                 [
                   -0.075,
@@ -16846,9 +17358,21 @@
                 [
                   0.125,
                   -0.5
+                ],
+                [
+                  0.125,
+                  -0.5025
+                ],
+                [
+                  -0.0725,
+                  -0.5025
+                ],
+                [
+                  -0.0725,
+                  -0.5625
                 ]
               ],
-              "closed": false
+              "closed": true
             },
             {
               "id": "drum-left",
@@ -16993,16 +17517,16 @@
             "de": "Vier Paneelquerschnitte mit vereinfachter Nase und Pfanne auf dem 52 mm breiten Schienenband, Scharnierlaschen mit Augen, Rollenräder, Dichtungsblock, Winkel, Versteifungswinkel, Abhänger, Strebe, Querstrebe, Lagerplatte, Trommel mit Federbund und Marke. Konvention: die Ansicht ist der Schnitt A-A in Fahrtrichtung in Tormitte mit Blick auf die linke Hälfte; die Knochenlinie jedes Paneels ist seine Scharnierlinie, 20 mm hinter der Innenseite, und liegt auf der Rollenbahn. Die Vorderansicht ist das Tor von vorn gesehen, also aus der Garage (seitliches x: links vom Tor ist +x), die Draufsicht der Blick von oben; Vorderansicht und Draufsicht sind Projektionen derselben Teile mit ihren seitlichen Spannen. Die seitliche Ausdehnung von 2,5 m ist die Breite über die Winkel. Bei 1:100 zeigt die Vorderansicht die Paneele mit vier Scharnieren je Fuge, Schienen mit Winkeln und Abhängern, die Querstrebe, Trommeln, die Feder mit ihren Bunden und die Welle; die Draufsicht zeigt dieselben Teile von oben."
           },
           "retained": {
-            "en": "Panels at 0.04 x 0.5 m (0.4 mm) with their joint, track band of 0.052 m, rollers 0.046 m, hinges, hangers, drum with index.",
-            "de": "Paneele mit 0,04 x 0,5 m (0,4 mm) mit ihrer Fuge, Schienenband 0,052 m, Rollen 0,046 m, Scharniere, Abhänger, Trommel mit Marke."
+            "en": "Panels at 0.04 x 0.5 m (0.4 mm) with their joint, track band of 0.052 m, in the front view the track as its real 0.03 m bar, rollers 0.046 m, hinges, the jamb, flag and bearing brackets (0.045 m) in every view, in the section and the front view with a 0.18 mm line that keeps the strip beside the track printable, hangers and brace with their ceiling feet, drum with index.",
+            "de": "Paneele mit 0,04 x 0,5 m (0,4 mm) mit ihrer Fuge, Schienenband 0,052 m, in der Vorderansicht die Schiene als ihr realer 0,03-m-Stab, Rollen 0,046 m, Scharniere, die Zargen-, Bogen- und Lagerwinkel (0,045 m) in jeder Ansicht, im Schnitt und in der Vorderansicht mit einer 0,18-mm-Linie, die den Streifen neben der Schiene druckbar hält, Abhänger und Strebe mit ihren Deckenfüßen, Trommel mit Marke."
           },
           "merged": {
             "en": "Both leaves and the pin of a hinge are one leaf; stiles, rail and cap are merged into the panels; the spring and its cones are one body.",
             "de": "Beide Laschen und der Bolzen eines Scharniers sind eine Lasche; Endkappen, Schiene und Kappe sind in die Paneele eingeschmolzen; Feder und Konen sind ein Körper."
           },
           "omitted": {
-            "en": "Jamb brackets in the section and all brackets in the front view (hidden behind panel and track but for slivers below 0.2 mm), roller stems (0.011 m), carriers, cable stud, ceiling feet, rib and shadow groove, cable and handle.",
-            "de": "Zargenwinkel im Schnitt und alle Winkel in der Vorderansicht (hinter Paneel und Schiene bis auf Streifen unter 0,2 mm verdeckt), Rollenschäfte (0,011 m), Halter, Seilbolzen, Deckenfüße, Sicke und Schattenfuge, Seil und Griff."
+            "en": "Roller stems (0.011 m), carriers, cable stud, rib and shadow groove, cable and handle.",
+            "de": "Rollenschäfte (0,011 m), Halter, Seilbolzen, Sicke und Schattenfuge, Seil und Griff."
           },
           "thinElements": {
             "en": "None thickened.",
@@ -17058,6 +17582,54 @@
                 ]
               ],
               "closed": false
+            },
+            {
+              "id": "jamb-bracket-0",
+              "bone": "track",
+              "role": "detail",
+              "z": 0.8,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": -0.075,
+              "y": 0,
+              "w": 0.095,
+              "h": 0.06,
+              "penMm": 0.18
+            },
+            {
+              "id": "jamb-bracket-1",
+              "bone": "track",
+              "role": "detail",
+              "z": 0.8,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": -0.075,
+              "y": 0.67,
+              "w": 0.095,
+              "h": 0.06,
+              "penMm": 0.18
+            },
+            {
+              "id": "jamb-bracket-2",
+              "bone": "track",
+              "role": "detail",
+              "z": 0.8,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": -0.075,
+              "y": 1.34,
+              "w": 0.095,
+              "h": 0.06,
+              "penMm": 0.18
             },
             {
               "id": "flag-bracket",
@@ -17243,6 +17815,22 @@
               "penMm": 0.18
             },
             {
+              "id": "ceiling-foot-0",
+              "bone": "track",
+              "role": "detail",
+              "z": 1.3,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": 1.26,
+              "y": 2.8,
+              "w": 0.08,
+              "h": 0.05,
+              "penMm": 0.18
+            },
+            {
               "id": "hanger-1",
               "bone": "track",
               "role": "detail",
@@ -17256,6 +17844,22 @@
               "y": 2.5285,
               "w": 0.03,
               "h": 0.3215,
+              "penMm": 0.18
+            },
+            {
+              "id": "ceiling-foot-1",
+              "bone": "track",
+              "role": "detail",
+              "z": 1.3,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": 2.46,
+              "y": 2.8,
+              "w": 0.08,
+              "h": 0.05,
               "penMm": 0.18
             },
             {
@@ -17287,6 +17891,22 @@
                 ]
               ],
               "closed": true,
+              "penMm": 0.18
+            },
+            {
+              "id": "brace-foot",
+              "bone": "track",
+              "role": "detail",
+              "z": 1.3,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": 2.135,
+              "y": 2.8,
+              "w": 0.08,
+              "h": 0.05,
               "penMm": 0.18
             },
             {
@@ -17808,11 +18428,46 @@
                 "hardware-steel"
               ],
               "material": "sandwich-skin",
-              "kind": "rect",
-              "x": 0,
-              "y": 0.02,
-              "w": 0.5,
-              "h": 0.04,
+              "kind": "poly",
+              "points": [
+                [
+                  0,
+                  0.02
+                ],
+                [
+                  0.5,
+                  0.02
+                ],
+                [
+                  0.5,
+                  0.03
+                ],
+                [
+                  0.5375,
+                  0.03
+                ],
+                [
+                  0.5375,
+                  0.036
+                ],
+                [
+                  0.52,
+                  0.048
+                ],
+                [
+                  0.5,
+                  0.052
+                ],
+                [
+                  0.5,
+                  0.06
+                ],
+                [
+                  0,
+                  0.06
+                ]
+              ],
+              "closed": true,
               "solid": {
                 "kind": "extruded",
                 "z0": -1.21,
@@ -17832,11 +18487,46 @@
                 "hardware-steel"
               ],
               "material": "sandwich-skin",
-              "kind": "rect",
-              "x": 0,
-              "y": 0.02,
-              "w": 0.5,
-              "h": 0.04,
+              "kind": "poly",
+              "points": [
+                [
+                  0,
+                  0.02
+                ],
+                [
+                  0.5,
+                  0.02
+                ],
+                [
+                  0.5,
+                  0.03
+                ],
+                [
+                  0.5375,
+                  0.03
+                ],
+                [
+                  0.5375,
+                  0.036
+                ],
+                [
+                  0.52,
+                  0.048
+                ],
+                [
+                  0.5,
+                  0.052
+                ],
+                [
+                  0.5,
+                  0.06
+                ],
+                [
+                  0,
+                  0.06
+                ]
+              ],
+              "closed": true,
               "solid": {
                 "kind": "extruded",
                 "z0": -1.21,
@@ -17856,11 +18546,46 @@
                 "hardware-steel"
               ],
               "material": "sandwich-skin",
-              "kind": "rect",
-              "x": 0,
-              "y": 0.02,
-              "w": 0.5,
-              "h": 0.04,
+              "kind": "poly",
+              "points": [
+                [
+                  0,
+                  0.02
+                ],
+                [
+                  0.5,
+                  0.02
+                ],
+                [
+                  0.5,
+                  0.03
+                ],
+                [
+                  0.5375,
+                  0.03
+                ],
+                [
+                  0.5375,
+                  0.036
+                ],
+                [
+                  0.52,
+                  0.048
+                ],
+                [
+                  0.5,
+                  0.052
+                ],
+                [
+                  0.5,
+                  0.06
+                ],
+                [
+                  0,
+                  0.06
+                ]
+              ],
+              "closed": true,
               "solid": {
                 "kind": "extruded",
                 "z0": -1.21,
@@ -17959,6 +18684,166 @@
               }
             },
             {
+              "id": "jamb-bracket-left-0",
+              "bone": "track",
+              "role": "detail",
+              "z": 1,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": 1.205,
+              "y": 0,
+              "w": 0.045,
+              "h": 0.06,
+              "penMm": 0.15
+            },
+            {
+              "id": "jamb-bracket-left-1",
+              "bone": "track",
+              "role": "detail",
+              "z": 1,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": 1.205,
+              "y": 0.67,
+              "w": 0.045,
+              "h": 0.06,
+              "penMm": 0.15
+            },
+            {
+              "id": "jamb-bracket-left-2",
+              "bone": "track",
+              "role": "detail",
+              "z": 1,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": 1.205,
+              "y": 1.34,
+              "w": 0.045,
+              "h": 0.06,
+              "penMm": 0.15
+            },
+            {
+              "id": "flag-bracket-left",
+              "bone": "track",
+              "role": "detail",
+              "z": 1,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": 1.205,
+              "y": 1.86,
+              "w": 0.045,
+              "h": 0.28,
+              "penMm": 0.15
+            },
+            {
+              "id": "bearing-post-left",
+              "bone": "track",
+              "role": "detail",
+              "z": 1,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": 1.205,
+              "y": 2.14,
+              "w": 0.045,
+              "h": 0.52,
+              "penMm": 0.15
+            },
+            {
+              "id": "bearing-post-right",
+              "bone": "track",
+              "role": "detail",
+              "z": 1,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": -1.25,
+              "y": 2.14,
+              "w": 0.045,
+              "h": 0.52,
+              "penMm": 0.15
+            },
+            {
+              "id": "jamb-bracket-right-0",
+              "bone": "track",
+              "role": "detail",
+              "z": 1,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": -1.25,
+              "y": 0,
+              "w": 0.045,
+              "h": 0.06,
+              "penMm": 0.15
+            },
+            {
+              "id": "jamb-bracket-right-1",
+              "bone": "track",
+              "role": "detail",
+              "z": 1,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": -1.25,
+              "y": 0.67,
+              "w": 0.045,
+              "h": 0.06,
+              "penMm": 0.15
+            },
+            {
+              "id": "jamb-bracket-right-2",
+              "bone": "track",
+              "role": "detail",
+              "z": 1,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": -1.25,
+              "y": 1.34,
+              "w": 0.045,
+              "h": 0.06,
+              "penMm": 0.15
+            },
+            {
+              "id": "flag-bracket-right",
+              "bone": "track",
+              "role": "detail",
+              "z": 1,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": -1.25,
+              "y": 1.86,
+              "w": 0.045,
+              "h": 0.28,
+              "penMm": 0.15
+            },
+            {
               "id": "track-left",
               "bone": "track",
               "role": "detail",
@@ -18006,6 +18891,45 @@
               "penMm": 0.15
             },
             {
+              "id": "ceiling-foot-left",
+              "bone": "track",
+              "role": "detail",
+              "z": 5.3,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "poly",
+              "closed": true,
+              "points": [
+                [
+                  1.19,
+                  2.8475
+                ],
+                [
+                  1.19,
+                  2.85
+                ],
+                [
+                  1.245,
+                  2.85
+                ],
+                [
+                  1.245,
+                  2.8
+                ],
+                [
+                  1.2425,
+                  2.8
+                ],
+                [
+                  1.2425,
+                  2.8475
+                ]
+              ],
+              "penMm": 0.15
+            },
+            {
               "id": "track-right",
               "bone": "track",
               "role": "detail",
@@ -18050,6 +18974,45 @@
               "y": 2.526,
               "w": 0.03,
               "h": 0.324,
+              "penMm": 0.15
+            },
+            {
+              "id": "ceiling-foot-right",
+              "bone": "track",
+              "role": "detail",
+              "z": 5.3,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "poly",
+              "closed": true,
+              "points": [
+                [
+                  -1.19,
+                  2.8475
+                ],
+                [
+                  -1.19,
+                  2.85
+                ],
+                [
+                  -1.245,
+                  2.85
+                ],
+                [
+                  -1.245,
+                  2.8
+                ],
+                [
+                  -1.2425,
+                  2.8
+                ],
+                [
+                  -1.2425,
+                  2.8475
+                ]
+              ],
               "penMm": 0.15
             },
             {
@@ -18432,7 +19395,7 @@
               "bone": "track",
               "role": "detail",
               "z": 4.5,
-              "filled": false,
+              "filled": true,
               "tone": 0.35,
               "region": "track-steel",
               "material": "steel",
@@ -18449,16 +19412,28 @@
                 [
                   0.06,
                   1.25
+                ],
+                [
+                  0.06,
+                  1.2475
+                ],
+                [
+                  -0.0725,
+                  1.2475
+                ],
+                [
+                  -0.0725,
+                  1.205
                 ]
               ],
-              "closed": false
+              "closed": true
             },
             {
               "id": "bearing-flag-left",
               "bone": "track",
               "role": "detail",
               "z": 5.4,
-              "filled": false,
+              "filled": true,
               "tone": 0.4,
               "region": "track-steel",
               "material": "steel",
@@ -18475,9 +19450,21 @@
                 [
                   0.13,
                   1.25
+                ],
+                [
+                  0.13,
+                  1.2475
+                ],
+                [
+                  -0.0725,
+                  1.2475
+                ],
+                [
+                  -0.0725,
+                  1.205
                 ]
               ],
-              "closed": false
+              "closed": true
             },
             {
               "id": "hanger-left-a",
@@ -18528,6 +19515,54 @@
               "penMm": 0.15
             },
             {
+              "id": "ceiling-foot-left-a",
+              "bone": "track",
+              "role": "detail",
+              "z": 5.6,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": 1.26,
+              "y": 1.19,
+              "w": 0.08,
+              "h": 0.055,
+              "penMm": 0.15
+            },
+            {
+              "id": "ceiling-foot-left-b",
+              "bone": "track",
+              "role": "detail",
+              "z": 5.6,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": 2.46,
+              "y": 1.19,
+              "w": 0.08,
+              "h": 0.055,
+              "penMm": 0.15
+            },
+            {
+              "id": "brace-foot-left",
+              "bone": "track",
+              "role": "detail",
+              "z": 5.6,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": 2.135,
+              "y": 1.19,
+              "w": 0.08,
+              "h": 0.055,
+              "penMm": 0.15
+            },
+            {
               "id": "track-right",
               "bone": "track",
               "role": "detail",
@@ -18548,7 +19583,7 @@
               "bone": "track",
               "role": "detail",
               "z": 4.5,
-              "filled": false,
+              "filled": true,
               "tone": 0.35,
               "region": "track-steel",
               "material": "steel",
@@ -18565,16 +19600,28 @@
                 [
                   0.06,
                   -1.25
+                ],
+                [
+                  0.06,
+                  -1.2475
+                ],
+                [
+                  -0.0725,
+                  -1.2475
+                ],
+                [
+                  -0.0725,
+                  -1.205
                 ]
               ],
-              "closed": false
+              "closed": true
             },
             {
               "id": "bearing-flag-right",
               "bone": "track",
               "role": "detail",
               "z": 5.4,
-              "filled": false,
+              "filled": true,
               "tone": 0.4,
               "region": "track-steel",
               "material": "steel",
@@ -18591,9 +19638,21 @@
                 [
                   0.13,
                   -1.25
+                ],
+                [
+                  0.13,
+                  -1.2475
+                ],
+                [
+                  -0.0725,
+                  -1.2475
+                ],
+                [
+                  -0.0725,
+                  -1.205
                 ]
               ],
-              "closed": false
+              "closed": true
             },
             {
               "id": "hanger-right-a",
@@ -18641,6 +19700,54 @@
               "y": -1.2425,
               "w": 0.3,
               "h": 0.03,
+              "penMm": 0.15
+            },
+            {
+              "id": "ceiling-foot-right-a",
+              "bone": "track",
+              "role": "detail",
+              "z": 5.6,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": 1.26,
+              "y": -1.245,
+              "w": 0.08,
+              "h": 0.055,
+              "penMm": 0.15
+            },
+            {
+              "id": "ceiling-foot-right-b",
+              "bone": "track",
+              "role": "detail",
+              "z": 5.6,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": 2.46,
+              "y": -1.245,
+              "w": 0.08,
+              "h": 0.055,
+              "penMm": 0.15
+            },
+            {
+              "id": "brace-foot-right",
+              "bone": "track",
+              "role": "detail",
+              "z": 5.6,
+              "filled": true,
+              "tone": 0.35,
+              "region": "track-steel",
+              "material": "steel",
+              "kind": "rect",
+              "x": 2.135,
+              "y": -1.245,
+              "w": 0.08,
+              "h": 0.055,
               "penMm": 0.15
             },
             {
@@ -18796,33 +19903,6 @@
                 "z1": 1.21,
                 "sweep": "w"
               },
-              "penMm": 0.17
-            },
-            {
-              "id": "anchor-bracket",
-              "bone": "track",
-              "role": "detail",
-              "z": 5.4,
-              "filled": false,
-              "tone": 0.35,
-              "region": "track-steel",
-              "material": "steel",
-              "kind": "poly",
-              "points": [
-                [
-                  -0.075,
-                  -0.56
-                ],
-                [
-                  -0.075,
-                  -0.5
-                ],
-                [
-                  0.125,
-                  -0.5
-                ]
-              ],
-              "closed": false,
               "penMm": 0.17
             },
             {
@@ -20613,16 +21693,16 @@
             "de": "Vier 0,2-mm-Paneellinien auf ihrer wahren Linie 40 mm vor der Rollenbahn, die Schiene als Linie ihrer 52 mm, Abhänger, Strebe, Querstrebe, Lagerplatte, die Trommel als gefüllte Scheibe mit Marke. Konvention: die Ansicht ist der Schnitt A-A in Fahrtrichtung in Tormitte mit Blick auf die linke Hälfte; die Knochenlinie jedes Paneels ist seine Scharnierlinie, 20 mm hinter der Innenseite, und liegt auf der Rollenbahn. Die Vorderansicht ist das Tor von vorn gesehen, also aus der Garage (seitliches x: links vom Tor ist +x), die Draufsicht der Blick von oben; Vorderansicht und Draufsicht sind Projektionen derselben Teile mit ihren seitlichen Spannen. Die seitliche Ausdehnung von 2,5 m ist die Breite über die Winkel. Bei 1:200 zeigt die Vorderansicht vier Paneelbalken, die beiden Schienenbalken mit Abhängern, die Lagerplatten, die Querstrebe, die beiden Trommeln, die Feder und die Welle; die Draufsicht zeigt das Torblatt, die Schienen mit Abhängern und Streben, die Querstrebe, Trommeln, Feder und Welle."
           },
           "retained": {
-            "en": "Panels at the real 0.5 m height and 0.04 m thickness (0.2 mm line), track line 0.26 mm (0.052 m), drum 0.18 m with its index line that shows the winding.",
-            "de": "Paneele in der echten Höhe 0,5 m und Dicke 0,04 m (0,2-mm-Linie), Schienenlinie 0,26 mm (0,052 m), Trommel 0,18 m mit Markierungslinie, die das Aufwickeln zeigt."
+            "en": "Panels at the real 0.5 m height and 0.04 m thickness (0.2 mm line) with their finger-guard nose in every view, so the joints stay closed on the curve; track line 0.26 mm (0.052 m); the jamb, flag and bearing brackets (0.045 m, 0.23 mm) and the ceiling feet of hangers and brace (0.055 x 0.08 m) in every view, so the open door shows what carries the track; drum 0.18 m with its index line that shows the winding.",
+            "de": "Paneele in der echten Höhe 0,5 m und Dicke 0,04 m (0,2-mm-Linie) mit ihrer Fingerschutznase in jeder Ansicht, so bleiben die Fugen im Bogen geschlossen; Schienenlinie 0,26 mm (0,052 m); die Zargen-, Bogen- und Lagerwinkel (0,045 m, 0,23 mm) und die Deckenfüße von Abhängern und Strebe (0,055 x 0,08 m) in jeder Ansicht, so zeigt das offene Tor, was die Schiene trägt; Trommel 0,18 m mit Markierungslinie, die das Aufwickeln zeigt."
           },
           "merged": {
             "en": "Hinges and rollers are merged into the panel lines; the stiffening angle into the track.",
             "de": "Scharniere und Rollen sind in die Paneellinien eingeschmolzen; der Versteifungswinkel in die Schiene."
           },
           "omitted": {
-            "en": "Ceiling feet, hinge leaves, roller wheels, carriers, cable.",
-            "de": "Deckenfüße, Scharnierlaschen, Rollenräder, Halter, Seil."
+            "en": "Hinge leaves, roller wheels, carriers, cable, the anchor bracket of the spring.",
+            "de": "Scharnierlaschen, Rollenräder, Halter, Seil, der Ankerwinkel der Feder."
           },
           "thinElements": {
             "en": "Panel line 0.2 mm and track line 0.26 mm are the real 0.04 m and 0.052 m; the shaft line 0.13 mm is the real 0.025 m.",

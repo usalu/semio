@@ -1,0 +1,5 @@
+# Frozen Native Derive and Leaf Preflight
+
+In cut 1e1f09d5f250, the three derive-expansion child modules import names from their parent through explicit super lists. A declaration census found only the already reported missing adopt_serde_strictness. Cross-child helpers used by expand-entries have pub(super) visibility and are imported by the parent. This is a lexical declaration/visibility check, not typechecking or macro-expansion proof.
+
+The machine-state path entry is present with the signature used by replica sidecars. The inspected replica engine children reference parent names that exist. Its engine root still mounts lineage locally, and materialise mounts durable and module_hold locally while separate leaf dependencies also exist; this observation does not alone demonstrate a compile failure and was communicated to the leaf owner for type-identity review. No independent definite Rust error was established, no source changed, and no compiler was run. Runs 20261213T035217177Z-99786-33kiuz and 20261213T035306450Z-617-xzvpzv.

@@ -1,0 +1,82 @@
+[
+  {
+    "name": "independent process controls",
+    "issued": {
+      "RUSTFLAGS": "--cfg existing",
+      "TMPDIR": "first"
+    },
+    "actual": {
+      "TMPDIR": "second",
+      "RUSTFLAGS": "--cfg existing",
+      "CARGO_HOME": "owned"
+    },
+    "equal": true
+  },
+  {
+    "name": "sealed exact encoding",
+    "issued": {
+      "CARGO_ENCODED_RUSTFLAGS": "--cfg\u001fexisting",
+      "CARGO_ENCODED_RUSTDOCFLAGS": ""
+    },
+    "actual": {
+      "CARGO_ENCODED_RUSTDOCFLAGS": "",
+      "CARGO_ENCODED_RUSTFLAGS": "--cfg\u001fexisting"
+    },
+    "equal": true
+  },
+  {
+    "name": "token equivalence still changes issued bytes",
+    "issued": {
+      "RUSTFLAGS": "--cfg existing"
+    },
+    "actual": {
+      "RUSTFLAGS": "--cfg  existing"
+    },
+    "equal": false
+  },
+  {
+    "name": "new shadowed target source",
+    "issued": {
+      "CARGO_ENCODED_RUSTFLAGS": "--cfg\u001fexisting"
+    },
+    "actual": {
+      "CARGO_ENCODED_RUSTFLAGS": "--cfg\u001fexisting",
+      "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS": "--cfg alternate"
+    },
+    "equal": false
+  },
+  {
+    "name": "empty defined differs from absent",
+    "issued": {
+      "CARGO_ENCODED_RUSTDOCFLAGS": ""
+    },
+    "actual": {},
+    "equal": false
+  },
+  {
+    "name": "removed build source",
+    "issued": {
+      "CARGO_BUILD_RUSTDOCFLAGS": "--cfg docs"
+    },
+    "actual": {},
+    "equal": false
+  },
+  {
+    "name": "target rustdoc changed",
+    "issued": {
+      "CARGO_TARGET_AARCH64_APPLE_DARWIN_RUSTDOCFLAGS": "--cfg original"
+    },
+    "actual": {
+      "CARGO_TARGET_AARCH64_APPLE_DARWIN_RUSTDOCFLAGS": "--cfg changed"
+    },
+    "equal": false
+  },
+  {
+    "name": "invalid variable spelling is not a flag source",
+    "issued": {},
+    "actual": {
+      "CARGO_TARGET_lower_RUSTFLAGS": "child metadata"
+    },
+    "equal": true
+  }
+]

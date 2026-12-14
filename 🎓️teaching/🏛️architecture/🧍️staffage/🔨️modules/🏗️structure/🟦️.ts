@@ -1028,7 +1028,7 @@ export function solveStructure(state: EvaluatedState): StructuralResult {
         momentLateralNm: dot(m, frame.v),
       };
     }
-    if (b.lengthM > 0) {
+    if (b.lengthM > 0 && !b.surfaceOnly) {
       const attach = (children.get(b.id) ?? []).map((c) => ({ s: localOf(frames, b.id, frames[c.id]!.o).s, sums: subtree(c.id) }));
       members[b.id] = memberDiagram(state, frames, b, own, attach, activeSupports, member.fields.get(b.id) ?? null);
     }

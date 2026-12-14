@@ -35,7 +35,6 @@
         "testEnv",
         "cargoToolchain",
         "{workspaceRoot}/🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/🖊️dwg/📦️packages/🦀️rust/🧪️cargo/**/*",
-        "{workspaceRoot}/🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🖊️dwg-format/**/*",
         "{workspaceRoot}/🎓️teaching/🏛️architecture/🧍️staffage/🧫️fixtures/📐️model-scene/🔣️.json",
         "{workspaceRoot}/🎓️teaching/🏛️architecture/🧍️staffage/🧫️fixtures/📑️sheet-model-scene/🔣️.json"
       ],

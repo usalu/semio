@@ -1,0 +1,32 @@
+{
+  "tray": {
+    "row": 2315,
+    "name": "Living Lighting Tray",
+    "tag": "mep-tray-living",
+    "type": 2318,
+    "typeName": "Tray 100x50",
+    "mesh": 2309,
+    "points": 8,
+    "triangles": 12,
+    "storey": "Ground Floor"
+  },
+  "lighting": {
+    "system": 2319,
+    "assignment": 2320,
+    "services": 2321,
+    "items": [
+      2315,
+      2266,
+      2274
+    ]
+  },
+  "space": {
+    "row": 2328,
+    "name": "2.01",
+    "longName": "Roof Space",
+    "placement": 2322,
+    "body": 2327,
+    "extrusion": 2325,
+    "profile": 2324
+  }
+}

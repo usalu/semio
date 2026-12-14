@@ -12,7 +12,8 @@ import type{GraphWaveRowV1}from"../../../../🕸️graph/📈️wave-row/🟨️
 import{readMemoryActionV1,type ReadMemorySampleV1}from"../🔬️stall/🌳️tree/🟦️.ts";
 import{ownerCostContextV1,recordOwnerCostFileV1,waveEvidenceV1}from"../../../../🪪️graph-state/🙋️wanted/💰️cost/🟦️.ts";
 import{clearWidthV1,writeWidthV1}from"../../../../🕸️graph/🕰️generations/🧭️steering/🟨️.mjs";
-import{classifyReadFailureV1}from"../../../../🪪️graph-state/🙋️wanted/⏱️backoff/🟦️.ts";
+import{classifyReadFailureV1,readSizingPolicyV1}from"../../../../🪪️graph-state/🙋️wanted/⏱️backoff/🟦️.ts";
+import capacitySchema from"../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json" with{type:"json"};
 import{GRAPH_READ_BOUND_POLICY_V1,createGraphReadBoundV1,type GraphReadBoundPolicyV1}from"./📏️bound/🟦️.ts";
 
 /** 📁️ Local files of one graph read beneath the graph server directory. The runner owns its record and log. The observer refreshes the heartbeat and checkpoints its progress on detach. */
@@ -21,7 +22,7 @@ export const GRAPH_READ_FILES_V1=Object.freeze({record:"read-record.json",log:"r
 /** 🔭️ Everything a graph read of the server needs (`memoryMegabytes`: the size of the capacity request, measured from the peak of the read before, so the gate admits or queues the read at what it really needs; `cancels`: the warden cancels of the process tree of a read, which tell a memory kill from another failure): the command, the directory of the tree, the environment of the read, why it runs, the cancellation of the server (which only lets go of the read, see {@link followGraphReadV1}), the language, where the read keeps its files and the hooks of the server. */
 export type GraphReadCapacityWaitV1=Readonly<{id:string;scope:string;arrivedAtMs:number;reservedMegabytes:number;bookedAtMs?:number}>;
 export type GraphReadCancelV1=Readonly<{megabytes:number;atMs:number}>;
-export type GraphReadInputV1=Readonly<{memoryMegabytes?:number;cancels?:(pids:readonly number[],sinceMs:number)=>Promise<readonly GraphReadCancelV1[]>;command:string;cwd:string;environment:Readonly<Record<string,string|undefined>>;reason:"request"|"refresh";signal:AbortSignal|undefined;language:"en"|"de";directory?:string;steerDirectory?:string;costPath?:string;costCeilingMegabytes?:number;policy?:WantedServerPolicyV1;now?:()=>number;say?:(line:string)=>void;onWave?:(row:GraphWaveRowV1)=>void;diagnose?:(input:Readonly<{pid:number;silentMilliseconds:number;lastOutput:string}>)=>Promise<readonly string[]>;capacityWait?:(record:ReadRecordV1,signal:AbortSignal,prior?:ReadCapacityPauseV1)=>Promise<GraphReadCapacityWaitV1|undefined>;measure?:(pid:number)=>Promise<ReadMemorySampleV1|undefined>;shed?:(pids:readonly number[])=>void;senderPid?:number;cores?:number;boundPolicy?:GraphReadBoundPolicyV1}>;
+export type GraphReadInputV1=Readonly<{memoryMegabytes?:number;cancels?:(pids:readonly number[],sinceMs:number)=>Promise<readonly GraphReadCancelV1[]>;command:string;cwd:string;environment:Readonly<Record<string,string|undefined>>;reason:"request"|"refresh";signal:AbortSignal|undefined;language:"en"|"de";directory?:string;steerDirectory?:string;costPath?:string;costCeilingMegabytes?:number;policy?:WantedServerPolicyV1;now?:()=>number;say?:(line:string)=>void;onWave?:(row:GraphWaveRowV1)=>void;diagnose?:(input:Readonly<{pid:number;silentMilliseconds:number;lastOutput:string}>)=>Promise<readonly string[]>;reachMegabytes?:()=>Promise<number|undefined>|number|undefined;capacityWait?:(record:ReadRecordV1,signal:AbortSignal,prior?:ReadCapacityPauseV1)=>Promise<GraphReadCapacityWaitV1|undefined>;measure?:(pid:number)=>Promise<ReadMemorySampleV1|undefined>;shed?:(pids:readonly number[])=>void;senderPid?:number;cores?:number;boundPolicy?:GraphReadBoundPolicyV1}>;
 
 /** 🧭️ Keeps native process and ledger inspection out of the graph observer's event loop. */
 export function graphReadCapacityProbeV1(environment:GraphReadInputV1["environment"]):NonNullable<GraphReadInputV1["capacityWait"]>{
@@ -158,7 +159,7 @@ async function startGraphReadV1(input:GraphReadInputV1,directory:string,declared
  mkdirSync(directory,{recursive:true});
  const files=filesOf(directory),runner=join(import.meta.dir,"..","🏃️runner","🟦️.ts");
  rmSync(files.record,{force:true});rmSync(files.stop,{force:true});rmSync(files.checkpoint,{force:true});rmSync(files.refusal,{force:true});if(input.steerDirectory!==undefined)clearWidthV1(input.steerDirectory);rotateGraphReadLogV1(directory,policy.readLogsKept);writeFileSync(files.watch,"");
- const environment={...input.environment,SEMIO_BUILD_GRAPH_POLICY:"fresh",SEMIO_GRAPH_FLEET_READ:"off",SEMIO_GRAPH_BACKGROUND:"1",SEMIO_LEASE_PRIORITY:input.reason==="request"?"interactive":"background",SEMIO_GRAPH_WAVE_ROWS:"1",SEMIO_GRAPH_READ_MAXIMUM_MILLISECONDS:String(policy.inferMaximumMilliseconds+60_000),SEMIO_CAPACITY_REFUSAL_FILE:files.refusal,...input.steerDirectory===undefined?{}:{SEMIO_GRAPH_STEER_DIRECTORY:input.steerDirectory}},env=Object.fromEntries(Object.entries(environment).filter((entry):entry is[string,string]=>entry[1]!==undefined));
+ const environment={...input.environment,...input.reason==="refresh"?{[capacitySchema.definitions.Protocol.const.priorityEnvironment]:"batch"}:{},SEMIO_BUILD_GRAPH_POLICY:"fresh",SEMIO_GRAPH_FLEET_READ:"off",SEMIO_GRAPH_BACKGROUND:"1",SEMIO_LEASE_PRIORITY:input.reason==="request"?"interactive":"background",SEMIO_GRAPH_WAVE_ROWS:"1",SEMIO_GRAPH_READ_MAXIMUM_MILLISECONDS:String(policy.inferMaximumMilliseconds+60_000),SEMIO_CAPACITY_REFUSAL_FILE:files.refusal,...input.steerDirectory===undefined?{}:{SEMIO_GRAPH_STEER_DIRECTORY:input.steerDirectory}},env=Object.fromEntries(Object.entries(environment).filter((entry):entry is[string,string]=>entry[1]!==undefined));
  const command=graphReadCommandV1(input),child=spawn(process.execPath,[runner,files.record,files.log,files.watch,String(policy.readOrphanMilliseconds),String(policy.readBeatMilliseconds),input.cwd,input.reason,...command],{cwd:input.cwd,detached:true,stdio:"ignore",windowsHide:true,env});
  let failed:string|undefined;child.on("error",error=>{failed=error.message;});child.on("exit",code=>{if(code!==0&&code!==null)failed=`runner exit ${code}`;});child.unref();
  for(let waited=0;waited<30_000;waited+=25){
@@ -177,6 +178,7 @@ function followGraphReadV1(input:GraphReadInputV1,directory:string,first:ReadRec
  const handoff=attached?readCheckpoint(files,first,policy,now()):undefined;
  let restoring=handoff?.row,offset=restoring?.offset??0,complete=offset,tail=handoff?.tail??"",position:ReadPositionV1|undefined;
  let replaying=attached,ended:"stalled"|"too-long"|"memory-overrun"|undefined,overrun:Readonly<{footprintMegabytes:number;grantMegabytes:number;availableMegabytes:number}>|undefined,shedAt:number|undefined,sampling=false,dumpedAt=-Infinity,record=first,stopped=false,done=false;
+ let resizedTo:number|undefined;
  const createWatch=(observation?:ReadWatchObservationV1)=>createGraphReadWatchV1(policy,now,row=>{if(replaying||done)return;try{input.onWave?.(row);}catch{}input.say?.(renderGraphWaveTextV1(row,input.language));const proof=waveEvidenceV1(row);if(proof!==undefined&&input.costPath!==undefined)recordOwnerCostFileV1(input.costPath,{name:proof.name,kind:"wave",megabytes:proof.megabytes,seconds:row.seconds,rows:0,stopped:false,atMs:now()},input.costCeilingMegabytes??ownerCostContextV1().ceilingMegabytes);},first.startedMs,observation);
  let capacityPause=restoring?.capacityPause,reverifyCapacity=capacityPause!==undefined,sampledAt=-Infinity,capacityProbe:AbortController|undefined,reservation:number|undefined;
  let watch=createWatch(restoring?.observation),decoder=new TextDecoder("utf-8",{ignoreBOM:offset>0});
@@ -237,7 +239,7 @@ function followGraphReadV1(input:GraphReadInputV1,directory:string,first:ReadRec
    input.say?.(wantedTextV1("detached",input.language,{pid:pid()}));
    finish({ok:false,status:1,seconds:(now()-first.startedMs)/1000,generation:watch.generation(),detail:"detached"},true);
   };
-  const answer=(status:number):WantedInferV1=>({...ended===undefined?{}:{cause:classifyReadFailureV1({status,stopped:ended,wardenKilled:false})},...peakMegabytes>0?{peakMegabytes}:{},ok:status===0&&ended===undefined,status,seconds:(now()-first.startedMs)/1000,generation:watch.generation(),detail:ended!==undefined?reasonText(input.language):status===0?input.reason:tail.trim().split("\n").filter(line=>!line.includes(GRAPH_WAVE_POLICY_V1.marker)).at(-1)?.slice(0,200)??""});
+  const answer=(status:number):WantedInferV1=>({...resizedTo===undefined?{}:{grantableMegabytes:resizedTo},...ended===undefined?{}:{cause:classifyReadFailureV1({status,stopped:ended,wardenKilled:false})},...peakMegabytes>0?{peakMegabytes}:{},ok:status===0&&ended===undefined,status,seconds:(now()-first.startedMs)/1000,generation:watch.generation(),detail:ended!==undefined?reasonText(input.language):status===0?input.reason:tail.trim().split("\n").filter(line=>!line.includes(GRAPH_WAVE_POLICY_V1.marker)).at(-1)?.slice(0,200)??""});
   const tick=():void=>{
    if(done)return;
    const current=recordOf(directory);
@@ -264,6 +266,14 @@ function followGraphReadV1(input:GraphReadInputV1,directory:string,first:ReadRec
      reservation=wait.reservedMegabytes;
      const prior=capacityPause?.progressAtMs===baseline?capacityPause:undefined;
      const {id,scope,arrivedAtMs,bookedAtMs}=wait;
+     if(bookedAtMs===undefined&&resizedTo===undefined&&input.reachMegabytes!==undefined)void Promise.resolve(input.reachMegabytes()).then(reach=>{
+      if(done||resizedTo!==undefined||reach===undefined)return;
+      const fit=Math.floor(reach/readSizingPolicyV1.roundMegabytes)*readSizingPolicyV1.roundMegabytes;
+      if(fit<readSizingPolicyV1.minimumMegabytes||fit>=wait.reservedMegabytes)return;
+      resizedTo=fit;input.say?.(wantedTextV1("resized",input.language,{asked:wait.reservedMegabytes,reach:fit}));
+      try{process.kill(record.runner,"SIGINT");}catch{}
+      setTimeout(()=>{if(record.status===null&&lives(record.runner)){try{process.kill(record.runner,"SIGKILL");}catch{}if(record.read!==null)try{process.kill(record.read,"SIGKILL");}catch{}}},15_000).unref();
+     }).catch(()=>undefined);
      if(bookedAtMs!==undefined){
       if(prior?.id===id&&prior.scope===scope&&prior.arrivedAtMs===arrivedAtMs&&Number.isSafeInteger(bookedAtMs)&&bookedAtMs>=Math.max(baseline,arrivedAtMs,prior.throughMs)&&bookedAtMs<=confirmedAt)
        capacityPause={progressAtMs:baseline,id,scope,arrivedAtMs,throughMs:bookedAtMs,creditedMs:bookedAtMs-baseline};

@@ -17,7 +17,7 @@ use crate::standards::v1::subsets::any::io::export::serializers::artifacts::pdf:
 #[semio_framework_async_macros::async_test]
 async fn writer_into_pdf_preserves_text_and_page_size() {
     let snapshot = crate::writer_snapshot_with_text("writer.document", "id", "plaintext", "writer://id", "hello");
-    let outcome = WriterIntoPdf::serialize(&snapshot, &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty()).await.expect("serialize");
+    let outcome = semio_framework_test_original_snapshot_owners::with_encoding(|owner| semio_framework_async::poll::resolve_ready(WriterIntoPdf::serialize(&snapshot, &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty(), &mut semio_os_kernel::io::io_mechanism::IoRunControl::encoding(owner.native(), semio_framework_test_original_snapshot_owners::original_grant())))).expect("serialize");
     let IoPayload::Binary(bytes) = outcome.value else { panic!("expected binary payload") };
     let decoded = <PdfSnapshot as pack::snapshot::ArtifactPack>::decode_pack(&bytes).expect("decode");
     let actual: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(&decoded)).unwrap();

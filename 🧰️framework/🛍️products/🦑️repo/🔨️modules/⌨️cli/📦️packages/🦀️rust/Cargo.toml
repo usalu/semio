@@ -120,6 +120,7 @@ semio-framework-rust-syntax = { path = "../../../../../../🔨️modules/📚️
 semio-framework-runtime-language = { path = "../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust" }
 semio-framework-repo-source-materialization = { path = "../../../📚️library/🏗️build/📥️source/🔏️closure/🧱️materialization/📦️packages/🦀️rust" }
 semio-framework-repo-mcp = { path = "../../../🔌️mcp/📦️packages/🦀️rust" }
+semio-framework-repo-mcp-front = { path = "../../../🔌️mcp/🛡️front/📦️packages/🦀️rust" }
 machine_state = { package = "semio-framework-process-machine-state", path = "../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust" }
 semio-framework-process-metrics = { path = "../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/📦️packages/🦀️rust" }
 semio-framework-repo-metrics = { path = "../../../📊️metrics/📦️packages/🦀️rust" }

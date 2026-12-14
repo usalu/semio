@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {"probe": "present", "birth": "same", "alive": true},
+    {"probe": "unknown", "birth": "same", "alive": true},
+    {"probe": "permission", "birth": "same", "alive": true},
+    {"probe": "unknown", "birth": "reused", "alive": false},
+    {"probe": "absent", "birth": "same", "alive": false}
+  ]
+}

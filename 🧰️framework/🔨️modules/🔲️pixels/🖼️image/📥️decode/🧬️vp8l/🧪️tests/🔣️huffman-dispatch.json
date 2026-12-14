@@ -1,0 +1,63 @@
+{
+  "sharp": {
+    "payload_hex": "2f05000000054090f05fb75e74a8ff2900",
+    "start": 46,
+    "end": 136,
+    "normal": {
+      "next": 47,
+      "prelude_end": 69,
+      "max_tokens": 4,
+      "roster_end": 87,
+      "written": 261,
+      "nonzero": [
+        138,
+        260
+      ]
+    },
+    "simple": [
+      {
+        "start": 87,
+        "end": 98,
+        "symbol": 23
+      },
+      {
+        "start": 98,
+        "end": 109,
+        "symbol": 67
+      },
+      {
+        "start": 109,
+        "end": 120,
+        "symbol": 255
+      },
+      {
+        "start": 120,
+        "end": 124,
+        "symbol": 1
+      }
+    ]
+  },
+  "cases": [
+    {
+      "hex": "00",
+      "start": 0,
+      "end": 1,
+      "kind": "normal",
+      "next": 1
+    },
+    {
+      "hex": "01",
+      "start": 0,
+      "end": 1,
+      "kind": "simple",
+      "next": 1
+    },
+    {
+      "hex": "00",
+      "start": 0,
+      "end": 0,
+      "kind": "truncated",
+      "next": 0
+    }
+  ]
+}

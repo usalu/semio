@@ -19,6 +19,24 @@ fn content() -> SemioFlowSnapshot {
     SemioFlowSnapshot { schema: "stdio.semio.flow".into(), nodes: vec![node("a", 0.0, 0.0), node("b", 100.0, 50.0), node("c", 200.0, -20.0)], edges: Vec::new() }
 }
 
+fn prepare_child(emit: &mut Emit<FlowMutation, NoConfigMutation>) {
+    use semio_plugin::app::ChildEmitPreparationStep;
+    let body = 65536;
+    let mut caller = semio_plugin::artifact_app_laws::OriginalWorkFixture::new();
+    let mut prepared = false;
+    for _ in 0..4096 {
+        let demand = emit.child_preparation_demands(body).expect("quoted child preparation demand");
+        let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes.max(body), maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth.max(1) };
+        match caller.with_effect(grant, |effect| emit.prepare_child_one(effect)).expect("child preparation turn funds its quote").expect("bounded real child preparation") {
+            ChildEmitPreparationStep::Pending(_) => {},
+            ChildEmitPreparationStep::Ready(_) => { prepared = true; break; },
+            ChildEmitPreparationStep::Refused(fault, _) => panic!("actual fixture child refused: {}", fault.message),
+        }
+    }
+    caller.finish();
+    assert!(prepared, "closed fixture child prefix must complete within its authored bound");
+}
+
 fn record(node_ids: &[&str], dx: f64, dy: f64) -> NodeDragRecord {
     NodeDragRecord { gesture_id: "node-drag:7".into(), node_ids: node_ids.iter().map(|id| id.to_string()).collect(), dx, dy }
 }
@@ -53,15 +71,7 @@ fn a_release_commits_one_transaction_with_prepared_leaves_first() {
 fn a_seeded_release_is_a_child_transaction_and_a_seedless_one_is_plain() {
     let base = content();
     let mut emit = flow_drag_tool_emit("child-1", "moveMediaNode", "seed-1", &base, Vec::new(), &[record(&["c"], -20.0, 20.0)]);
-    let mut prepared=false;
-    for _ in 0..4096{
-        match emit.prepare_child_one(1,65536).expect("bounded real child preparation"){
-            semio_plugin::app::ChildEmitPreparationStep::Ready=>{prepared=true;break;},
-            semio_plugin::app::ChildEmitPreparationStep::Pending=>{},
-            semio_plugin::app::ChildEmitPreparationStep::Refused(fault)=>panic!("actual fixture child refused: {}",fault.message),
-        }
-    }
-    assert!(prepared,"closed fixture child prefix must complete within its authored bound");
+    prepare_child(&mut emit);
     let transaction = emit.transaction.as_ref().expect("a seeded release carries its transaction");
     assert_eq!(transaction.tool, format!("{FLOW_EDITOR_APP_ID}#moveMediaNode"));
     assert!(emit.artifact_mutations.is_empty());
@@ -70,25 +80,9 @@ fn a_seeded_release_is_a_child_transaction_and_a_seedless_one_is_plain() {
     assert_eq!((child.slot.as_str(), child.child_id.as_str(), child.ops.len()), ("content", "child-1", 1));
     assert_eq!(child.labels[0].resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En), "Drag 1 node by (-20, 20)");
     let mut plain = flow_drag_tool_emit("child-1", "moveMediaNode", "", &base, Vec::new(), &[record(&["c"], -20.0, 20.0)]);
-    let mut prepared=false;
-    for _ in 0..4096{
-        match plain.prepare_child_one(1,65536).expect("bounded real child preparation"){
-            semio_plugin::app::ChildEmitPreparationStep::Ready=>{prepared=true;break;},
-            semio_plugin::app::ChildEmitPreparationStep::Pending=>{},
-            semio_plugin::app::ChildEmitPreparationStep::Refused(fault)=>panic!("actual fixture child refused: {}",fault.message),
-        }
-    }
-    assert!(prepared,"closed fixture child prefix must complete within its authored bound");
+    prepare_child(&mut plain);
     assert!(plain.transaction.is_none() && plain.child_emits.len() == 1);
     let mut nothing = flow_drag_tool_emit("child-1", "moveMediaNode", "seed-1", &base, Vec::new(), &[record(&["c"], 0.0, 0.0)]);
-    let mut prepared=false;
-    for _ in 0..4096{
-        match nothing.prepare_child_one(1,65536).expect("bounded real child preparation"){
-            semio_plugin::app::ChildEmitPreparationStep::Ready=>{prepared=true;break;},
-            semio_plugin::app::ChildEmitPreparationStep::Pending=>{},
-            semio_plugin::app::ChildEmitPreparationStep::Refused(fault)=>panic!("actual fixture child refused: {}",fault.message),
-        }
-    }
-    assert!(prepared,"closed fixture child prefix must complete within its authored bound");
+    prepare_child(&mut nothing);
     assert!(nothing.transaction.is_none() && nothing.child_emits.is_empty());
 }

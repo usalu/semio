@@ -35,10 +35,10 @@ fn a_drained_origin_with_auto_lift_is_lifted_onto_probation_and_every_other_reco
     let (store, now) = (store(), 1_800_000_000_000u64);
     let old = now - retirement_policy("minimumRetiredMilliseconds") - 1000;
     for (origin, auto_lift, ms) in [("drained", true, old), ("busy", true, old), ("manual", false, old), ("young", true, now - 1000), ("old-code", true, old), ("silent", true, old)] { retire(&store, origin, auto_lift, ms); }
-    attest(&store, "drained", now, 5, Some(2));
-    attest(&store, "busy", now, 500, Some(2));
-    attest(&store, "manual", now, 5, Some(2));
-    attest(&store, "young", now, 5, Some(2));
+    attest(&store, "drained", now, 5, Some(semio_framework_replica_tiers::minimum_publish_code()));
+    attest(&store, "busy", now, 500, Some(semio_framework_replica_tiers::minimum_publish_code()));
+    attest(&store, "manual", now, 5, Some(semio_framework_replica_tiers::minimum_publish_code()));
+    attest(&store, "young", now, 5, Some(semio_framework_replica_tiers::minimum_publish_code()));
     attest(&store, "old-code", now, 5, None);
     assert_eq!(lift_drained(&store, "server", now), vec!["drained".to_owned()]);
     let lifted = read_retirement(&store, "drained").unwrap();
@@ -46,7 +46,7 @@ fn a_drained_origin_with_auto_lift_is_lifted_onto_probation_and_every_other_reco
     assert!(lifted["hlc"].as_str().unwrap() > hlc(old, "server").as_str());
     for origin in ["busy", "manual", "young", "old-code", "silent"] { assert_eq!(read_retirement(&store, origin).unwrap()["retired"], true, "{origin}"); }
     assert!(lift_drained(&store, "server", now).is_empty(), "a lifted origin is not lifted twice");
-    attest(&store, "busy", now, 200, Some(2));
+    attest(&store, "busy", now, 200, Some(semio_framework_replica_tiers::minimum_publish_code()));
     assert_eq!(lift_drained(&store, "server", now), vec!["busy".to_owned()]);
     assert!(lift_drained(&store, "busy", now + 1).is_empty(), "a machine never lifts its own retirement");
 }
@@ -55,12 +55,12 @@ fn a_drained_origin_with_auto_lift_is_lifted_onto_probation_and_every_other_reco
 fn a_breach_retires_the_origin_again_once_and_the_record_reads_like_the_one_of_the_twin() {
     let (store, now) = (store(), 1_800_000_000_000u64);
     retire(&store, "m14", true, now - retirement_policy("minimumRetiredMilliseconds") - 1000);
-    attest(&store, "m14", now, 0, Some(2));
+    attest(&store, "m14", now, 0, Some(semio_framework_replica_tiers::minimum_publish_code()));
     lift_drained(&store, "server", now);
     let lifted = read_retirement(&store, "m14").unwrap();
     assert!(retire_after_breach(&store, "server", "m14", "a.txt", &hlc(now, "m14"), now + 2));
     let again = read_retirement(&store, "m14").unwrap();
-    assert_eq!((again["retired"].as_bool(), again["autoLift"].as_bool(), again["probation"].is_null()), (Some(true), Some(true), true));
+    assert_eq!((again["retired"].as_bool(), again["autoLift"].as_bool(), again["probation"].is_null()), (Some(true), None, true));
     assert!(again["hlc"].as_str().unwrap() > lifted["hlc"].as_str().unwrap());
     assert!(again["reason"].as_str().unwrap().contains("a.txt"));
     assert!(!retire_after_breach(&store, "server", "m14", "b.txt", &hlc(now, "m14"), now + 3), "an origin that is retired is not retired again");

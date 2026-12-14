@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import { SITE_PLAN_ANNOTATIONS } from "../../🧬️schema/🟦️.ts";
 import type { ArchitecturalDrawing, Asset, Text } from "../../🧬️schema/🟦️.ts";
-import { SECTION_CANTILEVER_DEFERRED, cantileverSolids, houseIssues, missingDrawings, sectionThroughCantilever, sitePlanAnnotations } from "../../🔨️modules/🗂️catalog/🏠️house/🟦️.ts";
+import { cantileverSolids, houseIssues, missingDrawings, sectionThroughCantilever, sitePlanAnnotations } from "../../🔨️modules/🗂️catalog/🏠️house/🟦️.ts";
 import { STAFFAGE_ROOT, fixture } from "../🧰️support/🧰️.ts";
 
 type Compact = { readonly id: string; readonly kind: string; readonly geometry: readonly { readonly id: string; readonly kind: string; readonly text?: Text }[] };
@@ -71,12 +71,13 @@ export default defineTestAdapter({
         return {
           projection: readdirSync(root).sort().map((id) => {
             const asset = (JSON.parse(readFileSync(join(root, id, "🔣️.json"), "utf8")) as { asset: Asset }).asset;
-            const sections = (asset.representations["500"]!.drawings ?? []).filter((drawing) => drawing.kind === "section");
+            const rep = asset.representations["500"];
+            const sections = ((rep.status === "authored" ? rep.drawings : undefined) ?? []).filter((drawing) => drawing.kind === "section");
             const shifted = sections.map((drawing) => ({ ...drawing, section: { ...drawing.section!, plane: drawing.section!.plane + 100 } }));
             const through = sections.map((drawing) => sectionThroughCantilever(asset, drawing));
-            assert.equal(through.some(Boolean), !SECTION_CANTILEVER_DEFERRED.includes(asset.id), `${id}: exactly the exempt houses fail the cantilever rule`);
+            assert.ok(through.some(Boolean), `${id}: a section runs through a cantilever member`);
             assert.ok(!shifted.some((drawing) => sectionThroughCantilever(asset, drawing)), `${id}: a section shifted by 100 m misses every cantilever`);
-            return { id, solids: cantileverSolids(asset).map((solid) => solid.id).sort(), through: sections.map((drawing) => [drawing.id, sectionThroughCantilever(asset, drawing)]), shiftedThrough: shifted.map((drawing) => [drawing.id, sectionThroughCantilever(asset, drawing)]), deferred: SECTION_CANTILEVER_DEFERRED.includes(asset.id), missing: missingDrawings(asset, 500) };
+            return { id, solids: cantileverSolids(asset).map((solid) => solid.id).sort(), through: sections.map((drawing) => [drawing.id, sectionThroughCantilever(asset, drawing)]), shiftedThrough: shifted.map((drawing) => [drawing.id, sectionThroughCantilever(asset, drawing)]), missing: missingDrawings(asset, 500) };
           }),
         };
       },

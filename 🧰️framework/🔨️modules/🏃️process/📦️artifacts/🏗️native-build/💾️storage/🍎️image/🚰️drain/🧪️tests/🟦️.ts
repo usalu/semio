@@ -17,14 +17,14 @@ const oracle=(states:readonly Input[]):unknown=>{const run=spawnSync("python3",[
 
 test("every vector validates, matches the step and the independent Python oracle",()=>{
  for(const row of fixture.vectors)expect(validateJsonSchemaSubset({definitions:schema.definitions,$ref:"#/definitions/Vector"},row),row.name).toEqual([]);
- fixture.vectors.forEach(row=>expect(nativeImageDrainStepV1(row.input as Input),row.name).toBe(row.expect));
+ fixture.vectors.forEach(row=>expect(nativeImageDrainStepV1(row.input as Input) as unknown,row.name).toBe(row.expect));
  expect(oracle(fixture.vectors.map(row=>row.input as Input))).toEqual(fixture.vectors.map(row=>row.expect));
 });
 test("300 seeded random states agree with the oracle and a drain never outlives its bound",()=>{
  let seed=77;const next=(limit:number)=>{seed=(seed*1103515245+12345)&0x7fffffff;return(seed>>8)%limit;},now=10**9,states:Input[]=[];
  for(let round=0;round<300;round++)states.push({state:next(4)===0?null:{phase:next(3)===0?"cooldown":"draining",sinceMs:now-next(2000)*1000},nowMs:now,wantsGrow:next(2)===0,running:next(2)===0});
  const answers=oracle(states) as string[];
- states.forEach((state,index)=>{const answer=nativeImageDrainStepV1(state);expect(answer).toBe(answers[index]);if(state.state?.phase==="draining"&&state.wantsGrow&&state.running&&now-state.state.sinceMs>NATIVE_IMAGE_DRAIN_V1.drainMaximumSeconds*1000)expect(answer).toBe("give-up");});
+ states.forEach((state,index)=>{const answer=nativeImageDrainStepV1(state);expect(answer as unknown).toBe(answers[index]);if(state.state?.phase==="draining"&&state.wantsGrow&&state.running&&now-state.state.sinceMs>NATIVE_IMAGE_DRAIN_V1.drainMaximumSeconds*1000)expect(answer).toBe("give-up");});
 });
 test("the drain state round-trips on disk and spills while it stands",()=>{
  const directory=mkdtempSync(join(tmpdir(),"drain-"));

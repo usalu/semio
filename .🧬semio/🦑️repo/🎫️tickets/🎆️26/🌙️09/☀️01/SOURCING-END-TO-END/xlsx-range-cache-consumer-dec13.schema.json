@@ -1,0 +1,118 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Existing XLSX Array Cache Consumer Cases",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "bounds",
+          "currentAddress",
+          "groupAnchor",
+          "anchorFormula",
+          "replacement",
+          "restore",
+          "cache",
+          "expected"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "bounds": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "currentAddress": {
+            "type": "boolean"
+          },
+          "groupAnchor": {
+            "type": "boolean"
+          },
+          "anchorFormula": {
+            "type": "boolean"
+          },
+          "replacement": {
+            "type": "boolean"
+          },
+          "restore": {
+            "type": "boolean"
+          },
+          "cache": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "number",
+                "boolean",
+                "inlineString",
+                "error",
+                "empty",
+                "formula"
+              ]
+            }
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "row",
+                    "column",
+                    "kind",
+                    "anchor"
+                  ],
+                  "properties": {
+                    "row": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "column": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "kind": {
+                      "enum": [
+                        "number",
+                        "boolean",
+                        "inlineString",
+                        "error"
+                      ]
+                    },
+                    "anchor": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "cases"],
+  "properties": {
+    "schema": { "const": "semio.test.native-document-surface-receipt/v1" },
+    "cases": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["name", "enabled", "identityAccepted", "channelDocument", "guestDocument", "channelInstance", "sessionInstance", "windowLive", "freshRender", "emit"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "enabled": { "type": "boolean" },
+          "identityAccepted": { "type": "boolean" },
+          "channelDocument": { "type": "string", "minLength": 1 },
+          "guestDocument": { "type": "string", "minLength": 1 },
+          "channelInstance": { "type": "integer", "minimum": 0 },
+          "sessionInstance": { "type": "integer", "minimum": 0 },
+          "windowLive": { "type": "boolean" },
+          "freshRender": { "type": "boolean" },
+          "emit": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

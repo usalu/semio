@@ -13,10 +13,16 @@ pub mod event;
 pub mod fold;
 #[path = "🕰️hlc/🦀️.rs"]
 pub mod hlc;
+#[path = "🚧️faults/🦀️.rs"]
+pub mod faults;
+#[path = "🧬️lineage/🦀️.rs"]
+pub mod lineage;
 #[path = "📖️read/🦀️.rs"]
 pub mod read;
 #[path = "🧹️reclaim/🦀️.rs"]
 pub mod reclaim;
+#[path = "🔭️rounds/🦀️.rs"]
+pub mod rounds;
 #[path = "📸️snapshot/🦀️.rs"]
 pub mod snapshot;
 #[path = "🗂️store/🦀️.rs"]

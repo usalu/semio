@@ -1,0 +1,9 @@
+# Paid IFC axis and context cells
+
+The axis delta is `ifc2x3-paid-axis-cell-2203-delta`; the context successor is `ifc2x3-paid-context-cell-2203-delta`, manifest `16e16b1343e48919285acaff8af3efb959262d1c05728524f15e0e1a44a691f7`, object `c6c8770b5973825b8f82f4bfe292dbce91f7ec6300fc10596544226687392def`. Source hashes, exact predecessor and context scope anchors are verified. The postimage passed rustfmt; no compiler or runtime fixture was run.
+
+The actual list's reservation checks item, structural copy, capacity, depth and work before each independent backing allocation; a one-element list reserves metadata and payload separately. Append quotes `size_of::<T>() + size_of::<Option<T>>() + 2 * size_of::<usize>()`, depth and path work and refuses without consuming the donor if the grant is too small. Its unadopted source donor contains empty String and Vec headers with no allocated payload. The mutable page loan's complete lookup work is charged before the donor turn.
+
+If cancellation arrives after reservation while the page is empty, the writer's existing close routine validates operation/generation/parent independently of normal cancelled-read validation, transfers the list into ControlledRetirement under a separate quote, and the PagedList retirement cursor explicitly releases its empty page and metadata in bounded turns. Denials retain that cursor and its page. This is a source-level path analysis, not a runtime proof that every actual retirement demand fits 4096 bytes; the actual compiled donor and retirement cursor sizes and a cancellation fixture remain required.
+
+Each cell preserves source and graph checks in its enclosing writer method; no authority is conferred by the list. The large writer still owns many inline families, so neither cell by itself makes its constructor admissible under 4096 bytes.

@@ -1,0 +1,27 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-replica-manifest-proof"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The parts of the manifest proof of a shared-worktree replica that do not touch a replica: the snapshot seed, the digests, the proof table and the refold ledger"
+
+[package.metadata.semio]
+role = "framework"
+id = "replica-manifest-proof"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-replica-git = { path = "../../../../🌿️git/📦️packages/🦀️rust" }
+semio-framework-replica-journal = { path = "../../../../📒️journal/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

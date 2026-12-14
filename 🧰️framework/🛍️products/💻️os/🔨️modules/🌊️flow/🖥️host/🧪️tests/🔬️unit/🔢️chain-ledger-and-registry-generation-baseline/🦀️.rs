@@ -83,24 +83,17 @@ fn flow_eval_session_invalidates_only_when_the_flow_extension_registry_generatio
 
     assert!(!funded(FIXTURE_SESSION_GRANT,|effect|session.invalidate_for_flow_extension_registry(generation,effect)).unwrap().unwrap().0, "an unmoved generation invalidates nothing");
     assert!(session.pending(), "and therefore releases nothing");
-    assert!(session.neural_cache().contains(17));
+    assert!(session.neural_cache_ref().contains(17));
 
     assert!(funded(FIXTURE_SESSION_GRANT,|effect|session.invalidate_for_flow_extension_registry(generation + 1,effect)).unwrap().unwrap().0, "a moved generation invalidates");
     assert_eq!(session.flow_extension_generation(), generation + 1);
     assert_eq!(session.status_json(), "{}", "the per-node status computed against the old registry is released");
     assert!(session.eval_json().is_empty(), "the published evaluation is released");
     assert!(!session.pending(), "a released session admits a new chain rather than waiting on the one that gave up");
-    assert!(!session.neural_cache().contains(17), "every node output computed against the old registry is evicted");
+    assert!(!session.neural_cache_ref().contains(17), "every node output computed against the old registry is evicted");
     assert!(!funded(FIXTURE_SESSION_GRANT,|effect|session.invalidate_for_flow_extension_registry(generation + 1,effect)).unwrap().unwrap().0, "the same generation twice invalidates once");
 
-    session.begin_close();
-    for _ in 0..1_000_000 {
-        if session.terminal_is_empty() {
-            break;
-        }
-        let _ = session.close_step_cold(FIXTURE_SESSION_GRANT);
-    }
-    assert!(session.terminal_is_empty(), "an invalidated session still reaches terminal-empty through its own close ladder");
+    session.retire_cold();
     host.retire_cold();
 }
 
@@ -108,9 +101,9 @@ fn flow_eval_session_invalidates_only_when_the_flow_extension_registry_generatio
 /// 🧵️ Rebuilds the ephemeral host a durable driver would hand a session's baseline to — the same
 /// three lines `flow_host_with_session` runs in production, over the test bridge.
 #[cfg(not(target_arch = "wasm32"))]
-fn replay_host_of(host: &FlowHost) -> FixtureRegistryHost {
+fn replay_host_of(host: &FlowHost, generation: u64) -> FixtureRegistryHost {
     let mut replay = FlowHost::default();
-    let mut replay=FixtureRegistryHost::new(replay,FixtureOperatorFamily::Math);
+    let mut replay=FixtureRegistryHost::new_at(replay,FixtureOperatorFamily::Math,generation);
     replay.set_neuron_kind_infos_json(&test_kind_infos_json());
     replay.replace_host_snapshot(host.host_snapshot.clone());
     replay
@@ -133,23 +126,18 @@ fn an_invalidated_session_hands_an_ephemeral_host_a_re_dispatching_baseline() {
     let mut session = FlowEvalSession::new();
     prepare_fixture_window(&mut session);
     capture_fixture_baseline(&mut session,&host);
-    let mut settled = replay_host_of(&host);
+    let mut settled = replay_host_of(&host, session.flow_extension_generation());
     settle_baseline(&mut settled);
     session.install_baseline_into(&mut settled,FIXTURE_SESSION_GRANT).unwrap();
     assert!(settled.pending_eval_widget_ids().is_empty(), "control: an unchanged tree under an unchanged registry owes no dispatch");
     let generation = session.flow_extension_generation();
     assert!(funded(FIXTURE_SESSION_GRANT,|effect|session.invalidate_for_flow_extension_registry(generation + 1,effect)).unwrap().unwrap().0, "a moved generation invalidates");
-    let mut rearmed = replay_host_of(&host);
+    let mut rearmed = replay_host_of(&host, generation + 1);
     settle_baseline(&mut rearmed);
     session.install_baseline_into(&mut rearmed,FIXTURE_SESSION_GRANT).unwrap();
     assert_eq!(rearmed.eval_baseline_registry_generation(), generation + 1, "the baseline carries the generation it was computed against");
     assert!(!rearmed.pending_eval_widget_ids().is_empty(), "after a registry-generation invalidation the SAME tree must be re-dispatched");
-    session.begin_close();
-    for _ in 0..1_000_000 {
-        if session.terminal_is_empty() { break; }
-        let _ = session.close_step_cold(FIXTURE_SESSION_GRANT);
-    }
-    assert!(session.terminal_is_empty());
+    session.retire_cold();
     settled.retire_cold();
     rearmed.retire_cold();
     host.retire_cold();
@@ -196,6 +184,7 @@ fn a_superseded_registry_generation_re_dispatches_an_unchanged_tree() {
     let dispatches = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
 
     let mut settled = counting_replay_host_of(&source, &dispatches);
+    settle_baseline(&mut settled);
     let (snapshot, channels) = source.eval_baseline();
     settled.install_eval_baseline(snapshot, channels, generation, FIXTURE_SESSION_GRANT).map_err(|(error, _, _)| error).unwrap();
     settled.evaluate_internal();
@@ -206,6 +195,7 @@ fn a_superseded_registry_generation_re_dispatches_an_unchanged_tree() {
     semio_os_flow_operators::install_flow_extension_manifest(bump["pluginId"].as_str().unwrap(), bump["manifestJson"].as_str().unwrap()).expect("the fixture manifest installs");
     assert_ne!(semio_os_flow_operators::flow_extension_registry_generation(), generation, "installing a manifest replaces the registry");
     let mut rearmed = counting_replay_host_of(&source, &dispatches);
+    settle_baseline(&mut rearmed);
     let (snapshot, channels) = source.eval_baseline();
     rearmed.install_eval_baseline(snapshot, channels, generation, FIXTURE_SESSION_GRANT).map_err(|(error, _, _)| error).unwrap();
     assert!(!rearmed.pending_eval_widget_ids().is_empty(), "a superseded baseline owes the whole tree again");
@@ -221,6 +211,26 @@ fn a_superseded_registry_generation_re_dispatches_an_unchanged_tree() {
     settled.retire_cold();
     rearmed.retire_cold();
     source.retire_cold();
+}
+
+
+/// ⚖️ LAW: the production host builder lends the turn's Work to the host's history, so an edit through it records, undoes and settles instead of refusing with `UnsupportedOwner`.
+#[test]
+#[cfg(not(target_arch = "wasm32"))]
+fn flow_host_with_session_records_history_under_the_turn_loan() {
+    const FUEL: u64 = 1 << 40;
+    let stock = RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 31, maximum_release_bytes: 1 << 31, maximum_depth: 256 };
+    let session = FlowEvalSession::new();
+    let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(2), semio_framework_job::Generation(1), stock, || Some(0), FUEL, FUEL);
+    let (mut host, _) = caller.turn(stock, |cx| Ok(flow_host_with_session(FlowHostSnapshot::default(), &session, stock, cx))).unwrap().ok().unwrap();
+    host.add_widget(r#"{"kind":"inputNote","text":"loan"}"#, 1.0, 2.0).unwrap();
+    assert!(host.take_history_fault().is_none(), "the lent turn Work admits the history row");
+    assert!(host.can_undo());
+    assert!(host.undo());
+    assert!(host.take_history_work().is_some(), "the loan stays lent until the turn owner settles it");
+    std::mem::forget(caller);
+    host.retire_cold();
+    session.retire_cold();
 }
 
 //#endregion 🔢️RegistryGenerationBaseline

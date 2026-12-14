@@ -1,7 +1,0 @@
-{
-  "name": "@semio-tech/manifest-app-surface-tests-rs",
-  "tags": [
-    "scope:framework",
-    "language:rust"
-  ]
-}

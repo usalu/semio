@@ -3,11 +3,12 @@
 use super::*;
 
 impl FlowHost {
-    /// 📔️ Supplies immutable operator implementations owned by this host's composition.
-    pub fn with_operator_registry(mut self, registry: neural::SharedRegistry) -> Self {
+    /// 📔️ Supplies immutable operator implementations owned by this host's composition, together with the flow extension registry `generation` they stand for.
+    pub fn with_operator_registry(mut self, registry: neural::SharedRegistry, generation: u64) -> Self {
         assert!(self.operator_registry.is_none(), "operator registry is supplied once");
         self.set_neuron_kind_info_map(SharedOwner::from_cold(registry.operator_infos().map(|info| (info.id.clone(),info.clone())).collect()));
         self.operator_registry = Some(registry);
+        self.injected_registry_generation = generation;
         self.baseline_registry_generation = 0;
         self
     }
@@ -20,7 +21,7 @@ impl FlowHost {
         self.operator_registry=Some(registry.clone());self.evaluation_revision=self.evaluation_revision.wrapping_add(1);Ok(RetainedCloneProgress{copied_items:1,..Default::default()})
     }
     pub fn operator_registry(&self) -> neural::SharedRegistry { self.operator_registry.clone().unwrap_or_else(flow_operator_registry) }
-    pub(in super::super) fn operator_registry_generation(&self) -> u64 { if self.operator_registry.is_some() { 0 } else { flow_extension_registry_generation() } }
+    pub(in super::super) fn operator_registry_generation(&self) -> u64 { if self.operator_registry.is_some() { self.injected_registry_generation } else { flow_extension_registry_generation() } }
     /// 🔌️ Supplies one geometry authority that this owner retains and explicitly closes.
     pub fn with_geometry_port(mut self, port: Box<dyn semio_os_flow_geometry::GeometryPort>) -> Self {
         assert!(self.geometry_port.is_none(), "geometry authority is supplied once");
@@ -52,6 +53,7 @@ impl FlowHost {
         let mut host = Self {
             geometry_port: None,
             operator_registry: None,
+            injected_registry_generation: 0,
             host_snapshot: host_snapshot,
             dag: DagHost::from_host_snapshot(DagHostSnapshot { schema: "dag.hostDocument".into(), camera: semio_os_infinite_directed_presentation::DagCamera { x: 0.0, y: 0.0, zoom: 1.0 }, nodes: vec![], edges: vec![] }),
             current_channels: None,
@@ -78,6 +80,7 @@ impl FlowHost {
             ghost_node: None,
             history_store: None,
             history_store_factory:None,
+            history_work:None,
             pending_history_baseline: None,
             pending_change: false,
             pending_leaves: Vec::new(),

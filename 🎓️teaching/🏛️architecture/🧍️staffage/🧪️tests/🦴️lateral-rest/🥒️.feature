@@ -46,7 +46,7 @@ Feature: A bone rests in any direction and its children hang from it
     Then it conforms, values outside ±180 degrees are refused, and a flat elevation shape on a bone that is edge-on at rest is reported while a solid is accepted
 
   @id-consumers
-  @level-quick
+  @level-long
   @mode-differential
   Scenario: Every consumer of the bone frames carries the lateral bone
     Given the figure with the shoulder girdle, a solid clavicle in the drawings, a capsule on the clavicle in the volume lists and a clip that lifts both shoulders by 30 degrees in half a second

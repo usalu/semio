@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "deadline": 100,
+  "expiredClock": 101,
+  "body": "original-reply",
+  "maxCloseTurns": 128
+}

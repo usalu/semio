@@ -1,0 +1,15 @@
+# First House wall sweep member and properties
+
+December 12, 2026 at 1:44 p.m. Pacific.
+
+The newest private candidate `house-bcf-first-wall-sweep-property-relation` has inventory `c779fe3a5c739a4ac7bee2e252bad0add231e3d10628f58e2192ba77782dd42c`. The House fixture now advances the first sweep from the solid and product definition to the original ground storey placement #1732, source-bound member #1733, ordered authored values #1734–1741, property set #1742, and definition link #1743. The member candidate `house-bcf-first-wall-sweep-member` had inventory `adf98e469cdf07ff8058c2f991603981d9c29679d1dbf20f372d32f0eee8fe99`. The placement uses the same snapshot's authenticated host storey and the original graph's placement and identity axis. The member GUID, label, and tag derive from the source. Its variable-width text is compared incrementally before the graph append. The link donor shares its row construction with wall attachments and now funds GUID hashing in bounded steps.
+
+Guarded inspection verified 192 paths in `20261212T214314657Z-52772-b0a02n`. The collision audit parsed 177 Rust files with zero unconditional method collisions in `20261212T214314685Z-52771-gz2i3i`. The new Rust fixtures for denied grants, single-item continuation, replay and retirement remain uncompiled and unrun. The source review also identified that the fixture's single-item grant uses a larger work budget than the mounted editor. A fresh 64-unit mounted test is still necessary.
+
+An independent IfcOpenShell fixture verified all seven historical sweep members in both retained exports in `20261212T214350477Z-53182-lm4j2k`. It checks actual member, property set, and relation GUIDs, storey placement, representations, authored values, and rejection of a foreign property target. Four runs belong to `ws-cross-wall` and three to `ws-living-south`. All seven reuse the same four section corners. The last sweep relation is #1857 and the next historical IFC row is the first column profile #1858.
+
+The next implementation is the ordinal-driven sweep continuation. It needs a predecessor receipt from the preceding completed property link, preservation of the distinction between authored tags and run-qualified GUID keys, and an exact run-exhaustion proof before advancing to the next authored sweep or the column section. Deferred containment, material, quantity, and authored identity links remain part of the production integration.
+
+The 1:36 p.m. fleet census reported zero ready, one working in repo-MCP setup, eight silent, nine offline and one absent. A fresh local read at 1:44 p.m. showed 29,173.81 MiB used swap. Native lightweight verification and separate Terra High donor work and Terra Low audits continued. Changes stayed in hashed private candidates on the retired checkout. Fresh build and end-to-end hosted, Stdio and WGPU acceptance still need eligible capacity.
+
+[Progress and development speed](./bim-progress-and-development-speed-2126.md) · [Member source audit](./wall-sweep-member-source-audit.md) · [Property donor audit](./wall-sweep-property-donors.md) · [Independent IFC oracle](./verify-wall-sweep-member.py)

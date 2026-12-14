@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio:xlsx:workbook-formulas:absence-cases:1",
+  "title": "Original Formula Absence Observations",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["cases", "retirementCases"],
+  "properties": {
+    "retirementCases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "issuer", "retirementIssuer", "retirementActive", "funded", "stale", "expected"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "issuer": { "type": "string", "minLength": 1 },
+          "retirementIssuer": { "type": "string", "minLength": 1 },
+          "retirementActive": { "type": "boolean" },
+          "funded": { "type": "boolean" },
+          "stale": { "type": "boolean" },
+          "expected": { "enum": ["returned", "pending", "refused"] }
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "namespace", "cellXml", "bound", "current", "settled", "cancelled", "funded", "scanComplete", "expected"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "namespace": { "enum": ["http://schemas.openxmlformats.org/spreadsheetml/2006/main", "http://purl.oclc.org/ooxml/spreadsheetml/main"] },
+          "cellXml": { "type": "string", "minLength": 1 },
+          "bound": { "$ref": "#/$defs/identity" },
+          "current": { "$ref": "#/$defs/identity" },
+          "settled": { "type": "boolean" },
+          "cancelled": { "type": "boolean" },
+          "funded": { "type": "boolean" },
+          "scanComplete": { "type": "boolean" },
+          "expected": { "enum": ["absent", "present", "pending", "refused"] }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["issuer", "lease", "snapshot", "generation", "revision", "worksheet", "path"],
+      "properties": {
+        "issuer": { "type": "string", "minLength": 1 },
+        "lease": { "type": "string", "minLength": 1 },
+        "snapshot": { "type": "string", "minLength": 1 },
+        "generation": { "type": "integer", "minimum": 0 },
+        "revision": { "type": "string", "minLength": 1 },
+        "worksheet": { "type": "string", "minLength": 1 },
+        "path": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "integer", "minimum": 0 } }
+      }
+    }
+  }
+}

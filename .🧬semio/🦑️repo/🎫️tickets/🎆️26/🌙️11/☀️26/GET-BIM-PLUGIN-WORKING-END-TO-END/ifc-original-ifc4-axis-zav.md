@@ -1,0 +1,9 @@
+# Original IFC4 origin-axis row scratch ZAV
+
+ZAV is a one-file successor of zau-origin-pair-owner composite 59cd25c6f70819d7a571f9a0710c3b82fe387a73c97fa3b48dee5fcd4178b029. The normalized updates.json records the checked-out live base, composite preimage and staged postimage: the precise hashes are listed below.
+
+The second IFC4 row is the actual warm IFCAXIS2PLACEMENT3D(#1,$,$). A private typed static-entity donor retains its name, exact typed argument and entity vectors; the name and Vec backing use the existing retained-work ledger, and each placement/move is paid separately. The owner validates the same live read, revision, original operation and source loan, and its own retained origin ID. The writer verifies that the sole existing row is the expected three-zero point before reserving and appending the axis, then atomically records its ordered ID in both the owner and the writer's origin field. Ordinary axis3/once now also finds that issued row, without a new unbudgeted map entry. Partial donor, writer and source loan retire in order.
+
+The existing staged origin regression was extended to reject an early axis and a foreign operation, preserve state on a denied grant, compare both rows to the normal IFC4 writer, verify ordinary axis dedup, and retire the owner. It has not been compiled or run. No Cargo, compiler, syntax check, allocation instrumentation, language-neutral fixture or independent Part21 reader ran. The source read remains caller-owned and must stay alive. No writer, axis ID, graph, IFC product or file is exposed or mounted; the remaining direction, context and subcontext rows are not implemented. The original origin point probe's whole-cache work quote can starve on small grants.
+
+Exact writer preimage SHA-256: 9d512a2f28197097887fc845552b66fc3c1ce77eed0b585690a33b3a5140fc76. Postimage SHA-256: b365bed74678489f7eead301479dffadcfab34457648493e4b3984f86e9743dc.

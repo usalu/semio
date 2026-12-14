@@ -1,0 +1,121 @@
+{
+  "cases": [
+    {
+      "step": "open",
+      "receipt": "opened",
+      "owner": null,
+      "receiptOwner": 7,
+      "hashMatches": true,
+      "valid": true
+    },
+    {
+      "step": "open",
+      "receipt": "opened",
+      "owner": null,
+      "receiptOwner": 7,
+      "hashMatches": false,
+      "valid": false
+    },
+    {
+      "step": "open",
+      "receipt": "pending",
+      "owner": null,
+      "receiptOwner": 7,
+      "valid": true
+    },
+    {
+      "step": "open",
+      "receipt": "pending",
+      "owner": 7,
+      "receiptOwner": 8,
+      "valid": false
+    },
+    {
+      "step": "pull",
+      "receipt": "page",
+      "owner": 7,
+      "receiptOwner": 7,
+      "offset": 0,
+      "pageOffset": 0,
+      "valid": true
+    },
+    {
+      "step": "pull",
+      "receipt": "page",
+      "owner": 7,
+      "receiptOwner": 8,
+      "offset": 0,
+      "pageOffset": 0,
+      "valid": false
+    },
+    {
+      "step": "pull",
+      "receipt": "page",
+      "owner": 7,
+      "receiptOwner": 7,
+      "offset": 0,
+      "pageOffset": 1,
+      "valid": false
+    },
+    {
+      "step": "close",
+      "receipt": "closed",
+      "owner": 7,
+      "receiptOwner": 7,
+      "valid": true
+    },
+    {
+      "step": "close",
+      "receipt": "closed",
+      "owner": 7,
+      "receiptOwner": 8,
+      "valid": false
+    }
+  ],
+  "closeTransitions": [
+    { "owner": true, "hasOpenIdentity": true, "closed": false, "action": "abandon" },
+    { "owner": false, "hasOpenIdentity": true, "closed": false, "action": "abandon" },
+    { "owner": true, "hasOpenIdentity": false, "closed": false, "action": "refuse" },
+    { "owner": false, "hasOpenIdentity": true, "closed": true, "action": "refuse" },
+    { "owner": false, "hasOpenIdentity": false, "closed": true, "action": "retire" }
+  ],
+  "openClose": [
+    {
+      "kind": "failure",
+      "owner": false,
+      "hasOpenIdentity": true,
+      "canRetire": true
+    },
+    {
+      "kind": "malformed",
+      "owner": false,
+      "hasOpenIdentity": true,
+      "canRetire": true
+    },
+    {
+      "kind": "missing",
+      "owner": false,
+      "canRetire": true
+    },
+    {
+      "kind": "failure",
+      "owner": false,
+      "canRetire": false
+    },
+    {
+      "kind": "malformed",
+      "owner": false,
+      "canRetire": false
+    },
+    {
+      "kind": "failure",
+      "owner": true,
+      "canRetire": true
+    },
+    {
+      "kind": "missing",
+      "owner": true,
+      "canRetire": true
+    }
+  ]
+}

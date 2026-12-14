@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "units": 8,
+  "cases": [
+    {
+      "owner": "🌎️hub/Cargo.toml",
+      "kind": "repository",
+      "mode": "release",
+      "target": "aarch64-apple-darwin",
+      "producer": "artifact",
+      "selected": true
+    },
+    {
+      "owner": "🌎️hub/Cargo.toml",
+      "kind": "repository",
+      "mode": "release",
+      "target": "x86_64-pc-windows-msvc",
+      "producer": "artifact",
+      "selected": true
+    },
+    {
+      "owner": "🌎️hub/Cargo.toml",
+      "kind": "repository",
+      "mode": "release",
+      "target": "x86_64-unknown-linux-gnu",
+      "producer": "artifact",
+      "selected": true
+    },
+    {
+      "owner": "🌎️hub/Cargo.toml",
+      "kind": "repository",
+      "mode": "prototype",
+      "target": "aarch64-apple-darwin",
+      "producer": "artifact",
+      "selected": false
+    },
+    {
+      "owner": "🌎️hub/Cargo.toml",
+      "kind": "repository",
+      "mode": "release",
+      "target": "wasm32-wasip2",
+      "producer": "artifact",
+      "selected": false
+    },
+    {
+      "owner": "🌎️hub/Cargo.toml",
+      "kind": "repository",
+      "mode": "release",
+      "target": "aarch64-apple-darwin",
+      "producer": "descriptor-emitter",
+      "selected": false
+    },
+    {
+      "owner": "🌎️hub/Cargo.toml",
+      "kind": "isolated",
+      "mode": "release",
+      "target": "aarch64-apple-darwin",
+      "producer": "artifact",
+      "selected": false
+    },
+    {
+      "owner": "Cargo.toml",
+      "kind": "repository",
+      "mode": "release",
+      "target": "aarch64-apple-darwin",
+      "producer": "artifact",
+      "selected": false
+    }
+  ],
+  "packages": [
+    "semio-s-artifact-stdio-semio-graph-member",
+    "semio-s-artifact-stdio-semio-brep-member",
+    "semio-s-artifact-stdio-semio-model-member"
+  ]
+}

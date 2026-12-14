@@ -1,0 +1,61 @@
+{
+  "width": 80,
+  "height": 80,
+  "expectedAdded": [
+    3200,
+    3200
+  ],
+  "wrongPageAdded": [
+    0,
+    0
+  ],
+  "negativeCases": [
+    "missing-samples",
+    "changed-sample",
+    "wrong-page-painted",
+    "issuing-unpainted",
+    "restored-unpainted"
+  ],
+  "originalCases": [
+    {
+      "input": "exact-original",
+      "accept": true
+    },
+    {
+      "input": "foreign-cut",
+      "accept": false
+    },
+    {
+      "input": "foreign-activation",
+      "accept": false
+    },
+    {
+      "input": "incomplete",
+      "accept": false
+    },
+    {
+      "input": "missing-samples",
+      "accept": false
+    },
+    {
+      "input": "foreign-package-page",
+      "accept": false
+    },
+    {
+      "input": "foreign-package-frame",
+      "accept": false
+    },
+    {
+      "input": "missing-read-identity",
+      "accept": false
+    },
+    {
+      "input": "too-many-read-passes",
+      "accept": false
+    },
+    {
+      "input": "missing-delivered-read-pages",
+      "accept": false
+    }
+  ]
+}

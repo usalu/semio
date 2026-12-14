@@ -1,0 +1,89 @@
+{
+ "case": "🎹️sway-keyer",
+ "description": "The contact spans of a walking clip of 1.2 s (the spans of walking-commuter): the left foot is on the ground 0 to 0.75 s (heel 0 to 0.375, ball 0.15 to 0.75), the right foot 0.6 to 1.35 s (heel 0.6 to 0.975, ball 0.75 to 1.2 and 0 to 0.15, which wraps). Feet stand 0.089 m left and right of the line of the body. The pendulum scenario transforms the stance target of this clip into the centre-of-mass place whose zero-moment point it is (cart-table model, centre of mass 0.92 m above the ground).",
+ "durationS": 1.2,
+ "loop": true,
+ "spans": [
+  {
+   "anchor": "heel-l",
+   "fromS": 0,
+   "toS": 0.375
+  },
+  {
+   "anchor": "ball-l",
+   "fromS": 0.15,
+   "toS": 0.75
+  },
+  {
+   "anchor": "heel-r",
+   "fromS": 0.6,
+   "toS": 0.975
+  },
+  {
+   "anchor": "ball-r",
+   "fromS": 0.75,
+   "toS": 1.2
+  },
+  {
+   "anchor": "ball-r",
+   "fromS": 0,
+   "toS": 0.15
+  }
+ ],
+ "footOf": {
+  "heel-l": "foot-l",
+  "ball-l": "foot-l",
+  "heel-r": "foot-r",
+  "ball-r": "foot-r"
+ },
+ "footZM": {
+  "foot-l": 0.089,
+  "foot-r": -0.089
+ },
+ "times": [
+  0,
+  0.0375,
+  0.075,
+  0.1125,
+  0.15,
+  0.3,
+  0.6,
+  0.675,
+  0.75,
+  0.9,
+  1.1,
+  1.2
+ ],
+ "reach": 1,
+ "stepHalfWidthM": 0.07,
+ "hip": {
+  "shiftM": [
+   0.01,
+   0.029,
+   -0.05
+  ],
+  "legM": 0.9
+ },
+ "pendulum": {
+  "heightM": 0.92,
+  "gravityMS2": 9.81,
+  "indices": [
+   0,
+   16,
+   32,
+   48,
+   64,
+   80,
+   96,
+   112,
+   128,
+   144,
+   160,
+   176,
+   192,
+   208,
+   224,
+   240
+  ]
+ }
+}

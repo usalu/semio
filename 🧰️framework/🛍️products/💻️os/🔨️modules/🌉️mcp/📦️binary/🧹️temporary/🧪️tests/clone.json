@@ -1,0 +1,6 @@
+{"cases":[
+ {"source":"abc","candidate":"abc","marked":true,"supported":true,"reuse":true},
+ {"source":"abc","candidate":"xyz","marked":true,"supported":true,"reuse":false},
+ {"source":"abc","candidate":"abc","marked":false,"supported":true,"reuse":false},
+ {"source":"abc","candidate":"abc","marked":true,"supported":false,"reuse":false}
+],"existingCases":[{"source":"abc","candidate":"abc","existing":"keep","race":false},{"source":"abc","candidate":"abc","existing":"keep","race":true}]}

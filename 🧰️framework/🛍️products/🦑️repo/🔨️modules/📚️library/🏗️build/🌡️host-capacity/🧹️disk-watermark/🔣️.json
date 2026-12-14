@@ -52,6 +52,7 @@
         "cargo-store",
         "source-snapshots"
       ],
+      "excludedAreas": [],
       "runMaximumMilliseconds": 900000,
       "minimumReclaimBytes": 10737418240,
       "cooldownMilliseconds": 300000,
@@ -60,6 +61,13 @@
     },
     "hard": {
       "areas": [],
+      "excludedAreas": [
+        "bazel-workspaces",
+        "bazel-outputs",
+        "bazel-pool",
+        "semio-actions",
+        "generator-inputs"
+      ],
       "runMaximumMilliseconds": 180000,
       "minimumReclaimBytes": 21474836480,
       "cooldownMilliseconds": 15000,
@@ -67,6 +75,13 @@
       "priority": "interactive"
     }
   },
+  "workerBuildCaches": false,
+  "workerAreas": [
+    "scratch",
+    "nx-tmp",
+    "rust-tmp",
+    "test-sandbox"
+  ],
   "usefulBytes": 268435456,
   "lineMaximumCharacters": 240,
   "state": {
@@ -125,10 +140,6 @@
       "products": [
         "compile-cache-products",
         "bazel-actions",
-        "bazel-workspaces",
-        "bazel-outputs",
-        "bazel-pool",
-        "semio-actions",
         "fleet-cache-index"
       ],
       "tools": [

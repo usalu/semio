@@ -1,0 +1,5 @@
+# IFC4 SQLite Header Custody
+
+Private header custody delta 86d3382203473c3fd9280c66e77a02a90dd333205b6ac562adc97e7ef0b04185 claims the single document and its linked header and provides paid ordered cursors for description, name and schema SQL argument tables. Document schema successor 6d26941f8e1d7f9e398cd6ab3a05e72691ee99f21e4132fe45b80196c3ab3fbd copies the actual document schema text one UTF-8 character per paid turn with a 1024-byte cap. This document schema is separate from the FILE_SCHEMA header arguments.
+
+The IfcOpenShell and SQLite oracle verify-ifc4-sqlite-header.py passed for three header sections. Rust fixtures stage denied claims, duplicate custody, ordering and schema transfer but were syntax-checked only. Header value decoding still depends on entity-specific scalar and string owners; complete header publication requires a shared source contract and paged model custody. The CLI model schema, existing Vec consumers, normal installed decoder and Stdio registration remain unchanged and unmounted.

@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "owner": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/➕️insert-case",
+  "owner": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/➕️insert-case",
   "semanticKind": "insert-case",
   "displayName": "Insert Case",
   "emoji": "➕️",
   "aggregateVariant": "InsertCase",
   "payloadSchema": "🧬️schema/🔣️.json",
   "textOpcode": null,
-  "binaryTag": 145,
+  "binaryTag": 697,
   "invertibility": "explicit-mutation",
   "diffParticipation": "detect",
   "outcomeClasses": [

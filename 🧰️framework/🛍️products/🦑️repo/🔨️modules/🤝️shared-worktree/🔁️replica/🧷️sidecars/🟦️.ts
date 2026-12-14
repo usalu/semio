@@ -2,15 +2,19 @@ import {spawn,spawnSync,type ChildProcess} from "node:child_process";
 import {createHash,randomBytes} from "node:crypto";
 import {closeSync,fstatSync,mkdirSync,openSync,readFileSync,readSync,renameSync,rmSync,writeFileSync} from "node:fs";
 import {readdir,readFile} from "node:fs/promises";
-import {dirname,join} from "node:path";
+import {dirname,join,resolve} from "node:path";
+import {fileURLToPath} from "node:url";
 import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {processHolderAliveV1} from "../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {machinePathV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {rotateLogV1} from "../../🛡️resilience/🟦️.ts";
 
-/** 🧷️ One child the replica daemon supervises, as the topology declares it: a script below the worktree with its arguments, the machines it runs on (`member`: every machine, `server`: the group server only) and what it needs (`platform-peer`: at least one other machine of the same platform has attested). */
-export type SidecarChildV1=Readonly<{name:string;script:string;arguments:readonly string[];roles:readonly ("member"|"server")[];requires:"none"|"platform-peer";enabled:boolean}>;
+/** 🧷️ One child the replica daemon supervises, as the topology declares it: a script below `root` (`worktree`: the replicated checkout, `code`: the tree of the code this daemon runs, see `sidecarCodeRootV1`) with its arguments, the machines it runs on (`member`: every machine, `server`: the group server only) and what it needs (`platform-peer`: at least one other machine of the same platform has attested). */
+export type SidecarChildV1=Readonly<{name:string;script:string;arguments:readonly string[];roles:readonly ("member"|"server")[];requires:"none"|"platform-peer";enabled:boolean;root:"worktree"|"code";onRetired:"stop"|"run"}>;
+
+/** 🌳️ The root of the code this daemon runs: the worktree, or the `files` tree of the sealed snapshot it was started from, so a `code` child runs the same generation as the daemon even while the worktree lags. */
+export const sidecarCodeRootV1=resolve(dirname(fileURLToPath(import.meta.url)),"..","..","..","..","..","..","..");
 
 /** 🎚️ The `sidecars` setting of the topology: the master switch, how long a healthy daemon waits before starting children, the restart back-off (first delay, ceiling, and the run time after which the count of failures starts again), the grace a stopping child gets before it is killed, and the children. */
 export type SidecarSettingsV1=Readonly<{enabled:boolean;startAfterSeconds:number;restart:Readonly<{initialMilliseconds:number;maximumMilliseconds:number;stableMilliseconds:number}>;graceSeconds:number;children:readonly SidecarChildV1[]}>;
@@ -28,7 +32,7 @@ export const sidecarGateOpenV1=(attesterReady:boolean,startedMs:number,nowMs:num
 /** 🩺️ What the daemon publishes as `origins/<origin>/sidecars.json` (see `Health` of the schema). */
 export type SidecarHealthV1=Readonly<{version:1;originId:string;wallMs:number;tickMs:number|null;ticks:number;gate:Readonly<{healthy:boolean;attesterReady:boolean;admitted:boolean;parked:boolean;store:string}>;roles:readonly Readonly<{name:string;state:SidecarStateV1["state"];pid:number|null;startedMs:number|null;recordAgeMs:number|null;lastExit:string|null;restarts:number;tail:readonly string[]}>[]}>;
 
-export type SidecarsV1=Readonly<{tick:(healthy:boolean)=>void;health:(gate:Readonly<{attesterReady:boolean;admitted:boolean;parked:boolean;store:string}>)=>SidecarHealthV1;report:()=>readonly SidecarStateV1[];stop:()=>Promise<void>;release:()=>void}>;
+export type SidecarsV1=Readonly<{tick:(healthy:boolean,retired:boolean)=>void;health:(gate:Readonly<{attesterReady:boolean;admitted:boolean;parked:boolean;store:string}>)=>SidecarHealthV1;report:()=>readonly SidecarStateV1[];stop:()=>Promise<void>;release:()=>void}>;
 
 /** 🪪️ What the launcher of a sidecar keeps fresh in `.cache/f/sidecars/<name>.json` (see `🧬️schema/🔣️.json`): who runs, since when, when it last wrote, and the hash of the entry script it runs. */
 export type SidecarRecordV1=Readonly<{version:1;name:string;pid:number;startMs:number;startedMs:number;wallMs:number;entrySha256:string}>;
@@ -188,8 +192,8 @@ export function readSidecarTailV1(file:string):string[]{
 
 type Slot={stalled?:boolean;spec:SidecarChildV1;state:SidecarStateV1["state"];proc?:ChildProcess;adopted?:ReturnType<typeof setInterval>;pid:number|null;startedMs:number;sinceMs:number;failures:number;restarts:number;lastExit:string|null;nextStartMs:number|null;checkedMs?:number;note?:string;ending?:Promise<void>;halt?:SidecarStateV1["state"]};
 
-/** 🚀️ Starts the supervisor of the daemon. Children are crash-isolated from the daemon (own processes, their failures only schedule a restart with back-off and are visible in `report`), start only once `tick(true)` says the daemon is healthy and `startAfterSeconds` have passed, follow the wanted set as the number of platform peers changes, write their output to `.cache/f/sidecars/<name>.log` (kept below 4 MiB by rotating in place, a minute at most after it grew) and run detached, owned by a lease file (`SEMIO_FLEET_SIDECAR_LEASE`) that the daemon renews every 5 s: a child outlives the daemon, so a daemon that restarts for whatever reason (code switch, killed by its watchdog, crash) *adopts* a child whose record (`SEMIO_FLEET_SIDECAR_RECORD`, written by its launcher) is alive and whose entry script is unchanged, instead of stopping and starting it; a child whose entry script changed is ended and started again, and a child whose lease nobody renews for 2 hours ends itself. `launch` replaces the process start in tests. */
-export function createSidecarsV1(options:Readonly<{settings:SidecarSettingsV1;facts:SidecarFactsV1;environment?:Readonly<Record<string,string|undefined>>;now?:()=>number;peers?:()=>Promise<number|undefined>;launch?:(command:string,args:readonly string[],env:NodeJS.ProcessEnv,log:number)=>ChildProcess;peersMilliseconds?:number;protocol?:Partial<Record<keyof typeof sidecarProtocolV1,number>>}>):SidecarsV1{
+/** 🚀️ Starts the supervisor of the daemon. Children are crash-isolated from the daemon (own processes, their failures only schedule a restart with back-off and are visible in `report`), start only once `tick(true)` says the daemon is healthy and `startAfterSeconds` have passed, follow the wanted set as the number of platform peers changes, write their output to `.cache/f/sidecars/<name>.log` (kept below 4 MiB by rotating in place, a minute at most after it grew) and run detached, owned by a lease file (`SEMIO_FLEET_SIDECAR_LEASE`) that the daemon renews every 5 s: a child outlives the daemon, so a daemon that restarts for whatever reason (code switch, killed by its watchdog, crash) *adopts* a child whose record (`SEMIO_FLEET_SIDECAR_RECORD`, written by its launcher) is alive and whose entry script is unchanged, instead of stopping and starting it; a child whose entry script changed is ended and started again, and a child whose lease nobody renews for 2 hours ends itself. `launch` replaces the process start and `codeRoot` the root of `code` children in tests. */
+export function createSidecarsV1(options:Readonly<{settings:SidecarSettingsV1;facts:SidecarFactsV1;environment?:Readonly<Record<string,string|undefined>>;now?:()=>number;peers?:()=>Promise<number|undefined>;launch?:(command:string,args:readonly string[],env:NodeJS.ProcessEnv,log:number)=>ChildProcess;peersMilliseconds?:number;codeRoot?:string;protocol?:Partial<Record<keyof typeof sidecarProtocolV1,number>>}>):SidecarsV1{
  const now=options.now??Date.now,environment=options.environment??process.env,server=options.facts.originId===`${options.facts.groupId}-server`,bootedMs=now(),restart=options.settings.restart;
  const slots=options.settings.children.map((spec):Slot=>({spec,state:"off",pid:null,startedMs:0,sinceMs:bootedMs,failures:0,restarts:0,lastExit:null,nextStartMs:null}));
  const directory=join(options.facts.worktree,".cache","f","sidecars"),read=options.peers??(()=>countPlatformPeersV1(options.facts,now()));
@@ -209,7 +213,7 @@ export function createSidecarsV1(options:Readonly<{settings:SidecarSettingsV1;fa
  const launch=options.launch??((command,args,env,log)=>spawn(command,[...args],{env,stdio:["ignore",log,log],windowsHide:true,detached:true}));
  const protocol={...sidecarProtocolV1,...options.protocol},retiring=new Map<number,number>();
  let leasedAt=-Infinity,loggedAt=-Infinity;
- const entryOf=(slot:Slot):string=>join(options.facts.worktree,...slot.spec.script.split("/"));
+ const entryOf=(slot:Slot):string=>join(slot.spec.root==="code"?options.codeRoot??sidecarCodeRootV1:options.facts.worktree,...slot.spec.script.split("/"));
  const settle=(slot:Slot,why:string):void=>{
   const ran=now()-slot.startedMs,ended=slot.pid;delete slot.proc;slot.pid=null;slot.lastExit=slot.note===undefined?why:`${slot.note} (${why})`;delete slot.note;revoke(slot,ended);
   if(slot.adopted!==undefined){clearInterval(slot.adopted);delete slot.adopted;}
@@ -274,7 +278,7 @@ export function createSidecarsV1(options:Readonly<{settings:SidecarSettingsV1;fa
   return done.finally(()=>{clearTimeout(timer);});
  };
  return Object.freeze({
-  tick:(healthy:boolean):void=>{
+  tick:(healthy:boolean,retired:boolean):void=>{
    try{
     const at=now();
     if(stopping||at-lastTick<200)return;
@@ -305,7 +309,7 @@ export function createSidecarsV1(options:Readonly<{settings:SidecarSettingsV1;fa
      if(slot.nextStartMs!==null&&at<slot.nextStartMs)continue;
      if(slot.state==="off")set(slot,"waiting");
      if(claim(slot,at)!=="free")continue;
-     if(!ready)continue;
+     if(!ready||retired&&slot.spec.onRetired!=="run")continue;
      begin(slot);
     }
    }catch{}

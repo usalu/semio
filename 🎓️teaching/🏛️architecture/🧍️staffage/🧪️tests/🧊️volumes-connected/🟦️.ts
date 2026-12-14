@@ -146,7 +146,7 @@ export default defineTestAdapter({
         expect(VOLUME_LIMITS.connectedApartFeatures * featureOf(50)).toBeCloseTo(vectors.apartM, 12);
         expect(VOLUME_LIMITS.connectedGapCapFeatures * featureOf(50)).toBeCloseTo(vectors.capM, 12);
         expect([VOLUME_LIMITS.memberSpanFeatures, VOLUME_LIMITS.memberSpanSamples]).toEqual([vectors.limits.memberSpanFeatures, vectors.limits.memberSpanSamples]);
-        return { projection: { limits: Object.fromEntries(Object.keys(vectors.limits).map((name) => [name, (VOLUME_LIMITS as Record<string, number>)[name]])), featureNm: nm(featureOf(50)), toleranceNm: nm(VOLUME_LIMITS.connectedToleranceFeatures * featureOf(50)), apartNm: nm(VOLUME_LIMITS.connectedApartFeatures * featureOf(50)), capNm: nm(VOLUME_LIMITS.connectedGapCapFeatures * featureOf(50)) } };
+        return { projection: { limits: Object.fromEntries(Object.keys(vectors.limits).map((name) => [name, (VOLUME_LIMITS as Readonly<Record<string, unknown>>)[name]])), featureNm: nm(featureOf(50)), toleranceNm: nm(VOLUME_LIMITS.connectedToleranceFeatures * featureOf(50)), apartNm: nm(VOLUME_LIMITS.connectedApartFeatures * featureOf(50)), capNm: nm(VOLUME_LIMITS.connectedGapCapFeatures * featureOf(50)) } };
       },
     },
     "triangle-distance": {

@@ -1,0 +1,10 @@
+import { readFileSync } from "node:fs";
+import { modelOf } from "/Users/ueli/Documents/semio/🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🧊️volume/🟦️.ts";
+import { sampleFigure } from "/Users/ueli/Documents/semio/🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧰️support/🧊️.ts";
+const v = JSON.parse(readFileSync("/Users/ueli/Documents/semio/🎓️teaching/🏛️architecture/🧍️staffage/🧫️fixtures/🎞️clip-keys/🔣️.json","utf8"));
+const c = v.clips[0];
+const a = (await modelOf(sampleFigure(), { style: "realistic", scale: 50, view: "light-solid", poses: [], clips: [c.id], clipFps: c.fps })).animations[0]!;
+const f = c.animation;
+console.log(Object.keys(a), Object.keys(f), a.times.length, f.times.length, a.tracks.length, f.tracks.length);
+a.tracks.forEach((t:any,i:number)=>{ const g=f.tracks[i]; for (const k of Object.keys(t)) if (JSON.stringify(t[k])!==JSON.stringify(g[k])) console.log(i,k,JSON.stringify(t[k]).slice(0,100),JSON.stringify(g[k]).slice(0,100)); });
+for (const k of ["id","title","durationS","loop","events"]) if (JSON.stringify((a as any)[k])!==JSON.stringify(f[k])) console.log(k);

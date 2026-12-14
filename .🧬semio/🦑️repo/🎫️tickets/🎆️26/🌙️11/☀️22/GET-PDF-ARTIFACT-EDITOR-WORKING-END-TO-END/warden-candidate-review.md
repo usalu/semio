@@ -1,0 +1,12 @@
+# Warden Candidate Review
+
+The candidate cannot yet be said to preserve cap decisions.
+
+- A null footprint probe or failed post-probe table deletes a previously cached same-scope footprint. The original loop kept it on a null probe. If the prior footprint exceeds a cap while RSS alone is small because memory is compressed, one transient read failure changes the decision to below-cap. An unchanged-scope conservative cache or explicit unknown-cap policy is needed.
+- Every classified nested subject is excluded from its parent probe, but only the top `capProbeMaximum` subjects by RSS are independently probed. A capped nested subject with low RSS and high compressed footprint may remain outside this fixed top set, while its parent also omits its subtree. The previous whole-parent probe could have revealed the pressure. Fair coverage or an explicitly conservative unmeasured-child fallback is needed.
+- The no-child branch skips the second process table entirely. If a classified child appears after initial discovery but before the full-tree footprint read, that child is included in the parent probe despite belonging to its own subject. The transient overcount can trigger a false cap cancellation. A lost intermediate row can similarly hide a nested subject in the first table and cause the independently refreshed observer to include it.
+- Revalidation checks start identities of the parent and selected nested roots and confirms descendant membership, but not every attribution boundary or full scope membership. A concrete arbitrary live reparent from an unrelated branch beneath a sibling was not established and must not be used as evidence.
+
+For stable no-child inputs and successful probes the system default calls the same tree observer with no scope as before. On macOS that observer uses physical footprint including compressed memory when available, falling back per process to RSS. The candidate does not change that observer; the exclusion, fairness and failed-probe behaviors above determine whether those bytes reach any cap decision.
+
+PID reuse at signaling: the nested-subject sampling path rechecks root and child identities before caching, but ordinary `signalTree` plans and signals PIDs from the earlier table without a fresh identity check. A process could exit and its PID be reused between observation and signaling. This race exists in the original implementation; the runaway-specific path separately rechecks starts.

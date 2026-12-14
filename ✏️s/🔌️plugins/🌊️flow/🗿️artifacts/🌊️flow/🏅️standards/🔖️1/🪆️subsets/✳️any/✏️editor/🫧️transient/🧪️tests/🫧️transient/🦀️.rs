@@ -22,7 +22,7 @@ async fn flow_empty_transient_close_matches_neutral_trace_and_exact_owner() {
     for row in fixture["trace"].as_array().unwrap() {
         let items = row["items"].as_u64().unwrap() as usize;
         let grant = quoted_grant(disposer.as_ref(), &owner, items);
-        let status = match disposer.close_step(&mut owner, grant).unwrap() {
+        let status = match disposer.close_step_cold(&mut owner, grant).unwrap() {
             PluginLifecycleStep::Progress(progress) => {
                 assert!(progress.fits(grant));
                 "pending"
@@ -40,25 +40,25 @@ async fn flow_empty_transient_close_matches_neutral_trace_and_exact_owner() {
     }
     let mut foreign = Store::default();
     let foreign_grant = quoted_grant(disposer.as_ref(), &owner, 1);
-    assert_eq!(disposer.close_step(&mut foreign, foreign_grant).is_err(), fixture["rejectForeignOwner"].as_bool().unwrap());
+    assert_eq!(disposer.close_step_cold(&mut foreign, foreign_grant).is_err(), fixture["rejectForeignOwner"].as_bool().unwrap());
     assert!(!disposer.terminal_is_empty(&foreign));
     assert!(disposer.terminal_is_empty(&owner));
     let mut foreign_disposer = App::build_transient_store_disposer().unwrap();
     for _ in 0..11 {
         let grant = quoted_grant(foreign_disposer.as_ref(), &foreign, 1);
-        if matches!(foreign_disposer.close_step(&mut foreign, grant).unwrap(), PluginLifecycleStep::Complete(_)) { break; }
+        if matches!(foreign_disposer.close_step_cold(&mut foreign, grant).unwrap(), PluginLifecycleStep::Complete(_)) { break; }
     }
     assert!(foreign_disposer.terminal_is_empty(&foreign));
     let terminal_generation = owner.generation_now();
     owner.reset(semio_plugin::NoTransient::default()).await;
     assert_eq!(owner.generation_now(), terminal_generation.wrapping_add(1));
     let reset_grant = quoted_grant(disposer.as_ref(), &owner, 1);
-    assert_eq!(disposer.close_step(&mut owner, reset_grant).is_err(), fixture["rejectResetOwner"].as_bool().unwrap());
+    assert_eq!(disposer.close_step_cold(&mut owner, reset_grant).is_err(), fixture["rejectResetOwner"].as_bool().unwrap());
     assert!(!disposer.terminal_is_empty(&owner));
     let mut reset_disposer = App::build_transient_store_disposer().unwrap();
     for _ in 0..11 {
         let grant = quoted_grant(reset_disposer.as_ref(), &owner, 1);
-        if matches!(reset_disposer.close_step(&mut owner, grant).unwrap(), PluginLifecycleStep::Complete(_)) { break; }
+        if matches!(reset_disposer.close_step_cold(&mut owner, grant).unwrap(), PluginLifecycleStep::Complete(_)) { break; }
     }
     assert!(reset_disposer.terminal_is_empty(&owner));
 }

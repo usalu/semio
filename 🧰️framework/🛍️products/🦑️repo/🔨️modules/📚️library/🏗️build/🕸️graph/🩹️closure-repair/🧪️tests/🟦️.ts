@@ -5,7 +5,7 @@ import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{brotliCompressSync}from"node:zlib";
 import{createHash}from"node:crypto";
-import {testPythonV1, requireTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+import{testPythonV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import{closureLeafPresentV1,closureMissingErrorV1,closureMissingLineV1,closureMissingSetErrorV1,mergeMissingClosuresV1,readClosureLeafOfPassV1,closureOwnersV1,closureReferencesOfTextV1,closuresOfFragmentsV1,obtainClosureLeafV1,purgeClosureReferencesV1,readClosureLeafV1,settleClosureLeafV1}from"../🟨️.mjs";
 
 const KEY="b".repeat(64),OTHER="c".repeat(64);
@@ -24,6 +24,18 @@ test("records that name the missing leaf are removed with their fleet marker, ot
   expect(readdirSync(np).sort()).toEqual(["p2.json"]);expect(readdirSync(nodes)).toEqual(["n2"]);expect(existsSync(join(np,"p1.json.fleet"))).toBe(false);
   expect(await purgeClosureReferencesV1({root,key:KEY})).toBe(0);
   await expect(purgeClosureReferencesV1({root,key:"nope"})).rejects.toThrow("closed-closure-key-required");
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("the shared owner records that name the missing leaf are removed with their fleet marker, wherever the selections stand",async()=>{
+ const root=mkdtempSync(join(realpathSync(tmpdir()),"closure-repair-shared-"));
+ try{
+  const shared=join(root,"inference/np"),own=join(root,"inference/selections/"+"a".repeat(64)+"/np");mkdirSync(shared,{recursive:true});mkdirSync(own,{recursive:true});
+  put(join(shared,"p1.json"),'{"inputs":["SEMIO_SOURCE_CLOSURE_'+KEY+'"]}');writeFileSync(join(shared,"p1.json.fleet"),"x");
+  put(join(shared,"p2.json"),'{"inputs":["SEMIO_SOURCE_CLOSURE_'+OTHER+'"]}');
+  put(join(own,"p3.json"),'{"inputs":["SEMIO_SOURCE_CLOSURE_'+KEY+'"]}');
+  expect(await purgeClosureReferencesV1({root,key:KEY})).toBe(2);
+  expect(readdirSync(shared).sort()).toEqual(["p2.json"]);expect(readdirSync(own)).toEqual([]);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
@@ -60,7 +72,7 @@ test("a corrupt or torn leaf on this machine is not present: it is fetched again
   expect(readFileSync(path).equals(leafBytes)).toBe(true);
   expect(closureLeafPresentV1(directory(NS),LEAF)).toBe(true);
  }
- const python=Bun.spawnSync([requireTestToolV1("python"),"-c","import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())",path]).stdout.toString().trim();
+ const python=Bun.spawnSync(["python3","-c","import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())",path]).stdout.toString().trim();
  expect(python).toBe(LEAF);
 }));
 

@@ -8,9 +8,9 @@ use serde_json::Value;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Operation { Put { sha256: String, bytes: u64, executable: bool }, Delete, Link { target: String } }
 
-/// 🧷️ The entry kind an event carries so a restore is exact: a regular file (the executable mode of a delete; a put carries its mode in the operation) or a symbolic link with its target.
+/// 🧷️ The entry kind an event carries so a restore is exact: a regular file (the executable mode of a delete; a put carries its mode in the operation), a symbolic link with its target, or `Reassert`: a put of a regular file that a holder of a stale put republishes on top of it to bring the fleet back to the head it kept (the explicit marker `reassert: true` of the schema; a receiver treats the put as written on the head it names, so it is not a blind re-put).
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Kind { File { executable: Option<bool> }, Link { target: String } }
+pub enum Kind { File { executable: Option<bool> }, Link { target: String }, Reassert }
 
 /// 🧾️ One line of a segment; `kind` is `None` for events written without the entry kind.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -55,6 +55,12 @@ fn event_shape(object: &serde_json::Map<String, Value>) -> Option<(Operation, Op
             plain.remove("kind");
             Some((shape(&plain, false)?, Some(Kind::File { executable: None })))
         }
+        ("put", 10) if kind()? == "file" && object.get("reassert").and_then(Value::as_bool)? => {
+            let mut plain = object.clone();
+            plain.remove("kind");
+            plain.remove("reassert");
+            Some((shape(&plain, false)?, Some(Kind::Reassert)))
+        }
         ("delete", 5) | ("link", 6) => Some((shape(object, false)?, None)),
         ("delete", 7) => match kind()? {
             "file" => Some((Operation::Delete, Some(Kind::File { executable: Some(object.get("executable")?.as_bool()?) }))),
@@ -93,10 +99,10 @@ impl Event {
     pub fn to_line(&self) -> String {
         let text = |value: &str| serde_json::to_string(value).expect("string");
         let tail = match (&self.operation, &self.kind) {
-            (Operation::Put { sha256, bytes, executable }, kind) => format!(",\"sha256\":\"{sha256}\",\"bytes\":{bytes},\"executable\":{executable}{}", if kind.is_some() { ",\"kind\":\"file\"" } else { "" }),
+            (Operation::Put { sha256, bytes, executable }, kind) => format!(",\"sha256\":\"{sha256}\",\"bytes\":{bytes},\"executable\":{executable}{}", match kind { Some(Kind::Reassert) => ",\"kind\":\"file\",\"reassert\":true", Some(_) => ",\"kind\":\"file\"", None => "" }),
             (Operation::Delete, Some(Kind::File { executable })) => format!(",\"kind\":\"file\",\"executable\":{}", executable.unwrap_or(false)),
             (Operation::Delete, Some(Kind::Link { target })) => format!(",\"kind\":\"link\",\"target\":{}", text(target)),
-            (Operation::Delete, None) => String::new(),
+            (Operation::Delete, None | Some(Kind::Reassert)) => String::new(),
             (Operation::Link { target }, _) => format!(",\"target\":{}", text(target)),
         };
         let kind = match self.operation { Operation::Put { .. } => "put", Operation::Delete => "delete", Operation::Link { .. } => "link" };

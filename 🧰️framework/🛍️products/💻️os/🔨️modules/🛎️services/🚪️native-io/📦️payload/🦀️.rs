@@ -45,6 +45,7 @@ impl NativePayloadPump{
   if !self.builder.terminal_is_empty(){let turn=self.builder.close_step(effect);return RetainedWorkOutcome{result:turn.result.map(|step|if self.source.is_some(){RetainedCloneStep::Progress(step.progress())}else{step}),work:turn.work}}
   if self.source.is_none(){return RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(Default::default())),work:0}}
   if !permits(g,RetirementDemand{depth:1,..Default::default()}){return RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work:0}}
+  match effect.performed(1){Ok(true)=>{},Ok(false)=>return RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::WorkLimit,"native payload source release exceeded its work ceiling")),work:1},Err(error)=>return RetainedWorkOutcome{result:Err(error),work:1}}
   self.source=None;self.cursor=0;RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,..Default::default()})),work:1}
  }
  pub(super) fn terminal_is_empty(&self)->bool{self.source.is_none()&&self.builder.terminal_is_empty()}

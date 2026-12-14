@@ -1,0 +1,66 @@
+*** Begin Patch
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪝️shell-window-actions/📦️packages/🦀️rust/Cargo.toml
+@@
+ semio-framework-job = { workspace = true }
++semio-framework-hash = { workspace = true }
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🧩️session-and-topology/🦀️.rs
+@@
+         let mut rendered = 0usize;
++        #[cfg(not(target_arch = "wasm32"))]
++        let mut diagnostic_rendered_active = false;
+         let mut visited: Vec<String> = Vec::new();
+@@
+                     Ok(document) => {
+                         self.docs.window_ui.insert(window_id.clone(), document);
++                        #[cfg(not(target_arch = "wasm32"))]
++                        if semio_framework_job::runtime_diagnostics_enabled() {
++                            diagnostic_rendered_active |= self.windows.active_window_id.as_deref()
++                                .or(session.view_state.window_id.as_deref()) == Some(window_id.as_str());
++                        }
+                     }
+@@
+-        if let Err(error) = self.as_session().refresh_app_document_identity(&program, session.instance_id).await {
+-            faults.push(("document-identity".into(), "document-identity".into(), error.into()));
+-        }
++        let identity_read = self.as_session().refresh_app_document_identity(&program, session.instance_id).await;
++        #[cfg(not(target_arch = "wasm32"))]
++        if diagnostic_rendered_active && identity_read.is_ok() && semio_framework_job::runtime_diagnostics_enabled() {
++            self.trace_verified_document_surface(&session);
++        }
++        if let Err(error) = identity_read { faults.push(("document-identity".into(), "document-identity".into(), error.into())); }
+@@
+         debug_log(&format!("[TRACE] wgpu-shell refresh scope={} rendered={rendered}", refresh_scope_label(&scope)));
+         Ok(())
+     }
+-}
++    /// 🧾️ Reports the bound guest identity and window render proved by this refresh.
++    #[cfg(not(target_arch = "wasm32"))]
++    fn trace_verified_document_surface(&self, session: &ActiveSession) {
++        let (Some(channel), Some(identity), Some(surface)) = (
++            self.sync.sync_channel.as_ref(), self.docs.sync_program_identity(),
++            self.directory.presence_surface.as_deref(),
++        ) else { return };
++        let Some(window) = self.windows.active_window_id.as_deref().or(session.view_state.window_id.as_deref()) else { return };
++        if channel.instance_id != session.instance_id || channel.plugin_id != session.plugin_id ||
++            identity.document_id != channel.document_id || identity.plugin_id != session.plugin_id ||
++            identity.app_id != session.app.id || !self.docs.window_ui.contains_key(window) {
++            return;
++        }
++        let digest = |domain: &[u8], value: &str| {
++            let mut hash = semio_framework_hash::Hasher::new();
++            for part in [domain, value.as_bytes()] {
++                hash.update(&(part.len() as u64).to_le_bytes());
++                hash.update(part);
++            }
++            hash.finalize().to_hex().to_string()
++        };
++        let document = digest(b"native-document/v1", &channel.document_id);
++        let surface = digest(b"native-surface/v1", surface);
++        let window = digest(b"native-window/v1", window);
++        semio_renderer_wgpu_host_base::log_debug_diagnostic(&format!(
++            "[TRACE] native-document-surface stage=guest-rendered instance={} generation={} document={} surface={} window={}",
++            channel.instance_id, channel.binding_generation, document, surface, window,
++        ));
++    }
++}
+*** End Patch

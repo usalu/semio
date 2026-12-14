@@ -1,10 +1,10 @@
 /** 🔗️ Keeps authored source links in the cut and omits interrupted dependency publication stages. */
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {mkdirSync,mkdtempSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
+import {mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {join} from "node:path";
-import {captureCheckoutSnapshotV1} from "../🟦️.ts";
+import {join,relative,sep} from "node:path";
+import {captureCheckoutSnapshotV1,checkoutSnapshotProtocolV1} from "../🟦️.ts";
 import {makeTestTreeWritableV1, requireTestToolV1} from "../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import cases from "./dependency-binding-stage.json" with {type:"json"};
 
@@ -48,10 +48,11 @@ test("a source cut omits only the reserved dependency link of a package owner",a
   expect(JSON.parse(independently.stdout)).toEqual(expected);
   const request={workspace,state,entries:[...new Set(cases.map(row=>row.owner.split("/")[0]!))],environment:{SEMIO_LANGUAGE:"en"},retention:{minimumFreeBytes:0},observation:{settleMilliseconds:0}};
   const unfiltered=await captureCheckoutSnapshotV1(request);
-  const filtered=await captureCheckoutSnapshotV1({...request,omitGeneratedOutputLinks:true});
-  const paths=new Set(filtered.rows.map(row=>row.path));
-  expect(unfiltered.rows.map(row=>row.path).filter(path=>!paths.has(path)).sort()).toEqual(expected);
-  for(const authored of cases.filter(row=>!row.excluded))expect(filtered.rows.find(row=>row.path===authored.owner+"/"+authored.endpoint)?.kind).toBe(authored.symlink?"link":"file");
+  const filtered=await captureCheckoutSnapshotV1({...request,omitGeneratedOutputLinks:true,omitGeneratedDependencyBindingLink:path=>expected.includes(relative(workspace,path).split(sep).join("/"))});
+  const rowsOf=(snapshot:{root:string})=>readFileSync(join(snapshot.root,checkoutSnapshotProtocolV1().rowsName),"utf8").split("\n").filter(Boolean).map(line=>{const [kind,path]=line.split("\t");return {kind:kind==="l"?"link":"file",path:path!};});
+  const filteredRows=rowsOf(filtered),paths=new Set(filteredRows.map(row=>row.path));
+  expect(rowsOf(unfiltered).map(row=>row.path).filter(path=>!paths.has(path)).sort()).toEqual(expected);
+  for(const authored of cases.filter(row=>!row.excluded))expect(filteredRows.find(row=>row.path===authored.owner+"/"+authored.endpoint)?.kind).toBe(authored.symlink?"link":"file");
  }finally{
   if(prior===undefined)delete process.env.SEMIO_MACHINE_STATE_DIRECTORY;
   else process.env.SEMIO_MACHINE_STATE_DIRECTORY=prior;

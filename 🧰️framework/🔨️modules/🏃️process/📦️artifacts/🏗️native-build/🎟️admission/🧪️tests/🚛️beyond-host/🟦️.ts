@@ -22,6 +22,6 @@ test("every case equals the independent Python oracle",()=>{
  expect(result.status,result.stderr).toBe(0);
  const model=JSON.parse(result.stdout) as (string|null)[];
  expect(model).toEqual(vectors.cases.map(row=>row.kind));
- expect(vectors.cases.map(row=>unitBeyondHostKindV1(policy,{crate:row.crate,target:row.target,lto:(row as {lto?:string}).lto},row.learned??undefined,row.host,(row as {holdable?:number}).holdable)??null)).toEqual(model);
+ expect((vectors.cases.map(row=>unitBeyondHostKindV1(policy,{crate:row.crate,target:row.target,lto:(row as {lto?:string}).lto},row.learned??undefined,row.host,(row as {holdable?:number}).holdable)??null)) as unknown).toEqual(model);
  expect(vectors.cases.map(row=>unitBeyondHostV1(policy,{crate:row.crate,target:row.target,lto:(row as {lto?:string}).lto},row.learned??undefined,row.host,(row as {holdable?:number}).holdable))).toEqual(vectors.cases.map(row=>row.beyond));
 });

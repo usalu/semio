@@ -37,7 +37,7 @@ test("law: the host of this incident rotates by draining, and only while it is b
  for(const verdict of["keep","kick","rotate"]as const)expect(nativeImageRotationDrainMillisecondsV1(verdict)).toBe(0);
 });
 test("law: an image within the cap is never rotated, whatever the host says",()=>{
- for(const platform of["darwin","linux","win32"]){
+ for(const platform of["darwin"]){
   const cap=nativeImageShardCapBytesV1(platform);
   for(const hostFreeBytes of[0,GiB,100*GiB])expect(nativeImageRotationV1(platform,{capacityBytes:cap,allocatedBytes:cap,usedBytes:0,hostFreeBytes,hostReserveBytes:24*GiB})).toBe("kick");
  }
@@ -47,7 +47,7 @@ test("law: an unmeasured image or a platform without images is always kept",()=>
  expect(nativeImageRotationV1("freebsd",{capacityBytes:96*GiB,allocatedBytes:47*GiB,usedBytes:0,hostFreeBytes:0,hostReserveBytes:24*GiB})).toBe("keep");
 });
 test("law: more slack never turns an acting verdict into a keep (monotone in the used bytes)",()=>{
- for(const platform of["darwin","linux"])for(const capacityBytes of[16*GiB,96*GiB,300*GiB]){
+ for(const platform of["darwin"])for(const capacityBytes of[16*GiB,96*GiB,300*GiB]){
   let acted=false;
   for(let used=60*GiB;used>=0;used-=GiB){
    const verdict=nativeImageRotationV1(platform,{capacityBytes,allocatedBytes:60*GiB,usedBytes:used,hostFreeBytes:GiB,hostReserveBytes:24*GiB});
@@ -60,7 +60,7 @@ test("law: the slack floor is the larger of the bytes floor and its percentage",
  expect(nativeImageRotationFloorBytesV1(100*GiB)).toBe(10*GiB);
 });
 test("law: a split is the fewest aligned images within the cap that together hold the wanted bytes",()=>{
- for(const platform of["darwin","linux","win32"]){
+ for(const platform of["darwin"]){
   const cap=nativeImageShardCapBytesV1(platform);
   for(const want of[1,GiB,cap,cap+1,2*cap,2*cap+1,5*cap-7]){
    const split=nativeImageRotationSplitV1(platform,want);
@@ -111,7 +111,7 @@ test("law: only a journal that admits whole retirement is rotatable, and every o
  }
 });
 test("law: an image that cannot be rotated never grows above the cap of its platform, whatever the volume",()=>{
- for(const platform of["darwin","linux","win32"])for(const volumeBytes of[undefined,64*GiB,244813135872,2*1024*GiB]){
+ for(const platform of["darwin"])for(const volumeBytes of[undefined,64*GiB,244813135872,2*1024*GiB]){
   const cap=nativeImageShardCapBytesV1(platform,volumeBytes===undefined?undefined:{volumeBytes});
   for(const verdict of["empty","persistent-state","foreign-charge","incomplete-charge","unreadable"]as const)expect(nativeImageGrowCeilingBytesV1(platform,verdict,volumeBytes)).toBe(cap);
   for(const verdict of["admitted","lane-charges"]as const)expect(nativeImageGrowCeilingBytesV1(platform,verdict,volumeBytes)).toBeGreaterThanOrEqual(cap);

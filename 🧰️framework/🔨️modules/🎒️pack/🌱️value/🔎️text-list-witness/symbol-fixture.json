@@ -1,0 +1,115 @@
+{
+  "cases": [
+    {
+      "bytes": [
+        0
+      ],
+      "valid": true
+    },
+    {
+      "bytes": [
+        2,
+        1,
+        97,
+        2,
+        97,
+        98
+      ],
+      "valid": true
+    },
+    {
+      "bytes": [
+        2,
+        1,
+        97,
+        2,
+        195,
+        169
+      ],
+      "valid": true
+    },
+    {
+      "bytes": [
+        2,
+        1,
+        98,
+        1,
+        97
+      ],
+      "valid": false
+    },
+    {
+      "bytes": [
+        2,
+        1,
+        97,
+        1,
+        97
+      ],
+      "valid": false
+    },
+    {
+      "bytes": [
+        2,
+        2,
+        97,
+        98,
+        1,
+        97
+      ],
+      "valid": false
+    },
+    {
+      "bytes": [
+        1,
+        1,
+        255
+      ],
+      "valid": false
+    },
+    {
+      "bytes": [
+        128,
+        0
+      ],
+      "valid": false
+    },
+    {
+      "bytes": [
+        1,
+        2,
+        97
+      ],
+      "valid": false
+    },
+    {
+      "bytes": [
+        0,
+        0
+      ],
+      "valid": false
+    },
+    {
+      "bytes": [
+        1,
+        2,
+        192,
+        128
+      ],
+      "valid": false
+    },
+    {
+      "bytes": [
+        11
+      ],
+      "valid": false
+    },
+    {
+      "bytes": [
+        1,
+        101
+      ],
+      "valid": false
+    }
+  ]
+}

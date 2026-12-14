@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+const db = new DatabaseSync(":memory:");
+db.exec("CREATE TABLE pages (ordinal INTEGER PRIMARY KEY, entry_id TEXT NOT NULL, child_id TEXT)");
+db.exec("INSERT INTO pages VALUES (0, 'page-a', 'drawing-a'), (1, 'page-b', NULL)");
+const find = db.prepare("SELECT child_id FROM pages WHERE ordinal = ? AND entry_id = ? AND child_id IS NOT NULL");
+for (const [index, id, result] of [[0,"page-a","drawing-a"],[0,"page-b",null],[1,"page-b",null],[2,"page-a",null]]) assert.equal(find.get(index,id)?.child_id ?? null,result);
+const src = readFileSync("✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🪆️drawing/📖️source/🦀️.rs","utf8");
+assert.match(src,/pub fn page_drawing_edge_at/);
+assert.match(src,/page\.id != expected_entry_id/);
+assert.match(src,/drawing_member_at\(snapshot,\s*DrawingSourceAddress::Page\(index\)\)/);
+console.log("four SQLite identity cases and typed source checks passed");

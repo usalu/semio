@@ -3,9 +3,10 @@ import {existsSync} from "node:fs";
 import type {ResourceLeaseControl} from "../../../../../🔒️leases/🟦️.ts";
 import {dirname,join} from "node:path";
 import {nativeStorageBackendsV1,nativeStorageEnvironmentV1,selectNativeStorageBackendV1,type NativeStorageBackendDeclarationV1,type NativeStorageSelectionV1} from "../🧭️selection/🟦️.ts";
-import type {NativeStorageGeometryV1,NativeStorageOperationsV1} from "./🔌️operations/🟦️.ts";
+import type {NativeStorageGeometryV1,NativeStorageOperationsV1,NativeStoragePublicationEnvelopeHandleV1,NativeStoragePublicationEnvelopeV1,NativeStoragePublicationOperationsV1,NativeStoragePublicationOptionsV1} from "./🔌️operations/🟦️.ts";
+import {validateJsonSchemaSubset} from "../../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
-export {nativeStorageBackendsV1,selectNativeStorageBackendV1,type NativeStorageBackendDeclarationV1,type NativeStorageSelectionV1,type NativeStorageGeometryV1,type NativeStorageOperationsV1};
+export {nativeStorageBackendsV1,selectNativeStorageBackendV1,type NativeStorageBackendDeclarationV1,type NativeStorageSelectionV1,type NativeStorageGeometryV1,type NativeStorageOperationsV1,type NativeStoragePublicationOperationsV1,type NativeStoragePublicationEnvelopeV1,type NativeStoragePublicationEnvelopeHandleV1,type NativeStoragePublicationOptionsV1};
 
 const refusals=schema.definitions.Protocol.const.refusals;
 const operations=new Map<string,NativeStorageOperationsV1>(),geometries=new Map<string,NativeStorageGeometryV1>();
@@ -80,6 +81,12 @@ export const nativeStorageAttachedV1=(image:string,root:string):boolean=>geometr
 export const nativeStorageFilesystemBytesV1=(root:string,declared:number):number=>geometry(nativeStorageBackendOfDirectoryV1(dirname(root)).id).filesystemBytes(root,declared);
 /** 🧮️ Reports the bytes in use below the root by the backend that owns its backing file. */
 export const nativeStorageUsedBytesV1=(root:string):number=>geometry(nativeStorageBackendOfDirectoryV1(dirname(root)).id).usedBytes(root);
+/** 🧷️ Tells whether a path is the mount point of a volume that any bound backend keeps for a directory. */
+export const nativeStorageMountPointV1=(directory:string,path:string):boolean=>[...geometries.values()].some(value=>value.mountPoint(directory,path));
+/** 📋️ Lists the mount points of every volume that any bound backend keeps mounted on this host. */
+export const nativeStorageMountPointsV1=():readonly string[]=>[...geometries.values()].flatMap(value=>value.mountPoints());
+/** ⏏️ Force-detaches one mounted volume through the backend that lists it as mounted. */
+export const nativeStorageForceDetachV1=(mountPoint:string):void=>{const owner=[...geometries.values()].find(value=>value.mountPoints().includes(mountPoint));if(!owner)throw Error("Stale Native storage image detach refused: "+mountPoint);owner.forceDetach(mountPoint);};
 /** 🧹️ Drops the cached host attachment facts of every bound backend after the physical state changed. */
 export const invalidateNativeStorageRostersV1=():void=>{for(const value of geometries.values())value.invalidate();};
 /** 🗺️ Tells whether the host still maps the backing file or the volume root of any given directory, by the backend that owns the first directory's backing file. */
@@ -89,3 +96,13 @@ export const nativeStorageSpaceV1=(root:string,declared:number):Readonly<{bsize:
 
 /** 🔄️ Observes free units after prior writes using the partition backend and caller cancellation. */
 export const nativeStorageFreshSpaceV1=(root:string,declared:number,signal:AbortSignal):Promise<Readonly<{bsize:number;bavail:number}>>=>geometry(nativeStorageBackendOfDirectoryV1(dirname(root)).id).freshSpace(root,declared,signal);
+
+/** 📤️ Returns the publication operations of the backend that owns the backing file in a directory. */
+export const nativeStoragePublicationV1=(directory:string):NativeStoragePublicationOperationsV1=>nativeStorageOperationsV1(nativeStorageBackendOfDirectoryV1(directory).id).publication;
+/** 🧾️ Lists why a receipt read from a directory is not one: the neutral `PublicationReceipt` core first, then the receipt of the backend that owns the directory; `host` also asks that it was written by this host. */
+export const nativeStoragePublicationReceiptViolationsV1=(directory:string,receipt:unknown,options?:Readonly<{host?:boolean}>):readonly string[]=>{
+ const core=validateJsonSchemaSubset(schema.definitions.PublicationReceipt,receipt,schema,[]);
+ return core.length?core:nativeStoragePublicationV1(directory).receiptViolations(receipt,options);
+};
+/** ⚓️ Returns the durable publication envelope of the bound backend that keeps one beside its backing. */
+export const nativeStoragePublicationEnvelopeV1=():NativeStoragePublicationEnvelopeV1=>{const row=[...operations.values()].find(value=>value.publication.envelope!==undefined);if(!row)throw Error(refusals.unbound+": publication envelope");return row.publication.envelope!;};

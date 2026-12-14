@@ -1,0 +1,38 @@
+# Layout Delivery Status and Framework Development Speed
+
+Snapshot at 22:42 UTC on 2026-12-12. Times below are working estimates, measured from this snapshot.
+
+## Verified progress
+
+| Area | Evidence and remaining work |
+| --- | --- |
+| State and Products | The real native launch verified the inactive private State backing and its existing ownership record. The backing is 1,073,782,784 bytes with SHA-256 `05da2b4ed8bd9e7d856767471aa6c725a7562a920b2d780b0cd70ecca6baee4b`. Both app launch paths remain gated by the mismatch between the committed Products charge and authored storage policy. |
+| State handoff | The framework now records transfer intent and a reservation before allowing staging. Ordinary State entry is fenced under the same lease while an incomplete transfer exists. A disposable macOS test resumed a retained prefix and independently verified the full destination backing in 31.36 seconds. A new regression exposed a dense stage allocating 1,074,790,400 physical bytes. The sparse writer passed the disposable restart test with the State task wrapper in 21.33 seconds. Python verified the complete destination digest and the test confirmed physical allocation below logical length. These are individual fixture runs. Live State and Products were observed read-only. |
+| Managed toolchain | Fixed the machine-budget partition for State, restored capacity-ramp parity, declared the replica build dependency, and implemented host CPU sampling for macOS, Linux and Windows. Targeted replica and repo CLI checks passed. The managed install and a focused TypeScript check are still in flight. |
+| Native invocation | Native Shell passed seven tests. Native metadata first lost its original Source witness when retaining a dispatch, then lost it on retirement. The first fix advanced the test to retirement. The retirement handler now uses the existing sourced close path. The original source handoff, cancellation and shared-window test passed with both Source and Work invariants enforced (run 20261212T224232535Z-53843-jpmu04). |
+| Native images | The VP8L crate passes 38 tests, including a Sharp-generated fixture that moves the original encoded buffer and traverses all five owned Huffman descriptions. Integration into the common image decode job still needs owned output and cache workspace. |
+| Replica | The previous local audit identified this machine as `g1-m17`. The current evidence shows its origin retired. A hash-verified local archive retained 167 selected paths at 22:33 UTC. Fleet convergence and admission of post-archive work remain unverified. No Git mutation or replica republish was performed. |
+
+## Next milestones
+
+- The next checkpoint is the staged State rehash and memory-bounded install or package checks. I expect evidence within 15–45 minutes if the compiler and current image tests reach their normal exits.
+- The critical path is an atomic State cutover with a durable binding at the new location, proof that ordinary State can reopen the same contents, and an exact Products charge update after the original State charge can be relinquished. The disposable cutover proof is roughly 2–4 hours of work if it reveals no additional activation or recovery defect. The live retry follows that proof.
+- Delivery requires the signed React package to open the private ZIP, page through the exact Hub loan, and finish the Draw hover and drag SVG commit. The mounted native path needs the exact Hub loan, presentation pixels, accessibility, State and residency confirmed. A first pass through both journeys is an additional 1–3 hours after a successful live cutover if packaging and native presentation cooperate. Those estimates cover first verification. A final date for all correctness and performance work depends on measured end-to-end results.
+- The leading risks are an interrupted cutover leaving ambiguous State ownership, another retained native invocation losing Source during cleanup, and a memory-queued compile revealing an unrelated installer error. After launch there may be common image integration and UI timing regressions that isolated fixtures cannot surface.
+
+## Resource use
+
+The active allocation is the coordinating session and three Terra execution lanes for State custody, native metadata and toolchain repair, and common VP8L integration. Prior read-only audit results are retained in the ticket. Native local execution is the fallback during fleet isolation.
+
+The 22:42 host sample reported 10 logical cores, 16 GiB RAM, 6,771 MiB available, normal memory pressure and zero swap-out rate. The installer reported approximately 2.6 GiB observed memory against a 2 GiB reservation. Cargo growth was capped and a native job had recently been queued 1,209 MB short of admission. This is safe overlapping work with headroom reserved for admitted operations. It does not imply continuous saturation of every core. The practical bottlenecks are memory-admitted compiler slots, shared generated prerequisites and the required ordering of the State cutover.
+
+## Prioritized framework changes
+
+1. **Split the feedback loop by risk.** Give every plugin one normal-entry local smoke command backed by a small signed package, a private fixture, scripted interactions and structured assertions. Run portable contracts and targeted plugin checks on every change. Reserve full signed packaging and mounted rendering for proofs that need them. Report time to first failure and median time to verified edit for each tier.
+2. **Make focused checks truly incremental.** Attribute generated inputs to their owning target and content hash, capture the consumed source seal in each result, and publish build outputs only after target verification. A focused TypeScript or Cargo check should reuse a verified unchanged prerequisite and explain which changed input requires a rebuild. Track cold and warm times and the number of unrelated targets executed.
+3. **Schedule on real constraints.** Use observed peak memory, swap-out, CPU availability and operation-specific history for admission. Fill the gaps with light tests and review. Display queue time separately from execution and expose the limiting grant or prerequisite. Compare completed checks per hour and measure memory-related retries.
+4. **Own durable handoffs in the framework.** Give State, artifact and deployment owners common schema-checked recovery primitives for intent, verified stage, publication and retirement. Keep the domain-specific identities at the owning boundary and replay faults at every transition using disposable images. Show the blocking invariant and the exact recovery phase at ordinary app startup.
+5. **Keep the fleet inspectable and recoverable.** Expose replica identity, enrollment, installed and promoted versions, current source seal and convergence in a single status response. Pair authenticated upgrades with a supervisor-compatible restart, a staged self-check and a durable local checkpoint. Track time from authorized promotion to verified replica convergence.
+6. **Benchmark normal plugin paths.** Record cold launch, warm launch, page change, peak image residency, pointer-event-to-frame latency and commit completion on fixed fixtures. Use logs with operation and source identities, so a failed budget can be traced to allocation, image decode, transport or rendering. Establish baselines through both app journeys before setting regression thresholds.
+
+Related evidence is in [the prior delivery report](LAYOUT-DELIVERY-STATUS-20261212-2009.md), [the State and Products audit](STATE-PRODUCTS-HANDOFF-AUDIT-2026-12-12.md), [the VP8L owned description report](VP8L-OWNED-DESCRIPTION.md) and [the replica convergence audit](REPLICA-CONVERGENCE-20261212-2036.md).

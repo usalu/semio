@@ -12,7 +12,7 @@ import ts from "typescript";
 
 test("retirement preserves exact Windows-scale physical identity",()=>{
  const validate=new Ajv({strict:true}).compile({...schema,$ref:"#/definitions/ImageRetirementRequest"});
- for(const row of cases){const request={version:1,wait:false,expectedImage:{receiptSha256:"a".repeat(64),dev:row.dev,ino:row.ino,size:4096,allocatedBytes:4096}};expect(validate(request)).toBe(row.accepted);if(row.accepted)expect(readNativeImageRetirementRequestV1(request).expectedImage).toEqual(request.expectedImage);else expect(()=>readNativeImageRetirementRequestV1(request)).toThrow();}
+ for(const row of cases){const request={version:1,wait:false,expectedImage:{receiptSha256:"a".repeat(64),dev:row.dev,ino:row.ino,size:4096,allocatedBytes:4096}};expect(validate(request)).toBe(row.accepted);if(row.accepted)expect(readNativeImageRetirementRequestV1(request).expectedImage as unknown).toEqual(request.expectedImage);else expect(()=>readNativeImageRetirementRequestV1(request)).toThrow();}
 });
 
 test("capture distinguishes adjacent inodes above the safe integer range",()=>{

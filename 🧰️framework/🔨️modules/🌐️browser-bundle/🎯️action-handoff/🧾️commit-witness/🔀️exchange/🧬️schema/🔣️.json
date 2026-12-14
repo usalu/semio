@@ -1,0 +1,163 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Browser Actor Witness Exchange",
+  "type": "object",
+  "required": [
+    "kind",
+    "clientInstanceId",
+    "owner"
+  ],
+  "properties": {
+    "kind": {
+      "enum": [
+        "browser-actor-witness-offer",
+        "browser-actor-witness-answer",
+        "browser-actor-witness-cancel"
+      ]
+    },
+    "clientInstanceId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "owner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "verifiedSurfaceId",
+        "appChannelVersion",
+        "activationGeneration",
+        "instanceId",
+        "surfaceRevision",
+        "actionSequence"
+      ],
+      "properties": {
+        "scope": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "spaceId",
+            "documentId"
+          ],
+          "properties": {
+            "spaceId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "documentId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        },
+        "verifiedSurfaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "appChannelVersion": {
+          "const": 25
+        },
+        "activationGeneration": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,19}$"
+        },
+        "instanceId": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "surfaceRevision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "actionSequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "offerId": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "bytes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4096,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    "accepted": {
+      "type": "boolean"
+    }
+  },
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "kind",
+        "clientInstanceId",
+        "owner",
+        "offerId",
+        "bytes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "browser-actor-witness-offer"
+        },
+        "clientInstanceId": {},
+        "owner": {},
+        "offerId": {},
+        "bytes": {}
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "kind",
+        "clientInstanceId",
+        "owner",
+        "offerId",
+        "accepted"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "browser-actor-witness-answer"
+        },
+        "clientInstanceId": {},
+        "owner": {},
+        "offerId": {},
+        "accepted": {}
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "kind",
+        "clientInstanceId",
+        "owner"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "browser-actor-witness-cancel"
+        },
+        "clientInstanceId": {},
+        "owner": {}
+      }
+    }
+  ],
+  "additionalProperties": false
+}

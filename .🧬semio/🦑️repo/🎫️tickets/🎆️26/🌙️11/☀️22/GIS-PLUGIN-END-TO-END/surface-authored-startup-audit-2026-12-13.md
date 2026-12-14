@@ -1,0 +1,5 @@
+# Surface Authored Startup Audit
+
+No additional concrete startup regression was identified in the authored Cargo observation and ordinary Surface comparator during this review. A registered read-only Node check used the real physical capture and recheck on the live Surface component and package manifests, framework workspace manifest and lock, and root Cargo configuration. All five observations were present and portable, totaling 627,709 bytes at the time of the check. They fit the authored per-file limit and the comparator's total byte budget. This is a partial real-path probe, not a measurement of every row in the actual Cargo graph.
+
+The remaining direct GIS verification seam is a real ordinary Surface producer, owned package and playground launcher followed by the browser generic-slot behavior after a source edit, plus a repeat startup and timing under actual leases. The optional discovery observation still does not establish complete compiler or toolchain freshness. No production source changed and no heavy build ran in this audit.

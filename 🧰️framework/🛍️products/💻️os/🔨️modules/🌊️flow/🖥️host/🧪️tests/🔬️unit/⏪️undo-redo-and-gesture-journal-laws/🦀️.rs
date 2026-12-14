@@ -17,19 +17,20 @@ async fn undo_redo_add_widget() {
 
     let envelope: FlowEnvelope = create_document_envelope(FLOW_DOCUMENT_SCHEMA, "test", fixture_before, None, &::semio_framework_artifact_flow_flow::io::binary::snapshot::FlowSnapshotPackProducer);
     let mut store = FlowStore::new::<::semio_framework_artifact_flow_flow::io::binary::snapshot::FlowSnapshotPackProducer>(envelope, semio_os_kernel::os_spr::ActorId(semio_os_kernel::os_spr::LOCAL_ACTOR_ID.into())).await.expect("valid flow store fixture");
+    let mut work = original_history_work();
     semio_os_kernel::os_store::install_funded_member_store_owners(&mut store,&semio_framework_artifact_flow_flow::io::binary::snapshot::FlowSnapshotPackProducer).expect("flow history owners");
-    history_identity!(|identity| store.dispatch(ArtifactCommand::Apply { mutations: operations, transaction: None }, &mut identity).await).expect("apply add-widget operations");
+    FlowHost::dispatch_history(&mut store, Some(&mut work), ArtifactCommand::Apply { mutations: operations, transaction: None }).expect("apply add-widget operations");
     let applied = store.snapshot().expect("projection");
     assert_eq!(applied.widgets.len(), count_before + 1);
     applied.retire_cold();
 
-    history_identity!(|identity| store.dispatch(ArtifactCommand::Undo, &mut identity).await).expect("undo");
+    FlowHost::dispatch_history(&mut store, Some(&mut work), ArtifactCommand::Undo).expect("undo");
     let after_undo = store.snapshot().expect("projection");
     assert_eq!(after_undo.widgets.len(), count_before);
     assert!(!after_undo.widgets.iter().any(|w| widget_id_for(w) == id));
     after_undo.retire_cold();
 
-    history_identity!(|identity| store.dispatch(ArtifactCommand::Redo, &mut identity).await).expect("redo");
+    FlowHost::dispatch_history(&mut store, Some(&mut work), ArtifactCommand::Redo).expect("redo");
     let after_redo = store.snapshot().expect("projection");
     assert!(after_redo.widgets.iter().any(|w| widget_id_for(w) == id));
     after_redo.retire_cold();

@@ -1,0 +1,29 @@
+{
+  "kind": "register",
+  "tenant": "tenant-1",
+  "space": "space-1",
+  "parent": "parent-1",
+  "owner": "",
+  "slot": "pages",
+  "childId": "server-child-1",
+  "artifactId": "server-artifact-1",
+  "childDialect": {
+    "artifactKind": "s.draw.drawing",
+    "standard": "1",
+    "subset": "*"
+  },
+  "catalogGeneration": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "membershipGeneration": 1,
+  "parentCheckpoint": {
+    "document": "parent-1",
+    "headSeq": 0,
+    "commitSeq": 0,
+    "chainHash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "epoch": 0,
+    "headEditId": null,
+    "authorityGeneration": 5
+  },
+  "actor": "actor-1",
+  "operationId": "operation-1",
+  "entryId": "page-1"
+}

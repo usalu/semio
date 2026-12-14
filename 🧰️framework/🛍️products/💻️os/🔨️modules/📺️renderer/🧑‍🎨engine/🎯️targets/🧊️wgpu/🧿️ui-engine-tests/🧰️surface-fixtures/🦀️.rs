@@ -86,7 +86,12 @@ struct SurfaceCaller(Option<crate::fixture_original_turn::FixtureTurnV1>);
 impl Drop for SurfaceCaller {
     fn drop(&mut self) {
         if let Some(caller) = self.0.take() {
-            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| caller.finish()));
+            if caller.owns_surfaces() {
+                eprintln!("surface fixture caller left its thread while it still owns surfaces: the law did not close them");
+                std::mem::forget(caller);
+            } else {
+                caller.finish();
+            }
         }
     }
 }

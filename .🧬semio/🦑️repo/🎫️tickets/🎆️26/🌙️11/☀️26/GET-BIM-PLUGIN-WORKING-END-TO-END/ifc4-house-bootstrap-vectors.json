@@ -1,0 +1,80 @@
+{
+  "schema": "IFC4",
+  "trueNorthRadians": 0.05,
+  "decimalPlaces": 9,
+  "origin": {
+    "id": 1,
+    "coordinates": [
+      0,
+      0,
+      0
+    ]
+  },
+  "placement": {
+    "id": 2,
+    "location": 1
+  },
+  "north": {
+    "id": 3,
+    "ratios": [
+      -0.049979169,
+      0.99875026
+    ]
+  },
+  "context": {
+    "id": 4,
+    "type": "Model",
+    "dimension": 3,
+    "precision": 0.000001,
+    "worldCoordinateSystem": 2,
+    "trueNorth": 3
+  },
+  "subcontexts": [
+    {
+      "id": 5,
+      "identifier": "Body",
+      "view": "MODEL_VIEW"
+    },
+    {
+      "id": 6,
+      "identifier": "Axis",
+      "view": "GRAPH_VIEW"
+    },
+    {
+      "id": 7,
+      "identifier": "FootPrint",
+      "view": "PLAN_VIEW"
+    }
+  ],
+  "units": [
+    {
+      "id": 8,
+      "type": "LENGTHUNIT",
+      "name": "METRE"
+    },
+    {
+      "id": 9,
+      "type": "AREAUNIT",
+      "name": "SQUARE_METRE"
+    },
+    {
+      "id": 10,
+      "type": "VOLUMEUNIT",
+      "name": "CUBIC_METRE"
+    },
+    {
+      "id": 11,
+      "type": "PLANEANGLEUNIT",
+      "name": "RADIAN"
+    }
+  ],
+  "unitAssignment": {
+    "id": 12,
+    "units": [
+      8,
+      9,
+      10,
+      11
+    ]
+  }
+}

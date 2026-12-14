@@ -132,7 +132,7 @@ def files(**contents):
 
 
 def near(actual, expected, tolerance=0.02):
-    return abs(actual - expected) <= tolerance
+    return bool(abs(actual - expected) <= tolerance)
 
 
 def extent(box):
@@ -194,7 +194,7 @@ def size_of(ctx):
         checks["subjectPhysical"] = "Physical drawing, to scale" in subject
         checks["subjectViews"] = "plan, front elevation and side elevation" in subject
         checks["dxfNote"] = [t["text"] for t in dxf["texts"] if t["layer"] == "STAFFAGE-NOTE"][:1] == ["note"]
-        result[projection] = {name: checks[name] for name in sorted(checks)}
+        result[projection] = {name: bool(checks[name]) for name in sorted(checks)}
     return Outcome(dict(sorted(result.items(), key=lambda item: item[0])))
 
 
@@ -299,7 +299,7 @@ def labels(ctx):
     captions = ["Draufsicht", "Vorderansicht", "Seitenansicht"]
     return Outcome({
         "enFirstAngle": "First-angle projection" in en,
-        "enDimension": "Overall width / Gesamtbreite" in en,
+        "enDimension": "Overall width / Gesamtbreite" in d["en"],
         "deMethod": "Projektionsmethode 1" in de,
         "deCaptions": all(c in de for c in captions),
         "enNoGermanCaptions": all(c not in en for c in captions),
@@ -334,7 +334,7 @@ def export_names(ctx):
 def clip_instant(ctx):
     d = raw(ctx)
     paths = files(**{"a.svg": d["svg"]})
-    scene = etree.parse(paths["a.svg"]).getroot().find(".//{https://semio.tech/staffage/v2}view")
+    scene = etree.parse(paths["a.svg"]).getroot().find(".//{https://semio.tech/staffage/v2}scene")
     return Outcome({"count": 1, "instantInName": "-t0.3-light-line-realistic-front-1to100-" in d["name"], "viewpointAttribute": scene.get("viewpoint")})
 
 
@@ -390,7 +390,7 @@ def dxf_entities(text, name):
 def same_drawing(dwg, dxf, name):
     document, layers, entities = dwg_read(dwg)
     dxf_layers, dxf_found = dxf_entities(dxf, name)
-    return document.version == "AC1024" and document.units == "meters" and set(dxf_layers) - {"0"} <= set(layers) and entities == dxf_found
+    return document.version == "AC1024" and document.units == "meters" and set(dxf_layers) - {"0", "Defpoints"} <= set(layers) and entities == dxf_found
 
 
 def dwg_sheets(ctx):

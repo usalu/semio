@@ -1,0 +1,53 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "stage",
+    "instance",
+    "generation",
+    "frame",
+    "document",
+    "surface",
+    "window",
+    "physical",
+    "platform"
+  ],
+  "properties": {
+    "stage": {
+      "const": "presented"
+    },
+    "instance": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "generation": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)$"
+    },
+    "frame": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)$"
+    },
+    "document": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "surface": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "window": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "physical": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295
+    },
+    "platform": {
+      "const": "macos"
+    }
+  }
+}

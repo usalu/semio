@@ -3,7 +3,7 @@
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {freemem} from "node:os";
-import {createHostAvailableBytesV1,hostAvailableBytesV1,parseDarwinCountersV1,reduceHostSampleV1} from "../../📡️sampling/🟦️.ts";
+import {createHostAvailableBytesV1,hostAvailableBytesV1,hostAvailableOrFreeBytesV1,parseDarwinCountersV1,reduceHostSampleV1} from "../../📡️sampling/🟦️.ts";
 import {readHostCapacityPolicyV1} from "../../📏️decision/🟦️.ts";
 import {pinnedBuildPolicyV1 as buildPolicy} from "../📌️policy/🟦️.ts";
 import fixture from "./🔣️.json";
@@ -72,4 +72,11 @@ test("the live reader answers a positive number below the total of this host and
  const bytes=hostAvailableBytesV1();
  expect(bytes).toBeGreaterThan(0);
  if(process.platform==="darwin")expect(bytes!).toBeGreaterThanOrEqual(freemem());
+});
+
+test("sizing decisions always get a number: the sampled available bytes where a source reads, never fewer than the free pages on a Mac",()=>{
+ const bytes=hostAvailableOrFreeBytesV1();
+ expect(Number.isFinite(bytes)).toBe(true);
+ expect(bytes).toBe(hostAvailableBytesV1()??freemem());
+ if(process.platform==="darwin")expect(bytes).toBeGreaterThanOrEqual(freemem());
 });

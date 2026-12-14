@@ -9,7 +9,7 @@ import{checkResourceLeaseControl,requireMaterializedPathV1,requireResourceLeaseW
 import{requireIssuedResourceControlRefinementV1,requireAcceptedPhysicalCleanupControlV1,readAcceptedPhysicalCleanupV1,readIssuedResourceControlCapabilitiesV1,withRequestedIssuedResourceControlV1}from"./../../../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 import type{AcceptedPhysicalCleanupV1}from"./../../../../../../🧭️routing/📥️invocation/🏃️process/🧹️cleanup/🟦️.ts";
 import{captureOwnedCommandResultV1}from"./../../../../../../🎛️owned-execution/🟦️.ts";
-import{nativeImageHdiutilCommandV1}from"./../../../🍎️image/🛠️hdiutil/🟦️.ts";
+import{nativeImageHdiutilCommandV1}from"./../../../🍎️image/🛠️hdiutil/🧾️command/🟦️.ts";
 import{nativeImageInformationV1}from"./../../../🍎️image/📥️information/🟦️.ts";
 import{readNativeImageAncestryV1}from"./../../../🌐️platform/🥾️boot/🟦️.ts";
 import{nativeImageBackingAllocatedBytesV1}from"./../../../🪶️extent/🟦️.ts";

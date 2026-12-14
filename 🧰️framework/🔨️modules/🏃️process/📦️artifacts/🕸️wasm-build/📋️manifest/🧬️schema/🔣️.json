@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/process/wasm-admitted-discovery/v1",
+  "description": "Admitted discovery observations only. This is not a complete source, compiler, or freshness receipt.",
+  "type": "object", "additionalProperties": false,
+  "required": ["version", "coverage", "sha256", "absent", "rows"],
+  "properties": {
+    "version": {"const": 1},
+    "coverage": {"const": "admitted-discovery-only"},
+    "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "absent": {"type": "integer", "minimum": 0, "maximum": 262144},
+    "rows": {"type": "array", "maxItems": 262144, "items": {"oneOf": [
+      {"type": "object", "additionalProperties": false, "required": ["path", "kind"], "properties": {"path": {"$ref": "#/definitions/path"}, "kind": {"const": "absent"}}},
+      {"type": "object", "additionalProperties": false, "required": ["path", "kind", "digest", "bytes"], "properties": {"path": {"$ref": "#/definitions/path"}, "kind": {"const": "file"}, "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "bytes": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}}}
+    ]}}
+  },
+  "definitions": {"path": {"type": "string", "minLength": 1, "maxLength": 4096, "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)[^\\\\:\\u0000-\\u001f\\u007f]+$"}}
+}

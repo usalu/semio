@@ -1,6 +1,6 @@
 //! 🧪 Released SELECT closure preserves exact runtime seeds and original retained custody.
 use super::*;
-use semio_plugin::app_testing::OriginalWorkFixture;
+use semio_plugin::artifact_app_laws::OriginalWorkFixture;
 const EMPTY: ExpressExpression = ExpressExpression { kind: ExpressExpressionKind::Unknown, offset: 0, text: None, operator: None, name: None, operands: &[], entries: &[] };
 const ZERO: ExpressExpression = ExpressExpression { kind: ExpressExpressionKind::Real, text: Some("0."), ..EMPTY };
 const ONE: ExpressExpression = ExpressExpression { kind: ExpressExpressionKind::Real, text: Some("1."), ..EMPTY };
@@ -82,23 +82,22 @@ fn close(machine: &mut RetainedMachine, receiver: &mut PopulationReceiver, overl
         if demand.release_bytes > 0 {
             caller
                 .turn(RetainedCloneGrant { maximum_release_bytes: demand.release_bytes - 1, ..grant() }, |cx| {
-                    cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_step(cx, demand, |_| panic!("denied SELECT close advanced"))))
+                    cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_effect_step(cx, demand, |_| -> Result<semio_framework_value::RetainedCloneStep, semio_framework_value::ValueError> { panic!("denied SELECT close advanced") })))
                 })
                 .unwrap();
         }
-        caller.turn(grant(), |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_step(cx, demand, |loan| machine.close_step(loan))))).unwrap();
+        caller.turn(grant(), |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_effect_step(cx, demand, |loan| machine.close_step(loan))))).unwrap();
         assert!(turn < 999_999);
     }
     assert!(machine.terminal_is_empty());
     receiver.begin_close();
     while !receiver.terminal_is_empty() {
-        caller.turn(grant(), |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_step(cx, receiver.close_demands(4096)?, |loan| receiver.close_step(loan))))).unwrap();
+        caller.turn(grant(), |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_effect_step(cx, receiver.close_demands(4096)?, |loan| receiver.close_step(loan))))).unwrap();
     }
     overlay.begin_close();
     while !overlay.terminal_is_empty() {
-        caller.turn(grant(), |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_step(cx, overlay.close_demands(4096)?, |loan| overlay.close_step(loan))))).unwrap();
+        caller.turn(grant(), |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_effect_step(cx, overlay.close_demands(4096)?, |loan| overlay.close_step(loan))))).unwrap();
     }
-    caller.finish();
 }
 #[test]
 fn native_typeof_closes_only_actual_runtime_seeds_over_released_selects_under_every_funding_axis() {
@@ -107,7 +106,7 @@ fn native_typeof_closes_only_actual_runtime_seeds_over_released_selects_under_ev
     for (index, expression) in EXPRESSIONS.iter().enumerate() {
         assert_eq!(contract["expressions"][index]["id"], IDS[index]);
         let mut caller = OriginalWorkFixture::with_identity(semio_framework_job::OperationId(933), semio_framework_job::Generation(index as u64 + 1));
-        let mut machine = RetainedMachine::default();
+        let mut machine = RetainedMachine::new(ifc4x3_express_program());
         assert!(caller.work_turn(grant(), 1, |cx| measured(cx, |cx| machine.start(expression, cx))).unwrap());
         let env = MachineEnvironment::empty();
         let mut done = false;
@@ -157,7 +156,7 @@ fn original_full_population_enforces_released_max_one_colour_and_pins_both_sourc
         }
         let env = MachineEnvironment { source: Some(&source), overlay: Some(&overlay), receiver: Some(&receiver), mutations: &[] };
         let other = MachineEnvironment { source: Some(&foreign), ..env };
-        let mut machine = RetainedMachine::default();
+        let mut machine = RetainedMachine::new(ifc4x3_express_program());
         assert!(caller.work_turn(grant(), 1, |cx| measured(cx, |cx| machine.start_population(cx))).unwrap());
         let mut done = false;
         for turn in 0..1_000_000 {
@@ -188,7 +187,7 @@ fn original_full_population_enforces_released_max_one_colour_and_pins_both_sourc
 fn select_queue_cancellation_preserves_each_traversal_stage_for_original_controlled_close() {
     for stage in 4..=8 {
         let mut caller = OriginalWorkFixture::with_identity(semio_framework_job::OperationId(935), semio_framework_job::Generation(stage as u64));
-        let mut machine = RetainedMachine::default();
+        let mut machine = RetainedMachine::new(ifc4x3_express_program());
         assert!(caller.work_turn(grant(), 1, |cx| measured(cx, |cx| machine.start(&EXPRESSIONS[1], cx))).unwrap());
         let env = MachineEnvironment::empty();
         let mut found = false;
@@ -235,7 +234,7 @@ fn native_typeof_static_parent_slices_match_exact_released_members_without_heap_
 fn native_typeof_retained_queue_visits_only_original_seed_direct_parents_and_exhaustion() {
     static EXPRESSION: ExpressExpression = call!("TYPEOF", COLOUR);
     let mut caller = OriginalWorkFixture::with_identity(semio_framework_job::OperationId(936), semio_framework_job::Generation(1));
-    let mut machine = RetainedMachine::default();
+    let mut machine = RetainedMachine::new(ifc4x3_express_program());
     let env = MachineEnvironment::empty();
     assert!(caller.work_turn(grant(), 1, |cx| measured(cx, |cx| machine.start(&EXPRESSION, cx))).unwrap());
     let mut visited = std::collections::BTreeSet::new();

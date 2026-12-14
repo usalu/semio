@@ -33,7 +33,7 @@ const mutate=(step:string,path:string,at:number)=>{
 
 test("drift classification is the same table in every language and equals the independent oracle",()=>{
  const answer=python?JSON.parse(Bun.spawnSync([python,"-I",oracle,casesPath,churnPath]).stdout.toString()):undefined;
- for(const row of cases.drift){expect(descriptorDriftV1(row.expected,row.actual),row.id).toBe(row.verdict);if(answer)expect(answer.drift[row.id],row.id).toBe(row.verdict);}
+ for(const row of cases.drift){expect(descriptorDriftV1(row.expected,row.actual),row.id).toBe((row.verdict) as never);if(answer)expect(answer.drift[row.id],row.id).toBe(row.verdict);}
 });
 
 test.skipIf(process.platform==="win32")("the real closure read child accepts a moved change time, retries a real edit from a fresh capture and fails a persistent mismatch typed",async()=>{

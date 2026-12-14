@@ -7,7 +7,8 @@
  * @see ../../🔗️contracts/🟦️.ts — {@link DrawingScene}
  * @see https://www.w3.org/TR/SVG11/ — SVG 1.1
  */
-import type { DrawingItem, DrawingScene, Fill, Legend, PathCommand } from "../../🔗️contracts/🟦️.ts";
+import { SCREEN_BLOCK, type DrawingItem, type DrawingScene, type Fill, type Legend, type PathCommand, type Screen } from "../../🔗️contracts/🟦️.ts";
+import { circleCommands } from "../../🎨️depiction/📐️geometry/🟦️.ts";
 import { VIEW_TITLES } from "../../🎨️depiction/🟦️.ts";
 import { viewpointCaption } from "../../🎨️depiction/✂️section/🟦️.ts";
 import { FIDELITY_NAMES, PROJECTION_NAMES, isSheet } from "../📑️sheet/🟦️.ts";
@@ -43,20 +44,29 @@ const short = (v: number): string => num(v).replace(/^(-?)0\./u, "$1.");
 
 /** 📏 Absolute path data in the shortest exact spelling: a run of one `L` or `C` command names it once, leading zeros and the space before a minus sign are left out. Same values as {@link pathData}, so every renderer draws the same pixels. */
 function compactData(commands: readonly PathCommand[]): string {
-  let text = "";
+  const parts: string[] = [];
   let previous = "";
+  let numeric = false;
   for (const c of commands) {
     if (c.op === "Z") {
-      text += "Z";
+      parts.push("Z");
       previous = "Z";
+      numeric = false;
       continue;
     }
-    text += c.op === previous && c.op !== "M" ? "" : c.op;
+    if (c.op !== previous || c.op === "M") {
+      parts.push(c.op);
+      numeric = false;
+    }
     previous = c.op;
     const values = c.op === "C" ? [c.x1, c.y1, c.x2, c.y2, c.x, c.y] : [c.x, c.y];
-    for (const value of values.map(short)) text += (/[\d.]$/u.test(text) && !value.startsWith("-") ? " " : "") + value;
+    for (const value of values) {
+      const text = short(value);
+      parts.push(numeric && !text.startsWith("-") ? ` ${text}` : text);
+      numeric = true;
+    }
   }
-  return text;
+  return parts.join("");
 }
 
 /** 🖋️ The ink of last resort for a hatch whose item has no stroke: light or dark by the luminance of the fill. A hatch with an outline uses the outline colour, which is the ink of the scene theme, so a light-theme drawing never carries a dark-theme ink. */
@@ -81,6 +91,15 @@ function patternDef(name: NonNullable<Fill["pattern"]>, ink: string): string {
   return `<pattern id="${patternId(name, ink)}" patternUnits="userSpaceOnUse" width="${s}" height="${s}"${body.transform}>${body.shapes}</pattern>`;
 }
 
+const screenId = (screen: Screen, color: string): string => `staffage-screen-${[screen.spacingMm, screen.angleDeg, screen.radiusMm, screen.origin.x, screen.origin.y].map(num).join("_")}-${color.slice(1)}`;
+
+/** ⚫️ The `<pattern>` of a dot {@link Screen}: one tile of {@link SCREEN_BLOCK} × {@link SCREEN_BLOCK} lattice cells whose corner lies half a cell before the lattice origin (the contents of a pattern are drawn from the corner of its tile), so the first disc is centred on the lattice origin, turned by the angle of the lattice about the origin, so the tiles meet exactly on the cell boundaries the path of the item follows. */
+function screenDef(screen: Screen, color: string): string {
+  const s = screen.spacingMm;
+  const discs = Array.from({ length: SCREEN_BLOCK * SCREEN_BLOCK }, (_, n) => pathData(circleCommands({ x: ((n % SCREEN_BLOCK) + 0.5) * s, y: (Math.floor(n / SCREEN_BLOCK) + 0.5) * s }, screen.radiusMm))).join("");
+  return `<pattern id="${screenId(screen, color)}" patternUnits="userSpaceOnUse" x="${num(-s / 2)}" y="${num(-s / 2)}" width="${num(SCREEN_BLOCK * s)}" height="${num(SCREEN_BLOCK * s)}" patternTransform="translate(${num(screen.origin.x)} ${num(screen.origin.y)}) rotate(${num(-screen.angleDeg)})"><path d="${discs}" fill="${color}"/></pattern>`;
+}
+
 function itemMarkup(item: DrawingItem, patterns: Set<string>, compact: boolean): string {
   const id = slug(item.id);
   if (item.kind === "text") {
@@ -96,7 +115,8 @@ function itemMarkup(item: DrawingItem, patterns: Set<string>, compact: boolean):
     ? ` stroke="${stroke.color}" stroke-width="${num(stroke.widthMm)}"${stroke.opacity === undefined ? "" : ` stroke-opacity="${num(stroke.opacity)}"`}${stroke.dashMm ? ` stroke-dasharray="${stroke.dashMm.map(num).join(" ")}"` : ""}${cap}${join}`
     : "";
   const rule = compact ? "" : ` fill-rule="evenodd"`;
-  const fillAttrs = fill ? ` fill="${fill.color}"${rule}${fill.opacity === undefined ? "" : ` fill-opacity="${num(fill.opacity)}"`}` : ` fill="none"`;
+  if (fill?.screen) patterns.add(screenDef(fill.screen, fill.color));
+  const fillAttrs = fill ? ` fill="${fill.screen ? `url(#${screenId(fill.screen, fill.color)})` : fill.color}"${rule}${fill.opacity === undefined ? "" : ` fill-opacity="${num(fill.opacity)}"`}` : ` fill="none"`;
   const base = `<path d="${d}"${fillAttrs}${strokeAttrs}/>`;
   const title = item.value ? `<title>${esc(`${item.value.label.en} / ${item.value.label.de}: ${num(item.value.value)} ${item.value.unit}`)}</title>` : "";
   const data = item.value ? ` data-quantity="${esc(item.value.quantity)}" data-value="${significant(item.value.value)}" data-unit="${esc(item.value.unit)}"` : "";

@@ -1,0 +1,30 @@
+[
+  {
+    "name": "retained CAD pin",
+    "variant": "cad",
+    "digest": true,
+    "emitter": true,
+    "allowed": true
+  },
+  {
+    "name": "fresh CAD pin denied",
+    "variant": "cad",
+    "digest": false,
+    "emitter": true,
+    "allowed": false
+  },
+  {
+    "name": "retained CAD no pin",
+    "variant": "cad",
+    "digest": true,
+    "emitter": false,
+    "allowed": true
+  },
+  {
+    "name": "PDF pin denied",
+    "variant": "stdio-pdf-1-7",
+    "digest": true,
+    "emitter": true,
+    "allowed": false
+  }
+]

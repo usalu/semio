@@ -1,0 +1,1 @@
+[{"previous":[20,100],"current":[50,160],"cores":8,"expected":4.0},{"previous":[20,100],"current":[20,160],"cores":8,"expected":0.0},{"previous":[20,100],"current":[80,160],"cores":8,"expected":8.0},{"previous":[20,100],"current":[21,100],"cores":8,"expected":null},{"previous":[20,100],"current":[19,160],"cores":8,"expected":null}]

@@ -1,0 +1,9 @@
+# Ground Cross Whole-Edge Energy Frontier
+
+The source wall `w-g-cross` is a New 0.205 m thick horizontal wall with axis from (0, 5) to (10, 5). Its authored opening reaches are WC door [0.5, 1.3] m, cellar door [2.25, 3.15] m, and kitchen void [5.9, 7.7] m. Their widths and heights are respectively 0.8 × 2.1, 0.9 × 2.1 and 1.8 × 2.1 m.
+
+IfcOpenShell and Shapely independently checked both hash-pinned historical captures with `verify-ground-cross-opaque-edges.py` (exit 0). In `sp-g1`, CCW edge 2 goes from (3.4975, 4.8975) to (0.185, 4.8975), length 3.3125 m; both neighboring direction changes are 1.414213562. Its seven warm sample x coordinates are 3.260893, 2.787679, 2.314464, 1.841250, 1.368036, 0.894821 and 0.421607. All seven near points lie in the cross-wall band and all corresponding far points lie outside the source room. This third-party band check does not establish source-ordered first-obstacle identity; the paid implementation must prove it for each point.
+
+The full edge cannot pass the current isolated-facet test: it exceeds 0.5 m and overlaps both door intervals. A whole-edge proof may retain all seven independently classified source samples, establish that their runs partition this same straight edge with isolated end corners, then bound all frame subtractions across disjoint runs by the sum of full frame areas. The independently observed clear height is 2.5 m, so gross area is 8.28125 m². Even subtracting all three full frame areas gives 8.28125 − (0.8 + 0.9 + 1.8) × 2.1 = 0.93125 m² positive. This conservative result requires the actual warm merge/partition rules and bounded per-frame area to be proven by the paid implementation; it is not itself a runtime receipt.
+
+Both captures bind wall #722 to #5177 `DerivedRows`, #5178 `Semio_Authoring` set, and #5179 relation. The test inputs and historical captures are independent evidence only; no new writer execution has occurred.

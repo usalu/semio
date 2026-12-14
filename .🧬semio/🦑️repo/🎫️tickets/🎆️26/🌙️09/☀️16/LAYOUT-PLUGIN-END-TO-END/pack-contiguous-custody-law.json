@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "demand": {
+    "items": 1,
+    "copy": 64,
+    "capacity": 128,
+    "release": 16,
+    "depth": 1
+  },
+  "cases": [
+    {
+      "name": "exact",
+      "short": null,
+      "cancelled": false,
+      "accepted": true
+    },
+    {
+      "name": "item-short",
+      "short": "items",
+      "cancelled": false,
+      "accepted": false
+    },
+    {
+      "name": "copy-short",
+      "short": "copy",
+      "cancelled": false,
+      "accepted": false
+    },
+    {
+      "name": "capacity-short",
+      "short": "capacity",
+      "cancelled": false,
+      "accepted": false
+    },
+    {
+      "name": "release-short",
+      "short": "release",
+      "cancelled": false,
+      "accepted": false
+    },
+    {
+      "name": "depth-short",
+      "short": "depth",
+      "cancelled": false,
+      "accepted": false
+    },
+    {
+      "name": "cancelled",
+      "short": null,
+      "cancelled": true,
+      "accepted": false
+    }
+  ]
+}

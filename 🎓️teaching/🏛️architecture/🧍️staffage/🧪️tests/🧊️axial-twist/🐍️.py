@@ -22,6 +22,8 @@ import numpy as np
 from shapely.geometry import MultiPoint, Polygon
 from shapely.ops import unary_union
 
+UNION_CIRCLE_SEGMENTS = 32
+
 
 def rz(deg):
     c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
@@ -106,7 +108,7 @@ def solid_geometry(view, shape, rig, rest, now):
         q = place(a, b, axis_rest["origin"][2] + solid.get("axisZ", 0.0) - rest[bone]["origin"][2]) - base
         h = float(q @ axis)
         r = float(np.linalg.norm(q - h * axis))
-        circles.append([project(view, base + h * axis + r * (math.cos(t) * e1 + math.sin(t) * e2)) for t in np.linspace(0.0, 2.0 * math.pi, 361)])
+        circles.append([project(view, base + h * axis + r * (math.cos(t) * e1 + math.sin(t) * e2)) for t in np.linspace(0.0, 2.0 * math.pi, UNION_CIRCLE_SEGMENTS + 1)])
     return unary_union([MultiPoint(circles[i] + circles[(i + 1) % len(circles)]).convex_hull for i in range(len(circles))])
 
 

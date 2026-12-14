@@ -1,0 +1,7 @@
+# Assets Runtime Input
+
+Release `20261213T022208550Z-63380-0g27zy` reported a graph-state digest runtime-input exit 1 without child stderr. The exact graph-state script reproduced in live and the currently reused source lane in `20261213T024733456Z-83463-pcaa4r`: loading the shared-worktree boundary failed because `schema.definitions.GitPolicy` was absent. The lane was inspected after the run and its present bytes alone do not prove the historical capture contents.
+
+The live boundary schema hash `80e60bd27535cfbf1af891fbbbadf7442e220d91783b2cda50fbb6798ef611d7` was the exact base of the verified published schema `2b6df84f0c0339c888359e4b685563637b6df4a30726de3d19e461af035462a4`, which adds the private refs policy consumed by the live boundary implementation. Restored that authored schema. The Git-focused boundary suite failed on import before and passed 22 tests and 327 assertions afterward (`20261213T024815407Z-83909-56yeue`). The actual live graph-state script then computed the generated registry digest successfully (`20261213T024826147Z-84001-k70yvf`); the separately captured/reused lane still failed with its old schema. The digest memo was redirected into this ticket, and generated registry data was not changed. A new source capture is required for the repaired schema.
+
+The native runtime-input executor currently drains and discards stderr on failure, so this release report alone cannot prove its child’s exact error. This independent diagnostics issue is owned separately.

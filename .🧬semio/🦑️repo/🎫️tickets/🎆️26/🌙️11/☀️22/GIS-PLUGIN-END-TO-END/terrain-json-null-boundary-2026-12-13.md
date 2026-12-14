@@ -1,0 +1,5 @@
+# Terrain JSON Null Boundary
+
+The Terrain JSON schema and TypeScript document parser require `importedMap` and `elevationSource` to be omitted or valid objects; they allow a null `mesh`. The native JSON deserializer previously passed explicit null to the generic Rust `Option` decoder, which treats it as absence. This meant an invalid JSON import could succeed natively while the TypeScript document boundary refused it. Canonical output omits absent map and elevation fields.
+
+The native JSON deserializer now rejects explicit null for those two fields before conversion; omitted fields and null mesh retain their existing meaning. The neutral fixture covers all four cases, and the native IO test runs the real byte deserializer. Registered light run `20261213T002128399Z-77730-652b3v` executed the actual extracted Rust guard with a small stand-in value, the extracted TypeScript field branch with stand-in downstream parsers, and an independent SQLite JSON oracle. All four cases passed. This is not a full native codec or browser run; neither was started.

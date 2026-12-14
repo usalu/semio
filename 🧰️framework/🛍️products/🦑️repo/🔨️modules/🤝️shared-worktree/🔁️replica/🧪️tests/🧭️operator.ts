@@ -3,6 +3,7 @@ import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {runReplicaCommandV1} from "../⌨️command/🟦️.ts";
+import {writeAttestationV1,type FleetAttestationV1} from "../../🩺️attest/🟦️.ts";
 import {readinessReportV1} from "../../🩺️attest/🚦️readiness/🟦️.ts";
 import readinessFixture from "../../🩺️attest/🚦️readiness/🧪️tests/🔣️.json" with {type:"json"};
 
@@ -92,4 +93,22 @@ test("the fleet uses only fresh, origin-bound Ready receipts to report current r
  const rows=await readinessReportV1(store,readinessFixture.nowMs);
  expect(rows.map(row=>[row.originId,row.freshness,row.currentReady,row.lastReport?.state??null,row.lastReport?.stage??null]))
   .toEqual(readinessFixture.cases.map(item=>[item.origin,...item.expected]));
+});
+
+test("fleet and status print the activity of an origin (stage, progress, ages) and its boot fault in both languages, and nothing for an origin without them",async()=>{
+ const store=temp("store"),server=machine(store,"g1-server"),now=Date.now();
+ const idle={passes:0,lastMs:null,dutyPercent:null},silent={publishMs:{p50:null,p95:null},applyMs:{p50:null,p95:null},samples:{publish:0,apply:0},tiers:{hot:idle,sweep:idle,file:idle,walk:idle,view:idle}};
+ const attest=(originId:string):FleetAttestationV1=>({version:1,originId,groupId:"g1",platform:"linux",wallMs:now,hlc:`${String(now).padStart(13,"0")}-000000-${originId}`,sync:true,code:"d".repeat(64),cursors:{},files:0,manifest:"0".repeat(64),head:null,indexTree:null,view:null,guards:null,latency:silent,queue:{incoming:0}} as FleetAttestationV1);
+ for(const origin of ["g1-server","g1-m05","g1-m06"]){await writeAttestationV1(store,attest(origin));}
+ writeFileSync(join(store,"v1","origins","g1-m05","activity.json"),JSON.stringify({version:1,originId:"g1-m05",wallMs:now,stage:"absorb-loose",sinceMs:now-90_000,progressMs:now-5_000,startedMs:now-600_000,done:15076,total:715195,turnMs:0,stages:{}}));
+ writeFileSync(join(store,"v1","origins","g1-m05","boot-fault.json"),JSON.stringify({version:1,originId:"g1-m05",count:4,reason:"exit 137 (the event loop was blocked for 121 s)",source:"worktree",wallMs:now}));
+ for(const command of ["fleet","status"]){
+  const english=await run(command,store,server,"en"),german=await run(command,store,server,"de");
+  const activity=english.lines.filter(line=>line.includes("g1-m05")&&line.includes("absorb-loose")),aktiv=german.lines.filter(line=>line.includes("g1-m05")&&line.includes("absorb-loose"));
+  expect(activity,command).toHaveLength(1);expect(activity[0]).toContain("15076/715195");expect(activity[0]).toContain("activity");
+  expect(aktiv,command).toHaveLength(1);expect(aktiv[0]).toContain("Aktivität");
+  const fault=english.lines.filter(line=>line.includes("g1-m05")&&line.includes("4 times in a row")),fehler=german.lines.filter(line=>line.includes("g1-m05")&&line.includes("4 Mal hintereinander"));
+  expect(fault,command).toHaveLength(1);expect(fault[0]).toContain("blocked for 121 s");expect(fehler,command).toHaveLength(1);
+  expect(english.lines.some(line=>line.includes("g1-m06")&&(line.includes("absorb-loose")||line.includes("times in a row"))),command).toBe(false);
+ }
 });

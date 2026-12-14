@@ -11,6 +11,7 @@ import Ajv from "ajv";
 import fixture from "./🔣️.json";
 import fixtureSchema from "./🧬️schema/🔣️.json";
 import schema from "../🏊️pool/🧬️schema/🔣️.json";
+import{holderStartV1}from"../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
 import {awaitGrowingV1,recycleReasonV1,choosePoolV1,grantedPoolV1,ownGrantPoolV1,GRAPH_FARM_MESSAGES_V1,GRAPH_FARM_POLICY_V1,createFarmV1,graphFarmRuntimeEnvironmentV1,planGraphFarmV1,renderGraphFarmMessagesV1,selectGraphFarmLanguagesV1} from "../🏊️pool/🟨️.mjs";
 import {EventEmitter} from "node:events";
 import {closeProjectFarmsV1,openProjectFarmV1 as openFarmV1} from "../🟨️.mjs";
@@ -142,7 +143,7 @@ const stage=(root:string,project:typeof corpus.projects[number],written:Set<stri
  for(const index of project.blocks)put(`inference/np/ob/${sha(corpus.blocks[index]!)}.br`,brotliCompressSync(Buffer.from(corpus.blocks[index]!)));
  for(const receipt of project.receipts)put(`inference/${receipt.name}`,receipt.text);
  for(const pack of project.packs)put(`inference/${pack.name}`,pack.text);
- put(`inference/np/${hex24(project.root)}.json`,project.record);
+ put(`inference/np/${hex24(project.root)}-aaaaaaaaaaaa.json`,project.record);
  return names;
 };
 const walk=(root:string,at=root):string[]=>readdirSync(at,{withFileTypes:true}).flatMap(entry=>entry.isDirectory()?walk(root,join(at,entry.name)):[relative(root,join(at,entry.name)).split(sep).join("/")]);
@@ -177,14 +178,14 @@ test("adopting the same leaves again publishes nothing and no leaf that stood is
 });
 
 test.skipIf(process.platform==="win32")("the record that names the other leaves is published last, so a failing batch never leaves a record whose leaves are missing",()=>{
- const staging=scratch(),target=scratch(),project=corpus.projects[0]!,names=stage(staging,project,new Set<string>()),record=names.find(name=>/^inference\/np\/[0-9a-f]{24}\.json$/u.test(name))!;
+ const staging=scratch(),target=scratch(),project=corpus.projects[0]!,names=stage(staging,project,new Set<string>()),record=names.find(name=>/^inference\/np\/[0-9a-f]{24}-[0-9a-f]{12}\.json$/u.test(name))!;
  mkdirSync(join(target,"inference","rr"),{recursive:true});chmodSync(join(target,"inference","rr"),0o500);
  try{expect(()=>adopt(target,staging,[record,...names.filter(name=>name!==record)])).toThrow();expect(existsSync(join(target,record))).toBe(false);}
  finally{chmodSync(join(target,"inference","rr"),0o700);}
 });
 
 test("a receipt or pack that stands is the first writer's and a record is replaced by the newer one",()=>{
- const first=scratch(),second=scratch(),target=scratch(),project=corpus.projects[0]!,receipt=`inference/${project.receipts[0]!.name}`,record=`inference/np/${hex24(project.root)}.json`;
+ const first=scratch(),second=scratch(),target=scratch(),project=corpus.projects[0]!,receipt=`inference/${project.receipts[0]!.name}`,record=`inference/np/${hex24(project.root)}-aaaaaaaaaaaa.json`;
  const names=stage(first,project,new Set<string>());stage(second,project,new Set<string>());
  writeFileSync(join(second,receipt),"another writer");writeFileSync(join(second,record),"a newer record");
  adopt(target,first,names);
@@ -255,7 +256,7 @@ test("the farm starts the worker its own capacity grant pays for, accepts a host
   request:(((input:{preferredJobs:number}) => {asked.push(input.preferredJobs);let cancel!:(value:undefined)=>void;const granted=new Promise<{jobs:number;megabytes:number}|undefined>(done=>{grant=done;cancel=done;});return {granted,release:()=>{released.push("host");cancel(undefined);}};}) as never)})!;
  const id="farm_live_0001",capacity=join(root,"capacity"),plan=JSON.stringify({version:1,id,jobs:1,cpu:1,memoryMegabytes:2048,fixedMegabytes:1536,floorMegabytes:1981});
  mkdirSync(join(capacity,"grants"),{recursive:true});
- writeFileSync(join(capacity,"grants",id+".json"),JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:7168,admittedAtMs:Date.now(),observedMegabytes:null,pid:process.pid,bootAtMs:Math.round((Date.now()-uptime()*1000)/1000)*1000}));
+ writeFileSync(join(capacity,"grants",id+".json"),JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:7168,admittedAtMs:Date.now(),observedMegabytes:null,pid:process.pid,startMs:holderStartV1(process.pid).startMs,bootAtMs:Math.round((Date.now()-uptime()*1000)/1000)*1000}));
 
  const farm=open({LANG:"en_US.UTF-8",SEMIO_SLICE_LEAN:"off",SEMIO_HOST_CAPACITY_DIRECTORY:capacity,SEMIO_HOST_CAPACITY_PLAN:plan});
  const job=(name:string)=>({name,root:name,json:{},native:false,pipeline:false,nativeRoot:name,selectedInputs:[],head:[],cacheKey:"0".repeat(24)});
@@ -292,7 +293,7 @@ test("a cold generation starts the owned worker before a quarter of the projects
  const root=scratch(),children:ScriptedChild[]=[],lines:string[]=[],log:string[]=[];
  const id="farm_cold_00001",capacity=join(root,"capacity"),plan=JSON.stringify({version:1,id,jobs:1,cpu:1,memoryMegabytes:2048,fixedMegabytes:1536,floorMegabytes:1981});
  mkdirSync(join(capacity,"grants"),{recursive:true});
- writeFileSync(join(capacity,"grants",id+".json"),JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:7168,admittedAtMs:Date.now(),observedMegabytes:null,pid:process.pid,bootAtMs:Math.round((Date.now()-uptime()*1000)/1000)*1000}));
+ writeFileSync(join(capacity,"grants",id+".json"),JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:7168,admittedAtMs:Date.now(),observedMegabytes:null,pid:process.pid,startMs:holderStartV1(process.pid).startMs,bootAtMs:Math.round((Date.now()-uptime()*1000)/1000)*1000}));
  let grant!:(value:{jobs:number;megabytes:number}|undefined)=>void;
  const farm=openProjectFarmV1({workspaceRoot:root,context:{registry:null},contracts:{},launch:null,projects:566,commandInputs:null,projectsByRoot:new Map(),componentRoots:[],environment:{LANG:"en_US.UTF-8",SEMIO_SLICE_LEAN:"off",SEMIO_HOST_CAPACITY_DIRECTORY:capacity,SEMIO_HOST_CAPACITY_PLAN:plan},processed:()=>400,cores:10,write:line=>lines.push(line),engage:true,spawnProcess:(()=>{const child=new ScriptedChild("cold",log);children.push(child);return child;}) as never,request:(()=>({granted:new Promise<{jobs:number;megabytes:number}|undefined>(done=>{grant=done;}),release:()=>undefined})) as never})!;
  expect(children.length).toBe(1);
@@ -350,7 +351,7 @@ class GatedChild extends ScriptedChild{constructor(tag:string,log:string[],reado
 const grantFile=(root:string,id:string)=>{
  const capacity=join(root,"capacity"),plan=JSON.stringify({version:1,id,jobs:1,cpu:1,memoryMegabytes:2048,fixedMegabytes:1536,floorMegabytes:1981});
  mkdirSync(join(capacity,"grants"),{recursive:true});
- writeFileSync(join(capacity,"grants",id+".json"),JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:7168,admittedAtMs:Date.now(),observedMegabytes:null,pid:process.pid,bootAtMs:Math.round((Date.now()-uptime()*1000)/1000)*1000}));
+ writeFileSync(join(capacity,"grants",id+".json"),JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:7168,admittedAtMs:Date.now(),observedMegabytes:null,pid:process.pid,startMs:holderStartV1(process.pid).startMs,bootAtMs:Math.round((Date.now()-uptime()*1000)/1000)*1000}));
  return {LANG:"en_US.UTF-8",SEMIO_SLICE_LEAN:"off",SEMIO_HOST_CAPACITY_DIRECTORY:capacity,SEMIO_HOST_CAPACITY_PLAN:plan};
 };
 const pendingRequest=(released:string[]=[])=>(()=>{let cancel!:(value:undefined)=>void;return{granted:new Promise<undefined>(done=>{cancel=done;}),release:()=>{released.push("host");cancel(undefined);}};}) as never;

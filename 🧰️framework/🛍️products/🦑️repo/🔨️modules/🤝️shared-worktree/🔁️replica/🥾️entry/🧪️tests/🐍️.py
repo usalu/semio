@@ -45,6 +45,35 @@ for case in FIXTURE["decisions"]:
 for case in FIXTURE["guards"]:
     if case["admitted"]: check(static_ok(case["source"]),"guard "+case["name"]+" admitted but breaks the static rule")
 
+def channel(case):
+    if case["pinned"] is None: return ("idle","channel.pin-missing")
+    if not case["complete"]: return ("idle","channel.incomplete")
+    if case["snapshotBoot"] is None: return ("idle","channel.no-boot")
+    if case["snapshotBoot"]<=case["installedBoot"]: return ("idle","channel.not-newer")
+    if case["stateDigest"]==case["pinned"]:
+        if case["attempts"]>=5: return ("stop","channel.exhausted")
+        if case["nowMs"]<case["nextMs"]: return ("wait","channel.backoff")
+    return ("install","channel.install")
+
+for case in FIXTURE["channel"]:
+    check(channel(case)==(case["expected"]["action"],case["expected"]["reason"]),"channel "+case["name"])
+def pick(case):
+    ok={row["digest"]:row for row in case["snapshots"] if row["complete"]}
+    for pin in case["pins"]:
+        if pin in ok: return pin
+    if not ok: return None
+    return sorted(ok.values(),key=lambda row:(-row["createdMs"],row["digest"]))[0]["digest"]
+
+for case in FIXTURE["channelPick"]:
+    check(pick(case)==case["expected"],"pick "+case["name"])
+for case in FIXTURE["channelBackoff"]:
+    check(min(60000*2**(case["attempts"]-1),3600000)==case["expectedMs"],"backoff %d"%case["attempts"])
+policy=SCHEMA["definitions"]["BootChannel"]["const"]
+check(policy["maximumAttempts"]==5 and policy["backoffMilliseconds"]==60000 and policy["backoffMaximumMilliseconds"]==3600000,"channel policy")
+for code,row in policy["messages"].items(): check(bool(row["en"]) and bool(row["de"]),"channel message "+code)
+boot=open(os.path.join(ENTRY,[n for n in os.listdir(ENTRY) if n.endswith(".mjs")][0]),encoding="utf8").read()
+check("retired" not in boot.split("export async function bootChannelV1")[1].split("\nconst restartFile")[0],"the boot channel names retired.json")
+
 trampoline=open(os.path.join(ENTRY,"..","📜️script.ts"),encoding="utf8").read()
 check(static_ok(trampoline),"the trampoline breaks the static import rule")
 check("--trampoline-self-test" in trampoline,"the trampoline has no self-test")
@@ -53,7 +82,11 @@ names=sorted(os.listdir(ENTRY))
 sources=[n for n in names if os.path.splitext(n)[1] in (".mjs",".sh",".ps1")]
 check(len(sources)==3,"the entry directory must hold exactly one .mjs, .sh and .ps1")
 manifest={"boot"+os.path.splitext(n)[1]:{"sha256":hashlib.sha256(open(os.path.join(ENTRY,n),"rb").read()).hexdigest(),"bytes":os.path.getsize(os.path.join(ENTRY,n))} for n in sources}
-check(set(manifest)=={"boot.mjs","boot.sh","boot.ps1"},"installed names")
+reader=os.path.normpath(os.path.join(ENTRY,*policy["readerSource"].split("/")))
+check(os.path.isfile(reader),"the statfs reader of the policy exists")
+manifest[policy["readerFile"]]={"sha256":hashlib.sha256(open(reader,"rb").read()).hexdigest(),"bytes":os.path.getsize(reader)}
+check(set(manifest)=={"boot.mjs","boot.sh","boot.ps1",policy["readerFile"]},"installed names")
+check(set(SCHEMA["definitions"]["EntryManifest"]["properties"]["files"]["required"])==set(manifest),"the manifest schema requires the installed files")
 check(all(re.fullmatch("[0-9a-f]{64}",v["sha256"]) for v in manifest.values()),"manifest hashes")
 
 try:

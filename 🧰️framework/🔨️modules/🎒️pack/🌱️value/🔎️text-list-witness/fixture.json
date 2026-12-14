@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"id":"empty","texts":[]},{"id":"short","texts":["a","é","a"]},{"id":"mixed","texts":["short",{"unit":"x","repeat":129}]},{"id":"repeated-long","texts":[{"unit":"z","repeat":129},{"unit":"z","repeat":129}]}]}

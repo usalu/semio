@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+const db=new DatabaseSync(":memory:");const q=db.prepare("SELECT CASE WHEN ? = 0 THEN NULL WHEN ? = 1 THEN 1 ELSE 0 END AS result");
+for(const [source,edge,expected] of [[1,1,1],[1,0,0],[0,1,null],[0,0,null]])assert.equal(q.get(source,edge).result,expected);
+const p="✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🔎️original-body/edge-job.rs";const s=readFileSync(p,"utf8");
+for(const x of ["LayoutEdgeJob","step_edge","LayoutEdgeExpected","retirement_demands","JobStep::Done"])assert.ok(s.includes(x),x);
+console.log("four SQLite disposition laws and source checks passed");
+const f=readFileSync("✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🔎️original-body/edge-factory.rs","utf8");
+for(const x of ["LayoutEdgeFactory","matches_expected","advance_edge","prepare_edge_job","close_step"])assert.ok(f.includes(x),x);

@@ -1,0 +1,7 @@
+# Compiler Environment Handoff Audit
+
+The repository compiler environment validator has two production call sites: compiler-store launch admission and Cargo dependency admission. Native artifact planning opens or reuses its compiler store before it creates the Cargo input view, so this path does not demonstrate a later fresh compiler-store launch with issued flags. A fresh store would invoke launch admission, whereas retained store reuse bypasses it. No downstream fresh-store path taking the issued view was established in this audit.
+
+Cargo inputs have additional concrete repetitions. The normal input route admits the incoming environment for lock checking, captures a configuration view and then enters owned inputs with the view environment; owned inputs admit again. The adopted selection branch also enters owned inputs with its retained issued environment. Nested compiler requests enter the input route again, whose lock-check admission precedes the adopted-selection lookup. Resolution and input-reader paths also admit before configuration and again with the resulting view.
+
+The immutable configuration view is held with storage and resource-control custody, publishes the canonical encoded effective flags, and rechecks the physical capture and native compiler while its live scope persists. A correction at an admission handoff must preserve that exact live custody rather than trusting a digest or equal text alone. No edits to implementation, build, or browser run were made in this audit.

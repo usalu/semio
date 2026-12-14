@@ -1,0 +1,2182 @@
+[
+ {
+  "path": ",",
+  "commit": "31ba7e90684",
+  "A": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+  "B": null,
+  "head_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+  "work_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧾outline/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "48d338c98b5e71043a7ab1d20d372091a6e7a0a8",
+  "B": "00fa1011d2700b50aadf18093131a43364f48b2e",
+  "head_blob": "48d338c98b5e71043a7ab1d20d372091a6e7a0a8",
+  "work_blob": "48d338c98b5e71043a7ab1d20d372091a6e7a0a8",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔗️.graphql",
+  "commit": "31ba7e90684",
+  "A": "6b8605c23607de133a95d4a7a9a81f6df70b3115",
+  "B": "b9ac074e72e953ca14bb4e4c2f36eba2dbede2d3",
+  "head_blob": "6b8605c23607de133a95d4a7a9a81f6df70b3115",
+  "work_blob": "6b8605c23607de133a95d4a7a9a81f6df70b3115",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql",
+  "commit": "31ba7e90684",
+  "A": "a85881990296e8af98d9ba29c336e8ed25c59ab4",
+  "B": "96333e19b9ddbfc11d79c8db38521fddf55f2213",
+  "head_blob": "a85881990296e8af98d9ba29c336e8ed25c59ab4",
+  "work_blob": "a85881990296e8af98d9ba29c336e8ed25c59ab4",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔗️.graphql",
+  "commit": "31ba7e90684",
+  "A": "45934a6de12d82633c16d5c34d78739c1f50cc65",
+  "B": "ef0da1ea76305de05efb173c048744cf56a40090",
+  "head_blob": "45934a6de12d82633c16d5c34d78739c1f50cc65",
+  "work_blob": "45934a6de12d82633c16d5c34d78739c1f50cc65",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🧵️retained/🎬️scene/🧾️typed/📇️catalog.json",
+  "commit": "31ba7e90684",
+  "A": "aac25da4a9bf6870c3f1e92a0171e4a19ae245f1",
+  "B": "68cc4270b3f7f55a3ac7dda43d9f5d6c21b85d4e",
+  "head_blob": "aac25da4a9bf6870c3f1e92a0171e4a19ae245f1",
+  "work_blob": "aac25da4a9bf6870c3f1e92a0171e4a19ae245f1",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🌍️mutate-en1997-1/🐍️.py",
+  "commit": "31ba7e90684",
+  "A": "5e6634bee773fb5f453a6029f828b0d223fc2bdc",
+  "B": "ced1cd2fc80fee42b237622760ee153ebcf05006",
+  "head_blob": "5e6634bee773fb5f453a6029f828b0d223fc2bdc",
+  "work_blob": "5e6634bee773fb5f453a6029f828b0d223fc2bdc",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔗️.graphql",
+  "commit": "31ba7e90684",
+  "A": "9f09c57c0d22cc2b85df6d3f4ebcce253b522482",
+  "B": "239194e8e774b1f2847de6bd74ae783701610f35",
+  "head_blob": "9f09c57c0d22cc2b85df6d3f4ebcce253b522482",
+  "work_blob": "9f09c57c0d22cc2b85df6d3f4ebcce253b522482",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔗️.graphql",
+  "commit": "31ba7e90684",
+  "A": "74568f95098009dafc7b355ee9bb3618be357eae",
+  "B": "a69299118498432fd809bf68bf7f23e8ff938ed8",
+  "head_blob": "74568f95098009dafc7b355ee9bb3618be357eae",
+  "work_blob": "74568f95098009dafc7b355ee9bb3618be357eae",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql",
+  "commit": "31ba7e90684",
+  "A": "39bd38afd7828e321f46053186067a26e2a9126d",
+  "B": "245ad6c514ea319618d2bda25749a97d5a58ca93",
+  "head_blob": "39bd38afd7828e321f46053186067a26e2a9126d",
+  "work_blob": "39bd38afd7828e321f46053186067a26e2a9126d",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🏭️mutate-vdi3805-1/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "4a7eafc3adfe6df44d98874deef394d667017079",
+  "B": "9bb9989b9886a33a698e33dea42011ea06cecd94",
+  "head_blob": "4a7eafc3adfe6df44d98874deef394d667017079",
+  "work_blob": "4a7eafc3adfe6df44d98874deef394d667017079",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json",
+  "commit": "31ba7e90684",
+  "A": "71d30fb2d59bdc269ef4d6f9cdfd1893c16f6db5",
+  "B": "5b405a3496c801bdfb5d597cc3dfcb4a771f6af7",
+  "head_blob": "71d30fb2d59bdc269ef4d6f9cdfd1893c16f6db5",
+  "work_blob": "71d30fb2d59bdc269ef4d6f9cdfd1893c16f6db5",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts",
+  "commit": "31ba7e90684",
+  "A": "78f2d975d3a6160a47af3ce01895d17762e974c9",
+  "B": "2f2a078a0a2d46ef9509b2500810e66bb3e89c96",
+  "head_blob": "78f2d975d3a6160a47af3ce01895d17762e974c9",
+  "work_blob": "78f2d975d3a6160a47af3ce01895d17762e974c9",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️demo/🟦️.ts",
+  "commit": "31ba7e90684",
+  "A": "85b03060ed566709a0514cd93411887cc4017214",
+  "B": "79fcf954929176b5916c6a23e12ad364931ac66a",
+  "head_blob": "85b03060ed566709a0514cd93411887cc4017214",
+  "work_blob": "85b03060ed566709a0514cd93411887cc4017214",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️demo/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "9455bc0d4a00976d08e6ef88bee084ee70c90189",
+  "B": "324e6727217b883ed525745daaf038a637e94b96",
+  "head_blob": "9455bc0d4a00976d08e6ef88bee084ee70c90189",
+  "work_blob": "9455bc0d4a00976d08e6ef88bee084ee70c90189",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/📇️mutate-iso16757-1/🐍️.py",
+  "commit": "31ba7e90684",
+  "A": "48cd4626c1ac835454e793451c51d37adae9989e",
+  "B": "41999dab66c3a638beae7fcf6148a33a5df5e764",
+  "head_blob": "48cd4626c1ac835454e793451c51d37adae9989e",
+  "work_blob": "48cd4626c1ac835454e793451c51d37adae9989e",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/📇️mutate-iso16757-1/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "f8656e61168adebfe9d2b4f9b294563765e1b895",
+  "B": "3e189da22beeedb36faa8ea1787920ed73ee6c39",
+  "head_blob": "f8656e61168adebfe9d2b4f9b294563765e1b895",
+  "work_blob": "f8656e61168adebfe9d2b4f9b294563765e1b895",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔗️.graphql",
+  "commit": "31ba7e90684",
+  "A": "b30abc410fdf7e4e0b674c01f8843581fde0b7b5",
+  "B": "d28370dc48f6513a8a3d90a77854e51c41a4e101",
+  "head_blob": "b30abc410fdf7e4e0b674c01f8843581fde0b7b5",
+  "work_blob": "b30abc410fdf7e4e0b674c01f8843581fde0b7b5",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json",
+  "commit": "31ba7e90684",
+  "A": "4a157596e7b5d9d672eb063df7ba2884dd37b143",
+  "B": "93d5b3b5cdac041230bd52dbbca35e019efba7a2",
+  "head_blob": "4a157596e7b5d9d672eb063df7ba2884dd37b143",
+  "work_blob": "4a157596e7b5d9d672eb063df7ba2884dd37b143",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🛰️.proto",
+  "commit": "31ba7e90684",
+  "A": "b1218192818e21ffeb155da874b7d17422a6fa82",
+  "B": "599b436191f26ff74ffc11f1d51050ddea06a38f",
+  "head_blob": "b1218192818e21ffeb155da874b7d17422a6fa82",
+  "work_blob": "b1218192818e21ffeb155da874b7d17422a6fa82",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts",
+  "commit": "31ba7e90684",
+  "A": "38de6b4824e7dec6b0c314dfcc421320c03cd2d3",
+  "B": "53fcc483fbb5d5813782fe3f7177c7fad23c5bf6",
+  "head_blob": "38de6b4824e7dec6b0c314dfcc421320c03cd2d3",
+  "work_blob": "38de6b4824e7dec6b0c314dfcc421320c03cd2d3",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔗️.graphql",
+  "commit": "31ba7e90684",
+  "A": "459a21f28677dd9ecfebb40f9f13e4f1f9e54140",
+  "B": "f16140535128197a15d1fa6daaa9acf6816b01e4",
+  "head_blob": "459a21f28677dd9ecfebb40f9f13e4f1f9e54140",
+  "work_blob": "459a21f28677dd9ecfebb40f9f13e4f1f9e54140",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json",
+  "commit": "31ba7e90684",
+  "A": "f2289128c3473edabaa9c6398ebaaa0d262505a3",
+  "B": "406b4edd12068474e10db9f1c37dec951b9eeda0",
+  "head_blob": "f2289128c3473edabaa9c6398ebaaa0d262505a3",
+  "work_blob": "f2289128c3473edabaa9c6398ebaaa0d262505a3",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🛰️.proto",
+  "commit": "31ba7e90684",
+  "A": "6ca0549eaf557bbcb62ca5fc9920e7c3db0e4674",
+  "B": "a2b30eddeb6e21f3c0af089a4aea18a0cac65d3f",
+  "head_blob": "6ca0549eaf557bbcb62ca5fc9920e7c3db0e4674",
+  "work_blob": "6ca0549eaf557bbcb62ca5fc9920e7c3db0e4674",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🟦️.ts",
+  "commit": "31ba7e90684",
+  "A": "c19a0ea31e78c87c81cab3cdaf2c17b08e81f49e",
+  "B": "cb6b3cf32e846c8eaf20d27e59576ce7ae51921e",
+  "head_blob": "c19a0ea31e78c87c81cab3cdaf2c17b08e81f49e",
+  "work_blob": "c19a0ea31e78c87c81cab3cdaf2c17b08e81f49e",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "b3f7c75bca8c20d09a4c00ac17bd5acc79f5c34a",
+  "B": "657de72640e51a4e6ef824a0c915c7ce896bb082",
+  "head_blob": "b3f7c75bca8c20d09a4c00ac17bd5acc79f5c34a",
+  "work_blob": "b3f7c75bca8c20d09a4c00ac17bd5acc79f5c34a",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json",
+  "commit": "31ba7e90684",
+  "A": "a34428ab1c94a7dd00d34c68dde14204f1ced881",
+  "B": "c09b8bdea792e4c9b9c0a4883b9821ba5e8abd46",
+  "head_blob": "a34428ab1c94a7dd00d34c68dde14204f1ced881",
+  "work_blob": "a34428ab1c94a7dd00d34c68dde14204f1ced881",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts",
+  "commit": "31ba7e90684",
+  "A": "8baebe089493acf446f11825f631a546fc5836ef",
+  "B": "70b3626ceeff21b55cce139743d7db6b3375f000",
+  "head_blob": "8baebe089493acf446f11825f631a546fc5836ef",
+  "work_blob": "8baebe089493acf446f11825f631a546fc5836ef",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🔩️mutate-en1993-1/🐍️.py",
+  "commit": "31ba7e90684",
+  "A": "d04658f387f9be662692b68146b837bc3016bdb5",
+  "B": "f086911445f1ed04b480a676bb55220660c72701",
+  "head_blob": "d04658f387f9be662692b68146b837bc3016bdb5",
+  "work_blob": "d04658f387f9be662692b68146b837bc3016bdb5",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🔩️mutate-en1993-1/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "91913f582e541acb01ca8ee3d9467814cca386f8",
+  "B": "3537dc94e04a5a3cdb8eadd5b67bcf84ce6f04d5",
+  "head_blob": "91913f582e541acb01ca8ee3d9467814cca386f8",
+  "work_blob": "91913f582e541acb01ca8ee3d9467814cca386f8",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-en1994-1/🐍️.py",
+  "commit": "31ba7e90684",
+  "A": "585399d5cae30eb0988a958b5edce3042a9c582e",
+  "B": "7dfcc5755f6fa6314431bf70e7cdafc2f53bb182",
+  "head_blob": "585399d5cae30eb0988a958b5edce3042a9c582e",
+  "work_blob": "585399d5cae30eb0988a958b5edce3042a9c582e",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "083d401d50f7ad4dbad5ceb0f630872ca2c67506",
+  "B": "d1da64c289dbb48e0a22074e5c724e203cd7a510",
+  "head_blob": "083d401d50f7ad4dbad5ceb0f630872ca2c67506",
+  "work_blob": "083d401d50f7ad4dbad5ceb0f630872ca2c67506",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/🦀️.rs",
+  "commit": "0aa75758822",
+  "A": "c1a633333cfb906dba4664b0eb7a022034ba5d80",
+  "B": "c8c486117b69a869ed274e4e99d29bb42986e2bc",
+  "head_blob": "c1a633333cfb906dba4664b0eb7a022034ba5d80",
+  "work_blob": "c1a633333cfb906dba4664b0eb7a022034ba5d80",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "b2c48098cb88c904eef7edb82690c8d442195d24",
+  "B": "d070c4ad6305a3800a81b3eb4c1f5e23da0fd645",
+  "head_blob": "b2c48098cb88c904eef7edb82690c8d442195d24",
+  "work_blob": "b2c48098cb88c904eef7edb82690c8d442195d24",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "003df430da644949035eceafe7c607da529d14e2",
+  "B": "fbba75e00698712b1f77751cc13af45537160903",
+  "head_blob": "003df430da644949035eceafe7c607da529d14e2",
+  "work_blob": "003df430da644949035eceafe7c607da529d14e2",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🚪️io/🔤️base64/🟦️.ts",
+  "commit": "31ba7e90684",
+  "A": "09715d4403721e22666d659ab5cf8a4e00c1c7fa",
+  "B": "a45021b0dcc9cb958bbc4acbfab148e6fabdb4dc",
+  "head_blob": "09715d4403721e22666d659ab5cf8a4e00c1c7fa",
+  "work_blob": "09715d4403721e22666d659ab5cf8a4e00c1c7fa",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🧰️framework/🛍️products/🎤️presentation/README.md",
+  "commit": "31ba7e90684",
+  "A": "8fe8c7a46a6af2b5ff8fc0ee2b05bebe227a1b82",
+  "B": "2241da86a67d4637223b7db65459b3ffa24d3a0f",
+  "head_blob": "8fe8c7a46a6af2b5ff8fc0ee2b05bebe227a1b82",
+  "work_blob": "8fe8c7a46a6af2b5ff8fc0ee2b05bebe227a1b82",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "73195f909be2a880b42c27031960b040b29b0faa",
+  "B": "f5f44a6daccfd9edb6b95f2eaf1af98b3812a81e",
+  "head_blob": "73195f909be2a880b42c27031960b040b29b0faa",
+  "work_blob": "73195f909be2a880b42c27031960b040b29b0faa",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/☀️update-renewables/🔺️diff/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "33aadd74ac087971e439e2bb8f60421eddba218e",
+  "B": "ca2818347a1c82022dfac310859ef4cec9b17f9b",
+  "head_blob": "33aadd74ac087971e439e2bb8f60421eddba218e",
+  "work_blob": "33aadd74ac087971e439e2bb8f60421eddba218e",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "09c89192189ff83429a338282a5b4362d9abb5e0",
+  "B": "a4e426d82728c122282274f446c951f6b13aaef0",
+  "head_blob": "09c89192189ff83429a338282a5b4362d9abb5e0",
+  "work_blob": "09c89192189ff83429a338282a5b4362d9abb5e0",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py",
+  "commit": "31ba7e90684",
+  "A": "7d73bf7e3dc8f4894352f7a785c2c336d47ecdfe",
+  "B": "4b676bb9767248bb54994b949e057f99412ed805",
+  "head_blob": "7d73bf7e3dc8f4894352f7a785c2c336d47ecdfe",
+  "work_blob": "7d73bf7e3dc8f4894352f7a785c2c336d47ecdfe",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🌎️hub/Cargo.toml",
+  "commit": "31ba7e90684",
+  "A": "f511be7e14f1445dc97707f541ba23b4f2979125",
+  "B": "3ce9bcf8fd92eb05356aac14849bf509c04c81d1",
+  "head_blob": "f511be7e14f1445dc97707f541ba23b4f2979125",
+  "work_blob": "f511be7e14f1445dc97707f541ba23b4f2979125",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🗣️dsl/🗣️idiom/🧪️tests/🔬️unit/🦀️.rs",
+  "commit": "0aa75758822",
+  "A": "e9e41db2ecd7e3acae3494848247661fe10125fe",
+  "B": "34fdd8042b7d611af9538d926f7d02317e0fe629",
+  "head_blob": "34fdd8042b7d611af9538d926f7d02317e0fe629",
+  "work_blob": "e9e41db2ecd7e3acae3494848247661fe10125fe",
+  "work_eq_A": true,
+  "head_eq_A": false
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🪶️sqlite/🫳️admission/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "58197a856a30308b232e24ca945923c0761185c2",
+  "B": "68dd9f4d1e72d3a370bb49312effb9cbde4a0b0f",
+  "head_blob": "58197a856a30308b232e24ca945923c0761185c2",
+  "work_blob": "58197a856a30308b232e24ca945923c0761185c2",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio",
+  "commit": "31ba7e90684",
+  "A": "60d72bcd6076a1a519bd003177ca70c0416630bb",
+  "B": "cb3a6734bcf3862cac10fe91ffe7ce60c7ff0c65",
+  "head_blob": "60d72bcd6076a1a519bd003177ca70c0416630bb",
+  "work_blob": "60d72bcd6076a1a519bd003177ca70c0416630bb",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql",
+  "commit": "31ba7e90684",
+  "A": "71ec1ea02701b753d4e67f65c528c0684a7bd56c",
+  "B": "b23024385ed6737d08798f9a4a1b1fd16c32773d",
+  "head_blob": "71ec1ea02701b753d4e67f65c528c0684a7bd56c",
+  "work_blob": "71ec1ea02701b753d4e67f65c528c0684a7bd56c",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts",
+  "commit": "31ba7e90684",
+  "A": "bcf8dadf855f9ffee3e8596e44d82a31cdf19a89",
+  "B": "6c59c0c9f6975bcada15db77207f39bdf09efdf2",
+  "head_blob": "bcf8dadf855f9ffee3e8596e44d82a31cdf19a89",
+  "work_blob": "bcf8dadf855f9ffee3e8596e44d82a31cdf19a89",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts",
+  "commit": "31ba7e90684",
+  "A": "9a3f6d470178588d66b32c8a1ccb331003daf7b5",
+  "B": "8cf09b4005a4706ceb99a7f1be2b6d03cd85256c",
+  "head_blob": "9a3f6d470178588d66b32c8a1ccb331003daf7b5",
+  "work_blob": "9a3f6d470178588d66b32c8a1ccb331003daf7b5",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio",
+  "commit": "31ba7e90684",
+  "A": "f435ead47805192b821bf5c6c9ae92f06b056ab9",
+  "B": "0cb1c02f5cb6d6abe17bbc7bf73a27067c38e0ed",
+  "head_blob": "f435ead47805192b821bf5c6c9ae92f06b056ab9",
+  "work_blob": "f435ead47805192b821bf5c6c9ae92f06b056ab9",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio",
+  "commit": "31ba7e90684",
+  "A": "b46ec8aeed9f2ef175469c7417f9504fb46ae898",
+  "B": "fe4f2c91419ec334222c00b385505ea30b5d9dc3",
+  "head_blob": "b46ec8aeed9f2ef175469c7417f9504fb46ae898",
+  "work_blob": "b46ec8aeed9f2ef175469c7417f9504fb46ae898",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql",
+  "commit": "31ba7e90684",
+  "A": "4779f922ddd021c7f5bb90c89bf7b92739b2b66d",
+  "B": "98a91ee6700b3089729b7c5ade51723b19d05b4b",
+  "head_blob": "4779f922ddd021c7f5bb90c89bf7b92739b2b66d",
+  "work_blob": "4779f922ddd021c7f5bb90c89bf7b92739b2b66d",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts",
+  "commit": "31ba7e90684",
+  "A": "84e808dc66a9c9ca97eceac96eb9e29e9eb1497b",
+  "B": "e86692bd3226d36aa48e7287ac34264efa6a7467",
+  "head_blob": "84e808dc66a9c9ca97eceac96eb9e29e9eb1497b",
+  "work_blob": "84e808dc66a9c9ca97eceac96eb9e29e9eb1497b",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🟦️.ts",
+  "commit": "31ba7e90684",
+  "A": "7ed647901689fe6f5cfd116fe83a9b6db3049812",
+  "B": "fefd2ee6a5b974f05eae9c31dd3948bd06141367",
+  "head_blob": "7ed647901689fe6f5cfd116fe83a9b6db3049812",
+  "work_blob": "7ed647901689fe6f5cfd116fe83a9b6db3049812",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio",
+  "commit": "31ba7e90684",
+  "A": "4f0dffb986e89df4ff54b83f2cddf10aa8367368",
+  "B": "aa435cd43a10f086de3eeda1c0270a6430c2acf2",
+  "head_blob": "4f0dffb986e89df4ff54b83f2cddf10aa8367368",
+  "work_blob": "4f0dffb986e89df4ff54b83f2cddf10aa8367368",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🔗️.graphql",
+  "commit": "31ba7e90684",
+  "A": "0fd89ee3e2b80f76d4951c64eaab4bd61d479a1a",
+  "B": "969af1f9267d2b3b00cee4054a6c0e231e12bacf",
+  "head_blob": "0fd89ee3e2b80f76d4951c64eaab4bd61d479a1a",
+  "work_blob": "0fd89ee3e2b80f76d4951c64eaab4bd61d479a1a",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql",
+  "commit": "31ba7e90684",
+  "A": "08d88a11084774f0e32fbbc73ea2346508262726",
+  "B": "4fd6c76a3a73ce128a98801d9724b874dc3531ad",
+  "head_blob": "08d88a11084774f0e32fbbc73ea2346508262726",
+  "work_blob": "08d88a11084774f0e32fbbc73ea2346508262726",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts",
+  "commit": "31ba7e90684",
+  "A": "c6af70e4e80b5191126fe89bf7e2890c96f49c41",
+  "B": "72f9f9a6352f8c33e9268ceaae889b27e74e1c1b",
+  "head_blob": "c6af70e4e80b5191126fe89bf7e2890c96f49c41",
+  "work_blob": "c6af70e4e80b5191126fe89bf7e2890c96f49c41",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts",
+  "commit": "31ba7e90684",
+  "A": "6b6cdc003f9becc0712a61025872fcc8e483c5d3",
+  "B": "8ac737adee905228fb489bd3d6694a613e14a91a",
+  "head_blob": "6b6cdc003f9becc0712a61025872fcc8e483c5d3",
+  "work_blob": "6b6cdc003f9becc0712a61025872fcc8e483c5d3",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧬️mutation-fixtures/🔀️transaction/🧬️mutations/📝️set-transaction/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "dee3fd3befa9167b4d401591d97e29256fe20d5a",
+  "B": "7cb721162fd5d23cdebb36cbbeae9f4677f9df84",
+  "head_blob": "dee3fd3befa9167b4d401591d97e29256fe20d5a",
+  "work_blob": "dee3fd3befa9167b4d401591d97e29256fe20d5a",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧬️mutation-fixtures/🔀️transaction/🧬️mutations/📣️set-transaction/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "954cdce8c6269227012e68b578f4beb00eee82c2",
+  "B": "0671f831b4a38b80ad4d3ddae7c3b05b8c31d655",
+  "head_blob": "954cdce8c6269227012e68b578f4beb00eee82c2",
+  "work_blob": "954cdce8c6269227012e68b578f4beb00eee82c2",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "3d4ecc9720c4e80accdec1cdf2e98a06cf016777",
+  "B": "1a2e81a7b1b964f27ad8a2ac8fddf557f85c50a4",
+  "head_blob": "3d4ecc9720c4e80accdec1cdf2e98a06cf016777",
+  "work_blob": "3d4ecc9720c4e80accdec1cdf2e98a06cf016777",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧪️tests/🔬️unit/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "e8ce54da598ca548d23ce532c367b703a4180ad9",
+  "B": "bd46ba4e98f3c94f85c1c29d71dcce290a85034a",
+  "head_blob": "e8ce54da598ca548d23ce532c367b703a4180ad9",
+  "work_blob": "e8ce54da598ca548d23ce532c367b703a4180ad9",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📁️current/🟦️.ts",
+  "commit": "2dab52f8517",
+  "A": "dbc4c53c684e0b96ca4223ea4f00a0baa52a456b",
+  "B": "7c0c3463ace8232f11400dfc9bc1c059f208a6dd",
+  "head_blob": "dbc4c53c684e0b96ca4223ea4f00a0baa52a456b",
+  "work_blob": "dbc4c53c684e0b96ca4223ea4f00a0baa52a456b",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🎛️semantic.json",
+  "commit": "31ba7e90684",
+  "A": "5c43d178d4a4d239de90986655b9a6d91b38cf32",
+  "B": "7e26c388cf77b4ccc4457217ffe0908224952095",
+  "head_blob": "5c43d178d4a4d239de90986655b9a6d91b38cf32",
+  "work_blob": "5c43d178d4a4d239de90986655b9a6d91b38cf32",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏢️building/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "66a1cd35e44aa5cbbd10dcf28d61c4ee5b0ae560",
+  "B": "6f7184f290ecc7f24739882d8a89cf4099c42ee8",
+  "head_blob": "66a1cd35e44aa5cbbd10dcf28d61c4ee5b0ae560",
+  "work_blob": "66a1cd35e44aa5cbbd10dcf28d61c4ee5b0ae560",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌡️thermal/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "a0cea35722574415660b98852ab7cc9ee390e7e6",
+  "B": "e0a16572c7650960ccde62149aeab0d026eab3f5",
+  "head_blob": "a0cea35722574415660b98852ab7cc9ee390e7e6",
+  "work_blob": "a0cea35722574415660b98852ab7cc9ee390e7e6",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️products/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "879de0ea852f10d355937c8a43aaf7e2eb4a2f7c",
+  "B": "33f4184487b30fb21f6b300ab40d8568c6ab5355",
+  "head_blob": "879de0ea852f10d355937c8a43aaf7e2eb4a2f7c",
+  "work_blob": "879de0ea852f10d355937c8a43aaf7e2eb4a2f7c",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📇️catalogue/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "803f4084184472e42a8a5f7bdb5ca61d2e288237",
+  "B": "985a1d2092c28ea559a2b714bc8184e76b61d048",
+  "head_blob": "803f4084184472e42a8a5f7bdb5ca61d2e288237",
+  "work_blob": "803f4084184472e42a8a5f7bdb5ca61d2e288237",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️products/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "7921c8248bd99839ab0c36f8533098d2aaa0e72f",
+  "B": "61210d68c614c2e6780beeb24c812e5248b79f6a",
+  "head_blob": "7921c8248bd99839ab0c36f8533098d2aaa0e72f",
+  "work_blob": "7921c8248bd99839ab0c36f8533098d2aaa0e72f",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🦀️.rs",
+  "commit": "0aa75758822",
+  "A": "60c96d139c748833780271703cf317d7a1e7c22c",
+  "B": "4cb4db4caf5184aa693494a55f8283dc0ac559d0",
+  "head_blob": "4cb4db4caf5184aa693494a55f8283dc0ac559d0",
+  "work_blob": "60c96d139c748833780271703cf317d7a1e7c22c",
+  "work_eq_A": true,
+  "head_eq_A": false
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🔬️assets/🦀️.rs",
+  "commit": "0aa75758822",
+  "A": "b69d0d474d0884b050bbab4254d7793f0dd94fc8",
+  "B": "edf128cca8018d64362f7d523c7ecd5ed85f1f0c",
+  "head_blob": "edf128cca8018d64362f7d523c7ecd5ed85f1f0c",
+  "work_blob": "b69d0d474d0884b050bbab4254d7793f0dd94fc8",
+  "work_eq_A": true,
+  "head_eq_A": false
+ },
+ {
+  "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🧪️tests/🔬️model-laws/🦀️.rs",
+  "commit": "0aa75758822",
+  "A": "96e732cabdaa9c03f16915e2c7b485294270a495",
+  "B": "49f776b48e39c252f0b76c75c1e39f79df64540b",
+  "head_blob": "96e732cabdaa9c03f16915e2c7b485294270a495",
+  "work_blob": "96e732cabdaa9c03f16915e2c7b485294270a495",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧰️structure-helpers/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "b8cd24aa78516cc563e661e225ff5d64fb19373e",
+  "B": "e5f6effdf9ff061b00528e7b66be2f2e7ee5e713",
+  "head_blob": "b8cd24aa78516cc563e661e225ff5d64fb19373e",
+  "work_blob": "b8cd24aa78516cc563e661e225ff5d64fb19373e",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️companion/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "3e6a12b6ff00170f8fd2c393ff1d456960555d8d",
+  "B": "6a951ea7f97148d8a3115fd42801fef7e81b1d9d",
+  "head_blob": "3e6a12b6ff00170f8fd2c393ff1d456960555d8d",
+  "work_blob": "3e6a12b6ff00170f8fd2c393ff1d456960555d8d",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/🧭️io-mechanism/🦀️.rs",
+  "commit": "0aa75758822",
+  "A": "9c03af453d3753987c0d8153159b40b154ce5671",
+  "B": "d20c198c0af13a8b2e0da4a6d446094d9d01f484",
+  "head_blob": "d20c198c0af13a8b2e0da4a6d446094d9d01f484",
+  "work_blob": "9c03af453d3753987c0d8153159b40b154ce5671",
+  "work_eq_A": true,
+  "head_eq_A": false
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🪨️layer-and-duplicate-id-helpers/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "7e4c4de7c5790ddda2012421dab35817e37ba8fd",
+  "B": "0458025d62c179695354af6d8f218e560a037509",
+  "head_blob": "7e4c4de7c5790ddda2012421dab35817e37ba8fd",
+  "work_blob": "7e4c4de7c5790ddda2012421dab35817e37ba8fd",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔁️apply-and-inverse/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "916bddaac13c3a2f0e17cfa605b7b1074e052a64",
+  "B": "7fcb53d5e87dc2033bd02aac9d899e10f2ef483c",
+  "head_blob": "916bddaac13c3a2f0e17cfa605b7b1074e052a64",
+  "work_blob": "916bddaac13c3a2f0e17cfa605b7b1074e052a64",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌌️bin-04/🔬️unit/📮️document-codec-replay-and-projection-gate-laws/🦀️.rs",
+  "commit": "0aa75758822",
+  "A": "b45d1b0bd5865b6876d07a0ff2ce1573e1fb301e",
+  "B": "28c17cff1ac7c377892c78dd3720e1d166da22d2",
+  "head_blob": "28c17cff1ac7c377892c78dd3720e1d166da22d2",
+  "work_blob": "b45d1b0bd5865b6876d07a0ff2ce1573e1fb301e",
+  "work_eq_A": true,
+  "head_eq_A": false
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/📦️package-projection-contracts/🟦️.ts",
+  "commit": "2dab52f8517",
+  "A": "1e997c9903038866ed512ef887f460f6c36c7ac8",
+  "B": "a494ec962180eb6e9aaa0575abed5eb23153edbd",
+  "head_blob": "1e997c9903038866ed512ef887f460f6c36c7ac8",
+  "work_blob": "1e997c9903038866ed512ef887f460f6c36c7ac8",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/⚗️audit-generator-contracts/🟦️.ts",
+  "commit": "2dab52f8517",
+  "A": "8f65c8fc3914e1da196e6e27312f886a822ea48d",
+  "B": "17df0d07706c435694d839e0f7a70fe99c9b3d29",
+  "head_blob": "8f65c8fc3914e1da196e6e27312f886a822ea48d",
+  "work_blob": "8f65c8fc3914e1da196e6e27312f886a822ea48d",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🐹️go-layout/🧪️tests/🟦️.ts",
+  "commit": "2dab52f8517",
+  "A": "732d1200c064438352da4c2123edb8515ab4a3d0",
+  "B": "22cbdb5d3f024271d0d2d680aa95b6d220e70978",
+  "head_blob": "732d1200c064438352da4c2123edb8515ab4a3d0",
+  "work_blob": "732d1200c064438352da4c2123edb8515ab4a3d0",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🚦️concurrent/🧪️tests/📖️reader/🟦️.ts",
+  "commit": "31ba7e90684",
+  "A": "2cd42b8eaeec3542e54544d9f5ea436a36f37082",
+  "B": "8cc3a58b0be4376403bcb9f8e4e0ff6306d26e0e",
+  "head_blob": "2cd42b8eaeec3542e54544d9f5ea436a36f37082",
+  "work_blob": "2cd42b8eaeec3542e54544d9f5ea436a36f37082",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/⌨️command/🟦️.ts",
+  "commit": "31ba7e90684",
+  "A": "edb970800622bce6540558e268f32afb037ce9ce",
+  "B": "241515ccb050a73cf86c30761af4e6b627661524",
+  "head_blob": "edb970800622bce6540558e268f32afb037ce9ce",
+  "work_blob": "edb970800622bce6540558e268f32afb037ce9ce",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/⚖️equilibrium/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "0f5879b9dc96f9d1825d455161b46b8e7b529560",
+  "B": "c9f80cc2c17c89eaf934a51707532815bbd17b4a",
+  "head_blob": "0f5879b9dc96f9d1825d455161b46b8e7b529560",
+  "work_blob": "0f5879b9dc96f9d1825d455161b46b8e7b529560",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/〰️path-flattening/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "e254b29fd0870b4f8823dbee4e4aeb6728de9c52",
+  "B": "ef8b8d465916ea125fd4ec3a741e8943bb7321e6",
+  "head_blob": "e254b29fd0870b4f8823dbee4e4aeb6728de9c52",
+  "work_blob": "e254b29fd0870b4f8823dbee4e4aeb6728de9c52",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🌉️simply-supported/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "ab70e75860822bc091a4a2704c1574e3202b6281",
+  "B": "3a5db7184d908e38e1c269072136744aef7346f5",
+  "head_blob": "ab70e75860822bc091a4a2704c1574e3202b6281",
+  "work_blob": "ab70e75860822bc091a4a2704c1574e3202b6281",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🌡️blackbody-exchange/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "1f93ceb226e1e4c01a24b522d18f6fd9a9ec7cb9",
+  "B": "6a358eb83ef199b0128b879c7173d996e8059eed",
+  "head_blob": "1f93ceb226e1e4c01a24b522d18f6fd9a9ec7cb9",
+  "work_blob": "1f93ceb226e1e4c01a24b522d18f6fd9a9ec7cb9",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🍃️leaf-transpiration/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "310c9ff38ab61b8d8efd73ad1e33360c7e057cf6",
+  "B": "a93de1f039ee53ae94b6105dbc243e5099335c1d",
+  "head_blob": "310c9ff38ab61b8d8efd73ad1e33360c7e057cf6",
+  "work_blob": "310c9ff38ab61b8d8efd73ad1e33360c7e057cf6",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🎞️clip-sampling/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "38db5003346676f564a66986191e9929028572df",
+  "B": "73ec92b9cec49296680378b60b24ebb69ba1cfc0",
+  "head_blob": "38db5003346676f564a66986191e9929028572df",
+  "work_blob": "38db5003346676f564a66986191e9929028572df",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🏗️cantilever/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "db6bb3f35226df2b2167c12ff274baa76a818a08",
+  "B": "d4b211886d80c25e02b360b95435c1d886b8dce6",
+  "head_blob": "db6bb3f35226df2b2167c12ff274baa76a818a08",
+  "work_blob": "db6bb3f35226df2b2167c12ff274baa76a818a08",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/💧️vapour-pressure/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "65af6679e820ec2f597285db8b0a8b4da0b2e6e4",
+  "B": "c16986d96a6f5467b662e707a6fb228bc43737e4",
+  "head_blob": "65af6679e820ec2f597285db8b0a8b4da0b2e6e4",
+  "work_blob": "65af6679e820ec2f597285db8b0a8b4da0b2e6e4",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/📏️print-size/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "c5ab6783b9ac02a9e382819f80f4a8dc5a13cada",
+  "B": "a9672203e5e33b9761ae246d0bcf52fcdd718d49",
+  "head_blob": "c5ab6783b9ac02a9e382819f80f4a8dc5a13cada",
+  "work_blob": "c5ab6783b9ac02a9e382819f80f4a8dc5a13cada",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/📐️dxf-reopen/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "73cfe5fb495eb3cd03179a550c8ee7dcdb687357",
+  "B": "688192b9c948a0ec2bdbedea64a997afc7039986",
+  "head_blob": "73cfe5fb495eb3cd03179a550c8ee7dcdb687357",
+  "work_blob": "73cfe5fb495eb3cd03179a550c8ee7dcdb687357",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/📕️pdf-reopen/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "765096c619efc5cb82d945c973b0cfea9ad55eb6",
+  "B": "9c2cbd1797be07501e98e1a7c31dc50380865aba",
+  "head_blob": "765096c619efc5cb82d945c973b0cfea9ad55eb6",
+  "work_blob": "765096c619efc5cb82d945c973b0cfea9ad55eb6",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🖊️line-hierarchy/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "4e5efa15f824aed740855a76e4cc9b283195e6ce",
+  "B": "5744c46b087f46a5f3a454d633d41b8d8aa047a0",
+  "head_blob": "4e5efa15f824aed740855a76e4cc9b283195e6ce",
+  "work_blob": "4e5efa15f824aed740855a76e4cc9b283195e6ce",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🦴️forward-kinematics/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "ceb153be9509b30f53b0f508aa4afe24c7175da8",
+  "B": "2b57bd62cd8335267fa737ab92b405e8f73dab33",
+  "head_blob": "ceb153be9509b30f53b0f508aa4afe24c7175da8",
+  "work_blob": "ceb153be9509b30f53b0f508aa4afe24c7175da8",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🦶️centre-of-pressure/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "4e1925121c287d8e7ae46be4e242b4dea130fe8e",
+  "B": "dacc0dd10d076a196dc7d188999ebf005980c063",
+  "head_blob": "4e1925121c287d8e7ae46be4e242b4dea130fe8e",
+  "work_blob": "4e1925121c287d8e7ae46be4e242b4dea130fe8e",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🦶️foot-plant/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "acdfca1de41802afa7686ac89ec668a3a8a2e5f9",
+  "B": "a46d91e605509c5e0c3aff4b2d14c6dd5c605f88",
+  "head_blob": "acdfca1de41802afa7686ac89ec668a3a8a2e5f9",
+  "work_blob": "acdfca1de41802afa7686ac89ec668a3a8a2e5f9",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧍️two-foot-stance/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "5445e17b763a8fa8c06870c8b523a3f3d0a01c33",
+  "B": "a6c336b3f91fb3ac5dfd3bac0cc0337577725bfe",
+  "head_blob": "5445e17b763a8fa8c06870c8b523a3f3d0a01c33",
+  "work_blob": "5445e17b763a8fa8c06870c8b523a3f3d0a01c33",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧾️legend-units/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "e180eb869f81a4a3fdeff80f2af153c1e39b2a55",
+  "B": "c1307641a411e84e090589a11711619ffe9169e6",
+  "head_blob": "e180eb869f81a4a3fdeff80f2af153c1e39b2a55",
+  "work_blob": "e180eb869f81a4a3fdeff80f2af153c1e39b2a55",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🪢️tied-canopy/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "0514c1bd06a7dc41c382fa5f3047694759e8ed01",
+  "B": "bdcabaa9755a494d754b9cc1bcec4bb0daae88df",
+  "head_blob": "0514c1bd06a7dc41c382fa5f3047694759e8ed01",
+  "work_blob": "0514c1bd06a7dc41c382fa5f3047694759e8ed01",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/☁️condensation/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "a23ba4dd915b202c83d2c814f615d37b41262860",
+  "B": "9e3e32d60313fea6fc9c93ca14f113801fa99507",
+  "head_blob": "a23ba4dd915b202c83d2c814f615d37b41262860",
+  "work_blob": "a23ba4dd915b202c83d2c814f615d37b41262860",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/♾️physical-invariance/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "8fc39140669ec721e6f85c8282afad802c83418d",
+  "B": "42c423fe74607545e43c05be7684d66b356d6ad0",
+  "head_blob": "8fc39140669ec721e6f85c8282afad802c83418d",
+  "work_blob": "8fc39140669ec721e6f85c8282afad802c83418d",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🌀️parcel-jet/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "8755c111bb225f741bda57a3ba268d1902547d4a",
+  "B": "2f34994d2893fa9147378151c25fdaff953474c7",
+  "head_blob": "8755c111bb225f741bda57a3ba268d1902547d4a",
+  "work_blob": "8755c111bb225f741bda57a3ba268d1902547d4a",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🍃️penman-monteith/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "4abb267aa2c16584d0afe33e0e955da67ea6bf1d",
+  "B": "8d38b744b6600619a6529e7e8dfcd087a9ae5300",
+  "head_blob": "4abb267aa2c16584d0afe33e0e955da67ea6bf1d",
+  "work_blob": "4abb267aa2c16584d0afe33e0e955da67ea6bf1d",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🎨️thermal-legend/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "b9eca1f5376c75a6256bd6c76a1fbe78f7734d4a",
+  "B": "f43a7cb1cc4e8b996af81bbd98dc61e0a5827d41",
+  "head_blob": "b9eca1f5376c75a6256bd6c76a1fbe78f7734d4a",
+  "work_blob": "b9eca1f5376c75a6256bd6c76a1fbe78f7734d4a",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/💨️transport-assets/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "abde8b2f05928076acc74be7e9bcb49f4cde5754",
+  "B": "2f48511bdf7640ac7738aa960ed31fcb05c522ca",
+  "head_blob": "abde8b2f05928076acc74be7e9bcb49f4cde5754",
+  "work_blob": "abde8b2f05928076acc74be7e9bcb49f4cde5754",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧊️thermal-scenarios/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "f4e69af8571a835ec3cbe8cecf269c2234c57faa",
+  "B": "90eb2854b502efa8d382dcce8c1c41752eb46704",
+  "head_blob": "f4e69af8571a835ec3cbe8cecf269c2234c57faa",
+  "work_blob": "f4e69af8571a835ec3cbe8cecf269c2234c57faa",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧭️representation-resolution/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "cf3b5091323f121b450dc8d6c43e1b4ddefd6afc",
+  "B": "003707ab1d19cbe0140c0ba7f147477100c51af8",
+  "head_blob": "cf3b5091323f121b450dc8d6c43e1b4ddefd6afc",
+  "work_blob": "cf3b5091323f121b450dc8d6c43e1b4ddefd6afc",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🪞️representation-copied/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "69a738d7561223b8219d579a08dc07db20e88499",
+  "B": "c87036c9525a19bf82815978665f5c9d6d01aca3",
+  "head_blob": "69a738d7561223b8219d579a08dc07db20e88499",
+  "work_blob": "69a738d7561223b8219d579a08dc07db20e88499",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/⚖️compliance/🧭️spec-trace/🧪️tests/🔬️unit/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "d1c4a01fbccd41748eaf09d29400b37791704453",
+  "B": "d1387e8bb302eee4e4876ebad842ec74f126672e",
+  "head_blob": "d1c4a01fbccd41748eaf09d29400b37791704453",
+  "work_blob": "d1c4a01fbccd41748eaf09d29400b37791704453",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/📇️rows/🧪️tests/🔬️unit/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "be0691b71bdcc0a8346aeb0ebb383e3c31e9c60c",
+  "B": "8a53bbdf2eefe46433e26aa1106ce91cce4b82df",
+  "head_blob": "be0691b71bdcc0a8346aeb0ebb383e3c31e9c60c",
+  "work_blob": "be0691b71bdcc0a8346aeb0ebb383e3c31e9c60c",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🖼️visual-chrome/📦️packages/🦀️rust/Cargo.toml",
+  "commit": "31ba7e90684",
+  "A": "1cab6702156eaed2e0ee1422ba22fddccb6e85a1",
+  "B": "5db71d84788a10520b4fde5ca4761ee207e7bb87",
+  "head_blob": "1cab6702156eaed2e0ee1422ba22fddccb6e85a1",
+  "work_blob": "1cab6702156eaed2e0ee1422ba22fddccb6e85a1",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🔎️inspection/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "668a525f890c98773ba71c8e9aa0620b1d8c9574",
+  "B": "65a111fea31fbf13d309282316c9e8e6290ace60",
+  "head_blob": "668a525f890c98773ba71c8e9aa0620b1d8c9574",
+  "work_blob": "668a525f890c98773ba71c8e9aa0620b1d8c9574",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📜️ndp-tables/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "921670fd6be147d6af91b400eee4addb57ef4fd2",
+  "B": "fffba8433c5608c75bc22c8ab5d9fb98b98be7c5",
+  "head_blob": "921670fd6be147d6af91b400eee4addb57ef4fd2",
+  "work_blob": "921670fd6be147d6af91b400eee4addb57ef4fd2",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️combination-generator/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "d2810fb888b9c2e6b153f0d653c31af0eee8d586",
+  "B": "347a6580af9405076fdc5f8a1e8ee6ca1a0dbd2e",
+  "head_blob": "d2810fb888b9c2e6b153f0d653c31af0eee8d586",
+  "work_blob": "d2810fb888b9c2e6b153f0d653c31af0eee8d586",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/☀️update-renewables/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "ebea0fa009dbdd1dea82e035612f6d84d6bec565",
+  "B": "a558fd771b2c1bb9ac7d65e754a6180125c808fa",
+  "head_blob": "ebea0fa009dbdd1dea82e035612f6d84d6bec565",
+  "work_blob": "ebea0fa009dbdd1dea82e035612f6d84d6bec565",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/☀️update-renewables/✅apply/🔣️.mutation.json",
+  "commit": "31ba7e90684",
+  "A": "6f3839339c05fa9effc1112b98a20e1b529dd76a",
+  "B": "4939757ac3eddd55fe163952da5949c825783a41",
+  "head_blob": "6f3839339c05fa9effc1112b98a20e1b529dd76a",
+  "work_blob": "6f3839339c05fa9effc1112b98a20e1b529dd76a",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/⚖️change-geg-qp-factor/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "d25b0ef684e7ed061ab98a21688d12de087ccf85",
+  "B": "a569690f34b454be240b376bde631ca20a2add26",
+  "head_blob": "d25b0ef684e7ed061ab98a21688d12de087ccf85",
+  "work_blob": "d25b0ef684e7ed061ab98a21688d12de087ccf85",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/❄️update-cooling/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "f5479456e897228c0c1fc2e8a98ef5155f8d918b",
+  "B": "d6fd91bc02ac3cf5dc33be30f2cdf3b739504c51",
+  "head_blob": "f5479456e897228c0c1fc2e8a98ef5155f8d918b",
+  "work_blob": "f5479456e897228c0c1fc2e8a98ef5155f8d918b",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🌉change-delta-u-wb/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "430f3e169dcd7016d031ee0245430a0c244664ab",
+  "B": "c2b802a3a97406f17b40a927abfc7d203b80eff7",
+  "head_blob": "430f3e169dcd7016d031ee0245430a0c244664ab",
+  "work_blob": "430f3e169dcd7016d031ee0245430a0c244664ab",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🌡️change-element-u/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "28d7c6557477d20a18227b26050b2a77bc83d3f8",
+  "B": "12b1491713e6bb295edbb61057b2fc7b3d34ab56",
+  "head_blob": "28d7c6557477d20a18227b26050b2a77bc83d3f8",
+  "work_blob": "28d7c6557477d20a18227b26050b2a77bc83d3f8",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🌦️update-climate/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "9012ae3dfda436f229014b37795e094c1f87bc4c",
+  "B": "42b42ff98f6ed5c4d9791163cd41eff30a9e1158",
+  "head_blob": "9012ae3dfda436f229014b37795e094c1f87bc4c",
+  "work_blob": "9012ae3dfda436f229014b37795e094c1f87bc4c",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🌬️update-ventilation/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "0a49cd8bd68423f208c4cc5b81aaf3f29fa4db9b",
+  "B": "8074015be60268f0387960c42367716761f3cdf0",
+  "head_blob": "0a49cd8bd68423f208c4cc5b81aaf3f29fa4db9b",
+  "work_blob": "0a49cd8bd68423f208c4cc5b81aaf3f29fa4db9b",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🎛️change-automation-class/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "52fb4b67021a75229ab42c5b56aedf10398da387",
+  "B": "20214d48c9953993bc19b0185ebe645a8aa0d67c",
+  "head_blob": "52fb4b67021a75229ab42c5b56aedf10398da387",
+  "work_blob": "52fb4b67021a75229ab42c5b56aedf10398da387",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🏠️change-building-category/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "b0269372f5da9f53c6689be39adf99225d166bd9",
+  "B": "2e1bd69ef14ea143bb250e0ddb1c79c7fb766904",
+  "head_blob": "b0269372f5da9f53c6689be39adf99225d166bd9",
+  "work_blob": "b0269372f5da9f53c6689be39adf99225d166bd9",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🏷️change-use-class/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "f1e7e1f63754b188ea84c3f6ea8320cbd6480de6",
+  "B": "e611143ec1e807449aa6dbf37dace8d6ae1ec4cf",
+  "head_blob": "f1e7e1f63754b188ea84c3f6ea8320cbd6480de6",
+  "work_blob": "f1e7e1f63754b188ea84c3f6ea8320cbd6480de6",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/💡update-lighting/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "36028719436afa315d5ad1b6ed837cd6978ab491",
+  "B": "244eb8d50b6dfda19f983450faa884bfd393fe54",
+  "head_blob": "36028719436afa315d5ad1b6ed837cd6978ab491",
+  "work_blob": "36028719436afa315d5ad1b6ed837cd6978ab491",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📐️change-net-floor-area-m2/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "a8245cc8a74729a4cd3f9d0231fad2737350ed21",
+  "B": "b737040f8feba5b76e28b43a968a45ffc876b42f",
+  "head_blob": "a8245cc8a74729a4cd3f9d0231fad2737350ed21",
+  "work_blob": "a8245cc8a74729a4cd3f9d0231fad2737350ed21",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📦change-heated-volume-m3/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "3000f93504ae877ffc8ce8550941c9d3636e328d",
+  "B": "ea30deafe0a6e6a3e40db56637dd0b7ea30d5431",
+  "head_blob": "3000f93504ae877ffc8ce8550941c9d3636e328d",
+  "work_blob": "3000f93504ae877ffc8ce8550941c9d3636e328d",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔥specify-heating-system/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "0a87ee32597bce21b12fee02d32ef6242d9fa94c",
+  "B": "c4a1a1529c1cc0cb4e7324b912218d921ddb98d7",
+  "head_blob": "0a87ee32597bce21b12fee02d32ef6242d9fa94c",
+  "work_blob": "0a87ee32597bce21b12fee02d32ef6242d9fa94c",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧮change-method/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "2907ad4526624ee8186780270168af6665b790ff",
+  "B": "094920552e24fea6c22e0aae0809ec00a00fd8f8",
+  "head_blob": "2907ad4526624ee8186780270168af6665b790ff",
+  "work_blob": "2907ad4526624ee8186780270168af6665b790ff",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱change-attachment/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "3c0704a551437f5a2d64d657c316bf95ffcda070",
+  "B": "68d0d037410e5c9dc2b5a0027f28a7fc7511fef2",
+  "head_blob": "3c0704a551437f5a2d64d657c316bf95ffcda070",
+  "work_blob": "3c0704a551437f5a2d64d657c316bf95ffcda070",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🏛️foundations/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "096d7988e0582bb49e42e1968e0420b0f2b2665d",
+  "B": "a45e0ad960ba5d4338c06aed6bb1ee4acbc6cf27",
+  "head_blob": "096d7988e0582bb49e42e1968e0420b0f2b2665d",
+  "work_blob": "096d7988e0582bb49e42e1968e0420b0f2b2665d",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json",
+  "commit": "31ba7e90684",
+  "A": "3d5863e158676c3b8910f00fd4414fc61213196c",
+  "B": "db423fe8ca6989268628601a5226be68bb4ef5c7",
+  "head_blob": "3d5863e158676c3b8910f00fd4414fc61213196c",
+  "work_blob": "3d5863e158676c3b8910f00fd4414fc61213196c",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json",
+  "commit": "31ba7e90684",
+  "A": "76dca20cc6d8bc17b71f0e1dccd0b1915eb0a7d8",
+  "B": "741360e74514791e4338894d5031f620cb9fc143",
+  "head_blob": "76dca20cc6d8bc17b71f0e1dccd0b1915eb0a7d8",
+  "work_blob": "76dca20cc6d8bc17b71f0e1dccd0b1915eb0a7d8",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "e0a6d725050560c3641d79acd18269103d3b8987",
+  "B": "ec2d596be129eef8930fef3e7bcfff3ac37dc74a",
+  "head_blob": "e0a6d725050560c3641d79acd18269103d3b8987",
+  "work_blob": "e0a6d725050560c3641d79acd18269103d3b8987",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📄️oracle-documents/axial-member-fail/🔣️.json",
+  "commit": "31ba7e90684",
+  "A": "1f83a544743627c96596c87591c3c45d2d34b61c",
+  "B": "cd00ce32ea8ccd9a7fdaca20a08f74943e55e793",
+  "head_blob": "1f83a544743627c96596c87591c3c45d2d34b61c",
+  "work_blob": "1f83a544743627c96596c87591c3c45d2d34b61c",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📄️oracle-documents/class1-beam-column-fail/🔣️.json",
+  "commit": "31ba7e90684",
+  "A": "e2ba10eb4dada36eb6886ce97bdb985b31e7643d",
+  "B": "caa8b0ae7b3a88da2235f737f22f76d6922310d9",
+  "head_blob": "e2ba10eb4dada36eb6886ce97bdb985b31e7643d",
+  "work_blob": "e2ba10eb4dada36eb6886ce97bdb985b31e7643d",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📄️oracle-documents/class1-beam-column/🔣️.json",
+  "commit": "31ba7e90684",
+  "A": "ed2aff7798c008f3f876e8c41066d846e64e39bd",
+  "B": "ff3f9a6494fbceefc07dda2d7cd7c690bad351e0",
+  "head_blob": "ed2aff7798c008f3f876e8c41066d846e64e39bd",
+  "work_blob": "ed2aff7798c008f3f876e8c41066d846e64e39bd",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📄️oracle-documents/class4-beam-column-fail/🔣️.json",
+  "commit": "31ba7e90684",
+  "A": "63d42f2e4ef5473c3ca1f14b9e1b74d4aa476dcd",
+  "B": "4e2acd55262becaed0d92f7030d82639badad476",
+  "head_blob": "63d42f2e4ef5473c3ca1f14b9e1b74d4aa476dcd",
+  "work_blob": "63d42f2e4ef5473c3ca1f14b9e1b74d4aa476dcd",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📄️oracle-documents/class4-beam-column/🔣️.json",
+  "commit": "31ba7e90684",
+  "A": "58cceab3d3cd93f5a478c47c869342fec9ca086d",
+  "B": "acea38e5628fd4c87ea0fe3c57126400bec15939",
+  "head_blob": "58cceab3d3cd93f5a478c47c869342fec9ca086d",
+  "work_blob": "58cceab3d3cd93f5a478c47c869342fec9ca086d",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📄️oracle-documents/class4-beam-fail/🔣️.json",
+  "commit": "31ba7e90684",
+  "A": "68dbfbcdb76e396c10ae0731d8faa70ebecf9016",
+  "B": "53e8e970518ccb99926cb56e2b92c1964f4bb483",
+  "head_blob": "68dbfbcdb76e396c10ae0731d8faa70ebecf9016",
+  "work_blob": "68dbfbcdb76e396c10ae0731d8faa70ebecf9016",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📄️oracle-documents/class4-beam/🔣️.json",
+  "commit": "31ba7e90684",
+  "A": "fd60da92a3d8debd6d83fd90dc32617464cfe9fd",
+  "B": "a5a5d06ccfa5c1ceb0a6567537ee50efe009d38d",
+  "head_blob": "fd60da92a3d8debd6d83fd90dc32617464cfe9fd",
+  "work_blob": "fd60da92a3d8debd6d83fd90dc32617464cfe9fd",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📄️oracle-documents/joint-bolt-fail/🔣️.json",
+  "commit": "31ba7e90684",
+  "A": "bc234352da3c8f309b399e5e887dca442cfb4a04",
+  "B": "d2f43ce6d0e2e090da2a2ef617bacf6ef342a68b",
+  "head_blob": "bc234352da3c8f309b399e5e887dca442cfb4a04",
+  "work_blob": "bc234352da3c8f309b399e5e887dca442cfb4a04",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📄️oracle-documents/joint-slip-weld/🔣️.json",
+  "commit": "31ba7e90684",
+  "A": "fdc37009922ce75490a3298ccf2083652e3eea62",
+  "B": "8d3ae727989c03f5456b944c179ef556ecc38e45",
+  "head_blob": "fdc37009922ce75490a3298ccf2083652e3eea62",
+  "work_blob": "fdc37009922ce75490a3298ccf2083652e3eea62",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📄️oracle-documents/shear-member-fail/🔣️.json",
+  "commit": "31ba7e90684",
+  "A": "774b7100b6a83641c77b4a6d4efbeff4226e9c3f",
+  "B": "562c4e5e45f18fd89b7d7500d53e3733e1534de0",
+  "head_blob": "774b7100b6a83641c77b4a6d4efbeff4226e9c3f",
+  "work_blob": "774b7100b6a83641c77b4a6d4efbeff4226e9c3f",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📄️oracle-documents/shear-y-member-fail/🔣️.json",
+  "commit": "31ba7e90684",
+  "A": "7d5498ce5974d8bec67661f59083276e56e4b9f8",
+  "B": "5c51eaba3e94c736be00fd41773437c79b457ebb",
+  "head_blob": "7d5498ce5974d8bec67661f59083276e56e4b9f8",
+  "work_blob": "7d5498ce5974d8bec67661f59083276e56e4b9f8",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📄️oracle-documents/shear-y-member/🔣️.json",
+  "commit": "31ba7e90684",
+  "A": "fffc5042637e1003c19d2fc1385bf6c851070c98",
+  "B": "b401761f15172f9255f89ecbcdb25b368a924c04",
+  "head_blob": "fffc5042637e1003c19d2fc1385bf6c851070c98",
+  "work_blob": "fffc5042637e1003c19d2fc1385bf6c851070c98",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📄️oracle-documents/tension-member-fail/🔣️.json",
+  "commit": "31ba7e90684",
+  "A": "71550a20c4601f5d23edc1db0a60cba53e43460a",
+  "B": "340a2043b47c46d6088305ac649d169c0568c5d1",
+  "head_blob": "71550a20c4601f5d23edc1db0a60cba53e43460a",
+  "work_blob": "71550a20c4601f5d23edc1db0a60cba53e43460a",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📄️oracle-documents/tension-member/🔣️.json",
+  "commit": "31ba7e90684",
+  "A": "5602caa269be91fe1cb7049abd82535d484136dd",
+  "B": "a847a063de581a1d44dbf095a94157318a9fa35c",
+  "head_blob": "5602caa269be91fe1cb7049abd82535d484136dd",
+  "work_blob": "5602caa269be91fe1cb7049abd82535d484136dd",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/📚️table/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "f6315b6d62c09f7b66d2bfdc0f861a468fdb86c7",
+  "B": "76988c5a3f6f6c3eb3a7046b26d18a4080e96796",
+  "head_blob": "f6315b6d62c09f7b66d2bfdc0f861a468fdb86c7",
+  "work_blob": "f6315b6d62c09f7b66d2bfdc0f861a468fdb86c7",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪜️general-materials/📦️packages/🦀️rust/Cargo.toml",
+  "commit": "31ba7e90684",
+  "A": "f7da9b38c890386d96a1948b897b5e29da857d62",
+  "B": "0c8b6581ac478fe1f65e87d707d576cbf5a0d662",
+  "head_blob": "f7da9b38c890386d96a1948b897b5e29da857d62",
+  "work_blob": "f7da9b38c890386d96a1948b897b5e29da857d62",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪜️general-materials/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "c7c3fe4dd52b87441f160b513298a246916b47ed",
+  "B": "62e058a6c34ccc3305f680b5b399acdad185463c",
+  "head_blob": "c7c3fe4dd52b87441f160b513298a246916b47ed",
+  "work_blob": "c7c3fe4dd52b87441f160b513298a246916b47ed",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json",
+  "commit": "31ba7e90684",
+  "A": "752520cef1667671527e7e19335d822c9fa847d1",
+  "B": "2afd6e962b5924d8c1f4bd115d82fe411e7eb9f8",
+  "head_blob": "752520cef1667671527e7e19335d822c9fa847d1",
+  "work_blob": "752520cef1667671527e7e19335d822c9fa847d1",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🌡️thermal-span/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "ddf8f9f2388a11b847794f5a6290bb83c79c7220",
+  "B": "26312761802b0ab99af6e1d3ee4c185800a52bd1",
+  "head_blob": "ddf8f9f2388a11b847794f5a6290bb83c79c7220",
+  "work_blob": "ddf8f9f2388a11b847794f5a6290bb83c79c7220",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🌤️reference-environment/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "b426a1475c874b33c299674f4e219642d7b4f441",
+  "B": "4d3618f0c62ef96663b688b3e3eb0ae56e59df08",
+  "head_blob": "b426a1475c874b33c299674f4e219642d7b4f441",
+  "work_blob": "b426a1475c874b33c299674f4e219642d7b4f441",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🏗️rigid-trees-3d/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "65fdf8f61b1fd8b5a819eae096abbd21ef6ded83",
+  "B": "5639c681c5b4241920f7cd7d99768918eff93b89",
+  "head_blob": "65fdf8f61b1fd8b5a819eae096abbd21ef6ded83",
+  "work_blob": "65fdf8f61b1fd8b5a819eae096abbd21ef6ded83",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/📐️dimension-clearance/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "14dd5ccb2c725731ef4b69abacefa0a9b576598a",
+  "B": "55b4b5c3413c2b7ebabae938c0a73b04b062b332",
+  "head_blob": "14dd5ccb2c725731ef4b69abacefa0a9b576598a",
+  "work_blob": "14dd5ccb2c725731ef4b69abacefa0a9b576598a",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/📐️dimension-leader/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "8f2fe8f43d3d311ef6019db37b2367196806c798",
+  "B": "1c044128459a9e158be55b96153ab1310fe16f45",
+  "head_blob": "8f2fe8f43d3d311ef6019db37b2367196806c798",
+  "work_blob": "8f2fe8f43d3d311ef6019db37b2367196806c798",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/📐️plan-dimension/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "7b44a7e637f364166b210505d0e87a10326204e7",
+  "B": "94e4c0d4fbc74004f41f4b0c8a3dba88649c6597",
+  "head_blob": "7b44a7e637f364166b210505d0e87a10326204e7",
+  "work_blob": "7b44a7e637f364166b210505d0e87a10326204e7",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/📑️multiview-sheet/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "cd29b266768d9cc793def617712f56ffd5bd0383",
+  "B": "5aa92383de187423ab42c2bd725070497654e992",
+  "head_blob": "cd29b266768d9cc793def617712f56ffd5bd0383",
+  "work_blob": "cd29b266768d9cc793def617712f56ffd5bd0383",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🔗️region-merge/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "5044f6cc237a4362c778ecce3ef6c2add62ac763",
+  "B": "db614d7aca15ed61b35480f4a7bc7907b55dc204",
+  "head_blob": "5044f6cc237a4362c778ecce3ef6c2add62ac763",
+  "work_blob": "5044f6cc237a4362c778ecce3ef6c2add62ac763",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🔤️caption-fit/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "3d0ff3ac9b193f3ccd4c74ef52f50d80749eb782",
+  "B": "71e9e5b5e17f4a5fbd34dc7bafb2c2ef4d5c4751",
+  "head_blob": "3d0ff3ac9b193f3ccd4c74ef52f50d80749eb782",
+  "work_blob": "3d0ff3ac9b193f3ccd4c74ef52f50d80749eb782",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🔬️feature-width/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "6a8a77ff0f5310482c6f30c4ea476ed753a23c59",
+  "B": "726f9f2dd3391db10f5e3f5a064360aa8a41dc5d",
+  "head_blob": "6a8a77ff0f5310482c6f30c4ea476ed753a23c59",
+  "work_blob": "6a8a77ff0f5310482c6f30c4ea476ed753a23c59",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🙈️visible-feature/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "de0781c130f6fda6aa2ce72663df7ae983f9c163",
+  "B": "c0fa76a4b2c5392ee4b79bebe17e85834402edd4",
+  "head_blob": "de0781c130f6fda6aa2ce72663df7ae983f9c163",
+  "work_blob": "de0781c130f6fda6aa2ce72663df7ae983f9c163",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🚀️export-performance/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "6dadfffdc9ac50c9a794e4d51a6f496e045d1b59",
+  "B": "3709425967571ee890ae610396f556aa2cddf817",
+  "head_blob": "6dadfffdc9ac50c9a794e4d51a6f496e045d1b59",
+  "work_blob": "6dadfffdc9ac50c9a794e4d51a6f496e045d1b59",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🚰️hydronic-coupling/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "a7353ad7eef0d5e6d3e11b2bc3fa417ac0ac6b6c",
+  "B": "173545b5b760cd35ff139c90b8f053a0dd0c1686",
+  "head_blob": "a7353ad7eef0d5e6d3e11b2bc3fa417ac0ac6b6c",
+  "work_blob": "a7353ad7eef0d5e6d3e11b2bc3fa417ac0ac6b6c",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🛋️pmv-comfort/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "dd8cec8b2cb4c3be09aef2df19563778391a575f",
+  "B": "44a48583a6852f548732f82df4d972fd24f7e776",
+  "head_blob": "dd8cec8b2cb4c3be09aef2df19563778391a575f",
+  "work_blob": "dd8cec8b2cb4c3be09aef2df19563778391a575f",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🤐️textless-depiction/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "bc09d12ba3303ceb0e0fa907867ab505bb528706",
+  "B": "1433bf094453253a61c2125837541c6e318ac1c0",
+  "head_blob": "bc09d12ba3303ceb0e0fa907867ab505bb528706",
+  "work_blob": "bc09d12ba3303ceb0e0fa907867ab505bb528706",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧊️axial-twist/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "006ffba1ae7800bf3c84aa0546fcfeefafd0eb06",
+  "B": "48f91fbaeda0994b329efe725bb858c3cabd38d7",
+  "head_blob": "006ffba1ae7800bf3c84aa0546fcfeefafd0eb06",
+  "work_blob": "006ffba1ae7800bf3c84aa0546fcfeefafd0eb06",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧊️depth-order/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "26f0bcb598af9d5fdd0ec65b93b4ce5e8c1e28bc",
+  "B": "1d36805398efb29ced666760289daf02c51f1e95",
+  "head_blob": "26f0bcb598af9d5fdd0ec65b93b4ce5e8c1e28bc",
+  "work_blob": "26f0bcb598af9d5fdd0ec65b93b4ce5e8c1e28bc",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧊️lateral-spread/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "14f0f1842b98b9cf0d84db5b814c67e9f87ddd81",
+  "B": "fbbd1bcdc39f2f0857350118a1a919d5fe3c97b5",
+  "head_blob": "14f0f1842b98b9cf0d84db5b814c67e9f87ddd81",
+  "work_blob": "14f0f1842b98b9cf0d84db5b814c67e9f87ddd81",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧊️member-solid/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "e05f9990aa28b2e9d0a5631e2dd25f4a60036656",
+  "B": "12d555b49103bd9181736d61484dabe3705abdec",
+  "head_blob": "e05f9990aa28b2e9d0a5631e2dd25f4a60036656",
+  "work_blob": "e05f9990aa28b2e9d0a5631e2dd25f4a60036656",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧊️three-views/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "24a59380663dd5ac14a842263d04b5c46008857c",
+  "B": "490c1aa364122d4c2965b74d95cc6937f172799e",
+  "head_blob": "24a59380663dd5ac14a842263d04b5c46008857c",
+  "work_blob": "24a59380663dd5ac14a842263d04b5c46008857c",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧍️front-projection/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "23d716de2e30d3ee914f5d219b42a254d6371dd5",
+  "B": "0c806f43cecf934853f96e6a3d09565a8b95953b",
+  "head_blob": "23d716de2e30d3ee914f5d219b42a254d6371dd5",
+  "work_blob": "23d716de2e30d3ee914f5d219b42a254d6371dd5",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🫕️phase-change/🥒️.feature",
+  "commit": "31ba7e90684",
+  "A": "7ba2f2a66ab2d93280013d048050fc2f7b44c570",
+  "B": "f9fb0e849ad663c2fa704a8c8eeb784b5a93fce6",
+  "head_blob": "7ba2f2a66ab2d93280013d048050fc2f7b44c570",
+  "work_blob": "7ba2f2a66ab2d93280013d048050fc2f7b44c570",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🧪️tests/🔬️field-meta-coverage/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "07102ee2ca47867570c869fe842072a69ed1b09f",
+  "B": "2789780052fd7b96a9b34164474ca5e815d90846",
+  "head_blob": "07102ee2ca47867570c869fe842072a69ed1b09f",
+  "work_blob": "07102ee2ca47867570c869fe842072a69ed1b09f",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/➕insert-zone/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "0cbf8f0f158a40110cc82b66cb5020be44bcfaf4",
+  "B": "c039f69dba5b1c42fb38675a3cdfaa9ac5cffe33",
+  "head_blob": "0cbf8f0f158a40110cc82b66cb5020be44bcfaf4",
+  "work_blob": "0cbf8f0f158a40110cc82b66cb5020be44bcfaf4",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/➖remove-zone/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "4ddece71133ed9fc0c3cbc1754294b01ff280c37",
+  "B": "2853e2c6b8bc948a508786cf1a730ef12da7264c",
+  "head_blob": "4ddece71133ed9fc0c3cbc1754294b01ff280c37",
+  "work_blob": "4ddece71133ed9fc0c3cbc1754294b01ff280c37",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/⬜change-element-area-m2/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "89c07b85b86ec5adee5fde6edf7759c20f110dfd",
+  "B": "d85e28dd34a729fe8eb856f7918c5be82ff8f211",
+  "head_blob": "89c07b85b86ec5adee5fde6edf7759c20f110dfd",
+  "work_blob": "89c07b85b86ec5adee5fde6edf7759c20f110dfd",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🆕insert-element/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "cb6b218e139eff114cb732f62a1b0b6c3df12f99",
+  "B": "b2de2b53ceb5ad8591a8bb99dab5db618d023bac",
+  "head_blob": "cb6b218e139eff114cb732f62a1b0b6c3df12f99",
+  "work_blob": "cb6b218e139eff114cb732f62a1b0b6c3df12f99",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔴change-zone-theta-i-heat-c/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "034034298eec8d859ba264908dde63f5e0660739",
+  "B": "f03e445c17d3c19e66e34658787c22c2f04f32d7",
+  "head_blob": "034034298eec8d859ba264908dde63f5e0660739",
+  "work_blob": "034034298eec8d859ba264908dde63f5e0660739",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔵change-zone-occupants/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "ed459c5e983733d1045383f17df9cd4fdfd93074",
+  "B": "0a65575a5a10a3f7ab32fe74cec9d3ea78c28bf2",
+  "head_blob": "ed459c5e983733d1045383f17df9cd4fdfd93074",
+  "work_blob": "ed459c5e983733d1045383f17df9cd4fdfd93074",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔶change-element-orientation-deg/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "bc9bbb7362313be0d36d83e0f1dcabb05b4e5139",
+  "B": "7f1cc70ad78f826966f9435301364443f16273bd",
+  "head_blob": "bc9bbb7362313be0d36d83e0f1dcabb05b4e5139",
+  "work_blob": "bc9bbb7362313be0d36d83e0f1dcabb05b4e5139",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔷change-element-tilt-deg/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "38b9d4f1cd8b5d358090ee06bc312725a1b0278c",
+  "B": "fbc77cb7b26addb7df6a133237bf8da2c219c01e",
+  "head_blob": "38b9d4f1cd8b5d358090ee06bc312725a1b0278c",
+  "work_blob": "38b9d4f1cd8b5d358090ee06bc312725a1b0278c",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔸change-element-g-value/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "6bbeb4d41d1b063d4c5021e1b594f4e7739b4f1f",
+  "B": "706de4176e9010344ab1070db74d39b4779252e7",
+  "head_blob": "6bbeb4d41d1b063d4c5021e1b594f4e7739b4f1f",
+  "work_blob": "6bbeb4d41d1b063d4c5021e1b594f4e7739b4f1f",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔹change-element-fc/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "d01c12814fb4d21940f53096ce0fffde8a229163",
+  "B": "2b31509c5ddc551dd191560819515d5485b94a41",
+  "head_blob": "d01c12814fb4d21940f53096ce0fffde8a229163",
+  "work_blob": "d01c12814fb4d21940f53096ce0fffde8a229163",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔻change-element-adjacency/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "ecaf836133fe1eb2a2a17a90c537bf0f364bd161",
+  "B": "23ea8eb1476ee05ae78cede0f5c7276463481d86",
+  "head_blob": "ecaf836133fe1eb2a2a17a90c537bf0f364bd161",
+  "work_blob": "ecaf836133fe1eb2a2a17a90c537bf0f364bd161",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🚮remove-element/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "34dc3e7a3bae84e8bb2aa2dc73f4328e79c91465",
+  "B": "fa85a98ff0ae75df9542b2bca1c53deff9c39e18",
+  "head_blob": "34dc3e7a3bae84e8bb2aa2dc73f4328e79c91465",
+  "work_blob": "34dc3e7a3bae84e8bb2aa2dc73f4328e79c91465",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🟠change-zone-label-en/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "daaf890b3bcb45f8b82832ba0eb51ed80ba91983",
+  "B": "dedd14058f6003d540338a22ff828010ca9f1ff7",
+  "head_blob": "daaf890b3bcb45f8b82832ba0eb51ed80ba91983",
+  "work_blob": "daaf890b3bcb45f8b82832ba0eb51ed80ba91983",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🟡change-zone-label-de/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "990113b83e75ec5e85287ebe0def0be56164bd62",
+  "B": "e44872e2a8406fcd90f17b4c7e42725cdcf22261",
+  "head_blob": "990113b83e75ec5e85287ebe0def0be56164bd62",
+  "work_blob": "990113b83e75ec5e85287ebe0def0be56164bd62",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🟢change-zone-usage-profile/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "35bafb16f7d53e49f2dbe148bb650b7b971eb1f5",
+  "B": "6d82dcf51416dead1801c95d0b0758a57336ed92",
+  "head_blob": "35bafb16f7d53e49f2dbe148bb650b7b971eb1f5",
+  "work_blob": "35bafb16f7d53e49f2dbe148bb650b7b971eb1f5",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🟣change-zone-area-m2/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "9c64c1eb5e4cbd490b60d2a705ca0023849e9cee",
+  "B": "ebf76b3bcb592f83568df5ab40dff7f16d7764a1",
+  "head_blob": "9c64c1eb5e4cbd490b60d2a705ca0023849e9cee",
+  "work_blob": "9c64c1eb5e4cbd490b60d2a705ca0023849e9cee",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🟤change-zone-volume-m3/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "e05c092a926779ac6a2b35502155980e71baa46c",
+  "B": "6bfba37761543c0598424412c4a1907514211d22",
+  "head_blob": "e05c092a926779ac6a2b35502155980e71baa46c",
+  "work_blob": "e05c092a926779ac6a2b35502155980e71baa46c",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🟥change-zone-theta-i-cool-c/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "f8ada676c755a47cfa211709a2a6dffb2e293240",
+  "B": "02659dfceb6f4378ef24407de4026e69c37681ff",
+  "head_blob": "f8ada676c755a47cfa211709a2a6dffb2e293240",
+  "work_blob": "f8ada676c755a47cfa211709a2a6dffb2e293240",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🟦change-element-label-de/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "d0ee964477785fca640576cc29faed0b519ae6ac",
+  "B": "5da749ce536d6563f1e3b1e96596dc916dc7f0d4",
+  "head_blob": "d0ee964477785fca640576cc29faed0b519ae6ac",
+  "work_blob": "d0ee964477785fca640576cc29faed0b519ae6ac",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🟩change-element-label-en/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "8c16d3fc88b3f832bd348ae374b59227f8e75134",
+  "B": "a1a41d058db5c416ef597d115f2f27afbf10a62e",
+  "head_blob": "8c16d3fc88b3f832bd348ae374b59227f8e75134",
+  "work_blob": "8c16d3fc88b3f832bd348ae374b59227f8e75134",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🟪change-element-kind/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "7d1bf49dcce3e728a26a0979aabda2dd69fa8c21",
+  "B": "7af029d5423267ce9b0bc5311959ca0bea86ab51",
+  "head_blob": "7d1bf49dcce3e728a26a0979aabda2dd69fa8c21",
+  "work_blob": "7d1bf49dcce3e728a26a0979aabda2dd69fa8c21",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🟫change-element-zone-id/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "3d0c908bef8103ed15d2f505525096ca5ab73157",
+  "B": "12c61213f82efa978492ca386ea784bca72b2cbe",
+  "head_blob": "3d0c908bef8103ed15d2f505525096ca5ab73157",
+  "work_blob": "3d0c908bef8103ed15d2f505525096ca5ab73157",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔰zone-rows/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "9bb1d516753587ba15a4f5368c40f4d9c76876c3",
+  "B": "6655e9a8b4526a4d069a508ed9504d546857a7aa",
+  "head_blob": "9bb1d516753587ba15a4f5368c40f4d9c76876c3",
+  "work_blob": "9bb1d516753587ba15a4f5368c40f4d9c76876c3",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔱element-fields/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "c8da95bd0e1880f40af24b87e9216ef9bafe1fc6",
+  "B": "3b37e6c9a901c13fc39357c56d7f14d90b5ae240",
+  "head_blob": "c8da95bd0e1880f40af24b87e9216ef9bafe1fc6",
+  "work_blob": "c8da95bd0e1880f40af24b87e9216ef9bafe1fc6",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🔮️cross-checks/🔣️.json",
+  "commit": "31ba7e90684",
+  "A": "3bf1bbeda3f710d9ffef11f4f48a02e129c8ac33",
+  "B": "a8bd6a68f251c9b8ed6769d3cad94c27965acff4",
+  "head_blob": "3bf1bbeda3f710d9ffef11f4f48a02e129c8ac33",
+  "work_blob": "3bf1bbeda3f710d9ffef11f4f48a02e129c8ac33",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧊change-zone-thermal-mass/✅apply/🔣️.diff.json",
+  "commit": "31ba7e90684",
+  "A": "6ae7b46e28ad0c91ef5397b141dc02bb2afa916c",
+  "B": "c46bf72e07e10004a3f52f8ee8981c845b6a0af1",
+  "head_blob": "6ae7b46e28ad0c91ef5397b141dc02bb2afa916c",
+  "work_blob": "6ae7b46e28ad0c91ef5397b141dc02bb2afa916c",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔀️post-turn-relay/🏠️native/🗂️origin-registry.rs",
+  "commit": "0aa75758822",
+  "A": "f0e268b863621fb13d6a1a82cbd57f9647d41f49",
+  "B": "d6632f2caeb693354988254c961aa047da78ba04",
+  "head_blob": "d6632f2caeb693354988254c961aa047da78ba04",
+  "work_blob": "f0e268b863621fb13d6a1a82cbd57f9647d41f49",
+  "work_eq_A": true,
+  "head_eq_A": false
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🧹️scratch/📜️script.ts",
+  "commit": "31ba7e90684",
+  "A": "092162bdf655ba0b5411171f191465d973cb5792",
+  "B": "81c1e67870e573a5d73840ec57ac3d01702a5538",
+  "head_blob": "092162bdf655ba0b5411171f191465d973cb5792",
+  "work_blob": "092162bdf655ba0b5411171f191465d973cb5792",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️bestest-600ff/🟦️.ts",
+  "commit": "31ba7e90684",
+  "A": "7b74c0907ece174173f8144c901c501beaaede17",
+  "B": null,
+  "head_blob": "7b74c0907ece174173f8144c901c501beaaede17",
+  "work_blob": "7b74c0907ece174173f8144c901c501beaaede17",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️bestest-600ff/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "6389f6b1f338c95d8de7591ded4b61f9214cf559",
+  "B": null,
+  "head_blob": "6389f6b1f338c95d8de7591ded4b61f9214cf559",
+  "work_blob": "6389f6b1f338c95d8de7591ded4b61f9214cf559",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️bestest-600ff/🧪️tests/🧩️example/🟦️.ts",
+  "commit": "31ba7e90684",
+  "A": "28b00bcdb04cda1ffcd5b3aec9709d59eccf6ff2",
+  "B": null,
+  "head_blob": "28b00bcdb04cda1ffcd5b3aec9709d59eccf6ff2",
+  "work_blob": "28b00bcdb04cda1ffcd5b3aec9709d59eccf6ff2",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️bestest-600ff/🧪️tests/🧩️example/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "cca456c29fabf91a17c5c99240d983056197d905",
+  "B": null,
+  "head_blob": "cca456c29fabf91a17c5c99240d983056197d905",
+  "work_blob": "cca456c29fabf91a17c5c99240d983056197d905",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️bestest-900ff/🟦️.ts",
+  "commit": "31ba7e90684",
+  "A": "aa3d98136be8403f6555491d238b089fda9e11fb",
+  "B": null,
+  "head_blob": "aa3d98136be8403f6555491d238b089fda9e11fb",
+  "work_blob": "aa3d98136be8403f6555491d238b089fda9e11fb",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️bestest-900ff/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "4507184dc029cf16962e1f50f108e6026f27b150",
+  "B": null,
+  "head_blob": "4507184dc029cf16962e1f50f108e6026f27b150",
+  "work_blob": "4507184dc029cf16962e1f50f108e6026f27b150",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️bestest-900ff/🧪️tests/🧩️example/🟦️.ts",
+  "commit": "31ba7e90684",
+  "A": "ea7de95dd937a1736d8b7a64a6a670c3a7f999d5",
+  "B": null,
+  "head_blob": "ea7de95dd937a1736d8b7a64a6a670c3a7f999d5",
+  "work_blob": "ea7de95dd937a1736d8b7a64a6a670c3a7f999d5",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🏛️bestest-900ff/🧪️tests/🧩️example/🦀️.rs",
+  "commit": "31ba7e90684",
+  "A": "83a6e3e1c79c99c216fd2ef8193c4dca99d4cf2d",
+  "B": null,
+  "head_blob": "83a6e3e1c79c99c216fd2ef8193c4dca99d4cf2d",
+  "work_blob": "83a6e3e1c79c99c216fd2ef8193c4dca99d4cf2d",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🏛️bestest-600ff/🗣️.dsl.semio",
+  "commit": "0aa75758822",
+  "A": "927743dd684e96f2b9344bc8260b7ff71198f6b6",
+  "B": null,
+  "head_blob": "927743dd684e96f2b9344bc8260b7ff71198f6b6",
+  "work_blob": "927743dd684e96f2b9344bc8260b7ff71198f6b6",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🏛️bestest-900ff/🗣️.dsl.semio",
+  "commit": "0aa75758822",
+  "A": "da6b685f92a7783064ab81cf1a61313598121f7c",
+  "B": null,
+  "head_blob": "da6b685f92a7783064ab81cf1a61313598121f7c",
+  "work_blob": "da6b685f92a7783064ab81cf1a61313598121f7c",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/🚦️admission/🔣️.json",
+  "commit": "2dab52f8517",
+  "A": "b03ad921f505d2a7633f633ec230ce3e4208acdf",
+  "B": "2172f4d43a28e4ec1f998ae0cb1cfc1465c88d23",
+  "head_blob": "b03ad921f505d2a7633f633ec230ce3e4208acdf",
+  "work_blob": "b03ad921f505d2a7633f633ec230ce3e4208acdf",
+  "work_eq_A": true,
+  "head_eq_A": true
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪤️deletion-guard/🧪️tests/🌪️scenarios.ts",
+  "commit": "31ba7e90684",
+  "A": "a4864e6f74a74f6ed75038587b79144992dfc231",
+  "B": null,
+  "head_blob": "a4864e6f74a74f6ed75038587b79144992dfc231",
+  "work_blob": "a4864e6f74a74f6ed75038587b79144992dfc231",
+  "work_eq_A": true,
+  "head_eq_A": true
+ }
+]

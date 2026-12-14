@@ -1,0 +1,7 @@
+# Fleet install claim fallback — 2026-12-12
+
+The owner log recorded about 8,790 repeated native helper waits in roughly three minutes. The exact HTTP statuses of those requests were not recorded. A 401 response reproduces a failure mode: the prior acquisition loop discarded HTTP status and treated any claim state other than granted or full as a wait, including malformed and unauthorized replies.
+
+The client now validates claim and await bodies against the authoritative remote-cache claim schemas and requires their declared HTTP/state pairings. A grant must name the requested owner. Unauthorized, malformed and nonconforming answers fall back to local installation; an already-stored answer requires the ordinary verified manifest or falls back. Valid held, lapsed and timeout behavior remains supported. A schema-declared 250 ms delay paces subsequent nonterminal wait cycles, with cancellation checked after network responses and after the delay; a grant acquired immediately before cancellation is released.
+
+The language-neutral claim vectors are schema checked, their wait counts checked with SQLite, and the actual acquisition exercised. The unauthorized vector failed before the repair. Focused post-fix run 20261212T155816940Z-60319-4c4yuc passed three tests and 34 assertions, including wrong-owner denial, cancellation/release and the real two-machine claim/wait/publish/verified restore test. No production service was signaled or run restarted.

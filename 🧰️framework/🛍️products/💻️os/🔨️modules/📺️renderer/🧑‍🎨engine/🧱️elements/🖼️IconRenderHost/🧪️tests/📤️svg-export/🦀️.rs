@@ -44,8 +44,9 @@ pub fn asset(generation: u64, fixture: &serde_json::Value) -> World3dMeshAsset {
         uvs: 0,
         colors: 0,
     surface_uvs:[0;4],tangents:0,};
-    let token = mesh3d_begin(generation, generation, schema).expect("SVG mesh owner");
-    while !mesh3d_allocate_step(token).expect("SVG mesh allocation") {}
+    let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 30, maximum_depth: 1 << 10 };
+    let (token, _) = mesh3d_begin(generation, generation, schema, grant).expect("SVG mesh owner");
+    while !mesh3d_allocate_step(token, grant).expect("SVG mesh allocation").complete {}
     for position in positions {
         mesh3d_write_vec3(token, Mesh3dField::Positions, position).unwrap();
     }

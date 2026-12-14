@@ -41,6 +41,37 @@ pub fn decide(installed: Option<u64>, source: u64, identical: bool, damaged: boo
     if self_test_broken { "refused-selftest" } else { "installed" }
 }
 
+/// 📡️ The policy of the boot channel (`BootChannel` of the schema): at most five attempts per pinned digest, the wait before the next one doubles from a minute up to an hour.
+pub const CHANNEL_MAXIMUM_ATTEMPTS: u64 = 5;
+const CHANNEL_BACKOFF_MS: u64 = 60_000;
+const CHANNEL_BACKOFF_MAXIMUM_MS: u64 = 3_600_000;
+
+/// ⏳️ The wait before attempt number `attempts + 1`: doubling per failed attempt, at most an hour (twin of `bootChannelBackoffV1`).
+pub fn channel_backoff(attempts: u64) -> u64 { CHANNEL_BACKOFF_MS.saturating_mul(1u64 << attempts.saturating_sub(1).min(32)).min(CHANNEL_BACKOFF_MAXIMUM_MS) }
+
+/// 📌️ The snapshot the boot channel follows as `(digest, created_ms, complete)` rows: the first pin that is complete, else the newest complete one (lower digest on equal time); twin of `bootChannelPickV1`.
+pub fn channel_pick<'a>(pins: &[&'a str], snapshots: &[(&'a str, u64, bool)]) -> Option<&'a str> {
+    if let Some(pin) = pins.iter().find(|pin| snapshots.iter().any(|row| row.0 == **pin && row.2)) { return Some(*pin); }
+    snapshots.iter().filter(|row| row.2).min_by(|left, right| right.1.cmp(&left.1).then(left.0.cmp(right.0))).map(|row| row.0)
+}
+
+/// 📡️ What the boot channel knows about the pinned snapshot and its own attempts.
+pub struct ChannelInput<'a> { pub pinned: Option<&'a str>, pub complete: bool, pub snapshot_boot: Option<u64>, pub installed_boot: u64, pub state_digest: Option<&'a str>, pub attempts: u64, pub next_ms: u64, pub now_ms: u64 }
+
+/// ⚖️ The verdict of the boot channel as `(action, reason)`: nothing without a pin, with an incomplete or boot-less snapshot or when the snapshot is not strictly newer; for a newer one the attempts per digest are bounded and spaced by their backoff (twin of `bootChannelVerdictV1`).
+/// @see ./🧪️tests/🧫️fixtures/🔣️.json `channel`
+pub fn channel_verdict(input: &ChannelInput) -> (&'static str, &'static str) {
+    let Some(pinned) = input.pinned else { return ("idle", "channel.pin-missing") };
+    if !input.complete { return ("idle", "channel.incomplete"); }
+    let Some(snapshot) = input.snapshot_boot else { return ("idle", "channel.no-boot") };
+    if snapshot <= input.installed_boot { return ("idle", "channel.not-newer"); }
+    if input.state_digest == Some(pinned) {
+        if input.attempts >= CHANNEL_MAXIMUM_ATTEMPTS { return ("stop", "channel.exhausted"); }
+        if input.now_ms < input.next_ms { return ("wait", "channel.backoff"); }
+    }
+    ("install", "channel.install")
+}
+
 /// 🤝️ Whether a ready receipt of a worker proves a graceful reload: exactly the keys `pid`, `reloadToken` and `waiting`, the worker's pid, `waiting` false and the issued token.
 pub fn graceful_reload(receipt: &Value, pid: u64, token: &str) -> bool {
     let Some(map) = receipt.as_object() else { return false };
@@ -71,7 +102,7 @@ pub struct StateFile { file: PathBuf, value: Value }
 impl StateFile {
     /// 🩺️ Starts the record of this process (`boot_version` is that of the installed manifest, 1 without one).
     pub fn start(entry: &Path, pid: u64, started_ms: u64, boot_version: u64, now: u64) -> Self {
-        let value = json!({"version": 1, "pid": pid, "startedMs": started_ms, "bootVersion": boot_version, "phase": "starting", "source": null, "digest": null, "base": null, "reason": "", "attempts": [], "nextMs": null, "wallMs": now});
+        let value = json!({"version": 1, "pid": pid, "startedMs": started_ms, "bootVersion": boot_version, "phase": "starting", "source": null, "digest": null, "base": null, "reason": "", "attempts": [], "nextMs": null, "step": null, "stepSinceMs": null, "child": null, "wallMs": now});
         let state = Self { file: entry.join("state.json"), value };
         state.write();
         state

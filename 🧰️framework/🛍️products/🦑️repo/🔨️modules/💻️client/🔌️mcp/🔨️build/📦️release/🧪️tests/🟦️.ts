@@ -183,7 +183,7 @@ test("the public build always enters the source-aware artifact owner",async()=>{
  try{
   const row=database.query("SELECT json_extract(?1,'$.targets.build.cache') replay,json_extract(?1,'$.targets.build.metadata.semio.cache.class') owner").get(raw) as {replay:number;owner:string|null};
   expect({cache:Boolean(row.replay),reason:row.owner}).toEqual(fixture.taskCache);
-  expect(actual).toEqual(fixture.taskCache);
+  expect(actual as unknown).toEqual(fixture.taskCache);
  }finally{database.close();}
 });
 
@@ -302,7 +302,7 @@ test("the release settles exactly the compiler workspace lock and falls back whe
    const seen:string[]=[];
    await settleSnapshotCargoLocksV1({stage,files:Object.keys(row.files),signal,language:"en",scope:releaseSnapshotLockScopeV1(manifest),
     ensure:async({manifest:path})=>{seen.push(relative(stage,path).split(sep).join("/"));return "current";}});
-   expect(seen.sort()).toEqual(expected);
+   expect(seen.sort()).toEqual([...expected]);
   }
  }finally{await rm(stage,{recursive:true,force:true});}
 });

@@ -1,0 +1,25 @@
+{
+  "records": [
+    {
+      "exit": 0
+    },
+    {
+      "exit": 1
+    },
+    {
+      "exit": 0,
+      "cache": {
+        "key": "a",
+        "recorded": true
+      }
+    },
+    {
+      "exit": 0,
+      "cache": {
+        "key": "b",
+        "recorded": false
+      }
+    }
+  ],
+  "compiled": 2
+}

@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "files": [
+    "src/lib.rs",
+    "src/optional/mod.rs"
+  ],
+  "cases": [
+    {
+      "id": "matching authored and absent observations",
+      "before": [
+        "mod optional;",
+        null
+      ],
+      "current": [
+        "mod optional;",
+        null
+      ],
+      "invalidated": false
+    },
+    {
+      "id": "same size source edit",
+      "before": [
+        "let x = 1;",
+        null
+      ],
+      "current": [
+        "let x = 2;",
+        null
+      ],
+      "invalidated": true
+    },
+    {
+      "id": "negative module candidate appeared",
+      "before": [
+        "mod optional;",
+        null
+      ],
+      "current": [
+        "mod optional;",
+        ""
+      ],
+      "invalidated": true
+    },
+    {
+      "id": "positive input disappeared",
+      "before": [
+        "mod optional;",
+        null
+      ],
+      "current": [
+        null,
+        null
+      ],
+      "invalidated": true
+    },
+    {
+      "id": "positive input grew",
+      "before": [
+        "pub fn f() {}",
+        null
+      ],
+      "current": [
+        "pub fn f() -> i32 { 1 }",
+        null
+      ],
+      "invalidated": true
+    }
+  ]
+}

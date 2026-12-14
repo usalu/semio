@@ -6,6 +6,7 @@ import {casBudgetCapBytesV1,casPartitionPolicyForV1,casPartitionUsedFractionV1,c
 import {CAS_POLICY_V1,casTextV1} from "../🧬️schema/🟦️.ts";
 import {casRootV1} from "../🗃️store/🟦️.ts";
 import {casVolumeRunV1,ensureCasVolumeV1} from "../🧊️volume/🟦️.ts";
+import {casVolumeSizingRunV1,sizeCasVolumeV1} from "../🧊️volume/📐️sizing/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 import { resolveLanguageV1 } from "../../../../../../../🔨️modules/⚙️runtime/🗣️language/🟦️.ts";
 import { CATALOG_LANGUAGES_V1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
@@ -29,13 +30,13 @@ export async function casJudgementV1(root:string,partition:CasPartitionV1|undefi
  return{census,hint,policy:casPartitionPolicyForV1(CAS_POLICY_V1,partition,latest?.bytes)};
 }
 
-/** ⌨️ `repo cache cas status|adopt|gc|volume [--dry-run] [--unreferenced] [--reset] [--json] [--language=en|de]` reports the host store and partition, shares eligible files, or collects host objects and graph memo files toward the low watermarks; `gc --unreferenced` removes only the objects no holder, pin, lease or hard link references and that are older than the in-flight grace, never a held entry. Source inventories count toward the cap. Progress and cancellation come from the runner ports. The collection works on a full disk by deleting before it writes. */
+/** ⌨️ `repo cache cas status|adopt|gc|volume [--dry-run] [--unreferenced] [--reset] [--json] [--language=en|de]` reports the host store and partition, sizes its volume to what the host can back (`volume`), shares eligible files, or collects host objects and graph memo files toward the low watermarks; `gc --unreferenced` removes only the objects no holder, pin, lease or hard link references and that are older than the in-flight grace, never a held entry. Source inventories count toward the cap. Progress and cancellation come from the runner ports. The collection works on a full disk by deleting before it writes. */
 export async function runCasCommandV1(args:readonly string[],context:CasCommandContextV1,ports:CasCommandPortsV1):Promise<number>{
  const operation=args[0],flags=args.slice(1),language=resolveLanguageV1(CATALOG_LANGUAGES_V1,flags,context.environment).language,json=flags.includes("--json"),dryRun=flags.includes("--dry-run"),unreferenced=flags.includes("--unreferenced");
  if((operation!=="status"&&operation!=="gc"&&operation!=="adopt"&&operation!=="volume")||flags.some(flag=>!["--json","--dry-run","--unreferenced","--reset"].includes(flag)&&!flag.startsWith("--language=")))throw refuseBuildV1("failed","cas.usage-cache-cas-status-adopt-gc-volume");
  if(unreferenced&&operation!=="gc")throw refuseBuildV1("failed","cas.unreferenced-belongs-to-gc");
  const home=context.home??casHomeOfV1(context.environment)??homedir(),root=casRootV1(context.environment,process.platform,home),policy=CAS_POLICY_V1,gib=(bytes:number):number=>Math.round(bytes/1073741824*100)/100;
- if(operation==="volume"){const plan=await ensureCasVolumeV1(root,{run:casVolumeRunV1,say:context.write,signal:ports.signal},{reset:flags.includes("--reset")});return plan.refusal?1:0;}
+ if(operation==="volume"){const plan=await ensureCasVolumeV1(root,{run:casVolumeRunV1,say:context.write,signal:ports.signal},{reset:flags.includes("--reset")});if(plan.refusal)return 1;await sizeCasVolumeV1(root,{run:casVolumeSizingRunV1,say:context.write,signal:ports.signal},{dryRun});return 0;}
  const partition=operation==="adopt"?undefined:(context.partition??measureCasPartitionV1)(root);
  const {census,hint,policy:selected}=operation==="adopt"?{census:undefined,hint:undefined,policy}:await casJudgementV1(root,partition);
  if(operation==="status"){

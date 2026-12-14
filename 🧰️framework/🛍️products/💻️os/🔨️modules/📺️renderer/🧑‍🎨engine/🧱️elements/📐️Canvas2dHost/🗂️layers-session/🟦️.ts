@@ -3,14 +3,21 @@ import { drawSceneNode, paintCompositedLayers, isDecodedImage } from "../🎨️
 import { type WasmCanvasSession, type CanvasInputModifiers } from "@semio-tech/framework/canvas/react-renderer";
 import { fitCanvasFrame, type Canvas2dFrameInsets, type Canvas2dFraming, type MergeMode, type PinchStep } from "@semio-tech/framework";
 import { type CanvasCamera, canvasPinchCamera, sameCanvasCamera, screenToWorldLogical, wheelCameraAtScreen } from "../📷️camera-math/🟦️.ts";
-import { canvasLayerDisplayLabel, type CanvasLayerRecord, drawBoundsLayer, drawInfiniteCanvasGrid, layerBounds, layerColorCss, readCanvas2dSurfaceColors } from "../🖍️layer-paint/🟦️.ts";
-import { type CanvasPointerDispatch, type CanvasPointerExtra, type CanvasPointerGestureLane, type CanvasPointerSample, createCanvasPointerGestureLane, modifiersForSelectionMode, pointerSample } from "../👆️pointer-lane/🟦️.ts";
+import { canvasLayerDisplayLabel, type CanvasLayerRecord, drawBoundsLayer, drawGumballGhost, drawLocalDrag, drawInfiniteCanvasGrid, layerBounds, layerColorCss, readCanvas2dSurfaceColors } from "../🖍️layer-paint/🟦️.ts";
+import { type CanvasPointerDispatch, type CanvasPointerExtra, type CanvasPointerGestureLane, type CanvasPointerSample, createCanvasPointerGestureLane, createFrameCoalescer, localDragPath, modifiersForSelectionMode, pointerSample } from "../👆️pointer-lane/🟦️.ts";
+import type { Canvas2dGumballGhostShape } from "../🧭️gumball/🟦️.tsx";
+import { drawPendingSelection, hitLayerAt, LOCAL_PICK_TOLERANCE_PX, layersInPolygon, pendingSelectionShapes, type LocalPoint, type PendingSelectionShape } from "../🎯️local-select/🟦️.ts";
 import { registerGestureLaneV1 } from "../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 
 //#region 🔖️Canvas2dHost
 //#region JsonLayersCanvasSession
 /** 🖱️ Pixels a primary press may move before it becomes a pan rather than a pick. */
 const CANVAS_PAN_DRAG_THRESHOLD_PX = 4;
+/** 🧲️ The marquee colours (the guest drew the same rgba before the host took the preview over). */
+const LOCAL_DRAG_STROKE = "rgba(56, 189, 248, 0.9)";
+const LOCAL_DRAG_FILL = "rgba(56, 189, 248, 0.12)";
+/** ⏳️ Milliseconds a pending selection may outlive the press when the app never answers with a new selection overlay. */
+const PENDING_SELECTION_TTL_MS = 1500;
 
 export class JsonLayersCanvasSession implements WasmCanvasSession {
   private canvas: HTMLCanvasElement | null = null;
@@ -28,6 +35,9 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   private activeUtility = "selectDirect";
   private panButton = -1;
   private leftDragPans = false;
+  private releaseAfterMove = false;
+  private travelled = false;
+  private pressAt = { x: 0, y: 0 };
   private rightDragPans = false;
   private pendingLeft: { readonly x: number; readonly y: number; readonly modifiers?: CanvasInputModifiers } | null = null;
   private rightDragged = false;
@@ -37,6 +47,12 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   private gestureCounter = 0;
   private lastSample: CanvasPointerSample | null = null;
   private cancelledGestureAwaitingDown = false;
+  private gestureGhost: readonly Canvas2dGumballGhostShape[] | null = null;
+  private localDrag: "rectangle" | "lasso" | null = null;
+  private localPath: [number, number][] | null = null;
+  private readonly frame = createFrameCoalescer(() => this.renderFrame());
+  private localSelect = false;
+  private pending: { readonly shapes: readonly PendingSelectionShape[]; readonly signature: string; readonly timer: ReturnType<typeof setTimeout> } | null = null;
 
   private readLayersJson: () => string;
   private camera: CanvasCamera;
@@ -65,7 +81,60 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     return this.lane;
   }
 
+  /** 👻️ Sets (or with `null` clears) the gumball gesture feedback and repaints in the next animation frame, with no app turn in between; the pointer events of one frame cost one paint. */
+  setGestureGhost(shapes: readonly Canvas2dGumballGhostShape[] | null): void {
+    this.gestureGhost = shapes;
+    if (shapes === null) this.frame.flush();
+    else this.frame.request();
+  }
+
+  /** 🧲️ Paints a pending preview frame now (laws, probes). */
+  flushFrame(): void {
+    this.frame.flush();
+  }
+
+  /** 🎯️ Marks `ids` pending in layer space and paints them in the next frame; the app's own selection overlay (or the time-to-live) takes them away. */
+  showPendingSelection(ids: readonly string[]): void {
+    this.clearPendingSelection();
+    if (ids.length === 0) return;
+    const timer = setTimeout(() => this.clearPendingSelection(true), PENDING_SELECTION_TTL_MS);
+    this.pending = { shapes: pendingSelectionShapes(this.parseLayers(), ids), signature: this.overlaySignature(), timer };
+    this.frame.request();
+  }
+
+  private clearPendingSelection(repaint = false): void {
+    if (!this.pending) return;
+    clearTimeout(this.pending.timer);
+    this.pending = null;
+    if (repaint) this.frame.request();
+  }
+
+  private overlaySignature(): string {
+    return this.parseLayers().filter((layer) => (layer as { readonly overlay?: boolean }).overlay === true).map((layer) => layer.id ?? "").join("|");
+  }
+
+  private worldOf(x: number, y: number): LocalPoint {
+    const world = screenToWorldLogical(x, y, this.camera, this.logicalWidth, this.logicalHeight);
+    return [world.x, world.y];
+  }
+
+  private previewPick(x: number, y: number): void {
+    const hit = hitLayerAt(this.parseLayers(), this.worldOf(x, y), LOCAL_PICK_TOLERANCE_PX / (this.camera.zoom || 1));
+    this.showPendingSelection(hit === null ? [] : [hit]);
+  }
+
+  private previewRegion(shape: "rectangle" | "lasso", path: readonly (readonly [number, number])[]): void {
+    const first = path[0];
+    const last = path[path.length - 1];
+    if (!first || !last) return;
+    if (Math.hypot(last[0] - first[0], last[1] - first[1]) < CANVAS_PAN_DRAG_THRESHOLD_PX && shape === "rectangle") return this.previewPick(last[0], last[1]);
+    const screen = shape === "lasso" ? path : [first, [last[0], first[1]] as const, last, [first[0], last[1]] as const];
+    const lead = shape === "lasso" ? path.find((point) => Math.abs(point[0] - first[0]) >= CANVAS_PAN_DRAG_THRESHOLD_PX) : last;
+    this.showPendingSelection(layersInPolygon(this.parseLayers(), screen.map(([px, py]) => this.worldOf(px, py)), (lead?.[0] ?? first[0]) >= first[0]));
+  }
+
   syncLayersJson(): void {
+    if (this.pending && this.pending.signature !== this.overlaySignature()) this.clearPendingSelection(true);
     this.syncFraming();
     void this.preloadImages().then(() => this.renderFrame());
   }
@@ -164,6 +233,9 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     if (meta) {
       this.leftDragPans = meta.leftDragPans === true;
       this.rightDragPans = meta.rightDragPans === true;
+      this.releaseAfterMove = meta.releaseAfterMove === true;
+      this.localDrag = meta.localDrag ?? null;
+      this.localSelect = meta.localSelect === true;
     }
     const layers = records.filter((record) => record.role !== "meta");
     ctx.save();
@@ -239,12 +311,37 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
       if(target.canvas.height!==height) target.canvas.height=height;
       return target;
     });
+    if (this.pending) drawPendingSelection(ctx, this.pending.shapes, zoom, LOCAL_DRAG_STROKE);
     if (layers.length === 0) {
       ctx.fillStyle = "rgba(148, 163, 184, 0.7)";
       ctx.font = `${12 / zoom}px ui-monospace, monospace`;
       ctx.fillText("Empty canvas", -36, 0);
     }
     ctx.restore();
+    if (this.gestureGhost) {
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawGumballGhost(ctx, this.gestureGhost, getComputedStyle(canvas).getPropertyValue("--warning-border").trim() || "#f59e0b");
+      ctx.restore();
+    }
+    if (this.localPath && this.localDrag && this.travelled) {
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawLocalDrag(ctx, this.localDrag, localDragPath(this.localDrag, this.localPath), LOCAL_DRAG_STROKE, LOCAL_DRAG_FILL);
+      ctx.restore();
+    }
+  }
+
+  /** 🧲️ Closes a local drag: the preview goes at once and the path it traced (the release point last) is returned for the one release command; `null` when the press opened no local drag or `release` is `null` (a cancel). */
+  private endLocalDrag(release: readonly [number, number] | null): readonly (readonly [number, number])[] | null {
+    const path = this.localPath;
+    const shape = this.localDrag;
+    this.localPath = null;
+    this.frame.cancel();
+    const whole = path && shape && release ? localDragPath(shape, [...path, [release[0], release[1]]]) : null;
+    if (whole && shape && this.localSelect) this.previewRegion(shape, shape === "lasso" ? [...path!, [release![0], release![1]]] : whole);
+    this.renderFrame();
+    return whole;
   }
 
   /** 🧭️ One sample at `(x, y)`, its world position read under the camera the session holds now. */
@@ -268,9 +365,15 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
 
   private beginLane(x: number, y: number, button: number, modifiers?: CanvasInputModifiers): void {
     this.lastSample = this.sample(x,y,modifiers);
+    this.pressAt = { x, y };
+    this.travelled = false;
     this.gestureCounter += 1;
+    const local = button === 0 && this.localDrag !== null;
+    this.localPath = local ? [[x, y]] : null;
+    if (button === 0 && this.localSelect && !local) this.previewPick(x, y);
     this.lane?.begin(this.gestureCounter, this.lastSample, {
       button,
+      ...(local ? { local } : {}),
       shift: this.lastSample[2].shift ?? false,
       ctrl: this.lastSample[2].ctrl ?? false,
       meta: this.lastSample[2].meta ?? false,
@@ -317,6 +420,12 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     }
     if (this.cancelledGestureAwaitingDown) return;
     this.lastSample = this.sample(x,y,modifiers);
+    if (Math.hypot(x - this.pressAt.x, y - this.pressAt.y) >= CANVAS_PAN_DRAG_THRESHOLD_PX) this.travelled = true;
+    if (this.localPath) {
+      this.localPath.push([x, y]);
+      this.frame.request();
+      return;
+    }
     this.lane?.offer(this.lastSample);
   }
 
@@ -341,7 +450,12 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
       height: this.logicalHeight,
     };
     if (this.lane?.activeGesture() != null) {
-      this.lane.end(this.lastSample, extra);
+      if (this.releaseAfterMove && !this.travelled) {
+        this.lane.drop();
+        return;
+      }
+      const path = this.endLocalDrag([x, y]);
+      this.lane.end(this.lastSample, path ? { ...extra, local: true, path } : extra);
       return;
     }
     void this.onPointer?.("canvasPointerUp", { x, y, ...extra, cancelled: false });
@@ -357,6 +471,12 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
       return;
     }
     const active = this.lane?.activeGesture() != null;
+    if (this.localPath) {
+      this.endLocalDrag(null);
+      this.lane?.drop();
+      if (active) this.cancelledGestureAwaitingDown = true;
+      return;
+    }
     this.lane?.cancel(this.lastSample);
     if (active) this.cancelledGestureAwaitingDown = true;
   }

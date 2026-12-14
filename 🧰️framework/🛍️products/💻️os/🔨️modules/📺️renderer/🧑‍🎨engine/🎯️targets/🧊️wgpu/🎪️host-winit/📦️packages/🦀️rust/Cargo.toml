@@ -22,7 +22,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [features]
-testkit = ["semio-renderer-wgpu-contracts/testkit", "semio-renderer-wgpu-engine-registry/testkit", "semio-renderer-wgpu-frame-actions/testkit", "semio-renderer-wgpu-runtime-mailbox/testkit", "semio-renderer-wgpu-scene-state/testkit", "dep:semio-renderer-wgpu-shell-input", "semio-renderer-wgpu-shell-input/testkit", "dep:semio-ui-contract-values", "semio-ui-contract-values/testkit", "dep:semio-ui-declaration", "dep:semio-ui-locale", "semio-renderer-wgpu-shell-state/testkit", "semio-renderer-wgpu-shell-window-actions/testkit"]
+testkit = ["semio-renderer-wgpu-contracts/testkit", "semio-renderer-wgpu-engine-registry/testkit", "semio-renderer-wgpu-frame-actions/testkit", "semio-renderer-wgpu-runtime-mailbox/testkit", "semio-renderer-wgpu-host-plumbing/testkit", "semio-renderer-wgpu-scene-state/testkit", "dep:semio-renderer-wgpu-shell-input", "semio-renderer-wgpu-shell-input/testkit", "dep:semio-ui-contract-values", "semio-ui-contract-values/testkit", "dep:semio-ui-declaration", "dep:semio-ui-locale", "semio-renderer-wgpu-shell-state/testkit", "semio-renderer-wgpu-shell-window-actions/testkit"]
 
 [dependencies]
 semio-renderer-wgpu-app-runtime = { path = "../../../🏃️app-runtime/📦️packages/🦀️rust" }
@@ -85,6 +85,14 @@ winit = { version = "0.30.12", default-features = false, features = ["rwh_06", "
 ui_gpu = { path = "../../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/📦️packages/🦀️rust", package = "semio-ui-wgpu-render", features = ["canvas-raster"] }
 
 [dev-dependencies]
+semio-renderer-wgpu-contracts = { path = "../../../🤝️contracts/📦️packages/🦀️rust", features = ["testkit"] }
+semio-renderer-wgpu-engine-registry = { path = "../../../🗺️engine-registry/📦️packages/🦀️rust", features = ["testkit"] }
+semio-renderer-wgpu-frame-actions = { path = "../../../🛎️frame-actions/📦️packages/🦀️rust", features = ["testkit"] }
+semio-renderer-wgpu-runtime-mailbox = { path = "../../../📨️runtime-mailbox/📦️packages/🦀️rust", features = ["testkit"] }
+semio-ui-contract-values = { path = "../../../../../../../../../../🔨️modules/🖱️ui/🧬️contract/🌱️values/📦️packages/🦀️rust", features = ["testkit"] }
+semio-renderer-wgpu-shell-state = { path = "../../../🐙️shell-state/📦️packages/🦀️rust", features = ["testkit"] }
+semio-renderer-wgpu-shell-window-actions = { path = "../../../🪝️shell-window-actions/📦️packages/🦀️rust", features = ["testkit"] }
+semio-renderer-wgpu-host-plumbing = { path = "../../../🔧️host-plumbing/📦️packages/🦀️rust", features = ["testkit"] }
 semio-renderer-wgpu-scene-state = { path = "../../../🎭️scene-state/📦️packages/🦀️rust", features = ["testkit"] }
 semio-renderer-wgpu-shell-input = { path = "../../../🕹️shell-input/📦️packages/🦀️rust", features = ["testkit"] }
 semio-ui-declaration = { path = "../../../../../../../../../../🔨️modules/🖱️ui/📜️declaration/📦️packages/🦀️rust" }
@@ -97,3 +105,4 @@ semio-os-kernel = { path = "../../../../../../../../📦️packages/🦀️rust"
 semio-ui-theme = { path = "../../../../../../../../../../🔨️modules/🖱️ui/🎨️styling/🎭️theme/📦️packages/🦀️rust" }
 serde = { version = "1.0.219", features = ["derive"] }
 semio-framework-async = { workspace = true }
+ui_contract = { path = "../../../../../../../../../../🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust", package = "semio-ui-contract" }

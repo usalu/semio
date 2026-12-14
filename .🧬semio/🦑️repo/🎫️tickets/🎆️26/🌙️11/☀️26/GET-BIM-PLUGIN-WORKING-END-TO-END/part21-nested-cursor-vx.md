@@ -1,0 +1,7 @@
+# Part-21 nested row cursor VX
+
+VX stages one writer source under `🗑️generated/vx/tree`, derived from VS; SHA-256 `c9c0206aa1632396523cffaebcadbe2ef12cc7be9e2a4f0867c548922a908920`. It adds fixed 16-frame traversal for lists and one-parameter typed values, with an incremental preflight before any row bytes. Deeper structures, multi-parameter typed values and other unsupported values continue through the existing writer fallback. The root argument list uses one frame, permitting at most 15 nested container frames. Names are checked one byte at a time; scalar and escape paths remain those of VS.
+
+Authored Rust tests compare a nested row to the existing recursive `write_value_list` and check depth-limit refusal before output, and adjust the former list-refusal test to use a multi-parameter typed value. They were not compiled or run due to current capacity and the instruction against competing Cargo. Rustfmt passed in `20261212T053205561Z-10184-lf5nly`.
+
+Four language-neutral vectors in `part21-nested-vectors.json` matched the independent recursive formatter in `part21-nested-oracle.py`; three actual IFC rows were decoded by pinned IfcOpenShell 0.8.4.post1 in `20261212T053205553Z-10183-4n44wr`. This oracle checks the fixture spellings and IFC semantics, not execution of the staged Rust. No conclusion is made about output custody, cancellation, allocated sink memory or mounted cold export readiness.

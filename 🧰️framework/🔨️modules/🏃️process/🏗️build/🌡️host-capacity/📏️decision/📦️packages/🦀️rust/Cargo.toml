@@ -54,3 +54,15 @@ path = "../../../🧪️tests/💳️pressure-charge/🦀️.rs"
 [[test]]
 name = "starvation"
 path = "../../../🧪️tests/🚦️starvation/🦀️.rs"
+
+[[test]]
+name = "top-mark"
+path = "../../../🧪️tests/📌️top-mark/🦀️.rs"
+
+[[test]]
+name = "head-growth"
+path = "../../../🧪️tests/⚖️head-growth/🦀️.rs"
+
+[[test]]
+name = "wait-eta"
+path = "../../../🧪️tests/⏳️wait-eta/🦀️.rs"

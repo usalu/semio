@@ -71,9 +71,14 @@ function it(name: string, a: unknown, b?: unknown): void {
   const run = bodyOf(a, b);
   current.push({ name, run: () => run() });
 }
-it.each = <T>(rows: readonly T[]) => (name: string, a: unknown, b?: unknown): void => {
-  const run = bodyOf(a, b) as (row: T) => unknown;
-  for (const row of rows) current.push({ name: label(name, row), run: () => run(row) });
+it.each = <T>(rows: readonly T[]) => {
+  function each(name: string, body: (row: T) => unknown): void;
+  function each(name: string, options: unknown, body: (row: T) => unknown): void;
+  function each(name: string, a: unknown, b?: unknown): void {
+    const run = bodyOf(a, b) as (row: T) => unknown;
+    for (const row of rows) current.push({ name: label(name, row), run: () => run(row) });
+  }
+  return each;
 };
 const references: Record<string, unknown>[] = [];
 const reference = (id: string, payload: Record<string, unknown>): void => void references.push({ id, ...payload });

@@ -1,0 +1,8 @@
+{
+  "key": "Łódź🔩·天井·querträger·上部·A-0123456789-abcdefghijk",
+  "foreign": "Łódź🔩·天井·querträger·上部·A-0123456789-abcdefghijl",
+  "expectedValue": 17,
+  "smallWork": 1,
+  "normalWork": 64,
+  "maximumNormalLookupTurns": 12
+}

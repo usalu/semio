@@ -856,7 +856,7 @@ fn original_standalone_affine_images_preserve_cold_parameter_samples() {
                 _ => panic!("unsupported analytic fixture"),
             };
             session.with_kernel(|kernel| {
-                let handle = kernel.import_shape(ShapeValue {
+                let handle = kernel.import_shape(&ShapeValue {
                     root: ShapeRoot::Surface { surface, label: PersistentLabel(1) }, body: Body::new(),
                 }).map_err(|error| map_kernel_error(&error))?;
                 let payload = geometry_dict(kernel, &handle)?;

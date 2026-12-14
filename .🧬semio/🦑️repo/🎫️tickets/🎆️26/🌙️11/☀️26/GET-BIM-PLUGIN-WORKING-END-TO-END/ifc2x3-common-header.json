@@ -1,0 +1,70 @@
+[
+  {
+    "description": [
+      [
+        "a"
+      ],
+      "2;1"
+    ],
+    "schema": [
+      [
+        "IFC2X3"
+      ]
+    ],
+    "ids": [
+      1,
+      2
+    ],
+    "valid": true
+  },
+  {
+    "description": [
+      7,
+      "2;1"
+    ],
+    "schema": [
+      [
+        "IFC2X3"
+      ]
+    ],
+    "ids": [
+      1
+    ],
+    "valid": false
+  },
+  {
+    "description": [
+      [
+        "a"
+      ],
+      "2;1"
+    ],
+    "schema": [
+      [
+        7
+      ]
+    ],
+    "ids": [
+      1
+    ],
+    "valid": false
+  },
+  {
+    "description": [
+      [
+        "a"
+      ],
+      "2;1"
+    ],
+    "schema": [
+      [
+        "IFC2X3"
+      ]
+    ],
+    "ids": [
+      2,
+      1
+    ],
+    "valid": false
+  }
+]

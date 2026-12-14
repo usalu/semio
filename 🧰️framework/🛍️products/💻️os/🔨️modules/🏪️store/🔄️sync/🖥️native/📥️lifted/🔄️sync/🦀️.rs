@@ -468,7 +468,6 @@ impl FolderTextStorage {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(error) => return Err(semio_os_vcs::VcsError::Backbone(error.to_string())),
         };
-        semio_os_spr::decode_document_archive_bytes(&bytes).await.map_err(|error| semio_os_vcs::VcsError::Backbone(error.to_string()))?;
         Ok(Some(bytes))
     }
     /// 🗃️ Publishes derived root mirrors before atomically replacing archive authority.

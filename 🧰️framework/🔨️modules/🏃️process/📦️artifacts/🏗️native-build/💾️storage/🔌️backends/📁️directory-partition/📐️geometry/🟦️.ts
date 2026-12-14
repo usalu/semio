@@ -17,6 +17,9 @@ export const directoryPartitionGeometryV1:NativeStorageGeometryV1={
  space:(root,declared)=>space(root,declared,nativeDirectoryUsedBytesSyncV1(root,declared)),
  freshSpace:async(root,declared,signal)=>space(root,declared,await nativeDirectoryUsageV1(root,declared).fresh(signal)),
  invalidate:()=>{},
+ mountPoint:()=>false,
+ mountPoints:()=>[],
+ forceDetach:mountPoint=>{throw Error("Stale Native storage image detach refused: "+mountPoint);},
  mapped:async()=>false
 };
 bindNativeStorageGeometryV1("directory-partition",directoryPartitionGeometryV1);

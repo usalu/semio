@@ -1,0 +1,13 @@
+# React Checkpoint Diagnostics — December 13
+
+The settled `wV0OGth` Cargo JSON for cut `61bb2b44234f` records six errors. In `semio_plugin_reactor_surfaces`, checkpoint source lines 24, 32 and 45 each require `#[value(deny_unknown_fields)]` to match their serde setting; lines 85 and 149 then report E0277 for missing `CheckpointPack: ToValue` and `CheckpointPack: FromValue`. The checkpoint owner handles these five.
+
+The sixth is independent E0599 in `semio_plugin_instance_docs`, typed-operation staging line 30: the cut still names nonexistent `ToolExecutionShape::BoundedOneShot`. Current live source already changed this to an exhaustive match of `Resumable` and `BoundedFirstStep`; the other agent reported focused laws green. No duplicate edit was made.
+
+The same exact Cargo JSON emits non-fresh compiler-artifact records with rlib and rmeta for `semio_plugin_job`, `semio_plugin_reactor_app`, and `semio_plugin_decl_registry`, providing positive compilation evidence for the earlier wire and inference repairs in this cut. This is not a successful full component build. No build was launched.
+
+The exact artifact source is `.cache/b/r/m/components/runs/wV0OGth/l/cargo-prototype-24-lean.jsonl`: job `libsemio_plugin_job-5de3abe1d6164e55`, reactor app `libsemio_plugin_reactor_app-aac447accb27d24a`, and declaration registry `libsemio_plugin_decl_registry-b31020ada3b4bd91` each have rlib and rmeta records.
+
+A bounded lexical attribute scan of 1,809 live OS plugin Rust files and 169 Sourcing Rust files found no additional production `deny_unknown_fields` mismatches. Three test-only transaction mutation fixtures, `🧪️testing/🧬️mutation-fixtures/🔀️transaction/🧬️mutations/{⏩️,📝️,📣️}set-transaction/🦀️.rs`, derive value codecs and have serde camelCase plus strict unknown-field denial without matching value attributes. Their declared strict contract requires matching value rename and denial if compiled. No testing/mutation-fixtures package name was present in any of the four 61bb prototype unit graphs; this alone does not establish whether source can be included indirectly. The scan is lexical, not a Rust macro expansion or build, and no files were edited.
+
+Following coordination, all three test-only transaction fixtures now declare `#[value(rename_all = "camelCase", deny_unknown_fields)]` matching existing serde attributes. An independent Ajv strict-object check accepted the declared field and rejected an extra field; a focused source check verified all three paired attributes and codec derives. Each individual `repo limits` passed (one file, two compile units); no Rust compilation was run.

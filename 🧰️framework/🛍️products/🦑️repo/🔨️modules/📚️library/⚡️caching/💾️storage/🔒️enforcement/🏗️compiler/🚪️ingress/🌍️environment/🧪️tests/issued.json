@@ -1,0 +1,7 @@
+[
+  {"left":{"CARGO_ENCODED_RUSTFLAGS":"-Z\u001fshare-generics=yes"},"right":{"CARGO_ENCODED_RUSTFLAGS":"-Z\u001fshare-generics=yes","OTHER":"ok"},"same":true},
+  {"left":{"CARGO_ENCODED_RUSTFLAGS":"-Z\u001fshare-generics=yes"},"right":{"CARGO_ENCODED_RUSTFLAGS":"-Z\u001fshare-generics=no"},"same":false},
+  {"left":{"CARGO_ENCODED_RUSTFLAGS":"-Z\u001fshare-generics=yes"},"right":{"CARGO_ENCODED_RUSTFLAGS":"-Z\u001fshare-generics=yes","RUSTFLAGS":"--cfg shadow"},"same":false},
+  {"left":{},"right":{"CARGO_TARGET_WASM32_WASIP2_RUSTFLAGS":"--cfg shadow"},"same":false},
+  {"left":{},"right":{"CARGO_BUILD_RUSTFLAGS":"--cfg shadow"},"same":false}
+]

@@ -1,0 +1,52 @@
+{
+  "cases": [
+    {
+      "mutation": "none",
+      "sha256": "4462cf099a4a3a9217e01e68fc4540bdf779b9c9773a23b2656fbacb4650a8d5"
+    },
+    {
+      "mutation": "group-owner",
+      "sha256": "b23bad9583f5039d0136751b663870d51b8c99db70cb2ea72fbc698e024f45f6"
+    },
+    {
+      "mutation": "group-evidence",
+      "sha256": "0e44c0c736f651f5d34d69c6d36579aced1af0b6ec8df3122a22900815ccc0b7"
+    },
+    {
+      "mutation": "group-module",
+      "sha256": "8056cb9e9167d32a8c511a7c1a818755f128bc0fc8f36ccea895daf580964cd6"
+    },
+    {
+      "mutation": "group-cut",
+      "sha256": "b694daf39511636eebef1adc50d2a78bb016f37eb8868bb025bc853e71b2391a"
+    },
+    {
+      "mutation": "singleton-component",
+      "sha256": "fc767b01a46412a23462863b9e8407110f76c9494b4e16849223c4779d83ee54"
+    },
+    {
+      "mutation": "singleton-actor",
+      "sha256": "84af2215e3eddc099a19fe1f434a6647275e5cfa531942e03215f3764e511f6f"
+    },
+    {
+      "mutation": "protocol",
+      "sha256": "a90dc119d24825cf72a3e9b4ba3e61c7bd51b86f37d2b4ad86ac0651e6b8109a"
+    },
+    {
+      "mutation": "codec",
+      "sha256": "45a6cf1565d6cd5828a0c196b929903b44c25564c37c601f069c76200e93f019"
+    },
+    {
+      "mutation": "target",
+      "sha256": "03d87b11bbdbe8c778b6f59c450cf6a8065a4e335f155eb1be705da1163de56e"
+    },
+    {
+      "mutation": "unicode",
+      "sha256": "0b04c2c61ef296aba91bba68e11d6ff4866c2e1215587dcea6b63deb97703953"
+    },
+    {
+      "mutation": "escape",
+      "sha256": "c70b3e01f945fc2506ee10082b453d461a17ab37cb553ff4e2646d55e20553bf"
+    }
+  ]
+}

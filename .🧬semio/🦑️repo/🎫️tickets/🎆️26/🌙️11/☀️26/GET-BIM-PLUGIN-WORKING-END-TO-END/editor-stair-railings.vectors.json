@@ -1,0 +1,44 @@
+{
+  "rows": [
+    [
+      2094,
+      "IfcRailing",
+      "rl-cellar",
+      "Ground Floor",
+      null,
+      2090,
+      80,
+      124
+    ],
+    [
+      2100,
+      "IfcPlate",
+      "rl-cellar:infill",
+      null,
+      2094,
+      2096,
+      56,
+      84
+    ],
+    [
+      2106,
+      "IfcRailing",
+      "rl-main",
+      "Upper Floor",
+      null,
+      2102,
+      58,
+      92
+    ],
+    [
+      2112,
+      "IfcMember",
+      "rl-main:baluster",
+      null,
+      2106,
+      2108,
+      280,
+      420
+    ]
+  ]
+}

@@ -1,0 +1,32 @@
+--- warden-loop
++++ warden-loop-minimal
+@@ -579,10 +579,18 @@
+   }
+  };
+  const footprints=new Map<string,Readonly<{atMs:number;megabytes:number}>>();
+- const measure=async(subjects:readonly HostWardenSubjectV1[],now:number):Promise<readonly HostWardenSubjectV1[]>=>{
++ const measure=async(rows:readonly HostWardenRowV1[],classified:readonly HostWardenSubjectV1[],subjects:readonly HostWardenSubjectV1[],now:number):Promise<readonly HostWardenSubjectV1[]>=>{
++  const byPid=new Map(rows.map(row=>[row.pid,row] as const)),original=new Set(classified.map(subject=>subject.id));
++  const within=(pid:number,root:number):boolean=>{const seen=new Set<number>();for(let row=byPid.get(pid);row&&!seen.has(row.pid);row=byPid.get(row.parent)){if(row.pid===root)return true;seen.add(row.pid);}return false;};
++  const completePartition=(subject:HostWardenSubjectV1):boolean=>{
++   if(!original.has(subject.id)||!classified.some(child=>child.id!==subject.id&&within(child.pid,subject.pid)))return false;
++   const members=rows.filter(row=>within(row.pid,subject.pid));
++   return members.length>0&&members.every(row=>row.nonresidentKilobytes!==undefined);
++  };
+   const probe=ports.footprint;
+   if(probe===undefined)return subjects;
+-  const due=subjects.filter(subject=>subject.capMegabytes!==undefined&&subject.canCancel).sort((left,right)=>right.megabytes-left.megabytes||left.pid-right.pid).slice(0,policy.capProbeMaximum);
++  for(const subject of subjects)if(completePartition(subject))footprints.delete(subject.id);
++  const due=subjects.filter(subject=>subject.capMegabytes!==undefined&&subject.canCancel&&!completePartition(subject)).sort((left,right)=>right.megabytes-left.megabytes||left.pid-right.pid).slice(0,policy.capProbeMaximum);
+   const live=new Set(due.map(subject=>subject.id));
+   for(const id of[...footprints.keys()])if(!live.has(id))footprints.delete(id);
+   await Promise.all(due.map(async subject=>{
+@@ -638,7 +646,7 @@
+     lastTree=wardenTreeV1(rows,discoverWardenWorkspacesV1(rows,workspaces),12,found.map(subject=>subject.pid));
+     const stopped=new Map(rows.filter(row=>row.stopped).map(row=>[row.pid,row]));
+     const excluded=stopped.size>0?exclusion(rows):undefined;
+-    const claimTable=readClaimsOfV1(directory,now),live=new Set(rows.map(row=>row.pid)),listed=(options.grants??(()=>readHostWardenGrantsV1(directory,options.hostPolicy===undefined?undefined:{policy:options.hostPolicy,nowMs:now})))().filter(grant=>live.has(grant.pid)),claimed=markWardenDoorsV1(grantedWardenSubjectsV1(rows,applyWardenClaimsV1(found,claimTable,now,policy),listed,now,undefined,since),rows),subjects=withHistory(await measure(flagUnadmitted(rows,markWardenSubjectsV1(rows,claimed,tables),listed,[...(options.waiters??(()=>readHostWardenWaitersV1(directory)))(),...[...claimTable.keys()].map(pid=>({pid}))].filter(entry=>live.has(entry.pid)),now),now),now).map(subject=>{
++    const claimTable=readClaimsOfV1(directory,now),live=new Set(rows.map(row=>row.pid)),listed=(options.grants??(()=>readHostWardenGrantsV1(directory,options.hostPolicy===undefined?undefined:{policy:options.hostPolicy,nowMs:now})))().filter(grant=>live.has(grant.pid)),claimed=markWardenDoorsV1(grantedWardenSubjectsV1(rows,applyWardenClaimsV1(found,claimTable,now,policy),listed,now,undefined,since),rows),subjects=withHistory(await measure(rows,found,flagUnadmitted(rows,markWardenSubjectsV1(rows,claimed,tables),listed,[...(options.waiters??(()=>readHostWardenWaitersV1(directory)))(),...[...claimTable.keys()].map(pid=>({pid}))].filter(entry=>live.has(entry.pid)),now),now),now).map(subject=>{
+      if(!subject.suspended||excluded===undefined)return subject;
+      const members=planWardenSignalsV1(rows,{pid:subject.pid,scope:subject.scope??"tree",spareRoot:subject.kind==="granted"},tables,excluded).flatMap(pid=>stopped.get(pid)??[]);
+      if(members.some(row=>row.nonresidentKilobytes===undefined)){

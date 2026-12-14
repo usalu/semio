@@ -17,7 +17,7 @@ pub use concept_types::{IfcConceptDiagnostic, IfcConceptLabel, IfcConceptSource,
 #[path = "../../../../../../📥️source/🗂️index/🦀️.rs"]
 pub mod source_index;
 #[path = "🧩️concepts/lease.rs"]
-pub mod lease;
+mod lease;
 #[path = "🧩️concepts/preparation.rs"]
 pub mod preparation;
 #[path = "🧩️concepts/population.rs"]

@@ -1,4 +1,4 @@
-//! 🗂️ The ModelScene the drawing is made from: the JSON twin of the TypeScript `ModelScene` (metres, layers of polylines and single-line texts), validated once so the writer never sees a degenerate entity.
+//! 🗂️ The ModelScene the drawing is made from: the JSON twin of the TypeScript `ModelScene` (metres, layers of polylines and single-line texts, each turned by an optional `rotationDeg` counter-clockwise), validated once so the writer never sees a degenerate entity.
 //! <https://www.opendesign.com/files/guestdownloads/OpenDesign_Specification_for_.dwg_files.pdf>
 
 use crate::json::{parse, Json};
@@ -17,12 +17,13 @@ pub struct Polyline {
     pub closed: bool,
 }
 
-/// 🔤️ A single-line text.
+/// 🔤️ A single-line text, turned counter-clockwise by `rotation_deg` degrees (0 when the scene gives none).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Text {
     pub at: Point,
     pub height_m: f64,
     pub text: String,
+    pub rotation_deg: f64,
 }
 
 /// 🧫️ A CAD layer: ACI colour, lineweight in 1/100 mm, polylines and texts.
@@ -100,7 +101,11 @@ fn layer(value: &Json, index: usize) -> Result<Layer, String> {
             return Err(format!("{owner}: \"heightM\" must be positive"));
         }
         let text = field(item, "text", &owner)?.string().ok_or_else(|| format!("{owner}: \"text\" must be a string"))?.to_string();
-        texts.push(Text { at: point(field(item, "at", &owner)?, &owner)?, height_m, text });
+        let rotation_deg = match item.get("rotationDeg") {
+            None => 0.0,
+            Some(value) => value.number().filter(|degrees| degrees.is_finite()).ok_or_else(|| format!("{owner}: \"rotationDeg\" must be a finite number"))?,
+        };
+        texts.push(Text { at: point(field(item, "at", &owner)?, &owner)?, height_m, text, rotation_deg });
     }
     Ok(Layer { name, aci: aci as u8, lineweight, polylines, texts })
 }

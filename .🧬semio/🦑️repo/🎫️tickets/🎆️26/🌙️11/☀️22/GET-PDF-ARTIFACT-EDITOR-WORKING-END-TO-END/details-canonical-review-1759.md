@@ -1,0 +1,7 @@
+# Canonical Details Journey Review
+
+`details-canonical-review-1759.patch` is a review-only diff against the current `pdf-pane-journey.ts` and `journey-kit.ts` in this ticket. It replaces only the obsolete hidden command form with the previously exercised visible Details interaction. It seeds the optional title through Object, changes it in the Details tree, and checks the visible value, Object, text layer, saved PDF, localized announced Add refusal and expected console result. The revised full local journey passed those Details checks in both languages in run `20261213T173422310Z-57357-ea5lrd`. Strict pypdf and MuPDF independently validated both focused Details exports in `20261213T173448311Z-59837-lc9oz7`.
+
+The second hunk preserves the verified `journey-kit-transfer-1750.ts` insert-text behavior: retry only if the action row was not clicked, then wait for the page field to become visible. The current shared helper matched the exact old context; its focused browser run is `20261213T175357463Z-59458-dypz76`. The full earlier run had one English transfer failure, so this focused result does not establish a fresh all-green full suite.
+
+`prepare-canonical-details-1759.py` produces the patch from the current shared files and rejects a changed insert-text context. It writes no shared source; its generation run is `20261213T175743973Z-73712-x3gqga`. The patch uses ticket-relative file names and introduces no absolute imports. No browser was started for this review.

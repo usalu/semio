@@ -1,5 +1,6 @@
 import {profilePhaseV1} from "../../../../../🏗️build/⏱️profile/🟨️.mjs";
-import {statfsSync} from "node:fs";
+import {} from "node:fs";
+import {nativeStatfsSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {readFile} from "node:fs/promises";
 import {join} from "node:path";
 import {agentSessionAddressV1,currentAgentSessionV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🪪️agent-sessions/🟦️.ts";
@@ -37,7 +38,7 @@ export type CompilerLaneRequestV1=Readonly<{workspace?:string;crates:readonly st
 export async function compilerLaneStoreBytesV1(host:string,environment:Environment):Promise<number|null>{
  try{
   const declared=machinePolicyV1(),fileText=await readFile(join(cacheRootDirectoryV1(host,cacheLedgerV1(),"repository"),declared.file),"utf8").catch(()=>undefined),stated=resolveMachineTotalV1({environment,...fileText===undefined?{}:{fileText}},declared).bytes;
-  const volume=(()=>{try{const row=statfsSync(host);return Number(row.blocks)*row.bsize;}catch{return null;}})(),total=Math.min(stated,machineHostCapV1(declared,volume));
+  const volume=(()=>{try{const row=nativeStatfsSyncV1(host);return Number(row.blocks)*row.bsize;}catch{return null;}})(),total=Math.min(stated,machineHostCapV1(declared,volume));
   return splitMachineBudgetV1(total,declared.stores.map(store=>({id:store.id,weight:store.weightBasisPoints,floor:store.floorBytes,demand:Number.MAX_SAFE_INTEGER})),true).get(UNIT_CACHE_POLICY_V1.pool.machineStore)??null;
  }catch{return null;}
 }
@@ -67,7 +68,7 @@ async function withCompilerWorkspaceViewV1<T>(input:Readonly<{host:string;store:
  const lane=await(product===undefined?acquirePooledLaneV1(cacheRoot,{...request.workspace===undefined?{}:{workspace:request.workspace},crates:request.crates,quotaBytes,...commitment,owner,...request.fresh===true?{fresh:true}:{},...flavour===undefined?{}:{flavour}},options):profilePhaseV1("cargo.product.claim",()=>acquireProductLaneV1(cacheRoot,{key:product,...request.workspace===undefined?{}:{workspace:request.workspace},crates:request.crates,quotaBytes,...commitment,owner,...flavour===undefined?{}:{flavour}},{...options,onHeld:input.yieldLane===true?"refuse":"wait"})));
  return withLaneRetentionV1({lane,shared:store.buildDirectory,language,report:line=>{process.stderr.write(line+"\n");}},async()=>{
   for(const path of[lane.paths.target,lane.paths.build])requireNativeStoragePathV1(store.storage.backing.root,path);
-  await admitLaneGrowthV1({root:cacheRoot,lane:lane.paths.id,capacityBytes,incremental:laneIncrementalModeV1(request.purpose),language,report:line=>{process.stderr.write(line+"\n");},measure:createHonestMeasureV1(),signal:control.signal});
+  await admitLaneGrowthV1({root:cacheRoot,lane:lane.paths.id,capacityBytes,incremental:laneIncrementalModeV1(request.purpose),language,report:line=>{process.stderr.write(line+"\n");},measure:createHonestMeasureV1(),raw:measureVolumeV1,signal:control.signal});
   const view:RepositoryCompilerStoreV1=Object.freeze({...store,buildDirectory:lane.paths.build,environment:Object.freeze({...compilerLaneEnvironmentV1({environment:store.environment,cacheRoot,lane:{id:lane.paths.id,base:lane.paths.base,target:lane.paths.target,build:lane.paths.build},toolchain:store.toolchain.digest,crates:request.crates,unitCache:request.unitCache??true,...request.purpose===undefined?{}:{purpose:request.purpose}}),[LANE_OWNER_VARIABLE_V1]:laneOwnerTextV1({lane:lane.paths.id,...ownProcessIdentityV1()})})});
   const refusal=view.environment.SEMIO_UNIT_CACHE_REFUSAL;if(refusal&&refusal!==store.environment.SEMIO_UNIT_CACHE_REFUSAL)process.stderr.write(refusal+"\n");
   input.register(view);

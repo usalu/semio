@@ -1,0 +1,51 @@
+[
+  {
+    "name": "native error",
+    "code": 1,
+    "stdout": "",
+    "stderr": "\r\nerror: active image control unavailable\r\nadditional detail\r\n",
+    "detail": "error: active image control unavailable"
+  },
+  {
+    "name": "quiet error",
+    "code": 1,
+    "stdout": "",
+    "stderr": " \n\t\n",
+    "detail": ""
+  },
+  {
+    "name": "missing receipt",
+    "code": 0,
+    "stdout": "scan finished\n",
+    "stderr": "collector cancelled by caller\n",
+    "detail": "collector cancelled by caller"
+  },
+  {
+    "name": "bounded error",
+    "code": 75,
+    "stdout": "",
+    "stderr": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n",
+    "detail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  {
+    "name": "capacity prelude",
+    "code": 1,
+    "stdout": "",
+    "stderr": "[capacity] maintenance reservation pending\nerror: native collector was refused\nprocess settled\n",
+    "detail": "error: native collector was refused"
+  },
+  {
+    "name": "localized refusal",
+    "code": 1,
+    "stdout": "",
+    "stderr": "[capacity] Buchung\nFehler: Speicherzusage abgelehnt\nProzess beendet\n",
+    "detail": "Fehler: Speicherzusage abgelehnt"
+  },
+  {
+    "name": "generic command failure",
+    "code": 1,
+    "stdout": "",
+    "stderr": "collector started\nreservation accepted\nworkspace manifest unavailable\nrepository:command failed with exit code 1\n",
+    "detail": "reservation accepted | workspace manifest unavailable | repository:command failed with exit code 1"
+  }
+]

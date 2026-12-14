@@ -5,7 +5,7 @@ fn fixture() -> serde_json::Value {
 }
 
 fn receive_turn<R>(operation: impl FnOnce(&mut semio_framework_value::NativeDecodeControl<'_>) -> R) -> R {
-    semio_os_store_testing_prelude::FixtureStoreReceiving::new(copy_grant(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES).retained_grant()).receive(operation)
+    semio_os_store_testing_prelude::FixtureStoreReceiving::new(copy_grant(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES).retained_grant()).receive_with_work(operation)
 }
 
 fn copy_grant(bytes: usize) -> semio_os_store_one_item::ArtifactStoreOneItemGrant {
@@ -190,20 +190,8 @@ async fn owned_three_stores() -> (ArtifactStore<DemoSnapshot, DemoMutation>, Art
 }
 
 fn close_demo_artifact_store(store: &mut ArtifactStore<DemoSnapshot, DemoMutation>) {
-    let law:serde_json::Value=serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../../📦️prepared/🔗️binding/🧫️fixtures/🔣️.json")).unwrap();
-    let body=law["storeClosure"]["maximumBodyBytes"].as_u64().unwrap()as usize;
-    for turn in 0..law["storeClosure"]["maximumTurns"].as_u64().unwrap() {
-        let demand = store.close_owned_demands(body).expect("durable fixture quotes original close frontier");
-        let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes.max(body), maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth.max(1) };
-        let step = semio_os_store_space_member::lifted_store::SpaceMember::close_owned_step_cold(store, grant).expect("durable group fixture Store closes under its bounded owner grant");
-                assert!(step.progress().fits(grant));
-        assert!(step.progress() != Default::default() || matches!(step, semio_framework_value::retained_clone::RetainedCloneStep::Complete(_)), "quoted fixture Store close blocked: {demand:?}, phase={}, displaced={}", store.close_owned_phase_witness(), store.close_displaced_witness());
-if matches!(step, semio_framework_value::retained_clone::RetainedCloneStep::Complete(_)) {
-            assert!(semio_os_store_space_member::lifted_store::SpaceMember::close_owned_terminal_is_empty(store));
-return;
-        }
-    }
-    panic!("durable group fixture Store did not reach its exact terminal-empty witness: phase={}, displaced={}",store.close_owned_phase_witness(),store.close_displaced_witness());
+    store.close_owned_unscheduled().expect("durable group fixture Store reaches its exact terminal-empty witness under its quoted owner demands");
+    assert!(semio_os_store_space_member::lifted_store::SpaceMember::close_owned_terminal_is_empty(store));
 }
 
 async fn assert_erased_snapshot_authority(store: &mut ArtifactStore<DemoSnapshot, DemoMutation>, expected: i32) {
@@ -215,16 +203,27 @@ async fn assert_erased_snapshot_authority(store: &mut ArtifactStore<DemoSnapshot
     let mut read = Some(read);
     let birth = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4096, maximum_capacity_bytes: DURABLE_OWNED_GROUP_EVENT_MAX_BYTES, maximum_release_bytes: 4096, maximum_depth: 64 };
     let (retirement, _) = semio_framework_value::testing::fx(birth, |effect| semio_os_store_space_member::lifted_store::SpaceMember::retire_snapshot_read_erased(store, &mut read, effect)).unwrap_or_else(|_| panic!("erased group read returns to its exact Store"));
-    let mut retirement = retirement.expect("erased group read retirement is born under its funded grant");
+    let mut retirement = Some(retirement.expect("erased group read retirement is born under its funded grant"));
     for _ in 0..4096 {
-        if matches!(semio_framework_value::poll_turn!(retirement,close_step,semio_framework_value::testing::physical_test_close_grant()).result.expect("erased group read retirement remains infallible"), semio_framework_value::retained_clone::RetainedCloneStep::Complete(_)) {
-            assert!(retirement.terminal_is_empty());
+        if matches!(close_under_original_invocation(&mut retirement).result.expect("erased group read retirement remains infallible"), semio_framework_value::retained_clone::RetainedCloneStep::Complete(_)) {
+            assert!(retirement.as_ref().is_none_or(|owner| owner.terminal_is_empty()));
             return;
         }
     }
     panic!("erased group read retirement must terminate within its bounded fixture");
 }
 
+fn close_under_original_invocation(retirement: &mut Option<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>) -> semio_framework_value::RetainedWorkOutcome<semio_framework_value::retained_clone::RetainedCloneStep, semio_framework_value::OriginalRetirementFailure> {
+    let grant = semio_framework_value::testing::physical_test_close_grant();
+    let poll = semio_framework_value::testing::fx(grant, |effect| {
+        let mut poll = None;
+        semio_framework_value::retained_clone::with_original_invocation(None, effect, &mut |effect| poll = Some(semio_framework_value::close_factory_ticket(retirement, grant.maximum_copy_bytes, effect))).expect("original invocation");
+        poll.expect("single original invocation")
+    });
+    semio_framework_value::testing::settled(poll)
+}
+
+/// 🪜️ Drives the binding ladder to its bound frontier with at most 4096 turns per ladder step: each deflate window page is one original allocation and an action admits exactly one, so one Pack measure needs about 105 allocation turns and the whole ladder about 8000.
 fn bound_three(
     parent: &ArtifactStore<DemoSnapshot, DemoMutation>,
     drawing: &ArtifactStore<DemoSnapshot, DemoMutation>,
@@ -233,13 +232,19 @@ fn bound_three(
     let mut prepared = DurableOwnedThreeStorePreparedV1::from_store_prepared(store_prepared(parent, 1, 7), store_prepared(drawing, 2, 11), store_prepared(value, 3, 13))
         .expect("Store owns exactly three unbound candidates");
     let store_grant = semio_os_store_one_item::ArtifactStoreOneItemGrant { maximum_items: 1, maximum_copy_bytes: usize::MAX / 2, maximum_capacity_bytes: usize::MAX / 2, maximum_release_bytes: usize::MAX / 2, maximum_depth: 64 };
-    let mut admitted = |_| true;
-    let mut native = semio_framework_value::NativeEncodeControl::new(usize::MAX / 2, &mut admitted);
-    for _ in 0..4096 {
+    let mut last = String::new();
+    let (mut at, mut turns) = (prepared.binding_step(), 0usize);
+    for _ in 0..16 * 4096 {
         if let Some((bound, _)) = prepared.take_bound(store_grant.retained_grant()).expect("bound owners transfer under an unbounded fixture grant") {
             return bound;
         }
-        prepared.advance_binding(parent, drawing, value, store_grant, &mut native).expect("Store binds exactly three candidate owners");
+        if prepared.binding_step() != at {
+            (at, turns) = (prepared.binding_step(), 0);
+        }
+        turns += 1;
+        assert!(turns <= 4096, "binding step {at} needs more than 4096 turns: {last}");
+        let step = advance_binding!(prepared, parent, drawing, value, store_grant).expect("Store binds exactly three candidate owners");
+        last = format!("{step:?} step={}", prepared.binding_step());
     }
-    panic!("the binding ladder must reach its bound frontier within the bounded fixture");
+    panic!("the binding ladder must reach its bound frontier within the bounded fixture: {last}");
 }

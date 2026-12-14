@@ -1,0 +1,62 @@
+{
+  "snapshot": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🏡️house/📸️snapshot.json",
+  "runs": [
+    [
+      0,
+      0,
+      1733,
+      1743
+    ],
+    [
+      0,
+      1,
+      1752,
+      1762
+    ],
+    [
+      0,
+      2,
+      1771,
+      1781
+    ],
+    [
+      0,
+      3,
+      1790,
+      1800
+    ],
+    [
+      1,
+      0,
+      1809,
+      1819
+    ],
+    [
+      1,
+      1,
+      1828,
+      1838
+    ],
+    [
+      1,
+      2,
+      1847,
+      1857
+    ]
+  ],
+  "properties": [
+    "SweepId",
+    "Run",
+    "Host",
+    "Side",
+    "Height",
+    "Inset",
+    "Material",
+    "Profile"
+  ],
+  "first_column_profile": 1858,
+  "authored_tags": [
+    "ws-cross-wall",
+    "ws-living-south"
+  ]
+}

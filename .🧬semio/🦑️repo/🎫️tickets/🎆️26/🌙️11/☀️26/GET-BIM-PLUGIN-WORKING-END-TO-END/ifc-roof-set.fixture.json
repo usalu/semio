@@ -1,0 +1,22 @@
+{
+  "template": "pt-roof",
+  "name": "Pset_RoofCommon",
+  "targets": [
+    "Roof",
+    "RoofType"
+  ],
+  "properties": [
+    "ThermalTransmittance",
+    "FireRating"
+  ],
+  "expected": {
+    "id": 31,
+    "guid": "0afh0Y5qgHJE9bROC9h3OS",
+    "type": "PSET_TYPEDRIVENOVERRIDE",
+    "applicable": "IfcRoof,IfcRoofType",
+    "property_refs": [
+      28,
+      30
+    ]
+  }
+}

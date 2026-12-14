@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "number-format",
+      "package": "semio-s-artifact-stdio-xlsx-base-number-format",
+      "member": "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/💡️inferences/🔢️number-format/📦️packages/🦀️rust",
+      "consumer": "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📦️packages/🦀️rust/Cargo.toml",
+      "source": "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🦀️.rs",
+      "symbol": "semio_s_artifact_stdio_xlsx_base_number_format"
+    }
+  ]
+}

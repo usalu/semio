@@ -1,0 +1,70 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts
+@@ -224,8 +224,14 @@
+ 
+ const CACHE_IMAGE_ORDER_V1:readonly RepositoryCachePartitionIdV1[]=Object.freeze(["rust","dependencies","graph","products","tools","diagnostics","nx"]);
+ /** 🕳️ The images whose areas a selected collection touched, in the order the images are compacted: the blocks that collecting inside an image freed go back to the host after the run, not only after a whole collection; no selection is every image. */
+-export function cacheSelectedImagesV1(ledger:CacheLedgerV1,only:ReadonlySet<string>|undefined):readonly RepositoryCachePartitionIdV1[]{
+- return Object.freeze(CACHE_IMAGE_ORDER_V1.filter(partition=>only===undefined||only.has(partition)||ledger.areas.some(area=>area.partition===partition&&only.has(area.id))));
++export function cacheSelectedImagesV1(ledger:CacheLedgerV1,only:ReadonlySet<string>|undefined,background?:string):readonly RepositoryCachePartitionIdV1[]{
++ return Object.freeze(CACHE_IMAGE_ORDER_V1.filter(partition=>only===undefined||only.has(partition)||ledger.areas.some(area=>area.partition===partition&&only.has(area.id)&&!(background==="1"&&partition==="rust"&&(area.id==="rust-tmp"||area.id==="nx-tmp")))));
++}
++
++/** 🌍️ Runs host-wide orphan sweeps only for an unscoped collection. */
++export async function collectGlobalOrphansV1(unscoped:boolean,images:()=>Promise<void>,roots:()=>Promise<void>):Promise<void>{
++ if(!unscoped)return;
++ await images();await roots();
+ }
+ 
+ /** 🧭️ Which cargo area answers for the rust image reclaim of one run: the first selected of the areas the image holds (`unit-cache`, `cargo-store`) runs it and every other leaves it to that one, so selecting only `unit-cache` reclaims the image as the whole run does and selecting both never reclaims twice; any other area is not the image's. */
+@@ -362,11 +368,11 @@
+   return{CACHE_GC_TOOL_PINS_V1,imageRoot:nativeImageRootV1(repositoryCacheBudgetV1(root).partitions[CACHE_GC_TOOL_PINS_V1.partition as "rust"].directory)};
+  };
+  const verifyToolsAfterCollection=async():Promise<void>=>{
+-  const{cacheGcPinsMissingV1,verifyToolsAfterGcV1}=await import("../🛡️tool-pins/🟦️.ts"),{runToolsVerifyV1,runToolchainsSetupV1}=await import("../../🧰️tool-setup/⌨️command/🟦️.ts"),{existsSync:present}=await import("node:fs"),pins=await rustPinsV1();
++  const{cacheGcPinsMissingV1,cacheGcToolSelectionV1,verifyToolsAfterGcV1}=await import("../🛡️tool-pins/🟦️.ts"),{runToolsVerifyV1,runToolchainsSetupV1}=await import("../../🧰️tool-setup/⌨️command/🟦️.ts"),{existsSync:present}=await import("node:fs"),pins=await rustPinsV1(),selection=cacheGcToolSelectionV1(cacheArgumentsV1(args).only);
+   const ready=await verifyToolsAfterGcV1({
+    missing:()=>present(pins.imageRoot)?cacheGcPinsMissingV1(pins.imageRoot):[],
+-   verifyRegistry:async()=>(await runToolsVerifyV1(root,phaseControl,[],()=>{},pins.CACHE_GC_TOOL_PINS_V1.setupExcluded))===0,
+-   repair:async()=>{await runToolchainsSetupV1(root,invocation,phaseControl,pins.CACHE_GC_TOOL_PINS_V1.setupSelection,pins.CACHE_GC_TOOL_PINS_V1.setupExcluded,false);},
++   verifyRegistry:async()=>(await runToolsVerifyV1(root,phaseControl,selection,()=>{},pins.CACHE_GC_TOOL_PINS_V1.setupExcluded))===0,
++   repair:async()=>{await runToolchainsSetupV1(root,invocation,phaseControl,selection,pins.CACHE_GC_TOOL_PINS_V1.setupExcluded,false);},
+    write:writeResultLineV1
+   });
+   if(!ready)process.exitCode=1;
+@@ -402,7 +408,7 @@
+    else if(row.result==="kept")writeResultLineV1("Oversize image "+partition+" kept ("+row.message+"): it retires at the next quiescent moment"+(drainOf(partition)>0?", but no quiescent turn came within the drain bound while the host is below its free-space reserve: evicting inside the image frees no host space":"")+" / Image "+partition+" über dem Limit behalten ("+row.message+"): es wird beim nächsten ruhigen Moment entfernt"+(drainOf(partition)>0?", doch innerhalb der Wartegrenze kam kein ruhiger Moment, während der Host unter seiner Reserve liegt: Entfernen im Image gibt keinen Host-Platz frei":""));
+    else writeResultLineV1("Oversize image "+partition+" kept, retirement refused: "+row.message+"; the collection goes on / Image "+partition+" über dem Limit behalten, Entfernung verweigert: "+row.message+"; die Sammlung läuft weiter");
+   }
+-  {
++  await collectGlobalOrphansV1(wholeGc,async()=>{
+    const{sweepOrphanImagesV1,realOrphanImagePortsV1}=await import("../🧟️orphan-images/🟦️.ts");
+    for(const row of await sweepOrphanImagesV1(root,realOrphanImagePortsV1(invocation.control.signal),{dryRun,signal:invocation.control.signal})){
+     const devices=row.device??"no device";
+@@ -410,15 +416,14 @@
+     else if(row.reason==="dry-run")writeResultLineV1("Would detach the orphan image "+row.image+" ("+devices+"): its file is gone / Verwaistes Image "+row.image+" ("+devices+") würde abgehängt: seine Datei fehlt");
+     else writeResultLineV1("Orphan image "+row.image+" ("+devices+") kept ("+row.reason+"): its file is gone but it stays attached / Verwaistes Image "+row.image+" ("+devices+") behalten ("+row.reason+"): seine Datei fehlt, es bleibt angehängt");
+    }
+-  }
+-  {
++  },async()=>{
+    const{sweepOrphanStateRootsV1,realOrphanStateRootPortsV1}=await import("../🧟️orphan-state-roots/🟦️.ts");
+    for(const row of await sweepOrphanStateRootsV1(realOrphanStateRootPortsV1({signal:invocation.control.signal,...process.env.SEMIO_MACHINE_STATE_DIRECTORY===undefined?{}:{own:process.env.SEMIO_MACHINE_STATE_DIRECTORY}}),{dryRun,signal:invocation.control.signal})){
+     if(row.result==="removed")writeResultLineV1("Removed the orphan state root "+row.root+" ("+row.images+" images detached, no write for more than a day) / Verwaistes Zustandsverzeichnis "+row.root+" entfernt ("+row.images+" Images abgehängt, seit über einem Tag nicht beschrieben)");
+     else if(row.result==="would-remove")writeResultLineV1("Would remove the orphan state root "+row.root+" ("+row.images+" images attached) / Verwaistes Zustandsverzeichnis "+row.root+" würde entfernt ("+row.images+" Images angehängt)");
+     else if(row.result==="failed"||row.reason==="referenced"||row.reason==="held"||row.reason==="holders-unknown"||row.reason==="table-unknown")writeResultLineV1("Orphan state root "+row.root+" kept ("+row.reason+") / Verwaistes Zustandsverzeichnis "+row.root+" behalten ("+row.reason+")");
+    }
+-  }
++  });
+   const{refreshStaleImageIfQuiescentV1}=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🔄️refresh/🟦️.ts"),{repositoryCacheBudgetV1}=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts");
+   for(const partition of order){
+    const declared=repositoryCacheBudgetV1(root).partitions[partition];if(declared===undefined)continue;
+@@ -464,7 +469,7 @@
+  if(code!==0)process.exitCode=code;
+  if(invocation.control.signal.aborted||code===130)return;
+  if(wholeGc||dependencyArea){await collectDependencies(args.includes("--dry-run"),false);if(wholeGc)await reclaimImages(CACHE_IMAGE_ORDER_V1);}
+- else if(args[0]==="gc"&&!args.includes("--dry-run"))await reclaimImages(cacheSelectedImagesV1(cacheLedgerV1(),cacheArgumentsV1(args).only));
++ else if(args[0]==="gc"&&!args.includes("--dry-run"))await reclaimImages(cacheSelectedImagesV1(cacheLedgerV1(),cacheArgumentsV1(args).only,process.env.SEMIO_CACHE_BACKGROUND));
+   if(collecting&&!invocation.control.signal.aborted)await verifyToolsAfterCollection();
+  });
+ }

@@ -51,6 +51,23 @@ let sequence = 0;
 /** 🧱️ Realm-independent element test: observer callbacks can outlive the window global that defined `Element`. */
 const isElement = (node: unknown): node is Element => typeof node === "object" && node !== null && (node as Node).nodeType === 1;
 
+const PAINT_ONLY_STYLE_PROPERTIES = new Set(["pointer-events", "opacity", "color", "cursor", "transition", "visibility"]);
+
+/** 🎨️ Whether two inline style texts differ only in properties that cannot move or resize a box (a panel ghosted, a control dimmed): such a write repaints the borders but needs no new geometry. */
+export function isPaintOnlyStyleChange(before: string | null, after: string | null): boolean {
+  const read = (text: string | null) => {
+    const map = new Map<string, string>();
+    for (const part of (text ?? "").split(";")) {
+      const at = part.indexOf(":");
+      if (at > 0) map.set(part.slice(0, at).trim().toLowerCase(), part.slice(at + 1).trim());
+    }
+    return map;
+  };
+  const a = read(before), b = read(after);
+  for (const key of new Set([...a.keys(), ...b.keys()])) if (a.get(key) !== b.get(key) && !PAINT_ONLY_STYLE_PROPERTIES.has(key)) return false;
+  return true;
+}
+
 /** 🕰️ Remove transition tokens whose corresponding live CSS transition has ended or disappeared. */
 export function pruneSharedBorderMotion(motion: Map<Element, Set<string>>): void {
   for (const [element, properties] of motion) {
@@ -276,6 +293,7 @@ export class BorderCompositor {
           if (tracked !== null && !tracked.has(target) && !MARKER_ATTRIBUTES.has(name) && !(name === "class" && target.matches(cellSelector))) continue;
           if (target.closest("[data-shared-border-overlay], [data-window-frame-border]")) continue;
           changed = true;
+          if (name === "style" && isPaintOnlyStyleChange(record.oldValue, target.getAttribute("style"))) continue;
           if (GEOMETRIC_ATTRIBUTES.has(name)) { geometric = true; if (name !== "style") structural = true; }
         }
       }
@@ -283,7 +301,7 @@ export class BorderCompositor {
       else if (geometric) this.scheduleGeometry();
       else if (changed) this.scheduleState();
     });
-    this.observer?.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: [...GEOMETRIC_ATTRIBUTES, "data-active", "data-selected", "data-state", "aria-selected", "aria-pressed", "aria-invalid", "data-invalid", "data-shared-border-state", "data-shared-border-hover", "data-introduced", "data-celebrated", "disabled", "aria-disabled"] });
+    this.observer?.observe(root, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: [...GEOMETRIC_ATTRIBUTES, "data-active", "data-selected", "data-state", "aria-selected", "aria-pressed", "aria-invalid", "data-invalid", "data-shared-border-state", "data-shared-border-hover", "data-introduced", "data-celebrated", "disabled", "aria-disabled"] });
     this.resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(entries => {
       let moved = false;
       for (const entry of entries) {

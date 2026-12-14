@@ -4,6 +4,8 @@ import{spawnSync}from"node:child_process";
 import{lstatSync,mkdirSync,mkdtempSync,realpathSync,rmSync}from"node:fs";
 import{join}from"node:path";
 import fixture from"./🔣️.json"with{type:"json"};
+import{errorTextV1}from"../../../../../../🏗️build/🗣️language/🚨️error/🟦️.ts";
+const refusal=(attempt:()=>unknown)=>{try{attempt();}catch(error){return errorTextV1(error,"en");}return"";};
 import imageSchema from"../../../🧬️schema/🔣️.json"with{type:"json"};
 import{nativeImageInformationV1}from"../../📥️information/🟦️.ts";
 import{openNativeImageStorageV1}from"../../🟦️.ts";
@@ -26,11 +28,11 @@ test("external hosting ownership refusal names the physical mount without reques
  const root=realpathSync(".");
  const facts=fixture.hostingOwnership;
  const table="/dev/disk23s1 on "+root+" (apfs, local, "+facts.disabledFlag+")";
- expect(()=>requireNativeImageHostOwnersV1(table,root,root)).toThrow(facts.modeledInstruction);
- expect(()=>requireNativeImageHostOwnersV1(table,root)).toThrow(facts.externalInstruction);
- expect(()=>requireNativeImageHostOwnersV1(table,root,join(root,"other"))).toThrow(facts.externalInstruction);
- expect(()=>requireNativeImageHostOwnersV1(table,root)).toThrow(root);
- expect(()=>requireNativeImageHostOwnersV1(table,root)).not.toThrow(facts.modeledInstruction);
+ expect(refusal(()=>requireNativeImageHostOwnersV1(table,root,root))).toContain(facts.modeledInstruction);
+ expect(refusal(()=>requireNativeImageHostOwnersV1(table,root))).toContain(facts.externalInstruction);
+ expect(refusal(()=>requireNativeImageHostOwnersV1(table,root,join(root,"other")))).toContain(facts.externalInstruction);
+ expect(refusal(()=>requireNativeImageHostOwnersV1(table,root))).toContain(root);
+ expect(refusal(()=>requireNativeImageHostOwnersV1(table,root))).not.toContain(facts.modeledInstruction);
 });
 test.skipIf(process.platform!=="darwin")("external noowners mount refuses actual top-level activation before producing child association",async()=>{
  const scratch=realpathSync(mkdtempSync(join(testScratchRootV1("image-tests"),"external-")));
@@ -47,7 +49,8 @@ test.skipIf(process.platform!=="darwin")("external noowners mount refuses actual
    const control=createIssuedResourceControlV1(original,"native:external-hosting-fixture",20000);
    return openNativeImageStorageV1({directory,leaseDirectory,filesystemBytes:facts.filesystemBytes,maximumPhysicalBytes:facts.maximumPhysicalBytes,control});
   });
-  await expect(attempt).rejects.toThrow(facts.externalInstruction);
+  const failure=await attempt.then(()=>undefined,(error:unknown)=>error);
+  expect(errorTextV1(failure,"en")).toContain(facts.externalInstruction);
   expect(run("/usr/bin/hdiutil",["info","-plist"]).stdout).not.toContain(join(directory,"fixed.dmg"));
  }finally{
   if(lstatSync(mount).dev!==bare)expect(run("/usr/bin/hdiutil",["detach",mount]).status).toBe(0);

@@ -1,0 +1,42 @@
+{
+  "schema": "house-zone-occurrences-v1",
+  "captures": [
+    "\ud83d\uddd1\ufe0fgenerated/acceptance-1796803866284-2d4b3063/Family-House.ifc",
+    "\ud83d\uddd1\ufe0fgenerated/house-content-preview/ifc-flight-without-body.ifc"
+  ],
+  "zones": [
+    {
+      "id": 3356,
+      "name": "Day zone",
+      "relation": 3360,
+      "members": [
+        3251,
+        3276,
+        3289,
+        3302
+      ]
+    },
+    {
+      "id": 3361,
+      "name": "Night zone",
+      "relation": 3365,
+      "members": [
+        3314,
+        3326,
+        3338,
+        3350
+      ]
+    },
+    {
+      "id": 3366,
+      "name": "Service zone",
+      "relation": 3370,
+      "members": [
+        2328,
+        2335,
+        3243,
+        3263
+      ]
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "capture": "sha256:291bbbfb4a1a78493151d19ef41e2df0653a0c49d942ff593b8ec2621d332998",
+  "sourceLane": "/Users/ueli/.lv/o/3f08/s/source-bf30dda1",
+  "records": [
+    {
+      "group": "flow",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🚦️eval-status/🦀️.rs",
+      "preSha256": "45fbcc36e5d1349b52af9e9dee9f61851d863b4e4fe778270d16b4614294a6e3",
+      "postSha256": "a3daef7f622a531450852f8984edca203479c35dab5071c592f3d35798f0c6c3",
+      "changed": true
+    },
+    {
+      "group": "flow",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗃️operators/📨️on-demand/🦀️.rs",
+      "preSha256": "f8f2fe478722274c6a2267527ec1ce7a82cf3c2e4062a85b09da634200641e3a",
+      "postSha256": "f8f2fe478722274c6a2267527ec1ce7a82cf3c2e4062a85b09da634200641e3a",
+      "changed": false
+    },
+    {
+      "group": "flow",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗃️operators/🦀️.rs",
+      "preSha256": "d6888e24c4f1e7ac4d00e88712474944e3d55a9433db362128ed60543d8099d7",
+      "postSha256": "801c2c55bd2a98f957d478579fb251dec5bd825c69803c3beb7471bcf857ab7a",
+      "changed": true
+    },
+    {
+      "group": "flow",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🎞️session/📦️packages/🦀️rust/Cargo.toml",
+      "preSha256": "4713f871478fb9afbbb9a641a9d7bc1aae9be30ecb519fe5323af585471a35ea",
+      "postSha256": "ed9690a1a185d3ac1de0d602ea2b10c03ddc6e05dbed15d50244af98d87fa296",
+      "changed": true
+    },
+    {
+      "group": "flow",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🔣️policy.json",
+      "preSha256": "78494828ef5437696b6c92096a0fcb278ef3b0b4d55ab0d36b46f90eda69bcbf",
+      "postSha256": "43c40e268ea78a87b4c166a39c1b9ff4f605c1b62126a46f429f90099462f3c6",
+      "changed": true
+    },
+    {
+      "group": "plugin",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs",
+      "preSha256": "9a3029b8ee8957aee43b3d5a399f7ba98ffb4aeae2c360034e4c6d8a9a2963cc",
+      "postSha256": "4dc3e261c8d8eddd03e5646ea083710a290922af142c349092e1677ce9889910",
+      "changed": true
+    },
+    {
+      "group": "plugin",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs",
+      "preSha256": "e2d15d50f0fa2299c6d663e60abe92d009f8c35d84467ec1e2ee2f2af7ab1db1",
+      "postSha256": "9d15742650922b5909db5414c4b6a82a72713696940f20b97827112f284e87f5",
+      "changed": true
+    },
+    {
+      "group": "plugin",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs",
+      "preSha256": "5c403474543002c96cdbdbaf8918d6063d9ae417e7669a376a4e46c9ca10eca0",
+      "postSha256": "06408e0ab3c7b3ff69992103df3e5ca40b9e955c2720e5e6264ab0a0ad1cb0e6",
+      "changed": true
+    },
+    {
+      "group": "plugin",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🧭️interaction/🦀️.rs",
+      "preSha256": "ee27c6b41a45ca632d37695d0be28361ada0ad361401f99b5b45eaad5cde73e1",
+      "postSha256": "824dd0f0348da0ce24dad68bfcb60a3d22e98a76de2e0f43b3313dcbbe87246c",
+      "changed": true
+    },
+    {
+      "group": "plugin",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs",
+      "preSha256": "083857beb2b176383ef947bba24b19ebdbe0da907a784f5d58576f9e3a11674a",
+      "postSha256": "3cd15364d837eedfd692d0ddf812222c20ec20a2fa6a44478e56911b0f6c09f5",
+      "changed": true
+    }
+  ]
+}

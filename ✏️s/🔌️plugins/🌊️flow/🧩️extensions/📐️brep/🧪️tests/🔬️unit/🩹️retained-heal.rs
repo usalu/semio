@@ -18,7 +18,7 @@ fn retained_heal_repairs_one_selected_solid_and_cancels_before_publication() {
     let original = fixture_xyz(&fixture["original"]);
     let shift = fixture_xyz(&fixture["shift"]);
     let moved = [original[0] + shift[0], original[1] + shift[1], original[2] + shift[2]];
-    let point = |[x, y, z]| Pnt3::new(x, y, z);
+    let point = |[x, y, z]: [f64; 3]| Pnt3::new(x, y, z);
     let (selected, other) = session.with_kernel(|kernel| {
         let [width, depth, height] = fixture_xyz(&fixture["size"]);
         let selected = kernel.box_prim_sync(width, depth, height).map_err(|error| map_kernel_error(&error))?;

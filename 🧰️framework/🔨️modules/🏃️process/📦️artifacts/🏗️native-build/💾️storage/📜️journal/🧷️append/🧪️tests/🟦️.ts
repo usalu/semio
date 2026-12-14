@@ -6,6 +6,7 @@ import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{spawnSync}from"node:child_process";
 import schema from"../🧬️schema/🔣️.json";
+import{errorTextV1}from"../../../../../../🏗️build/🗣️language/🚨️error/🟦️.ts";
 import{appendObservedChildFundingJournalV1,retireChildFundingJournalV1,childFundingJournalTextsV1,childFundingJournalAttemptsV1}from"../🟦️.ts";
 const withDescriptor=async<T>(opener:()=>Promise<Awaited<ReturnType<typeof open>>>,body:(file:Awaited<ReturnType<typeof open>>)=>Promise<T>):Promise<T>=>{const file=await opener();try{return await body(file);}finally{await file.close();}};
 const scratch=():string=>mkdtempSync(join(tmpdir(),"child-funding-journal-"));
@@ -78,7 +79,7 @@ test("a journal that never settles ends after the bounded attempts with a biling
 test("a hard link, a symlink and the byte bound are refused outright",async()=>{
  const directory=scratch();try{
   const path=join(directory,"storage-events.jsonl"),link=join(directory,"other");writeFileSync(path,"a\n");
-  expect(await appendObservedChildFundingJournalV1({path,observed:"a\n",suffix:"b\n",limit:3,check,withDescriptor}).catch((e:Error)=>e.message)).toContain("bound exceeded");
+  expect(await appendObservedChildFundingJournalV1({path,observed:"a\n",suffix:"b\n",limit:3,check,withDescriptor}).catch((e:unknown)=>errorTextV1(e,"en"))).toContain("bound exceeded");
   spawnSync("ln",[path,link]);
   expect(await appendObservedChildFundingJournalV1({path,observed:"a\n",suffix:"b\n",limit:1048576,check,withDescriptor}).catch((e:{kind:string})=>e.kind)).toBe("notOriginal");
  }finally{rmSync(directory,{recursive:true,force:true});}

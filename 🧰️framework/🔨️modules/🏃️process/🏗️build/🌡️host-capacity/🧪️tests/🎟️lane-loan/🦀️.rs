@@ -55,6 +55,12 @@ fn the_rust_evaluator_lends_the_idle_lane_like_the_oracle() {
             assert_eq!(row["verdict"], "admit");
             assert_eq!(row["trace"]["rule"], "lane-loan");
         }
+        let schema: Value = serde_json::from_str(include_str!("../../🧬️schema/🔣️.json")).unwrap();
+        let listed: Vec<&str> = schema["definitions"]["Rule"]["enum"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+        for row in evaluation["decisions"].as_array().unwrap().iter().filter(|row| row["verdict"] == "admit" && row["trace"].is_object()) {
+            let rule = row["trace"]["rule"].as_str().expect("every trace names its rule");
+            assert!(listed.contains(&rule), "{}: the rule {rule} is not in the schema `Rule`", row["id"]);
+        }
         let mut queued = ids(&evaluation, "queue-order");
         queued.sort();
         let wanted: Vec<String> = want["queueOrder"].as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_owned()).collect();

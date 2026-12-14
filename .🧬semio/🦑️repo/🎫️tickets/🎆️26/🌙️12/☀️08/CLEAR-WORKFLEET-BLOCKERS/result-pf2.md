@@ -1,13 +1,16 @@
-# Lane PF2 result (12/12 03:55)
+# Lane PF2 result (12/12 07:00)
 
-## Done (written, NOT compiled yet)
-- wfc 2d: graph window unit test (`✏️editor/.../🕸️graph/🧪️tests/🔬️unit/🦀️.rs`): dropped unused `action` import, imported `commands`, `render(.., Locale::En)`. Edit preview + viewer preview unit tests: `render(.., Locale::En)` (new locale arg).
-- wfc 3d: same graph test fixes; `🧊️preview` unit test `render(.., Locale::En)`.
-- Classification: all wfc 2d/3d errors were stale tests (signature drift: Locale arg, removed `action` module, missing `commands` import). 2d had 5+1 errors, 3d 4+2 (old PFV logs).
+## Done (written; compile confirmation pending)
+- wfc 2d + 3d: all reds were stale tests (signature drift), fixed in place, no shims:
+  - `windows/🕸️graph/🧪️tests/🔬️unit/🦀️.rs` (2d and 3d): removed unresolved `graph::action` import, imported `commands`, `render(.., Locale::En)`.
+  - 2d `windows/👁️preview` (edit) and `👁️viewer/.../👁️preview` tests, 3d `windows/🧊️preview` test: pass `semio_ui_locale::Locale::En` to `render`.
+- Before: 2d 6 errors, 3d 6 errors (PFV logs t-0c404d / t-4a38ce).
+- flow handed to PF4, not touched.
 
 ## Verified-by
-- Nothing yet: `repo cargo check --keep-going --workspace --tests` for 2d (pid 6471, started 02:51) sat at 0% CPU for 1h with no rustc child, i.e. waiting on a shared build lock held by other cargo runs (e.g. pid 14196 test). Log: scratchpad/pf2/w2d.log.
+- wfc 2d `check --keep-going --workspace --tests` exit 0 (scratchpad/pf2/w2d.log, run started 02:45, edits 02:47-48, finished 03:55): probable, not proven that it read the edits.
 
 ## Not done
-- wfc 2d/3d re-check and unit tests (blocked on lock above).
-- flow: not touched; old PFV log shows ~150 test-code errors in ~20 files (RetainedWorkOutcome/Poll API, `close_original_retained_step` removed, ChildEmitPreparationStep tuple variants, missing `schema::widget_from_node`/`flow_content_node_from_working`, `retire_cold`, arity changes). Needs its own lane; unconfirmed against current tree.
+- Blocked on lane-d starvation until UPL install: wfc 3d check (re-run 06:43, log scratchpad/pf2/r3d2.log) printed no "building in lane" line and spawned no rustc for 16 min (waiting on capacity ledger / generated-source producers); I killed my own run (pid 8068). Earlier 3d runs were killed by the coordinator (exit 130/143) or hit peer reverts.
+- Not run: 3d check confirmation, 2d re-check, `test --workspace --lib` for 2d and 3d.
+- Retry when UPL is installed: `repo cargo --store=shared --configuration=prototype -- check --keep-going --workspace --tests` in each of the wfc 2d and 3d workspaces, then `test --workspace --lib`.

@@ -18,6 +18,7 @@ import{runtimeCollectGarbageV1}from"../../../../../../../../📦️packages/🟦
 import{profileCurrentPhaseV1}from"../../../⏱️profile/🟨️.mjs";
 import{bindProcessGateV1,createStageClockV1,footprintGateV1,noteTraceV1,releaseRuntimeMemoryV1,useEnvironmentGateV1}from"../../../🧠️memory/🦶️footprint/🟨️.mjs";
 import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
+import { adoptedCapturedBuildLaunchV1 } from "../../../📥️source/🔏️closure/🚪️command/🟦️.ts";
 
 /** 🧩️ The node kinds of the command closures: the answers of the questions put to the pure walkers of inference (a bounded script-input module walk, a TypeScript program, a derived walk recipe). */
 export const CLOSURE_KINDS_V1=Object.freeze(["script-walk","ts-program","derived-walk"]);
@@ -94,7 +95,7 @@ export function createClosureSettlerV1({store,workspace,limits=CLOSURE_SETTLE_V1
   if(++farmAsked<(farmOptions?.afterDerivations??WALK_FARM_V1.afterDerivations))return undefined;
   const lease=farmOptions?.size===undefined?reserveWalkFarmV1(walkFarmSizeV1(capacityOfGrantV1(currentGrantV1)()),{yield:()=>farmClosed()}):undefined,size=farmOptions?.size??lease.workers;
   if(size<2){lease?.release();farmFailures=WALK_FARM_V1.failuresToStop;return undefined;}
-  farm=createWalkFarmV1({root:farmRoot,size,...lease?{lease}:{},...farmOptions?.module?{module:farmOptions.module}:{},...farmOptions?.spawn?{spawn:farmOptions.spawn}:{}});farm.warm();return farm;
+  farm=createWalkFarmV1({root:farmRoot,size,launch:adoptedCapturedBuildLaunchV1()??null,...lease?{lease}:{},...farmOptions?.module?{module:farmOptions.module}:{},...farmOptions?.spawn?{spawn:farmOptions.spawn}:{}});farm.warm();return farm;
  };
  const walked=async(row,abort)=>{
   const open=farmOf();if(open===undefined||!open.ready())return undefined;

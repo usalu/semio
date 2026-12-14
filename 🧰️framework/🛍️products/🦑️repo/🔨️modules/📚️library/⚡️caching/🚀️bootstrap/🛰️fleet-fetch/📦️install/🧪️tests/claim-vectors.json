@@ -1,0 +1,132 @@
+[
+  {
+    "id": "unauthorized",
+    "replies": [
+      {
+        "status": 401,
+        "body": {
+          "state": "held"
+        }
+      }
+    ],
+    "calls": 1
+  },
+  {
+    "id": "malformed-held",
+    "replies": [
+      {
+        "status": 409,
+        "body": {
+          "state": "held"
+        }
+      }
+    ],
+    "calls": 1
+  },
+  {
+    "id": "wrong-granted-owner",
+    "replies": [
+      {
+        "status": 200,
+        "body": {
+          "state": "granted",
+          "owner": "intruder",
+          "untilMilliseconds": 9999999999999,
+          "ttlMilliseconds": 60000
+        }
+      }
+    ],
+    "calls": 1
+  },
+  {
+    "id": "unknown-state",
+    "replies": [
+      {
+        "status": 200,
+        "body": {
+          "state": "mystery"
+        }
+      }
+    ],
+    "calls": 1
+  },
+  {
+    "id": "stored-without-manifest",
+    "replies": [
+      {
+        "status": 200,
+        "body": {
+          "state": "stored"
+        }
+      }
+    ],
+    "calls": 1
+  },
+  {
+    "id": "await-unauthorized",
+    "replies": [
+      {
+        "status": 409,
+        "body": {
+          "state": "held",
+          "by": "other",
+          "untilMilliseconds": 9999999999999
+        }
+      },
+      {
+        "status": 401,
+        "body": {
+          "state": "stored"
+        }
+      }
+    ],
+    "calls": 2
+  },
+  {
+    "id": "await-malformed",
+    "replies": [
+      {
+        "status": 409,
+        "body": {
+          "state": "held",
+          "by": "other",
+          "untilMilliseconds": 9999999999999
+        }
+      },
+      {
+        "status": 200,
+        "body": {
+          "state": "unknown"
+        }
+      }
+    ],
+    "calls": 2
+  },
+  {
+    "id": "timeout-then-full",
+    "replies": [
+      {
+        "status": 409,
+        "body": {
+          "state": "held",
+          "by": "other",
+          "untilMilliseconds": 9999999999999
+        }
+      },
+      {
+        "status": 200,
+        "body": {
+          "state": "timeout"
+        }
+      },
+      {
+        "status": 503,
+        "body": {
+          "state": "full"
+        }
+      }
+    ],
+    "calls": 3,
+    "paced": true
+  }
+]

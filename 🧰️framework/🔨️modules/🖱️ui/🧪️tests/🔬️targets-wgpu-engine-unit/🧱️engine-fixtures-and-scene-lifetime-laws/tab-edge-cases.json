@@ -1,0 +1,22 @@
+[
+  {
+    "node": "first",
+    "forward": false,
+    "edge": true
+  },
+  {
+    "node": "first",
+    "forward": true,
+    "edge": false
+  },
+  {
+    "node": "last",
+    "forward": true,
+    "edge": true
+  },
+  {
+    "node": "last",
+    "forward": false,
+    "edge": false
+  }
+]

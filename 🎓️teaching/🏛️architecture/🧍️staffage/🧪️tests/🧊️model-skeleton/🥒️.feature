@@ -52,10 +52,10 @@ Feature: The rig, its poses and its clips become a neutral node tree through the
   @id-clip-sampling
   @level-quick
   @mode-differential
-  Scenario: Every clip is sampled at its fps
+  Scenario: Every clip is sampled at its fps and reduced to its keys
     Given the walk, idle and bag-swing clips at 30 fps
     When their animations are built
-    Then each has ceil(duration x fps) + 1 keys from 0 to the duration, its events are the clip events, and the frames at the keys equal `evaluate`
+    Then its keys are frames of the ceil(duration x fps) + 1 samples from 0 to the duration, every track runs from 0 to the duration, its events are the clip events, and the frames of the samples equal `evaluate`
 
   @id-between-keys
   @level-quick

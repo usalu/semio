@@ -1,6 +1,6 @@
 //! 🧪️ Full retained population scheduling preserves independent rule identities and valid authoring populations.
-use super::{machine::*, overlay::*, receive::*};
-use semio_plugin::app_testing::OriginalWorkFixture;
+use super::{machine::*, overlay::*, receive::*, NewMachine};
+use semio_plugin::artifact_app_laws::OriginalWorkFixture;
 use semio_framework_value::retained_clone::RetainedCloneGrant;
 include!("official-cases.rs");
 fn run(source: &IfcSnapshot) -> (bool, bool, Vec<String>) {
@@ -31,16 +31,16 @@ fn run(source: &IfcSnapshot) -> (bool, bool, Vec<String>) {
         if machine.terminal_is_empty() {
             break;
         }
-        caller.turn(grant, |cx| cx.with_original_retirement(|cx| semio_framework_job::close_original_retained_step(cx, machine.close_demands(4096)?, |loan| machine.close_step(loan)))).unwrap();
+        caller.turn(grant, |cx| cx.with_original_retirement(|cx| semio_framework_job::close_original_retained_effect_step(cx, machine.close_demands(4096)?, |loan| machine.close_step(loan)))).unwrap();
     }
     assert!(machine.terminal_is_empty());
     receiver.begin_close();
     while !receiver.terminal_is_empty() {
-        caller.turn(grant, |cx| cx.with_original_retirement(|cx| semio_framework_job::close_original_retained_step(cx, receiver.close_demands(4096)?, |loan| receiver.close_step(loan)))).unwrap();
+        caller.turn(grant, |cx| cx.with_original_retirement(|cx| semio_framework_job::close_original_retained_effect_step(cx, receiver.close_demands(4096)?, |loan| receiver.close_step(loan)))).unwrap();
     }
     overlay.begin_close();
     while !overlay.terminal_is_empty() {
-        caller.turn(grant, |cx| cx.with_original_retirement(|cx| semio_framework_job::close_original_retained_step(cx, overlay.close_demands(4096)?, |loan| overlay.close_step(loan)))).unwrap();
+        caller.turn(grant, |cx| cx.with_original_retirement(|cx| semio_framework_job::close_original_retained_effect_step(cx, overlay.close_demands(4096)?, |loan| overlay.close_step(loan)))).unwrap();
     }
     caller.finish();
     result

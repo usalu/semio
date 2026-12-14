@@ -79,6 +79,16 @@
    "reason": "memory",
    "need": 300,
    "headroom": 300
+  },
+  {
+   "name": "two requests ahead took their memory in this evaluation: the shortage counts what is left behind them (the 02:51 state, headroom 3951, ahead 1549 and 2067, needs 1641)",
+   "reason": "memory",
+   "need": 1641,
+   "headroom": 3951,
+   "aheadMegabytes": [
+    1549,
+    2067
+   ]
   }
  ]
 }

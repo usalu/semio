@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/hub/trusted-release-group-owner/v1",
+  "title": "Trusted release group owner digest framing",
+  "description": "SHA-256 of the fixed domain followed by ordered fields. A field is an unsigned 64-bit big-endian byte length followed by its bytes. Text is UTF-8, digests are 32 decoded bytes, byte lengths are unsigned 64-bit big-endian, and array counts are unsigned 32-bit big-endian. Each member receipt uses the canonical ComponentReceiptV1 UTF-8 encoding.",
+  "type": "object", "additionalProperties": false,
+  "required": ["domain", "groupFields", "fileFields", "factoryFields", "actorFields"],
+  "properties": {
+    "domain": {"const":"semio/hub/trusted-group-owner/v1\u0000"},
+    "groupFields": {"const":["sourceCutDigest","pluginId","packageId","codecOwner","descriptor","factories"]},
+    "fileFields": {"const":["path","byteLength","sha256","blake3-if-component"]},
+    "factoryFields": {"const":["component","package","apps","componentFile","descriptorFile","receipt","browserActor"]},
+    "actorFields": {"const":["kind","schema","codegenPolicy","path","byteLength","sha256","sourceComponentSha256","sourceDescriptorByteSha256","policySha256","importInterfaces"]}
+  }
+}

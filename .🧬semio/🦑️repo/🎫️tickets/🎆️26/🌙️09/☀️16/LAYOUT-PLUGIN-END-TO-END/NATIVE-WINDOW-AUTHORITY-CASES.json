@@ -1,0 +1,12 @@
+{
+  "schema": "semio.test.native-window-authority/v1",
+  "cases": [
+    { "name": "one-live-owner", "child": 71, "observedChild": 71, "window": 82, "observedWindow": 82, "generation": 3, "observedGeneration": 3, "surface": "same", "frameSurface": "same", "beforeLive": true, "afterLive": true, "axMatches": 1, "accept": true },
+    { "name": "foreign-child", "child": 71, "observedChild": 72, "window": 82, "observedWindow": 82, "generation": 3, "observedGeneration": 3, "surface": "same", "frameSurface": "same", "beforeLive": true, "afterLive": true, "axMatches": 1, "accept": false },
+    { "name": "foreign-window", "child": 71, "observedChild": 71, "window": 82, "observedWindow": 83, "generation": 3, "observedGeneration": 3, "surface": "same", "frameSurface": "same", "beforeLive": true, "afterLive": true, "axMatches": 1, "accept": false },
+    { "name": "reused-window-number", "child": 71, "observedChild": 71, "window": 82, "observedWindow": 82, "generation": 3, "observedGeneration": 4, "surface": "same", "frameSurface": "same", "beforeLive": true, "afterLive": true, "axMatches": 1, "accept": false },
+    { "name": "foreign-guest-surface", "child": 71, "observedChild": 71, "window": 82, "observedWindow": 82, "generation": 3, "observedGeneration": 3, "surface": "same", "frameSurface": "other", "beforeLive": true, "afterLive": true, "axMatches": 1, "accept": false },
+    { "name": "retired-during-capture", "child": 71, "observedChild": 71, "window": 82, "observedWindow": 82, "generation": 3, "observedGeneration": 3, "surface": "same", "frameSurface": "same", "beforeLive": true, "afterLive": false, "axMatches": 1, "accept": false },
+    { "name": "ambiguous-ax", "child": 71, "observedChild": 71, "window": 82, "observedWindow": 82, "generation": 3, "observedGeneration": 3, "surface": "same", "frameSurface": "same", "beforeLive": true, "afterLive": true, "axMatches": 2, "accept": false }
+  ]
+}

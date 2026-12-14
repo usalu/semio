@@ -1,0 +1,34 @@
+[
+  {
+    "template": "pt-space",
+    "source": {
+      "name": "OccupancyType",
+      "kind": "Text",
+      "required": false,
+      "allowed": []
+    },
+    "expected": {
+      "id": 32,
+      "guid": "02_5g_anZTs1bEGt787Gqg",
+      "description": "required=false;",
+      "kind": "P_SINGLEVALUE",
+      "measure": "IfcLabel"
+    }
+  },
+  {
+    "template": "pt-space",
+    "source": {
+      "name": "Reference",
+      "kind": "Text",
+      "required": false,
+      "allowed": []
+    },
+    "expected": {
+      "id": 33,
+      "guid": "0IjZoW3V_zIBFIwg1WXaRr",
+      "description": "required=false;",
+      "kind": "P_SINGLEVALUE",
+      "measure": "IfcLabel"
+    }
+  }
+]

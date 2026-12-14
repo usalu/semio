@@ -42,6 +42,22 @@ export function createBuildGraphOptionalQuotaV1(state,check=()=>{}){
 
 const optionalCachePathV1=new RegExp(quotaSchema.definitions.OptionalPath.const,"u");
 
+const ownerRecordPathV1=new RegExp(quotaSchema.definitions.OwnerRecordPath.const,"u");
+
+/** 🤝️ Identifies the records of an owner (`np/<key>.json`, its `.records` packs and the `np/ob` blocks): one shared set for every selection, because the key of a record names the selection facts it answers.
+ * @see ./🧪️tests/🤝️owner-records */
+export function isBuildGraphOwnerRecordPathV1(path){
+ return typeof path==="string"&&ownerRecordPathV1.test(path);
+}
+
+/** 🗂️ The directory of an inference leaf below the namespace root: the namespace itself for a shared leaf (an owner record) and for work without a live scope, `selections/<id>` or `contexts/<id>` inside the live scope otherwise. */
+export function buildGraphInferenceDirectoryV1(namespace,scope,shared=false){
+ if(shared||namespace!=="inference")return namespace;
+ if(scope.selection!==undefined)return namespace+"/selections/"+scope.selection;
+ if(scope.dataset!==undefined)return namespace+"/contexts/"+scope.dataset;
+ return namespace;
+}
+
 /** 🏷️ Identifies only recomputable optional leaves, never producer or graph publications. */
 export function isBuildGraphOptionalCachePathV1(path){
  return typeof path==="string"&&optionalCachePathV1.test(path);
@@ -54,7 +70,7 @@ export function buildGraphWriterDirectoryAdmittedV1(scope,namespace){
 
 /** 🧷️ Refuses another writer's mutable optional cache namespace. */
 export function buildGraphWriterOptionalPathAdmittedV1(scope,path){
- if(validateJsonSchemaSubset(ledgerSchema.definitions.WriterScope,scope,schema).length||typeof path!=="string")throw Error("Closed isolated graph optional path required");return path.startsWith((scope.kind==="selection"?"selections":"contexts")+"/"+scope.identity+"/")&&isBuildGraphOptionalCachePathV1(path);
+ if(validateJsonSchemaSubset(ledgerSchema.definitions.WriterScope,scope,schema).length||typeof path!=="string")throw Error("Closed isolated graph optional path required");return isBuildGraphOwnerRecordPathV1(path)&&isBuildGraphOptionalCachePathV1(path)||path.startsWith((scope.kind==="selection"?"selections":"contexts")+"/"+scope.identity+"/")&&isBuildGraphOptionalCachePathV1(path);
 }
 
 /** 🪪️ Projects the retained writer namespace without accepting a caller supplied authority. */
@@ -171,11 +187,11 @@ export function withBuildGraphOptionalPublicationsV1(paths,plan,write,onDecline)
  const free=nativeStatfsSyncV1(scope.store.root),availableBytes=free.bavail*free.bsize,policy=quotaSchema.definitions.DefaultPolicy.const;
  const decline=reason=>{
   backing?.observeOptionalPublication?.("declined");
-  if(reason==="retained-quota"&&!backing&&!scope.optionalReclaimRequested){
+  if((reason==="retained-quota"||reason==="disk-headroom")&&!backing&&!scope.optionalReclaimRequested){
    scope.optionalReclaimRequested=true;
    const retained={usedBytes:scope.optionalQuota.usedBytes,targetBytes:policy.lowWaterBytes};
    void import("../../🧹️cache-gc/🚀️launch/🟦️.ts").then(({launchGraphOptionalCollectorV1})=>
-    launchGraphOptionalCollectorV1(scope.workspace,availableBytes,{},undefined,retained)).catch(()=>undefined);
+    launchGraphOptionalCollectorV1(scope.workspace,availableBytes,{},undefined,retained)).catch(()=>undefined).finally(()=>{scope.optionalReclaimRequested=false;});
   }
   onDecline?.(reason);
   return false;
@@ -218,6 +234,10 @@ export function withBuildGraphProjectSourceV1(workspace,sourceRoot,body){
  return projections.run(Object.freeze({workspace:original,sourceRoot:source}),body);
 }
 
+/** 🪞️ The projection this async context runs under (`{workspace, sourceRoot}`: the original workspace and the held snapshot its project is read from), or undefined outside one; a child process that derives for a read of a snapshot is handed it and opens the same projection, so its paths of the implementation (the library, the provider designation) map to the snapshot as they do in the parent.
+ * @see ../../🕸️graph/📥️inference/🔎️owner-discovery/🏭️farm/🧬️schema/🔣️.json */
+export function buildGraphProjectSourceViewV1(){const view=projections.getStore();return view===undefined?undefined:{workspace:view.workspace,sourceRoot:view.sourceRoot};}
+
 /** 🪞️ The same file inside the project source of a held snapshot: a path of the original workspace maps to the snapshot folder while a projection is open, every other path (and every path outside a projection) stays as it is. The implementation's own tool scripts live in the original workspace, and a graph that is a function of a snapshot reads them from that snapshot.
  * @param {string} path @returns {string} */
 export function projectSourcePathV1(path){
@@ -232,9 +252,9 @@ function graphDatasetWorkspaceV1(workspace){
 }
 
 /** 🗂️ Names graph facts inside their sole authored finite backing. */
-export function repositoryBuildGraphDataDirectoryV1(workspace,namespace){
+export function repositoryBuildGraphDataDirectoryV1(workspace,namespace,shared=false){
  if(!schema.enum.includes(namespace))throw Error("Declared bounded graph fact namespace required");const staged=stagings.getStore();if(staged)return join(staged.root,namespace);
- const owner=graphDatasetWorkspaceV1(workspace),fixture=backings.getStore(),root=fixture?join(fixture.root,namespace):machinePathV1(owner,policy.partitions.graph.directory,"m",namespace),dataset=datasets.getStore(),selection=selections.getStore();if(namespace==="inference"&&selection){if(!selection.live||selection.workspace!==graphDatasetWorkspaceV1(workspace))throw Error("Original selected inference lifetime required");return join(root,"selections",selection.identity);}if(namespace!=="inference"||!dataset)return root;
+ const owner=graphDatasetWorkspaceV1(workspace),fixture=backings.getStore(),root=fixture?join(fixture.root,namespace):machinePathV1(owner,policy.partitions.graph.directory,"m",namespace),dataset=datasets.getStore(),selection=selections.getStore();if(shared&&namespace==="inference")return root;if(namespace==="inference"&&selection){if(!selection.live||selection.workspace!==graphDatasetWorkspaceV1(workspace))throw Error("Original selected inference lifetime required");return join(root,"selections",selection.identity);}if(namespace!=="inference"||!dataset)return root;
  if(!dataset.live||dataset.workspace!==graphDatasetWorkspaceV1(workspace))throw Error("Original inference dataset lifetime required");return join(root,"contexts",dataset.identity);
 }
 
@@ -314,9 +334,9 @@ export function requireRepositoryBuildGraphWriterV1(workspace){
 }
 
 /** 📁️ Admits the closed fact directory on the original mounted device before a writer follows it. */
-export function repositoryBuildGraphWriterDirectoryV1(workspace,namespace){
+export function repositoryBuildGraphWriterDirectoryV1(workspace,namespace,shared=false){
  const staged=stagings.getStore();if(staged){if(!schema.enum.includes(namespace)||namespace==="admission")throw Error("Declared staged graph fact namespace required");const path=join(staged.root,namespace);mkdirSync(path,{recursive:true});return path;}
- requireRepositoryBuildGraphWriterV1(workspace);const current=writers.getStore(),isolated=isolatedGraphWriterScopeV1(current);if(isolated&&!buildGraphWriterDirectoryAdmittedV1(isolated,namespace))throw Error("Original isolated graph directory required");const path=repositoryBuildGraphDataDirectoryV1(workspace,namespace);requireNativeStoragePathV1(current.store.root,path);try{mkdirSync(path);}catch(error){if(error?.code!=="EEXIST")throw error;}const status=lstatSync(path);if(!status.isDirectory()||status.isSymbolicLink()||status.dev!==current.device)throw Error("Original bounded graph fact directory required");return path;
+ requireRepositoryBuildGraphWriterV1(workspace);const current=writers.getStore(),isolated=isolatedGraphWriterScopeV1(current);if(isolated&&!buildGraphWriterDirectoryAdmittedV1(isolated,namespace))throw Error("Original isolated graph directory required");const path=repositoryBuildGraphDataDirectoryV1(workspace,namespace,shared);requireNativeStoragePathV1(current.store.root,path);try{mkdirSync(path);}catch(error){if(error?.code!=="EEXIST")throw error;}const status=lstatSync(path);if(!status.isDirectory()||status.isSymbolicLink()||status.dev!==current.device)throw Error("Original bounded graph fact directory required");return path;
 }
 
 /** 🎯️ Separates mutable selected facts inside the original fixed-volume writer custody. */

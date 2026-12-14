@@ -1,0 +1,5 @@
+# IFC4 Paged Entity Encoding
+
+Private delta `house-ifc4-paged-entity-value-encode-delta` manifest `5eae179687d755f259fff0ba02fe081f1e833a22bc1244391f983fdaf4b96c01` implements ordinary value flattening of the existing paged primary and complex components to the schema fields. It stages a fixture against the existing ordered simple and complex entities. Python fixture `verify-paged-entity-flatten.py` independently checked the mapping and source order. The ordinary `DslValue` result allocates its output arrays and is not a funded streaming encoder.
+
+The preexisting private SQL `OriginalSqlitePrimaryComponent` and `OriginalSqliteComplexRow` use funded reserve and append to place the primary before the other components. They remain SQL-source scoped and cannot authenticate a generic JSON decoder. Empty complex component lists must be rejected before ordinary encoding; the current method fails loudly. Recursive aggregate custody remains vector-based. The Rust fixture is uncompiled and unrun; no Cargo or live source changes.

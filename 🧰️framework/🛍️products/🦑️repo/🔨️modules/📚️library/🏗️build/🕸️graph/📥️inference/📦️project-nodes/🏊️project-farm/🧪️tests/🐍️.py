@@ -112,7 +112,7 @@ def tree():
     for text in corpus["blocks"]:
         lines["inference/np/ob/" + sha(text) + ".br"] = sha(text)
     for project in corpus["projects"]:
-        record = "inference/np/" + sha(project["root"])[:24] + ".json"
+        record = "inference/np/" + sha(project["root"])[:24] + "-aaaaaaaaaaaa.json"
         lines[record] = sha(project["record"])
         for receipt in project["receipts"]:
             lines["inference/" + receipt["name"]] = sha(receipt["text"])

@@ -1,0 +1,138 @@
+{
+  "captures": [
+    "\ud83d\uddd1\ufe0fgenerated/acceptance-1796803866284-2d4b3063/Family-House.ifc",
+    "\ud83d\uddd1\ufe0fgenerated/house-content-preview/ifc-flight-without-body.ifc"
+  ],
+  "results": [
+    [
+      {
+        "id": 2169,
+        "name": "Basin",
+        "shape": [
+          [
+            "Body",
+            "Tessellation"
+          ]
+        ],
+        "set": 2163,
+        "closed": null,
+        "vertices": 8,
+        "faces": 12,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "winding_conflicts": 0,
+        "degenerate_faces": 0,
+        "signed_volume": 0.044550000000000006,
+        "engine_vertices": 8,
+        "engine_error": null
+      },
+      {
+        "id": 2182,
+        "name": "Child Bed",
+        "shape": [
+          [
+            "Body",
+            "Tessellation"
+          ]
+        ],
+        "set": 2176,
+        "closed": null,
+        "vertices": 22,
+        "faces": 36,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 1,
+        "winding_conflicts": 0,
+        "degenerate_faces": 0,
+        "signed_volume": 0.8008199999999996,
+        "engine_vertices": 22,
+        "engine_error": null
+      },
+      {
+        "id": 2194,
+        "name": "Master Bed",
+        "shape": [
+          [
+            "Body",
+            "Tessellation"
+          ]
+        ],
+        "set": 2188,
+        "closed": null,
+        "vertices": 22,
+        "faces": 36,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 1,
+        "winding_conflicts": 0,
+        "degenerate_faces": 0,
+        "signed_volume": 1.716159999999999,
+        "engine_vertices": 22,
+        "engine_error": null
+      }
+    ],
+    [
+      {
+        "id": 2169,
+        "name": "Basin",
+        "shape": [
+          [
+            "Body",
+            "Tessellation"
+          ]
+        ],
+        "set": 2163,
+        "closed": null,
+        "vertices": 8,
+        "faces": 12,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "winding_conflicts": 0,
+        "degenerate_faces": 0,
+        "signed_volume": 0.044550000000000006,
+        "engine_vertices": 8,
+        "engine_error": null
+      },
+      {
+        "id": 2182,
+        "name": "Child Bed",
+        "shape": [
+          [
+            "Body",
+            "Tessellation"
+          ]
+        ],
+        "set": 2176,
+        "closed": null,
+        "vertices": 22,
+        "faces": 36,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 1,
+        "winding_conflicts": 0,
+        "degenerate_faces": 0,
+        "signed_volume": 0.8008199999999996,
+        "engine_vertices": 22,
+        "engine_error": null
+      },
+      {
+        "id": 2194,
+        "name": "Master Bed",
+        "shape": [
+          [
+            "Body",
+            "Tessellation"
+          ]
+        ],
+        "set": 2188,
+        "closed": null,
+        "vertices": 22,
+        "faces": 36,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 1,
+        "winding_conflicts": 0,
+        "degenerate_faces": 0,
+        "signed_volume": 1.716159999999999,
+        "engine_vertices": 22,
+        "engine_error": null
+      }
+    ]
+  ]
+}

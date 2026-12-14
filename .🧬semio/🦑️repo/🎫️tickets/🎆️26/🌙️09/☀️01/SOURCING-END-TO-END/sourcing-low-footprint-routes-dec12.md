@@ -1,0 +1,7 @@
+# Sourcing low-footprint build route audit
+
+No supported lower-footprint route was established that preserves this exact prepared cut, prototype provenance and full four-component Sourcing acceptance. The prepared Sourcing path requires the exact full and boot selections of sourcing, beams, slabs and windows, then sends the entire boot selection to the component driver. Its independently selected serial-compiler path is currently restricted to generation3d. The ordinary non-cut React prototype path does run per-component passes, but does not establish this held cut and its receipt.
+
+The authored prototype profile already lists the Hub Sourcing component and the three extensions as lean: opt-level s, 16 codegen units, LTO off. Peak profiles follow the actual target/composition profile and profile-specific recorded evidence. The live log already selects one local component job and requests a 2744 MB minimal growth step; sequential job count is not a further CLI reduction. A warm cache can reuse matching units, but no current matching complete product and receipt was established by this audit. Fresh lane creates a cold lane and cannot be combined with source-cut; serve-existing requires previously published current artifacts and does not create missing provenance. No settings, processes or product code were changed.
+
+Sources: playground prepared and passes modules under the repo dev command, Cargo profile policy schema and profile renderer, component driver peak-profile, and generated react-governed owner log.

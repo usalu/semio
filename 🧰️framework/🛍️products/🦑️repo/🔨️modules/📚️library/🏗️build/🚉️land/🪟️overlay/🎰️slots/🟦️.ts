@@ -1,4 +1,5 @@
-import {existsSync,mkdirSync,readFileSync,readdirSync,rmSync,rmdirSync,statSync,statfsSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,readFileSync,readdirSync,rmSync,rmdirSync,statSync,writeFileSync} from "node:fs";
+import {nativeStatfsSyncV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {totalmem} from "node:os";
 import {join,resolve} from "node:path";
 import policy from "./🔣️.json" with {type:"json"};
@@ -40,7 +41,7 @@ export const landOverlaySlotNamesV1=(limits:LandOverlaySlotPolicyV1=readLandOver
 /** 🖥️ The host figures of this machine below `base`: total memory, free disk (unbounded when it cannot be read) and the hard disk watermark of the platform as reserve. */
 export function landOverlayHostV1(base:string):LandOverlayHostV1{
  const platforms=watermark.platforms as Record<string,{hard:{bytes:number}}>,reserve=(platforms[process.platform]??platforms.linux!).hard.bytes;
- let free=Number.POSITIVE_INFINITY;try{const row=statfsSync(resolve(base));free=row.bavail*row.bsize/megabyte;}catch{}
+ let free=Number.POSITIVE_INFINITY;try{const row=nativeStatfsSyncV1(resolve(base));free=row.bavail*row.bsize/megabyte;}catch{}
  return {totalMegabytes:totalmem()/megabyte,freeDiskMegabytes:free,reserveDiskMegabytes:reserve/megabyte};
 }
 

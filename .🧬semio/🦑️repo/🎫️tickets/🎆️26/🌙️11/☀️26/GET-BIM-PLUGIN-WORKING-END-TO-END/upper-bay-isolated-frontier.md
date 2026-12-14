@@ -1,0 +1,5 @@
+# Upper Bay Isolated-Facet Frontier
+
+The next authored IFC4 wall after the two upper bathroom groups is `w-u-bay`, source ordinal 22, wall #847, with derived authoring rows #5205–#5207 in both retained historical captures. `verify-upper-bay-isolated-facet-reach.py` uses IfcOpenShell and Shapely to verify both hashes, opening placements, the captured entity group and the source geometry; it exits 0.
+
+At the existing 1/32 station, reused `sp-u3` ordinal 10 selects edge 54, length 0.0036759346 m, with corner separation about 0.00217493. The selected near point lies in the bay wall band and the far point is outside the room. All three authenticated window-center reach intervals exclude this edge; the smallest projection clearance is 0.17638569 m. Existing `OriginalNewWallIsolatedEnergySurface` is the appropriate candidate proof with the actual retained upper-room owner, cover, gross measures and three matching frame receipts. The independent geometry check does not establish source-ordered first-obstacle precedence; the paid cursor must establish it. No Rust fixture has run.

@@ -1,5 +1,5 @@
 @capability-host-capacity-grow
-@no-oracle-recorded-grow-vectors
+@no-oracle-host-capacity-own-admission-law
 @comparison-ordered-json-v1
 Feature: A Run Admitted With Fewer Jobs Grows When Memory Frees Up
 

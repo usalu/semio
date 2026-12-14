@@ -28,7 +28,7 @@ function image(specs:readonly Spec[],now:number):string{
 }
 function files(root:string):string[]{const out:string[]=[];const walk=(at:string)=>{for(const entry of readdirSync(join(root,at),{withFileTypes:true})){const name=at?at+"/"+entry.name:entry.name;if(entry.isDirectory())walk(name);else out.push(name);}};walk("");return out.sort();}
 const leasePort=(busy:ReadonlySet<string>,taken:string[],released:{count:number})=>({lease:async(kind:"selection"|"dataset"|"canonical",identity:string)=>{const group=kind==="canonical"?"canonical":(kind==="dataset"?"contexts/":"selections/")+identity;taken.push(group);return busy.has(group)?undefined:{release:()=>{released.count++;}};}});
-const leaf=(index:number,kind:number)=>kind===0?"np/"+hex(index,24)+".json":kind===1?"np/ob/"+hex(index+101,64)+".br":kind===2?"mr/k"+index+"-"+index+"-"+hex(index+7,16)+".idx":"mr/k"+index+"-"+index+"-"+hex(index+7,16)+".pack";
+const leaf=(index:number,kind:number)=>kind===0?"np/"+hex(index,24)+"-"+hex(index,12)+".json":kind===1?"np/ob/"+hex(index+101,64)+".br":kind===2?"mr/k"+index+"-"+index+"-"+hex(index+7,16)+".idx":"mr/k"+index+"-"+index+"-"+hex(index+7,16)+".pack";
 
 test("an over-limit optional cache retires least recently written groups down to the target, never busy, in-use or excluded ones, and keeps mandatory files and a compacted index",async()=>{
  const now=Date.now(),specs:Spec[]=[
@@ -100,7 +100,7 @@ function agedImage(group:string,rows:readonly{name:string;bytes:number;ageMs:num
  for(const row of rows){const path=join(base,row.name);mkdirSync(dirname(path),{recursive:true});writeFileSync(path,Buffer.alloc(row.bytes,1));const at=(now-row.ageMs)/1000;utimesSync(path,at,at);recordMemberLeafV1({openSync,fstatSync,readSync,writeSync,closeSync,lstatSync,readFileSync},root,path);}
  return root;
 }
-const record=(index:number)=>"np/"+hex(index,24)+".json",pack=(index:number,which:string)=>record(index)+".records/m"+index+"-"+index+"-"+hex(index+3,16)+"."+which;
+const record=(index:number)=>"np/"+hex(index,24)+"-"+hex(index,12)+".json",pack=(index:number,which:string)=>record(index)+".records/m"+index+"-"+index+"-"+hex(index+3,16)+"."+which;
 
 test("the own group sheds the accelerator packs of its least recently written units first, keeps every record while that is enough, keeps shared observation blocks and protected units, and compacts its index",async()=>{
  const now=Date.now(),group="selections/"+"9".repeat(64),rows=[
@@ -123,7 +123,7 @@ test("the own group sheds the accelerator packs of its least recently written un
 });
 
 test("a finished owner record outlives the packs of every owner: a cache that cannot hold the packs keeps all headers, and only a cache that cannot hold the headers retires the oldest of them",async()=>{
- const now=Date.now(),group="selections/"+"8".repeat(64),count=40,unique=(index:number,which?:string)=>"np/"+createHash("sha256").update("owner"+index).digest("hex").slice(0,24)+".json"+(which?".records/m"+index+"-"+index+"-"+createHash("sha256").update("pack"+index).digest("hex").slice(0,16)+"."+which:""),rows=Array.from({length:count},(_,index)=>[{name:unique(index+1),bytes:7000,ageMs:(100-index)*HOUR},{name:unique(index+1,"pack"),bytes:300000,ageMs:(100-index)*HOUR},{name:unique(index+1,"idx"),bytes:20000,ageMs:(100-index)*HOUR}]).flat(),root=agedImage(group,rows,now);
+ const now=Date.now(),group="selections/"+"8".repeat(64),count=40,unique=(index:number,which?:string)=>"np/"+createHash("sha256").update("owner"+index).digest("hex").slice(0,24)+"-aaaaaaaaaaaa.json"+(which?".records/m"+index+"-"+index+"-"+createHash("sha256").update("pack"+index).digest("hex").slice(0,16)+"."+which:""),rows=Array.from({length:count},(_,index)=>[{name:unique(index+1),bytes:7000,ageMs:(100-index)*HOUR},{name:unique(index+1,"pack"),bytes:300000,ageMs:(100-index)*HOUR},{name:unique(index+1,"idx"),bytes:20000,ageMs:(100-index)*HOUR}]).flat(),root=agedImage(group,rows,now);
  const headers=count*7000,packs=count*320000,target=headers+1000000;
  const report=await scan.retireBuildGraphOptionalEntriesLruV1(root,group,control(),{targetBytes:target,now});
  expect(report.retiredEntries).toBe(0);expect(report.remainingBytes).toBeLessThanOrEqual(target);expect(report.shedBytes).toBe(headers+packs-report.remainingBytes);
@@ -153,16 +153,16 @@ test("the shed units, the retired units and the remaining bytes of one group equ
 
 test("the record headers of the newest generation (or of its parent while the pointer is a quarantine) and every unit of a live builder are never retired, whichever pass runs",async()=>{
  const now=Date.now(),group="selections/"+"7".repeat(64),independent=(root:string)=>{const run=runToolSyncV1("python",["-I","-c","import hashlib,sys;print(hashlib.sha256(sys.argv[1].encode()).hexdigest()[:24])",root],{encoding:"utf8"});expect(run.status,run.stderr).toBe(0);return String(run.stdout).trim();};
- const pinned="np/"+independent("pkg/pinned")+".json",loose="np/"+independent("pkg/loose")+".json",fresh="np/"+hex(77,24)+".json";
- const rows=[{name:pinned,bytes:900,ageMs:50*HOUR},{name:loose,bytes:900,ageMs:49*HOUR},{name:fresh,bytes:900,ageMs:3*HOUR}],root=agedImage(group,rows,now),generations=join(root,"generations"),digest="a".repeat(64);
+ const pinned="np/"+independent("pkg/pinned")+"-aaaaaaaaaaaa.json",loose="np/"+independent("pkg/loose")+"-aaaaaaaaaaaa.json",fresh="np/"+hex(77,24)+"-"+hex(77,12)+".json",pinnedOther="np/"+independent("pkg/pinned")+"-bbbbbbbbbbbb.json";
+ const rows=[{name:pinned,bytes:900,ageMs:50*HOUR},{name:pinnedOther,bytes:900,ageMs:51*HOUR},{name:loose,bytes:900,ageMs:49*HOUR},{name:fresh,bytes:900,ageMs:3*HOUR}],root=agedImage(group,rows,now),generations=join(root,"generations"),digest="a".repeat(64);
  mkdirSync(join(generations,"m"),{recursive:true});mkdirSync(join(generations,"s"),{recursive:true});
  writeFileSync(join(generations,"m",digest+".json"),JSON.stringify({owners:{"@x/pinned":{root:"pkg/pinned"}}}));
  writeFileSync(join(generations,"current.json"),JSON.stringify({version:1,generation:9,manifest:null,parent:digest,reason:"closure-missing"}));
- const pins=scan.pinnedOptionalUnitsV1(root);expect([...pins.keys]).toEqual([pinned]);expect(pins.sinceMs).toBeUndefined();
+ const pins=scan.pinnedOptionalUnitsV1(root);expect([...pins.keys]).toEqual(["np/"+independent("pkg/pinned")]);expect(pins.sinceMs).toBeUndefined();
  const own=await scan.retireBuildGraphOptionalEntriesLruV1(root,group,control(),{targetBytes:0,now});
- expect(own).toMatchObject({retiredEntries:2,protected:1});
+ expect(own).toMatchObject({retiredEntries:2,protected:2});
  let left=files(root).filter(name=>name.startsWith("inference/")).map(name=>name.slice(("inference/"+group+"/").length));
- expect(left).toContain(pinned);expect(left).not.toContain(loose);expect(left).not.toContain(fresh);
+ expect(left).toContain(pinned);expect(left).toContain(pinnedOther);expect(left).not.toContain(loose);expect(left).not.toContain(fresh);
  const groups=await scan.retireBuildGraphOptionalGroupsLruV1(root,leasePort(new Set(),[],{count:0}),control(),{targetBytes:0,now});
  expect(groups).toMatchObject({retiredGroups:0,protected:1});
  expect(files(root).some(name=>name.endsWith(pinned))).toBe(true);
@@ -241,7 +241,7 @@ test("a pin outlives its dead holder by the declared grace only, so a retry resu
   const release=scan.pinInflightOptionalGroupV1(root,group,row.holderAlive?process.pid:2147483000);
   const seen=row.readsAtMs.map(at=>scan.pinnedOptionalUnitsV1(root,undefined,base+at).groups.has(group));
   expect(seen,row.name).toEqual(row.pinned);
-  expect(readdirSync(join(root,"inflight")).length>0,row.name).toBe(row.pinned.at(-1));
+  expect(readdirSync(join(root,"inflight")).length>0,row.name).toBe((row.pinned.at(-1)) as never);
   release();
  }
  const root=mkdtempSync(join(realpathSync(tmpdir()),"lru-pin-release-")),group="selections/"+"f".repeat(64);roots.push(root);

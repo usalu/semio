@@ -1,0 +1,12 @@
+case	sheet	profile	date	family	payload	expect
+current	22	current	202601	970.01	970.01	yes
+later	22	current	202612	970.01	970.01	yes
+before	22	current	202512	970.01	970.01	no
+bad-month	22	current	202613	970.01	970.01	no
+zero-month	22	current	202600	970.01	970.01	no
+legacy	22	legacy	202601	970.01	970.01	no
+unselected	22	none	202601	970.01	970.01	no
+wrong-sheet	24	current	202601	970.01	970.01	no
+wrong-family	22	current	202601	970	970	no
+wrong-payload	22	current	202601	970.01	970	no
+missing	22	current	202601	missing	missing	no

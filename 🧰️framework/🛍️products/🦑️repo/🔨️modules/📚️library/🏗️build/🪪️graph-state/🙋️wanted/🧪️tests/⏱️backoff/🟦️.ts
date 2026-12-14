@@ -78,7 +78,7 @@ test("the backoff and the measured peak survive a restart of the server: a new p
 
 test("a refresh that ends well clears the backoff and the peak: the next read books what it books today",async()=>{
  const file=join(temp("state-ok"),"serve-state.json");
- writeFileSync(file,JSON.stringify({version:1,owner:"g1-server",platform:PLATFORM,savedMs:1,held:[],told:[],reading:"none",backoff:[{reason:"memory-kill",failures:2,untilMs:1_000}],peakMegabytes:21256}));
+ writeFileSync(file,JSON.stringify({version:1,owner:"g1-server",platform:PLATFORM,savedMs:1,held:[],told:[],reading:"none",backoff:[{reason:"memory-kill",failures:2,untilMs:1_000}],peakMegabytes:21256,peakKilledAtMs:null}));
  const seen:(number|undefined)[]=[],clock=rounds(4,600_000,2_000_000);
  await go(async(_reason,_signal,_published,megabytes)=>{seen.push(megabytes);return{ok:true,status:0,seconds:200,generation:3,detail:"refresh",peakMegabytes:1700};},clock,{state:serveStateFileV1(file)});
  expect(seen[0]).toBe(23552);
@@ -88,7 +88,7 @@ test("a refresh that ends well clears the backoff and the peak: the next read bo
 
 test("a read that stalled, ran too long or overran measures its pathology: the size of the next read stays at what a good read needed",async()=>{
  const file=join(temp("state-pathology"),"serve-state.json");
- writeFileSync(file,JSON.stringify({version:1,owner:"g1-server",platform:PLATFORM,savedMs:1,held:[],told:[],reading:"none",backoff:[],peakMegabytes:5324}));
+ writeFileSync(file,JSON.stringify({version:1,owner:"g1-server",platform:PLATFORM,savedMs:1,held:[],told:[],reading:"none",backoff:[],peakMegabytes:5324,peakKilledAtMs:null}));
  const seen:(number|undefined)[]=[],clock=rounds(6,600_000,2_000_000),causes=["too-long","stalled","overrun"] as const;
  await go(async(_reason,_signal,_published,megabytes)=>{seen.push(megabytes);return{ok:false,status:1,seconds:7600,generation:null,detail:"stopped",cause:causes[(seen.length-1)%3]!,peakMegabytes:9542};},clock,{state:serveStateFileV1(file)});
  expect(seen.length).toBeGreaterThan(0);expect(new Set(seen)).toEqual(new Set([readSizeMegabytesV1(5324)]));
@@ -97,7 +97,7 @@ test("a read that stalled, ran too long or overran measures its pathology: the s
 
 test("a refresh waits instead of starting when the host cannot carry its measured size",async()=>{
  const file=join(temp("state-tight"),"serve-state.json");
- writeFileSync(file,JSON.stringify({version:1,owner:"g1-server",platform:PLATFORM,savedMs:1,held:[],told:[],reading:"none",backoff:[],peakMegabytes:21256}));
+ writeFileSync(file,JSON.stringify({version:1,owner:"g1-server",platform:PLATFORM,savedMs:1,held:[],told:[],reading:"none",backoff:[],peakMegabytes:21256,peakKilledAtMs:null}));
  const starts:number[]=[],lines:string[]=[],clock=rounds(4,600_000,2_000_000);
  await go(async()=>{starts.push(1);return killed;},clock,{state:serveStateFileV1(file),headroom:async()=>({freeMegabytes:12000,pressure:"normal"}),say:line=>lines.push(line)});
  expect(starts).toEqual([]);expect(lines.filter(line=>line===wantedTextV1("sizeDeferred","en",{free:12000,sized:23552}))).toHaveLength(1);
@@ -109,7 +109,7 @@ test("a requested read keeps its priority (no backoff) and is sized by the same 
   const environment={SEMIO_REMOTE_CACHE_ENDPOINT:remote.url,SEMIO_REMOTE_CACHE_ACCESS:"read-write",SEMIO_REMOTE_CACHE_TOKEN:"w",SEMIO_REMOTE_CACHE_INSTANCE:"main"};
   const client=(label:string)=>{const root=temp(label);return graphFleetClientV1(graphFleetSettingsV1(root,environment)!,{fetch:remoteCacheFetchV1(environment,{root})});};
   const requester=client("requester"),serving=client("serving"),file=join(temp("state-request"),"serve-state.json");
-  writeFileSync(file,JSON.stringify({version:1,owner:"g1-server",platform:PLATFORM,savedMs:1,held:[],told:[],reading:"none",backoff:[{reason:"memory-kill",failures:3,untilMs:Number.MAX_SAFE_INTEGER}],peakMegabytes:21256}));
+  writeFileSync(file,JSON.stringify({version:1,owner:"g1-server",platform:PLATFORM,savedMs:1,held:[],told:[],reading:"none",backoff:[{reason:"memory-kill",failures:3,untilMs:Number.MAX_SAFE_INTEGER}],peakMegabytes:21256,peakKilledAtMs:null}));
   await publishWantedV1({client:requester,requester:"g1-m06",platform:PLATFORM,graphKey:"a".repeat(64),projects:["a","b"]});
   const reads:{reason:string;megabytes:number|undefined}[]=[];
   await runWantedServerV1({client:serving,owner:"g1-server",platform:PLATFORM,steerDirectory:temp("steer-request"),language:"en",requesters:async()=>["g1-m06","g1-server"],headroom:roomy,state:serveStateFileV1(file),quietMilliseconds:async()=>0,say:()=>{},signal:new AbortController().signal,sleep:async()=>{},rounds:1,infer:async(reason,_signal,_published,megabytes)=>{reads.push({reason,megabytes});return{ok:true,status:0,seconds:5,generation:7,detail:"request"};}});

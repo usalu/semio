@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { build } from "vite";
+import { build, type PluginOption } from "vite";
 import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import { STAFFAGE_ASSET_QUERY, STAFFAGE_RENDITION_QUERY, staffageAssetVitePlugin } from "../../../🎯️targets/⚛️react/🌐️vite/🟦️.ts";
 
@@ -32,7 +32,7 @@ async function bundle(directory: string, imports: readonly string[], deferred: b
     logLevel: "silent",
     root: directory,
     cacheDir: join(directory, ".cache"),
-    plugins: [staffageAssetVitePlugin(true, { threads: 1, deferred })],
+    plugins: [staffageAssetVitePlugin(true, { threads: 1, deferred }) as unknown as PluginOption],
     build: { write: false, minify: false, target: "esnext", reportCompressedSize: false, modulePreload: false, rollupOptions: { input: entry, output: { entryFileNames: "[name].js", chunkFileNames: "[name].js" } } },
   });
   const outputs = (Array.isArray(result) ? result : [result as { output: { type: string; fileName: string; code?: string }[] }]).flatMap((one) => ("output" in one ? one.output : []));

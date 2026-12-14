@@ -1,0 +1,15 @@
+# First House window frame solid
+
+December 12, 2026 at 11:58 a.m. Pacific.
+
+The exact private candidate is `house-bcf-first-window-frame-solid`, inventory `974729f7acb6a85f04f7d0d149c9ba3c0a1dcf3aae9723e0b756fbbc399f7f7a`. Its source-owned path starts from the actual Basement North window fill placement, emits both four-corner loops and the voided profile, then emits the frame extrusion. The first historical target sequence is points #976–979 with curve #980, points #981–984 with curve #985, profile #986 and extrusion #987. The extrusion uses the retained door datum #951 and up direction #522. The datum receipt now carries the sealed graph nonce. Door and window contours share the point, curve and profile payload preparation logic. Reused points keep their original row IDs and carry a separate identical append frontier, so later windows still add the new curves in order.
+
+The assembled fixture checks denied admission, profile and solid progression, replay, and late receipt verification. The lease fixture checks owned point custody, denied retries, bounded scan turns and cancellation. These Rust fixtures were staged and syntax-checked. Cargo and a fresh export have yet to run. Guarded inspection verified 180 source paths in `20261212T195733600Z-66727-3v52i9`. The collision audit parsed 165 Rust files with zero unconditional collisions in `20261212T195733589Z-66726-sbme0e`. Independent IfcOpenShell runs `20261212T195755456Z-67140-e2jt4m` and `20261212T195755443Z-67141-hqxpwn` passed against both historical exports, including rejection of a wrong extrusion axis. The retained artifact holders were confirmed live in `20261212T195814460Z-67442-9ptilr`.
+
+The exact-cut source audit found no concrete new signature or custody issue. Existing atomic writer quotes still exceed the mounted editor's 64-unit loan. Owned point scanning advances incrementally, but the current graph and point-index vectors can require indivisible copies larger than the independent copy grant when growing. The indexed page design uses distinct reservation selection and allocation turns and needs an atomic join for row, index and receiver. The source path remains private and unmounted.
+
+Fleet section status reported zero ready, two working, nine silent, seven offline, and one absent. The Mac reported about 1.4 GB available against the 14.5 GB build floor. I continued with native lightweight validators and source work. The original editor command and shared source were left untouched on this retired origin.
+
+Glazing center, rectangle and extrusion are now in progress. Fresh House, Office, Demo, same-run BCF and IFC, Stdio, WGPU, and paid cold export remain acceptance requirements.
+
+[Frame point, curve and profile evidence](./ifc-window-frame-curves-profile.md) · [Independent frame solid evidence](./ifc-window-frame-solid.md) · [Exact-cut source audit](./window-frame-solid-source-audit.md) · [Paged index boundary](./ifc-paged-point-index-boundary.md) · [Previous progress and development-speed report](./bim-progress-and-development-speed-1948.md)

@@ -28,7 +28,7 @@ const unknown=()=>Object.assign(Error("Unknown project in the closure: zz"),{cod
 
 type Sample=Readonly<{make:(language:"en"|"de")=>Error;text:(language:"en"|"de")=>string}>;
 const samples:Readonly<Record<string,Sample>>={
- "cargo-lock":{make:()=>new CargoLockRefusedV1("en",null,{en:"Short resolver refusal",de:"Kurze Resolver-Ablehnung"},{version:1,status:101,stderr:"",stdout:"",truncated:false}) as unknown as Error,text:language=>language==="en"?"Short resolver refusal":"Kurze Resolver-Ablehnung"},
+ "cargo-lock":{make:()=>new CargoLockRefusedV1("en",null,{en:"Short resolver refusal",de:"Kurze Resolver-Ablehnung"},{version:1,status:101,signal:null,stderr:"",stdout:"",truncated:false}) as unknown as Error,text:language=>language==="en"?"Short resolver refusal":"Kurze Resolver-Ablehnung"},
  "nx-recipe":{make:()=>new NxRecipeRefusedV1(["/type is not allowed"]) as unknown as Error,text:language=>new NxRecipeRefusedV1(["/type is not allowed"]).texts[language]},
  "tool-hook-timeout":{make:()=>new ToolHookTimeoutV1("tectonic","verify","C:\\semio\\script.ts",300000) as unknown as Error,text:language=>new ToolHookTimeoutV1("tectonic","verify","C:\\semio\\script.ts",300000).texts[language]},
  "tool-hook-held":{make:()=>new ToolHookHeldV1("tectonic","C:\\semio\\script.ts","wininit.exe (38800 MB, 452 processes)",1800) as unknown as Error,text:language=>new ToolHookHeldV1("tectonic","C:\\semio\\script.ts","wininit.exe (38800 MB, 452 processes)",1800).texts[language]},

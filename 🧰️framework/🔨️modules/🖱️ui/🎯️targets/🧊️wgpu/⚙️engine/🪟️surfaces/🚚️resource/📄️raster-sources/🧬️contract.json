@@ -1,0 +1,25 @@
+{
+  "name": "RasterSourcesRange",
+  "wire": "JSON array of [string,string]",
+  "key": "decoded UTF-8 metadata; exact duplicate refusal",
+  "value": "authenticated original JSON string token range",
+  "ordering": "authored",
+  "visibility": "only after complete grammar and duplicate proof",
+  "source": "verified indexed manifest-bound lane",
+  "ownership": "cooperative retained grants and retirement",
+  "limits": [
+    "maximum bytes",
+    "maximum decoded key bytes",
+    "maximum depth",
+    "maximum rows",
+    "retained allocation",
+    "work"
+  ],
+  "errors": [
+    "syntax",
+    "duplicate decoded key",
+    "stale source",
+    "bounds",
+    "cancellation"
+  ]
+}

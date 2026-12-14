@@ -22,5 +22,9 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-hash = { path = "../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
 semio-framework-replica-journal = { path = "../../../../📒️journal/📦️packages/🦀️rust" }
 serde_json = { workspace = true }
+
+[dev-dependencies]
+semio-framework-schema-validator.workspace = true

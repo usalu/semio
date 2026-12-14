@@ -5,6 +5,14 @@ use super::*;
 fn fixture() -> Value { serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap() }
 
 #[test]
+fn a_path_a_sweep_found_different_is_drift_only_when_old_in_scope_and_without_case_twin() {
+    for item in fixture()["drift"].as_array().unwrap() {
+        let age = item["ageMs"].as_u64();
+        assert_eq!(drift_verdict(item["path"].as_str().unwrap(), age, item["hot"].as_bool().unwrap(), item["caseTwin"].as_bool().unwrap()), item["expected"].as_str().unwrap(), "{item}");
+    }
+}
+
+#[test]
 fn every_path_is_in_or_out_of_scope_as_declared() {
     for item in fixture()["scopes"].as_array().unwrap() { assert_eq!(source_path(item["path"].as_str().unwrap()), item["inScope"].as_bool().unwrap(), "{item}"); }
 }
@@ -14,7 +22,7 @@ fn every_failure_key_is_classified_as_declared() {
     let failures = fixture()["failures"].clone();
     assert!(failures.as_array().unwrap().len() > 30);
     for item in failures.as_array().unwrap() {
-        let expected = if item["class"] == "manifest" { Class::Manifest } else { Class::Neutral };
+        let expected = match item["class"].as_str().unwrap() { "manifest" => Class::Manifest, "wait" => Class::Wait, _ => Class::Neutral };
         assert_eq!(classify_failure(item["key"].as_str().unwrap()), expected, "{}", item["name"]);
     }
 }
@@ -38,6 +46,7 @@ fn every_tracker_sequence_yields_the_declared_statement_and_tier() {
             let label = format!("{} #{index}", item["name"]);
             match step["do"].as_str().unwrap() {
                 "failure" => { tracker.failure(step["key"].as_str().unwrap(), now); }
+                "resolved" => tracker.resolved(step["key"].as_str().unwrap()),
                 "lost" => tracker.lost(step["kind"].as_str().unwrap(), now),
                 "verified" => tracker.verified(Part::parse(step["part"].as_str().unwrap()).unwrap(), step["startedMs"].as_u64().unwrap()),
                 _ => {

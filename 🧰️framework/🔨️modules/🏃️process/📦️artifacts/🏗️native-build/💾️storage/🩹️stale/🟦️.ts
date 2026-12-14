@@ -1,7 +1,7 @@
 import{existsSync,lstatSync,rmSync,unlinkSync}from"node:fs";
-import{spawnSync}from"node:child_process";
 import{isAbsolute,join,relative,resolve,sep}from"node:path";
-import{nativeImageHdiutilProgramV1}from"../🍎️image/🛠️hdiutil/🟦️.ts";
+import{nativeStorageForceDetachV1,nativeStorageMountPointsV1}from"../🔌️backends/📋️contract/🟦️.ts";
+import"../🔌️backends/🧩️builtin/🟦️.ts";
 
 /** 🔌️ What retiring a stale generation asks of the host: the mounted images and the detach of one. */
 export type NativeStorageStalePortV1=Readonly<{mountPoints():readonly string[];detach(mountPoint:string):void}>;
@@ -39,8 +39,5 @@ export async function retireStaleNativeStorageV1(root:string,journal:string,plan
  try{unlinkSync(journal);}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}
 }
 const lstatSafe=(path:string)=>{try{return lstatSync(path);}catch{return undefined;}};
-/** 💻️ The host adapter: the kernel mount table and a forced detach through the shared image program. */
-export const systemNativeStorageStalePortV1:NativeStorageStalePortV1=Object.freeze({
- mountPoints:()=>{if(process.platform!=="darwin")return[];const run=spawnSync("/sbin/mount",[],{encoding:"utf8"});return String(run.stdout??"").split("\n").map(line=>/ on (.+) \(/u.exec(line)?.[1]).filter((value):value is string=>typeof value==="string");},
- detach:mountPoint=>{const run=spawnSync(nativeImageHdiutilProgramV1,["detach","-force",mountPoint],{encoding:"utf8"});if(run.status!==0)throw Error("Stale Native storage image detach refused: "+mountPoint);}
-});
+/** 💻️ The host adapter: the mount table and the forced detach of whichever backend keeps the volume mounted. */
+export const systemNativeStorageStalePortV1:NativeStorageStalePortV1=Object.freeze({mountPoints:nativeStorageMountPointsV1,detach:nativeStorageForceDetachV1});

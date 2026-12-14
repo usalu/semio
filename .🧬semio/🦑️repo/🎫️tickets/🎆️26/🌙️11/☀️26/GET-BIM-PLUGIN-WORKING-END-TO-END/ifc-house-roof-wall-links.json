@@ -1,0 +1,46 @@
+[
+  {
+    "key": "w-a-east",
+    "wall": 503,
+    "type": 248,
+    "typeRelation": 4136,
+    "material": 504,
+    "materialRelation": 4189,
+    "container": 483,
+    "containerRelation": 4131,
+    "layerSet": 253
+  },
+  {
+    "key": "w-a-north-1-0",
+    "wall": 529,
+    "type": 248,
+    "typeRelation": 4136,
+    "material": 530,
+    "materialRelation": 4190,
+    "container": 483,
+    "containerRelation": 4131,
+    "layerSet": 253
+  },
+  {
+    "key": "w-a-south",
+    "wall": 553,
+    "type": 248,
+    "typeRelation": 4136,
+    "material": 554,
+    "materialRelation": 4191,
+    "container": 483,
+    "containerRelation": 4131,
+    "layerSet": 253
+  },
+  {
+    "key": "w-a-west-1-0",
+    "wall": 572,
+    "type": 248,
+    "typeRelation": 4136,
+    "material": 573,
+    "materialRelation": 4192,
+    "container": 483,
+    "containerRelation": 4131,
+    "layerSet": 253
+  }
+]

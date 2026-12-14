@@ -1,4 +1,4 @@
-"""🏠️ Oracle of the house drawings: shapely mirrors the reverse elevation with affinity.scale, places the cut-line markers of the plan and the section with substring and translate, and measures the point to region distance with Polygon.distance.
+"""🏠️ Oracle of the house drawings: shapely mirrors the reverse elevation with affinity.scale, places the cut-line markers of the plan and the section with substring and translate, and measures the point to region distance with Polygon.distance. A section turned about the vertical axis is the intersection of its turned cut line with the footprint (the cut) and with the extent of the plan (the marker), projected on the line with LineString.project.
 
 The drawing numbers come from the hand-made box house of the fixture (6 m by 4 m, 3 m high, 1:100). Paper millimetres, y down, relative to the model origin.
 
@@ -12,7 +12,7 @@ from pathlib import Path
 
 from shapely import affinity
 from shapely.geometry import LineString, Point, Polygon, box
-from shapely.ops import substring
+from shapely.ops import substring, unary_union
 
 from semio_repo_test import Adapter, Outcome
 
@@ -116,6 +116,60 @@ def cut_rule(ctx):
     return Outcome(out)
 
 
+TURNED = DATA["turned"]
+FAR = 100.0
+
+
+def turned_line():
+    theta = math.radians(TURNED["angleDeg"])
+    along, across = (math.cos(theta), math.sin(theta)), (-math.sin(theta), math.cos(theta))
+    foot = (TURNED["plane"] * across[0], TURNED["plane"] * across[1])
+    return LineString([(foot[0] - FAR * along[0], foot[1] - FAR * along[1]), (foot[0] + FAR * along[0], foot[1] + FAR * along[1])]), foot, along, across
+
+
+def spans(line, region):
+    pieces = line.intersection(region)
+    parts = [pieces] if pieces.geom_type == "LineString" else list(pieces.geoms)
+    return sorted(sorted(line.project(Point(p)) - FAR for p in part.coords) for part in parts)
+
+
+def turned_faces():
+    line = turned_line()[0]
+    footprint = unary_union([box(b["x"][0], b["z"][0], b["x"][1], b["z"][1]) for b in TURNED["boxesM"]])
+    return [box(a, 0, b, TURNED["heightM"]) for a, b in spans(line, footprint)]
+
+
+def turned_cut(ctx):
+    faces = turned_faces()
+    return Outcome({"rects": [[r3(v) for v in face.bounds] for face in faces], "areaM2": r3(sum(face.area for face in faces))})
+
+
+def turned_marker(ctx):
+    line, foot, along, across = turned_line()
+    b = TURNED["planBoundsM"]
+    k = 1000.0 / TURNED["denominator"]
+    (start, stop), = spans(line, box(b["minX"], b["minY"], b["maxX"], b["maxY"]))
+    paper = LineString([((foot[0] + s * along[0]) * k, -(foot[1] + s * along[1]) * k) for s in (start, stop)])
+    step = (along[0], -along[1])
+    extended = LineString([(paper.coords[0][0] - REACH * step[0], paper.coords[0][1] - REACH * step[1]), (paper.coords[1][0] + REACH * step[0], paper.coords[1][1] + REACH * step[1])])
+    ends = [substring(extended, 0, END), substring(extended, extended.length - END, extended.length)]
+    tips = [affinity.translate(Point(extended.coords[i]), across[0] * ARROW, -across[1] * ARROW) for i in (0, 1)]
+    beyond = REACH + 1.5 + 0.5 * TURNED["letterMm"]
+    letters = [affinity.translate(Point(paper.coords[i]), sign * beyond * step[0], sign * beyond * step[1] + 0.35 * TURNED["letterMm"]) for i, sign in ((0, -1), (1, 1))]
+    return Outcome({"line": flat(coords(extended)), "ends": [flat(coords(e)) for e in ends], "tips": flat([[t.x, t.y] for t in tips]), "letters": [{"text": TURNED["label"][0], "anchor": "middle", "at": [r3(p.x), r3(p.y)]} for p in letters]})
+
+
+def turned_cut_rule(ctx):
+    region = unary_union(turned_faces())
+    mm = 1000.0 / TURNED["denominator"]
+    out = []
+    for case in TURNED["rule"]:
+        drawn = [box(a + case["shiftM"], 0, b + case["shiftM"], TURNED["heightM"]) for a, b in TURNED["drawnM" if case["turned"] else "unturnedM"]]
+        outside = max(region.distance(Point(p)) for face in drawn for p in face.exterior.coords) * mm
+        out.append({"name": case["name"], "agrees": outside <= 1.0 + 1e-9, "outsideMm": r3(outside)})
+    return Outcome(out)
+
+
 def adapter() -> Adapter:
     return (
         Adapter("python")
@@ -125,4 +179,7 @@ def adapter() -> Adapter:
         .oracle("cut-pen", cut_pen)
         .oracle("cut-rule", cut_rule)
         .oracle("cut-distance", cut_distance)
+        .oracle("turned-cut", turned_cut)
+        .oracle("turned-marker", turned_marker)
+        .oracle("turned-cut-rule", turned_cut_rule)
     )

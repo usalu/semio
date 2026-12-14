@@ -1,0 +1,70 @@
+{
+  "schema": "semio.canvas2d.resource-ready/v1",
+  "cases": [
+    {
+      "id": "current",
+      "phase": "done",
+      "readyGeneration": 7,
+      "readyRevision": 11,
+      "generation": 7,
+      "revision": 11,
+      "ready": true
+    },
+    {
+      "id": "still-handoff",
+      "phase": "handoff",
+      "readyGeneration": 7,
+      "readyRevision": 11,
+      "generation": 7,
+      "revision": 11,
+      "ready": false
+    },
+    {
+      "id": "changed-generation",
+      "phase": "done",
+      "readyGeneration": 7,
+      "readyRevision": 11,
+      "generation": 8,
+      "revision": 11,
+      "ready": false
+    },
+    {
+      "id": "changed-revision",
+      "phase": "done",
+      "readyGeneration": 7,
+      "readyRevision": 11,
+      "generation": 7,
+      "revision": 12,
+      "ready": false
+    },
+    {
+      "id": "no-ready",
+      "phase": "done",
+      "readyGeneration": null,
+      "readyRevision": null,
+      "generation": 7,
+      "revision": 11,
+      "ready": false
+    },
+    {
+      "id": "before-discovery",
+      "phase": "find",
+      "selected": false,
+      "readyGeneration": null,
+      "readyRevision": null,
+      "generation": 7,
+      "revision": 11,
+      "ready": false
+    },
+    {
+      "id": "inline-discovered",
+      "phase": "done",
+      "selected": false,
+      "readyGeneration": 7,
+      "readyRevision": 11,
+      "generation": 7,
+      "revision": 11,
+      "ready": true
+    }
+  ]
+}

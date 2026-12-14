@@ -1,0 +1,35 @@
+{
+  "schema": "house-note-leader-v1",
+  "captures": [
+    "\ud83d\uddd1\ufe0fgenerated/acceptance-1796803866284-2d4b3063/Family-House.ifc",
+    "\ud83d\uddd1\ufe0fgenerated/house-content-preview/ifc-flight-without-body.ifc"
+  ],
+  "annotations": [
+    {
+      "id": 3585,
+      "name": "note-g-site",
+      "object_type": "TextNote",
+      "polylines": [],
+      "texts": [
+        "Check the plinth level on site"
+      ]
+    },
+    {
+      "id": 3598,
+      "name": "lead-g-north",
+      "object_type": "Leader",
+      "polylines": [
+        3588,
+        3591
+      ],
+      "texts": [
+        "Clay block cavity wall"
+      ]
+    }
+  ],
+  "next": {
+    "id": 3600,
+    "class": "IfcStructuralAnalysisModel",
+    "name": "Structural analysis"
+  }
+}

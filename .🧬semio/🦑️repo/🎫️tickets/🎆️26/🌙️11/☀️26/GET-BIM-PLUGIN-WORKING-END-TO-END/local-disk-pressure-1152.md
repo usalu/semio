@@ -1,0 +1,15 @@
+# Local Disk Pressure At 11:52 UTC
+
+Read-only statfs run 20261212T115204541Z-67500-uw18mq reported about 769 MB available on the host/workspace, below the reported 14,495,514,624-byte floor. The earlier 646,725,632-byte sample and the later value do not identify the writer or attribute the net change.
+
+The repository cache status image ledger reports dependencies with 25,995,247,616 host-allocated bytes, 20,116,471,808 used and 5,878,775,808 estimated reclaimable; Rust 19,144,187,904 allocated, 17,773,113,344 used and 1,371,074,560 estimated reclaimable; graph 2,589,155,328 allocated, 1,949,478,912 used and 639,676,416 estimated reclaimable. These are image-accounting gaps, not measured compaction results or proof that any holder is quiescent. The machine planner is based on default allocation policy and cannot establish actual lease safety. An earlier dependency compaction was measured futile.
+
+The normal repo cache gc --idle --dry-run is a possible managed preview after host admission: the inspected idle driver passes dryRun to dependency collection and image reclaim and skips its retire callback. Its non-dry idle mode also collects unpinned dependency generations and retires remote execution state, so it is not merely a compaction request. No preview or collection was launched. Any real image reclaim must respect existing pin/image leases and the live Warden owner; do not infer safety from the ledger alone. The separate automatic replica-lost selector previously lacked recovery-custody proof and is not a safe candidate for preserving fenced unique evidence.
+
+The ticket generated root has a 34,238,593-byte Dec 6 native log and 10,937,310-byte gest-run5.log, both cited in existing reports; they remain evidence, not established disposable output. The 18,658,274-byte repo-go-old.bak is recovery/source material. No exact large generated file was shown to be both abandoned and free of user or peer custody. No deletion, service action or build occurred.
+
+## GC target and lease safeguards
+
+The ordinary cache GC runner selects undeclared roots only when no area is supplied or `--area=undeclared` is selected. Therefore an ordinary `--area=<declared-id>` excludes `host:.snapshot-leases`; it does not prove that the selected area is safe to collect. The command wrapper also restricts whole-GC delegates when an area is supplied; dependency selection has its own additional path. The `--idle` branch runs before normal area parsing, so an area argument does not scope idle collection. Real idle collection includes dependency collection, remote execution retirement, and image reclamation.
+
+Undeclared entries receive generic quiet and held checks, but the undeclared observation has no snapshot-specific holder guard. At the bounded metadata check, `/Users/ueli/.l/.snapshot-leases` existed as a directory with two children and modification time 2026-12-12 08:09:56 Pacific. Custody of those children was not established. No GC was invoked, and this lease directory and all recovery material should be preserved.

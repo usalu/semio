@@ -1,0 +1,22 @@
+[
+  {
+    "label": "authored",
+    "body": "for (const effect of routeHostEffects(instanceId, settled.effects, port ?? undefined, \"timer\")) {",
+    "accept": true
+  },
+  {
+    "label": "transformed",
+    "body": "for (const effect of routeHostEffects(instanceId, settled.effects, port ?? void 0, \"timer\")) {",
+    "accept": true
+  },
+  {
+    "label": "ordinary poll",
+    "body": "for (const effect of routeHostEffects(instanceId, settled.effects, port ?? void 0, \"poll\")) {",
+    "accept": false
+  },
+  {
+    "label": "ambiguous",
+    "body": "for (const effect of routeHostEffects(instanceId, settled.effects, port ?? void 0, \"timer\")) {\nfor (const effect of routeHostEffects(instanceId, settled.effects, port ?? undefined, \"timer\")) {",
+    "accept": false
+  }
+]

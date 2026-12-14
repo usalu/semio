@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "accepted booking transfers custody",
+      "first": "grant",
+      "expected": "granted",
+      "calls": 1,
+      "released": 0,
+      "portAborted": false
+    },
+    {
+      "name": "an already cancelled owner makes no request",
+      "first": "pre-cancel",
+      "expected": "cancelled",
+      "calls": 0,
+      "released": 0,
+      "portAborted": false
+    },
+    {
+      "name": "a silent port stops when the owner cancels",
+      "first": "cancel",
+      "expected": "cancelled",
+      "calls": 1,
+      "released": 0,
+      "portAborted": true
+    },
+    {
+      "name": "a booking returned after cancellation is given back",
+      "first": "cancel",
+      "lateGrant": true,
+      "expected": "cancelled",
+      "calls": 1,
+      "released": 1,
+      "portAborted": true
+    },
+    {
+      "name": "a booking returned after timeout is given back",
+      "first": "timeout",
+      "lateGrant": true,
+      "expected": "timeout",
+      "calls": 1,
+      "released": 1,
+      "portAborted": true
+    },
+    {
+      "name": "a later owner cancellation does not lose a timed-out booking",
+      "first": "timeout",
+      "laterCancel": true,
+      "lateGrant": true,
+      "expected": "timeout",
+      "calls": 1,
+      "released": 1,
+      "portAborted": true
+    },
+    {
+      "name": "the gate's authentication refusal is preserved",
+      "first": "authentication",
+      "expected": "authentication",
+      "calls": 1,
+      "released": 0,
+      "portAborted": false
+    }
+  ]
+}

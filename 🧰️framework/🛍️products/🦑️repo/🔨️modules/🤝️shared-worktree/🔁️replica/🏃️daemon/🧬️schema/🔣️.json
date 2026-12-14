@@ -13,16 +13,22 @@
     "debounceMilliseconds": 150,
     "healthMilliseconds": 5000,
     "attestMilliseconds": 5000,
+    "attestDutyPercent": 20,
+    "attestMaximumMilliseconds": 20000,
     "statusMilliseconds": 20000,
     "persistMilliseconds": 60000,
+    "persistDutyPercent": 5,
     "walkSeconds": 60,
     "walkDutyPercent": 10,
     "walkChunk": 2000,
+    "walkStepChunk": 64,
+    "walkTurnMilliseconds": 200,
     "walkSliceMilliseconds": 50,
     "hotLimit": 20000,
     "hotChunk": 200,
     "hotSeconds": 600,
-    "followSliceMilliseconds": 2000,
+    "followSliceMilliseconds": 500,
+    "followChunk": 256,
     "storeProbeMilliseconds": 1000,
     "failureBackoffMilliseconds": 250,
     "failureBackoffMaximumMilliseconds": 30000,
@@ -51,7 +57,8 @@
     "scanMaxAgeMilliseconds": 21600000,
     "restartFlushMilliseconds": 5000,
     "stallMilliseconds": 1200000,
-    "stallPollMilliseconds": 5000
+    "stallPollMilliseconds": 5000,
+    "earlyActivityMilliseconds": 5000
    }
   },
   "Notice": {

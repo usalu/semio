@@ -1,0 +1,7 @@
+# Layout Owned Frame Receiving
+
+Layout geometry, Page and Frame live in one shared schema source, so Tree owns the canonical derive edits. The existing owned receiving derive supports the named Frame variants and the actual Option, scalar and fixed-array field owners; the fixed f32 color receiver requires four Tuple elements.
+
+Three previously unmounted real Pack receiver laws were moved, without duplication, from schema/🧪️tests/🔗️original-link/🦀️.rs into sibling frames.rs and mounted as laws_11 in the separate semio-s-artifact-layout-layout-model-tests crate. They cover all three Frame variants within ParentPage, Page with its Drawing reference and retained owner, and paid close at four partial receiver cuts. Full output equality uses each actual model’s complete serde value because ParentPage and Page do not implement PartialEq. Other dormant tests were preserved. No manifest edits.
+
+Rust 2021 parse passed 20261213T145649444Z-12986-2oy5sn; all fixture paths exist. Explicit test-root path census is 13 files/50,391 bytes, a lower bound rather than full Source admission. Independently Ajv accepted the neutral bounded color fixture and SQLite confirmed all three distinct frame kinds (20261213T145720639Z-13576-3hq35v). No Rust test or build was run. Exact Cargo package is semio-s-artifact-layout-layout-model-tests, manifest schema/🧪️tests/📦️packages/🦀️rust/Cargo.toml, with filters original_parent_page_receives_layers_and_frame_variants and original_page_partial_receiving_can_retire_at_each_selected_cut.

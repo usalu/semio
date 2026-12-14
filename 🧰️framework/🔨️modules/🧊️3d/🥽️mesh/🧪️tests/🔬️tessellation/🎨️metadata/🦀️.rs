@@ -6,23 +6,23 @@ pub(super) fn funded<R>(grant:semio_framework_value::retained_clone::RetainedClo
 pub(super) fn settled(poll:semio_framework_value::OriginalRetirementPoll)->Result<semio_framework_value::retained_clone::RetainedCloneStep,semio_framework_value::ValueError>{match poll{semio_framework_value::RetainedWorkPoll::Complete(turn)=>turn.result.map_err(semio_framework_value::OriginalRetirementFailure::into_value_error),semio_framework_value::RetainedWorkPoll::Pending{..}=>Ok(semio_framework_value::retained_clone::RetainedCloneStep::Progress(Default::default()))}}
 /// 🔁️ A controlled owner stepped under a granted effect, concrete or erased.
 pub(super) trait NarrowOwner {
-    fn narrow_step(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::OriginalRetirementPoll;
+    fn narrow_step(&mut self,body:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::OriginalRetirementPoll;
     fn narrow_need(&self,copy:usize)->usize;
 }
 impl<T:semio_framework_value::retirement::RetireOwned> NarrowOwner for semio_framework_value::retirement::controlled::ControlledRetirement<T> {
-    fn narrow_step(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::OriginalRetirementPoll{self.step(effect)}
+    fn narrow_step(&mut self,body:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::OriginalRetirementPoll{self.step(body,effect)}
     fn narrow_need(&self,copy:usize)->usize{self.next_demand(copy).unwrap().copy_bytes}
 }
 impl NarrowOwner for &mut dyn semio_framework_value::retirement::controlled::ErasedControlledRetirement {
-    fn narrow_step(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::OriginalRetirementPoll{(**self).step(effect)}
+    fn narrow_step(&mut self,body:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::OriginalRetirementPoll{(**self).step(body,effect)}
     fn narrow_need(&self,copy:usize)->usize{(**self).next_demand(copy).unwrap().copy_bytes}
 }
 /// 🔁️ Steps a controlled owner under `grant`; a refused quote retries once with the copy grant widened to the owner's exact quote, and the grant actually used is returned.
 pub(super) fn narrow(grant:semio_framework_value::retained_clone::RetainedCloneGrant,owner:&mut impl NarrowOwner)->(semio_framework_value::retained_clone::RetainedCloneStep,semio_framework_value::retained_clone::RetainedCloneGrant){
-    let first=settled(funded(grant,|effect|owner.narrow_step(effect))).unwrap();
+    let first=settled(funded(grant,|effect|owner.narrow_step(grant.maximum_copy_bytes,effect))).unwrap();
     if first.progress()!=Default::default(){return(first,grant)}
     let wide=semio_framework_value::retained_clone::RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes.max(owner.narrow_need(grant.maximum_copy_bytes)),..grant};
-    (settled(funded(wide,|effect|owner.narrow_step(effect))).unwrap(),wide)
+    (settled(funded(wide,|effect|owner.narrow_step(wide.maximum_copy_bytes,effect))).unwrap(),wide)
 }
 /// ⏱️ Runs one normal tessellation step under its exact funded grant.
 pub(super) fn step_normal(job:&mut MeshTessellationJob)->Result<(MeshTessellationStep,semio_framework_value::retained_clone::RetainedCloneProgress),semio_framework_value::ValueError>{let grant=funded_normal_grant(job);funded(grant,|effect|job.step(effect))}

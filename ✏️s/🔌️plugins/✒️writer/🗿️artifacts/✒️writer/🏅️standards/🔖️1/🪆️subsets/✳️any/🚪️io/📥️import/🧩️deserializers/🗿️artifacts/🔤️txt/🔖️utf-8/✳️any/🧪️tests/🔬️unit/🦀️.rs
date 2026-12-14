@@ -13,7 +13,7 @@ use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::tx
 
 #[semio_framework_async_macros::async_test]
 async fn txt_into_writer_uses_the_raw_body_as_document_text() {
-    let outcome = TxtIntoWriter::deserialize(&IoPayload::Text("hello\nworld".into())).await.expect("deserialize");
+    let outcome = semio_framework_test_original_snapshot_owners::with_decoding(|owner| semio_framework_async::poll::resolve_ready(TxtIntoWriter::deserialize(&IoPayload::Text("hello\nworld".into()), &mut semio_os_kernel::io::io_mechanism::IoRunControl::decoding(owner.native(), semio_framework_test_original_snapshot_owners::original_grant())))).expect("deserialize");
     assert_eq!(crate::writer_text(&outcome.value), "hello\nworld");
     assert_eq!(outcome.value.language_id, "plain");
 }

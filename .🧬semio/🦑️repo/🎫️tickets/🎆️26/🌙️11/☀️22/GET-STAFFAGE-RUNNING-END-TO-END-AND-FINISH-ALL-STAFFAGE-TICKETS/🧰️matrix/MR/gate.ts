@@ -1,9 +1,9 @@
 /** 🚦️ The fixer's gate for one or more assets: `bun gate.ts <id|file.json>[,…] [--poses] [--scales 50,100] [--twins] [--soft]` runs the matrix's own `geometryFindings` (extent sync, per-bone sync, anchor landmarks, default-pose dimensions) over every subject of the matrix (poses, clip instants, transitions; `--poses` keeps the poses only) at every authored scale and prints, per scale and code, the count, the worst delta with its subject and the bones or anchors concerned (`--soft` lists them for the reported tier too). `--twins` adds the fixer's own tier `twin-*`: every shape against its twin of the same id and bone in another view, whatever else the bone draws (reported only). The exit code is 1 when a hard finding remains. The official pose gate is `T/🔎️scan.ts`; this one adds the clip instants and transitions the matrix evaluates.
- * @see ../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🔭️multiview-coverage/🧰️.ts */
+ * @see ../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧰️support/🔭️multiview-coverage/🟦️.ts */
 import { join } from "node:path";
 import { S, readDoc } from "./lib.ts";
 
-const T = join(S, "🧪️tests", "🔭️multiview-coverage");
+const T = join(S, "🧪️tests", "🧰️support", "🔭️multiview-coverage");
 const args = process.argv.slice(2);
 const flag = (name: string): string | undefined => {
   const i = args.indexOf(`--${name}`);
@@ -11,7 +11,7 @@ const flag = (name: string): string | undefined => {
 };
 const has = (name: string): boolean => args.includes(`--${name}`);
 const scales = flag("scales")?.split(",");
-const engine = await import(join(T, "🧰️.ts"));
+const engine = await import(join(T, "🟦️.ts"));
 const { evaluate } = await import(join(S, "🔨️modules", "🧮️evaluation", "🟦️.ts"));
 
 type Entry = { tier: string; count: number; worstMm: number; subject: string; message: string; keys: Record<string, { mm: number; subject: string; n: number }> };

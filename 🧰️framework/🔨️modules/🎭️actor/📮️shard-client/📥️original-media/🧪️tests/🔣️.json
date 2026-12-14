@@ -1,0 +1,4 @@
+{
+  "loan": {"operationId":"0000000000000001","generation":"0000000000000002","instanceId":0,"documentId":"signed-document","baseRevision":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"},
+  "owner":"0", "seq":"4", "kind":1, "extent":4097, "phase":"page", "result":"accepted", "pageIndex":1
+}

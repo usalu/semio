@@ -1,0 +1,32 @@
+[
+  {
+    "ordinal": 6,
+    "tag": "sp-g4",
+    "product": 3289,
+    "boundary": "{\"Bounded\":{\"seed\":{\"x\":7.0,\"y\":2.5}}}",
+    "finishes": [
+      "m-oak",
+      "m-paint",
+      "m-paint"
+    ],
+    "conditions": "{\"occupancy\":\"Living\",\"occupancy_density\":0.05,\"heating_setpoint\":21.0,\"cooling_setpoint\":26.0,\"ventilation_rate\":0.3,\"lighting_power_density\":6.0,\"equipment_power_density\":4.0,\"schedule\":\"Residential day\"}",
+    "derived": "Pset_SpaceThermalRequirements.SpaceTemperatureMin,Pset_SpaceThermalRequirements.SpaceTemperatureWinterMin,Pset_SpaceThermalRequirements.SpaceTemperatureMax,Pset_SpaceThermalRequirements.SpaceTemperatureSummerMax,Pset_SpaceThermalRequirements.AirConditioning,Pset_SpaceThermalRequirements.MechanicalVentilationRate",
+    "first": 5469,
+    "last": 5476
+  },
+  {
+    "ordinal": 7,
+    "tag": "sp-g5",
+    "product": 3302,
+    "boundary": "{\"Bounded\":{\"seed\":{\"x\":7.0,\"y\":6.5}}}",
+    "finishes": [
+      "m-ceramic",
+      "m-paint",
+      "m-paint"
+    ],
+    "conditions": "{\"occupancy\":\"Kitchen\",\"occupancy_density\":0.05,\"heating_setpoint\":21.0,\"cooling_setpoint\":26.0,\"ventilation_rate\":0.4,\"lighting_power_density\":6.0,\"equipment_power_density\":8.0,\"schedule\":\"Residential day\"}",
+    "derived": "Pset_SpaceThermalRequirements.SpaceTemperatureMin,Pset_SpaceThermalRequirements.SpaceTemperatureWinterMin,Pset_SpaceThermalRequirements.SpaceTemperatureMax,Pset_SpaceThermalRequirements.SpaceTemperatureSummerMax,Pset_SpaceThermalRequirements.AirConditioning,Pset_SpaceThermalRequirements.MechanicalVentilationRate",
+    "first": 5477,
+    "last": 5484
+  }
+]

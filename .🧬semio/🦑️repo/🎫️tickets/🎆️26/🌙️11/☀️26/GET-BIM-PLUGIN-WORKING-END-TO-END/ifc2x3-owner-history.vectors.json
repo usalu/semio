@@ -1,0 +1,30 @@
+[
+  {
+    "name": "House",
+    "identity": [
+      "semio",
+      "semio"
+    ],
+    "rows": [
+      "#1=IFCPERSON($,'semio',$,$,$,$,$,$);",
+      "#2=IFCORGANIZATION($,'semio',$,$,$);",
+      "#3=IFCPERSONANDORGANIZATION(#1,#2,$);",
+      "#4=IFCAPPLICATION(#2,'1','semio BIM','semio.bim');",
+      "#5=IFCOWNERHISTORY(#3,#4,$,.ADDED.,$,$,$,0);"
+    ]
+  },
+  {
+    "name": "authored apostrophe and empty organization",
+    "identity": [
+      "A'B",
+      ""
+    ],
+    "rows": [
+      "#1=IFCPERSON($,'A''B',$,$,$,$,$,$);",
+      "#2=IFCORGANIZATION($,'',$,$,$);",
+      "#3=IFCPERSONANDORGANIZATION(#1,#2,$);",
+      "#4=IFCAPPLICATION(#2,'1','semio BIM','semio.bim');",
+      "#5=IFCOWNERHISTORY(#3,#4,$,.ADDED.,$,$,$,0);"
+    ]
+  }
+]

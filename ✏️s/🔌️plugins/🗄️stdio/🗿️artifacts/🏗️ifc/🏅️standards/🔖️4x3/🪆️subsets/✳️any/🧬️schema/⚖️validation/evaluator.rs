@@ -1314,10 +1314,10 @@ impl<'a> ExpressEvaluator<'a> {
             return self.coerce(value, function.result_type, &local);
         }
         if let Some(declaration) = catalog.entities.get(&name) {
-            if args.len() != declaration.attributes.len() {
-                return Err(error("call-arity", "Entity constructor arguments do not match direct attributes"));
+            if args.len() != declaration.all_attributes.len() {
+                return Err(error("call-arity", "Entity constructor arguments do not match all attributes"));
             }
-            let names: Vec<_> = declaration.attributes.iter().map(|attribute| attribute.name.to_ascii_uppercase()).collect();
+            let names: Vec<_> = declaration.all_attributes.iter().map(|attribute| attribute.name.to_ascii_uppercase()).collect();
             let mut fields = BTreeMap::new();
             for (index, name) in names.into_iter().enumerate() {
                 self.tick()?;
@@ -1481,4 +1481,14 @@ impl<'a> ExpressEvaluator<'a> {
             _ => Err(error("assignment", "Unsupported assignment target")),
         }
     }
+}
+
+#[cfg(feature = "testkit")]
+impl<'a> ExpressEvaluator<'a> {
+    /// 🧪️ Test-only window onto the node-budgeted value push used by the evaluator laws.
+    pub fn testkit_push_value(&mut self, values: &mut Vec<ExpressValue>, value: ExpressValue) -> ExpressResult<()> { self.push_value(values, value) }
+    /// 🧪️ Test-only window onto entity scoping used by the evaluator laws.
+    pub fn testkit_scoped(&mut self, entity: &ExpressValue) -> ExpressResult<ExpressScope> { self.scoped(entity) }
+    /// 🧪️ Test-only window onto entity construction used by the evaluator laws.
+    pub fn testkit_construct_entity(&mut self, types: Vec<String>, fields: BTreeMap<String, ExpressValue>) -> ExpressResult<ExpressValue> { self.construct_entity(types, fields) }
 }

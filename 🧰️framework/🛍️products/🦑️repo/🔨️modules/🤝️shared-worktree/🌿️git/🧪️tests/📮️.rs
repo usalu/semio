@@ -2,7 +2,8 @@
 
 use crate::{
     plumbing::{Operation, Register},
-    runner::{Process, Run},
+    plumbing,
+    runner::{Process, Run, Runner},
     stage::{index_signature, stage_health, stage_objects_for_apply, Event, Host, Observer, Publish, Say, Stage},
     tests::{cli, has_git, no, repository},
     INDEX_BASE, INDEX_PREFIX,
@@ -332,4 +333,44 @@ fn the_git_state_reports_head_commit_and_the_stage_tree_and_names_why_it_cannot(
     assert_eq!(stage.git_state(&Process, &root, Observer::Write, &no).observation, Some("index-missing"));
     let empty = crate::tests::scratch("no-git");
     assert_eq!(stage.git_state(&Process, &empty, Observer::Write, &no).present, false);
+}
+
+fn loose_objects(root: &Path) -> BTreeSet<String> {
+    let mut found = BTreeSet::new();
+    for fan in fs::read_dir(root.join(".git/objects")).unwrap().flatten() {
+        let name = fan.file_name().to_string_lossy().into_owned();
+        if name.len() != 2 || !name.bytes().all(|byte| byte.is_ascii_hexdigit()) { continue; }
+        for file in fs::read_dir(fan.path()).unwrap().flatten() { found.insert(format!("{name}{}", file.file_name().to_string_lossy())); }
+    }
+    found
+}
+
+#[test]
+fn a_member_adopting_the_archivists_stage_writes_no_object_below_git_publishes_none_and_reads_the_archivists_tree_while_the_archivist_keeps_writing_real_trees() {
+    if !has_git() { return; }
+    let (server, root) = (repository("leaves-server"), repository("leaves-member"));
+    let (base, entry) = (blob(&root, "base\n"), blob(&root, "entry\n"));
+    blob(&server, "base\n");
+    blob(&server, "entry\n");
+    let base_tree = tree_from(&root, &[("d/e/base.txt", &base)]);
+    let expected = tree_from(&server, &[("d/e/base.txt", &base), ("d/e/f/entry.txt", &entry)]);
+    let host = fake(&root, false);
+    host.receive(INDEX_BASE, host.link(1, &format!("tree {base_tree}")));
+    host.receive(&key("d/e/f/entry.txt"), host.link(2, &format!("100644 {entry}")));
+    let (held, stage) = (loose_objects(&root), Stage::default());
+    stage.apply(&Process, &host, None, &no);
+    assert_eq!(files(&root, &[]), [format!("100644 {base} d/e/base.txt"), format!("100644 {entry} d/e/f/entry.txt")]);
+    assert_eq!(loose_objects(&root), held);
+    assert_eq!(stage.git_state(&Process, &root, Observer::Observe, &no).index_tree.as_deref(), Some(expected.as_str()));
+    assert!(stage.verify(&Process, &host, &no).ok);
+    assert_eq!(stage.publish(&Process, &host, None, &no).published, 0);
+    assert_eq!(loose_objects(&root), held);
+    assert!(root.join(".cache/f/observed").join(&expected[..2]).join(&expected[2..]).is_file());
+    let kind = Process.run(&root, &["cat-file", "-t", &expected], &Run::default(), &no).unwrap();
+    assert_eq!(String::from_utf8_lossy(&kind.out).trim(), "tree");
+    assert_eq!(plumbing::diff_tree(&Process, &root, None, &expected, &no).unwrap().iter().map(|change| change.path.clone()).collect::<Vec<_>>(), ["d/e/base.txt", "d/e/f/entry.txt"]);
+    let (author, before) = (fake(&server, true), loose_objects(&server));
+    staging(&server, "d/x.txt", &blob(&server, "x\n"), "100644");
+    assert!(Stage::default().publish(&Process, &author, None, &no).base);
+    assert!(loose_objects(&server).len() > before.len());
 }

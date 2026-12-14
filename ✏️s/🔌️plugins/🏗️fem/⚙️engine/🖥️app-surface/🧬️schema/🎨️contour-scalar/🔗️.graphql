@@ -1,0 +1,1 @@
+enum FemContourScalar { vonMises principal1 principal2 principal3 maxShear principalAngle }

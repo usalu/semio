@@ -1,0 +1,20 @@
+import { readFileSync } from "node:fs";
+import { evaluate } from "../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🧮️evaluation/🟦️.ts";
+import { DEFAULT_CATALOG_ROOT, assetPathsFromFiles } from "../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/📥️files/🟦️.ts";
+const entry = (await assetPathsFromFiles(DEFAULT_CATALOG_ROOT)).find((c) => c.folder === "walking-commuter")!;
+const asset: any = JSON.parse(readFileSync(entry.path, "utf8")).asset;
+const root = asset.rig.bones.find((b: any) => b.id === "pelvis");
+root.joint.swayMinM = -0.1; root.joint.swayMaxM = 0.1;
+const clip = asset.clips[0];
+const key = clip.keys.find((k: any) => Math.abs(k.t - 0.2) < 1e-6);
+const show = (label: string) => {
+  const s = evaluate(asset, { kind: "clip", clip: clip.id, timeS: 0.2 });
+  const p = s.bones["pelvis"]!.frame, f = s.bones["foot-l"]!.frame, g = s.bones["foot-r"]!.frame;
+  console.log(label, "root", JSON.stringify(s.root), "pelvis o", [p.o.x, p.o.y, p.o.z].map((v) => v.toFixed(4)).join(","), "footL rel", [f.o.x - p.o.x, f.o.y - p.o.y, f.o.z - p.o.z].map((v) => v.toFixed(4)).join(","), "footR rel", [g.o.x - p.o.x, g.o.y - p.o.y, g.o.z - p.o.z].map((v) => v.toFixed(4)).join(","), "w.y L", f.w.y.toFixed(4));
+};
+show("base");
+key.bones.pelvis = { ...(key.bones.pelvis ?? {}), dz: 0.04 }; show("dz .04");
+key.bones["thigh-l"] = { ...key.bones["thigh-l"], abductionDeg: 3 }; show("thigh-l abd +3");
+key.bones["thigh-l"].abductionDeg = -3; show("thigh-l abd -3");
+key.bones["thigh-l"].abductionDeg = 0; key.bones["foot-l"] = { ...key.bones["foot-l"], twistDeg: 5 }; show("foot twist +5");
+console.log(JSON.stringify(key.bones.pelvis), key.pose, JSON.stringify(asset.poses.find((p: any) => p.id === key.pose)?.bones?.pelvis));

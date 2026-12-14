@@ -1,0 +1,9 @@
+# Rust Image Uploader Custody
+
+At about 17:53 UTC the reported APFS unmount blocker was PID 4884, command `--semio-unit-cache fleet-upload --root /Users/ueli/Documents/semio/.cache/b/r/m/u`. Its `fl/uploader.lock` names the same PID and command. The source in its sealed tree and the live uploader source both hash to `34d21aee7aacdfef24144658d68baa76013effe39e01a09f72db70860a050bc4`.
+
+The uploader owns a legitimate queue: `.cache/b/r/m/u/fl/up` contained 3,244 JSON jobs, all marked attempted, 2,747 deferred and 497 due in one non-atomic sample; oldest was about 23.3 hours. Recent file timestamps changed. Jobs are retained and retried up to the configured 24-hour age and pinned in CAS as appropriate. These observations do not prove an upload succeeds or the endpoint is healthy, and the counts can change immediately.
+
+`uploaderSpawnOptionsV1` in `🛰️fleet/📤️uploader/🟦️.ts:61` sets cwd to the unit-cache root, which is within the image. `drainUploadsV1` remains alive while jobs exist; the default 900,000 ms quiet timeout applies only after the spool empties, and down/backoff keeps the drainer alive. It releases idle heap, not image custody. The sidecar spool registry supports restarting a missing worker, but no existing graceful image-maintenance handoff was proven here.
+
+A durable remedy needs maintenance-aware queue custody: stop polling/starting jobs and finish or safely release in-flight work, release all image resources and cwd, let the exclusive operation complete, then reopen/re-register and resume the same queue and pins. Moving cwd outside the image alone does not establish that script mappings, descriptors, and active accesses are released or that GC and spool ownership cannot race. Do not remove jobs or infer an empty queue. No processes, journal or cache files were changed.

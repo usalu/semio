@@ -1,0 +1,6 @@
+{
+  "components": [
+    {"id": "editor", "factory": "pdf_editor_component", "receipt": "pdf_editor_component.component.json", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+    {"id": "viewer", "factory": "pdf_viewer_component", "receipt": "pdf_viewer_component.component.json", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "key": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
+  ]
+}

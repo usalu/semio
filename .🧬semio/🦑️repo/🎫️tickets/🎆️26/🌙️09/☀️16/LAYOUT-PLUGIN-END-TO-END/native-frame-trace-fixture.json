@@ -1,0 +1,29 @@
+{
+  "lines": [
+    "[TRACE] renderer frame-link stage=start frame=7 scene=90 preview=2 operation=10 worker_generation=4 time_ms=100.25",
+    "[TRACE] renderer frame-link stage=packet frame=7 scene=90 preview=2 time_ms=103.0",
+    "[TRACE] renderer frame-link stage=gpu_complete frame=7 scene=90 preview=2 time_ms=106.25",
+    "[TRACE] renderer frame-link stage=committed frame=7 scene=90 preview=2 operation=4 time_ms=107.25",
+    "[TRACE] renderer frame-link stage=start frame=8 scene=90 preview=3 operation=11 worker_generation=5 time_ms=110",
+    "[TRACE] renderer frame-link stage=packet frame=8 scene=90 preview=3 time_ms=111",
+    "[TRACE] renderer frame-link stage=gpu_complete frame=8 scene=90 preview=3 time_ms=115",
+    "[TRACE] renderer frame-link stage=committed frame=8 scene=999 preview=3 time_ms=116",
+    "[TRACE] unrelated worker"
+  ],
+  "expected": {
+    "committed": [
+      {
+        "frame": "7",
+        "scene": "90",
+        "preview": "2",
+        "preparationMilliseconds": 2.75,
+        "gpuMilliseconds": 3.25,
+        "acknowledgementMilliseconds": 1,
+        "totalMilliseconds": 7,
+        "rasterOperation": "4"
+      }
+    ],
+    "gpuWithoutCommit": 1,
+    "commitWithoutCompleteChain": 1
+  }
+}

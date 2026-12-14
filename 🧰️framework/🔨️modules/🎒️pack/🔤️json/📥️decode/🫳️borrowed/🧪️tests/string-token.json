@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "wire": "\"\"",
+      "text": ""
+    },
+    {
+      "wire": "\"abc\"",
+      "text": "abc"
+    },
+    {
+      "wire": "\"雪\\n\\\"\\\\\"",
+      "text": "雪\n\"\\"
+    },
+    {
+      "wire": "\"\\uD83D\\uDE00\"",
+      "text": "😀"
+    }
+  ],
+  "invalid": [
+    "\"\\uD800\"",
+    "\"\\q\"",
+    "\"a\n\""
+  ],
+  "chunks": [
+    1,
+    4,
+    7
+  ],
+  "spanChunk": 65,
+  "plainSpan": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/",
+  "complexSuffix": "\\uD83D\\uDE00\\n雪\\\\\\\"\""
+}

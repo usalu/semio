@@ -1,0 +1,5 @@
+# Borrowed Canonical Deflate Passes
+
+The `🗑️generated/zax-deflate-passes` stage wraps the existing retained canonical encoder over one immutable borrowed byte slice. The first pass discards one-byte output while measuring exact compressed size and incremental CRC; an admitted restart reuses the encoder pages for a second pass that emits caller-owned output and compares replay evidence. It quotes each encoder turn plus scalar and CRC work, and delegates controlled close to the existing owner. The staged neutral-vector regression compares both passes to the ordinary compressor and checks decoding with miniz_oxide.
+
+No Cargo or Rust test was run. The wrapper requires caller funding of the frame, per-turn work and output custody; it does not yet issue ZIP headers, central directory, page queue or BCF content. The pre-existing encoder has its own parity and retained cancellation tests, but these do not constitute a test verdict for this wrapper. The borrowed source remains live and immutable across both passes by its Rust lifetime.

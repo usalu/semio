@@ -1,0 +1,7 @@
+# WASM Absence Integration Review
+
+The prepared renderer constructs both crate paths beneath the retained source cut and selects that same cut as the WASM source boundary. Its Cargo input adapter preserves the requested manifest and cwd while adding configuration arguments. The resulting WASM Cargo arguments name the component manifest, and admission records the same cwd, manifest and writer control. The absence closure authenticates these before the writer exits, then rechecks only the absent probes under the enclosing consumer control. The package task and publication hook remain within that consumer scope. No concrete source-cut mismatch was identified by static review.
+
+The production builder performs the capture only when `port.admit` is referentially equal to the default admission function. Any alternate injected admission skips discovery checks; that port therefore must remain a trusted test seam or be made fail-closed for production use. The absence check does not attest positive sources or an old published package.
+
+The ticket's `wasm-absence-handoff-check.cjs` extracted the actual closure and passed with simulated issued-control and physical-observation ports: it rejected a different cwd, manifest and copied selection, survived retirement of the writer while the enclosing consumer remained live, passed only cut-root absent rows to the recheck, and rejected an unrelated control. This is not a real storage, compiler or lease integration test. The registered lightweight Node route ran it successfully; no build was started.

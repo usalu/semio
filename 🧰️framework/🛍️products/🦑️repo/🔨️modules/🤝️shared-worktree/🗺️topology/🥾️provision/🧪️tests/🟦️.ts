@@ -412,7 +412,7 @@ test("a failure of another kind keeps its own exit code and message, a success p
 });
 
 test.skipIf(process.platform==="win32")("every topology call of a new machine carries the resolved store address, which the topology command accepts for each operation that the scripts run",()=>{
- const wrapper=shellText.split("\n").find(line=>line.startsWith("fleet() {"))!;
+ const wrapper=shellText.slice(shellText.indexOf("fleet() {"),shellText.indexOf("\nreplica() {"));
  const operations=[...new Set([...shellText.matchAll(/\bfleet ([a-z-]+) --group /gu)].map(match=>match[1]!))].sort();
  expect(operations).toEqual(["facts","mount-plan","server-plan","worker-service"]);
  for(const operation of operations){
@@ -426,7 +426,8 @@ test.skipIf(process.platform==="win32")("every topology call of a new machine ca
 });
 
 test("the guard wraps both fleet entry points and the missing boot program counts as old code; the overlay runs before the first fleet call, and only the documented exit code 5 is new",()=>{
- expect(shellText).toContain('fleet() { local operation=$1; shift; (cd "$WORKTREE" && skew_guard run_as repo "$WORKTREE/$TOPOLOGY_RELATIVE/📜️script.ts" "$operation" --addresses "$STORE_ORIGIN=$NFS_HOST" "$@"); }');
+ expect(shellText).toContain('(cd "$WORKTREE" && skew_guard run_as repo "$WORKTREE/$TOPOLOGY_RELATIVE/📜️script.ts" "$operation" --addresses "$STORE_ORIGIN=$NFS_HOST" "$@"); }');
+ expect(shellText).toContain("needs the store origin (STORE_ORIGIN) and its address (NFS_HOST)");expect(shellText).toContain("braucht den Speicher-Ursprung (STORE_ORIGIN)");
  expect(shellText).toContain('"$FLEET_REPLICA_DIRECTORY/📜️script.ts" "$operation" "$@"); }');
  expect(shellText).toContain('[ -n "$ENTRY_PROGRAM" ] || skew_fail');
  expect(shellText.indexOf("\noverlay_code\n")).toBeGreaterThan(0);

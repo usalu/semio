@@ -3,8 +3,9 @@
  * `wasm` builds the DWG writer for `wasm32-unknown-unknown` through the repository Cargo ingress (`repo cargo`, shared store, the configuration of `SEMIO_BUILD_MODE`: `release`, otherwise `prototype`; one lane keeps one configuration) and puts the module next to `🖊️dwg/🟦️.ts` as `staffage_dwg.wasm` (git-ignored build output, never checked in); `test` runs the crate tests, which read every written file back with independent readers.
  * @see https://doc.rust-lang.org/cargo/reference/external-tools.html#json-messages */
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, readFileSync, utimesSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { digestPath, sourceDigest } from "./🔏️digest/🟦️.ts";
 
 const configuration: "prototype" | "release" = process.env.SEMIO_BUILD_MODE === "release" ? "release" : "prototype";
 const crate = import.meta.dirname;
@@ -18,8 +19,16 @@ function cargo(args: readonly string[], capture = false): { readonly status: num
   return { status: result.status ?? 1, stdout: result.stdout ?? "" };
 }
 
+/** 🧾️ Whether the installed module is the build of exactly these library sources in this configuration: then cargo, and the image of its target directory, are not needed. A module without a recorded configuration counts as current by its content digest alone. */
+function current(digest: string): boolean {
+  const recorded = `${target}.configuration`;
+  return existsSync(target) && existsSync(digestPath(target)) && readFileSync(digestPath(target), "utf8").trim() === digest && (!existsSync(recorded) || readFileSync(recorded, "utf8").trim() === configuration);
+}
+
 /** 🕸️ Builds the WebAssembly module and installs it as `staffage_dwg.wasm`; returns the installed path. */
 function wasm(): string {
+  const digest = sourceDigest(crate);
+  if (current(digest)) return target;
   const { status, stdout } = cargo(["build", "--manifest-path", manifest, "--lib", "--target", "wasm32-unknown-unknown", "--message-format=json-render-diagnostics"], true);
   if (status !== 0) throw new Error(`cargo build of staffage-dwg failed with status ${status}; Cargo-Build von staffage-dwg fehlgeschlagen (Status ${status})`);
   const artifacts = stdout.split("\n").flatMap((line) => {
@@ -31,6 +40,8 @@ function wasm(): string {
   if (built === undefined || !existsSync(built)) throw new Error(`cargo reported no staffage_dwg.wasm; Cargo meldet kein staffage_dwg.wasm`);
   if (!existsSync(target) || !readFileSync(target).equals(readFileSync(built))) copyFileSync(built, target);
   else utimesSync(target, new Date(), new Date());
+  writeFileSync(digestPath(target), `${digest}\n`);
+  writeFileSync(`${target}.configuration`, `${configuration}\n`);
   return target;
 }
 

@@ -40,6 +40,16 @@ impl Brep {
     pub fn new() -> Self {
         Self { native: BrepRegistry::new() }
     }
+
+    /// 🧭️ The native registry behind this session, read by the resumable cursors that live above the engine.
+    pub fn native(&self) -> &BrepRegistry {
+        &self.native
+    }
+
+    /// 🧭️ The native registry behind this session, settled by the resumable cursors that live above the engine.
+    pub fn native_mut(&mut self) -> &mut BrepRegistry {
+        &mut self.native
+    }
 }
 
 /// ⏱️ A retained resumable boolean plus the operation recorder its whole run accumulates into —

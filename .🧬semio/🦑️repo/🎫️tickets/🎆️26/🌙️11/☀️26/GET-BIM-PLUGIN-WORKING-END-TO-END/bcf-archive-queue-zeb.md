@@ -1,0 +1,7 @@
+# BCF Archive Queue
+
+Private stage zeb-bcf-archive-queue uses the zea ifc-pages preimage 83dc8b6a6c6e30d1c540023c66e11ce9b14aab354d05e656abf703acf3883e95 and house-bcf-zip-members IFC/test postimages fc53a9f3d587580352dd0120fed1897808520cfe7679e4c78a9ee4882a7f593c and 5c42ebb25299dd4605b93bd2a2bd1d613d79512657fa6d512107d8c7d7b7fa07. The stage updates.json pins all three exact successor files.
+
+OriginalBcfArchive owns the original ArtifactOutputChunks, ordered IssuedZipDirectory and one current issued ZIP entry. It checks each entry against one issued graph identity, preserves local and directory bytes across denied turns, includes both queued bytes and the retained partial page in offsets, and returns the finished entry after its central record enters the directory. It emits and seals the directory into the host queue, then returns records and entry names during controlled close. Partial pages remain across members to avoid exhausting the queue slot count.
+
+The staged Rust fixture admits the real host queue, emits a version-only archive and compares the complete bytes to the ordinary BCF writer, checks twin graph, foreign lease and denied admission, and exercises cancellation and return of the original name or central record. This fixture has not been compiled or run. Multi-entry archive parity, mounted BCF orchestration, one-work progress and independent third-party parsing are not established by this stage.

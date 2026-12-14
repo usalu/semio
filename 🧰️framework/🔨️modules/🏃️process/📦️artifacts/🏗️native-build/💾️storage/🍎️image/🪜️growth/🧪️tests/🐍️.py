@@ -1,13 +1,13 @@
 """🪜️ Independent oracle of the image growth plan and the lane sizing, written from the schema's rules and not from the code: the caps and alignment of the platforms, the keep of the host, the grow threshold and the percentile are repeated here as literals."""
 import json,sys
 GIB=1<<30
-CAPS={"darwin":32*GIB,"linux":128*GIB,"win32":64*GIB}
-MODES={"darwin":"detached","linux":"online","win32":"detached"}
+CAPS={"darwin":32*GIB}
+MODES={"darwin":"detached"}
 GROW_AT=85;KEEP=3*GIB;KEEP_MAX=8*GIB;INITIAL=64*(1<<20)
 FLOOR=4*GIB;PERCENTILE=9500;HEADROOM=50
 def scaled(rule,total):
     return rule[2] if total is None else min(rule[2],max(rule[1],total*rule[0]//10000))
-HOST_FLOOR=(1000,16*GIB,96*GIB);IMAGE_MAXIMUM=(1200,4*GIB,128*GIB)
+HOST_FLOOR=(1000,16*GIB,32*GIB);IMAGE_MAXIMUM=(1200,4*GIB,128*GIB)
 def floor_of(rule):
     return 0 if rule.get("volumeBytes") is None else scaled(HOST_FLOOR,rule["volumeBytes"])
 def volume_cap(rule):
@@ -20,7 +20,11 @@ def plan(platform,rule,f):
         t=f["capacityBytes"] if target is None else target
         return {"action":action,"mode":mode,"reason":reason,"targetBytes":t,"deltaBytes":t-f["capacityBytes"]}
     if mode=="unsupported":return out("refused","unsupported")
+    platform_cap=down(min(CAPS[platform],volume_cap(rule)))
     cap=down(min(CAPS[platform],rule.get("maximumImageBytes",1<<62),volume_cap(rule)))
+    if f["capacityBytes"]>=platform_cap and f["capacityBytes"]>=cap:
+        extra=min(32*GIB,max(8*GIB,f["hostFreeBytes"]*5000//10000))
+        cap=max(cap,down(min(128*GIB,volume_cap(rule),rule.get("maximumImageBytes",1<<62),f["capacityBytes"]+extra)))
     if f["capacityBytes"]>=cap:return out("none","at-cap")
     peak=max(f["usedBytes"],f.get("measuredBytes",0))
     if peak*100<f["capacityBytes"]*GROW_AT:return out("none","below-threshold")

@@ -1,0 +1,5 @@
+# Light Gate Test Availability
+
+The gate regression is owned by crate `semio-framework-capacity-run-admission`. No reusable native test executable was established: bounded independent subprocess reads of the Rust, tools and products mounted roots all timed out, while the conventional `target/debug/deps` is absent, in run `20261213T000653145Z-71650-zgsqfj`. No managed compile or launcher activation was started.
+
+Source inspection found that the new gate fixture previously combined `--memory=512` with `--operation=tool-query`. The request parser deliberately converts an explicit memory reservation to the default `command` operation. The fixture therefore exercised the same booking but not the named tool-query path. It now selects the policy-sized tool-query without a memory override and asserts both its operation and its 512 MiB booking before calling the gate. Registered source and authored policy check `20261213T000745063Z-71960-b2vi9o` confirmed the fixed tool definition and the assertions. This is not a full native gate test: run that test after the managed stores recover.

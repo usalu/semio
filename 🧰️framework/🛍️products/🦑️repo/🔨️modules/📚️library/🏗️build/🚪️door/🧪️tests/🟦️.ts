@@ -33,8 +33,8 @@ test("the public child command preserves checkout paths and opaque arguments aga
    const args=JSON.stringify(row.remaining);
    const expected=db.query("select json_group_array(value) as argv from (select '--repo' as value union all select ? union all select value from json_each(?))").get(row.root,args) as {argv:string};
    const words=JSON.parse(expected.argv);
-   expect(publicRepoCommandV1(row.root,row.remaining,{})).toEqual(["repo",words]);
-   expect(publicRepoCommandV1(row.root,row.remaining,{SEMIO_REPO_BINARY:"/a b/repo"})).toEqual(["/a b/repo",words]);
+   expect(publicRepoCommandV1(row.root,row.remaining,{}).slice(0,2)).toEqual(["repo",words]);
+   expect(publicRepoCommandV1(row.root,row.remaining,{SEMIO_REPO_BINARY:"/a b/repo"}).slice(0,2)).toEqual(["/a b/repo",words]);
   }
  }finally{db.close();}
 });

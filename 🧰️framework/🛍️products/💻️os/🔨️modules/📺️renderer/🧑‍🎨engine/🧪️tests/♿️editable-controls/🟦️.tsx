@@ -5,6 +5,7 @@ import { computeAccessibleName, computeAccessibleDescription } from "dom-accessi
 import { afterEach, expect, it } from "vitest";
 import Ajv2020 from "ajv";
 import fixture from "../🧫️fixtures/♿️editable-controls/🔣️.json";
+import idlePresentation from "../🧫️fixtures/♿️editable-controls/idle-presentation.json";
 import { createInputLedgerV1, inputActionWindowV1, inputActionWithWindowV1 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import { UiDocumentStore } from "../../🧱️elements/📃️UiDocumentStore/🟦️.tsx";
 import ownership from "../🧫️fixtures/🪟️input-window/🔣️.json";
@@ -827,4 +828,31 @@ it("keeps the typed draft when a node replaces another node of the same draft ta
   expect(control.value).toBe(sharedDraft.replacement.expected.shownAfterTyping);
   fireEvent.blur(control);
   expect(intents.map((intent) => ({ input: intent.input }))).toEqual(sharedDraft.replacement.expected.commits);
+});
+
+
+it("shows idle presentation while preserving canonical edits", () => {
+  const law = idlePresentation;
+  expect(new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(law.value))).toBe(law.presentation);
+  const store = new UiDocumentStore("idle-presentation");
+  const intents: any[] = [];
+  store.loadSnapshot({ surface: "idle-presentation", revision: 1, root: 1, layoutEpoch: 0n, nodes: [{ id: 1, key: "cell", component: { type: "input", kind: "text", value: law.value, presentation: law.presentation, commit: "blur" }, children: [], layout: { kind: "leaf", width: "hug", height: "hug" }, style: {}, accessibility: { label: law.label }, bindings: [{ trigger: "commit", action: { scope: "sheet", name: "set-cell", version: 1 }, args: {} }] }] } as any);
+  const view = render(createElement(UiNodeView, { store, id: 1, context: { store, onAction: () => {}, onIntent: (intent: unknown) => { intents.push(intent); } } }));
+  const control = view.getByRole("textbox", { name: law.label }) as HTMLInputElement;
+  expect(computeAccessibleName(control)).toBe(law.label);
+  expect(control.value).toBe(law.presentation);
+  fireEvent.focus(control); expect(control.value).toBe(law.value);
+  fireEvent.blur(control); expect(control.value).toBe(law.presentation); expect(intents).toHaveLength(0);
+  fireEvent.focus(control); fireEvent.change(control, { target: { value: law.edited } }); fireEvent.blur(control);
+  expect(intents).toHaveLength(1); expect(intents[0].input).toBe(law.edited); expect(control.value).toBe(law.edited);
+});
+
+
+it("preserves an explicitly empty idle presentation", () => {
+  const store = new UiDocumentStore("empty-presentation");
+  const intents: unknown[] = [];
+  store.loadSnapshot({ surface: "empty-presentation", revision: 1, root: 1, layoutEpoch: 0n, nodes: [{ id: 1, key: "cell", component: { type: "input", value: idlePresentation.emptyValue, presentation: idlePresentation.emptyPresentation, placeholder: "placeholder", commit: "blur" }, children: [], layout: { kind: "leaf", width: "hug", height: "hug" }, style: {}, accessibility: { label: "Cell" }, bindings: [{ trigger: "commit", action: { scope: "sheet", name: "set-cell", version: 1 }, args: {} }] }] } as any);
+  const view = render(createElement(UiNodeView, { store, id: 1, context: { store, onAction: () => {}, onIntent: (intent: unknown) => { intents.push(intent); } } }));
+  const control = view.getByRole("textbox", { name: "Cell" }) as HTMLInputElement;
+  expect(control.value).toBe(idlePresentation.emptyPresentation); expect(control.hasAttribute("placeholder")).toBe(false); fireEvent.focus(control); expect(control.value).toBe(idlePresentation.emptyValue); fireEvent.blur(control); expect(control.value).toBe(idlePresentation.emptyPresentation); expect(intents).toHaveLength(0);
 });

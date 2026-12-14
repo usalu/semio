@@ -1,0 +1,7 @@
+# Native CLI Admission Interface Sweep, December 12
+
+A bounded source scan covered all 1,526 Rust files below the repository product modules, including their platform-gated files. It found exactly two call sites of `tool_admission`. The current tool execution caller passes `parsed.light`, and the verification caller passes `false`. The implementation accepts the six arguments at an unconditional definition and explicitly admits Linux, macOS and Windows. No other literal call site was found in that scope.
+
+The same scan found one `CommandControl` struct literal, in the unconditionally compiled run-and-projection module. The live literal now supplies `cancelled`, `run_owned_child` and `language`, matching the current three-field definition and `OwnedChild` function signature. Workspace command consumers obtain a cloned control from `Invocation`; the clean verb reads its `run_owned_child` member. The relay function is shared, with matching `drive_tool` signatures under Unix and Windows configurations. macOS and Linux select the Unix branch. This is a source inventory and signature comparison, not a cross-target compilation or runtime test. No additional stale call or initializer was established and no production file was changed during this sweep.
+
+The registered focused admission regression passed against source `45284a170ac8`, with one test and six assertions. Compiler verification of these callers remains dependent on the native installer run.

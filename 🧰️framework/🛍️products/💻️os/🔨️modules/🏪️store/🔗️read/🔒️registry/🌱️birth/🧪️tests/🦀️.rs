@@ -1,6 +1,10 @@
 use super::*;
 use semio_framework_trace::observe_heap_allocations_on_this_thread as observe;
 use semio_framework_job::{OriginalJobFixtureCaller,OriginalJobDecodeOwner,OperationId,Generation};
+/// 🧵️ Runs one effect-shaped close under a real original Source turn and answers its recorded reply with the work it performed.
+fn turn(grant:RetainedCloneGrant,units:u64,mut step:impl FnMut(&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::RetainedWorkOutcome)->semio_framework_value::RetainedWorkOutcome{
+    semio_framework_value_clone_source_testing::drive::drive_reply(grant,units,|result|result.as_ref().map_or_else(semio_framework_value::ValueError::retained_progress,|step:&RetainedCloneStep|step.progress()),|effect,reply,recover|{assert!(!recover);Ok(reply.complete(step(effect).result))})
+}
 /// 🧾️ Records a caller-receipt law breach so the rest of the registry law still runs before the test reports every breach at once.
 macro_rules! deferred{($breaches:expr,$left:expr,$right:expr,$what:expr)=>{{let(left,right)=($left,$right);if left!=right{$breaches.push(format!("{}: {:?} != {:?}",$what,left,right));}}}}
 fn stock()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1<<24,maximum_copy_bytes:1<<28,maximum_capacity_bytes:1<<28,maximum_release_bytes:1<<28,maximum_depth:4096}}
@@ -76,10 +80,10 @@ fn registry_birth_close_refuses_a_foreign_decoder_ledger_before_any_work_and_acc
  let mut owner=SnapshotReadRegistryBirth::new();
  owner.ledger=Some(born);
  owner.begin_close();
- let foreign=crate::presence_test_retirement::turn(ledger_stock(),8,|effect|semio_framework_value::RetainedWorkOutcome{result:owner.close_step(NativeAllocationIdentity::issue(),effect),work:0});
+ let foreign=turn(ledger_stock(),8,|effect|semio_framework_value::RetainedWorkOutcome{result:owner.close_step(NativeAllocationIdentity::issue(),effect),work:0});
  assert!(matches!(foreign.result,Err(ref error) if error.kind==ValueRefusalKind::InvariantViolated));
  assert_eq!((owner.last_turn_work(),foreign.work),(0,0));
- let own=crate::presence_test_retirement::turn(ledger_stock(),8,|effect|semio_framework_value::RetainedWorkOutcome{result:owner.close_step(born,effect),work:0});
+ let own=turn(ledger_stock(),8,|effect|semio_framework_value::RetainedWorkOutcome{result:owner.close_step(born,effect),work:0});
  assert!(own.result.is_ok());
  assert!(owner.terminal_is_empty());
 }

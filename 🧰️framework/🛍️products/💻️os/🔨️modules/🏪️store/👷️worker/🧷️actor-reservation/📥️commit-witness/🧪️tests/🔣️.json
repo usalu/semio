@@ -1,0 +1,51 @@
+[
+  {
+    "steps": [
+      "reserve",
+      "start",
+      "accept",
+      "ack"
+    ],
+    "ack": true
+  },
+  {
+    "steps": [
+      "reserve",
+      "start",
+      "disconnect",
+      "accept"
+    ],
+    "ack": false
+  },
+  {
+    "steps": [
+      "reserve",
+      "start",
+      "reject"
+    ],
+    "ack": false
+  },
+  {
+    "steps": [
+      "reserve",
+      "start",
+      "accept",
+      "guest-ack-failed",
+      "retry",
+      "guest-ack-accepted",
+      "ack"
+    ],
+    "ack": true
+  },
+  {
+    "steps": [
+      "reserve",
+      "start",
+      "accept",
+      "guest-ack-failed",
+      "disconnect",
+      "retry"
+    ],
+    "ack": false
+  }
+]

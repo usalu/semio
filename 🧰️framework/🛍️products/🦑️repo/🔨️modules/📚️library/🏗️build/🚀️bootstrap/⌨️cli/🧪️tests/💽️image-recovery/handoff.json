@@ -1,0 +1,225 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "build alias is not an issued repo selection",
+      "selection": ["build", "run", "repo-cache-reset:cache-reclaim-rust"],
+      "resolved": ["run", "repo-cache-reset:cache-reclaim-rust"],
+      "plan": false,
+      "required": false,
+      "admit": true
+    },
+    {
+      "name": "exact",
+      "selection": [
+        "repo",
+        "run",
+        "repo-cache-reset:cache-reclaim-rust"
+      ],
+      "resolved": [
+        "run",
+        "repo-cache-reset:cache-reclaim-rust"
+      ],
+      "plan": true,
+      "required": true,
+      "admit": true
+    },
+    {
+      "name": "changed resolved",
+      "selection": [
+        "repo",
+        "run",
+        "repo-cache-reset:cache-reclaim-rust"
+      ],
+      "resolved": [
+        "run",
+        "other:target"
+      ],
+      "plan": true,
+      "required": true,
+      "admit": false
+    },
+    {
+      "name": "missing native plan",
+      "selection": [
+        "repo",
+        "run",
+        "repo-cache-reset:cache-reclaim-rust"
+      ],
+      "resolved": [
+        "run",
+        "repo-cache-reset:cache-reclaim-rust"
+      ],
+      "plan": false,
+      "required": true,
+      "admit": false
+    },
+    {
+      "name": "extra argument",
+      "selection": [
+        "repo",
+        "run",
+        "repo-cache-reset:cache-reclaim-rust",
+        "--output=stream"
+      ],
+      "resolved": [
+        "run",
+        "repo-cache-reset:cache-reclaim-rust",
+        "--output=stream"
+      ],
+      "plan": false,
+      "required": false,
+      "admit": true
+    },
+    {
+      "name": "different image",
+      "selection": [
+        "repo",
+        "run",
+        "repo-cache-reset:cache-reclaim-tools"
+      ],
+      "resolved": [
+        "run",
+        "repo-cache-reset:cache-reclaim-tools"
+      ],
+      "plan": false,
+      "required": false,
+      "admit": true
+    }
+  ],
+  "sourceCases": [
+    {
+      "name": "build alias is not the issued repo vector",
+      "typed": ["build", "run", "repo-cache-reset:cache-reclaim-rust"],
+      "operation": ["run", "repo-cache-reset:cache-reclaim-rust"],
+      "environment": {},
+      "ports": {},
+      "candidate": false
+    },
+    {
+      "name": "unprefixed input is not the issued repo vector",
+      "typed": ["run", "repo-cache-reset:cache-reclaim-rust"],
+      "operation": ["run", "repo-cache-reset:cache-reclaim-rust"],
+      "environment": {},
+      "ports": {},
+      "candidate": false
+    },
+    {
+      "name": "default source",
+      "typed": [
+        "repo",
+        "run",
+        "repo-cache-reset:cache-reclaim-rust"
+      ],
+      "operation": [
+        "run",
+        "repo-cache-reset:cache-reclaim-rust"
+      ],
+      "environment": {},
+      "ports": {},
+      "candidate": true
+    },
+    {
+      "name": "explicit fresh",
+      "typed": [
+        "repo",
+        "run",
+        "repo-cache-reset:cache-reclaim-rust"
+      ],
+      "operation": [
+        "run",
+        "repo-cache-reset:cache-reclaim-rust"
+      ],
+      "environment": {
+        "SEMIO_SOURCE_SNAPSHOT_FRESH": "0"
+      },
+      "ports": {},
+      "candidate": false
+    },
+    {
+      "name": "explicit mode",
+      "typed": [
+        "repo",
+        "run",
+        "repo-cache-reset:cache-reclaim-rust"
+      ],
+      "operation": [
+        "run",
+        "repo-cache-reset:cache-reclaim-rust"
+      ],
+      "environment": {
+        "SEMIO_SOURCE_SNAPSHOT_MODE": "digest"
+      },
+      "ports": {},
+      "candidate": false
+    },
+    {
+      "name": "selected source",
+      "typed": [
+        "repo",
+        "run",
+        "repo-cache-reset:cache-reclaim-rust"
+      ],
+      "operation": [
+        "run",
+        "repo-cache-reset:cache-reclaim-rust"
+      ],
+      "environment": {},
+      "ports": {
+        "source": "live"
+      },
+      "candidate": false
+    },
+    {
+      "name": "selected pin",
+      "typed": [
+        "repo",
+        "run",
+        "repo-cache-reset:cache-reclaim-rust"
+      ],
+      "operation": [
+        "run",
+        "repo-cache-reset:cache-reclaim-rust"
+      ],
+      "environment": {},
+      "ports": {
+        "pin": "test"
+      },
+      "candidate": false
+    },
+    {
+      "name": "ambient pin",
+      "typed": [
+        "repo",
+        "run",
+        "repo-cache-reset:cache-reclaim-rust"
+      ],
+      "operation": [
+        "run",
+        "repo-cache-reset:cache-reclaim-rust"
+      ],
+      "environment": {
+        "SEMIO_SOURCE_SNAPSHOT_REUSE": "pin"
+      },
+      "ports": {},
+      "candidate": false
+    },
+    {
+      "name": "extra argument",
+      "typed": [
+        "repo",
+        "run",
+        "repo-cache-reset:cache-reclaim-rust",
+        "--output=stream"
+      ],
+      "operation": [
+        "run",
+        "repo-cache-reset:cache-reclaim-rust",
+        "--output=stream"
+      ],
+      "environment": {},
+      "ports": {},
+      "candidate": false
+    }
+  ]
+}

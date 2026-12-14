@@ -5,6 +5,7 @@ import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {writeRetirementV1} from "../../🩺️attest/🟦️.ts";
+import {REBASELINE_POLICY_V1} from "../../🎣️tiers/🟦️.ts";
 import {closeReplicaV1,followOnceV1,openReplicaV1,publishNewPathsV1,publishOnceV1,type ReplicaEventV1,type ReplicaV1} from "../🟦️.ts";
 
 const scratch:string[]=[],temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`replica-retired-${label}-`));scratch.push(path);return path;};
@@ -18,7 +19,12 @@ async function world(){
  const old=await open(roots.old,"old"),apply=await open(roots.apply,"apply",event=>events.push(event));
  const write=(name:string,text:string):void=>{mkdirSync(join(roots.old,"retired"),{recursive:true});writeFileSync(join(roots.old,name),text);clock.now+=1;};
  const settle=async():Promise<void>=>{await publishOnceV1(old);await followOnceV1(apply);};
- const retire=async(retired:boolean):Promise<void>=>{clock.now+=1;await writeRetirementV1(store,{version:1,originId:"old",by:"server",hlc:`${String(clock.now).padStart(13,"0")}-000000-server`,wallMs:clock.now,reason:"test",retired});clock.now+=5001;};
+ const retire=async(retired:boolean):Promise<void>=>{
+  clock.now+=1;const hlc=`${String(clock.now).padStart(13,"0")}-000000-server`;
+  await writeRetirementV1(store,{version:1,originId:"old",by:"server",hlc,wallMs:clock.now,reason:"test",retired});
+  if(!retired){mkdirSync(join(roots.old,".cache","f","boot"),{recursive:true});writeFileSync(join(roots.old,REBASELINE_POLICY_V1.resyncedFile),JSON.stringify({version:1,hlc}));}
+  clock.now+=5001;
+ };
  return {old,apply,roots,events,write,settle,retire,close:async()=>{await closeReplicaV1(old);await closeReplicaV1(apply);}};
 }
 

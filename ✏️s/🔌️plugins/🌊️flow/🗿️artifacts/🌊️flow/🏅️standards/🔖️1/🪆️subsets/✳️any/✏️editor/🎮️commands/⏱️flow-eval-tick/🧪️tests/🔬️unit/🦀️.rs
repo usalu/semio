@@ -17,6 +17,9 @@ use crate::editor::flow::commands::flow_eval_tick::*;
 use crate::editor::flow::commands::evaluate::evaluate_result;
 use crate::editor::flow::editor_vocabulary::FLOW_PLAY_WINDOW_MAIN;
 
+/// 🎟️ A window-latch grant that funds every admission and heap birth these laws request.
+fn latch_grant()->semio_framework_value::RetainedCloneGrant{semio_framework_value::RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:64,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:4096}}
+
 /// 🔢️ How many hops the starter graph's chain is allowed before a law calls it a spin. The live
 /// defect this bounds ran 2015 hops in ~3 s and only stopped when it had exhausted the host's
 /// transient read lease registry (ticket 26/09/18 §5.3), so any finite bound separates the two.
@@ -68,10 +71,10 @@ fn a_settled_window_owes_no_hop_on_an_unchanged_snapshot() {
 #[test]
 fn a_hop_discharges_only_the_window_its_payload_names() {
     let mut session = FlowEvalSession::new();
-    assert!(session.arm_owed_window_tick(FLOW_PLAY_WINDOW_MAIN), "a window that has never ticked owes its first hop");
-    assert!(!session.arm_owed_window_tick(FLOW_PLAY_WINDOW_MAIN), "a window whose hop is already armed owes no second");
-    assert!(session.arm_owed_window_tick("flow-main-2"), "a second window owes its own first hop");
-    session.begin_window_tick(FLOW_PLAY_WINDOW_MAIN);
+    assert!(session.arm_owed_window_tick(FLOW_PLAY_WINDOW_MAIN,latch_grant()).unwrap().0, "a window that has never ticked owes its first hop");
+    assert!(!session.arm_owed_window_tick(FLOW_PLAY_WINDOW_MAIN,latch_grant()).unwrap().0, "a window whose hop is already armed owes no second");
+    assert!(session.arm_owed_window_tick("flow-main-2",latch_grant()).unwrap().0, "a second window owes its own first hop");
+    session.begin_window_tick(FLOW_PLAY_WINDOW_MAIN,latch_grant()).unwrap();
     assert!(!session.window_tick_is_armed(FLOW_PLAY_WINDOW_MAIN), "the named window's arm is discharged by its own hop");
     assert!(session.window_tick_is_armed("flow-main-2"), "a sibling window's arm is untouched");
     session.retire_cold();
@@ -83,11 +86,11 @@ fn a_hop_discharges_only_the_window_its_payload_names() {
 #[test]
 fn parked_extension_answers_own_the_continuation() {
     let mut session = FlowEvalSession::new();
-    session.note_window_tick_outcome(FLOW_PLAY_WINDOW_MAIN, true);
-    session.note_window_extensions_in_flight(FLOW_PLAY_WINDOW_MAIN, 2);
-    assert!(!session.arm_owed_window_tick(FLOW_PLAY_WINDOW_MAIN), "a window waiting on answers is not armed");
-    assert!(!session.settle_window_extension(FLOW_PLAY_WINDOW_MAIN), "the first of two answers arms nothing");
-    assert!(!session.settle_window_extension(FLOW_PLAY_WINDOW_MAIN) && session.arm_owed_window_tick(FLOW_PLAY_WINDOW_MAIN), "the last answer arms exactly one successor");
+    session.note_window_tick_outcome(FLOW_PLAY_WINDOW_MAIN, true,latch_grant()).unwrap();
+    session.note_window_extensions_in_flight(FLOW_PLAY_WINDOW_MAIN, 2,latch_grant()).unwrap();
+    assert!(!session.arm_owed_window_tick(FLOW_PLAY_WINDOW_MAIN,latch_grant()).unwrap().0, "a window waiting on answers is not armed");
+    assert!(!session.settle_window_extension(FLOW_PLAY_WINDOW_MAIN,latch_grant()).unwrap().0, "the first of two answers arms nothing");
+    assert!(!session.settle_window_extension(FLOW_PLAY_WINDOW_MAIN,latch_grant()).unwrap().0 && session.arm_owed_window_tick(FLOW_PLAY_WINDOW_MAIN,latch_grant()).unwrap().0, "the last answer arms exactly one successor");
     assert_eq!(session.window_extensions_in_flight(FLOW_PLAY_WINDOW_MAIN), 0);
     session.retire_cold();
 }

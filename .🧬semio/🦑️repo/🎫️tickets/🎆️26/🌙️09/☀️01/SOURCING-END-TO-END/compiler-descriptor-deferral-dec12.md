@@ -1,0 +1,11 @@
+# Opportunistic Compiler Descriptor Deferral
+
+React recovery encountered a foreign scheduler descriptor while the owner was attempting compact compiler headroom recovery. That recovery is opportunistic and explicitly nonblocking, but the prior generic descriptor error aborted the entire owner before the capacity guard could measure again.
+
+The descriptor parser now raises a typed foreign-handle refusal only after the entire selected census and each actual guard witness have passed validation. The retirement gate checks all selected roots and defers only that exact typed refusal when both explicit deferral is enabled and waiting is disabled. It returns before recensus or deletion, after existing mount, lock and witness checks. Strict and waiting retirement still throw. Malformed or incomplete censuses, absent or foreign-only guard witnesses, invalid mount inventory and other failures are not deferred. Existing post-recovery physical rechecks and the allocation headroom floor remain unchanged.
+
+A direct live-module check passed the strict/opportunistic matrix and invalid census, status and false-witness cases against SQLite. The bounded ticket fixture `descriptor-deferral-neutral.ts` executes the actual retirement callback with controlled observations: deferred, strict, bad-mount and bad-census cases all perform zero recensus and deletions. It also executes the actual initial-headroom path: an independent SQLite comparison confirms a fresh 80/100 observation refuses and 120/100 admits after deferred recovery. This is neutral controlled execution, not a physical image run.
+
+The registered Bun test is blocked before tests by an unrelated live export failure: `registerConsentStallDefaultV1` is missing from `🔐️consent-stall/🟦️.ts`. The fixture had demonstrated the missing helper failure before implementation, but the final registered suite could not be run under that state. No heavy build was launched.
+
+After the separate consent export was restored, the registered descriptor suite passed 3 tests with 19 assertions. The pruning budget suite independently failed while loading because `openRepositoryProductsLayoutV1` is missing from its layout module; it did not reach its tests. The controlled callback/headroom fixture remains the verification for that path.

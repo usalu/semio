@@ -1,0 +1,384 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "two finite",
+      "initial": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "1.00",
+          "kind": "number",
+          "style": 3
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "lexeme": "2",
+          "kind": "number",
+          "style": 5
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "lexeme": "1+1",
+          "kind": "formula",
+          "style": 0
+        }
+      ],
+      "edits": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "-0.25"
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "lexeme": "6.25e1"
+        }
+      ],
+      "revisionMatches": true,
+      "expected": "applied"
+    },
+    {
+      "name": "empty",
+      "initial": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "1.00",
+          "kind": "number",
+          "style": 3
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "lexeme": "2",
+          "kind": "number",
+          "style": 5
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "lexeme": "1+1",
+          "kind": "formula",
+          "style": 0
+        }
+      ],
+      "edits": [],
+      "revisionMatches": true,
+      "expected": "noop"
+    },
+    {
+      "name": "duplicate",
+      "initial": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "1.00",
+          "kind": "number",
+          "style": 3
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "lexeme": "2",
+          "kind": "number",
+          "style": 5
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "lexeme": "1+1",
+          "kind": "formula",
+          "style": 0
+        }
+      ],
+      "edits": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "3"
+        },
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "4"
+        }
+      ],
+      "revisionMatches": true,
+      "expected": "refused"
+    },
+    {
+      "name": "missing second",
+      "initial": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "1.00",
+          "kind": "number",
+          "style": 3
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "lexeme": "2",
+          "kind": "number",
+          "style": 5
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "lexeme": "1+1",
+          "kind": "formula",
+          "style": 0
+        }
+      ],
+      "edits": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "3"
+        },
+        {
+          "row": 4,
+          "column": 4,
+          "lexeme": "5"
+        }
+      ],
+      "revisionMatches": true,
+      "expected": "refused"
+    },
+    {
+      "name": "formula target",
+      "initial": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "1.00",
+          "kind": "number",
+          "style": 3
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "lexeme": "2",
+          "kind": "number",
+          "style": 5
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "lexeme": "1+1",
+          "kind": "formula",
+          "style": 0
+        }
+      ],
+      "edits": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "3"
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "lexeme": "7"
+        }
+      ],
+      "revisionMatches": true,
+      "expected": "refused"
+    },
+    {
+      "name": "not finite",
+      "initial": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "1.00",
+          "kind": "number",
+          "style": 3
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "lexeme": "2",
+          "kind": "number",
+          "style": 5
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "lexeme": "1+1",
+          "kind": "formula",
+          "style": 0
+        }
+      ],
+      "edits": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "3"
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "lexeme": "NaN"
+        }
+      ],
+      "revisionMatches": true,
+      "expected": "refused"
+    },
+    {
+      "name": "overflow",
+      "initial": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "1.00",
+          "kind": "number",
+          "style": 3
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "lexeme": "2",
+          "kind": "number",
+          "style": 5
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "lexeme": "1+1",
+          "kind": "formula",
+          "style": 0
+        }
+      ],
+      "edits": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "3"
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "lexeme": "1e309"
+        }
+      ],
+      "revisionMatches": true,
+      "expected": "refused"
+    },
+    {
+      "name": "bad numeric",
+      "initial": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "1.00",
+          "kind": "number",
+          "style": 3
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "lexeme": "2",
+          "kind": "number",
+          "style": 5
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "lexeme": "1+1",
+          "kind": "formula",
+          "style": 0
+        }
+      ],
+      "edits": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "3"
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "lexeme": "12x"
+        }
+      ],
+      "revisionMatches": true,
+      "expected": "refused"
+    },
+    {
+      "name": "stale",
+      "initial": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "1.00",
+          "kind": "number",
+          "style": 3
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "lexeme": "2",
+          "kind": "number",
+          "style": 5
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "lexeme": "1+1",
+          "kind": "formula",
+          "style": 0
+        }
+      ],
+      "edits": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "3"
+        }
+      ],
+      "revisionMatches": false,
+      "expected": "refused"
+    },
+    {
+      "name": "bounds",
+      "initial": [
+        {
+          "row": 1,
+          "column": 0,
+          "lexeme": "1.00",
+          "kind": "number",
+          "style": 3
+        },
+        {
+          "row": 1,
+          "column": 1,
+          "lexeme": "2",
+          "kind": "number",
+          "style": 5
+        },
+        {
+          "row": 2,
+          "column": 0,
+          "lexeme": "1+1",
+          "kind": "formula",
+          "style": 0
+        }
+      ],
+      "edits": [
+        {
+          "row": 0,
+          "column": 0,
+          "lexeme": "3"
+        }
+      ],
+      "revisionMatches": true,
+      "expected": "refused"
+    }
+  ]
+}

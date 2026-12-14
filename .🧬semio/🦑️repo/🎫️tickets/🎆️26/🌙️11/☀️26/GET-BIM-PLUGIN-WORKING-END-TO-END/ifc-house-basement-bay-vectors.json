@@ -1,0 +1,77 @@
+{
+  "key": "w-b-bay",
+  "guid": "1hg7SPVU70svCbSPwEXMQe",
+  "wall": 611,
+  "placement": [
+    602,
+    486,
+    2
+  ],
+  "shape": [
+    609,
+    607,
+    608,
+    603,
+    610
+  ],
+  "sweepRefs": [
+    2,
+    522
+  ],
+  "profile": 601,
+  "contour": 600,
+  "segments": [
+    590,
+    593,
+    597,
+    599
+  ],
+  "curves": [
+    589,
+    592,
+    596,
+    598
+  ],
+  "trimIds": [
+    [
+      584,
+      585
+    ],
+    [
+      591,
+      594
+    ],
+    [
+      604,
+      605
+    ]
+  ],
+  "circlePlacement": 587,
+  "priorWallAttachment": 583,
+  "materialUsage": 612,
+  "layerSet": 265,
+  "circleCenter": 586,
+  "outerTrimCoordinates": [
+    [
+      10.185,
+      0.91018869
+    ],
+    [
+      10.185,
+      4.08981131
+    ]
+  ],
+  "exteriorCircle": 588,
+  "innerTrimCoordinates": [
+    [
+      9.815,
+      3.904457191
+    ],
+    [
+      9.815,
+      1.095542809
+    ]
+  ],
+  "innerCircle": 595,
+  "axisCircle": 606
+}

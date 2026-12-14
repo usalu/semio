@@ -1,0 +1,7 @@
+# Window Product Fill Verification
+
+The private `window-product-reusable` stage reuses the door product row donor and writes a window and typed fill relation after an authenticated window shape and completed opening. It verifies the placement's exact opening predecessor and emits source dimensions and pane partition. The completed frontier verifier charges eight work units plus the bound-read validation and checks both committed rows.
+
+The successor stage adds a snapshot method that verifies the opening's authored window type against the selected ordinal and obtains effective width and height using instance overrides with type fallbacks, together with the type pane count. Its three changed Rust files passed syntax parsing. The first historical window has no size overrides. Runtime coverage of override and foreign-type rejection remains to be supplied by the integrated fixture.
+
+`verify-window-product-fill.py`, run with `run-window-product-fill.mjs`, passed on both SHA-pinned retained IFC captures using IfcOpenShell. It verifies the two historical window products, their identities, names, dimensions, partitions, placement and shape references, and the opening/product endpoints of both fill relations. It rejects six independent changes to the first product and relation. This is a historical graph oracle, not execution of the staged Rust writer. The three staged Rust files passed rustfmt syntax parsing; no build was run.

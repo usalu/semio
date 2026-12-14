@@ -1,0 +1,10 @@
+syntax = "proto3";
+package semio.fem.contour_scalar;
+enum ContourScalar {
+  CONTOUR_SCALAR_VON_MISES = 0;
+  CONTOUR_SCALAR_PRINCIPAL1 = 1;
+  CONTOUR_SCALAR_PRINCIPAL2 = 2;
+  CONTOUR_SCALAR_PRINCIPAL3 = 3;
+  CONTOUR_SCALAR_MAX_SHEAR = 4;
+  CONTOUR_SCALAR_PRINCIPAL_ANGLE = 5;
+}

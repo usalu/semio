@@ -8,6 +8,9 @@ import { readFileSync } from "node:fs";
 import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import type { Text } from "../../🧬️schema/🟦️.ts";
 import type { ModelScene } from "../../🔨️modules/🔗️contracts/🟦️.ts";
+import { modelDrawing } from "../../🔨️modules/🎨️depiction/🟦️.ts";
+import { catalog } from "../🧰️support/🧊️three-views/🟦️.ts";
+import { writeDxf } from "../../🔨️modules/📤️export/📐️dxf/🟦️.ts";
 import { configureDwg, DWG_WASM_URL, DwgUnavailableError, dwgAvailability, writeDwg } from "../../🔨️modules/📤️export/🖊️dwg/🟦️.ts";
 import { ensureDwgWasm, modelScene } from "../🧰️support/🧰️.ts";
 
@@ -28,7 +31,7 @@ const entities = (scene: ModelScene): Record<string, unknown>[] =>
   scene.layers
     .flatMap((layer): Row[] => [
       ...layer.polylines.map((line) => ({ key: [layer.name, "LWPOLYLINE", line.closed ? 1 : 0, ...line.points.flatMap((point) => [rounded(point.x), rounded(point.y)])], row: { layer: layer.name, type: "LWPOLYLINE", closed: line.closed, points: line.points.map((point) => [rounded(point.x), rounded(point.y)]) } })),
-      ...layer.texts.map((text) => ({ key: [layer.name, "TEXT", text.text, rounded(text.at.x), rounded(text.at.y), rounded(text.heightM)], row: { layer: layer.name, type: "TEXT", text: text.text, at: [rounded(text.at.x), rounded(text.at.y)], height: rounded(text.heightM) } })),
+      ...layer.texts.map((text) => ({ key: [layer.name, "TEXT", text.text, rounded(text.at.x), rounded(text.at.y), rounded(text.heightM), rounded(text.rotationDeg ?? 0)], row: { layer: layer.name, type: "TEXT", text: text.text, at: [rounded(text.at.x), rounded(text.at.y)], height: rounded(text.heightM), rotation: rounded(text.rotationDeg ?? 0) } })),
     ])
     .sort(order)
     .map((item) => item.row);
@@ -42,6 +45,25 @@ const drawing = (scene: ModelScene) => ({
   resolvedThroughLayer: true,
 });
 
+const turnedIn = (scene: ModelScene): number => scene.layers.flatMap((layer) => layer.texts).filter((text) => (text.rotationDeg ?? 0) !== 0).length;
+const turnedInDxf = (dxf: string): number => {
+  const lines = dxf.split(/\r?\n/u);
+  let turned = 0;
+  for (let at = 0; at + 1 < lines.length; at += 2) {
+    if (lines[at]!.trim() !== "0" || lines[at + 1]!.trim() !== "TEXT") continue;
+    let next = at + 2;
+    while (next + 1 < lines.length && lines[next]!.trim() !== "0") {
+      if (lines[next]!.trim() === "50" && Number(lines[next + 1]) !== 0) turned += 1;
+      next += 2;
+    }
+  }
+  return turned;
+};
+const turned = (): ModelScene => ({
+  ...modelScene(),
+  layers: [{ name: "dimensions", aci: 7, lineweight: 25, polylines: [], texts: [{ at: { x: 1.25, y: 2.5 }, heightM: 0.1, text: "2,5 m" }, { at: { x: 3.5, y: 0.75 }, heightM: 0.12, text: "9,8 m", rotationDeg: 90 }, { at: { x: -4.125, y: 6 }, heightM: 0.08, text: "3,2 m", rotationDeg: -30 }] }],
+});
+const house = (): ModelScene => modelDrawing(catalog(["street-court-house"])[0]!, 50, "second-floor-plan", { language: "en" });
 const sheet = (): ModelScene => JSON.parse(readFileSync(new URL("../../🧫️fixtures/📑️sheet-model-scene/🔣️.json", import.meta.url), "utf8")) as ModelScene;
 const loaded = (): void => configureDwg({ wasm: readFileSync(ensureDwgWasm()) });
 const signature = (bytes: Uint8Array): string => new TextDecoder().decode(bytes.subarray(0, 6));
@@ -69,6 +91,28 @@ export default defineTestAdapter({
         assert.equal(signature(bytes), "AC1024");
         configureDwg({});
         return { raw: bytes, projection: drawing(modelScene()) };
+      },
+    },
+    "turned-texts": {
+      subject: async () => {
+        loaded();
+        const scene = turned();
+        const bytes = await writeDwg(scene);
+        assert.equal(turnedInDxf(writeDxf(scene)), turnedIn(scene));
+        for (const rotationDeg of [Number.NaN, Number.POSITIVE_INFINITY]) await assert.rejects(writeDwg({ ...scene, layers: [{ ...scene.layers[0]!, texts: [{ ...scene.layers[0]!.texts[0]!, rotationDeg }] }] }), /rotationDeg.*finite/u);
+        configureDwg({});
+        return { raw: bytes, projection: { ...drawing(scene), turnedTexts: turnedIn(scene) } };
+      },
+    },
+    "house-turned-texts": {
+      subject: async () => {
+        loaded();
+        const scene = house();
+        const bytes = await writeDwg(scene);
+        assert.ok(turnedIn(scene) > 0, "the house drawing has turned texts");
+        assert.equal(turnedInDxf(writeDxf(scene)), turnedIn(scene));
+        configureDwg({});
+        return { raw: bytes, projection: { ...drawing(scene), turnedTexts: turnedIn(scene) } };
       },
     },
     "sheet-scene": {

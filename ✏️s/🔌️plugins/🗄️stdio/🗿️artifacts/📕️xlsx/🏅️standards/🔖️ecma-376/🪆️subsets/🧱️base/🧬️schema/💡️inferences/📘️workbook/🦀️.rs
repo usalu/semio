@@ -194,7 +194,7 @@ pub struct WorksheetCellRef<'a> {
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn worksheet_cell_refs(root: &XmlNode) -> Result<Vec<WorksheetCellRef<'_>>, String> {
     let mut cells = Vec::new();
-    visit_worksheet_cells(root, std::convert::identity, |path, row, cell, namespace| {
+    visit_worksheet_cells(root, std::convert::identity, |_| true, |path, row, cell, namespace| {
         cells.push(WorksheetCellRef { path: path.into(), row, col: cell.position, node: cell.node, scope: cell.scope, namespace: namespace.into() });
         Ok(())
     })?;
@@ -215,12 +215,11 @@ fn formula_element<'a>(children: &'a [XmlNode], cell_scope: &[(String, String)],
 
 /// 🔖️ The shared-formula group index a `<f t="shared" si>` element belongs to; `None` for every other formula.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn shared_formula_index(children: &[XmlNode], cell_scope: &[(String, String)], namespace: &str) -> Result<Option<String>, String> {
+pub fn shared_formula_index(children: &[XmlNode], cell_scope: &[(String, String)], namespace: &str) -> Result<Option<String>, String> { shared_formula_index_ref(children, cell_scope, namespace).map(|index| index.map(str::to_owned)) }
+fn shared_formula_index_ref<'a>(children: &'a [XmlNode], cell_scope: &[(String, String)], namespace: &str) -> Result<Option<&'a str>, String> {
     let Some((node, scope)) = formula_element(children, cell_scope, namespace)? else { return Ok(None) };
-    if attribute_value(node, &scope, &[""], "t")? != Some("shared") {
-        return Ok(None);
-    }
-    Ok(attribute_value(node, &scope, &[""], "si")?.map(str::to_string))
+    if attribute_value(node, &scope, &[""], "t")? != Some("shared") { return Ok(None); }
+    attribute_value(node, &scope, &[""], "si")
 }
 
 /// 📋️ The master of every shared-formula group of `cells`, keyed by its `si`: the cell of that group that spells the formula text.
@@ -233,16 +232,16 @@ pub fn shared_formula_masters(cells: &[WorksheetCellRef<'_>]) -> Result<SharedFo
 
 fn record_shared_master(masters: &mut SharedFormulas, node: &XmlNode, scope: &[(String, String)], namespace: &str, (row, col): (u32, u32)) -> Result<(), String> {
     let XmlNode::Element { children, .. } = node else { return Ok(()) };
-    if let Some(index) = shared_formula_index(children, scope, namespace)? {
+    if let Some(index) = shared_formula_index_ref(children, scope, namespace)? {
         let expr = child_text(children, scope, namespace, "f")?.unwrap_or_default();
-        if !expr.is_empty() { masters.entry(index).or_insert(SharedMaster { expr, row, col }); }
+        if !expr.is_empty() { masters.entry(index.to_owned()).or_insert(SharedMaster { expr, row, col }); }
     }
     Ok(())
 }
 
 /// 🔎️ Resolves one `<c>` element's full value — a `<f>` child present makes this a `Formula`
 /// cell (ECMA-376 §18.3.1.40); its `cached` is the SAME `<v>`/`t` pair, re-typed by
-/// `extract_typed_value` (absent or empty `<v>` = uncalculated, `cached: None`). A dependent shared-formula
+/// `extract_typed_value`. An explicit empty string value is a calculated cache. A dependent shared-formula
 /// cell (`<f t="shared" si/>` without text) spells its master's formula translated to `position`
 /// (an orphan or an unknown position keeps the empty text).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -250,12 +249,12 @@ pub fn extract_cell_value(children: &[XmlNode], cell_scope: &[(String, String)],
     let bad = |detail| XlsxError::Xml { part: part.into(), detail };
     if let Some(mut expr) = child_text(children, cell_scope, namespace, "f").map_err(bad)? {
         if expr.is_empty() {
-            let master = shared_formula_index(children, cell_scope, namespace).map_err(bad)?.and_then(|index| shared.get(&index));
+            let master = shared_formula_index_ref(children, cell_scope, namespace).map_err(bad)?.and_then(|index| shared.get(index));
             if let (Some(master), Some((row, col))) = (master, position) {
                 expr = expand_shared_formula(master, row, col);
             }
         }
-        let cached = if child_text(children, cell_scope, namespace, "v").map_err(bad)?.is_some_and(|text| !text.is_empty()) { Some(Box::new(extract_typed_value(children, cell_scope, namespace, t, sst_len, part)?)) } else { None };
+        let cached = if child_text(children, cell_scope, namespace, "v").map_err(bad)?.is_some_and(|text| !text.is_empty() || t == Some("str")) { Some(Box::new(extract_typed_value(children, cell_scope, namespace, t, sst_len, part)?)) } else { None };
         return Ok(XlsxCellValue::Formula { expr, cached });
     }
     extract_typed_value(children, cell_scope, namespace, t, sst_len, part)
@@ -270,13 +269,13 @@ fn worksheet_cells_from_xml(doc: &XmlDocument, sst_len: usize, part: &str, colle
     let mut master_result = Ok(());
     let mut value_result = Ok(());
     let mut count = 0;
-    let found = visit_worksheet_cells(root, &bad, |_, row, cell, namespace| {
+    let found = visit_worksheet_cells(root, &bad, |_| true, |_, row, cell, namespace| {
         count += 1;
         if master_result.is_ok() && collect {
             master_result = record_shared_master(&mut masters, cell.node, &cell.scope, namespace, (row, cell.position));
         } else if master_result.is_ok() {
             let XmlNode::Element { children, .. } = cell.node else { unreachable!() };
-            master_result = shared_formula_index(children, &cell.scope, namespace).map(|_| ());
+            master_result = shared_formula_index_ref(children, &cell.scope, namespace).map(|_| ());
             if master_result.is_ok() && value_result.is_ok() {
                 value_result = worksheet_cell_value(&cell, namespace, sst_len, part, &masters, None).map(|_| ());
             }
@@ -288,12 +287,19 @@ fn worksheet_cells_from_xml(doc: &XmlDocument, sst_len: usize, part: &str, colle
     value_result?;
     if !collect { return Ok(Vec::new()); }
     let mut cells = Vec::with_capacity(count);
-    visit_worksheet_cells(root, &bad, |_, row, cell, namespace| {
-        let value = worksheet_cell_value(&cell, namespace, sst_len, part, &masters, Some((row, cell.position)))?;
-        cells.push(XlsxCell { row, col: cell.position, value });
-        Ok(())
-    })?;
+    visit_projected_cells(root, part, sst_len, &masters, |_| true, |_, _| true, false, |cell, _| cells.push(cell))?;
     Ok(cells)
+}
+
+fn visit_projected_cells(root: &XmlNode, part: &str, sst_len: usize, masters: &SharedFormulas, rows: impl FnMut(u32) -> bool, mut selects: impl FnMut(u32, u32) -> bool, unique: bool, mut visit: impl FnMut(XlsxCell, [usize; 3])) -> Result<(), XlsxError> {
+    let mut selected = std::collections::HashSet::new();
+    visit_worksheet_cells(root, |detail| XlsxError::Xml { part: part.into(), detail }, rows, |path, row, cell, namespace| {
+        if selects(row, cell.position) && (!unique || selected.insert((row, cell.position))) {
+            let value = worksheet_cell_value(&cell, namespace, sst_len, part, masters, Some((row, cell.position)))?;
+            visit(XlsxCell { row, col: cell.position, value }, path);
+        }
+        Ok(())
+    }).map(|_| ())
 }
 
 fn worksheet_cell_value(cell: &PositionedWorksheetChild<'_>, namespace: &str, sst_len: usize, part: &str, masters: &SharedFormulas, position: Option<(u32, u32)>) -> Result<XlsxCellValue, XlsxError> {
@@ -306,9 +312,7 @@ fn worksheet_cell_value(cell: &PositionedWorksheetChild<'_>, namespace: &str, ss
 
 //#region 🔖️Codec
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn project_snapshot_workbook(snapshot: &XlsxSnapshot) -> Result<XlsxWorkbook, XlsxError> {
-    workbook_from_snapshot(snapshot, true)
-}
+pub fn project_snapshot_workbook(snapshot: &XlsxSnapshot) -> Result<XlsxWorkbook, XlsxError> { workbook_from_snapshot(snapshot, true) }
 
 /// 🗂️ Reads worksheet relationship IDs and names in workbook order directly from the workbook part.
 pub fn project_worksheet_index(snapshot: &XlsxSnapshot) -> Result<Vec<(String, String)>, XlsxError> {
@@ -317,26 +321,87 @@ pub fn project_worksheet_index(snapshot: &XlsxSnapshot) -> Result<Vec<(String, S
     Ok(workbook_sheets_from_xml(document, &path)?.into_iter().map(|sheet| (sheet.r_id, sheet.name)).collect())
 }
 
-/// 📊️ Projects one workbook worksheet and its shared strings without reading other worksheet parts.
-pub fn project_selected_worksheet(snapshot: &XlsxSnapshot, relationship_id: &str) -> Result<(XlsxSheet, Vec<String>), XlsxError> {
+/// 🪟️ Worksheet metadata and formula masters used to project a bounded viewport.
+pub struct PreparedWorksheet<'a> {
+    root: &'a XmlNode,
+    path: String,
+    pub name: String,
+    pub shared_strings: Vec<String>,
+    masters: SharedFormulas,
+    max_row: u32,
+    columns_used: u32,
+}
+
+impl PreparedWorksheet<'_> {
+    /// 📐️ Last used row and column, both zero for a worksheet without cells.
+    pub fn used_extent(&self) -> (u32, u32) {
+        (self.max_row, self.columns_used.saturating_sub(1))
+    }
+
+    /// 📏️ The used row and column coordinates, including an optional vacant edge.
+    pub fn extent(&self) -> (usize, usize) {
+        let rows = (self.max_row as usize + 1).min(XLSX_MAX_ROW as usize);
+        let columns = (self.columns_used as usize + 1).min(XLSX_MAX_COLUMN as usize + 1);
+        (rows, columns)
+    }
+
+    /// 📊️ Projects only cells inside zero-based row and column ranges.
+    pub fn project_window(&self, rows: std::ops::Range<usize>, columns: std::ops::Range<usize>) -> Result<Vec<XlsxCell>, XlsxError> {
+        let mut cells = Vec::new();
+        self.visit_window(rows, columns, |cell, _| cells.push(cell))?;
+        Ok(cells)
+    }
+
+    /// 🧷️ Borrows the selected source identity for address authority checks.
+    pub fn source(&self) -> (&str, &XmlNode) { (&self.path, self.root) }
+    /// 🪟️ Streams each first-physical cell and its structural source into the caller's window.
+    pub fn visit_window(&self, rows: std::ops::Range<usize>, columns: std::ops::Range<usize>, visit: impl FnMut(XlsxCell, [usize; 3])) -> Result<(), XlsxError> {
+        if rows.is_empty() || columns.is_empty() { return Ok(()); }
+        visit_projected_cells(self.root, &self.path, self.shared_strings.len(), &self.masters, |row| row > 0 && rows.contains(&((row - 1) as usize)), |_, column| columns.contains(&(column as usize)), true, visit)
+    }
+
+    /// 🎯️ Projects selected cells, skipping cell traversal for rejected one-based rows.
+    pub fn project_matching(&self, rows: impl FnMut(u32) -> bool, selects: impl FnMut(u32, u32) -> bool) -> Result<Vec<XlsxCell>, XlsxError> {
+        let mut cells = Vec::new();
+        visit_projected_cells(self.root, &self.path, self.shared_strings.len(), &self.masters, rows, selects, true, |cell, _| cells.push(cell))?;
+        Ok(cells)
+    }
+}
+
+/// 🧭️ Resolves one worksheet and collects its extent and shared-formula masters.
+pub fn prepare_selected_worksheet<'a>(snapshot: &'a XlsxSnapshot, relationship_id: &str) -> Result<PreparedWorksheet<'a>, XlsxError> {
     let workbook_path = snapshot.workbook_part_path().ok_or(XlsxError::MissingWorkbookRelationship)?;
     let workbook_xml = &snapshot.xml_part(&workbook_path).ok_or_else(|| XlsxError::MissingPart(workbook_path.clone()))?.document;
     let sheet = workbook_sheets_from_xml(workbook_xml, &workbook_path)?.into_iter().find(|sheet| sheet.r_id == relationship_id)
         .ok_or_else(|| XlsxError::Malformed(format!("unknown worksheet relationship id {relationship_id}")))?;
     let relationships = snapshot.opc.relationships_for(&workbook_path);
-    let (shared_strings, sst_len) = match relationships.iter().find(|rel| rel.rel_type == REL_TYPE_SHARED_STRINGS || rel.rel_type == REL_TYPE_SHARED_STRINGS_STRICT) {
+    let shared_strings = match relationships.iter().find(|rel| rel.rel_type == REL_TYPE_SHARED_STRINGS || rel.rel_type == REL_TYPE_SHARED_STRINGS_STRICT) {
         Some(rel) => {
             let path = opc::resolve_relationship_target(&workbook_path, &rel.target);
             let document = &snapshot.xml_part(&path).ok_or_else(|| XlsxError::MissingPart(path.clone()))?.document;
-            shared_strings_from_xml(document, &path, true)?
+            shared_strings_from_xml(document, &path, true)?.0
         }
-        None => (Vec::new(), 0),
+        None => Vec::new(),
     };
     let relationship = relationships.iter().find(|rel| rel.id == sheet.r_id).ok_or_else(|| XlsxError::Malformed(format!("sheet {:?} references unknown relationship id {}", sheet.name, sheet.r_id)))?;
     let path = opc::resolve_relationship_target(&workbook_path, &relationship.target);
     let document = &snapshot.xml_part(&path).ok_or_else(|| XlsxError::MissingPart(path.clone()))?.document;
-    let cells = worksheet_cells_from_xml(document, sst_len, &path, true)?;
-    Ok((XlsxSheet { name: sheet.name, cells }, shared_strings))
+    let (root, _, _) = spreadsheet_root(document, &path, "worksheet")?;
+    let bad = |detail: String| XlsxError::Xml { part: path.clone(), detail };
+    let mut masters = SharedFormulas::new();
+    let mut value_result = Ok(());
+    let mut max_row = 0;
+    let mut columns_used = 0;
+    let found = visit_worksheet_cells(root, &bad, |_| true, |_, row, cell, namespace| {
+        max_row = max_row.max(row);
+        columns_used = columns_used.max(cell.position + 1);
+        record_shared_master(&mut masters, cell.node, &cell.scope, namespace, (row, cell.position)).map_err(&bad)?;
+        if value_result.is_ok() { value_result = worksheet_cell_value(&cell, namespace, shared_strings.len(), &path, &masters, None).map(|_| ()); }
+        Ok(())
+    })?;
+    if !found { return Err(bad("missing SpreadsheetML <sheetData>".into())); }
+    value_result?;
+    Ok(PreparedWorksheet { root, path, name: sheet.name, shared_strings, masters, max_row, columns_used })
 }
 
 /// 🔬️ Runs workbook interpretation and validation without retaining worksheet cells.

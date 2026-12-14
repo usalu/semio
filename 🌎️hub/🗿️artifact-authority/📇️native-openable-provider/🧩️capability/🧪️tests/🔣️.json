@@ -1,0 +1,28 @@
+{
+  "feature": "full-native",
+  "dependencies": [
+    "semio-hub-stdio-catalog",
+    "semio-hub-gis",
+    "semio-hub-vcs"
+  ],
+  "cases": [
+    {
+      "id": "ordinary-full",
+      "default": true,
+      "explicit": false,
+      "linked": true
+    },
+    {
+      "id": "explicit-full",
+      "default": false,
+      "explicit": true,
+      "linked": true
+    },
+    {
+      "id": "no-capability",
+      "default": false,
+      "explicit": false,
+      "linked": false
+    }
+  ]
+}

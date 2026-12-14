@@ -1,0 +1,53 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "status",
+      "reason",
+      "stderr",
+      "defer",
+      "wait",
+      "result"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "status": {
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "reason": {
+        "enum": [
+          "exit",
+          "timeout",
+          "output-limit",
+          "spawn-error",
+          "cancelled"
+        ]
+      },
+      "stderr": {
+        "type": "string"
+      },
+      "defer": {
+        "type": "boolean"
+      },
+      "wait": {
+        "type": "boolean"
+      },
+      "result": {
+        "enum": [
+          "accepted",
+          "deferred",
+          "incomplete",
+          "cancelled"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+case	flux_w_m2	section_m_inv	duration_s	end_c	peak_s	peak_n
+partial	5000	200	62.5	33.26963906581741	62.5	354.70224169562886
+earlier-peak	5000	200	182	58.6411889596603	95	399.9711505086977
+lower-section-bound	18000	10	37	21.414012738853504	37	54.56107752850014
+below-section-bound	18000	9.99	37	-	-	-
+slow	100	200	100	-	-	-
+fast	50000	200	10	-	-	-
+no-time	5000	200	0	-	-	-
+temperature-domain	10000	300	7200	-	-	-

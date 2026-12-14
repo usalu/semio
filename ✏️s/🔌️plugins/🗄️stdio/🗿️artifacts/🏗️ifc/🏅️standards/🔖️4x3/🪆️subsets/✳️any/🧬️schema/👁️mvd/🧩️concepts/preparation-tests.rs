@@ -1,7 +1,7 @@
 //! 🎟️ Neutral request admission laws use the canonical original preparation and private index views.
 use super::*;
-use semio_plugin::app_testing::OriginalWorkFixture;
-use semio_framework_value::retained_clone::RetainedCloneClose;
+use semio_plugin::artifact_app_laws::OriginalWorkFixture;
+use semio_framework_value::retained_clone::{RetainedCloneClose, RetainedCloneGrant};
 use semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::{IfcEntity, IfcHeader, IfcValue};
 #[derive(semio_framework_value::RetireOwned)]
 struct Row { id: String, kind: String }
@@ -18,7 +18,7 @@ fn retire<T: RetireOwned>(caller: &mut OriginalWorkFixture, value: &mut Option<T
         if value.is_none() && close.is_empty() { return; }
         caller.turn(grant(), |cx| cx.with_original_retirement(|cx| {
             let demand = close.next_owner_demands::<T>(value.is_some(), &None, 32768)?;
-            semio_framework_job::close_original_retained_step(cx, demand, |grant| if close.is_empty() { close.begin_granted(value, grant)?.ok_or_else(|| invalid("mvd.preparation.test-close")) } else { close.step_granted(grant) })?;
+            semio_framework_job::close_original_retained_effect_step(cx, demand, |effect| if close.is_empty() { close.begin_granted(value, effect).result.and_then(|step| step.ok_or_else(|| invalid("mvd.preparation.test-close"))).map_err(Into::into) } else { match close.step_granted(effect.grant().maximum_copy_bytes, effect) { semio_framework_value::RetainedWorkPoll::Complete(turn) => turn.result, semio_framework_value::RetainedWorkPoll::Pending { .. } => Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default())) } })?;
             Ok(())
         })).unwrap();
     }

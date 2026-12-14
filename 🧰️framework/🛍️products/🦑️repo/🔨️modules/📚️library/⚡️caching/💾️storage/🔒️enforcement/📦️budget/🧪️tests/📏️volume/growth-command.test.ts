@@ -20,7 +20,7 @@ test("the image command deadline is issued through the Original capture", async 
             return null;
           });
         const independent = oracle.query<{ value: string | null }, [number, string]>("select case when ?1 then null else ?2 end value").get(Number(row.cancelled), row.output);
-        expect(observed).toEqual(independent?.value);
+        expect(observed).toEqual((independent?.value) as never);
       }
     });
   } finally {

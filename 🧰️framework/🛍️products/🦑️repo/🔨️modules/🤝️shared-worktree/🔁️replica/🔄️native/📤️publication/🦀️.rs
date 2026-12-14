@@ -53,7 +53,12 @@ pub fn upgrade(records: &[Record], installed: &Installed, now: u64) -> Upgrade {
     let mut held: Vec<&Record> = records.iter().filter(|record| now.saturating_sub(record.published_ms) <= age).collect();
     held.sort_by(|left, right| right.published_ms.cmp(&left.published_ms).then_with(|| left.sha256.cmp(&right.sha256)));
     let Some(top) = held.first() else { return Upgrade::Absent };
-    if installed.sha256.as_deref() == Some(&top.sha256) || top.source_digest.is_some() && installed.source_digest == top.source_digest { return Upgrade::Current; }
+    if installed.sha256.as_deref() == Some(&top.sha256) { return Upgrade::Current; }
+    if top.source_digest.is_some() && installed.source_digest == top.source_digest {
+        let named = records.iter().find(|record| installed.sha256.as_deref() == Some(&record.sha256));
+        let superseded = named.is_some_and(|record| record.publisher == top.publisher && record.source_digest == top.source_digest && top.published_ms > record.published_ms);
+        return if superseded { Upgrade::Stage(top.sha256.clone()) } else { Upgrade::Current };
+    }
     let baseline = records.iter().find(|record| installed.sha256.as_deref() == Some(&record.sha256)).map(|record| record.published_ms).or(installed.mtime_ms).unwrap_or(0);
     if top.published_ms <= baseline { Upgrade::Current } else { Upgrade::Stage(top.sha256.clone()) }
 }
@@ -84,6 +89,7 @@ pub fn publish_bootstrap(store: &Path, record: &Record) -> Result<bool, String> 
     let name = super::snapshot_name(&record.target);
     let intact = |directory: &Path| code::verify(directory).is_none() && fs::read(name.split('/').fold(directory.join(bootstrap_text("files")), |base, part| base.join(part))).is_ok_and(|bytes| sha256_hex(&bytes) == record.sha256);
     if intact(&target) { return Ok(false); }
+    if code::verify(&target).is_none() { return Err(format!("the entry {} is sealed with other content and is never overwritten; its sources changed without their digest / der Eintrag {} ist mit anderem Inhalt versiegelt und wird nie überschrieben; seine Quellen haben sich ohne ihren Digest geändert", &digest[..12], &digest[..12])); }
     let base = code::store_directory(store);
     fs::create_dir_all(&base).map_err(|error| error.to_string())?;
     let temporary = base.join(format!(".tmp-native-{}", super::token()));
@@ -124,6 +130,7 @@ pub fn publish(store: &Path, target: &str, file: &Path, source_digest: Option<&s
     let sha = sha256_hex(&bytes);
     if bytes.is_empty() { return Err("the binary is empty".to_owned()); }
     if let Some(known) = records(store, target).into_iter().find(|record| record.sha256 == sha) { publish_bootstrap(store, &known).map_err(|error| format!("bootstrap entry: {error}"))?; return Ok(false); }
+    if let Some(digest) = source_digest { if let Some(other) = records(store, target).into_iter().find(|record| record.source_digest.as_deref() == Some(digest)) { return Err(format!("the source digest {} already names the binary {} of {target} published by {}, not {}; the sources changed without their digest, build again / der Quellen-Digest {} benennt schon die Binärdatei {} von {target}, veröffentlicht von {}, nicht {}; die Quellen haben sich ohne ihren Digest geändert, neu bauen", &digest[..12], &other.sha256[..12], other.publisher, &sha[..12], &digest[..12], &other.sha256[..12], other.publisher, &sha[..12])); } }
     let base = parent(store, target);
     fs::create_dir_all(&base).map_err(|error| error.to_string())?;
     let name = format!("{:0width$}-{}", now, &sha[..16], width = policy_number("timeDigits") as usize);

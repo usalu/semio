@@ -22,12 +22,12 @@ async fn envelope(id: &str, deps: &[&str], actor: &str, entries: &[(&str, serde_
     protocol::MutationEnvelope {
         mutation_id: protocol::MutationId(id.to_string()),
         document_id: document_id().await,
-        actor: protocol::ActorId(actor.to_string()),
+        actor: protocol::ActorId(actor.to_string().into()),
         dependencies: deps.iter().map(|dep| protocol::MutationId((*dep).to_string())).collect(),
         observed: None,
         target: Vec::new(),
-        diff: protocol::ArtifactDiff { schema: protocol::SchemaId(DB_PATHMAP_SCHEMA.to_string()), payload: encode_pathmap(&DslValue::Object(object)).await },
-        inverse: protocol::InverseMutation { schema: protocol::SchemaId(DB_PATHMAP_SCHEMA.to_string()), payload: encode_pathmap(&DslValue::Object(vec![])).await },
+        diff: protocol::ArtifactDiff { schema: protocol::SchemaId(DB_PATHMAP_SCHEMA.to_string()), payload: encode_pathmap_payload(&DslValue::Object(object)).await.unwrap() },
+        inverse: protocol::InverseMutation { schema: protocol::SchemaId(DB_PATHMAP_SCHEMA.to_string()), payload: encode_pathmap_payload(&DslValue::Object(vec![])).await.unwrap() },
         timestamp: protocol::HybridLogicalTimestamp::new(0, 0),
         transaction: None, verb: None, line: None,
     }
@@ -41,8 +41,8 @@ async fn journal_authority() -> (ArtifactAuthority, StdArc<db_storage::DbBackend
     (authority, storage, pool)
 }
 
-fn journal_grant() -> store::os_store::one_item::ArtifactStoreOneItemGrant {
-    store::os_store::one_item::ArtifactStoreOneItemGrant { maximum_items: 1, maximum_copy_bytes: 4096, maximum_capacity_bytes: store::durable_group::DURABLE_OWNED_GROUP_STRUCTURAL_MAX_BYTES, maximum_release_bytes: store::durable_group::DURABLE_OWNED_GROUP_EVENT_MAX_BYTES, maximum_depth: 64 }
+fn journal_grant(copy_bytes: usize) -> store::os_store::one_item::ArtifactStoreOneItemGrant {
+    store::os_store::one_item::ArtifactStoreOneItemGrant { maximum_items: 1, maximum_copy_bytes: copy_bytes, maximum_capacity_bytes: store::durable_group::DURABLE_OWNED_GROUP_STRUCTURAL_MAX_BYTES, maximum_release_bytes: store::durable_group::DURABLE_OWNED_GROUP_EVENT_MAX_BYTES, maximum_depth: 64 }
 }
 //#region 🔖️RecoveryFixtureStore
 /// #⃣ The smallest concrete projection/operation pair a durable-group recovery law can open real
@@ -115,12 +115,6 @@ impl protocol::DiffAlgebra<HashProjection> for HashDiff {
 impl protocol::ColdDiffAlgebra<HashProjection> for HashDiff {
     fn inverse(&self, base: &HashProjection) -> Self {
         Self { hash: self.hash.map(|_| base.latest_hash) }
-    }
-
-    fn absorb(&mut self, other: HashDiff) {
-        if other.hash.is_some() {
-            self.hash = other.hash;
-        }
     }
 
 
@@ -294,73 +288,22 @@ impl protocol::OpBinary for HashMutation {
     }
 }
 
-struct HashOwnedRetirement<T>(Option<T>);
+semio_os_kernel::original_pack_value_operation_receiving!(HashMutation);
 
-impl<T: Send> store::ErasedSnapshotRetirement for HashOwnedRetirement<T> {
-    fn close_step(&mut self, maximum_items: usize, _maximum_bytes: usize) -> Result<store::SnapshotRetirementStep, semio_framework_value::ValueError> {
-        if maximum_items == 0 {
-            return Ok(store::SnapshotRetirementStep::Pending { released_items: 0, released_bytes: 0 });
-        }
-        if self.0.take().is_some() {
-            return Ok(store::SnapshotRetirementStep::Pending { released_items: 1, released_bytes: 0 });
-        }
-        Ok(store::SnapshotRetirementStep::Complete)
-    }
-
-    fn terminal_is_empty(&self) -> bool {
-        self.0.is_none()
-    }
-}
-
-#[derive(semio_framework_value::FactoryPayloadRetirement)]
-struct HashOwnedRetirementFactory;
-
-impl<T: Send + 'static> store::ArtifactOwnedValueRetirementFactory<T> for HashOwnedRetirementFactory {fn retire_owned_work_demand(&self,_:&T)->Result<u64,semio_framework_value::ValueError>{Ok(1)}
-    fn retirement_birth_bytes(&self, _: &T) -> usize { std::mem::size_of::<HashOwnedRetirement<T>>() }
-    fn retire_owned(&self, value: T, grant: semio_framework_value::RetainedCloneGrant) -> semio_framework_value::RetainedWorkOutcome<(Box<dyn store::ErasedSnapshotRetirement>,semio_framework_value::RetainedCloneProgress),(semio_framework_value::OriginalRetirementFailure,T)> {
-        let result=semio_framework_value::retirement::frame::admit_retirement_frame(value,grant,|value|HashOwnedRetirement(Some(value)));let work=u64::from(result.is_ok());semio_framework_value::RetainedWorkOutcome{result:result.map_err(|(e,v)|(e.into(),v)),work}
-    }
-}
-
-struct HashSnapshotRetirement(Option<Arc<HashProjection>>);
-
-impl store::ErasedSnapshotRetirement for HashSnapshotRetirement {
-    fn close_step(&mut self, maximum_items: usize, _maximum_bytes: usize) -> Result<store::SnapshotRetirementStep, semio_framework_value::ValueError> {
-        if maximum_items == 0 {
-            return Ok(store::SnapshotRetirementStep::Pending { released_items: 0, released_bytes: 0 });
-        }
-        if self.0.take().is_some() {
-            return Ok(store::SnapshotRetirementStep::Pending { released_items: 1, released_bytes: 0 });
-        }
-        Ok(store::SnapshotRetirementStep::Complete)
-    }
-
-    fn terminal_is_empty(&self) -> bool {
-        self.0.is_none()
-    }
-}
-
-#[derive(semio_framework_value::FactoryPayloadRetirement)]
-struct HashSnapshotRetirementFactory;
-
-impl store::SnapshotRetirementFactory<HashProjection> for HashSnapshotRetirementFactory {
-    fn retirement_birth_bytes(&self, _snapshot: &Arc<HashProjection>) -> usize { std::mem::size_of::<HashSnapshotRetirement>() }
-
-    fn retire(&self, snapshot: Arc<HashProjection>) -> Box<dyn store::ErasedSnapshotRetirement> {
-        Box::new(HashSnapshotRetirement(Some(snapshot)))
-    }
-}
-
+/// 📦️ The fixture catalog donates the framework's own owned and shared retirement factories.
 impl store::os_store::document_store_owners::MemberStoreProducer<HashProjection,HashMutation> for HashMemberStoreProducer {
-    /// 📦️ The fixture projection opens as an owned member through its own `ArtifactPack` codec.
-    type SnapshotOpen = store::ProducedMemberSnapshotOpen<HashProjection,store::ArtifactPackSnapshotDecoder<HashProjection>>;
+    type SnapshotOpen = store::UnsupportedMemberSnapshotOpen<HashProjection>;
+
+    fn member_store_owners_copy_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError> {
+        Ok(0)
+    }
 
     fn member_store_owners_birth_demand(&self) -> Result<semio_framework_value::retained_clone::RetainedCloneBirthDemand, semio_framework_value::ValueError> {
-        Ok(semio_framework_value::retained_clone::RetainedCloneBirthDemand { capacity_bytes: store::os_store::document_store_owners::DocumentStoreOwners::<HashProjection, HashMutation>::source_birth_bytes::<HashSnapshotRetirementFactory, HashOwnedRetirementFactory, HashOwnedRetirementFactory, store::ArtifactStoreCursorDisposer<HashProjection, HashMutation>>()?, depth: 1 })
+        Ok(semio_framework_value::retained_clone::RetainedCloneBirthDemand { capacity_bytes: store::os_store::document_store_owners::DocumentStoreOwners::<HashProjection, HashMutation>::source_birth_bytes::<semio_framework_value::factory::SharedValueRetirementFactory<HashProjection>, semio_framework_value::factory::OwnedValueRetirementFactory<HashProjection>, semio_framework_value::factory::OwnedValueRetirementFactory<HashMutation>, store::ArtifactStoreCursorDisposer<HashProjection, HashMutation>>()?, depth: 1 })
     }
 
     fn member_store_owners(&self,grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<(store::os_store::document_store_owners::DocumentStoreOwners<HashProjection, HashMutation>, semio_framework_value::retained_clone::RetainedCloneProgress), store::os_store::document_store_owners::DocumentStoreOwnersAdmissionError<HashProjection, HashMutation>> {
-        store::os_store::document_store_owners::DocumentStoreOwners::admit_source_constructor(grant, || (HashSnapshotRetirementFactory, HashOwnedRetirementFactory, HashOwnedRetirementFactory, store::ArtifactStoreCursorDisposer::<HashProjection, HashMutation>::new()))
+        store::os_store::document_store_owners::DocumentStoreOwners::admit_source_constructor(grant, || (semio_framework_value::factory::SharedValueRetirementFactory::<HashProjection>::default(), semio_framework_value::factory::OwnedValueRetirementFactory::<HashProjection>::default(), semio_framework_value::factory::OwnedValueRetirementFactory::<HashMutation>::default(), store::ArtifactStoreCursorDisposer::<HashProjection, HashMutation>::new()))
     }
 }
 //#endregion 🔖️RecoveryFixtureStore
@@ -376,28 +319,35 @@ async fn committed_recovery_hash_store(id: &str, dialect: semio_framework_artifa
 }
 
 fn close_committed_recovery_hash_store(store: &mut store::ArtifactStore<HashProjection, HashMutation>) {
-        let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4_096, maximum_capacity_bytes: 4_096, maximum_release_bytes: 4_096, maximum_depth: 64 };
-for _ in 0..4_096 {
-        let step = store::SpaceMember::close_owned_step_cold(store, grant).expect("committed recovery fixture Store closes");
-        assert!(step.progress().fits(grant));
-        if matches!(step, semio_framework_value::RetainedCloneStep::Complete(_)) {
-            assert!(store::SpaceMember::close_owned_terminal_is_empty(store));
-            return;
-        }
-    }
-    panic!("committed recovery fixture Store did not reach terminal handoff");
+    store.close_owned_unscheduled().expect("committed recovery fixture Store closes");
+    assert!(store::SpaceMember::close_owned_terminal_is_empty(store));
 }
 
-fn close_journal_commit(commit: &mut dyn store::durable_group::DurableOwnedGroupJournalCommitV1) {
-    commit.begin_close();
-    let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4096, maximum_capacity_bytes: store::durable_group::DURABLE_OWNED_GROUP_STRUCTURAL_MAX_BYTES, maximum_release_bytes: store::durable_group::DURABLE_OWNED_GROUP_EVENT_MAX_BYTES, maximum_depth: 64 };
-    for _ in 0..8 {
-        let step = commit.close_step(grant).unwrap();
-        assert!(step.progress().fits(grant));
-        if matches!(step, semio_framework_value::RetainedCloneStep::Complete(_)) {
-            assert!(commit.terminal_is_empty());
+fn close_journal_commit(commit: &mut dyn store::durable_group::DurableOwnedGroupJournalCommitV1, sink: &dyn store::durable_group::DurableOwnedGroupJournalSinkV1) {
+    let mut observer = |_| true;
+    let mut native = semio_framework_value::NativeEncodeControl::new_retained(&mut observer);
+    let mut issuer = semio_framework_value::native_encoding::OriginalWorkAuthority::new(JournalReplyTestWork);
+    let grant_of = |demand: semio_framework_value::RetirementDemand| semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth.max(1) };
+    let (demand, work) = (commit.begin_close_demand().unwrap(), commit.begin_close_work().unwrap());
+    let (grant, mut funded) = (grant_of(demand), work);
+    issuer.with_loan(&mut funded, |loan| native.with_work_recipient(loan, |native| native.with_effect(grant, work, |_, effect| commit.begin_close_retained(effect)))).unwrap().unwrap().unwrap().unwrap();
+    for _ in 0..16 {
+        if commit.terminal_is_empty() {
             return;
         }
+        if let Some(demand) = commit.transport_retirement_demand() {
+            let pin = sink.transport_pin().expect("live sink pins its exact actor mailbox");
+            let (grant, mut funded) = (grant_of(demand), 1);
+            issuer.with_loan(&mut funded, |loan| native.with_work_recipient(loan, |native| native.with_effect(grant, 1, |_, effect| commit.retire_transport(pin, effect)))).unwrap().unwrap().unwrap().unwrap();
+            continue;
+        }
+        let demand = commit.next_demand(4096).unwrap();
+        let grant = grant_of(demand);
+        let (work, mut funded) = (commit.next_computational_work(grant.maximum_copy_bytes).unwrap(), 0);
+        funded += work;
+        let poll = issuer.with_loan(&mut funded, |loan| native.with_work_recipient(loan, |native| native.with_effect(grant, work, |_, effect| commit.close_step(grant.maximum_copy_bytes, effect)))).unwrap().unwrap().unwrap();
+        let semio_framework_value::RetainedWorkPoll::Complete(turn) = poll else { panic!("the admitted journal close turn remains pending") };
+        assert!(turn.result.unwrap().progress().fits(grant));
     }
     panic!("journal commit did not reach its terminal-empty witness");
 }
@@ -440,6 +390,12 @@ async fn durable_group_witness_batch(kinds: &[serde_json::Value], canonical_pack
 //#endregion 🔖️Actor
 
 impl protocol::ColdMutationDiff<HashProjection> for HashDiff {
+    fn absorb(&mut self, other: HashDiff) {
+        if other.hash.is_some() {
+            self.hash = other.hash;
+        }
+    }
+
     fn apply(&self, base: &mut HashProjection, _capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
         if let Some(hash) = self.hash { base.latest_hash = hash; }
         Ok(())

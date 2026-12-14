@@ -1,5 +1,7 @@
 //! 🪪️ Controlled header declarations retain comments and exact released identifiers.
 use super::IfcMvdView;
+#[cfg(test)]
+extern crate semio_os_kernel as protocol;
 use semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::IfcValue;
 use semio_s_artifact_stdio_ifc_4_mutations::standards::v4::subsets::any::schema::mutations::{IfcMutation, set_file_description::SetFileDescription};
 

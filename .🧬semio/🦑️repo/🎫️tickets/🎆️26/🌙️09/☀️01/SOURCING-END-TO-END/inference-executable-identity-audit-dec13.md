@@ -1,0 +1,5 @@
+# Inference Executable Identity Audit — December 13
+
+The current managed owner `react-host-receipt-3840-dec13` reports E0599 at lifted inference line 239, the only `from_function_pointer` occurrence in the plugin Rust/JSON scan. The function's documentation still calls its identity process-local and obtains a function or factory address. The current identity type instead exposes only `named(&str)`, explicitly describes a stable FNV-1a hash of an explicit executable id rather than an address, and has deterministic-name fixture tests. Separately, current inference `identical_to` describes metadata plus executable kind and deliberately ignores addresses. These contracts conflict and require the owning agent to reconcile the genuine executable identity, rather than blindly adding the removed pointer constructor or equating schema metadata with executable identity.
+
+At the last bounded owner-log read, no individual Cargo artifact for reactor wire, declaration emission or app was exposed and the owner had not produced a terminal detailed report. Those artifacts therefore remain unverified from this evidence. No build or source edit was performed.

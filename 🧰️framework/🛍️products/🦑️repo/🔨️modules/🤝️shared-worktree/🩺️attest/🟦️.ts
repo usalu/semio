@@ -1,16 +1,17 @@
 import {treeDifferenceV1,type ReplicaViewDifferenceV1,type ReplicaViewObservationV1,type ReplicaViewReaderV1,type ReplicaViewTraceV1} from "./🌳️views/🟦️.ts";
-import {createHash} from "node:crypto";
-import {readFile,stat} from "node:fs/promises";
+import {createHash,hash} from "node:crypto";
+import {open,readFile,stat} from "node:fs/promises";
 import {dirname,join} from "node:path";
 import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {mapBoundedV1} from "../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️current/🟦️.ts";
-import {CURRENT_HEAD_POLICY_V1,listOriginsV1,readEventSpansV1,readCurrentHeadV1,readThroughReplacementV1,replaceOriginFileV1,storePathsV1,type FleetCursorV1,type FleetHeadV1} from "../📒️journal/🟦️.ts";
+import {CURRENT_HEAD_POLICY_V1,ensureStoreDirectoryV1,formatHlcV1,listOriginsV1,parseHlcV1,readEventSpansV1,tickClockV1,readCurrentHeadV1,readThroughReplacementV1,replaceOriginFileV1,requireOriginIdV1,storePathsV1,type FleetCursorV1,type FleetHeadV1} from "../📒️journal/🟦️.ts";
 import {incompleteCheckV1} from "../🚦️canary/🟦️.ts";
+import resilienceSchema from "../🛡️resilience/🧬️schema/🔣️.json" with {type:"json"};
 import {importClosureV1,moduleSourcesV1,restartJitterMillisecondsV1,StoreStalledV1,type FailureSummaryV1} from "../🛡️resilience/🧱️attestation-support/🟦️.ts";
 import gitSchema from "../🌿️git/🧬️schema/🔣️.json" with {type:"json"};
 import type {GitStageObservationV1,GitStateV1} from "../🌿️git/🟦️.ts";
 import {platformV1} from "../🗺️topology/🟦️.ts";
-import {nextDelayV1,silentLatencyV1,type LatencyReportV1,type TierNameV1} from "../🎣️tiers/🟦️.ts";
+import {nextDelayV1,PUBLISH_FLOOR_POLICY_V1,RETIREMENT_POLICY_V1,retirementWatchVerdictV1,silentLatencyV1,type LatencyReportV1,type PublishObservationV1,type TierNameV1} from "../🎣️tiers/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import storageKitSchema from "../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🩺️storagekit/🧬️schema/🔣️.json" with {type:"json"};
 import applyStallSchema from "../🔁️replica/🐕️apply-stall/🧬️schema/🔣️.json" with {type:"json"};
@@ -25,7 +26,29 @@ export type FleetGuardsV1=Readonly<{version:string|null;pins:string;volume:Reado
 /** 🐤️ What the canary probe of the replica knows of its file event source: `live` (events arrive), `dead` (probes of a changing tree stay unanswered, only scans find edits) or `unknown`, since when, and how many probes in a row were missed. */
 export type FleetEventSourceV1=Readonly<{state:"unknown"|"live"|"dead";sinceMs:number;misses:number}>;
 
-export type FleetAttestationV1=Readonly<{version:1;originId:string;groupId:string;platform:string;wallMs:number;hlc:string;sync:boolean;code:string;daemonDigest?:string;snapshot?:string;eventSource?:FleetEventSourceV1;cursors:Readonly<Record<string,FleetCursorV1>>;files:number;manifest:string;head:Readonly<{ref:string;commit:string}>|null;indexTree:string|null;view:FleetViewV1|null;guards:FleetGuardsV1|null;latency:LatencyReportV1;queue:Readonly<{incoming:number}>;checkpoints?:FleetCheckpointsV1;pending?:Readonly<{code:string;ok:false;reason:string}>;failures?:readonly FailureSummaryV1[];fallback?:FleetFallbackV1;legacy?:true}>;
+/** 🧾️ The newest `limit` entries of a HEAD reflog without identity (`<old12> <new12> <unix time> <message>`, newest last); a line that cannot be read is skipped.
+ * @see ./🧬️schema/🔣️.json */
+export function reflogEntriesV1(text:string,limit:number=8):string[]{
+ const entries:string[]=[];
+ for(const line of text.split("\n")){
+  const [head="",message=""]=line.split("\t"),fields=head.split(" ");
+  if(fields.length<5||!/^[0-9a-f]{40,64}$/.test(fields[0]!)||!/^[0-9a-f]{40,64}$/.test(fields[1]!)||!/^[0-9]+$/.test(fields[fields.length-2]!))continue;
+  entries.push(`${fields[0]!.slice(0,12)} ${fields[1]!.slice(0,12)} ${fields[fields.length-2]} ${message}`.slice(0,240));
+ }
+ return entries.slice(-limit);
+}
+
+/** 🧾️ What the local Git says about who writes into the worktree: the entries `git status --porcelain` lists (`null` while the view is not current) and the newest HEAD reflog entries without identity.
+ * @see ./🧬️schema/🔣️.json */
+export type FleetLocalGitV1=Readonly<{porcelain:number|null;reflog:readonly string[]}>;
+
+/** 🧰️ What this daemon code can do, attested so that others may rely on it: `snapshot-resume` = a replica whose cursor lies in a retired segment resumes from the newest snapshot (the journal compaction then stops waiting for it). */
+export const ATTEST_CAPABILITIES_V1:readonly string[]=Object.freeze(["snapshot-resume"]);
+
+/** 🏃️ The record `origins/<origin>/activity.json` (schema `Activity`): what the loop of a daemon does, in a file of its own because the attestation is closed and older daemons read an attestation with an unknown field as absent. */
+export type FleetActivityV1=Readonly<{version:1;originId:string;wallMs:number;progressMs:number;stage:string;sinceMs:number;startedMs:number;done:number;total:number;turnMs:number;stages:Readonly<Record<string,number>>;absorb?:Readonly<{examined:number;settled:number;left:number}>}>;
+
+export type FleetAttestationV1=Readonly<{version:1;originId:string;groupId:string;platform:string;wallMs:number;hlc:string;sync:boolean;code:string;expected?:number;manifestRows?:number;manifestDigest?:string;manifestFinding?:string;manifestBasis?:"none"|"save"|"journal";manifestHeads?:string;manifestExplained?:Readonly<Record<string,number>>;manifestJudged?:Readonly<{missing:number;extra:number;digest:string}>;publishGround?:"ok"|"unsealed"|"basis"|"register";unappliable?:Readonly<{count:number;examples:readonly Readonly<{path:string;reason:string}>[]}>;daemonDigest?:string;capabilities?:readonly string[];snapshot?:string;eventSource?:FleetEventSourceV1;localGit?:FleetLocalGitV1;publishCode?:number;cursors:Readonly<Record<string,FleetCursorV1>>;files:number;manifest:string;head:Readonly<{ref:string;commit:string}>|null;indexTree:string|null;view:FleetViewV1|null;guards:FleetGuardsV1|null;latency:LatencyReportV1;queue:Readonly<{incoming:number;blobs?:readonly string[]}>;checkpoints?:FleetCheckpointsV1;pending?:Readonly<{code:string;ok:false;reason:string}>;failures?:readonly FailureSummaryV1[];fallback?:FleetFallbackV1;legacy?:true}>;
 export type FleetAttestationInputV1=Readonly<{origins:Promise<readonly string[]|undefined>;records:Promise<Readonly<Record<string,FleetAttestationV1>>|undefined>}>;
 
 /** 📍️ A cut through the event history: for every origin the position up to which the worker has read and folded its journal. The fold of the events below a cut is deterministic, so two workers that hold the same cut hold the same shared files. */
@@ -47,21 +70,27 @@ export type FleetCheckpointsV1=Readonly<{manifest?:FleetManifestCheckpointV1;git
 export type FleetFallbackV1=Readonly<{guard:"code-fallback";source:"snapshot"|"store";reason:string}>;
 
 /** 🔎️ The fields over which settled workers must agree: the manifest, the head commit, the stage tree, the view digest and the guards that produce a divergence (the pins hash, private exclude rules, case-dependent ignore rules, case mismatches, tracked files that an ignore rule matches, refused tracked paths and, among machines that can read it, the executable-bit mismatches). */
-export type FleetFieldV1="code"|"manifest"|"head.commit"|"indexTree"|"view.digest"|"guards.pins"|"guards.infoExclude"|"guards.caseIgnore"|"guards.caseMismatch"|"guards.trackedIgnored"|"guards.trackedRefused"|"guards.modeMismatch";
+export type FleetFieldV1="code"|"manifest"|"manifestDigest"|"head.commit"|"indexTree"|"view.digest"|"guards.pins"|"guards.infoExclude"|"guards.caseIgnore"|"guards.caseMismatch"|"guards.trackedIgnored"|"guards.trackedRefused"|"guards.modeMismatch";
 
 /** ⚠️ A difference of capability that does not make a verdict fail: `git-version` (this origin runs another git than most), `volume` (another case or normalisation behaviour than most), `over-budget` (tracked paths longer than this operating system holds) and `symlinks` (tracked links on a volume that cannot create them). */
-export type FleetWarningV1=Readonly<{originId:string;kind:"git-version"|"volume"|"over-budget"|"symlinks"|"code-fallback"|"guards-unknown"|"blobs"|"no-checkpoints"|"git-broken"|"stage"|"never-attested"|"view"|"disk-short"|"apply-stalled"|"storagekit-wedged";detail:string}>;
+export type FleetWarningV1=Readonly<{originId:string;kind:"git-version"|"volume"|"over-budget"|"symlinks"|"code-fallback"|"guards-unknown"|"blobs"|"no-checkpoints"|"git-broken"|"stage"|"never-attested"|"view"|"disk-short"|"apply-stalled"|"storagekit-wedged"|"manifest-heads"|"manifest-unproven";detail:string}>;
 
 
 
 /** ⚖️ The verdict of one worker: `ok`, `off` (sync off, excluded), `retired` (left the fleet for good, excluded), `missing` (no attestation), `stale`, `lagging` (not settled) or `diverged`. */
 export type FleetVerdictV1="ok"|"off"|"retired"|"missing"|"stale"|"lagging"|"diverged";
 
-/** 🪦️ The retirement record `origins/<origin>/retired.json`: `by` is the origin of the machine that wrote it, `retired` is true on retirement and false on the undo that re-admits the origin; the newer `hlc` wins when stores are relayed. */
-export type RetirementV1=Readonly<{version:1;originId:string;by:string;hlc:string;wallMs:number;reason:string;retired:boolean}>;
+/** 🪦️ The retirement record `origins/<origin>/retired.json`: `by` is the origin of the machine that wrote it, `retired` is true on retirement and false on the undo that re-admits the origin; the newer `hlc` wins when stores are relayed. `autoLift` (on a retirement) lets the fleet lift it once the origin drained; `probation` (on an undo) puts the origin under watch until `untilMs` (`RetirementPolicy` of the tiers schema). */
+export type RetirementV1=Readonly<{version:1;originId:string;by:string;hlc:string;wallMs:number;reason:string;retired:boolean;autoLift?:boolean;probation?:Readonly<{untilMs:number}>}>;
+
+export type RetirementAuditKindV1="retire"|"arm"|"lift"|"probation";
+
+/** 🧾️ One row of the audit log `origins/<origin>/retired.audit.jsonl` next to the latest retirement record: who (`record.by`), when (`atMs`, `record.hlc`), why (`record.reason`) and with which code (`code`, the digest of the code of the writing machine) wrote the record.
+ * @see ./🧬️schema/🔣️.json `RetirementAudit` */
+export type RetirementAuditV1=Readonly<{version:1;kind:RetirementAuditKindV1;atMs:number;code:string;record:RetirementV1}>;
 
 /** 📋️ One row of the fleet table. */
-export type FleetRowV1=Readonly<{originId:string;platform:string|null;sync:boolean|null;ageSeconds:number|null;behindOrigins:number|null;incoming:number|null;code:string|null;fresh:boolean;settled:boolean;view:FleetViewV1|null;latency:LatencyReportV1|null;verdict:FleetVerdictV1;differs:readonly FleetFieldV1[];basis?:"checkpoint";checkpointSeconds?:number|null}>;
+export type FleetRowV1=Readonly<{originId:string;platform:string|null;sync:boolean|null;ageSeconds:number|null;behindOrigins:number|null;incoming:number|null;code:string|null;fresh:boolean;settled:boolean;view:FleetViewV1|null;latency:LatencyReportV1|null;verdict:FleetVerdictV1;differs:readonly FleetFieldV1[];basis?:"checkpoint";checkpointSeconds?:number|null;manifestBasis?:"none"|"save"|"journal";unproven?:true}>;
 
 /** 🧮️ One value that deviates from the value most settled workers hold. */
 export type FleetDifferenceV1=Readonly<{originId:string;field:FleetFieldV1;value:string|null;expected:string|null}>;
@@ -73,6 +102,9 @@ export type FleetReportV1=Readonly<{version:1;ok:boolean;freshSeconds:number;row
 export type FleetTermV1=Readonly<{path:string;operation:"put"|"link"|"delete";value:string}>;
 
 /** ⏳️ How old an attestation may be to count as fresh. */
+/** 🛡️ The share of time the guards of the worktree may run, in percent: a run that costs `c` holds the next one back for `c * (100 / duty - 1)`, never below the configured floor.
+ * @see ./🧪️tests/🛡️guards-duty.ts */
+export const GUARDS_DUTY_PERCENT_V1=20;
 export const freshSecondsV1=60;
 
 /** 🕰️ How far an attestation may lie in the future of the reader (clock skew) before it no longer counts as fresh: a dead writer whose clock runs ahead must not look alive. */
@@ -83,7 +115,7 @@ const validators=new Map<string,CompiledJsonSchemaSubset>();
 const missing=(error:unknown):boolean=>(error as {code?:string}).code==="ENOENT";
 
 /** 🛡️ Validates a value against one definition of the attestation schema. */
-export function requireAttestShapeV1(definition:"Attestation"|"Report"|"Retirement"|"Fixture",value:unknown,message:string):void{
+export function requireAttestShapeV1(definition:"Attestation"|"Activity"|"Report"|"Retirement"|"RetirementAudit"|"RestartDirective"|"Fixture",value:unknown,message:string):void{
  let validator=validators.get(definition);
  if(validator===undefined){validator=compileJsonSchemaSubset({$ref:`#/definitions/${definition}`},schema);validators.set(definition,validator);}
  const errors=validator.validate(value);
@@ -93,10 +125,10 @@ export function requireAttestShapeV1(definition:"Attestation"|"Report"|"Retireme
 /** 🚫️ Tells whether a path belongs to the virtual index realm; the realm is covered by `indexTree`, not by the manifest. */
 export function realmPathV1(path:string):boolean{return path===realmBase||path.startsWith(realmEntries);}
 
-/** 🧱️ The 32-byte term of one shared path, or `undefined` for a delete or a realm path, which contribute nothing: the sha256 of `path\0operation\0value`. */
+/** 🧱️ The 32-byte term of one shared path, or `undefined` for a delete or a realm path, which contribute nothing: the sha256 of `path\0operation\0value`, taken one-shot so a write allocates no hash object (100,000 writes held 120 MB of them until the sweep). */
 export function manifestTermV1(term:FleetTermV1):Uint8Array|undefined{
  if(term.operation==="delete"||realmPathV1(term.path))return undefined;
- return createHash("sha256").update(`${term.path}\0${term.operation}\0${term.value}`).digest();
+ return hash("sha256",`${term.path}\0${term.operation}\0${term.value}`,"buffer");
 }
 
 /** ✖️ Folds a term into a running digest: XOR is its own inverse, so adding and removing a term use the same call. */
@@ -316,6 +348,30 @@ export async function readAttestationV1(storeRoot:string,originId:string,signal?
  }catch{return undefined;}
 }
 
+/** 👀️ Reads the activity record of one origin (`origins/<origin>/activity.json`, schema `Activity`); `undefined` when there is none, it is torn, invalid or of another origin. */
+export async function readActivityV1(storeRoot:string,originId:string,signal?:AbortSignal):Promise<FleetActivityV1|undefined>{
+ const text=await readThroughReplacementV1(()=>readFile(join(dirname(attestPathV1(storeRoot,originId)),"activity.json"),{encoding:"utf8",signal}));
+ if(text===undefined)return undefined;
+ try{
+  const value=JSON.parse(text) as unknown;
+  requireAttestShapeV1("Activity",value,"Closed fleet activity required");
+  return (value as FleetActivityV1).originId===originId?value as FleetActivityV1:undefined;
+ }catch{return undefined;}
+}
+
+/** 🚪️ Reads only the publish level of one origin from its attestation (one file read, no schema walk): `missing` when the file does not exist, `unreadable` when it cannot be read or is torn, else `attested` with its `publishCode` (null when the field is absent: an old build).
+ * @see ../🎣️tiers/🧬️schema/🔣️.json `PublishFloorPolicy` */
+export async function readPublishObservationV1(storeRoot:string,originId:string,signal?:AbortSignal):Promise<PublishObservationV1>{
+ let text:string;
+ try{text=await readFile(attestPathV1(storeRoot,originId),{encoding:"utf8",signal});}
+ catch(error){return (error as NodeJS.ErrnoException).code==="ENOENT"?{state:"missing"}:{state:"unreadable"};}
+ try{
+  const value=JSON.parse(text) as {publishCode?:unknown;originId?:unknown};
+  if(typeof value!=="object"||value===null||value.originId!==originId)return {state:"unreadable"};
+  return {state:"attested",level:Number.isSafeInteger(value.publishCode)&&(value.publishCode as number)>=0?value.publishCode as number:null};
+ }catch{return {state:"unreadable"};}
+}
+
 /** 📚️ Reads the attestations of all origins of a store. */
 export async function readAttestationsV1(storeRoot:string,signal?:AbortSignal):Promise<Readonly<Record<string,FleetAttestationV1>>>{
  const origins=await listOriginsV1(storeRoot);
@@ -381,11 +437,64 @@ async function comparePublishedViewsV1(storeRoot:string,reference:string,attesta
 /** 📍️ The path of the retirement record of an origin. */
 export function retiredPathV1(storeRoot:string,originId:string):string{return join(storePathsV1(storeRoot).origins,originId,"retired.json");}
 
-/** ✍️ Replaces the retirement record of an origin through tmp + fsync + rename in the store. This is the one deliberate exception to "own origin directory only": a machine retires or re-admits another origin, because that origin is silent and cannot write itself. */
+const retirementWriterCodeV1=createCodeProbeV1(),retirementAuditNameV1="retired.audit.jsonl";
+
+/** 📍️ The path of the audit log of the retirement records of an origin. */
+export function retirementAuditPathV1(storeRoot:string,originId:string):string{return join(storePathsV1(storeRoot).origins,originId,retirementAuditNameV1);}
+
+/** 🏷️ What a retirement record does: `retire` (in force), `arm` (in force with `autoLift`), `lift` (undone) or `probation` (undone with a probation).
+ * @see ./🧬️schema/🔣️.json `RetirementAudit` */
+export function retirementAuditKindV1(retirement:RetirementV1):RetirementAuditKindV1{return retirement.retired?retirement.autoLift===true?"arm":"retire":retirement.probation===undefined?"lift":"probation";}
+
+/** ✍️ Appends one audit row (who, when, why, code digest), then replaces the retirement record of an origin through tmp + fsync + rename in the store: the history of every retire, arm, lift and probation survives the next write, and no record is ever in force without its row. This is the one deliberate exception to "own origin directory only": a machine retires or re-admits another origin, because that origin is silent and cannot write itself. */
 export async function writeRetirementV1(storeRoot:string,retirement:RetirementV1):Promise<void>{
  requireAttestShapeV1("Retirement",retirement,"Closed fleet retirement required");
+ const row:RetirementAuditV1={version:1,kind:retirementAuditKindV1(retirement),atMs:Date.now(),code:await retirementWriterCodeV1(),record:retirement};
+ requireAttestShapeV1("RetirementAudit",row,"Closed retirement audit row required");
+ const directory=join(storePathsV1(storeRoot).origins,requireOriginIdV1(retirement.originId));
+ await ensureStoreDirectoryV1(storeRoot,directory);
+ const log=await open(join(directory,retirementAuditNameV1),"a");
+ try{await log.appendFile(`${JSON.stringify(row)}\n`);await log.sync();}finally{await log.close();}
  await replaceOriginFileV1(storeRoot,retirement.originId,"retired.json",JSON.stringify(retirement));
 }
+
+/** 📜️ Reads the audit log of an origin, oldest first; a torn or foreign row is skipped. */
+export async function readRetirementAuditV1(storeRoot:string,originId:string,signal?:AbortSignal):Promise<readonly RetirementAuditV1[]>{
+ const text=await readThroughReplacementV1(()=>readFile(retirementAuditPathV1(storeRoot,originId),{encoding:"utf8",signal}));
+ const rows:RetirementAuditV1[]=[];
+ for(const line of (text??"").split("\n")){
+  if(line==="")continue;
+  try{const value=JSON.parse(line) as unknown;requireAttestShapeV1("RetirementAudit",value,"Closed retirement audit row required");if((value as RetirementAuditV1).record.originId===originId)rows.push(value as RetirementAuditV1);}catch{}
+ }
+ return rows;
+}
+
+/** 🔁️ One order to the daemon of one origin to exit to its supervisor (respawn from the worktree code).
+ * @see ./🧬️schema/🔣️.json */
+export type RestartDirectiveV1=Readonly<{version:1;originId:string;by:string;nonce:string;wallMs:number;reason:string}>;
+
+/** 📍️ The path of the restart directive of an origin. */
+export function restartPathV1(storeRoot:string,originId:string):string{return join(storePathsV1(storeRoot).origins,originId,"restart.json");}
+
+/** ✍️ Replaces the restart directive of an origin (one deliberate exception to "own origin directory only", like the retirement). */
+export async function writeRestartV1(storeRoot:string,directive:RestartDirectiveV1):Promise<void>{
+ requireAttestShapeV1("RestartDirective",directive,"Closed restart directive required");
+ await replaceOriginFileV1(storeRoot,directive.originId,"restart.json",JSON.stringify(directive));
+}
+
+/** 👀️ Reads the restart directive of one origin with one file read; `undefined` when there is none or it is invalid. */
+export async function readRestartV1(storeRoot:string,originId:string,signal?:AbortSignal):Promise<RestartDirectiveV1|undefined>{
+ const text=await readThroughReplacementV1(()=>readFile(restartPathV1(storeRoot,originId),{encoding:"utf8",signal}));
+ if(text===undefined)return undefined;
+ try{
+  const value=JSON.parse(text) as unknown;
+  requireAttestShapeV1("RestartDirective",value,"Closed restart directive required");
+  return (value as RestartDirectiveV1).originId===originId?value as RestartDirectiveV1:undefined;
+ }catch{return undefined;}
+}
+
+/** 🔁️ Whether the directive is new for this machine: its nonce differs from the one handled last (`null` when none was handled). */
+export function restartDueV1(directive:RestartDirectiveV1|undefined,handled:string|null):boolean{return directive!==undefined&&directive.nonce!==handled;}
 
 /** 👀️ Reads the retirement record of one origin; `undefined` when there is none or it is invalid. */
 export async function readRetirementV1(storeRoot:string,originId:string,signal?:AbortSignal):Promise<RetirementV1|undefined>{
@@ -396,6 +505,39 @@ export async function readRetirementV1(storeRoot:string,originId:string,signal?:
   requireAttestShapeV1("Retirement",value,"Closed fleet retirement required");
   return (value as RetirementV1).originId===originId?value as RetirementV1:undefined;
  }catch{return undefined;}
+}
+
+/** 🕰️ The hlc of a record that supersedes `previous`: later than it, than `seen` (an hlc the writer reacts to) and than the wall clock. */
+function supersedingHlcV1(originId:string,nowMs:number,...seen:readonly string[]):string{
+ const last=seen.map(parseHlcV1).reduce((best,next)=>next.ms>best.ms||next.ms===best.ms&&next.counter>best.counter?next:best);
+ return formatHlcV1(tickClockV1({ms:last.ms,counter:last.counter},nowMs),originId);
+}
+
+/** ♻️ Lifts the retirement of every origin whose record asks for it and whose attestation shows it drained (`retirementWatchVerdictV1`): the origin is re-admitted on probation (`probation.untilMs` = now + `probationMilliseconds`), watched by every receiver (`probationPutVerdictV1`). The origin of this machine and an unreadable record are left alone; the writes are the deliberate exception of the retirement record to the own-origin rule. Resolves to the lifted origins. A race of two machines lifting the same origin is harmless: both write an undone record with the same meaning.
+ * @see ../🎣️tiers/🧬️schema/🔣️.json `RetirementWatchCase` */
+export async function liftDrainedRetirementsV1(storeRoot:string,originId:string,nowMs:number,signal?:AbortSignal):Promise<string[]>{
+ const lifted:string[]=[];
+ for(const [origin,record] of Object.entries(await readRetirementsV1(storeRoot,signal))){
+  if(origin===originId||!record.retired||record.autoLift!==true)continue;
+  const found=await readAttestationV1(storeRoot,origin).catch(()=>undefined),attestation=found===undefined?null:{wallMs:found.wallMs,incoming:found.queue.incoming,publishCode:found.publishCode??null,sync:found.sync};
+  const verdict=retirementWatchVerdictV1({retired:true,autoLift:true,wallMs:record.wallMs},attestation,nowMs);
+  if(verdict.expect!=="lift")continue;
+  const current=await readRetirementV1(storeRoot,origin,signal);
+  if(current===undefined||!current.retired||current.hlc!==record.hlc)continue;
+  const hlc=supersedingHlcV1(originId,nowMs,record.hlc);
+  await writeRetirementV1(storeRoot,{version:1,originId:origin,by:originId,hlc,wallMs:parseHlcV1(hlc).ms,reason:"",retired:false,probation:{untilMs:nowMs+RETIREMENT_POLICY_V1.probationMilliseconds}});
+  lifted.push(origin);
+ }
+ return lifted;
+}
+
+/** 🚨️ Retires `origin` again because it published a put that differs from the head of its path while it was on probation (`probationPutVerdictV1`): the record is in force without `autoLift` and with the finding as reason, later than the put, so only a person or the coordinator lifts it (a stale put is no reason the fleet may lift by itself). Nothing is written when the origin is retired already. Resolves to whether a record was written. */
+export async function retireAfterProbationBreachV1(storeRoot:string,originId:string,origin:string,breach:Readonly<{path:string;hlc:string}>,nowMs:number):Promise<boolean>{
+ const current=await readRetirementV1(storeRoot,origin);
+ if(current?.retired===true)return false;
+ const hlc=supersedingHlcV1(originId,nowMs,...current===undefined?[breach.hlc]:[current.hlc,breach.hlc]);
+ await writeRetirementV1(storeRoot,{version:1,originId:origin,by:originId,hlc,wallMs:parseHlcV1(hlc).ms,reason:`probation: a put of ${breach.path} differs from the head of its path; the origin stays retired until a person or the coordinator lifts it`.slice(0,500),retired:true});
+ return true;
 }
 
 /** 📚️ Reads the retirement records of all origins of a store, undone ones included. */
@@ -409,9 +551,17 @@ export async function readRetirementsV1(storeRoot:string,signal?:AbortSignal):Pr
  return found;
 }
 
+/** ⚖️ The rows and the digest of the manifest of an attestation as the plain fold of the journals would state them: the verdicts of the replica (`manifestJudged`) taken back, so equal cursors give equal values on every replica (`undefined` while no digest is attested). */
+export const manifestFoldV1=(attestation:Pick<FleetAttestationV1,"manifestRows"|"manifestDigest"|"manifestJudged">):string|undefined=>{
+ if(attestation.manifestDigest===undefined)return undefined;
+ const judged=attestation.manifestJudged;
+ if(judged===undefined)return `${attestation.manifestRows}:${attestation.manifestDigest}`;
+ return `${(attestation.manifestRows??0)+judged.missing-judged.extra}:${(BigInt(`0x${attestation.manifestDigest}`)^BigInt(`0x${judged.digest}`)).toString(16).padStart(16,"0")}`;
+};
 const valueOf=(attestation:FleetAttestationV1,field:FleetFieldV1):string|null=>{
  if(field==="code")return attestation.code;
  if(field==="manifest")return attestation.manifest;
+ if(field==="manifestDigest")return manifestFoldV1(attestation)??null;
  if(field==="head.commit")return attestation.head?.commit??null;
  if(field==="indexTree")return attestation.indexTree;
  if(field==="view.digest")return attestation.view?.digest??null;
@@ -420,7 +570,7 @@ const valueOf=(attestation:FleetAttestationV1,field:FleetFieldV1):string|null=>{
  const value=guards[field.slice(7) as "pins"|"infoExclude"|"caseIgnore"|"caseMismatch"|"trackedIgnored"|"trackedRefused"|"modeMismatch"];
  return value===null?null:String(value);
 };
-const fields:readonly FleetFieldV1[]=["code","manifest","head.commit","indexTree","view.digest","guards.pins","guards.infoExclude","guards.caseIgnore","guards.caseMismatch","guards.trackedIgnored","guards.trackedRefused","guards.modeMismatch"];
+const fields:readonly FleetFieldV1[]=["code","manifest","manifestDigest","head.commit","indexTree","view.digest","guards.pins","guards.infoExclude","guards.caseIgnore","guards.caseMismatch","guards.trackedIgnored","guards.trackedRefused","guards.modeMismatch"];
 const majority=(values:readonly string[]):string|undefined=>{
  const counts=new Map<string,number>();
  for(const value of values)counts.set(value,(counts.get(value)??0)+1);
@@ -544,7 +694,7 @@ export function judgeFleetV1(input:Readonly<{now:number;heads:Readonly<Record<st
   for(const [other,head] of Object.entries(input.heads)){if(retired.has(other))continue;const cursor=attestation.cursors[other];if(cursor===undefined||cursor.segment!==head.segment||cursor.bytes!==head.bytes)behind++;}
   const checkpoint=attestation.checkpoints!==undefined,taken=attestation.checkpoints?.manifest,fresh=raw<=freshSecondsV1&&raw>=-skewSecondsV1,unseen=taken===undefined?undefined:oldestUnseenV1(taken.cursors,Object.fromEntries(Object.entries(input.heads).filter(([other])=>!retired.has(other))),input.windows??{}),settled=checkpoint?taken!==undefined&&recentAt(input.now,taken.wallMs)&&unseen!==undefined&&(unseen===null||input.now-unseen<=freshSecondsV1*1000):behind===0&&attestation.queue.incoming===0&&attestation.view?.stale!==true;
   state.set(origin,{fresh,settled,live:attestation.sync&&fresh&&settled&&!retired.has(origin),checkpoint});
-  rows.set(origin,{originId:origin,platform:attestation.platform,sync:attestation.sync,ageSeconds:age,behindOrigins:behind,incoming:attestation.queue.incoming,code:attestation.code.slice(0,12),fresh,settled,view:attestation.view,latency:attestation.latency,verdict:retired.has(origin)?"retired":!attestation.sync?"off":!fresh?"stale":!settled?"lagging":"ok",differs:[],...checkpoint?{basis:"checkpoint" as const,checkpointSeconds:taken===undefined?null:Math.max(0,Math.floor((input.now-taken.wallMs)/1000))}:{}});
+  rows.set(origin,{originId:origin,platform:attestation.platform,sync:attestation.sync,ageSeconds:age,behindOrigins:behind,incoming:attestation.queue.incoming,code:attestation.code.slice(0,12),fresh,settled,view:attestation.view,latency:attestation.latency,verdict:retired.has(origin)?"retired":!attestation.sync?"off":!fresh?"stale":!settled?"lagging":"ok",differs:[],...checkpoint?{basis:"checkpoint" as const,checkpointSeconds:taken===undefined?null:Math.max(0,Math.floor((input.now-taken.wallMs)/1000))}:{},...attestation.manifestBasis==="none"?{manifestBasis:"none" as const,unproven:true as const}:{}});
  }
  const differing:FleetDifferenceV1[]=[],diverged=new Map<string,FleetFieldV1[]>();
  const live=origins.filter(origin=>state.get(origin)!.live),counted=live.filter(origin=>!state.get(origin)!.checkpoint),pointed=live.filter(origin=>state.get(origin)!.checkpoint);
@@ -617,7 +767,20 @@ export function judgeFleetV1(input:Readonly<{now:number;heads:Readonly<Record<st
  const silent:FleetWarningV1[]=[...new Set(input.registered??[])].filter(origin=>input.heads[origin]===undefined&&input.attestations[origin]===undefined&&!retired.has(origin)).sort().map(origin=>({originId:origin,kind:"never-attested" as const,detail:"fleet-auth.json"}));
  const brokenWarnings:FleetWarningV1[]=[...brokenOrigins].map(([origin,reason])=>({originId:origin,kind:"git-broken" as const,detail:reason}));
  const stageWarnings:FleetWarningV1[]=origins.flatMap(origin=>{const item=input.attestations[origin],reason=item===undefined||retired.has(origin)||!state.get(origin)!.fresh||!item.sync?undefined:stageReasonV1(item);return reason===undefined?[]:[{originId:origin,kind:"stage" as const,detail:reason}];});
- return {version:1,ok:finished.every(row=>row.verdict==="ok"||row.verdict==="off"||row.verdict==="retired")&&finished.some(row=>row.verdict==="ok"),freshSeconds:freshSecondsV1,rows:finished,differing:differing.filter(item=>!viewOnly.has(item.originId)),warnings:[...capabilities(live,input.attestations),...unproven,...brokenWarnings,...stageWarnings,...viewWarnings,...silent]};
+ const headWarnings:FleetWarningV1[]=(()=>{
+  const groups=new Map<string,string[]>(),found:FleetWarningV1[]=[];
+  for(const origin of live){const item=input.attestations[origin]!;if(item.manifestDigest===undefined||item.manifestHeads===undefined)continue;const key=manifestFoldV1(item)!;groups.set(key,[...(groups.get(key)??[]),origin]);}
+  for(const members of groups.values()){
+   const counts=new Map<string,number>();
+   for(const origin of members){const heads=input.attestations[origin]!.manifestHeads!;counts.set(heads,(counts.get(heads)??0)+1);}
+   let expected="",best=-1;
+   for(const [heads,count] of [...counts].sort((left,right)=>left[0]<right[0]?-1:1))if(count>best){best=count;expected=heads;}
+   for(const origin of members)if(input.attestations[origin]!.manifestHeads!==expected)found.push({originId:origin,kind:"manifest-heads",detail:`${input.attestations[origin]!.manifestHeads} against ${expected}`});
+  }
+  return found;
+ })();
+ const basisWarnings:FleetWarningV1[]=live.filter(origin=>input.attestations[origin]!.manifestBasis==="none").map(origin=>({originId:origin,kind:"manifest-unproven" as const,detail:"manifestBasis none"}));
+ return {version:1,ok:finished.every(row=>row.verdict==="ok"||row.verdict==="off"||row.verdict==="retired")&&finished.some(row=>row.verdict==="ok"),freshSeconds:freshSecondsV1,rows:finished,differing:differing.filter(item=>!viewOnly.has(item.originId)),warnings:[...capabilities(live,input.attestations),...unproven,...brokenWarnings,...stageWarnings,...viewWarnings,...headWarnings,...basisWarnings,...silent]};
 }
 
 /** 🪢 The fields in which `originId` disagrees with the rest of the settled fleet and which a repair of its own state can mend: the manifest. Empty while the origin agrees, is not settled, or differs only in code, git state or view. */
@@ -702,7 +865,7 @@ export async function fleetViewStatusV1(storeRoot:string,reference:string,now:nu
 }
 
 /** 🧰️ What the attester reads from the replica every round. */
-export type AttesterSnapshotV1=Readonly<{sync:boolean;files:number;manifest:string;cursors:Readonly<Record<string,FleetCursorV1>>;incoming:number;hlc:string;activity?:number;buckets?:string;busy?:boolean}>;
+export type AttesterSnapshotV1=Readonly<{sync:boolean;files:number;expected?:number;manifestRows?:number;manifestDigest?:string;manifestFinding?:string;manifestBasis?:"none"|"save"|"journal";manifestHeads?:string;manifestExplained?:Readonly<Record<string,number>>;manifestJudged?:Readonly<{missing:number;extra:number;digest:string}>;publishGround?:"ok"|"unsealed"|"basis"|"register";unappliable?:Readonly<{count:number;examples:readonly Readonly<{path:string;reason:string}>[]}>;manifest:string;cursors:Readonly<Record<string,FleetCursorV1>>;incoming:number;queueBlobs?:readonly string[];hlc:string;activity?:number;buckets?:string;busy?:boolean}>;
 
 /** 🪟️ The working-tree view the attester asks for: the counts, the digest and the sorted lines that `view.txt` holds. */
 export type AttesterViewV1=FleetViewV1&Readonly<{lines:readonly string[];stage?:readonly string[]}>;
@@ -722,7 +885,7 @@ const gitUnavailable=(state:AttesterGitV1|undefined):boolean=>state?.observation
 export type RestartCheckV1=Readonly<{ok:true}>|Readonly<{ok:false;reason:string;again?:boolean}>;
 
 /** ⚙️ How an attester is wired: identity, clock, code location, intervals and the injected side effects. */
-export type AttesterOptionsV1=Readonly<{eventSource?:()=>FleetEventSourceV1|undefined;snapshot?:()=>string|null;retryMilliseconds?:number;storeRoot:string;originId:string;groupId:string;platform?:string;now:()=>number;heartbeatMilliseconds?:number;stableMilliseconds?:number;deferLimitMilliseconds?:number;codeRoot?:string;watchRoot?:string;check?:(digest:string,signal?:AbortSignal)=>Promise<RestartCheckV1>;busy?:()=>boolean;jitterSpanMilliseconds?:number;minimumUptimeMilliseconds?:number;busyCapMilliseconds?:number;refused?:(digest:string,reason:string)=>void;admit?:(digest:string,signal?:AbortSignal)=>Promise<Readonly<{ok:true}>|Readonly<{ok:false;reason:string}>>;fallback?:FleetFallbackV1;returnMilliseconds?:number;failures?:()=>readonly FailureSummaryV1[];suspect?:(digest:string,running:string)=>string|undefined;suspicious?:(digest:string,reason:string)=>void;ran?:(digest:string)=>void;store?:<T>(work:()=>Promise<T>)=>Promise<T>;git:(signal?:AbortSignal)=>Promise<AttesterGitV1>;gitObservationFailed?:(reason:GitStageObservationV1)=>void;reachable:()=>Promise<boolean>;prepare?:()=>Promise<void>;view?:(signal?:AbortSignal,request?:AttesterViewRequestV1)=>Promise<AttesterViewV1|null>;changes?:()=>AttesterChangesV1;unsettled?:()=>readonly string[];viewMilliseconds?:number;viewDebounceMilliseconds?:number;deltaDebounceMilliseconds?:number;deltaLimit?:number;latency?:()=>LatencyReportV1;timed?:(name:TierNameV1,costMs:number,delayMs:number)=>void;viewSeed?:()=>FleetViewV1|undefined;onView?:(view:FleetViewV1)=>void;guards?:(signal?:AbortSignal)=>Promise<FleetGuardsV1|null>;guardsMilliseconds?:number;guardsMinimumMilliseconds?:number}>;
+export type AttesterOptionsV1=Readonly<{reflog?:()=>readonly string[];eventSource?:()=>FleetEventSourceV1|undefined;snapshot?:()=>string|null;retryMilliseconds?:number;storeRoot:string;originId:string;groupId:string;platform?:string;now:()=>number;heartbeatMilliseconds?:number;stableMilliseconds?:number;deferLimitMilliseconds?:number;codeRoot?:string;watchRoot?:string;check?:(digest:string,signal?:AbortSignal)=>Promise<RestartCheckV1>;busy?:()=>boolean;jitterSpanMilliseconds?:number;minimumUptimeMilliseconds?:number;busyCapMilliseconds?:number;sweeping?:()=>boolean;sweepDeferLimitMilliseconds?:number;refused?:(digest:string,reason:string)=>void;admit?:(digest:string,signal?:AbortSignal)=>Promise<Readonly<{ok:true}>|Readonly<{ok:false;reason:string}>>;fallback?:FleetFallbackV1;returnMilliseconds?:number;failures?:()=>readonly FailureSummaryV1[];suspect?:(digest:string,running:string)=>string|undefined;suspicious?:(digest:string,reason:string)=>void;ran?:(digest:string)=>void;store?:<T>(work:()=>Promise<T>)=>Promise<T>;git:(signal?:AbortSignal)=>Promise<AttesterGitV1>;gitObservationFailed?:(reason:GitStageObservationV1)=>void;reachable:()=>Promise<boolean>;prepare?:()=>Promise<void>;view?:(signal?:AbortSignal,request?:AttesterViewRequestV1)=>Promise<AttesterViewV1|null>;changes?:()=>AttesterChangesV1;unsettled?:()=>readonly string[];viewMilliseconds?:number;viewDebounceMilliseconds?:number;deltaDebounceMilliseconds?:number;deltaLimit?:number;latency?:()=>LatencyReportV1;timed?:(name:TierNameV1,costMs:number,delayMs:number)=>void;viewSeed?:()=>FleetViewV1|undefined;onView?:(view:FleetViewV1)=>void;guards?:(signal?:AbortSignal)=>Promise<FleetGuardsV1|null>;guardsMilliseconds?:number;guardsMinimumMilliseconds?:number}>;
 
 /** 🩺️ The attester: `start` records the digest of the code that runs (`code` of every attestation); `tick` watches the code on disk (`watchRoot`, by default the running code) and answers `restart` only when the digest there differs from the running one, has stayed the same for the stable time (5 s by default; the fleet policy sets minutes) or has differed for `deferLimitMilliseconds` without ever being quiet, the admission (`admit`: another origin attests the digest, a code snapshot of it lies in the store, or all of it was written on this machine; otherwise the daemon waits, shows `pending` with `waiting: …` and asks again every heartbeat, and a digest that changes starts again), the self-check (`check`, a fresh process that loads the new code) passed, the deterministic per-origin jitter (0 to 60 s from origin id and new digest) has elapsed, the process has run for at least 30 s and the replica is not busy (`busy`: incoming queue not empty or an apply batch in flight; given up after 5 minutes); a failed check keeps the old code running, calls `refused`, shows as `pending:{code,ok:false,reason}` in the attestation and is repeated only when the digest on disk changes again, except a check that only timed out or could not start (`retryableCheckV1`), which is repeated after `retryMilliseconds` (five minutes). It writes the attestation when a value changed (at most once per second) or the heartbeat is due (every 5 s), never while the store is unreachable. The working-tree view (`git status`, 15 to 20 s of CPU on 270 000 files) is asked once at start and afterwards only when something relevant changed (the manifest, a cursor, the activity counter of the replica that counts publishes, applies, hints and sweep findings, or the git state) and then at most once every `viewMilliseconds` (120 s) or, when a view took long, nineteen times its duration (at most 5 % of the time busy), when the change has been quiet for `viewDebounceMilliseconds` (5 s) or has waited a whole spacing; the duration is reported through `timed`; an idle replica never asks again; never concurrently with itself and cancellable by the signal; `view.txt` is written before the attestation that carries its digest and only when the digest changed. The guards (see `FleetGuardsV1`) are measured in the background after the git state is known, every `guardsMilliseconds` (5 minutes) and, at most every `guardsMinimumMilliseconds` (10 s), after the view digest changed; the attestation states `null` until the first measurement arrives and never waits for it. Git is asked at most once per heartbeat, in the background. The first certified Git state is reported while the working-tree view is still being measured. A pending first Git read gets a liveness receipt after one heartbeat. */
 export type AttesterV1={start(signal?:AbortSignal):Promise<void>;tick(snapshot:AttesterSnapshotV1,signal?:AbortSignal):Promise<"idle"|"written"|"restart">;pending():Readonly<{code:string;ok:false;reason:string}>|null;running():string};
@@ -730,12 +893,15 @@ export type AttesterV1={start(signal?:AbortSignal):Promise<void>;tick(snapshot:A
 /** ⏳️ Whether a refused self-check says only that the machine was too slow or could not start the check (a timeout, a process that did not start): the code is not blamed, so the check is repeated after a pause (the daemon doubles its deadline each time) instead of the machine staying on its old code until the digest changes again. */
 export const retryableCheckV1=(reason:string):boolean=>/^self-check (timed out|could not start)/u.test(reason)||incompleteCheckV1(reason);
 
+/** ⏳️ Whether a reload waits for the sweep that is in progress: it does until the sweep ends or the reload has been due for `limit` milliseconds (the schema policy `CodeRestartPolicy.sweepDeferLimitMilliseconds`), so a sweep can complete and verify instead of being cut by every edit. Pure and shared with the vectors. */
+export const sweepDeferredV1=(sweeping:boolean,dueForMilliseconds:number,limit:number):boolean=>sweeping&&dueForMilliseconds<limit;
+
 /** 🏭️ Creates an attester. */
 export function createAttesterV1(options:AttesterOptionsV1):AttesterV1{
  const heartbeat=options.heartbeatMilliseconds??5000,stable=options.stableMilliseconds??5000,deferLimit=options.deferLimitMilliseconds??Infinity,spacing=Math.min(1000,heartbeat),probe=createCodeProbeV1(options.codeRoot??codeRootV1),watching=options.watchRoot===undefined?probe:createCodeProbeV1(options.watchRoot),platform=options.platform??platformV1(),viewEvery=options.viewMilliseconds??120_000,viewQuiet=options.viewDebounceMilliseconds??5000,deltaQuiet=options.deltaDebounceMilliseconds??1000,deltaLimit=options.deltaLimit??1500,guardsEvery=options.guardsMilliseconds??300_000,guardsMinimum=options.guardsMinimumMilliseconds??10_000;
  let started="",bootAt=0,reported=false,adopt:{digest:string;since:number;first:number}|undefined,admission:{digest:string;ok:boolean;reason:string;at:number}|undefined,admitting:Promise<void>|undefined,verdict:{digest:string;ok:boolean;reason:string;retryAt?:number}|undefined,checking:Promise<void>|undefined,signature="",wrote=-Infinity,gitAt=-Infinity,gitState:AttesterGitV1|undefined,gitBusy:Promise<void>|undefined,gitFailure:GitStageObservationV1|undefined,codeAt=-Infinity;
  let holdGitSince:number|undefined,currentBuckets:Readonly<{digest:string;buckets:string}>|undefined,manifestCheckpoint:FleetManifestCheckpointV1|undefined,gitCheckpoint:FleetGitCheckpointV1|undefined,viewCheckpoint:FleetViewCheckpointV1|undefined,lastCut:FleetCutV1|undefined,gitPending:Readonly<{before:FleetCutV1;wallMs:number;head:string|null;indexTree:string|null}>|undefined,viewPending:Readonly<{before:FleetCutV1;wallMs:number;digest:string;buckets:string}>|undefined;
- let guardsState:FleetGuardsV1|null|undefined,guardsBusy:Promise<void>|undefined,guardsAt=-Infinity,guardsDigest:string|undefined;
+ let guardsState:FleetGuardsV1|null|undefined,guardsBusy:Promise<void>|undefined,guardsAt=-Infinity,guardsDigest:string|undefined,guardsDelay=guardsEvery,guardsMinimumDelay=guardsMinimum;
  let viewStale=false,viewSeeded=false,viewBase=false,viewState:AttesterViewV1|null|undefined,viewBusy:Promise<void>|undefined,viewFlight:boolean|undefined,viewAt=-Infinity,viewSpacing=viewEvery,viewDemandSpacing=0,viewDeltaAt=-Infinity,viewDeltaSpacing=0,viewDirty:number|undefined,viewTouched=0,viewWatch="",viewStored:string|undefined,viewKey="",viewTree:string|null=null,viewSeen="",viewPaths=new Set<string>(),viewOverflow=false,deltaDirty:number|undefined,deltaTouched=0;
  const askView=(signal:AbortSignal|undefined,mode:"verify"|"demand"|"delta",key:string,tree:string|null):Promise<void>=>{
   const began=options.now(),before=lastCut,taken=[...viewPaths],overflowed=viewOverflow,previous=viewState,request=mode==="delta"&&viewBase&&previous!==null&&previous!==undefined?{previous,paths:taken,restage:key!==viewKey?{before:viewTree,after:tree}:null}:undefined;
@@ -755,8 +921,8 @@ export function createAttesterV1(options:AttesterOptionsV1):AttesterV1{
   });
  };
  const askGuards=(signal?:AbortSignal):Promise<void>=>{
-  guardsAt=options.now();guardsDigest=viewState?.digest;
-  return guardsBusy??=(options.guards===undefined?Promise.resolve(null):options.guards(signal)).then(state=>{if(signal?.aborted!==true)guardsState=state??guardsState??null;},()=>{guardsState??=null;}).finally(()=>{guardsBusy=undefined;});
+  const began=options.now();guardsAt=began;guardsDigest=viewState?.digest;
+  return guardsBusy??=(options.guards===undefined?Promise.resolve(null):options.guards(signal)).then(state=>{if(signal?.aborted!==true)guardsState=state??guardsState??null;},()=>{guardsState??=null;}).finally(()=>{guardsBusy=undefined;const cost=Math.max(0,options.now()-began);guardsDelay=nextDelayV1(guardsEvery,cost,GUARDS_DUTY_PERCENT_V1);guardsMinimumDelay=nextDelayV1(guardsMinimum,cost,GUARDS_DUTY_PERCENT_V1);});
  };
  const askGit=(signal?:AbortSignal):Promise<void>=>{
   gitAt=options.now();
@@ -810,7 +976,7 @@ export function createAttesterV1(options:AttesterOptionsV1):AttesterV1{
     }
     if(verdict?.ok===true&&verdict.digest===digest){
      const span=options.jitterSpanMilliseconds??60_000,at=quietAt+restartJitterMillisecondsV1(options.originId,digest,span);
-     if(now>=at&&now-bootAt>=Math.max(options.minimumUptimeMilliseconds??30_000,digest===started?options.returnMilliseconds??300_000:0)&&(options.busy?.()!==true||now-at>=(options.busyCapMilliseconds??300_000)))return "restart";
+     if(now>=at&&now-bootAt>=Math.max(options.minimumUptimeMilliseconds??30_000,digest===started?options.returnMilliseconds??300_000:0)&&(options.busy?.()!==true||now-at>=(options.busyCapMilliseconds??300_000))&&!sweepDeferredV1(options.sweeping?.()===true,now-at,options.sweepDeferLimitMilliseconds??resilienceSchema.definitions.CodeRestartPolicy.const.sweepDeferLimitMilliseconds))return "restart";
     }
    }
    const unavailable=gitUnavailable(gitState);
@@ -844,10 +1010,10 @@ export function createAttesterV1(options:AttesterOptionsV1):AttesterV1{
      viewCheckpoint={cursors:shot!,wallMs:now,digest:viewState.digest,buckets:currentBuckets.buckets,pending:bucketMaskV1(hold.map(bucketOfV1))};
     }
    }
-   if(!unavailable&&gitState?.present===true&&guardsBusy===undefined&&(guardsState===undefined||now-guardsAt>=guardsEvery||viewState!==undefined&&viewState!==null&&viewState.digest!==guardsDigest&&!viewStale&&now-guardsAt>=guardsMinimum))void askGuards(signal);
+   if(!unavailable&&gitState?.present===true&&guardsBusy===undefined&&(guardsState===undefined||now-guardsAt>=guardsDelay||viewState!==undefined&&viewState!==null&&viewState.digest!==guardsDigest&&!viewStale&&now-guardsAt>=guardsMinimumDelay))void askGuards(signal);
    const checkpoints:FleetCheckpointsV1|undefined=spanned?{...manifestCheckpoint===undefined?{}:{manifest:manifestCheckpoint},...gitCheckpoint===undefined?{}:{git:gitCheckpoint},...viewCheckpoint===undefined||gitState?.present!==true?{}:{view:viewCheckpoint}}:undefined;
    const adopted=options.snapshot?.()??null,shownNow=shown(),refusal=shownNow===null?undefined:{code:shownNow.code,ok:false as const,reason:shownNow.reason.slice(0,512)},failures=options.failures?.()??[];
-   const next=JSON.stringify([options.fallback,snapshot.sync,snapshot.files,snapshot.manifest,snapshot.cursors,snapshot.incoming,started,refusal,failures,gitState?.commit,gitState?.indexTree,gitState?.head,viewState?.digest,viewStale,guardsState,checkpoints===undefined?undefined:[manifestCheckpoint?.cursors,manifestCheckpoint?.manifest,gitCheckpoint?.cursors,gitCheckpoint?.until,gitCheckpoint?.head,gitCheckpoint?.indexTree,viewCheckpoint?.cursors,viewCheckpoint?.until,viewCheckpoint?.digest,viewCheckpoint?.pending]]);
+   const next=JSON.stringify([options.fallback,snapshot.sync,snapshot.files,snapshot.manifest,snapshot.cursors,snapshot.incoming,snapshot.queueBlobs,started,refusal,failures,gitState?.commit,gitState?.indexTree,gitState?.head,viewState?.digest,viewStale,guardsState,checkpoints===undefined?undefined:[manifestCheckpoint?.cursors,manifestCheckpoint?.manifest,gitCheckpoint?.cursors,gitCheckpoint?.until,gitCheckpoint?.head,gitCheckpoint?.indexTree,viewCheckpoint?.cursors,viewCheckpoint?.until,viewCheckpoint?.digest,viewCheckpoint?.pending]]);
    const due=now-wrote>=heartbeat||(next!==signature&&now-wrote>=spacing);
    if(!due||started===""||gitState===undefined&&now-bootAt<heartbeat)return "idle";
    if(!await options.reachable())return "idle";
@@ -858,7 +1024,7 @@ export function createAttesterV1(options:AttesterOptionsV1):AttesterV1{
     const git=gitState,failed=git===undefined||gitUnavailable(git);
     const currentCheckpoints=failed&&checkpoints!==undefined?{...checkpoints.manifest===undefined?{}:{manifest:checkpoints.manifest}}:checkpoints;
      const commit=git?.commit,head=git?.present&&commit!=null?{ref:git.head??"HEAD",commit}:null;
-     await writeAttestationV1(options.storeRoot,{version:1,originId:options.originId,groupId:options.groupId,platform,wallMs:now,hlc:snapshot.hlc,sync:snapshot.sync,code:started,daemonDigest:started,...adopted===null?{}:{snapshot:adopted},...options.eventSource?.()===undefined?{}:{eventSource:options.eventSource()},cursors:snapshot.cursors,files:snapshot.files,manifest:snapshot.manifest,head,indexTree:git?.present&&!failed?git.indexTree:null,view:view===null?null:{staged:view.staged,modified:view.modified,deleted:view.deleted,untracked:view.untracked,digest:view.digest,...(viewStale||failed?{stale:true}:{})},guards:guardsState??null,latency:options.latency?.()??silentLatencyV1(),queue:{incoming:snapshot.incoming},...currentCheckpoints===undefined?{}:{checkpoints:currentCheckpoints},...refusal===undefined?{}:{pending:refusal},...failures.length===0?{}:{failures},...options.fallback===undefined?{}:{fallback:options.fallback}});
+     await writeAttestationV1(options.storeRoot,{version:1,originId:options.originId,groupId:options.groupId,platform,wallMs:now,hlc:snapshot.hlc,sync:snapshot.sync,code:started,daemonDigest:started,capabilities:ATTEST_CAPABILITIES_V1,...snapshot.expected===undefined?{}:{expected:snapshot.expected},...snapshot.publishGround===undefined?{}:{publishGround:snapshot.publishGround},...snapshot.unappliable===undefined?{}:{unappliable:snapshot.unappliable},publishCode:PUBLISH_FLOOR_POLICY_V1.currentPublishCode,...adopted===null?{}:{snapshot:adopted},...options.eventSource?.()===undefined?{}:{eventSource:options.eventSource()},...options.reflog===undefined?{}:{localGit:{porcelain:view===null||failed||view.stale===true||viewStale?null:view.staged+view.modified+view.deleted+view.untracked,reflog:options.reflog().slice(-8)}},cursors:snapshot.cursors,files:snapshot.files,manifest:snapshot.manifest,head,indexTree:git?.present&&!failed?git.indexTree:null,view:view===null?null:{staged:view.staged,modified:view.modified,deleted:view.deleted,untracked:view.untracked,digest:view.digest,...(viewStale||failed?{stale:true}:{})},guards:guardsState??null,latency:options.latency?.()??silentLatencyV1(),queue:{incoming:snapshot.incoming,...snapshot.queueBlobs===undefined||snapshot.queueBlobs.length===0?{}:{blobs:snapshot.queueBlobs}},...currentCheckpoints===undefined?{}:{checkpoints:currentCheckpoints},...refusal===undefined?{}:{pending:refusal},...failures.length===0?{}:{failures},...options.fallback===undefined?{}:{fallback:options.fallback}});
    };
    if(options.store===undefined)await write();
    else{try{await options.store(write);}catch(error){if(error instanceof StoreStalledV1)return "idle";throw error;}}

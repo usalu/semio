@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+const db=new DatabaseSync(":memory:");
+const q=db.prepare("SELECT ? = ? AND ? BETWEEN 1 AND 2048 AND ? = 0 AS allowed");
+for(const [source,held,length,cancelled,expected] of [[1,1,128,0,1],[1,2,128,0,0],[1,1,0,0,0],[1,1,2049,0,0],[1,1,128,1,0]]) assert.equal(q.get(source,held,length,cancelled).allowed,expected);
+const p="🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🔐️edge-context.rs";
+const s=readFileSync(p,"utf8");
+for(const x of ["OriginalEdgeContextReceiver","post_apply_edge_context","EdgeSourceContextRef::read","retirement_demands"])assert.ok(s.includes(x),x);
+console.log("five SQLite custody laws and source checks passed");
+for(const x of ["matches_expected","authority_generation","pack_sha256","spr_sha256"])assert.ok(s.includes(x),x);

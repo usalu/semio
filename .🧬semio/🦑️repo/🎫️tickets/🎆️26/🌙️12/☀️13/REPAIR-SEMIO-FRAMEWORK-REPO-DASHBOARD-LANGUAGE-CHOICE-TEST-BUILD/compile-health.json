@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "crate": "semio-framework-repo-dashboard-language-choice",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261213T0000",
+ "origin": "g1-server",
+ "atMs": 1797144066018,
+ "digest": "c26be3ac978eb688",
+ "firstError": {
+  "target": "lib:semio_framework_repo_dashboard_language_choice",
+  "message": "extern location for semio_ui_tui_core is not a file: /Users/ueli/.lv/o/3f08/s/compile-health/.cache/b/r/m/u/l/p84d36/debug/build/semio-ui-tui-core/9ca51ec2f323f706/out/libsemio_ui_tui_core-9ca51ec2f323f706.rmeta",
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🌐️language-choice/📦️packages/🦀️rust/../../🦀️.rs",
+  "line": 2
+ }
+}

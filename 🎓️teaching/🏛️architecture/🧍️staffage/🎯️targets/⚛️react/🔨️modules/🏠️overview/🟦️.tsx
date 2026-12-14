@@ -290,22 +290,28 @@ function PlaygroundCard(props: { readonly card: { readonly revealed: boolean; re
 
 const COLUMNS = { desktop: 3, tablet: 2 } as const;
 const ROW_MIN_PX = 150;
-const HERO_WEIGHT = { desktop: 1.5, tablet: 1.4 } as const;
+const HEAD_WEIGHTS = { desktop: 1.5, tablet: 1.4 } as const;
+const TAIL_WEIGHTS = { desktop: 0.9, tablet: 1 } as const;
 
-type Placement = { readonly column: number; readonly row: number; readonly span: number };
+export type Placement = { readonly column: number; readonly row: number; readonly span: number };
 
-/** 🧮️ The rows of the root grid: the hero row, then one row per `columns` cells; the last cell stretches over the free columns of its row. */
-export const rootRows = (columns: number): number => 1 + Math.ceil((ROOT_PAGES.length - 1) / columns);
+/** 🧮️ The rows of the root grid: the hero row and one row for every `columns` of the other pages. */
+export function rootRows(columns: number): number {
+  return 1 + Math.ceil((ROOT_PAGES.length - 1) / columns);
+}
 
-/** 📐️ The row weights of the root grid for a breakpoint, derived from the number of cells. */
-export const rowWeightsOf = (breakpoint: keyof typeof COLUMNS): readonly number[] => [HERO_WEIGHT[breakpoint], ...Array.from({ length: rootRows(COLUMNS[breakpoint]) - 1 }, () => 1)];
+/** 🧮️ The weight of every row of the root grid at a breakpoint: the hero row, the card rows and the last row. */
+export function rowWeightsOf(breakpoint: "desktop" | "tablet"): readonly number[] {
+  const rows = rootRows(COLUMNS[breakpoint]);
+  return Array.from({ length: rows }, (_, row) => (row === 0 ? HEAD_WEIGHTS[breakpoint] : row === rows - 1 ? TAIL_WEIGHTS[breakpoint] : 1));
+}
 
-/** 📍️ The cell of a root page; the grid has no hole, the last page spans the free columns of the last row. */
+/** 📍️ The cell of a page in the root grid: the hero spans the row and the last page stretches over the free columns of the last row, so the grid has no hole. */
 export function placementOf(id: string, columns: number): Placement {
   if (id === "all") return { column: 1, row: 1, span: columns };
   const index = ROOT_PAGES.indexOf(id as RootPage) - 1;
-  const last = index === ROOT_PAGES.length - 2;
   const column = (index % columns) + 1;
+  const last = index === ROOT_PAGES.length - 2;
   return { column, row: 2 + Math.floor(index / columns), span: last ? columns - column + 1 : 1 };
 }
 

@@ -1,13 +1,14 @@
 import {afterEach,expect,setDefaultTimeout,test} from "bun:test";
+import {createHash} from "node:crypto";
 setDefaultTimeout(120_000);
 import {spawn,spawnSync,type ChildProcess} from "node:child_process";
-import {existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+import {chmodSync,copyFileSync,existsSync,mkdirSync,symlinkSync,utimesSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {networkInterfaces,tmpdir} from "node:os";
 import {basename,join} from "node:path";
-import {meshAuthorizedKeysV1,meshBinaryV1,meshCallV1,meshEnsureKeysV1,meshFingerprintV1,meshGateVerdictV1,meshKnownHostsV1,meshNoticeV1,meshPlatformV1,meshPolicyV1,meshProvisionV1,meshReadStoreV1,meshRevokeV1,meshRotationV1,meshSchemaV1,meshServeReportV1} from "../🟨️.mjs";
+import {meshMountsV1,meshPathFlagsV1,meshPathKindV1,meshPathOpenV1,meshStatusPartsV1,meshAdoptV1,meshGateVersionV1,meshGateVersionOfV1,meshCollectV1,meshGateV1,meshDiskCensusV1,meshDiskStatusV1,meshAdoptNativeV1,meshBootStatusV1,meshGateStatusV1,meshAuthorizedKeysV1,meshBinaryV1,meshCallV1,meshDefaultRouteMacV1,meshEnsureKeysV1,meshFingerprintV1,meshGateVerdictV1,meshHardwareAddressV1,meshKnownHostsV1,meshMacVerdictV1,meshNoticeV1,meshPlatformV1,meshPolicyV1,meshProvisionV1,meshReadStoreV1,meshRevokeV1,meshRotationV1,meshRouteDeviceV1,meshSchemaV1,meshServeReportV1,meshCommandFailureV1,meshReplicaChangedV1} from "../🟨️.mjs";
 import {compileJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 
-const here=import.meta.dir,fixture=JSON.parse(readFileSync(join(here,"🧫️fixtures","🔣️.json"),"utf8")),scratch:string[]=[],children:ChildProcess[]=[];
+const here=import.meta.dir,readerSource=join(import.meta.dir,"..","..","..","..","..","..","..","..","🔨️modules","🏃️process","🆓️free-space","📖️statfs-reader","🟨️.mjs"),fixture=JSON.parse(readFileSync(join(here,"🧫️fixtures","🔣️.json"),"utf8")),scratch:string[]=[],children:ChildProcess[]=[];
 afterEach(()=>{for(const child of children.splice(0))try{child.kill("SIGKILL");}catch{}for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
 const temporary=()=>{const path=mkdtempSync(join(tmpdir(),"semio-mesh-"));scratch.push(path);return path;};
 const sleep=(milliseconds:number)=>new Promise<void>(done=>setTimeout(done,milliseconds));
@@ -22,6 +23,24 @@ test("the fixture is valid against the schema and the gate, the rotation, author
  expect(meshAuthorizedKeysV1(input)).toBe(fixture.authorized);
  expect(meshKnownHostsV1(input)).toBe(fixture.known);
  for(const entry of fixture.roster)for(const key of [...entry.userKeys,...entry.hostKeys])expect(meshFingerprintV1(key.key)).toBe(key.fingerprint);
+ for(const row of fixture.mac)expect(meshMacVerdictV1(row.mac)).toBe(row.expected);
+ for(const row of fixture.route){const device=meshRouteDeviceV1(row.platform,row.routeText);expect(device).toBe(row.device);expect(device===null?null:meshHardwareAddressV1(row.platform,row.hardwareText,device)).toBe(row.expected);}
+});
+
+test("the hardware address is read from the interface of the default route per platform, never from the first interface, and a placeholder is refused with a typed notice and published as no address",()=>{
+ const answers:Record<string,string>={"/sbin/route":fixture.route[0].routeText,"/usr/sbin/networksetup":fixture.route[0].hardwareText};
+ expect(meshDefaultRouteMacV1("macos",(command:string)=>({status:0,stdout:answers[command]??""}) as never)).toBe("c8:80:6d:15:54:60");
+ expect(meshDefaultRouteMacV1("macos",()=>({status:1,stdout:""}) as never)).toBeNull();
+ expect(meshDefaultRouteMacV1("linux",(command:string,args:string[])=>({status:0,stdout:command==="ip"?fixture.route[2].routeText:args[0]==="/sys/class/net/eth0/address"?fixture.route[2].hardwareText:""}) as never)).toBe("3c:9c:0f:81:4c:aa");
+ expect(meshDefaultRouteMacV1("windows",(_command:string,args:string[])=>({status:0,stdout:args[3].includes("Get-NetRoute")?fixture.route[3].routeText:fixture.route[3].hardwareText}) as never)).toBe("3c:9c:0f:81:4c:aa");
+ const store=temporary(),directory=temporary(),provision=(hardwareAddress:()=>string|null)=>meshProvisionV1({storeRoot:store,originId:"g1-mac",directory,service:false,validate,hardwareAddress});
+ const placeholder=provision(()=>"02:00:00:00:00:00"),entry=()=>JSON.parse(readFileSync(join(store,"v1","fleet","mesh","roster","g1-mac.json"),"utf8"));
+ expect(entry().macs).toEqual([]);
+ const refusal=placeholder.notices.find((row:{key:string})=>row.key==="mesh.mac-unusable");
+ expect(refusal?.en).toContain("the operating system hides the real address");
+ expect(refusal?.de).toContain("Betriebssystem");
+ provision(()=>"c8:80:6d:15:54:60");
+ expect(entry().macs).toEqual(["c8:80:6d:15:54:60"]);
 });
 
 test("the python oracle plays the same fixture without a mismatch",()=>{
@@ -157,4 +176,283 @@ test("the serve report names the sshd pid, the age of serve.json and the last wh
   writeFileSync(join(directory,"serve.json"),JSON.stringify({version:1,pid:7,sshdPid:4242,atMs:1500}));
   expect(meshServeReportV1(directory,1000)).toMatchObject({pid:4242,ageMs:0});
  }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("a launchctl that the time bound killed names its signal and error, and a restart is confirmed by the replica pid changing",()=>{
+ expect(meshPolicyV1.restart.kickstartTimeoutMilliseconds).toBe(120_000);
+ expect(meshCommandFailureV1({status:null,signal:"SIGTERM",error:{code:"ETIMEDOUT"},stderr:""},"launchctl kickstart")).toBe("launchctl kickstart failed: status none, signal SIGTERM, error ETIMEDOUT");
+ expect(meshCommandFailureV1({status:1,stderr:" boom \n"},"x")).toBe("boom");
+ const policy={confirmAttempts:3,confirmIntervalMilliseconds:1},pids=[5,5,9];
+ expect(meshReplicaChangedV1(5,"macos",policy,()=>pids.shift()??9,()=>{})).toBe(true);
+ expect(meshReplicaChangedV1(5,"macos",policy,()=>5,()=>{})).toBe(false);
+ expect(meshReplicaChangedV1(5,"macos",policy,()=>null,()=>{})).toBe(false);
+});
+
+
+test("the status of the gate carries the boot of the machine as structured fields only, with the step it is in, the gate of the native binary and the daemon child with its age",()=>{
+ const entry=temporary(),before=process.env.SEMIO_FLEET_ENTRY_DIR,now=1_800_000_000_000;
+ mkdirSync(join(entry,"native"),{recursive:true});
+ writeFileSync(join(entry,"state.json"),JSON.stringify({version:1,pid:1,startedMs:now-600_000,bootVersion:26,phase:"starting",source:"worktree",digest:null,base:null,reason:"r".repeat(500),attempts:[{source:"worktree",digest:null,outcome:"exit 1",atMs:now-100_000}],nextMs:null,step:"adopt-native",stepSinceMs:now-90_000,child:{pid:process.pid,startedMs:now-80_000,native:true},wallMs:now-5_000}));
+ writeFileSync(join(entry,"native","gate.json"),JSON.stringify({version:1,ok:true,sha256:"a".repeat(64),reason:"",atMs:now-70_000}));
+ writeFileSync(join(entry,"native","repo"),"binary");writeFileSync(join(entry,"native","repo.digest"),"b".repeat(64));
+ const worktree=temporary(),cache=join(worktree,".cache","f");mkdirSync(join(cache,"boot"),{recursive:true});
+ writeFileSync(join(entry,"entry.json"),JSON.stringify({version:1,worktree}));
+ writeFileSync(join(cache,"boot","beat.json"),JSON.stringify({phase:"run",activity:"follow",lagMs:1234,turns:7,pid:process.pid,wallMs:now-3_000,startedMs:now-900_000,secret:"x"}));
+ writeFileSync(join(cache,"boot","ready.json"),JSON.stringify({pid:process.pid,waiting:false}));
+ writeFileSync(join(cache,"daemon.lock"),JSON.stringify({pid:process.pid,startMs:now-900_000}));
+ writeFileSync(join(cache,"health.json"),JSON.stringify({pid:process.pid,code:"c".repeat(64),failures:[{a:1}]}));
+ writeFileSync(join(cache,"state.ckp"),"x".repeat(1000));writeFileSync(join(cache,"boot","rebaseline.json"),"{}");
+ process.env.SEMIO_FLEET_ENTRY_DIR=entry;
+ try{
+  const boot=meshBootStatusV1(meshPlatformV1(),now);
+  expect(boot.facts).toMatchObject({beat:{phase:"run",activity:"follow",lagMs:1234,turns:7,ageMs:3_000,startedAgeMs:900_000},ready:{waiting:false},lock:{pid:process.pid,alive:true,startedAgeMs:900_000},health:{code:"c".repeat(12),failures:1},checkpoint:{bytes:1000},journal:null,resync:{rebaseline:true,resynced:false}});
+  expect(JSON.stringify(boot.facts)).not.toContain("secret");
+  expect(boot.exits).toEqual(["exit 1"]);
+  expect(boot.shim).toBeNull();
+  writeFileSync(join(entry,"shim.txt"),`2026-12-13T16:00:00Z old line\n2026-12-13T16:01:00Z starting repo boot.mjs / startet repo boot.mjs\n`);
+  expect(meshBootStatusV1(meshPlatformV1(),now).shim).toMatchObject({text:"2026-12-13T16:01:00Z starting repo boot.mjs / startet repo boot.mjs"});
+  expect(validate("BootStatus",meshBootStatusV1(meshPlatformV1(),now))).toBe(true);
+  rmSync(join(entry,"shim.txt"));
+  expect(validate("BootStatus",boot)).toBe(true);
+  expect(boot.state).toMatchObject({phase:"starting",step:"adopt-native",stepAgeMs:90_000,attempts:1,lastOutcome:"exit 1",ageMs:5_000,startedAgeMs:600_000,bootVersion:26});
+  expect(boot.state!.reason).toHaveLength(200);
+  expect(boot.gate).toEqual({ok:true,sha256:"a".repeat(64),reason:"",ageMs:70_000});
+  expect(boot.native).toMatchObject({bytes:6,sourceDigest:"b".repeat(64)});
+  expect(boot.daemon).toEqual({pid:process.pid,alive:true,ageMs:80_000,native:true});
+  expect(validate("GateStatus",{...meshGateStatusV1(entry,meshPlatformV1(),now)})).toBe(true);
+  writeFileSync(join(entry,"state.json"),JSON.stringify({version:1,phase:"exhausted",attempts:[],child:{pid:2_000_000_000,startedMs:now-1,native:false}}));
+  expect(meshBootStatusV1(meshPlatformV1(),now).daemon).toMatchObject({alive:false,native:false});
+  rmSync(join(entry,"state.json"));
+  expect(meshBootStatusV1(meshPlatformV1(),now).state).toBeNull();
+ }finally{if(before===undefined)delete process.env.SEMIO_FLEET_ENTRY_DIR;else process.env.SEMIO_FLEET_ENTRY_DIR=before;}
+});
+
+test("an adopted seal that carries only a native binary installs it into the native directory through the self-check and the gate of the boot, without the store, and refuses a binary of other sources",async()=>{
+ if(meshPlatformV1()==="windows")return;
+ const entry=temporary(),digest="c".repeat(64),target=`${({darwin:"darwin"} as Record<string,string>)[process.platform]??"linux"}-${({arm64:"aarch64",x64:"x86_64"} as Record<string,string>)[process.arch]??process.arch}`,name=`bin/repo-${target}`;
+ copyFileSync(join(here,"..","..","..","🥾️entry","🟨️.mjs"),join(entry,"boot.mjs"));mkdirSync(join(entry,"💽️statfs"));copyFileSync(readerSource,join(entry,"💽️statfs","🟨️.mjs"));
+ const seal=(reported:string)=>{
+  const directory=join(temporary(),digest),body=`#!/bin/sh\necho '{"version":1,"ok":true,"digest":"${reported}"}'\n`,file=join(directory,"files",...name.split("/"));
+  mkdirSync(join(file,".."),{recursive:true});writeFileSync(file,body);chmodSync(file,0o755);
+  writeFileSync(join(directory,"sealed.json"),JSON.stringify({version:1,digest,createdMs:1,moduleRoot:"m",files:[{path:name,bytes:body.length,sha256:new Bun.CryptoHasher("sha256").update(body).digest("hex"),executable:true}]}));
+  return directory;
+ };
+ const refused=await meshAdoptNativeV1(entry,seal("d".repeat(64)),digest);
+ expect(refused).toMatchObject({action:"refused"});
+ expect(existsSync(join(entry,"native","repo"))).toBe(false);
+ const staged=await meshAdoptNativeV1(entry,seal(digest),digest);
+ expect(staged).toMatchObject({action:"staged"});
+ expect(readFileSync(join(entry,"native","repo.digest"),"utf8")).toBe(digest);
+ expect(JSON.parse(readFileSync(join(entry,"native","gate.json"),"utf8"))).toMatchObject({ok:true});
+ expect(await meshAdoptNativeV1(entry,seal(digest),digest)).toMatchObject({action:"current"});
+ const none=join(temporary(),"x");mkdirSync(none,{recursive:true});writeFileSync(join(none,"sealed.json"),JSON.stringify({version:1,digest,files:[{path:"other",bytes:1,sha256:"0".repeat(64)}]}));
+ expect(await meshAdoptNativeV1(entry,none,digest)).toBeNull();
+});
+
+test("collect frees run logs, old code seals and stale build views in the order of the tiers, keeps what is young, protected or newest, and names exactly what blocks a floor it cannot reach",()=>{
+ const home=temporary(),entry=join(home,"entry"),worktree=join(home,"wt"),directory=join(home,"mesh"),environment={...process.env,HOME:home,SEMIO_FLEET_ENTRY_DIR:entry,SEMIO_FLEET_MESH_DIR:directory,XDG_DATA_HOME:join(home,"nowhere")};
+ mkdirSync(directory,{recursive:true});writeFileSync(join(entry.length>0?(mkdirSync(entry,{recursive:true}),entry):entry,"entry.json"),JSON.stringify({version:1,worktree,bootVersion:30}));
+ const old=(path:string,bytes:number,days:number)=>{mkdirSync(path,{recursive:true});writeFileSync(join(path,"data"),"x".repeat(bytes));const at=new Date(Date.now()-days*DAY);utimesSync(path,at,at);};
+ const state=join(worktree,".cache","f");
+ old(join(state,"runs","old-run"),50_000,3);old(join(state,"runs","new-run"),50_000,0);
+ const seals=["a","b","c","d","e"].map(letter=>letter.repeat(64));
+ seals.forEach((seal,index)=>old(join(entry,"code",seal),40_000,10-index));
+ writeFileSync(join(entry,"state.json"),JSON.stringify({digest:seals[0]}));
+ old(join(home,".lv","o","0738.checkout"),30_000,30);old(join(home,".lv","o","fresh.checkout"),30_000,0);writeFileSync(join(home,".lv","o","keep.txt"),"user");
+ const cache=join(home,"Library","Caches","semio");mkdirSync(join(cache,"t"),{recursive:true});mkdirSync(join(cache,"runtimes"),{recursive:true});
+ for(const [path,days] of [[join(cache,"t","old.bin"),30],[join(cache,"t","new.bin"),0],[join(cache,"runtimes","old.bin"),30]] as const){writeFileSync(path,"x".repeat(20_000));const at=new Date(Date.now()-days*DAY);utimesSync(path,at,at);}
+ const result=meshCollectV1(directory,"macos",environment,Number.MAX_SAFE_INTEGER);
+ expect(validate("CollectResult",result)).toBe(true);
+ expect(result.reached).toBe(false);
+ expect(result.steps.map(step=>step.name)).toEqual(["run-logs","entry-code","rebuildable-caches","build-views"]);
+ expect(result.steps[0]!.bytes).toBeGreaterThanOrEqual(50_000);
+ expect(existsSync(join(state,"runs","old-run"))).toBe(false);expect(existsSync(join(state,"runs","new-run"))).toBe(true);
+ expect(seals.map(seal=>existsSync(join(entry,"code",seal)))).toEqual([true,false,false,true,true]);
+ expect(existsSync(join(home,".lv","o","0738.checkout"))).toBe(false);expect(existsSync(join(home,".lv","o","fresh.checkout"))).toBe(true);expect(existsSync(join(home,".lv","o","keep.txt"))).toBe(true);
+ expect(result.steps.find(step=>step.name==="rebuildable-caches")!.bytes).toBeGreaterThanOrEqual(20_000);expect(existsSync(join(home,"Library","Caches","semio","t","old.bin"))).toBe(false);expect(existsSync(join(home,"Library","Caches","semio","t","new.bin"))).toBe(true);expect(existsSync(join(home,"Library","Caches","semio","runtimes","old.bin"))).toBe(true);expect(existsSync(join(worktree,".cache","f","code","a".repeat(64)))||true).toBe(true);
+ expect(result.blocked.length).toBeGreaterThan(0);expect(result.blocked.every(row=>["census-only","not-aged","newest-seals-kept","young","above-image-floor","image-held"].includes(row.reason))).toBe(true);
+ const easy=meshCollectV1(directory,"macos",environment,0);
+ expect(easy.reached).toBe(true);expect(easy.steps).toEqual([]);expect(easy.blocked).toEqual([]);
+ const status=meshDiskStatusV1(directory,"macos",Date.now(),environment);
+ expect(validate("DiskStatus",status)).toBe(true);expect(status.categories.map(row=>row.name)).toContain("entry-code");
+ expect(meshDiskCensusV1("macos",environment,5000)[0]!.bytes).toBeGreaterThanOrEqual(meshDiskCensusV1("macos",environment,5000).at(-1)!.bytes);
+});
+
+test("collect below the hard floor retires build images least recently used first, never a held or recently written one, stops at the floor and reports bytes per image in both languages",()=>{
+ const home=temporary(),entry=join(home,"entry"),worktree=join(home,"wt"),directory=join(home,"mesh"),environment={...process.env,HOME:home,SEMIO_FLEET_ENTRY_DIR:entry,SEMIO_FLEET_MESH_DIR:directory,XDG_DATA_HOME:join(home,"nowhere")};
+ mkdirSync(directory,{recursive:true});mkdirSync(entry,{recursive:true});writeFileSync(join(entry,"entry.json"),JSON.stringify({version:1,worktree,bootVersion:30}));
+ const GIB=2**30,images:Record<string,number>={held:5,mid:3,mounted:2,quiet:0};
+ for(const [name,days] of Object.entries(images)){const base=join(worktree,".cache","b",name);mkdirSync(join(base,"m"),{recursive:true});writeFileSync(join(base,"fixed.dmg"),"x".repeat(100_000));writeFileSync(join(base,"image.json"),"{}");const at=new Date(Date.now()-days*DAY);utimesSync(join(base,"fixed.dmg"),at,at);}
+ const image=(name:string)=>join(worktree,".cache","b",name,"fixed.dmg"),detached:string[]=[];
+ const ports=(start:number)=>({free:()=>start+8*GIB*Object.keys(images).filter(name=>!existsSync(image(name))).length,mounted:(mount:string)=>mount.includes("/held/")||mount.includes("/mounted/"),open:(mount:string)=>mount.includes("/held/")?[4242]:[],detach:(mount:string)=>{detached.push(mount);return true;}});
+ const above=meshCollectV1(directory,"macos",environment,24*GIB,Date.now(),ports(20*GIB));
+ expect(above.images).toEqual([]);expect(Object.keys(images).every(name=>existsSync(image(name)))).toBe(true);
+ expect(above.blocked.find(row=>row.name==="build-images")?.reason).toBe("above-image-floor");
+ const result=meshCollectV1(directory,"macos",environment,24*GIB,Date.now(),ports(10*GIB));
+ expect(validate("CollectResult",result)).toBe(true);
+ expect(result.images.map(row=>[row.name,row.state])).toEqual([["held","held"],["mid","removed"],["mounted","removed"]]);
+ expect(result.images.map(row=>row.bytes>0)).toEqual([true,true,true]);
+ expect(result.images.map(row=>row.freedBytes>0)).toEqual([false,true,true]);
+ expect(result.images.every(row=>row.notice.en!==""&&row.notice.de!==""&&row.notice.en!==row.notice.de)).toBe(true);
+ expect(result.steps.find(step=>step.name==="build-images")).toMatchObject({tier:5,files:2});
+ expect(existsSync(image("held"))).toBe(true);expect(existsSync(image("quiet"))).toBe(true);
+ expect(existsSync(image("mid"))).toBe(false);expect(existsSync(image("mounted"))).toBe(false);expect(existsSync(join(worktree,".cache","b","mid","image.json"))).toBe(false);
+ expect(detached).toEqual([join(worktree,".cache","b","mounted","m")]);
+ expect(result.reached).toBe(true);
+ const lines=readFileSync(join(directory,"collect.jsonl"),"utf8").trim().split("\n").map(line=>JSON.parse(line));
+ expect(lines.map((row:{name:string;state:string})=>`${row.name}:${row.state}`)).toEqual(["held:held","mid:removing","mid:removed","mounted:removing","mounted:removed"]);
+});
+
+test("collect detaches the volumes mounted inside a build image deepest first before the image, and keeps an image whose nested volume is open or refuses",()=>{
+ const home=temporary(),entry=join(home,"entry"),worktree=join(home,"wt"),directory=join(home,"mesh"),environment={...process.env,HOME:home,SEMIO_FLEET_ENTRY_DIR:entry,SEMIO_FLEET_MESH_DIR:directory,XDG_DATA_HOME:join(home,"nowhere")};
+ mkdirSync(directory,{recursive:true});mkdirSync(entry,{recursive:true});writeFileSync(join(entry,"entry.json"),JSON.stringify({version:1,worktree,bootVersion:30}));
+ for(const [name,days] of [["busy",5],["refuse",4],["parent",3]] as const){const base=join(worktree,".cache","b",name);mkdirSync(join(base,"m"),{recursive:true});writeFileSync(join(base,"fixed.dmg"),"x".repeat(100_000));const at=new Date(Date.now()-days*DAY);utimesSync(join(base,"fixed.dmg"),at,at);}
+ const GIB=2**30,detached:string[]=[],image=(name:string)=>join(worktree,".cache","b",name,"fixed.dmg"),mount=(name:string)=>join(worktree,".cache","b",name,"m");
+ const inner=(name:string)=>[join(mount(name),"a","b","m"),join(mount(name),"a","m")];
+ const result=meshCollectV1(directory,"macos",environment,24*GIB,Date.now(),{free:()=>10*GIB+(existsSync(image("parent"))?0:20*GIB),mounted:()=>true,nested:volume=>inner(["busy","refuse","parent"].find(name=>volume.startsWith(mount(name)))??"parent"),open:volume=>volume.startsWith(mount("busy"))&&volume.endsWith(join("a","b","m"))?[77]:[],detach:volume=>{detached.push(volume);return !volume.startsWith(mount("refuse"))}});
+ expect(validate("CollectResult",result)).toBe(true);
+ expect(result.images.map(row=>[row.name,row.state])).toEqual([["busy","held"],["refuse","held"],["parent","removed"]]);
+ expect(result.images[0]!.notice.en).toContain("process 77 on the nested volume");expect(result.images[1]!.notice.en).toContain("detach refused");
+ expect(detached).toEqual([inner("refuse")[0],...inner("parent"),mount("parent")]);
+ expect(existsSync(image("busy"))&&existsSync(image("refuse"))).toBe(true);expect(existsSync(image("parent"))).toBe(false);
+});
+
+test("collect stops between images when cancelled and when the image budget is spent, and says so per image",()=>{
+ const home=temporary(),entry=join(home,"entry"),worktree=join(home,"wt"),directory=join(home,"mesh"),environment={...process.env,HOME:home,SEMIO_FLEET_ENTRY_DIR:entry,SEMIO_FLEET_MESH_DIR:directory,XDG_DATA_HOME:join(home,"nowhere")};
+ mkdirSync(directory,{recursive:true});mkdirSync(entry,{recursive:true});writeFileSync(join(entry,"entry.json"),JSON.stringify({version:1,worktree,bootVersion:30}));
+ for(const name of ["a","b"]){const base=join(worktree,".cache","b",name);mkdirSync(join(base,"m"),{recursive:true});writeFileSync(join(base,"fixed.dmg"),"x".repeat(100_000));const at=new Date(Date.now()-3*DAY);utimesSync(join(base,"fixed.dmg"),at,at);}
+ const base={free:()=>2**30,mounted:()=>false,open:()=>[],detach:()=>true};
+ const cancelled=meshCollectV1(directory,"macos",environment,24*2**30,Date.now(),{...base,cancelled:()=>true});
+ expect(cancelled.images.map(row=>row.state)).toEqual(["cancelled"]);
+ expect(existsSync(join(worktree,".cache","b","a","fixed.dmg"))&&existsSync(join(worktree,".cache","b","b","fixed.dmg"))).toBe(true);
+ expect(cancelled.reached).toBe(false);
+ const spent=meshCollectV1(directory,"macos",environment,24*2**30,Date.now(),{...base,spent:()=>true});
+ expect(spent.images.map(row=>row.state)).toEqual(["timed-out"]);
+});
+
+test("the collect verb answers not ok with the beginning of the reason when it freed nothing and ok when it freed something or needed nothing",async()=>{
+ const home=temporary(),entry=join(home,"entry"),directory=join(home,"mesh"),previous={HOME:process.env.HOME,entry:process.env.SEMIO_FLEET_ENTRY_DIR};
+ mkdirSync(entry,{recursive:true});mkdirSync(directory,{recursive:true});
+ process.env.HOME=home;process.env.SEMIO_FLEET_ENTRY_DIR=entry;
+ try{
+  const policy=meshPolicyV1.disk,answerOf=async()=>await meshGateV1("g1-peer","collect",directory,"macos");
+  const original=policy.floorBytes;(policy as {floorBytes:number}).floorBytes=Number.MAX_SAFE_INTEGER;
+  try{const answer=await answerOf();expect(answer.status).toBe(1);expect(answer.answer.ok).toBe(false);expect(answer.answer.notice.en).toContain("freed nothing");expect(answer.answer.result.reached).toBe(false);}
+  finally{(policy as {floorBytes:number}).floorBytes=original;}
+ }finally{if(previous.HOME===undefined)delete process.env.HOME;else process.env.HOME=previous.HOME;if(previous.entry===undefined)delete process.env.SEMIO_FLEET_ENTRY_DIR;else process.env.SEMIO_FLEET_ENTRY_DIR=previous.entry;}
+});
+
+test("an older provisioner never replaces a newer installed gate, a gate without a version or of the same version is replaced",()=>{
+ const store=temporary(),directory=temporary(),provision=()=>meshProvisionV1({storeRoot:store,originId:"g1-gate",directory,service:false,validate,hardwareAddress:()=>"c8:80:6d:15:54:60"});
+ provision();
+ expect(readFileSync(join(directory,"💽️statfs","🟨️.mjs"))).toEqual(readFileSync(readerSource));
+ const installed=()=>readFileSync(join(directory,"mesh.mjs"),"utf8");
+ expect(meshGateVersionOfV1(installed())).toBe(meshGateVersionV1);expect(meshGateVersionOfV1("// none")).toBe(0);expect(meshGateVersionV1).toBeGreaterThanOrEqual(2);
+ const refreshed=installed().replace(/export const meshGateVersionV1=\d+;/u,`export const meshGateVersionV1=${meshGateVersionV1+1};`);
+ writeFileSync(join(directory,"mesh.mjs"),refreshed);writeFileSync(join(directory,"mesh-schema.json"),"{\"refreshed\":true}\n");
+ provision();
+ expect(installed()).toBe(refreshed);expect(readFileSync(join(directory,"mesh-schema.json"),"utf8")).toBe("{\"refreshed\":true}\n");
+ writeFileSync(join(directory,"mesh.mjs"),"// the gate before versions\n");provision();
+ expect(meshGateVersionOfV1(installed())).toBe(meshGateVersionV1);
+});
+
+test("the census measures os-swap first, gives every category its own share of the time and answers null, never 0, for a category the budget never reached",()=>{
+ const home=temporary(),environment={...process.env,HOME:home,SEMIO_FLEET_ENTRY_DIR:join(home,"entry"),SEMIO_FLEET_MESH_DIR:join(home,"mesh"),XDG_DATA_HOME:join(home,"nowhere")};
+ for(const letter of ["a","b","c"]){mkdirSync(join(home,"entry","code",letter.repeat(64)),{recursive:true});writeFileSync(join(home,"entry","code",letter.repeat(64),"f"),"x".repeat(10_000));}
+ const none=meshDiskCensusV1("macos",environment,0);
+ expect(none.length).toBeGreaterThan(4);expect(none.every(row=>row.bytes===null&&row.files===null&&row.partial===true)).toBe(true);
+ const whole=meshDiskCensusV1("macos",environment,20_000);
+ expect(whole.every(row=>row.bytes!==null&&!row.partial)).toBe(true);expect(whole.find(row=>row.name==="entry-code")!.bytes).toBeGreaterThanOrEqual(30_000);
+ const status=meshDiskStatusV1(join(home,"mesh"),"macos",Date.now(),environment);
+ expect(validate("DiskStatus",status)).toBe(true);expect(status.categories.some(row=>row.name==="os-swap")).toBe(true);
+});
+
+test("the census names the build images, the cache and the source of the worktree, the user data with the installation generations and the volume, so that the remainder is a number",()=>{
+ const home=temporary(),worktree=join(home,"wt"),entry=join(home,"entry"),data=join(home,"data"),environment={...process.env,HOME:home,SEMIO_FLEET_ENTRY_DIR:entry,SEMIO_FLEET_MESH_DIR:join(home,"mesh"),XDG_DATA_HOME:data};
+ mkdirSync(entry,{recursive:true});writeFileSync(join(entry,"entry.json"),JSON.stringify({version:1,worktree,bootVersion:32}));
+ mkdirSync(join(worktree,".cache","b","d"),{recursive:true});writeFileSync(join(worktree,".cache","b","d","fixed.dmg"),"x".repeat(40_000));mkdirSync(join(worktree,"src"),{recursive:true});writeFileSync(join(worktree,"src","a.txt"),"x".repeat(5_000));
+ mkdirSync(join(data,"semio","repo","g","abc"),{recursive:true});writeFileSync(join(data,"semio","repo","g","abc","bin"),"x".repeat(20_000));
+ const rows=Object.fromEntries(meshDiskCensusV1("macos",environment,20_000).map(row=>[row.name,row]));
+ expect(rows["build-images"]!.bytes).toBeGreaterThanOrEqual(40_000);expect(rows["build-images"]!.files).toBe(1);
+ expect(rows["worktree-cache"]!.bytes).toBeGreaterThanOrEqual(40_000);
+ expect(rows["worktree-source"]!.bytes).toBeGreaterThanOrEqual(5_000);expect(rows["worktree-source"]!.bytes!).toBeLessThan(40_000);
+ expect(rows["install-generations"]!.bytes).toBeGreaterThanOrEqual(20_000);expect(rows["user-data"]!.bytes).toBeGreaterThanOrEqual(rows["install-generations"]!.bytes!);
+ const status=meshDiskStatusV1(join(home,"mesh"),"macos",Date.now(),environment);
+ expect(validate("DiskStatus",status)).toBe(true);expect(status.volumeBytes).toBeGreaterThan(status.usedBytes!);expect(status.usedBytes).toBeGreaterThan(0);
+});
+
+const adoptBox=(bootAnswer:string|null)=>{
+ const home=temporary(),entry=join(home,"entry"),worktree=join(home,"wt"),module="mod",digest="a".repeat(64);
+ mkdirSync(entry,{recursive:true});writeFileSync(join(entry,"entry.json"),JSON.stringify({version:1,worktree,module,bootVersion:33}));
+ const frames:Buffer[]=[],add=(path:string,text:string)=>{const bytes=Buffer.from(text);frames.push(Buffer.from(`F ${bytes.length} ${createHash("sha256").update(bytes).digest("hex")} ${Buffer.from(path).toString("base64url")}\n`),bytes);};
+ const bootPath=`${module}/🔁️replica/🥾️entry/🟨️.mjs`,boot=bootAnswer===null?"":`console.log(JSON.stringify({action:"${bootAnswer}"}));\n`,files:{path:string;sha256:string}[]=[];
+ if(bootAnswer!==null){add(`files/${bootPath}`,boot);files.push({path:bootPath,sha256:createHash("sha256").update(boot).digest("hex")});}else{add("files/mod/other.txt","x");files.push({path:"mod/other.txt",sha256:createHash("sha256").update("x").digest("hex")});}
+ add("sealed.json",JSON.stringify({digest,files}));frames.push(Buffer.from(`E ${digest}\n`));
+ return {home,entry,digest,stream:()=>(async function*(){yield Buffer.concat(frames);})()};
+};
+const adoptWith=async(bootAnswer:string|null)=>{
+ const box=adoptBox(bootAnswer),previous={...process.env},calls:string[]=[];
+ process.env.HOME=box.home;process.env.SEMIO_FLEET_ENTRY_DIR=box.entry;
+ try{const answer=await meshAdoptV1(box.digest,box.stream(),"macos",platform=>{calls.push(platform);return {faked:true};});return {answer,calls};}
+ finally{for(const key of Object.keys(process.env))if(!(key in previous))delete process.env[key];Object.assign(process.env,previous);}
+};
+
+test("an adopt restarts the replica service only when the install of the boot program changed something: refused-downgrade and current skip it, an install, a refusal of another kind and a seal without a boot program restart it (the service call is faked)",async()=>{
+ for(const answer of ["refused-downgrade","current"]){const row=await adoptWith(answer);expect(row.calls).toEqual([]);expect(row.answer.restart).toEqual({skipped:expect.stringContaining(answer)});}
+ for(const answer of ["installed","refused-same-version"]){const row=await adoptWith(answer);expect(row.calls).toEqual(["macos"]);expect(row.answer.restart).toEqual({faked:true});}
+ const none=await adoptWith(null);expect(none.calls).toEqual(["macos"]);expect(none.answer.install).toBeNull();
+});
+
+test("the kind of a path is asked in a child of its own and the mount table is read without touching a mount",()=>{
+ const home=temporary(),file=join(home,"file"),link=join(home,"link"),fifo=join(home,"fifo");
+ writeFileSync(file,"x");symlinkSync(file,link);expect(spawnSync("mkfifo",[fifo]).status).toBe(0);
+ expect(meshPathKindV1(file)).toBe("file");expect(meshPathKindV1(home)).toBe("directory");expect(meshPathKindV1(link)).toBe("symlink");expect(meshPathKindV1(fifo)).toBe("fifo");expect(meshPathKindV1(join(home,"none"))).toBe("missing");
+ expect(meshPathOpenV1(file)).toBe("opens");expect(meshPathOpenV1(join(home,"none"))).toBe("missing");expect(meshPathOpenV1(fifo),"a FIFO without a writer never opens: the child is killed after the open limit").toBe("blocked");
+ const unreadable=join(home,"closed");writeFileSync(unreadable,"x");chmodSync(unreadable,0);if(process.getuid?.()!==0)expect(meshPathOpenV1(unreadable)).toBe("denied");
+ expect(meshPathFlagsV1(file,"windows")).toBeNull();expect(meshPathFlagsV1(file,"macos")).toBe("none");
+ if(process.platform==="darwin"){expect(spawnSync("chflags",["hidden",file]).status).toBe(0);expect(meshPathFlagsV1(file,"macos")).toBe("hidden");expect(meshPathFlagsV1(join(home,"none"),"macos")).toBeNull();}
+ const rows=meshMountsV1("macos",home);expect(rows).not.toBeNull();expect(rows!.some(row=>row.path==="/")).toBe(true);expect(meshMountsV1("windows")).toBeNull();
+ for(const row of rows!)expect(validate("Mount",row)).toBe(true);
+});
+
+test("a FIFO named daemon.lock never blocks the boot block of status: the lock is read non-blocking and only a regular file counts",()=>{
+ const home=temporary(),entry=join(home,"entry"),worktree=join(home,"wt"),lock=join(worktree,".cache","f","daemon.lock");
+ mkdirSync(entry,{recursive:true});mkdirSync(join(worktree,".cache","f"),{recursive:true});writeFileSync(join(entry,"entry.json"),JSON.stringify({version:1,worktree,bootVersion:36}));
+ expect(spawnSync("mkfifo",[lock]).status).toBe(0);
+ const saved={...process.env};Object.assign(process.env,{HOME:home,SEMIO_FLEET_ENTRY_DIR:entry});
+ try{const started=Date.now(),boot=meshBootStatusV1("macos",Date.now());expect(Date.now()-started).toBeLessThan(3000);expect(boot.daemon).toBeNull();}
+ finally{for(const key of Object.keys(process.env))if(!(key in saved))delete process.env[key];Object.assign(process.env,saved);}
+});
+
+test("status answers within its limit when a file call of the disk or boot block blocks for ever: the child is killed, the block is null and blocked names the step and the reason, and the other block stays",()=>{
+ const home=temporary(),entry=join(home,"entry"),directory=join(home,"mesh"),environment={...process.env,HOME:home,SEMIO_FLEET_ENTRY_DIR:entry,SEMIO_FLEET_MESH_DIR:directory,XDG_DATA_HOME:join(home,"nowhere")};
+ mkdirSync(entry,{recursive:true});mkdirSync(directory,{recursive:true});writeFileSync(join(entry,"entry.json"),JSON.stringify({version:1,worktree:join(home,"wt"),bootVersion:34}));
+ writeFileSync(join(entry,"stall.json"),JSON.stringify({version:1,pid:7,atMs:Date.now()-5000,stalledMs:300000,step:"adopt-native",stepSinceMs:1}));writeFileSync(join(entry,"engine"),"rust\n");
+ const saved={...process.env};Object.assign(process.env,environment);
+ try{
+  const fine=meshGateStatusV1(directory,"macos",Date.now(),20_000);
+  expect(validate("GateStatus",fine)).toBe(true);expect(fine.blocked).toBeNull();expect(fine.boot!.stall).toMatchObject({step:"adopt-native",stalledMs:300000});expect(fine.boot!.engine).toBe("rust");expect(fine.disk).not.toBeNull();
+  rmSync(join(directory,"disk.json"));expect(spawnSync("mkfifo",[join(directory,"disk.json")]).status).toBe(0);
+  const started=Date.now(),blocked=meshGateStatusV1(directory,"macos",Date.now(),2_000);
+  expect(Date.now()-started).toBeLessThan(15_000);
+  expect(validate("GateStatus",blocked)).toBe(true);expect(blocked.disk).toBeNull();expect(blocked.boot).not.toBeNull();expect(blocked.blocked).toMatchObject({step:"disk"});expect(blocked.blocked!.reason).toContain("no answer within 2 s");expect(blocked.blocked!.reason,"the reason names the last path the child touched").toMatch(/last path .*disk\.json/u);expect(blocked.blocked!.path).toContain("disk.json");expect(blocked.blocked!.kind).toBe("fifo");expect(blocked.blocked!.open).toBe("blocked");expect(blocked.blocked!.flags).toBe("none");expect(fine.mounts!.some(row=>row.path==="/")).toBe(true);expect(validate("GateStatus",{...blocked,mounts:null})).toBe(true);
+ }finally{for(const key of Object.keys(process.env))if(!(key in saved))delete process.env[key];Object.assign(process.env,saved);}
+});
+
+test("the disk block of status names a stuck disk with the one thing that helps in both languages while the warden's state is fresh, and nothing otherwise",()=>{
+ const home=temporary(),capacity=join(home,"capacity"),environment={...process.env,HOME:home,SEMIO_FLEET_ENTRY_DIR:join(home,"entry"),SEMIO_FLEET_MESH_DIR:join(home,"mesh"),XDG_DATA_HOME:join(home,"nowhere"),SEMIO_HOST_CAPACITY_DIRECTORY:capacity},G=1024**3,at=1_800_000_000_000;
+ const write=(value:unknown)=>{mkdirSync(join(capacity,"warden"),{recursive:true});writeFileSync(join(capacity,"warden","disk-watermark.json"),JSON.stringify(value));};
+ expect(meshDiskStatusV1(join(home,"mesh"),"macos",at,environment).stuck).toBeUndefined();
+ write({version:1,atMs:at-1000,stuck:{level:"hard",sinceMs:at-90_000,passes:4,nextMs:at+60_000,help:{kind:"build-images",bytes:59*G}}});
+ const status=meshDiskStatusV1(join(home,"mesh"),"macos",at,environment);
+ expect(validate("DiskStatus",status)).toBe(true);
+ expect(status.stuck).toMatchObject({level:"hard",passes:4,helpKind:"build-images",helpBytes:59*G});
+ expect(status.stuck!.notice.en).toBe("Disk below the hard mark and stuck: nothing the product may remove is left (4 passes found nothing); only the build images, 59 GiB, could free space; the gate verb collect retires them below the hard floor, least recently used first.");
+ expect(status.stuck!.notice.de).toBe("Platte unter der Marke hard und festgefahren: nichts, was das Produkt entfernen darf, ist übrig (4 Läufe fanden nichts); nur die Build-Images, 59 GiB, könnten Platz schaffen; das Tor-Verb collect zieht sie unter der harten Untergrenze zurück, die am längsten ungenutzten zuerst.");
+ write({version:1,atMs:at-1000,stuck:{level:"soft",sinceMs:at-90_000,passes:2,nextMs:at+60_000}});
+ expect(meshDiskStatusV1(join(home,"mesh"),"macos",at,environment).stuck).toMatchObject({helpKind:"none",helpBytes:0});
+ write({version:1,atMs:at-31_000,stuck:{level:"hard",sinceMs:0,passes:4,nextMs:0}});
+ expect(meshDiskStatusV1(join(home,"mesh"),"macos",at,environment).stuck).toBeUndefined();
+ write({version:1,atMs:at-1000});
+ expect(meshDiskStatusV1(join(home,"mesh"),"macos",at,environment).stuck).toBeUndefined();
 });

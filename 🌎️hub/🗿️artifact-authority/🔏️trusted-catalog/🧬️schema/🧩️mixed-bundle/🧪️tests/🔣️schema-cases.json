@@ -1,0 +1,44 @@
+{
+  "cases": [
+    {
+      "id": "unchanged",
+      "accepted": true
+    },
+    {
+      "id": "missing-witness",
+      "accepted": false
+    },
+    {
+      "id": "missing-evidence",
+      "accepted": false
+    },
+    {
+      "id": "foreign-field",
+      "accepted": false
+    },
+    {
+      "id": "null-creation",
+      "accepted": false
+    },
+    {
+      "id": "unknown-creation-field",
+      "accepted": false
+    },
+    {
+      "id": "invalid-group-cut",
+      "accepted": false
+    },
+    {
+      "id": "both-package-shapes",
+      "accepted": false
+    },
+    {
+      "id": "wrong-version",
+      "accepted": false
+    },
+    {
+      "id": "singleton-only",
+      "accepted": false
+    }
+  ]
+}

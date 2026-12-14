@@ -1,0 +1,139 @@
+[
+  {
+    "lines": [
+      "semio-build-scheduler: [admission-tempfail] waited"
+    ],
+    "status": 101,
+    "cancelled": false,
+    "launchFailed": false,
+    "code": "failed",
+    "key": "native-build.native-build.cargo-artifact-build",
+    "retry": true,
+    "name": "tempfail"
+  },
+  {
+    "lines": [
+      "semio-build-scheduler: [admission-tempfail] waited",
+      "error[E0425]: missing"
+    ],
+    "status": 101,
+    "cancelled": false,
+    "launchFailed": false,
+    "code": "failed",
+    "key": "native-build.native-build.cargo-artifact-build",
+    "retry": false,
+    "name": "compiler error"
+  },
+  {
+    "lines": [
+      "semio-build-scheduler: [admission-tempfail] waited",
+      "process didn't exit successfully: rustc (exit status: 1)"
+    ],
+    "status": 101,
+    "cancelled": false,
+    "launchFailed": false,
+    "code": "failed",
+    "key": "native-build.native-build.cargo-artifact-build",
+    "retry": false,
+    "name": "other exit"
+  },
+  {
+    "lines": [
+      "semio-build-scheduler: [admission-tempfail] waited",
+      "[unit-cache] [warden] cancelled job"
+    ],
+    "status": 101,
+    "cancelled": false,
+    "launchFailed": false,
+    "code": "failed",
+    "key": "native-build.native-build.cargo-artifact-build",
+    "retry": false,
+    "name": "warden"
+  },
+  {
+    "lines": [
+      "semio-build-scheduler: [admission-tempfail] waited"
+    ],
+    "status": 101,
+    "cancelled": true,
+    "launchFailed": false,
+    "code": "failed",
+    "key": "native-build.native-build.cargo-artifact-build",
+    "retry": false,
+    "name": "cancelled"
+  },
+  {
+    "lines": [
+      "semio-build-scheduler: [admission-tempfail] waited"
+    ],
+    "status": 101,
+    "cancelled": false,
+    "launchFailed": true,
+    "code": "failed",
+    "key": "native-build.native-build.cargo-artifact-build",
+    "retry": false,
+    "name": "launch failed"
+  },
+  {
+    "lines": [
+      "semio-build-scheduler: [admission-tempfail] waited"
+    ],
+    "status": 1,
+    "cancelled": false,
+    "launchFailed": false,
+    "code": "failed",
+    "key": "native-build.native-build.cargo-artifact-build",
+    "retry": false,
+    "name": "unknown status"
+  },
+  {
+    "lines": [
+      "semio-build-scheduler: [admission-tempfail] waited"
+    ],
+    "status": 101,
+    "cancelled": false,
+    "launchFailed": false,
+    "code": "failed",
+    "key": "native-build.other",
+    "retry": false,
+    "name": "other key"
+  },
+  {
+    "lines": [
+      "semio-build-scheduler: [admission-tempfail] waited"
+    ],
+    "status": 101,
+    "cancelled": false,
+    "launchFailed": false,
+    "code": "cancelled",
+    "key": "native-build.native-build.cargo-artifact-build",
+    "retry": false,
+    "name": "other code"
+  },
+  {
+    "lines": [
+      "error: compiler failed"
+    ],
+    "status": 101,
+    "cancelled": false,
+    "launchFailed": false,
+    "code": "failed",
+    "key": "native-build.native-build.cargo-artifact-build",
+    "retry": false,
+    "name": "no timeout"
+  },
+  {
+    "lines": [
+      "semio-build-scheduler: [admission-tempfail] waited 120 s",
+      "error: could not compile `unit` (lib)",
+      "  process didn't exit successfully: `wrapper rustc` (exit status: 75)"
+    ],
+    "status": 101,
+    "cancelled": false,
+    "launchFailed": false,
+    "code": "failed",
+    "key": "native-build.native-build.cargo-artifact-build",
+    "retry": true,
+    "name": "actual cargo timeout sequence"
+  }
+]

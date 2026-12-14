@@ -1,0 +1,131 @@
+{
+  "frame": [
+    320,
+    200
+  ],
+  "node": {
+    "id": "reference-path",
+    "group": "reference-group",
+    "groupOpacity": 0.75,
+    "opacity": 0.5,
+    "segments": [
+      [
+        10,
+        20
+      ],
+      [
+        30,
+        40
+      ]
+    ]
+  },
+  "expected": [
+    {
+      "id": "artboard:frame",
+      "role": "overlay",
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "segments": [
+        {
+          "kind": "move",
+          "to": [
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            320,
+            0
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            320,
+            200
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            0,
+            200
+          ]
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "fill": {
+        "kind": "solid",
+        "color": [
+          0.969,
+          0.953,
+          0.89,
+          1
+        ]
+      },
+      "stroke": {
+        "color": [
+          0.198,
+          0.223,
+          0.205,
+          0.55
+        ],
+        "width": 1,
+        "cap": "round",
+        "join": "round"
+      },
+      "opacity": 1,
+      "blendMode": "normal",
+      "visible": true,
+      "fillRule": "evenodd"
+    },
+    {
+      "id": "reference-path",
+      "groups": [
+        {
+          "id": "reference-group",
+          "opacity": 0.75,
+          "blendMode": "normal"
+        }
+      ],
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "segments": [
+        {
+          "kind": "move",
+          "to": [
+            10,
+            20
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            30,
+            40
+          ]
+        }
+      ],
+      "opacity": 0.5,
+      "blendMode": "normal",
+      "visible": true,
+      "fillRule": "nonzero"
+    }
+  ]
+}

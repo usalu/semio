@@ -32,6 +32,17 @@ pub fn gate_verdict(command: &str, policy: &Value) -> Value {
     if fits { json!({"ok": true, "verb": verb, "args": args}) } else { json!({"ok": false, "verb": verb, "reason": "argument-invalid"}) }
 }
 
+/// 🔎️ The verdict on a hardware address as a wake-on-LAN target, exactly as `meshMacVerdictV1`: `usable`, `malformed`, `zero`, `placeholder`, `multicast` or `locally-administered`.
+pub fn mac_verdict(mac: &str, policy: &Value) -> &'static str {
+    let bytes = mac.as_bytes();
+    let well = bytes.len() == 17 && bytes.iter().enumerate().all(|(index, byte)| if index % 3 == 2 { *byte == b':' } else { byte.is_ascii_digit() || (b'a'..=b'f').contains(byte) });
+    if !well { return "malformed"; }
+    if mac == "00:00:00:00:00:00" { return "zero"; }
+    if policy["mac"]["placeholders"].as_array().into_iter().flatten().any(|row| row.as_str() == Some(mac)) { return "placeholder"; }
+    let first = u8::from_str_radix(&mac[..2], 16).unwrap_or(0) as i64;
+    if first & policy["mac"]["multicastBit"].as_i64().unwrap_or(1) != 0 { "multicast" } else if first & policy["mac"]["locallyAdministeredBit"].as_i64().unwrap_or(2) != 0 { "locally-administered" } else { "usable" }
+}
+
 /// 🔄️ `rotate` when a key created at `created` is due at `now`, else `keep`.
 pub fn rotation(created: i64, now: i64, policy: &Value) -> &'static str { if now - created >= policy["rotateDays"].as_i64().unwrap_or(30) * DAY { "rotate" } else { "keep" } }
 

@@ -1,6 +1,6 @@
 use super::*;
 
-use db_artifact_contract::{CommandBatch, DB_PATHMAP_SCHEMA, MALFORMED_HISTORY_TRANSITION_CODE, SubmitOptions, UNKNOWN_SUPERSEDE_TARGET_CODE, encode_pathmap};
+use db_artifact_contract::{CommandBatch, DB_PATHMAP_SCHEMA, MALFORMED_HISTORY_TRANSITION_CODE, SubmitOptions, UNKNOWN_SUPERSEDE_TARGET_CODE, encode_pathmap_payload};
 use db_artifact_engine::{ArtifactEngine, ArtifactEngineConfig};
 use db_artifact_history::{HistoryReplayReservation, history_capacity_test_lock};
 use serde::Deserialize;
@@ -76,12 +76,12 @@ async fn fixture_envelope(write: &Write, scoped: &impl Fn(&str) -> String) -> pr
     let transition = |transition: &protocol::HistoryTransition, dependencies: Vec<protocol::MutationId>| protocol::history_transition_envelope(transition, &document, &actor, dependencies, protocol::HybridLogicalTimestamp::new(0, 0));
     let (mut envelope, target) = match (&write.writes.target, &write.writes.paths, write.writes.transition, &write.writes.supersede) {
         (Some(target), None, None, None) => {
-            let diff = protocol::ArtifactDiff { schema: protocol::SchemaId("fixture.opaque.v1".into()), payload: write.id.as_bytes().to_vec() };
+            let diff = protocol::ArtifactDiff { schema: protocol::SchemaId("fixture.opaque.v1".into()), payload: protocol::CausalPayload::try_from_slice(write.id.as_bytes()).unwrap() };
             (opaque_envelope(&document, &actor, diff), target.clone())
         }
         (None, Some(paths), None, None) => {
             let object = paths.iter().map(|path| (path.clone(), DslValue::from(&serde_json::json!(write.id)))).collect();
-            let diff = protocol::ArtifactDiff { schema: protocol::SchemaId(DB_PATHMAP_SCHEMA.to_string()), payload: encode_pathmap(&DslValue::Object(object)).await };
+            let diff = protocol::ArtifactDiff { schema: protocol::SchemaId(DB_PATHMAP_SCHEMA.to_string()), payload: encode_pathmap_payload(&DslValue::Object(object)).await.unwrap() };
             (opaque_envelope(&document, &actor, diff), Vec::new())
         }
         (None, None, Some(true), None) => (transition(&protocol::HistoryTransition::Revert { mutation_ids: Vec::new() }, Vec::new()), Vec::new()),
@@ -124,7 +124,7 @@ fn opaque_envelope(document: &protocol::ArtifactId, actor: &protocol::ActorId, d
         dependencies: Vec::new(),
         observed: None,
         target: Vec::new(),
-        inverse: protocol::InverseMutation { schema: diff.schema.clone(), payload: Vec::new() },
+        inverse: protocol::InverseMutation { schema: diff.schema.clone(), payload: protocol::CausalPayload::default() },
         diff,
         timestamp: protocol::HybridLogicalTimestamp::new(0, 0),
         transaction: None, verb: None, line: None,
@@ -214,7 +214,9 @@ async fn a_supersession_is_admitted_by_its_targets_never_by_its_author() {
     let mut undeclared = fixture_envelope(&supersede("b-undeclared", "bob", &["a1"]), &identity).await;
     undeclared.dependencies.clear();
     let mut undecodable = fixture_envelope(&supersede("b-undecodable", "bob", &["a1"]), &identity).await;
-    undecodable.diff.payload.push(0);
+    let mut undecodable_bytes = undecodable.diff.payload.to_vec_owner();
+    undecodable_bytes.push(0);
+    undecodable.diff.payload = protocol::CausalPayload::try_from_slice(&undecodable_bytes).unwrap();
     let cases: Vec<(&str, Vec<protocol::MutationEnvelope>, Result<(), &str>)> = vec![
         ("alice writes", vec![fixture_envelope(&write("a1", "alice", "text"), &identity).await], Ok(())),
         ("bob supersedes alice's operation", vec![fixture_envelope(&supersede("b-edit", "bob", &["a1"]), &identity).await], Ok(())),

@@ -23,6 +23,7 @@ testkit = []
 [dependencies]
 semio-framework-job-worker = { path = "../../../../../../🔨️modules/🧵️job/👷️worker/📦️packages/🦀️rust" }
 semio-framework-job-worker-authority = { path = "../../../../../../🔨️modules/🧵️job/👷️worker/🎟️authority/📦️packages/🦀️rust" }
+semio-framework-job-native-turn = { path = "../../../../../../🔨️modules/🧵️job/🛬️receiving/🎟️native-turn/📦️packages/🦀️rust" }
 
 # 🧵️ INTERACTIVE-JOB-RUNTIME-REFACTOR Phase 1 packet P1b: `entrypoint` unlocks
 # `semio_framework_async::block_on` — the future-polling bridge every `WorkerPool` job submitted by

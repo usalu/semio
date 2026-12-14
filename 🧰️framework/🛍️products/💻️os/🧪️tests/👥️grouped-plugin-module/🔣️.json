@@ -1,0 +1,215 @@
+{
+  "version": 1,
+  "entry": {
+    "pluginId": "pdf",
+    "packageId": "semio:pdf",
+    "version": "1",
+    "descriptorByteSha256": "4444444444444444444444444444444444444444444444444444444444444444",
+    "dependencies": [],
+    "dialectArtifactKinds": [],
+    "extendsPluginId": null,
+    "bundleSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bundleByteLength": 100,
+    "entry": "pdf/🌉️bridge.js",
+    "group": {
+      "sourceCutDigest": "1111111111111111111111111111111111111111111111111111111111111111",
+      "groupOwnerSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "defaultComponent": "a",
+      "factories": [
+        {
+          "component": "a",
+          "package": "a_a",
+          "apps": [
+            "app-a"
+          ],
+          "componentSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "receiptSha256": "6666666666666666666666666666666666666666666666666666666666666666",
+          "sourcesSha256": "7777777777777777777777777777777777777777777777777777777777777777",
+          "transpileSha256": "8888888888888888888888888888888888888888888888888888888888888888",
+          "cores": [
+            "pdf/a_a.core.wasm"
+          ]
+        },
+        {
+          "component": "b",
+          "package": "b",
+          "apps": [
+            "app-b"
+          ],
+          "componentSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "receiptSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sourcesSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "transpileSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "cores": [
+            "pdf/b.core.wasm"
+          ]
+        }
+      ]
+    }
+  },
+  "manifest": {
+    "schema": "semio.hub.grouped-plugin-module/v1",
+    "pluginId": "pdf",
+    "packageId": "semio:pdf",
+    "version": "1",
+    "sourceCutDigest": "1111111111111111111111111111111111111111111111111111111111111111",
+    "descriptorSha256": "4444444444444444444444444444444444444444444444444444444444444444",
+    "defaultComponent": "a",
+    "moduleDirectory": "pdf",
+    "entry": "pdf/🌉️bridge.js",
+    "factories": [
+      {
+        "component": "a",
+        "package": "a_a",
+        "apps": [
+          "app-a"
+        ],
+        "componentSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "receiptSha256": "6666666666666666666666666666666666666666666666666666666666666666",
+        "sourcesSha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "transpileSha256": "8888888888888888888888888888888888888888888888888888888888888888",
+        "cores": [
+          "pdf/a_a.core.wasm"
+        ]
+      },
+      {
+        "component": "b",
+        "package": "b",
+        "apps": [
+          "app-b"
+        ],
+        "componentSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "receiptSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "sourcesSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "transpileSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "cores": [
+          "pdf/b.core.wasm"
+        ]
+      }
+    ],
+    "files": [
+      {
+        "path": "pdf/a_a.component.json",
+        "byteLength": 1,
+        "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+        "blake3": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "path": "pdf/a_a.core.wasm",
+        "byteLength": 1,
+        "sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+        "blake3": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "path": "pdf/a_a.js",
+        "byteLength": 1,
+        "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "blake3": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "path": "pdf/a_a.sources.json",
+        "byteLength": 1,
+        "sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "blake3": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "path": "pdf/a_a.transpile.json",
+        "byteLength": 1,
+        "sha256": "8888888888888888888888888888888888888888888888888888888888888888",
+        "blake3": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "path": "pdf/b.component.json",
+        "byteLength": 1,
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "blake3": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "path": "pdf/b.core.wasm",
+        "byteLength": 1,
+        "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "blake3": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "path": "pdf/b.js",
+        "byteLength": 1,
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "blake3": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "path": "pdf/b.sources.json",
+        "byteLength": 1,
+        "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "blake3": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "path": "pdf/b.transpile.json",
+        "byteLength": 1,
+        "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "blake3": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "path": "pdf/🌉️bridge.js",
+        "byteLength": 1,
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "blake3": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "path": "pdf/🔣️.json",
+        "byteLength": 1,
+        "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+        "blake3": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "path": "pdf/🛂️.descriptor.semio",
+        "byteLength": 1,
+        "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+        "blake3": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "path": "pdf/🟨️.js",
+        "byteLength": 1,
+        "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "blake3": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "path": "🪞️vendor/🔤️guestslim-typst-fonts.bin",
+        "byteLength": 1,
+        "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "blake3": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "same",
+      "field": "none",
+      "accepted": true
+    },
+    {
+      "id": "cut",
+      "field": "cut",
+      "accepted": false
+    },
+    {
+      "id": "descriptor",
+      "field": "descriptor",
+      "accepted": false
+    },
+    {
+      "id": "receipt",
+      "field": "receipt",
+      "accepted": false
+    },
+    {
+      "id": "mixed",
+      "field": "mixed",
+      "accepted": false
+    },
+    {
+      "id": "extra",
+      "field": "extra",
+      "accepted": false
+    }
+  ]
+}

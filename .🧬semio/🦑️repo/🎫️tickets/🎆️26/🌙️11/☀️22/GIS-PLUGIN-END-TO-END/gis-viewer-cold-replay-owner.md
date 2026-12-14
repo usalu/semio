@@ -1,0 +1,7 @@
+# GIS Viewer Cold Replay Trait Owner
+
+The retained signed Hub run `20261213T184759560Z-82204-1n7574`, source cut `47111de260f9`, failed compiling the Map viewer: E0407 reported `document_store_owners_source_demands` and `build_document_store_owners` are not members of `ArtifactOwnedToolJobFactory`; E0220 also reported that factory has no `Self::Snapshot` or `Self::Mutation`. Both methods had been inserted in the view-command job factory rather than the artifact surface.
+
+Both implementations now reside unchanged in `impl ArtifactViewer for GisMapViewer`, whose declared trait owns both hooks and whose `ViewerApp<V>` adapter forwards them to `V`. The Map editor's corresponding overrides were already correctly in `impl ArtifactEditor for Gis2dPlayApp`. The factory's publication contracts stay in its own impl; cold-replay source-demand and owner-building behavior is preserved.
+
+The language-neutral fixture `cold-replay-owner.json` names both surface owners and both required hooks. Its Bun test uses Ajv as an independent fixture validator, then checks the trait boundaries and exact cold-replay helper calls. It failed before the move in `20261213T214050741Z-21552-1lmelh`, and passed afterward in `20261213T214103206Z-21779-70m4q9` (1 test, 11 assertions). This is a structural regression and does not replace compiling Rust or the archive replay law. No heavy build was started. The existing immutable signed cut still contains the bad trait placement; a new signed capture is required.

@@ -1,0 +1,20 @@
+[
+  {
+    "count": 0,
+    "entry_bytes": 16,
+    "limit": 18446744073709551615,
+    "expected": 0
+  },
+  {
+    "count": 6,
+    "entry_bytes": 16,
+    "limit": 18446744073709551615,
+    "expected": 96
+  },
+  {
+    "count": 18446744073709551615,
+    "entry_bytes": 16,
+    "limit": 18446744073709551615,
+    "expected": null
+  }
+]

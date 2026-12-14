@@ -1,0 +1,9 @@
+# Common Part21 graph frontier
+
+The isolated `🗑️generated/ifc2x3-common-graph` stage follows `zaw-common-header` inventory `b4c6f4378d7ee7e8de1636911ace7f95c41bf81a286252b31caad130fd5e7fa6`; normalized `updates.json` SHA-256 `9ed13de82735c4429f51f5a3a3f0641e1bdb5eeab6019cba4a958f67a80ee7de`.
+
+The actual IFC2X3 frontier now privately owns a common `Part21GraphCheck<65>` holding the original frozen document and inline traversal state. It advances one ordered-ID lookup probe, keyword/decimal/binary byte, nested value or structural transition per turn. The common machine enforces lexical and decimal base rules before its provider's narrowing predicates, retains terminal refusals, and reports up to two logical depth checkpoints for the existing provider budget. The provider privately enforces header/order then graph then Ready; graph readiness alone assumes the earlier ordered-ID pass and is not an issuance proof. Fallback and cancellation can recover the same frozen document.
+
+Authored Rust tests exercise sticky missing-reference refusal, permissive predicates, decimal/keyword rejection, zero capacity, and existing provider parity tests cover full valid logical work counts. They have not been compiled or run. The previously independent lexical and reference fixtures remain in `ifc2x3-lexical-frontier.md` and `ifc2x3-inline-search.md`; they do not execute this successor. Tree-sitter parsing with positive/negative controls reported no syntax errors (`20261212T082540631Z-61624-20vzi1`), not type checking. Error paths can refuse before emitting their logical checkpoint; only accepted counts are claimed equal.
+
+This step does not yet compose common header, graph and provider policy into an independently sealed inline cursor authority. The IFC2X3 wrapper remains boxed by its provider adapter, and app routing, funded state transfer, cancellation and controlled retirement remain outstanding. No Cargo build or live source edit was performed.

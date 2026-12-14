@@ -1,0 +1,172 @@
+{
+  "version": 1,
+  "base": {
+    "schema": "semio.proposal.parent-genesis-decision.v1",
+    "operation": "op-1",
+    "scope": "tenant-1",
+    "actor": "actor-1",
+    "session": "session-1",
+    "parent": {
+      "document": "parent-1",
+      "checkpoint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "transaction": "dHgtMQ==",
+      "postRevision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "edge": {
+        "page": "page-1",
+        "owner": "",
+        "slot": "pages",
+        "child": "child-1",
+        "artifact": "artifact-1",
+        "dialect": "drawing-1"
+      }
+    },
+    "child": {
+      "child": "child-1",
+      "artifact": "artifact-1",
+      "dialect": "drawing-1",
+      "pack": "cGFjaw==",
+      "spr": "c3By"
+    }
+  },
+  "shape": [
+    {
+      "id": "exact",
+      "change": "none",
+      "valid": true
+    },
+    {
+      "id": "unknown-field",
+      "change": "extra",
+      "valid": false
+    },
+    {
+      "id": "missing-transaction",
+      "change": "missingTransaction",
+      "valid": false
+    },
+    {
+      "id": "malformed-pack",
+      "change": "badPack",
+      "valid": false
+    },
+    {
+      "id": "wrong-schema",
+      "change": "wrongSchema",
+      "valid": false
+    }
+  ],
+  "replay": [
+    {
+      "id": "commit-and-retry",
+      "steps": [
+        "commit",
+        "retry"
+      ],
+      "expected": [
+        "committed",
+        "same"
+      ],
+      "visible": 1
+    },
+    {
+      "id": "changed-transaction",
+      "steps": [
+        "commit",
+        "changedTransaction"
+      ],
+      "expected": [
+        "committed",
+        "conflict"
+      ],
+      "visible": 1
+    },
+    {
+      "id": "changed-genesis",
+      "steps": [
+        "commit",
+        "changedGenesis"
+      ],
+      "expected": [
+        "committed",
+        "conflict"
+      ],
+      "visible": 1
+    },
+    {
+      "id": "foreign-actor",
+      "steps": [
+        "commit",
+        "foreignActor"
+      ],
+      "expected": [
+        "committed",
+        "conflict"
+      ],
+      "visible": 1
+    },
+    {
+      "id": "foreign-session",
+      "steps": [
+        "commit",
+        "foreignSession"
+      ],
+      "expected": [
+        "committed",
+        "conflict"
+      ],
+      "visible": 1
+    },
+    {
+      "id": "mismatched-edge",
+      "steps": [
+        "mismatchedEdge"
+      ],
+      "expected": [
+        "refused"
+      ],
+      "visible": 0
+    },
+    {
+      "id": "stale-checkpoint",
+      "steps": [
+        "staleCheckpoint"
+      ],
+      "expected": [
+        "refused"
+      ],
+      "visible": 0
+    },
+    {
+      "id": "cancel-before",
+      "steps": [
+        "cancelBefore"
+      ],
+      "expected": [
+        "cancelled"
+      ],
+      "visible": 0
+    },
+    {
+      "id": "failure-before-commit",
+      "steps": [
+        "failBeforeCommit"
+      ],
+      "expected": [
+        "aborted"
+      ],
+      "visible": 0
+    },
+    {
+      "id": "unknown-after-commit",
+      "steps": [
+        "unknownAfterCommit",
+        "retry"
+      ],
+      "expected": [
+        "unknown",
+        "same"
+      ],
+      "visible": 1
+    }
+  ]
+}

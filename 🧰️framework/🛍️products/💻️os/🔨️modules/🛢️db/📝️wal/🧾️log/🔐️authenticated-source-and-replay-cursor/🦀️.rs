@@ -248,7 +248,7 @@ impl<'storage, S: db_io_core::WalStorage> WalReplayCursor<'storage, S> {
         Ok(WalReplayStep::Yield)
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testkit"))]
     pub async fn next(&mut self) -> Result<Option<WalRecord>, DbError> {
         loop {
             match self.next_step().await? {

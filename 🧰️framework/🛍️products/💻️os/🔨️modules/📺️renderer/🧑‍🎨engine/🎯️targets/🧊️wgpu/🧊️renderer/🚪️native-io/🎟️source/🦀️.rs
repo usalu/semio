@@ -319,5 +319,10 @@ fn renderer_source_io_worker(){
 #[cfg(test)]
 #[path="🧪️tests/🦀️.rs"]
 mod tests;
-#[cfg(test)]
-pub fn original_native_source_test_guard()->std::sync::MutexGuard<'static,()>{tests::fixture_guard()}
+#[cfg(any(test,feature="testkit"))]
+static SOURCE_LAWS:std::sync::Mutex<()>=std::sync::Mutex::new(());
+/// 🧪️ Serializes the actual global source I/O fixtures and installs the explicit original launch admission once.
+#[cfg(any(test,feature="testkit"))]
+pub fn original_native_source_test_guard()->std::sync::MutexGuard<'static,()>{let guard=SOURCE_LAWS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);install_launch();guard}
+#[cfg(any(test,feature="testkit"))]
+fn install_launch(){let admission=format!("{{\"version\":1,\"declaration\":{},\"scriptOwner\":\"fixture:renderer-original-io\",\"scriptDeadlineEpochMilliseconds\":null}}",include_str!("../../../⌨️native-entrypoint/🎟️launch/🔣️.json"));crate::native_launch::install_native_launch_fixture(&admission).unwrap();let _=renderer_worker_pool();}

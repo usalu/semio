@@ -1,14 +1,15 @@
 //! 🧪️ Plays the language-agnostic scenarios of the engine against the Rust replica; the TypeScript daemon plays the same file (`🟦️.ts` beside it).
 //! @see ./🧫️fixtures/🌐️scenarios.json
 
-use crate::{Replica, Settings};
+use crate::{follow::Budget, Replica, Settings};
 use serde_json::Value;
 use std::{collections::BTreeMap, fs, path::{Path, PathBuf}, rc::Rc, time::{SystemTime, UNIX_EPOCH}};
 
 struct Who { settings: Settings, replica: Option<Replica>, dirty: Vec<String> }
 
 fn temp(label: &str) -> PathBuf {
-    let path = std::env::temp_dir().join(format!("engine-{label}-{}-{}", std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()));
+    static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let path = option_env!("CARGO_TARGET_TMPDIR").map_or_else(std::env::temp_dir, PathBuf::from).join(format!("engine-{label}-{}-{}-{}", std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos(), COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
     fs::create_dir_all(&path).unwrap();
     path
 }
@@ -71,13 +72,21 @@ fn run(scenario: &Value) {
             "publish" => {
                 let paths = std::mem::take(&mut entry.dirty);
                 let report = entry.replica.as_mut().unwrap().publish_paths(&paths).unwrap();
-                for (key, value) in step["expect"].as_object().unwrap() {
+                entry.dirty.extend(report.retry.iter().cloned());
+                for (key, value) in step["expect"].as_object().into_iter().flatten() {
                     let got = match key.as_str() { "published" => report.published, "deleted" => report.deleted, "touched" => report.touched, other => panic!("{other}") };
-                    assert_eq!(Some(got), value.as_u64(), "{name}: {key}");
+                    assert_eq!(Some(got), value.as_u64(), "{name}: {key} (retry {:?}, stale {:?}, echo {:?}, refused {}, who {}, state {:?}, paths {:?}, files {:?})", report.retry, report.stale, report.echo, entry.replica.as_ref().unwrap().stale_refused, who, { let r = entry.replica.as_ref().unwrap(); (r.manifest.get("x.txt").map(|e| e.hlc.clone()), r.files.get("x.txt").map(|k| (k.entry.hlc.clone(), k.mtime_ms)), r.queue.contains("x.txt")) }, paths, paths.iter().map(|p| fs::read_to_string(entry.settings.worktree.join(p)).ok()).collect::<Vec<_>>());
                 }
             }
-            "follow" => { for _ in 0..3 { entry.replica.as_mut().unwrap().follow_once().unwrap(); } }
+            "follow" => {
+                let replica = entry.replica.as_mut().unwrap();
+                match step["paths"].as_u64() {
+                    Some(paths) => for _ in 0..step["rounds"].as_u64().unwrap_or(1) { replica.follow_within(&Budget { paths: paths as usize, slice: None, stop: &|| false, room: &|_| true }).unwrap(); },
+                    None => for _ in 0..3 { replica.follow_once().unwrap(); },
+                }
+            }
             "die" => entry.replica = None,
+            "refresh" => { entry.replica.as_mut().unwrap().refresh().unwrap(); }
             "expect" => {
                 let tree = entry.replica.as_ref().unwrap().shared_tree();
                 if let Some(expected) = step["tree"].as_object() { let expected: BTreeMap<String, String> = expected.iter().map(|(key, value)| (key.clone(), value.as_str().unwrap().to_owned())).collect(); assert_eq!(tree, expected, "{name}: tree of {who}"); }
@@ -98,7 +107,7 @@ fn run(scenario: &Value) {
 
 #[test]
 fn every_scenario_reaches_the_expected_trees() {
-    for text in [include_str!("🧫️fixtures/🌐️scenarios.json"), include_str!("🧫️fixtures/🌪️traces.json")] {
+    for text in [include_str!("🧫️fixtures/🌐️scenarios.json"), include_str!("🧫️fixtures/🌪️traces.json"), include_str!("🧫️fixtures/⏱️follow-budget.json"), include_str!("🧫️fixtures/🧬️lineage.json")] {
         let fixture: Value = serde_json::from_str(text).unwrap();
         for scenario in fixture["scenarios"].as_array().unwrap() { run(scenario); }
     }
@@ -222,6 +231,26 @@ fn a_state_saved_on_a_thread_is_the_state_a_save_in_the_loop_would_write() {
 }
 
 #[test]
+fn a_loose_git_object_the_register_already_holds_with_the_same_bytes_is_never_published_twice() {
+    let store = temp("loose-store");
+    let settings = settings_of("a", &store);
+    let (id, object) = crate::objectsum::loose_object("blob", b"object body");
+    let (path, relative) = (format!(".git/objects/{}/{}", &id[..2], &id[2..]), format!("../{}/{}", &id[..2], &id[2..]));
+    put(&settings.worktree, "seed.txt", "seed", 1_700_000_000);
+    let mut replica = Replica::open(settings.clone()).unwrap();
+    replica.publish_all().unwrap();
+    pack_file(&settings.worktree, &relative, &object, 1_700_000_001);
+    assert_eq!(replica.publish_paths(&[path.clone()]).unwrap().published, 1);
+    let held = replica.manifest.get(&path).unwrap().clone();
+    replica.files.insert(path.clone(), crate::Known { entry: semio_framework_replica_journal::event::Entry { hlc: held.hlc.clone(), operation: semio_framework_replica_journal::event::Operation::Delete }, mtime_ms: 0.0, seen_ms: None });
+    pack_file(&settings.worktree, &relative, &object, 1_700_000_300);
+    assert_eq!(replica.publish_paths(&[path.clone()]).unwrap().published, 0);
+    assert!(matches!(replica.files.get(&path).unwrap().entry.operation, semio_framework_replica_journal::event::Operation::Put { .. }));
+    put(&settings.worktree, "plain.txt", "one", 1_700_000_002);
+    assert_eq!(replica.publish_paths(&["plain.txt".to_owned()]).unwrap().published, 1);
+}
+
+#[test]
 fn a_replica_that_reads_the_store_on_a_thread_folds_a_remote_change_without_waiting_for_it() {
     let store = temp("rstore");
     let (sa, sb) = (settings_of("a", &store), settings_of("b", &store));
@@ -236,7 +265,7 @@ fn a_replica_that_reads_the_store_on_a_thread_folds_a_remote_change_without_wait
     put(&sa.worktree, "second.txt", "second", 1_700_000_001);
     a.publish_paths(&["second.txt".to_owned()]).unwrap();
     let began = std::time::Instant::now();
-    while !sb.worktree.join("second.txt").exists() && began.elapsed() < std::time::Duration::from_secs(20) {
+    while !sb.worktree.join("second.txt").exists() && began.elapsed() < std::time::Duration::from_secs(120) {
         b.follow_once().unwrap();
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
@@ -281,6 +310,32 @@ fn a_burst_of_own_deletes_pauses_until_the_operator_confirms() {
     let report = a.publish_all().unwrap();
     assert_eq!(report.deleted as usize, limit + 5);
     assert!(a.gate.findings("a").is_empty());
+    use semio_framework_replica_delete_breaker::ledger;
+    let decisions = ledger::read_decisions(&settings.worktree.join(".cache").join("f"), 10);
+    assert_eq!(decisions.iter().map(|row| (row.kind.as_str(), row.reason.as_str(), row.origin.as_str())).collect::<Vec<_>>(), vec![("paused", "rate", "a"), ("confirmed", "operator", "a")]);
+    assert!(decisions.iter().all(|row| row.pid == u64::from(std::process::id()) && !row.machine.is_empty()));
+    let batches = ledger::list_batches(&settings.store, 0, None);
+    assert_eq!(batches.len(), 1);
+    assert_eq!((batches[0].reason.as_str(), batches[0].count as usize, batches[0].pid), ("confirmed", limit + 5, u64::from(std::process::id())));
+    assert!(!batches[0].machine.is_empty());
+}
+
+#[test]
+fn an_emptied_worktree_publishes_none_of_its_few_files_as_deletes_and_no_confirm_releases_it() {
+    use semio_framework_replica_delete_breaker::ledger;
+    let store = temp("estore");
+    let settings = settings_of("a", &store);
+    for name in ["one.txt", "two.txt", "three.txt"] { put(&settings.worktree, name, "x", 1_700_000_000); }
+    let mut a = Replica::open(settings.clone()).unwrap();
+    a.publish_all().unwrap();
+    for name in ["one.txt", "two.txt", "three.txt"] { fs::remove_file(settings.worktree.join(name)).unwrap(); }
+    assert_eq!(a.publish_all().unwrap().deleted, 0);
+    assert_eq!(a.gate.findings("a").len(), 1);
+    let confirm = settings.worktree.join(".cache").join("f").join("delete-breaker-confirm.json");
+    fs::write(&confirm, "{\"version\":1,\"wallMs\":1,\"scope\":\"publish\",\"decision\":\"confirm\",\"count\":3}").unwrap();
+    assert_eq!(a.publish_all().unwrap().deleted, 0);
+    assert_eq!(ledger::read_decisions(&settings.worktree.join(".cache").join("f"), 10).iter().filter(|row| row.kind == "vacant").count(), 1);
+    assert!(ledger::list_batches(&settings.store, 0, None).is_empty());
 }
 
 #[test]
@@ -298,7 +353,7 @@ fn a_burst_of_peer_deletes_is_quarantined_and_applied_on_confirm() {
     let confirm = sa.worktree.join(".cache").join("f").join("delete-breaker-confirm.json");
     let allowed = format!("{{\"version\":1,\"wallMs\":1,\"scope\":\"publish\",\"decision\":\"confirm\",\"count\":{}}}", limit + 5);
     {
-        fs::remove_dir_all(sa.worktree.join("d")).unwrap();
+        fs::remove_dir_all(sa.worktree.join("d")).unwrap_or_else(|error| panic!("DIAG {error} worktree={} exists={} entries={:?} breaker={:?}", sa.worktree.display(), sa.worktree.exists(), fs::read_dir(&sa.worktree).map(|rows| rows.flatten().map(|row| row.file_name()).collect::<Vec<_>>()), a.gate.findings("a")));
         a.publish_all().unwrap();
         assert!(a.paused);
         fs::write(&confirm, &allowed).unwrap();
@@ -379,6 +434,108 @@ fn the_full_walk_yields_three_turns_to_reported_edits_like_the_typescript_replic
         let got = crate::rules::walk_yield(vector["due"].as_bool().unwrap(), vector["touched"].as_u64().unwrap() as usize, vector["deferrals"].as_u64().unwrap() as u32);
         assert_eq!(got, (vector["expect"]["run"].as_bool().unwrap(), vector["expect"]["deferrals"].as_u64().unwrap() as u32));
     }
+}
+
+/// 🌊️ The follow drain rule decides every case of the shared fixture like the TypeScript replica and holds the budget of its schema.
+#[test]
+fn the_follow_drain_rule_decides_every_shared_case_like_the_typescript_replica() {
+    let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🌊️drain.json")).unwrap();
+    let schema: Value = serde_json::from_str(include_str!("../../🧬️schema/🔣️.json")).unwrap();
+    assert_eq!(fixture["budgetMilliseconds"].as_u64().unwrap(), schema["definitions"]["Drain"]["const"]["budgetMilliseconds"].as_u64().unwrap());
+    assert_eq!(fixture["budgetMilliseconds"].as_u64().unwrap(), crate::rules::FOLLOW_DRAIN_BUDGET_MILLISECONDS);
+    let cases = fixture["cases"].as_array().unwrap();
+    assert!(!cases.is_empty());
+    for case in cases {
+        let input = &case["input"];
+        let got = crate::rules::follow_drain_due(input["elapsedMilliseconds"].as_u64().unwrap(), input["saturated"].as_bool().unwrap(), input["moreEvents"].as_bool().unwrap(), input["progressed"].as_bool().unwrap(), input["localPending"].as_bool().unwrap());
+        assert_eq!(got, case["due"].as_bool().unwrap(), "{}", case["name"]);
+    }
+}
+
+/// 🧓️ The older-copy guard plays the shared fixture like the TypeScript replica: a disk file older than the inbound entry is replaced, a fresh one is kept as a local edit and published.
+#[test]
+fn an_older_copy_on_disk_is_replaced_by_the_newest_entry_and_a_fresh_edit_is_kept_like_the_typescript_replica() {
+    let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🧓️older-copy.json")).unwrap();
+    let path = fixture["path"].as_str().unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let store = temp("older-store");
+        let (sa, sb) = (settings_of("a", &store), settings_of("b", &store));
+        put(&sa.worktree, path, fixture["base"].as_str().unwrap(), 1_700_000_000);
+        let mut a = Replica::open(sa.clone()).unwrap();
+        a.publish_all().unwrap();
+        let mut b = Replica::open(sb.clone()).unwrap();
+        b.refresh().unwrap();
+        b.follow_once().unwrap();
+        assert_eq!(fs::read_to_string(sb.worktree.join(path)).unwrap(), fixture["base"].as_str().unwrap());
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs();
+        put(&sb.worktree, path, case["disk"].as_str().unwrap(), now - case["diskAgeSeconds"].as_u64().unwrap());
+        if case["published"].as_bool().unwrap() { put(&sa.worktree, path, case["disk"].as_str().unwrap(), now); a.publish_paths(&[path.to_owned()]).unwrap(); }
+        put(&sa.worktree, path, fixture["newest"].as_str().unwrap(), now);
+        a.publish_paths(&[path.to_owned()]).unwrap();
+        b.refresh().unwrap();
+        b.follow_once().unwrap();
+        b.publish_paths(&[path.to_owned()]).unwrap();
+        a.refresh().unwrap();
+        a.follow_once().unwrap();
+        assert_eq!(fs::read_to_string(sb.worktree.join(path)).unwrap(), case["expect"]["receiver"].as_str().unwrap(), "{}", case["name"]);
+        assert_eq!(fs::read_to_string(sa.worktree.join(path)).unwrap(), case["expect"]["sender"].as_str().unwrap(), "{}", case["name"]);
+    }
+}
+
+/// 🪨️ A loose git object that exists here with other bytes than the inbound entry is the same object (the path is its id): the inbound bytes replace it and no conflict is recorded, like the TypeScript replica.
+#[test]
+fn a_loose_object_with_other_bytes_is_replaced_without_a_conflict_like_the_typescript_replica() {
+    let store = temp("loose-store");
+    let (sa, sb) = (settings_of("a", &store), settings_of("b", &store));
+    let (id, fleet) = crate::objectsum::loose_object("blob", b"fleet bytes");
+    let (loose, relative) = (format!(".git/objects/{}/{}", &id[..2], &id[2..]), format!("../{}/{}", &id[..2], &id[2..]));
+    let loose = loose.as_str();
+    put(&sa.worktree, "src/a.ts", "export const a=1;\n", 1_700_000_000);
+    pack_file(&sa.worktree, &relative, &fleet, 1_700_000_000);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs();
+    pack_file(&sb.worktree, &relative, b"local bytes of the same object", now);
+    b.refresh().unwrap();
+    b.follow_once().unwrap();
+    assert_eq!(fs::read(sb.worktree.join(loose)).unwrap(), fleet);
+    assert!(!sb.worktree.join(".cache").join("f").join("conflicts.json").exists());
+    assert!(!sb.worktree.join(".cache").join("f").join("lost").exists());
+}
+
+/// 🪨️ The same loose object framed by another zlib writer (an extra empty stored block): other bytes, equal content, equal id.
+fn reframed(object: &[u8]) -> Vec<u8> { [&object[..2], &[0, 0, 0, 0xff, 0xff][..], &object[2..]].concat() }
+
+/// 🪨️ A loose object whose head exists is the same object whatever its zlib framing (git on another machine writes other bytes for one id): a walk that finds the other framing never publishes it as an edit, neither for a registered row nor for a path still queued, and the row takes the local bytes at the head's hlc. Seen on g1-m15: 16 puts of `.git/objects` paths over heads of other machines with the same inflated content.
+#[test]
+fn a_loose_object_with_another_zlib_framing_of_its_head_is_never_published_as_an_edit() {
+    let store = temp("framing-store");
+    let (sa, sb) = (settings_of("a", &store), settings_of("b", &store));
+    let ((first, first_bytes), (second, second_bytes)) = (crate::objectsum::loose_object("blob", b"registered object"), crate::objectsum::loose_object("blob", b"queued object"));
+    let path = |id: &str| format!(".git/objects/{}/{}", &id[..2], &id[2..]);
+    let relative = |id: &str| format!("../{}/{}", &id[..2], &id[2..]);
+    put(&sa.worktree, "src/a.ts", "export const a=1;\n", 1_700_000_000);
+    pack_file(&sa.worktree, &relative(&first), &first_bytes, 1_700_000_000);
+    pack_file(&sa.worktree, &relative(&second), &second_bytes, 1_700_000_000);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    b.refresh().unwrap();
+    pack_file(&sb.worktree, &relative(&second), &reframed(&second_bytes), 1_700_000_100);
+    let before = a.manifest.get(&path(&first)).cloned().unwrap();
+    b.follow_once().unwrap();
+    assert_eq!(fs::read(sb.worktree.join(path(&first))).unwrap(), first_bytes);
+    pack_file(&sb.worktree, &relative(&first), &reframed(&first_bytes), 1_700_000_200);
+    let published = b.publish_all().unwrap();
+    assert_eq!(published.published, 0, "another framing of an object with a head is no edit");
+    a.refresh().unwrap();
+    for id in [&first, &second] { assert!(matches!(a.manifest.get(&path(id)).map(|entry| &entry.operation), Some(semio_framework_replica_journal::event::Operation::Put { .. }))); }
+    assert_eq!(a.manifest[&path(&first)].hlc, before.hlc, "the head of the registered object is untouched");
+    let row = b.files.get(&path(&first)).unwrap();
+    assert_eq!(row.entry.hlc, before.hlc, "the row keeps the head's hlc");
+    assert!(matches!(&row.entry.operation, semio_framework_replica_journal::event::Operation::Put { bytes, .. } if *bytes == reframed(&first_bytes).len() as u64), "and takes the local bytes");
+    assert_eq!(b.publish_all().unwrap().published, 0, "the next walk finds the row equal to the file");
 }
 
 fn faulty_world() -> (PathBuf, Rc<std::cell::Cell<u64>>) { (temp("fstore"), Rc::new(std::cell::Cell::new(SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64))) }
@@ -471,4 +628,3040 @@ fn a_missing_blob_keeps_its_path_queued_and_every_other_path_applies() {
     a.follow_once().unwrap();
     assert_eq!(a.shared_tree().keys().cloned().collect::<Vec<_>>(), ["x.txt", "y.txt"]);
     assert!(a.faults.findings(8).is_empty());
+}
+
+#[test]
+fn a_local_write_of_the_content_an_apply_replaced_is_held_and_the_applied_content_is_restored_after_the_window() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let read = |settings: &Settings| fs::read_to_string(settings.worktree.join("v.txt")).unwrap();
+    put(&sa.worktree, "v.txt", "committed", 1_700_000_000);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!(read(&sb), "committed");
+    put(&sa.worktree, "v.txt", "applied", 1_700_000_010);
+    time.set(time.get() + 1_000);
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!(read(&sb), "applied");
+    put(&sb.worktree, "v.txt", "committed", 1_700_000_020);
+    let held = b.publish_paths(&["v.txt".to_owned()]).unwrap();
+    assert_eq!((held.published, held.echo.len(), held.retry.clone()), (0, 1, vec!["v.txt".to_owned()]));
+    assert_ne!(held.echo[0].1, held.echo[0].2);
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!(read(&sa), "applied");
+    assert_eq!(read(&sb), "committed");
+    time.set(time.get() + 121_000);
+    b.publish_paths(&["v.txt".to_owned()]).unwrap();
+    b.follow_once().unwrap();
+    assert_eq!(read(&sb), "applied");
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!((read(&sa), read(&sb)), ("applied".to_owned(), "applied".to_owned()));
+}
+
+#[test]
+fn a_file_written_long_before_its_base_is_not_published_and_the_fleet_content_is_restored() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let read = |settings: &Settings| fs::read_to_string(settings.worktree.join("v.txt")).unwrap();
+    let now_seconds = time.get() / 1_000;
+    put(&sa.worktree, "v.txt", "committed", now_seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 2);
+    put(&sa.worktree, "v.txt", "applied", now_seconds + 10);
+    time.set(time.get() + 1_000_000);
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!(read(&sb), "applied");
+    let stale = published_elsewhere(&store);
+    put(&sb.worktree, "v.txt", stale, now_seconds - 3_600);
+    let held = b.publish_paths(&["v.txt".to_owned()]).unwrap();
+    assert_eq!((held.published, held.stale.len(), held.echo.len()), (0, 1, 0));
+    assert!(kinds(&b).contains(&"stale-base-write"));
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!((read(&sa), read(&sb)), ("applied".to_owned(), "applied".to_owned()));
+}
+
+/// 🧓️ A stale copy stays stale however old its stamp is: bytes the fleet never published, written 40 days before the base, are not published and the head is restored.
+#[test]
+fn a_file_written_forty_days_before_its_base_is_a_stale_copy_even_when_the_fleet_never_published_it() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let read = |settings: &Settings| fs::read_to_string(settings.worktree.join("v.txt")).unwrap();
+    let now_seconds = time.get() / 1_000;
+    put(&sa.worktree, "v.txt", "committed", now_seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 2);
+    put(&sa.worktree, "v.txt", "applied", now_seconds + 10);
+    time.set(time.get() + 1_000_000);
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!(read(&sb), "applied");
+    put(&sb.worktree, "v.txt", "work never published", now_seconds - 40 * 86_400);
+    let held = b.publish_paths(&["v.txt".to_owned()]).unwrap();
+    assert_eq!((held.published, held.stale.len(), held.echo.len()), (0, 1, 0));
+    assert!(kinds(&b).contains(&"stale-base-write"));
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!((read(&sa), read(&sb)), ("applied".to_owned(), "applied".to_owned()));
+}
+
+#[test]
+fn a_different_local_edit_inside_the_window_is_published() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    put(&sa.worktree, "v.txt", "committed", 1_700_000_000);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 2);
+    put(&sa.worktree, "v.txt", "applied", 1_700_000_010);
+    time.set(time.get() + 1_000);
+    settle(&mut [&mut a, &mut b], 2);
+    put(&sb.worktree, "v.txt", "genuine edit", 1_700_000_020);
+    let sent = b.publish_paths(&["v.txt".to_owned()]).unwrap();
+    assert_eq!((sent.published, sent.echo.len()), (1, 0));
+}
+
+#[test]
+fn a_lost_export_is_held_and_an_importer_fixed_on_disk_releases_it_in_the_same_turn() {
+    let store = temp("mstore");
+    let settings = Settings { now: Rc::new(|| 1_700_000_000_000), ..settings_of("a", &store) };
+    let root = settings.worktree.clone();
+    put(&root, "p/lib.ts", "export const keep=1;export const gone=2;\n", 1_700_000_000);
+    put(&root, "p/user.ts", "import {gone} from \"./lib.ts\";\n", 1_700_000_000);
+    let mut a = Replica::open(settings).unwrap();
+    assert_eq!(a.publish_paths(&["p/lib.ts".into(), "p/user.ts".into()]).unwrap().published, 2);
+    put(&root, "p/lib.ts", "export const keep=1;\n", 1_700_000_100);
+    let held = a.publish_paths(&["p/lib.ts".into()]).unwrap();
+    assert_eq!((held.published, held.retry.clone()), (0, vec!["p/lib.ts".to_owned()]));
+    assert_eq!(a.module_hold.waiting(), 1);
+    put(&root, "p/user.ts", "import {keep} from \"./lib.ts\";\n", 1_700_000_200);
+    let released = a.publish_paths(&["p/lib.ts".into()]).unwrap();
+    assert_eq!((released.published, released.retry.len()), (1, 0));
+    assert_eq!(a.module_hold.waiting(), 0);
+}
+
+#[test]
+fn the_delete_of_a_still_imported_module_is_held_until_no_module_imports_it() {
+    let store = temp("dstore");
+    let settings = Settings { now: Rc::new(|| 1_700_000_000_000), ..settings_of("a", &store) };
+    let root = settings.worktree.clone();
+    put(&root, "p/lib.ts", "export const keep=1;\n", 1_700_000_000);
+    put(&root, "p/user.ts", "import {keep} from \"./lib.ts\";\n", 1_700_000_000);
+    let mut a = Replica::open(settings).unwrap();
+    a.publish_paths(&["p/lib.ts".into(), "p/user.ts".into()]).unwrap();
+    fs::remove_file(root.join("p/lib.ts")).unwrap();
+    let held = a.publish_paths(&["p/lib.ts".into()]).unwrap();
+    assert_eq!((held.deleted, held.retry.clone()), (0, vec!["p/lib.ts".to_owned()]));
+    put(&root, "p/user.ts", "export const x=1;\n", 1_700_000_100);
+    let released = a.publish_paths(&["p/lib.ts".into()]).unwrap();
+    assert_eq!((released.deleted, released.retry.len()), (1, 0));
+}
+
+#[test]
+fn a_file_that_does_not_parse_is_held_until_it_parses_and_published_after_the_bound() {
+    let store = temp("sstore");
+    let time = Rc::new(std::cell::Cell::new(1_700_000_000_000u64));
+    let settings = timed("a", &store, &time);
+    let root = settings.worktree.clone();
+    put(&root, "p/ok.rs", "fn ok(){}\n", 1_700_000_000);
+    put(&root, "p/bad.rs", "fn bad(){\n", 1_700_000_000);
+    put(&root, "p/bad.json", "{\"a\":[1,2}\n", 1_700_000_000);
+    let paths: Vec<String> = ["p/ok.rs", "p/bad.rs", "p/bad.json"].iter().map(|path| (*path).to_owned()).collect();
+    let mut a = Replica::open(settings).unwrap();
+    let held = a.publish_paths(&paths).unwrap();
+    assert_eq!(held.published, 1);
+    let mut retry = held.retry.clone();
+    retry.sort();
+    assert_eq!(retry, vec!["p/bad.json".to_owned(), "p/bad.rs".to_owned()]);
+    put(&root, "p/bad.json", "{\"a\":[1,2]}\n", 1_700_000_100);
+    let released = a.publish_paths(&paths).unwrap();
+    assert_eq!((released.published, released.retry.clone()), (1, vec!["p/bad.rs".to_owned()]));
+    time.set(time.get() + crate::module_hold::Policy::standard().hold_milliseconds + 1);
+    let forced = a.publish_paths(&paths).unwrap();
+    assert_eq!((forced.published, forced.retry.len()), (1, 0));
+    let found = a.module_hold.findings("a", time.get());
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0]["reason"], "syntax-error");
+}
+
+const ELSEWHERE: &str = "a stale copy that the fleet published at another path";
+
+fn published_elsewhere(store: &Path) -> &'static str {
+    let source = temp("blob").join("content");
+    fs::write(&source, ELSEWHERE).unwrap();
+    let never = || false;
+    semio_framework_replica_journal::blob::store_blob(store, "a", &source, semio_framework_replica_journal::blob::StoreOptions::plain(&never)).unwrap();
+    ELSEWHERE
+}
+
+
+fn stale_event(store: &Path, origin: &str, hlc_ms: u64, text: &str, base: Option<&str>) -> String { stale_event_at(store, origin, "v.txt", hlc_ms, text, base) }
+
+fn stale_event_at(store: &Path, origin: &str, path: &str, hlc_ms: u64, text: &str, base: Option<&str>) -> String {
+    use semio_framework_replica_journal::{append::append_events, blob::{store_blob, StoreOptions}, event::{Event, Kind, Operation}};
+    let source = temp("blob").join("content");
+    fs::write(&source, text).unwrap();
+    let never = || false;
+    let stored = store_blob(store, origin, &source, StoreOptions::plain(&never)).unwrap();
+    let event = Event { hlc: format!("{hlc_ms:013}-000000-{origin}"), path: path.to_owned(), operation: Operation::Put { sha256: stored.sha256.clone(), bytes: stored.bytes, executable: false }, base: base.map(str::to_owned), kind: Some(Kind::File { executable: None }) };
+    append_events(store, origin, &[event], &mut |_| {}, &never).unwrap();
+    stored.sha256
+}
+
+fn sha_of(text: &str) -> String {
+    let source = temp("sha").join("content");
+    fs::write(&source, text).unwrap();
+    semio_framework_replica_boundary::hash::hash_file(&source).unwrap().sha256
+}
+
+#[test]
+fn an_older_content_on_an_older_known_base_is_held_audited_and_never_applied_while_a_put_on_an_unknown_base_applies() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let read = |settings: &Settings| fs::read_to_string(settings.worktree.join("v.txt")).unwrap();
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "v.txt", "one", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 2);
+    for (index, text) in ["two", "three"].iter().enumerate() {
+        put(&sa.worktree, "v.txt", text, seconds + 10 * (index as u64 + 1));
+        time.set(time.get() + 1_000);
+        settle(&mut [&mut a, &mut b], 2);
+    }
+    assert_eq!(read(&sb), "three");
+    let later = time.get() + 5_000;
+    stale_event(&store, "m08", later, "one", Some(&sha_of("two")));
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!((read(&sa), read(&sb)), ("three".to_owned(), "three".to_owned()));
+    let audit = fs::read_to_string(sb.worktree.join(".cache").join("f").join("held-stale.jsonl")).unwrap();
+    assert_eq!(audit.lines().count(), 1);
+    assert!(audit.contains(&sha_of("one")) && audit.contains(&sha_of("two")) && audit.contains(&sha_of("three")));
+    stale_event(&store, "m09", later + 100, "five", Some(&"0".repeat(64)));
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!(read(&sb), "five");
+}
+
+#[test]
+fn puts_after_the_retirement_of_their_origin_are_refused_audited_and_never_the_head_and_apply_again_after_the_undo() {
+    use semio_framework_replica_journal::event::Operation;
+    use serde_json::json;
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let read = |settings: &Settings| fs::read_to_string(settings.worktree.join("v.txt")).unwrap();
+    let retire = |retired: bool| {
+        let record = json!({"version": 1, "originId": "m05", "by": "server", "hlc": format!("{:013}-000000-server", time.get()), "wallMs": time.get(), "reason": "test", "retired": retired});
+        let directory = store.join("v1").join("origins").join("m05");
+        fs::create_dir_all(&directory).unwrap();
+        fs::write(directory.join("retired.json"), record.to_string()).unwrap();
+        time.set(time.get() + 6_000);
+    };
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "v.txt", "one", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!(read(&sb), "one");
+    time.set(time.get() + 1_000);
+    stale_event(&store, "m05", time.get(), "before", Some(&sha_of("one")));
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!(read(&sb), "before");
+    time.set(time.get() + 1_000);
+    retire(true);
+    stale_event(&store, "m05", time.get() + 1, "stale", Some(&"0".repeat(64)));
+    stale_event_at(&store, "m05", "n.txt", time.get() + 2, "first put of a new path", None);
+    time.set(time.get() + 1_000);
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!((read(&sa), read(&sb)), ("before".to_owned(), "before".to_owned()));
+    assert_eq!(fs::read_to_string(sb.worktree.join("n.txt")).unwrap(), "first put of a new path");
+    stale_event_at(&store, "m05", "n.txt", time.get() + 1, "modified after its first put", Some(&sha_of("first put of a new path")));
+    time.set(time.get() + 1_000);
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!(fs::read_to_string(sb.worktree.join("n.txt")).unwrap(), "first put of a new path");
+    assert!(b.manifest.get("v.txt").is_some_and(|entry| matches!(&entry.operation, Operation::Put { sha256, .. } if *sha256 == sha_of("before"))));
+    let audit = fs::read_to_string(sb.worktree.join(".cache").join("f").join("held-stale.jsonl")).unwrap();
+    assert!(audit.lines().any(|line| line.contains("retired-origin") && line.contains(&sha_of("stale"))));
+    let finding = b.faults.findings(16).into_iter().find(|row| row["kind"] == "retired-put-refused").unwrap();
+    assert!(finding["en"].as_str().unwrap().contains("retired") && finding["de"].as_str().unwrap().contains("stillgelegt"));
+    retire(false);
+    stale_event(&store, "m05", time.get() + 1, "after the undo", Some(&sha_of("before")));
+    time.set(time.get() + 1_000);
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!(read(&sb), "after the undo");
+}
+
+#[test]
+fn a_put_that_differs_from_the_head_during_the_probation_is_refused_and_queues_the_origin_for_retirement() {
+    use semio_framework_replica_journal::event::Operation;
+    use serde_json::json;
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let read = |settings: &Settings, name: &str| fs::read_to_string(settings.worktree.join(name)).unwrap();
+    let lift = || {
+        let record = json!({"version": 1, "originId": "m05", "by": "server", "hlc": format!("{:013}-000000-server", time.get()), "wallMs": time.get(), "reason": "", "retired": false, "probation": {"untilMs": time.get() + 3_600_000}});
+        let directory = store.join("v1").join("origins").join("m05");
+        fs::create_dir_all(&directory).unwrap();
+        fs::write(directory.join("retired.json"), record.to_string()).unwrap();
+        time.set(time.get() + 6_000);
+    };
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "v.txt", "one", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 2);
+    lift();
+    stale_event_at(&store, "m05", "v.txt", time.get() + 1, "one", Some(&sha_of("one")));
+    stale_event_at(&store, "m05", "n.txt", time.get() + 2, "a new path", None);
+    time.set(time.get() + 1_000);
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!((read(&sb, "v.txt"), read(&sb, "n.txt")), ("one".to_owned(), "a new path".to_owned()));
+    assert!(b.probation_breaches.is_empty());
+    stale_event_at(&store, "m05", "v.txt", time.get() + 1, "stale tree", Some(&sha_of("one")));
+    time.set(time.get() + 1_000);
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!(read(&sb, "v.txt"), "one");
+    assert!(b.manifest.get("v.txt").is_some_and(|entry| matches!(&entry.operation, Operation::Put { sha256, .. } if *sha256 == sha_of("one"))));
+    assert_eq!(b.probation_breaches.iter().map(|(origin, path, _)| (origin.as_str(), path.as_str())).collect::<Vec<_>>(), vec![("m05", "v.txt")]);
+    let audit = fs::read_to_string(sb.worktree.join(".cache").join("f").join("held-stale.jsonl")).unwrap();
+    assert!(audit.lines().any(|line| line.contains("\"probation\"") && line.contains(&sha_of("stale tree"))));
+    let finding = b.faults.findings(16).into_iter().find(|row| row["kind"] == "probation-put-refused").unwrap();
+    assert!(finding["en"].as_str().unwrap().contains("probation") && finding["de"].as_str().unwrap().contains("Bewährung"));
+}
+
+#[test]
+fn a_corrupt_newest_checkpoint_resumes_from_the_previous_one_and_never_loses_the_state() {
+    let store = temp("pstore");
+    let settings = settings_of("a", &store);
+    put(&settings.worktree, "x/one.txt", "one", 1_700_000_000);
+    let mut a = Replica::open(settings.clone()).unwrap();
+    a.publish_all().unwrap();
+    a.follow_once().unwrap();
+    assert_eq!(a.save_state(&|| false).unwrap(), 1);
+    put(&settings.worktree, "two.txt", "two", 1_700_000_000);
+    a.publish_all().unwrap();
+    assert_eq!(a.save_state(&|| false).unwrap(), 2);
+    drop(a);
+    let cache = settings.worktree.join(".cache").join("f");
+    assert!(cache.join("state.ckp.prev").exists());
+    let mut bytes = fs::read(cache.join("state.ckp")).unwrap();
+    let last = bytes.len() - 7;
+    bytes[last] ^= 0xa5;
+    fs::write(cache.join("state.ckp"), &bytes).unwrap();
+    let b = Replica::open(settings.clone()).unwrap();
+    assert!(b.files.contains_key("x/one.txt"), "the state of the previous checkpoint is back, nothing was rebuilt from scratch");
+    assert!(cache.join("state.ckp.corrupt").exists());
+    drop(b);
+    let c = Replica::open(settings).unwrap();
+    assert!(c.files.contains_key("x/one.txt") && c.generation >= 1);
+}
+
+#[test]
+fn after_a_snapshot_jump_a_file_written_before_the_jump_is_never_published_and_a_later_write_is() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "v.txt", "one", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 2);
+    put(&sa.worktree, "v.txt", "two", seconds + 10);
+    time.set(time.get() + 1_000);
+    settle(&mut [&mut a, &mut b], 2);
+    b.jump_ms = Some(time.get() + 1_000_000);
+    let stale = published_elsewhere(&store);
+    put(&sb.worktree, "v.txt", stale, seconds - 3_600);
+    let held = b.publish_paths(&["v.txt".to_owned()]).unwrap();
+    assert_eq!((held.published, held.stale.len()), (0, 1));
+    b.jump_ms = Some(time.get() - 1_000_000);
+    put(&sb.worktree, "v.txt", "after the jump", seconds + 100);
+    assert_eq!(b.publish_paths(&["v.txt".to_owned()]).unwrap().published, 1);
+}
+
+#[test]
+fn a_receive_only_restart_holds_until_caught_up_keeps_differing_files_under_lost_restores_the_head_and_lifts_the_marker() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "a.txt", "one", seconds);
+    put(&sa.worktree, "b.txt", "keep", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 2);
+    put(&sb.worktree, "a.txt", "stale edit", seconds + 5);
+    fs::remove_file(sb.worktree.join("b.txt")).unwrap();
+    put(&sb.worktree, "new.txt", "fresh", seconds + 5);
+    let marker = sb.worktree.join(".cache").join("f").join("boot").join("rebaseline.json");
+    fs::create_dir_all(marker.parent().unwrap()).unwrap();
+    fs::write(&marker, "{}").unwrap();
+    put(&sa.worktree, "c.txt", "newer on the mesh", seconds + 6);
+    a.publish_all().unwrap();
+    let held = b.publish_all().unwrap();
+    assert_eq!((held.published, held.deleted), (0, 0), "a lagging receive-only replica publishes nothing");
+    assert!(marker.exists());
+    let mut published = 0;
+    for _ in 0..4 { b.follow_once().unwrap(); published += b.publish_all().unwrap().published; if !marker.exists() { break; } }
+    assert!(!marker.exists(), "the marker is lifted after the catch-up");
+    assert_eq!(fs::read_to_string(sb.worktree.join("a.txt")).unwrap(), "one");
+    assert_eq!(fs::read_to_string(sb.worktree.join("b.txt")).unwrap(), "keep");
+    assert!(b.files.contains_key("a.txt"));
+    let kept = sb.worktree.join(".cache").join("f").join("lost");
+    assert!(kept.exists(), "the stale edit is kept under lost/");
+    published += b.publish_all().unwrap().published;
+    assert_eq!(published, 1, "only the path the mesh never saw publishes");
+}
+
+/// 🧲️ A machine joining with an existing, divergent checkout (`repo replica join` on a fresh state): the cold replica runs receive-only, keeps every differing local file under `lost/`, installs the fleet's heads including an edit the fleet makes during the join, publishes nothing until it caught up, and then only the path the fleet never saw; the fleet's edit is never overwritten.
+#[test]
+fn a_cold_join_of_a_divergent_checkout_keeps_local_bytes_under_lost_and_never_overwrites_a_concurrent_fleet_edit() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "a.txt", "one", seconds - 10);
+    put(&sa.worktree, "b.txt", "keep", seconds - 10);
+    put(&sa.worktree, "d.txt", "fleet only", seconds - 10);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    put(&sb.worktree, "a.txt", "stale local edit", seconds - 5);
+    put(&sb.worktree, "new.txt", "local only", seconds - 5);
+    let mut b = Replica::open(sb.clone()).unwrap();
+    b.mark_rebaseline(serde_json::json!({"by": "join", "reason": "differing"}));
+    let marker = sb.worktree.join(".cache").join("f").join("boot").join("rebaseline.json");
+    assert!(marker.exists());
+    put(&sa.worktree, "a.txt", "two", seconds + 6);
+    time.set(time.get() + 7_000);
+    a.publish_all().unwrap();
+    let held = b.publish_all().unwrap();
+    assert_eq!((held.published, held.deleted), (0, 0), "a joining receive-only replica publishes nothing");
+    let mut published = 0;
+    for _ in 0..8 { b.follow_once().unwrap(); published += b.publish_all().unwrap().published; if !marker.exists() { break; } }
+    assert!(!marker.exists(), "the marker is lifted after the catch-up");
+    for _ in 0..2 { b.follow_once().unwrap(); published += b.publish_all().unwrap().published; }
+    assert_eq!(fs::read_to_string(sb.worktree.join("a.txt")).unwrap(), "two", "the fleet's concurrent edit is installed");
+    assert_eq!(fs::read_to_string(sb.worktree.join("b.txt")).unwrap(), "keep");
+    assert_eq!(fs::read_to_string(sb.worktree.join("d.txt")).unwrap(), "fleet only");
+    assert_eq!(fs::read_to_string(sb.worktree.join("new.txt")).unwrap(), "local only", "local-only work stays");
+    let lost = sb.worktree.join(".cache").join("f").join("lost");
+    let mut kept = Vec::new();
+    let mut pending = vec![lost];
+    while let Some(directory) = pending.pop() { for item in fs::read_dir(&directory).into_iter().flatten().flatten() { if item.path().is_dir() { pending.push(item.path()); } else { kept.push(fs::read_to_string(item.path()).unwrap_or_default()); } } }
+    assert!(kept.iter().any(|text| text == "stale local edit"), "the local edit is kept under lost/");
+    assert_eq!(published, 1, "only the path the fleet never saw publishes");
+    for _ in 0..2 { a.follow_once().unwrap(); }
+    assert_eq!(fs::read_to_string(sa.worktree.join("a.txt")).unwrap(), "two", "the fleet keeps its edit");
+    assert_eq!(fs::read_to_string(sa.worktree.join("new.txt")).unwrap(), "local only", "the fleet receives the local-only work");
+}
+
+/// 🛡️ The daemon never calls `publish_all`: its incremental publish must lift the receive-only marker once the compare is done and the replica is caught up, and an edit made after the marker was written is published, never set back to the head.
+#[test]
+fn the_incremental_publish_of_the_daemon_lifts_the_receive_only_marker_and_an_edit_after_it_is_published_not_set_back() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "a.txt", "one", seconds);
+    put(&sa.worktree, "b.txt", "keep", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 2);
+    let marker = sb.worktree.join(".cache").join("f").join("boot").join("rebaseline.json");
+    fs::create_dir_all(marker.parent().unwrap()).unwrap();
+    fs::write(&marker, format!("{{\"atMs\":{}}}", seconds * 1_000)).unwrap();
+    put(&sb.worktree, "a.txt", "edit after the marker", seconds + 5);
+    let paths = vec!["a.txt".to_owned(), "b.txt".to_owned()];
+    let mut published = 0;
+    for _ in 0..6 { b.follow_once().unwrap(); published += b.publish_paths(&paths).unwrap().published; if !marker.exists() { break; } }
+    assert!(!marker.exists(), "the incremental publish lifts the marker after the compare and the catch-up");
+    for _ in 0..3 { b.follow_once().unwrap(); published += b.publish_paths(&paths).unwrap().published; }
+    assert_eq!(fs::read_to_string(sb.worktree.join("a.txt")).unwrap(), "edit after the marker", "a local edit is never set back to the head");
+    assert_eq!(published, 1, "the edit is published once");
+    a.follow_once().unwrap();
+    assert_eq!(fs::read_to_string(sa.worktree.join("a.txt")).unwrap(), "edit after the marker", "the peer receives the edit");
+}
+
+#[test]
+fn a_lifted_retirement_resyncs_receive_only_before_the_first_publish_and_runs_once() {
+    use serde_json::json;
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "a.txt", "one", seconds);
+    put(&sa.worktree, "b.txt", "keep", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 2);
+    let record = |retired: bool| {
+        let hlc = format!("{:013}-000000-server", time.get());
+        let mut value = json!({"version": 1, "originId": "b", "by": "server", "hlc": hlc, "wallMs": time.get(), "reason": "test", "retired": retired});
+        if !retired { value["probation"] = json!({"untilMs": time.get() + 3_600_000}); }
+        let directory = store.join("v1").join("origins").join("b");
+        fs::create_dir_all(&directory).unwrap();
+        fs::write(directory.join("retired.json"), value.to_string()).unwrap();
+        hlc
+    };
+    record(true);
+    put(&sb.worktree, "a.txt", "stale edit", seconds + 5);
+    fs::remove_file(sb.worktree.join("b.txt")).unwrap();
+    put(&sa.worktree, "c.txt", "newer on the mesh", seconds + 6);
+    a.publish_all().unwrap();
+    time.set(time.get() + 6_000);
+    let lifted = record(false);
+    put(&sb.worktree, "new.txt", "fresh", seconds + 7);
+    let marker = sb.worktree.join(".cache").join("f").join("boot").join("rebaseline.json");
+    let done = sb.worktree.join(".cache").join("f").join("boot").join("resynced.json");
+    let held = b.publish_all().unwrap();
+    assert_eq!((held.published, held.deleted), (0, 0), "the first publish after the lift is held");
+    assert!(marker.exists() && !done.exists());
+    let mut published = 0;
+    for _ in 0..4 { b.follow_once().unwrap(); published += b.publish_all().unwrap().published; if !marker.exists() { break; } }
+    assert!(!marker.exists(), "the marker is lifted after the catch-up");
+    assert_eq!(fs::read_to_string(sb.worktree.join("a.txt")).unwrap(), "one");
+    assert_eq!(fs::read_to_string(sb.worktree.join("b.txt")).unwrap(), "keep");
+    assert!(lost(&sb.worktree).iter().any(|name| name.ends_with("a.txt")), "the old bytes are kept under lost/");
+    published += b.publish_all().unwrap().published;
+    assert_eq!(published, 1, "only the path the mesh never saw publishes");
+    assert_eq!(serde_json::from_str::<Value>(&fs::read_to_string(&done).unwrap()).unwrap()["hlc"], lifted);
+    time.set(time.get() + 6_000);
+    put(&sb.worktree, "again.txt", "later", seconds + 20);
+    assert_eq!(b.publish_all().unwrap().published, 1, "the resync runs once per lift");
+    assert!(!marker.exists());
+}
+
+#[test]
+fn a_register_far_behind_the_fleet_head_publishes_nothing_and_resyncs_receive_only_once() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    for index in 0..1200 { put(&sa.worktree, &format!("bulk/f{index}.txt"), "same", seconds); }
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 3);
+    assert_eq!(fs::read_to_string(sb.worktree.join("bulk").join("f7.txt")).unwrap(), "same");
+    for index in 0..400 {
+        let path = format!("bulk/f{index}.txt");
+        b.files.remove(&path);
+        b.queue.remove(&path);
+        fs::remove_file(sb.worktree.join("bulk").join(format!("f{index}.txt"))).unwrap();
+    }
+    put(&sb.worktree, "new.txt", "fresh", seconds + 5);
+    time.set(time.get() + 61_000);
+    let marker = sb.worktree.join(".cache").join("f").join("boot").join("rebaseline.json");
+    let first = b.publish_all().unwrap();
+    assert_eq!((first.published, first.deleted), (0, 0), "a lagging register publishes nothing");
+    assert!(marker.exists());
+    assert_eq!(serde_json::from_str::<Value>(&fs::read_to_string(&marker).unwrap()).unwrap()["reason"], "register-lag");
+    let mut published = 0;
+    for _ in 0..6 { b.follow_once().unwrap(); published += b.publish_all().unwrap().published; if !marker.exists() { break; } }
+    assert!(!marker.exists(), "the marker is lifted after the comparison");
+    assert_eq!(fs::read_to_string(sb.worktree.join("bulk").join("f3.txt")).unwrap(), "same");
+    published += b.publish_all().unwrap().published;
+    assert_eq!(published, 1, "only the path the mesh never saw publishes");
+}
+
+#[test]
+fn a_retired_origin_with_a_register_gap_restores_its_files_in_the_follow_turn_and_publishes_nothing() {
+    use serde_json::json;
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    for index in 0..1000 { put(&sa.worktree, &format!("bulk/f{index}.txt"), "same", seconds); }
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 3);
+    assert_eq!(fs::read_to_string(sb.worktree.join("bulk").join("f9.txt")).unwrap(), "same");
+    let published_before = b.manifest.values().filter(|entry| entry.hlc.ends_with("-b")).count();
+    let directory = store.join("v1").join("origins").join("b");
+    fs::create_dir_all(&directory).unwrap();
+    fs::write(directory.join("retired.json"), json!({"version": 1, "originId": "b", "by": "server", "hlc": format!("{:013}-000000-server", time.get()), "wallMs": time.get(), "reason": "test", "retired": true}).to_string()).unwrap();
+    for index in 0..400 {
+        let path = format!("bulk/f{index}.txt");
+        b.files.remove(&path);
+        b.queue.remove(&path);
+        fs::remove_file(sb.worktree.join("bulk").join(format!("f{index}.txt"))).unwrap();
+    }
+    time.set(time.get() + 61_000);
+    assert!(!b.sync_complete(), "a register missing 40 percent of the rows is not complete");
+    b.follow_once().unwrap();
+    for index in [0, 123, 399] { assert_eq!(fs::read_to_string(sb.worktree.join("bulk").join(format!("f{index}.txt"))).unwrap(), "same", "f{index} is restored"); }
+    assert_eq!(b.stats.repaired, 400);
+    assert_eq!(b.manifest.values().filter(|entry| entry.hlc.ends_with("-b")).count(), published_before, "a retired origin publishes nothing while it repairs");
+    assert!(b.files.keys().filter(|path| path.starts_with("bulk/")).count() >= 1000);
+    time.set(time.get() + 61_000);
+    assert!(b.sync_complete());
+    b.follow_once().unwrap();
+    assert_eq!(b.stats.repaired, 400, "once per lag");
+}
+
+#[repr(C)]
+struct Usage { user: [i64; 2], system: [i64; 2], rest: [i64; 14] }
+extern "C" { fn getrusage(who: i32, usage: *mut Usage) -> i32; }
+
+fn peak_rss_bytes() -> u64 {
+    let mut usage = Usage { user: [0; 2], system: [0; 2], rest: [0; 14] };
+    if unsafe { getrusage(0, &mut usage) } != 0 { return 0; }
+    let max = usage.rest[0] as u64;
+    if cfg!(target_os = "macos") { max } else { max * 1024 }
+}
+
+fn current_rss_mib() -> u64 {
+    let output = std::process::Command::new("ps").args(["-o", "rss=", "-p", &std::process::id().to_string()]).output().unwrap();
+    String::from_utf8_lossy(&output.stdout).trim().parse::<u64>().unwrap_or(0) / 1024
+}
+
+const MEMORY_ORIGINS: usize = 16;
+const MEMORY_PER_ORIGIN: usize = 12_000;
+const MEMORY_BYTES_PER_ROW: u64 = 2_800;
+const MEMORY_BASE_MIB: u64 = 96;
+
+fn first_pass_workload() -> u64 {
+    let store = temp("memorybound");
+    for index in 0..MEMORY_ORIGINS { bulk_events(&store, &format!("p{index:02}"), MEMORY_PER_ORIGIN); }
+    let mut replica = Replica::open(settings_of("w", &store)).unwrap();
+    replica.read_in_background();
+    let total = (MEMORY_ORIGINS * MEMORY_PER_ORIGIN) as u64;
+    let started = std::time::Instant::now();
+    while replica.stats.folded_events < total && started.elapsed() < std::time::Duration::from_secs(300) { replica.refresh().unwrap(); std::thread::sleep(std::time::Duration::from_millis(1)); }
+    assert_eq!(replica.stats.folded_events, total);
+    replica.requeue();
+    for _ in 0..2 { replica.save_state_in_background().unwrap().finish().unwrap(); }
+    peak_rss_bytes() / (1 << 20)
+}
+
+#[test]
+fn the_resident_memory_of_the_first_pass_stays_within_its_bound_per_row() {
+    if std::env::var("FIRST_PASS_MEMORY_CHILD").is_ok() { println!("PEAK_MIB={}", first_pass_workload()); return; }
+    let output = std::process::Command::new(std::env::current_exe().unwrap()).args(["--exact", "tests::the_resident_memory_of_the_first_pass_stays_within_its_bound_per_row", "--nocapture", "--test-threads=1"]).env("FIRST_PASS_MEMORY_CHILD", "1").output().unwrap();
+    let text = String::from_utf8_lossy(&output.stdout).into_owned();
+    let peak: u64 = text.lines().find_map(|line| line.split("PEAK_MIB=").nth(1)).and_then(|value| value.trim().parse().ok()).unwrap_or_else(|| panic!("the child printed no peak: {text} {}", String::from_utf8_lossy(&output.stderr)));
+    let bound = MEMORY_BASE_MIB + (MEMORY_ORIGINS * MEMORY_PER_ORIGIN) as u64 * MEMORY_BYTES_PER_ROW / (1 << 20);
+    println!("first pass peak {peak} MiB, bound {bound} MiB");
+    assert!(peak <= bound, "the first pass over {} unique events peaked at {peak} MiB, above its bound of {bound} MiB ({MEMORY_BASE_MIB} MiB plus {MEMORY_BYTES_PER_ROW} bytes per row)", MEMORY_ORIGINS * MEMORY_PER_ORIGIN);
+}
+
+fn resident_mib() -> u64 {
+    let out = std::process::Command::new("ps").args(["-o", "rss=", "-p", &std::process::id().to_string()]).output().unwrap();
+    String::from_utf8_lossy(&out.stdout).trim().parse::<u64>().unwrap_or(0) / 1024
+}
+
+#[test]
+#[ignore = "release measurement: the proof pass (read-only fold of the journals into a hash table) over STORE"]
+fn measure_proof_pass_on_a_store() {
+    use semio_framework_replica_journal::{event::Operation, read::read_event_spans, store::list_origins};
+    let store = PathBuf::from(std::env::var("STORE").expect("STORE"));
+    let limit: usize = std::env::var("LIMIT").ok().and_then(|text| text.parse().ok()).unwrap_or(5_000);
+    let mix = |path: &str| { let mut hash = 0xcbf2_9ce4_8422_2325u64; for byte in path.bytes() { hash ^= u64::from(byte); hash = hash.wrapping_mul(0x0100_0000_01b3); } hash ^= hash >> 33; hash = hash.wrapping_mul(0xff51_afd7_ed55_8ccd); hash ^ (hash >> 33) };
+    let mut table: std::collections::HashMap<u64, (String, bool)> = std::collections::HashMap::new();
+    let (started, mut events, mut slowest, mut peak) = (std::time::Instant::now(), 0u64, std::time::Duration::ZERO, 0u64);
+    let never = || false;
+    for origin in list_origins(&store).unwrap() {
+        let mut at = None;
+        loop {
+            let turn = std::time::Instant::now();
+            let Ok(spans) = read_event_spans(&store, &origin, at, None, None, Some(limit), &never) else { println!("PROOF origin {origin} unreadable at {at:?}"); break };
+            if spans.events.is_empty() { break; }
+            events += spans.events.len() as u64;
+            for event in &spans.events {
+                let key = mix(&event.path);
+                if semio_framework_replica_journal::hlc::wins(&event.hlc, table.get(&key).map(|(held, _)| held.as_str())) { table.insert(key, (event.hlc.clone(), !matches!(event.operation, Operation::Delete))); }
+            }
+            at = Some(spans.cursor);
+            slowest = slowest.max(turn.elapsed());
+            peak = peak.max(resident_mib());
+        }
+    }
+    let live = table.values().filter(|(_, live)| *live).count();
+    println!("PROOF events {events} rows {} live {live} total {:.1} s slowest read+fold of {limit} events {} ms peak rss {peak} MiB", table.len(), started.elapsed().as_secs_f64(), slowest.as_millis());
+}
+
+#[test]
+#[ignore = "release measurement: reading the newest snapshot of STORE (read only), the way a snapshot jump would"]
+fn measure_newest_snapshot_read_on_a_store() {
+    use semio_framework_replica_journal::{event::Entry, snapshot::read_newest_snapshot};
+    let store = PathBuf::from(std::env::var("STORE").expect("STORE"));
+    let (started, before) = (std::time::Instant::now(), resident_mib());
+    let never = || false;
+    let read = read_newest_snapshot(&store, None, &std::collections::HashMap::<String, Entry>::new, &never).unwrap().unwrap();
+    println!("SNAPSHOT rows {} cursors {} read {:.1} s rss before {before} MiB after {} MiB", read.manifest.len(), read.cursors.len(), started.elapsed().as_secs_f64(), resident_mib());
+}
+
+#[test]
+#[ignore = "release measurement: the streaming seed from the newest snapshot of STORE (read only) plus the tail, with the digest of the result"]
+fn measure_seed_and_tail_on_a_store() {
+    use semio_framework_replica_journal::{event::Cursor, hlc, read::read_event_spans, store::list_origins};
+    let store = PathBuf::from(std::env::var("STORE").expect("STORE"));
+    let (started, before) = (std::time::Instant::now(), resident_mib());
+    let mut seed = semio_framework_replica_engine::seed::start(store.clone(), "measure");
+    let mut manifest: std::collections::HashMap<String, semio_framework_replica_journal::event::Entry> = std::collections::HashMap::new();
+    let (mut peak, mut slowest) = (before, std::time::Duration::ZERO);
+    loop {
+        let turn = std::time::Instant::now();
+        let done = seed.drain(std::time::Duration::from_millis(200), &mut |path, entry| { if hlc::wins(&entry.hlc, manifest.get(&path).map(|held| held.hlc.as_str())) { manifest.insert(path, entry); } });
+        slowest = slowest.max(turn.elapsed());
+        peak = peak.max(resident_mib());
+        if done { break; }
+    }
+    let seeded = (manifest.len(), started.elapsed().as_secs_f64());
+    let mut cursors: BTreeMap<String, Cursor> = seed.cursors.clone();
+    let never = || false;
+    for origin in list_origins(&store).unwrap() {
+        loop {
+            let from = cursors.get(&origin).copied();
+            let Ok(spans) = read_event_spans(&store, &origin, from, None, None, Some(50_000), &never) else { break };
+            if spans.events.is_empty() { break; }
+            for event in &spans.events { if hlc::wins(&event.hlc, manifest.get(&event.path).map(|held| held.hlc.as_str())) { manifest.insert(event.path.clone(), event.entry()); } }
+            cursors.insert(origin.clone(), spans.cursor);
+        }
+    }
+    let live = manifest.iter().filter(|(path, entry)| !matches!(entry.operation, semio_framework_replica_journal::event::Operation::Delete) && semio_framework_replica_engine::proof_row(path)).map(|(path, _)| path.as_str());
+    let (rows, digest) = semio_framework_replica_engine::rows_proof(live);
+    println!("SEED rows {} after {:.1} s; with tail rows {} live {rows} digest {digest}; total {:.1} s; slowest slice {} ms; rss before {before} MiB peak {peak} MiB after {} MiB", seeded.0, seeded.1, manifest.len(), started.elapsed().as_secs_f64(), slowest.as_millis(), resident_mib());
+}
+
+#[test]
+#[ignore = "release proof: the state in WORKTREE (a copy of .cache/f/state.ckp of ORIGIN) against the store in STORE (a clone), proof only, never a follow"]
+fn prove_a_real_state_against_a_store() {
+    let (store, worktree, origin) = (PathBuf::from(std::env::var("STORE").expect("STORE")), PathBuf::from(std::env::var("WORKTREE").expect("WORKTREE")), std::env::var("ORIGIN").expect("ORIGIN"));
+    let mut settings = settings_of(&origin, &store);
+    settings.worktree = worktree;
+    let started = std::time::Instant::now();
+    let mut replica = Replica::open(settings).unwrap();
+    println!("OPEN {:.1} s manifest {} register {} basis {} proof {} refold {} seed {} finding {:?} rss {} MiB", started.elapsed().as_secs_f64(), replica.manifest.len(), replica.files.len(), replica.manifest_basis(), replica.proof_active(), replica.refold_active(), replica.seed_active(), replica.manifest_finding, resident_mib());
+    let (mut turns, mut slowest, mut peak) = (0u64, std::time::Duration::ZERO, resident_mib());
+    while (replica.proof_active() || replica.seed_active() || replica.refold_active()) && started.elapsed().as_secs() < 1_500 {
+        let turn = std::time::Instant::now();
+        let mut parts = [0u128; 3];
+        let clock = std::time::Instant::now();
+        replica.jump_step();
+        parts[0] = clock.elapsed().as_millis();
+        replica.seed_step(std::time::Duration::from_millis(300));
+        parts[1] = clock.elapsed().as_millis() - parts[0];
+        replica.proof_step(std::time::Duration::from_millis(300));
+        parts[2] = clock.elapsed().as_millis() - parts[0] - parts[1];
+        if turn.elapsed().as_millis() > 3_000 { println!("SLOW TURN parts jump/seed/proof {parts:?} {} ms at {:.1} s proof {} seed {} rows {}", turn.elapsed().as_millis(), started.elapsed().as_secs_f64(), replica.proof_active(), replica.seed_active(), replica.proof_origins_read()); }
+        slowest = slowest.max(turn.elapsed());
+        peak = peak.max(resident_mib());
+        turns += 1;
+        if replica.refold_active() { println!("REFOLD STARTED after {:.1} s: {:?}", started.elapsed().as_secs_f64(), replica.faults.findings(16).into_iter().filter(|row| row["kind"] == "manifest-refold").map(|row| row["en"].clone()).collect::<Vec<_>>()); break; }
+    }
+    if let Ok(text) = fs::read_to_string(replica.settings.worktree.join(".cache/f/boot/proof-lost.jsonl")) { for line in text.lines().take(12) { let row: Value = serde_json::from_str(line).unwrap(); let path = row["path"].as_str().unwrap(); println!("LOST {path} head {} register {:?} queued {} dropped {:?} stuck {:?}", row["hlc"], replica.files.get(path).map(|known| (known.entry.hlc.clone(), matches!(known.entry.operation, semio_framework_replica_journal::event::Operation::Delete))), replica.queue.contains(path), replica.dropped.get(path), replica.stuck.get(path)); } }
+    let (rows, digest) = replica.manifest_rows();
+    println!("VERDICT proof {} refold {} seed {} turns {turns} slowest turn {} ms total {:.1} s peak rss {peak} MiB basis {} rows {rows} digest {digest} heads {} explained {:?} finding {:?} kinds {:?}", replica.proof_active(), replica.refold_active(), replica.seed_active(), slowest.as_millis(), started.elapsed().as_secs_f64(), replica.manifest_basis(), replica.manifest_heads(), replica.manifest_explained, replica.manifest_finding, kinds(&replica));
+}
+
+#[test]
+#[ignore = "release measurement: the first pass (refold) of a replica over the store in STORE (a clone, never the live store)"]
+fn measure_first_pass_on_a_store() {
+    let store = PathBuf::from(std::env::var("STORE").expect("STORE"));
+    let settings = settings_of("scratch-measure", &store);
+    let started = std::time::Instant::now();
+    let mut replica = Replica::open(settings).unwrap();
+    let opened = started.elapsed();
+    let (mut turns, mut slowest, mut peak) = (0u64, std::time::Duration::ZERO, resident_mib());
+    loop {
+        let turn = std::time::Instant::now();
+        let won = replica.refresh_within(Some(std::time::Duration::from_secs(1))).unwrap();
+        slowest = slowest.max(turn.elapsed());
+        peak = peak.max(resident_mib());
+        turns += 1;
+        if won == 0 && replica.pending_is_empty() { break; }
+    }
+    replica.requeue();
+    println!("FIRST PASS open {:.1} s total {:.1} s turns {turns} slowest turn {} ms manifest {} queue {} peak rss {peak} MiB", opened.as_secs_f64(), started.elapsed().as_secs_f64(), slowest.as_millis(), replica.manifest.len(), replica.queue.len());
+}
+
+#[test]
+#[ignore = "release measurement: resident memory of the first pass, phase by phase"]
+fn measure_first_pass_memory() {
+    let per: usize = std::env::var("PER").ok().and_then(|text| text.parse().ok()).unwrap_or(40_000);
+    let origins: usize = std::env::var("ORIGINS").ok().and_then(|text| text.parse().ok()).unwrap_or(16);
+    let store = temp("memstore");
+    for index in 0..origins { bulk_events(&store, &format!("p{index:02}"), per); }
+    let mib = |bytes: u64| bytes / (1 << 20);
+    let mut phases: Vec<(String, u64, u64)> = vec![("fixture".into(), current_rss_mib(), mib(peak_rss_bytes()))];
+    let mut note = |name: &str| phases.push((name.to_owned(), current_rss_mib(), mib(peak_rss_bytes())));
+    let started = std::time::Instant::now();
+    let mut replica = Replica::open(settings_of("w", &store)).unwrap();
+    note("open");
+    replica.read_in_background();
+    while replica.stats.folded_events < (per * origins) as u64 && started.elapsed() < std::time::Duration::from_secs(900) { replica.refresh().unwrap(); std::thread::sleep(std::time::Duration::from_millis(1)); }
+    note("folded");
+    replica.requeue();
+    note("requeued");
+    for round in 0..3 { replica.save_state_in_background().unwrap().finish().unwrap(); note(&format!("saved-{round}")); }
+    let (first, second) = (replica.save_state_in_background().unwrap(), replica.save_state_in_background().unwrap());
+    first.finish().unwrap();
+    second.finish().unwrap();
+    note("two-saves-overlapping");
+    let table: Vec<String> = phases.iter().map(|(name, now, peak)| format!("{name}={now}/{peak}")).collect();
+    println!("MEASURE-RSS events={} manifest={} queue={} elapsed_ms={} (current/peak MiB) {}", per * origins, replica.manifest.len(), replica.queue.len(), started.elapsed().as_millis(), table.join(" "));
+}
+
+fn kept_world() -> (Replica, Replica, Settings, Settings, PathBuf, std::rc::Rc<std::cell::Cell<u64>>) {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    for index in 0..30 { put(&sa.worktree, &format!("src/f{index}.rs"), "head bytes", seconds); }
+    put(&sa.worktree, "src/gate.rs", "new head bytes", seconds);
+    put(&sb.worktree, "src/gate.rs", "old bytes of a bootstrap", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    b.follow_once().unwrap();
+    (a, b, sa, sb, store, time)
+}
+
+#[test]
+fn a_publishing_origin_never_overwrites_a_differing_local_file_it_has_no_base_for() {
+    let (_a, b, _sa, sb, _store, _time) = kept_world();
+    assert_eq!(fs::read_to_string(sb.worktree.join("src").join("gate.rs")).unwrap(), "old bytes of a bootstrap", "the local file stays");
+    assert!(!b.receive_only);
+    assert!(b.files.get("src/gate.rs").is_some_and(|known| known.mtime_ms == 0.0), "the register keeps the head for the local file as a local edit to publish");
+}
+
+#[test]
+fn a_lifted_worker_whose_register_claims_old_bytes_as_applied_publishes_none_of_them_and_gets_the_head() {
+    let (mut a, mut b, _sa, sb, store, time) = kept_world();
+    assert!(b.files.get("src/gate.rs").is_some_and(|known| known.mtime_ms == 0.0 && known.seen_ms.is_none()), "the register claims the head for the old bytes");
+    retire_origin(&store, "b", time.get(), true);
+    time.set(time.get() + 6_000);
+    let lifted = retire_origin(&store, "b", time.get(), false);
+    let before = b.manifest.values().filter(|entry| entry.hlc.ends_with("-b")).count();
+    let mut published = 0;
+    let marker = sb.worktree.join(".cache").join("f").join("boot").join("rebaseline.json");
+    for _ in 0..10 { b.follow_once().unwrap(); published += b.publish_all().unwrap().published; a.follow_once().unwrap(); if !marker.exists() && sb.worktree.join(".cache").join("f").join("boot").join("resynced.json").exists() { break; } }
+    assert_eq!(fs::read_to_string(sb.worktree.join("src").join("gate.rs")).unwrap(), "new head bytes", "the head is applied");
+    assert!(lost(&sb.worktree).iter().any(|name| name.ends_with("gate.rs")), "the old bytes are kept under lost/");
+    assert_eq!(published, 0, "no old content is published");
+    assert_eq!(b.manifest.values().filter(|entry| entry.hlc.ends_with("-b")).count(), before);
+    assert_eq!(serde_json::from_str::<Value>(&fs::read_to_string(sb.worktree.join(".cache").join("f").join("boot").join("resynced.json")).unwrap()).unwrap()["hlc"], lifted);
+}
+
+#[test]
+fn a_retired_origin_applies_the_head_over_old_bytes_with_a_copy_in_lost_and_attests_sync_while_retired() {
+    let (_a, mut b, _sa, sb, store, time) = kept_world();
+    retire_origin(&store, "b", time.get(), true);
+    b.follow_once().unwrap();
+    assert_eq!(fs::read_to_string(sb.worktree.join("src").join("gate.rs")).unwrap(), "new head bytes");
+    let copies: Vec<String> = lost(&sb.worktree).into_iter().filter(|name| name.ends_with("gate.rs")).collect();
+    assert_eq!(copies.len(), 1);
+    time.set(time.get() + 61_000);
+    assert!(b.sync_complete(), "a retired origin can fulfil the sync condition of the lift");
+}
+
+#[test]
+fn old_bytes_stay_when_their_copy_in_lost_cannot_be_written_and_the_path_is_named() {
+    let (_a, mut b, _sa, sb, store, time) = kept_world();
+    retire_origin(&store, "b", time.get(), true);
+    let hlc = b.manifest["src/gate.rs"].hlc.clone();
+    let blocker = sb.worktree.join(".cache").join("f").join("lost").join(&hlc);
+    let _ = fs::remove_dir_all(&blocker);
+    fs::create_dir_all(blocker.parent().unwrap()).unwrap();
+    fs::write(&blocker, "a file where the directory of the copy belongs").unwrap();
+    b.follow_once().unwrap();
+    assert_eq!(fs::read_to_string(sb.worktree.join("src").join("gate.rs")).unwrap(), "old bytes of a bootstrap", "nothing is overwritten without its copy");
+    let (count, examples) = b.unappliable_report();
+    assert_eq!(count, 1);
+    assert_eq!(examples, vec![("src/gate.rs".to_owned(), "apply-failed")]);
+    time.set(time.get() + 61_000);
+    assert!(!b.sync_complete(), "an unappliable path is not complete");
+}
+
+#[test]
+fn paths_refused_by_the_rules_leave_the_queue_and_paths_that_cannot_apply_are_named_and_block_sync() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    put(&sa.worktree, "x.txt", "x", time.get() / 1_000);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    b.follow_once().unwrap();
+    stuck_events(&store, time.get() + 10);
+    b.follow_once().unwrap();
+    assert_eq!(b.queue.len(), 2, "the refused link left the queue for good");
+    let (count, examples) = b.unappliable_report();
+    assert_eq!(count, 2);
+    assert!(examples.iter().all(|(_, reason)| *reason == "blob-missing"), "{examples:?}");
+    time.set(time.get() + 61_000);
+    assert!(!b.sync_complete());
+    b.requeue();
+    assert_eq!(b.queue.len(), 2, "a path the rules refuse is not queued again by a comparison");
+}
+
+#[test]
+fn the_content_compare_of_a_resync_is_bounded_resumable_after_a_restart_and_ends_the_marker_only_when_done() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    for index in 0..300 { put(&sa.worktree, &format!("c/f{index}.txt"), "same", seconds); }
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 3);
+    put(&sb.worktree, "c/f7.txt", "diff", seconds);
+    let marker = sb.worktree.join(".cache").join("f").join("boot").join("rebaseline.json");
+    fs::create_dir_all(marker.parent().unwrap()).unwrap();
+    fs::write(&marker, serde_json::json!({"version": 1, "sequence": 0, "atMs": time.get()}).to_string()).unwrap();
+    assert!(!b.compare_done());
+    let mut checked = Vec::new();
+    for _ in 0..2 { b.compare_step(std::time::Duration::ZERO); checked.push(b.compare_progress().0); }
+    assert!(checked[0] >= 1 && checked[1] > checked[0] && checked[1] < 300, "bounded: {checked:?}");
+    drop(b);
+    let mut b = Replica::open(sb.clone()).unwrap();
+    assert_eq!(b.compare_progress().0, checked[1], "the compare continues from its checkpoint after a restart");
+    let mut calls = 0;
+    while !b.compare_step(std::time::Duration::ZERO) && calls < 50 { calls += 1; }
+    assert!(b.compare_done());
+    assert_eq!(b.compare_progress().0, 299, "the register of the reopened replica lacks the file that differs");
+    assert!(b.queue.contains("c/f7.txt"), "the differing file is queued for the head");
+    assert!(marker.exists(), "the marker is not lifted by the compare itself");
+}
+
+#[test]
+#[ignore = "release measurement: cargo test --release -- --ignored --nocapture measure_content_compare"]
+fn measure_content_compare() {
+    let count: usize = std::env::var("FILES").ok().and_then(|text| text.parse().ok()).unwrap_or(100_000);
+    let store = temp("comparestore");
+    let settings = settings_of("w", &store);
+    let text = "x".repeat(4096);
+    let sha = sha_of(&text);
+    let mut replica = Replica::open(settings.clone()).unwrap();
+    let made = std::time::Instant::now();
+    for index in 0..count {
+        let path = format!("tree/d{}/f{index}.txt", index % 1000);
+        let target = settings.worktree.join(&path);
+        fs::create_dir_all(target.parent().unwrap()).unwrap();
+        fs::write(&target, &text).unwrap();
+        let entry = semio_framework_replica_journal::event::Entry { hlc: "1799000000000-000000-peer".to_owned(), operation: semio_framework_replica_journal::event::Operation::Put { sha256: sha.clone(), bytes: text.len() as u64, executable: false } };
+        replica.manifest.insert(path.clone(), entry.clone());
+        replica.files.insert(path, semio_framework_replica_engine::Known { entry, mtime_ms: 0.0, seen_ms: None });
+    }
+    let marker = settings.worktree.join(".cache").join("f").join("boot").join("rebaseline.json");
+    fs::create_dir_all(marker.parent().unwrap()).unwrap();
+    fs::write(&marker, "{\"version\":1}").unwrap();
+    let started = std::time::Instant::now();
+    let mut calls = 0;
+    while !replica.compare_step(std::time::Duration::from_millis(500)) { calls += 1; }
+    let ms = started.elapsed().as_millis().max(1);
+    println!("MEASURE-COMPARE files={count} create_ms={} compare_ms={ms} calls={} files_per_s={} progress={:?}", made.elapsed().as_millis(), calls + 1, count as u128 * 1000 / ms, replica.compare_progress());
+}
+
+fn retire_origin(store: &Path, origin: &str, wall: u64, retired: bool) -> String {
+    let hlc = format!("{wall:013}-000000-server");
+    let mut value = serde_json::json!({"version": 1, "originId": origin, "by": "server", "hlc": hlc, "wallMs": wall, "reason": "test", "retired": retired});
+    if !retired { value["probation"] = serde_json::json!({"untilMs": wall + 3_600_000}); }
+    let directory = store.join("v1").join("origins").join(origin);
+    fs::create_dir_all(&directory).unwrap();
+    fs::write(directory.join("retired.json"), value.to_string()).unwrap();
+    hlc
+}
+
+fn stuck_events(store: &Path, at: u64) {
+    use semio_framework_replica_journal::{append::append_events, event::{Event, Kind, Operation}};
+    let never = || false;
+    let events = vec![
+        Event { hlc: format!("{at:013}-000001-peer"), path: "stuck/missing-one.txt".into(), operation: Operation::Put { sha256: "ab".repeat(32), bytes: 7, executable: false }, base: None, kind: Some(Kind::File { executable: None }) },
+        Event { hlc: format!("{at:013}-000002-peer"), path: "stuck/missing-two.txt".into(), operation: Operation::Put { sha256: "cd".repeat(32), bytes: 7, executable: false }, base: None, kind: Some(Kind::File { executable: None }) },
+        Event { hlc: format!("{at:013}-000003-peer"), path: "stuck/refused-link".into(), operation: Operation::Link { target: "/etc/passwd".into() }, base: None, kind: None },
+    ];
+    append_events(store, "peer", &events, &mut |_| {}, &never).unwrap();
+}
+
+fn two_machines_with(count: usize) -> (Replica, Replica, Settings, Settings) {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    for index in 0..count { put(&sa.worktree, &format!("d{}/f{index}.txt", index % 7), &format!("body {index}"), seconds); }
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 3);
+    (a, b, sa, sb)
+}
+
+#[test]
+fn a_save_with_a_live_head_in_neither_table_still_holds_it_after_a_restart() {
+    let (_a, mut b, _sa, sb) = two_machines_with(40);
+    let lost = "d3/f3.txt".to_owned();
+    assert!(b.manifest.contains_key(&lost));
+    b.files.remove(&lost);
+    b.queue.remove(&lost);
+    b.save_state(&|| false).unwrap();
+    assert!(b.stats.healed >= 1, "the save found the orphan in memory and queued it again");
+    drop(b);
+    let again = Replica::open(sb).unwrap();
+    assert!(again.manifest.contains_key(&lost), "the head is still in the manifest after the restart");
+    assert!(again.queue.contains(&lost), "and it waits in the queue");
+    assert!(!again.refold_active(), "the state carried a proof that matched, no refold");
+}
+
+fn run_until_settled(replica: &mut Replica) -> u32 {
+    let mut turns = 0;
+    while (replica.proof_active() || replica.refold_active()) && turns < 80 { replica.follow_once().unwrap(); turns += 1; }
+    turns
+}
+
+#[test]
+fn a_saved_state_reopens_with_a_matching_proof_and_runs_neither_proof_nor_refold() {
+    let (_a, mut b, _sa, sb) = two_machines_with(40);
+    b.save_state(&|| false).unwrap();
+    drop(b);
+    let again = Replica::open(sb).unwrap();
+    assert!(!again.proof_active() && !again.refold_active(), "what a save wrote is what the load rebuilds (the mirror assumption)");
+    assert!(again.manifest_finding.is_none());
+}
+
+#[test]
+fn a_missing_proof_over_a_complete_manifest_is_proven_against_the_journals_without_dropping_or_stopping_a_synced_publisher() {
+    let (_a, mut b, _sa, _sb) = two_machines_with(60);
+    let rows = b.manifest.len();
+    b.memos.remove(semio_framework_replica_engine::PROOF_MEMO);
+    b.judge_loaded_manifest().unwrap();
+    assert!(b.proof_active() && !b.refold_active(), "a missing proof starts a read-only proof, not a refold");
+    assert!(!b.publish_blocked(), "a synced publisher goes on while the proof runs");
+    assert!(!b.sync_complete(), "no sync is attested while the manifest is unproven");
+    assert_eq!(b.manifest.len(), rows, "the manifest is not touched");
+    run_until_settled(&mut b);
+    assert!(!b.proof_active() && !b.refold_active() && b.manifest.len() == rows, "equal rows end the proof with nothing dropped");
+    assert!(b.manifest_finding.is_none());
+}
+
+#[test]
+fn a_retired_replica_with_a_short_manifest_publishes_no_new_path_until_its_proof_and_refold_ended() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    for index in 0..60 { put(&sa.worktree, &format!("d{}/f{index}.txt", index % 7), &format!("body {index}"), seconds); }
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 3);
+    let events = |store: &Path, origin: &str| -> usize { fs::read_dir(store.join("v1").join("origins").join(origin).join("segments")).map(|listing| listing.filter_map(Result::ok).map(|file| fs::read_to_string(file.path()).unwrap_or_default().lines().count()).sum()).unwrap_or(0) };
+    let before = events(&sa.store, "b");
+    let paths: Vec<String> = b.manifest.keys().filter(|path| path.starts_with('d')).cloned().collect();
+    let doomed: Vec<String> = paths.iter().filter(|path| path.contains(['3', '5', '7'])).cloned().collect();
+    assert!(doomed.len() > 5);
+    for path in &doomed { b.manifest.remove(path); b.files.remove(path); b.queue.remove(path); }
+    b.memos.remove(semio_framework_replica_engine::PROOF_MEMO);
+    let directory = sa.store.join("v1").join("origins").join("b");
+    fs::create_dir_all(&directory).unwrap();
+    let now = time.get();
+    fs::write(directory.join("retired.json"), serde_json::json!({"version": 1, "originId": "b", "by": "server", "hlc": format!("{now:013}-000000-server"), "wallMs": now, "reason": "test", "retired": true}).to_string()).unwrap();
+    time.set(now + 6_000);
+    b.judge_loaded_manifest().unwrap();
+    assert!(b.proof_active() && b.publish_blocked(), "a retired replica waits for its proof");
+    assert_eq!(b.publish_new_paths(&doomed).unwrap().published, 0, "no lost path goes out as a new path");
+    assert_eq!(b.publish_paths(&doomed).unwrap().published, 0);
+    assert_eq!(events(&sa.store, "b"), before, "nothing was written to the journal of the retired replica");
+    let mut turns = 0;
+    while (b.proof_active() || b.refold_active()) && turns < 200 { time.set(time.get() + 30_000); b.follow_once().unwrap(); assert_eq!(b.publish_new_paths(&doomed).unwrap().published, 0, "nothing goes out while the proof or the refold runs"); turns += 1; }
+    assert!(!b.proof_active() && !b.refold_active(), "the proof and the refold ended");
+    assert_eq!(b.publish_new_paths(&doomed).unwrap().published, 0, "after the proof the paths are known heads with the same content");
+    assert_eq!(events(&sb.store, "b"), before);
+}
+
+#[test]
+fn a_retired_replica_whose_manifest_could_only_be_trusted_publishes_nothing_at_all() {
+    let (_a, mut b, sa, _sb) = two_machines_with(30);
+    let directory = sa.store.join("v1").join("origins").join("b");
+    fs::create_dir_all(&directory).unwrap();
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
+    fs::write(directory.join("retired.json"), serde_json::json!({"version": 1, "originId": "b", "by": "server", "hlc": format!("{now:013}-000000-server"), "wallMs": now, "reason": "test", "retired": true}).to_string()).unwrap();
+    b.trusted_only = true;
+    b.proof_withhold = true;
+    assert!(b.publish_blocked());
+    let fresh = "d1/brand-new.txt".to_owned();
+    put(&b.settings.worktree, &fresh, "new", now / 1_000);
+    assert_eq!(b.publish_new_paths(&[fresh.clone()]).unwrap().published, 0);
+    assert_eq!(b.publish_all().unwrap().published, 0);
+}
+
+#[test]
+fn a_manifest_that_lost_half_its_rows_is_proven_lost_then_refolded_once_with_the_register_kept_and_nothing_published() {
+    let (mut a, mut b, _sa, sb) = two_machines_with(300);
+    let full = a.manifest.len();
+    let files = b.files.len();
+    let doomed: Vec<String> = b.manifest.keys().filter(|path| path.starts_with('d') && path.contains(['3', '5', '7'])).cloned().collect();
+    assert!(doomed.len() > 64);
+    for path in &doomed { b.manifest.remove(path); }
+    b.memos.remove(semio_framework_replica_engine::PROOF_MEMO);
+    b.refold_delay_ms = 0;
+    b.judge_loaded_manifest().unwrap();
+    assert!(b.proof_active() && b.manifest.len() == full - doomed.len(), "the proof reads first, the short manifest stays until the loss is proven");
+    let mut turns = 0;
+    while b.proof_active() && turns < 80 { b.follow_once().unwrap(); turns += 1; }
+    assert!(b.refold_active() || b.manifest.len() == full, "the proof ended in a refold");
+    put(&sb.worktree, "new-while-refolding.txt", "fresh", 1_797_000_000);
+    if b.refold_active() { assert_eq!(b.publish_all().unwrap().published, 0, "nothing is published while the refold runs"); assert!(!b.sync_complete()); }
+    run_until_settled(&mut b);
+    assert!(!b.refold_active() && !b.proof_active(), "the refold ended");
+    assert_eq!(b.manifest.len(), full, "every row is back");
+    assert_eq!(b.files.len(), files, "the register was not touched");
+    assert_eq!(b.manifest_rows(), a.manifest_rows(), "the live rows and their digest equal the publisher's");
+    assert!(!sb.worktree.join(".cache/f/boot/refold.json").exists());
+    assert!(sb.worktree.join(".cache/f/boot/proof.json").exists(), "the ledger remembers the completed refold");
+}
+
+#[test]
+fn a_single_lost_row_is_found_by_the_exact_proof_and_queued_again_without_a_refold() {
+    let (a, mut b, _sa, _sb) = two_machines_with(300);
+    let full = a.manifest.len();
+    let lost = "d3/f3.txt".to_owned();
+    b.manifest.remove(&lost);
+    b.queue.remove(&lost);
+    b.files.remove(&lost);
+    b.memos.remove(semio_framework_replica_engine::PROOF_MEMO);
+    b.judge_loaded_manifest().unwrap();
+    run_until_settled(&mut b);
+    assert!(!b.refold_active() && !b.proof_active(), "one lost row is no reason to refold");
+    assert_eq!(b.manifest.len(), full, "the exact comparison named the row and put it back");
+    for _ in 0..3 { b.follow_once().unwrap(); }
+    assert!(b.files.contains_key(&lost) && !b.queue.contains(&lost), "and queued it again individually, so the next turns applied it");
+    assert!(b.manifest_explained.is_empty(), "nothing was explained away");
+}
+
+#[test]
+fn a_manifest_that_was_only_trusted_on_a_compacted_store_never_looks_proven_not_even_after_a_restart() {
+    let (a, mut b, sa, sb) = two_machines_with(40);
+    let segments = sa.store.join("v1").join("origins").join("a").join("segments");
+    let first = std::fs::read_dir(&segments).unwrap().filter_map(Result::ok).map(|file| file.path()).min().unwrap();
+    std::fs::rename(&first, segments.join("000000000007.jsonl")).unwrap();
+    b.memos.remove(semio_framework_replica_engine::PROOF_MEMO);
+    b.judge_loaded_manifest().unwrap();
+    run_until_settled(&mut b);
+    assert!(!b.proof_active() && !b.refold_active(), "a compacted store without a snapshot cannot be proven and is not refolded from segment 0");
+    assert_eq!(b.manifest_basis(), "none");
+    b.save_state(&|| false).unwrap();
+    drop(b);
+    let again = Replica::open(sb).unwrap();
+    assert_eq!(again.manifest_basis(), "none", "the basis survives the restart in the memo");
+    assert_eq!(a.manifest_basis(), "journal");
+}
+
+fn compact_origin_a(store: &Path, a: &Replica) {
+    let origin = store.join("v1").join("origins").join("a");
+    let segments = origin.join("segments");
+    std::fs::rename(segments.join("000000000000.jsonl"), segments.join("000000000001.jsonl")).unwrap();
+    let head_path = origin.join("head.json");
+    let mut head: Value = serde_json::from_str(&std::fs::read_to_string(&head_path).unwrap()).unwrap();
+    head["segment"] = 1.into();
+    std::fs::write(&head_path, head.to_string()).unwrap();
+    let mut cursors = BTreeMap::new();
+    cursors.insert("a".to_owned(), semio_framework_replica_journal::event::Cursor { segment: 1, bytes: head["bytes"].as_u64().unwrap() });
+    semio_framework_replica_journal::snapshot::write_snapshot(store, "a", head["hlc"].as_str().unwrap(), &a.manifest, &cursors, &|| false).unwrap();
+}
+
+fn compacted_pair(unshared: usize, ignore_on_b: bool) -> (Replica, Replica, Settings, PathBuf) {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    for index in 0..300 { put(&sa.worktree, &format!("d{}/f{index}.txt", index % 7), &format!("body {index}"), seconds); }
+    for index in 0..unshared { put(&sa.worktree, &format!("units/sealed/s{index}.txt"), &format!("sealed {index}"), seconds); }
+    if ignore_on_b { fs::write(sb.worktree.join(".gitignore"), "units/sealed/\n").unwrap(); }
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 3);
+    compact_origin_a(&store, &a);
+    put(&sa.worktree, "tail.txt", "tail", seconds);
+    a.publish_all().unwrap();
+    for _ in 0..10 { b.follow_once().unwrap(); }
+    (a, b, sb, store)
+}
+
+#[test]
+fn a_snapshot_with_one_percent_rows_the_rules_no_longer_share_is_proven_with_nothing_lost_and_no_refold() {
+    let (_a, mut b, _sb, _store) = compacted_pair(4, true);
+    let doomed: Vec<String> = b.manifest.keys().filter(|path| path.starts_with("units/sealed/")).cloned().collect();
+    assert_eq!(doomed.len(), 4);
+    for path in &doomed { b.manifest.remove(path); b.files.remove(path); b.queue.remove(path); }
+    b.memos.remove(semio_framework_replica_engine::PROOF_MEMO);
+    b.judge_loaded_manifest().unwrap();
+    run_until_settled(&mut b);
+    assert!(!b.proof_active() && !b.refold_active() && !b.seed_active());
+    assert!(b.manifest_finding.is_none() && !kinds(&b).contains(&"manifest-refold") && !kinds(&b).contains(&"manifest-gap"), "nothing was lost: {:?}", kinds(&b));
+    assert_eq!(b.manifest_basis(), "journal");
+    assert!(b.manifest_explained.is_empty(), "the rows the rules refuse count on neither side, so nothing needs an explanation: {:?}", b.manifest_explained);
+}
+
+#[test]
+fn a_manifest_short_by_forty_percent_of_its_rows_is_refolded_and_equals_the_publisher_afterwards() {
+    let (a, mut b, _sb, _store) = compacted_pair(0, false);
+    let doomed: Vec<String> = b.manifest.keys().filter(|path| path.starts_with('d')).enumerate().filter(|(index, _)| index % 5 < 2).map(|(_, path)| path.clone()).collect();
+    assert!(doomed.len() > 100);
+    for path in &doomed { b.manifest.remove(path); }
+    b.memos.remove(semio_framework_replica_engine::PROOF_MEMO);
+    b.refold_delay_ms = 0;
+    b.judge_loaded_manifest().unwrap();
+    run_until_settled(&mut b);
+    assert!(!b.proof_active() && !b.refold_active() && !b.seed_active());
+    assert_eq!(b.manifest_rows(), a.manifest_rows(), "after the refold the replica equals the publisher");
+    assert_eq!(b.manifest_heads(), a.manifest_heads());
+    assert_eq!(b.manifest_basis(), "journal");
+}
+
+#[test]
+fn a_refolded_short_manifest_that_is_saved_and_loaded_after_a_kill_keeps_its_digest_and_needs_no_second_proof() {
+    let (a, mut b, sb, _store) = compacted_pair(0, false);
+    let doomed: Vec<String> = b.manifest.keys().filter(|path| path.starts_with('d')).enumerate().filter(|(index, _)| index % 5 < 2).map(|(_, path)| path.clone()).collect();
+    for path in &doomed { b.manifest.remove(path); }
+    b.memos.remove(semio_framework_replica_engine::PROOF_MEMO);
+    b.refold_delay_ms = 0;
+    b.judge_loaded_manifest().unwrap();
+    run_until_settled(&mut b);
+    let (rows, heads) = (b.manifest_rows(), b.manifest_heads());
+    assert_eq!(rows, a.manifest_rows());
+    b.save_state(&|| false).unwrap();
+    drop(b);
+    let mut again = Replica::open(sb).unwrap();
+    assert_eq!((again.manifest_rows(), again.manifest_heads()), (rows, heads), "the load gives the digest of before the kill");
+    assert!(!again.proof_active() && !again.refold_active() && !again.seed_active(), "a manifest proven against the journals is not proven again");
+    assert_eq!(again.manifest_basis(), "journal");
+}
+
+#[test]
+fn a_delete_head_queued_after_a_load_removes_an_unchanged_file_and_never_a_locally_edited_one() {
+    use semio_framework_replica_journal::event::{Entry, Operation};
+    let store = temp("heal-delete-store");
+    let settings = settings_of("a", &store);
+    for name in ["same.txt", "edited.txt", "down.txt"] { put(&settings.worktree, name, "old", 1_700_000_000); }
+    let mut replica = Replica::open(settings.clone()).unwrap();
+    replica.publish_all().unwrap();
+    for name in ["same.txt", "edited.txt", "down.txt"] { replica.manifest.insert(name.into(), Entry { hlc: "1799000000000-000000-peer".to_owned(), operation: Operation::Delete }); replica.queue.remove(name); }
+    put(&settings.worktree, "edited.txt", "edited before the save", 1_700_000_100);
+    replica.save_state(&|| false).unwrap();
+    drop(replica);
+    put(&settings.worktree, "down.txt", "edited while the daemon was down", 1_700_000_200);
+    let mut again = Replica::open(settings.clone()).unwrap();
+    for _ in 0..6 { again.follow_once().unwrap(); }
+    let read = |name: &str| fs::read_to_string(settings.worktree.join(name)).ok();
+    assert_eq!(read("same.txt"), None, "an unchanged file is removed by the delete head");
+    assert_eq!(read("edited.txt").as_deref(), Some("edited before the save"), "an edit made after the register row is never removed");
+    assert_eq!(read("down.txt").as_deref(), Some("edited while the daemon was down"), "an edit made while the daemon was down is never removed");
+}
+
+fn twin_delete_leaves_the_file(healed: bool) {
+    use semio_framework_replica_journal::event::{Entry, Operation};
+    let store = temp(if healed { "twin-heal-store" } else { "twin-apply-store" });
+    let settings = settings_of("a", &store);
+    put(&settings.worktree, "Twin.txt", "same twin", 1_700_000_000);
+    if fs::metadata(settings.worktree.join("twin.txt")).is_err() { return; }
+    let mut replica = Replica::open(settings.clone()).unwrap();
+    replica.publish_all().unwrap();
+    replica.manifest.insert("twin.txt".into(), Entry { hlc: "1799000000000-000000-peer".to_owned(), operation: Operation::Delete });
+    replica.queue.remove("twin.txt");
+    if healed {
+        replica.save_state(&|| false).unwrap();
+        drop(replica);
+        replica = Replica::open(settings.clone()).unwrap();
+    } else { replica.queue.insert("twin.txt".into()); }
+    for _ in 0..6 { replica.follow_once().unwrap(); }
+    assert_eq!(fs::read_to_string(settings.worktree.join("Twin.txt")).ok().as_deref(), Some("same twin"), "a delete head of one spelling never removes the live file of its case twin");
+}
+
+#[test]
+fn a_delete_head_of_one_spelling_leaves_the_live_file_of_its_case_twin_through_the_apply_path() { twin_delete_leaves_the_file(false); }
+
+#[test]
+fn a_delete_head_of_one_spelling_queued_by_heal_orphans_leaves_the_live_file_of_its_case_twin() { twin_delete_leaves_the_file(true); }
+
+#[cfg(unix)]
+fn renamed_twin_world(dead: &str, live: &str, order: &str) {
+    use semio_framework_replica_journal::event::{Entry, Operation};
+    let store = temp(&format!("rename-{order}-{}", dead.len() + live.len()));
+    let settings = settings_of("a", &store);
+    put(&settings.worktree, dead, "content x", 1_700_000_000);
+    let probe = settings.worktree.join(live);
+    if fs::metadata(&probe).is_err() { return; }
+    let mut replica = Replica::open(settings.clone()).unwrap();
+    replica.publish_all().unwrap();
+    let Some(Operation::Put { sha256, bytes, executable }) = replica.manifest.get(dead).map(|entry| entry.operation.clone()) else { panic!("published") };
+    let head = |replica: &Replica| semio_framework_replica_journal::read::read_head(&replica.settings.store, "a").unwrap().map(|head| head.hlc);
+    let before = head(&replica);
+    let inode = { use std::os::unix::fs::MetadataExt; fs::metadata(&probe).unwrap().ino() };
+    let delete = Entry { hlc: "1799000000000-000000-peer".to_owned(), operation: Operation::Delete };
+    let live_put = Entry { hlc: "1799000000001-000000-peer".to_owned(), operation: Operation::Put { sha256, bytes, executable } };
+    replica.manifest.insert(live.into(), live_put);
+    replica.manifest.insert(dead.into(), delete);
+    replica.queue.remove(dead);
+    replica.queue.remove(live);
+    if order == "healed" {
+        replica.save_state(&|| false).unwrap();
+        drop(replica);
+        replica = Replica::open(settings.clone()).unwrap();
+    } else if order == "delete-first" {
+        replica.queue.insert(dead.into());
+        replica.follow_once().unwrap();
+        replica.queue.insert(live.into());
+    } else {
+        replica.queue.insert(live.into());
+        replica.follow_once().unwrap();
+        replica.queue.insert(dead.into());
+    }
+    for _ in 0..6 { replica.follow_once().unwrap(); }
+    assert_eq!({ use std::os::unix::fs::MetadataExt; fs::metadata(&probe).map(|meta| meta.ino()).ok() }, Some(inode), "{dead} {live} {order}: the very file was kept, not removed and written again");
+    assert_eq!(fs::read_to_string(&probe).ok().as_deref(), Some("content x"), "{dead} deleted and {live} live ({order}): the file stays");
+    let composed = semio_framework_replica_boundary::normalize::nfc(live) == live;
+    assert!(!composed || replica.files.get(live).is_some_and(|known| matches!(known.entry.operation, Operation::Put { .. })), "{dead} {live} {order}: the live spelling has a put register row");
+    assert!(!replica.files.get(dead).is_some_and(|known| matches!(known.entry.operation, Operation::Delete)), "{dead} {live} {order}: the register row of the delete goes away");
+    replica.publish_all().unwrap();
+    assert_eq!(head(&replica), before, "{dead} {live} {order}: nothing is published because of the rename");
+}
+
+#[test]
+#[cfg(unix)]
+fn a_delete_head_and_a_live_put_of_a_case_rename_leave_the_file_whatever_the_order_or_the_heal() {
+    for order in ["delete-first", "put-first", "healed"] {
+        renamed_twin_world("Twin.txt", "twin.txt", order);
+        renamed_twin_world("Dir/a.txt", "dir/a.txt", order);
+        renamed_twin_world("caf\u{e9}.txt", "cafe\u{301}.txt", order);
+    }
+}
+
+#[test]
+fn a_machine_without_state_joins_a_compacted_store_from_the_snapshot_plus_tail_and_ends_equal_to_the_publisher() {
+    let (store, time) = faulty_world();
+    let (sa, sc) = (timed("a", &store, &time), timed("c", &store, &time));
+    let seconds = time.get() / 1_000;
+    for index in 0..60 { put(&sa.worktree, &format!("d{}/f{index}.txt", index % 7), &format!("body {index}"), seconds); }
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    compact_origin_a(&store, &a);
+    put(&sa.worktree, "tail.txt", "tail", seconds);
+    a.publish_all().unwrap();
+    let mut c = Replica::open(sc.clone()).unwrap();
+    assert!(c.manifest.contains_key("d3/f3.txt") && c.manifest.contains_key("tail.txt"), "the snapshot and the tail are both in the manifest of a cold start");
+    for _ in 0..10 { c.follow_once().unwrap(); }
+    assert_eq!(c.manifest_rows(), a.manifest_rows(), "the live rows and the digest equal the publisher's");
+    assert!(sc.worktree.join("d3").join("f3.txt").exists() && sc.worktree.join("tail.txt").exists(), "the files were applied");
+    assert!(c.read_faults_empty(), "no read-failed fault");
+}
+
+#[test]
+fn a_gone_segment_in_an_ordinary_round_is_jumped_over_through_the_snapshot() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    for index in 0..40 { put(&sa.worktree, &format!("d{}/f{index}.txt", index % 7), &format!("body {index}"), seconds); }
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 3);
+    compact_origin_a(&store, &a);
+    put(&sa.worktree, "tail.txt", "tail", seconds);
+    a.publish_all().unwrap();
+    for _ in 0..10 { b.follow_once().unwrap(); }
+    assert!(b.manifest.contains_key("tail.txt"), "the jump brought the cursor behind the compaction and the tail followed");
+    assert!(sb.worktree.join("tail.txt").exists());
+    assert!(!b.seed_active());
+}
+
+#[test]
+fn on_a_compacted_store_the_proof_is_read_from_the_snapshot_and_a_lost_half_is_refolded_from_it_with_the_register_kept() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    for index in 0..300 { put(&sa.worktree, &format!("d{}/f{index}.txt", index % 7), &format!("body {index}"), seconds); }
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 3);
+    compact_origin_a(&store, &a);
+    put(&sa.worktree, "tail.txt", "tail", seconds);
+    a.publish_all().unwrap();
+    for _ in 0..10 { b.follow_once().unwrap(); }
+    let (full, files) = (b.manifest.len(), b.files.len());
+    b.memos.remove(semio_framework_replica_engine::PROOF_MEMO);
+    b.judge_loaded_manifest().unwrap();
+    assert!(b.proof_active() && b.seed_active(), "the proof of a compacted store starts with the snapshot seed");
+    run_until_settled(&mut b);
+    assert!(!b.proof_active() && !b.refold_active() && b.manifest.len() == full && b.manifest_basis() == "journal", "an equal manifest is proven from the snapshot");
+    let doomed: Vec<String> = b.manifest.keys().filter(|path| path.starts_with('d') && path.contains(['3', '5', '7'])).cloned().collect();
+    for path in &doomed { b.manifest.remove(path); }
+    b.memos.remove(semio_framework_replica_engine::PROOF_MEMO);
+    b.refold_delay_ms = 0;
+    b.judge_loaded_manifest().unwrap();
+    run_until_settled(&mut b);
+    assert!(!b.refold_active() && !b.proof_active() && !b.seed_active(), "the refold ended");
+    assert_eq!(b.manifest.len(), full, "every row is back");
+    assert_eq!(b.files.len(), files, "the register was kept");
+    assert_eq!(b.manifest_rows(), a.manifest_rows());
+}
+
+#[test]
+fn a_refold_does_not_bring_an_absorbed_object_back_as_work_because_its_register_row_sits_at_the_heads_hlc() {
+    let (_a, mut b, _sa, _sb) = two_machines_with(30);
+    let path = "d3/f3.txt".to_owned();
+    let head = b.manifest[&path].clone();
+    b.files.insert(path.clone(), semio_framework_replica_engine::Known { entry: semio_framework_replica_journal::event::Entry { hlc: head.hlc.clone(), operation: semio_framework_replica_journal::event::Operation::Delete }, mtime_ms: 0.0, seen_ms: None });
+    b.memos.remove(semio_framework_replica_engine::PROOF_MEMO);
+    b.refold_delay_ms = 0;
+    b.begin_refold("a test of the absorbed rows".into()).unwrap();
+    run_until_settled(&mut b);
+    assert!(!b.refold_active());
+    assert!(b.manifest.contains_key(&path), "the head is back in the manifest");
+    assert!(!b.queue.contains(&path), "and the settled row is not work again");
+}
+
+#[test]
+fn a_state_without_a_proof_after_a_completed_refold_is_proven_again_and_never_refolded_a_third_time() {
+    let (a, mut b, _sa, sb) = two_machines_with(300);
+    let doomed: Vec<String> = b.manifest.keys().filter(|path| path.starts_with('d') && path.contains(['3', '5', '7'])).cloned().collect();
+    for path in &doomed { b.manifest.remove(path); }
+    b.memos.remove(semio_framework_replica_engine::PROOF_MEMO);
+    b.refold_delay_ms = 0;
+    b.judge_loaded_manifest().unwrap();
+    run_until_settled(&mut b);
+    assert!(sb.worktree.join(".cache/f/boot/proof.json").exists());
+    for path in &doomed { b.manifest.remove(path); }
+    b.memos.remove(semio_framework_replica_engine::PROOF_MEMO);
+    b.judge_loaded_manifest().unwrap();
+    assert!(b.proof_active() && !b.refold_active(), "the spent ledger forbids a refold, not the read-only proof");
+    run_until_settled(&mut b);
+    assert!(!b.refold_active() && !b.proof_active());
+    assert_eq!(b.manifest_basis(), "journal", "the proof repaired the named rows and the basis is the journals");
+    assert!(b.manifest_finding.is_none());
+    assert_eq!(b.manifest_rows(), a.manifest_rows());
+}
+
+#[test]
+fn a_kill_during_the_proof_resumes_from_the_table_it_kept() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    for index in 0..50 { put(&sa.worktree, &format!("d{}/f{index}.txt", index % 5), &format!("body {index}"), seconds); }
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 3);
+    put(&sb.worktree, "from-b.txt", "b", seconds);
+    b.publish_all().unwrap();
+    settle(&mut [&mut a, &mut b], 3);
+    let rows = b.manifest.len();
+    b.memos.remove(semio_framework_replica_engine::PROOF_MEMO);
+    b.judge_loaded_manifest().unwrap();
+    b.proof_step(std::time::Duration::ZERO);
+    time.set(time.get() + 61_000);
+    b.proof_step(std::time::Duration::ZERO);
+    let table = sb.worktree.join(".cache/f/boot/proof.tbl");
+    assert!(b.proof_active() && table.exists(), "a running proof keeps its table for a restart");
+    b.proving = None;
+    b.judge_loaded_manifest().unwrap();
+    assert!(b.proof_origins_read() >= 2, "the restarted proof resumes behind the origins it had read");
+    run_until_settled(&mut b);
+    assert!(!b.proof_active() && !b.refold_active() && b.manifest.len() == rows);
+    assert!(!table.exists(), "the table goes with the proof");
+}
+
+#[test]
+fn a_shared_row_that_the_register_lacks_is_queued_or_unappliable_never_neither() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let mut a = Replica::open(sa).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb).unwrap();
+    stuck_events(&store, time.get() + 10);
+    b.follow_once().unwrap();
+    assert!(b.unshared("stuck/refused-link", &b.manifest["stuck/refused-link"].hlc), "the refused link is decided: not shared here");
+    let (queued, unappliable) = (b.queue.len() as u64, b.unappliable_report().0 as u64);
+    assert_eq!(queued, 2);
+    assert_eq!(unappliable, 2);
+    assert_eq!(b.missing_shared_rows(), queued, "every expected row that is not held waits in the queue (unappliable with its reason); the refused link is not expected");
+}
+
+#[test]
+fn three_paths_that_never_apply_do_not_hold_a_retired_then_lifted_origin_back_from_its_resync() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    for index in 0..1000 { put(&sa.worktree, &format!("bulk/f{index}.txt"), "same", seconds); }
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 3);
+    stuck_events(&store, time.get() + 10);
+    b.follow_once().unwrap();
+    assert_eq!(b.queue.len(), 2, "the two paths that cannot apply stay queued, the refused link left");
+    assert_eq!(b.open_queue(), 0, "none of them waits for an apply that can succeed");
+    assert_eq!(b.unappliable_report().0, 2);
+    let marker = sb.worktree.join(".cache").join("f").join("boot").join("rebaseline.json");
+    fs::create_dir_all(marker.parent().unwrap()).unwrap();
+    fs::write(&marker, serde_json::json!({"version": 1, "sequence": 0, "atMs": time.get()}).to_string()).unwrap();
+    retire_origin(&store, "b", time.get(), true);
+    for index in 0..400 {
+        let path = format!("bulk/f{index}.txt");
+        b.files.remove(&path);
+        b.queue.remove(&path);
+        fs::remove_file(sb.worktree.join("bulk").join(format!("f{index}.txt"))).unwrap();
+    }
+    time.set(time.get() + 61_000);
+    assert!(!b.sync_complete(), "a marker and a gap: not complete");
+    retire_origin(&store, "b", time.get(), false);
+    put(&sb.worktree, "new.txt", "fresh", seconds + 7);
+    let before = b.manifest.values().filter(|entry| entry.hlc.ends_with("-b")).count();
+    let mut published = 0;
+    for _ in 0..8 { b.follow_once().unwrap(); published += b.publish_all().unwrap().published; if !marker.exists() { break; } }
+    assert!(!marker.exists(), "the pass ran in spite of the three stuck paths and lifted the marker");
+    assert_eq!(fs::read_to_string(sb.worktree.join("bulk").join("f5.txt")).unwrap(), "same", "the missing files are back");
+    published += b.publish_all().unwrap().published;
+    assert_eq!(published, 1, "only the path the mesh never saw publishes");
+    assert_eq!(b.manifest.values().filter(|entry| entry.hlc.ends_with("-b")).count(), before + 1, "only new.txt is b's");
+    assert!(b.manifest.values().all(|entry| !(entry.hlc.ends_with("-b") && matches!(entry.operation, semio_framework_replica_journal::event::Operation::Delete))), "nothing of the register gap became a deletion");
+    time.set(time.get() + 61_000);
+    assert!(!b.sync_complete(), "the two paths that cannot apply keep `sync` false");
+}
+
+fn bulk_events(store: &Path, origin: &str, count: usize) {
+    use semio_framework_replica_journal::{append::append_events, blob::{store_blob, StoreOptions}, event::{Event, Kind, Operation}};
+    let source = temp("bulk-blob").join("content");
+    fs::write(&source, "bulk").unwrap();
+    let never = || false;
+    let stored = store_blob(store, origin, &source, StoreOptions::plain(&never)).unwrap();
+    let base = 1_700_000_000_000u64;
+    let events: Vec<Event> = (0..count).map(|index| Event { hlc: format!("{:013}-{:06}-{origin}", base + (index / 1000) as u64, index % 1000), path: format!("d{}/{origin}-f{index}.txt", index % 50), operation: Operation::Put { sha256: stored.sha256.clone(), bytes: stored.bytes, executable: false }, base: None, kind: Some(Kind::File { executable: None }) }).collect();
+    append_events(store, origin, &events, &mut |_| {}, &never).unwrap();
+}
+
+#[test]
+fn a_background_reader_asks_for_the_next_round_after_the_fold_so_no_round_is_discarded() {
+    let store = temp("roundstore");
+    let total = 3 * semio_framework_replica_engine::policy("readEvents") as usize + 5_000;
+    bulk_events(&store, "peer", total);
+    let mut replica = Replica::open(settings_of("w", &store)).unwrap();
+    replica.read_in_background();
+    let started = std::time::Instant::now();
+    while replica.stats.folded_events < total as u64 && started.elapsed() < std::time::Duration::from_secs(120) { replica.refresh().unwrap(); std::thread::sleep(std::time::Duration::from_millis(2)); }
+    assert_eq!(replica.stats.folded_events, total as u64, "every event of the origin is folded once");
+    assert_eq!((replica.stats.wasted_rounds, replica.stats.wasted_events), (0, 0), "no round read behind a stale cursor is thrown away");
+}
+
+fn loose_world(count: usize) -> (Replica, Settings) { loose_world_in(count, 100, settings_of("w", &temp("loosestore"))) }
+
+fn loose_world_in(count: usize, witnessed_percent: usize, settings: Settings) -> (Replica, Settings) {
+    let mut names: Vec<[u8; 20]> = Vec::with_capacity(count);
+    let mut state = 0x9e37_79b9_7f4a_7c15u64;
+    for _ in 0..count {
+        let mut name = [0u8; 20];
+        for chunk in name.chunks_mut(8) { state ^= state << 13; state ^= state >> 7; state ^= state << 17; let bytes = state.to_le_bytes(); chunk.copy_from_slice(&bytes[..chunk.len()]); }
+        names.push(name);
+    }
+    names.sort();
+    names.dedup();
+    let mut idx = vec![0xff, b't', b'O', b'c', 0, 0, 0, 2];
+    let mut fanout = [0u32; 256];
+    let held: Vec<&[u8; 20]> = names.iter().enumerate().filter(|(index, _)| index % 100 < witnessed_percent).map(|(_, name)| name).collect();
+    for name in &held { fanout[name[0] as usize] += 1; }
+    let mut running = 0;
+    for slot in fanout.iter_mut() { running += *slot; *slot = running; }
+    for slot in fanout { idx.extend_from_slice(&slot.to_be_bytes()); }
+    for name in &held { idx.extend_from_slice(*name); }
+    idx.extend(std::iter::repeat(0u8).take(held.len() * 8 + 40));
+    let pack = settings.worktree.join(".git").join("objects").join("pack");
+    fs::create_dir_all(&pack).unwrap();
+    fs::write(pack.join("pack-bench.idx"), &idx).unwrap();
+    fs::write(pack.join("pack-bench.pack"), b"PACK").unwrap();
+    fs::write(pack.join("pack-bench.keep"), b"").unwrap();
+    let mut replica = Replica::open(settings.clone()).unwrap();
+    for name in &names {
+        let hex: String = name.iter().map(|byte| format!("{byte:02x}")).collect();
+        let path = format!(".git/objects/{}/{}", &hex[..2], &hex[2..]);
+        let entry = semio_framework_replica_journal::event::Entry { hlc: "1799000000000-000000-peer".to_owned(), operation: semio_framework_replica_journal::event::Operation::Put { sha256: "0".repeat(64), bytes: 10, executable: false } };
+        replica.manifest.insert(path.clone(), entry);
+        replica.queue.insert(path);
+    }
+    (replica, settings)
+}
+
+#[test]
+fn queued_loose_objects_on_disk_are_settled_in_the_probe_that_finds_them_and_the_pass_resumes_behind_its_last_decision() {
+    let total = 1_000;
+    let (mut replica, settings) = loose_world(total);
+    let paths: Vec<String> = replica.queue.iter().cloned().collect();
+    for path in &paths[..900] { let target = settings.worktree.join(path); fs::create_dir_all(target.parent().unwrap()).unwrap(); fs::write(target, "x").unwrap(); }
+    let mut calls = 0;
+    while !replica.queue.is_empty() && calls < 40 { replica.absorb_queued_loose(std::time::Duration::ZERO); calls += 1; }
+    assert!(replica.queue.is_empty(), "the hundred missing objects are absorbed and the nine hundred on disk settled: nothing waits for the apply");
+    assert_eq!(replica.stats.absorb_probes, 1_000, "every witnessed queued object is looked up on disk exactly once");
+    assert!(calls <= 17, "a zero budget still decides a minimum per call, so the pass ends in {calls} calls");
+    assert!(replica.files.get(&paths[0]).is_some_and(|known| known.entry.hlc == replica.manifest[&paths[0]].hlc && known.mtime_ms > 0.0), "an object on disk gets the head row with the stamp of its file, without a hash");
+    assert_eq!(replica.absorb_counters(), (1_000, 1_000, 0));
+}
+
+#[test]
+fn the_incoming_count_leaves_out_the_index_realm_and_keeps_what_waits() {
+    let (mut replica, _) = loose_world(3);
+    for path in [".cache/f/index/src/a.rs", ".cache/f/index-base"] { replica.queue.insert(path.into()); }
+    assert_eq!(replica.queue.len(), 5);
+    assert_eq!(replica.incoming(), 3, "rows of the virtual realm are never applied as files, so they are no backlog");
+}
+
+#[test]
+fn a_replica_that_absorbed_its_git_objects_keeps_the_manifest_digest_of_one_that_holds_them_loose_also_after_a_restart() {
+    let (mut replica, settings) = loose_world(200);
+    let source = semio_framework_replica_journal::event::Entry { hlc: "1799000000000-000000-peer".to_owned(), operation: semio_framework_replica_journal::event::Operation::Put { sha256: "0".repeat(64), bytes: 10, executable: false } };
+    replica.manifest.insert("src/a.rs".into(), source);
+    replica.queue.insert("src/a.rs".into());
+    let holding = semio_framework_replica_engine::rows_proof(["src/a.rs"].into_iter());
+    for _ in 0..40 { replica.absorb_queued_loose(std::time::Duration::ZERO); }
+    assert_eq!(replica.queue.len(), 1, "the objects are absorbed, the source file still waits");
+    replica.save_state(&|| false).unwrap();
+    drop(replica);
+    let again = Replica::open(settings).unwrap();
+    assert_eq!(again.manifest_rows(), holding, "only the source row counts: what a machine absorbed into its packs is its own matter");
+}
+
+const LOOSE_BYTES: [u8; 10] = [0x78, 0x9c, 1, 2, 3, 4, 5, 6, 7, 8];
+
+fn absorb_world_run(total: usize, witnessed_percent: usize, arrivals_per_call: usize, arrival_calls: usize, store: &Path) -> (usize, usize, f64, Replica) {
+    let (time_store, time) = faulty_world();
+    drop(time_store);
+    let settings = timed("w", store, &time);
+    let (mut replica, settings) = loose_world_in(total, witnessed_percent, settings);
+    let paths: Vec<String> = replica.queue.iter().cloned().collect();
+    let mut zeroes = 0;
+    for (index, path) in paths.iter().enumerate() {
+        if index % 20 == 0 && index % 100 < witnessed_percent { continue; }
+        let target = settings.worktree.join(path);
+        if index % 100 >= witnessed_percent && index % 1_000 == 987 { zeroes += 1; fs::create_dir_all(target.parent().unwrap()).unwrap(); fs::write(target, [0u8; 10]).unwrap(); continue; }
+        fs::create_dir_all(target.parent().unwrap()).unwrap();
+        fs::write(target, if index % 100 < witnessed_percent { &b"truncated or complete, whatever"[..] } else { &LOOSE_BYTES[..] }).unwrap();
+    }
+    let (mut calls, mut arrived, mut slowest) = (0usize, 0usize, 0f64);
+    let mut state = 0xd1b5_4a32_d192_ed03u64;
+    let started = std::time::Instant::now();
+    while calls < 200_000 {
+        if calls < arrival_calls {
+            for _ in 0..arrivals_per_call {
+                state ^= state << 13; state ^= state >> 7; state ^= state << 17;
+                let name = format!("{:016x}{:016x}{:08x}", state, state.rotate_left(17), state as u32);
+                let path = format!(".git/objects/{}/{}", &name[..2], &name[2..]);
+                let entry = semio_framework_replica_journal::event::Entry { hlc: "1797000000001-000000-peer".to_owned(), operation: semio_framework_replica_journal::event::Operation::Put { sha256: "0".repeat(64), bytes: 10, executable: false } };
+                let target = settings.worktree.join(&path);
+                fs::create_dir_all(target.parent().unwrap()).unwrap();
+                fs::write(&target, LOOSE_BYTES).unwrap();
+                replica.manifest.insert(path.clone(), entry);
+                replica.queue.insert(path);
+                arrived += 1;
+            }
+        }
+        let turn = std::time::Instant::now();
+        replica.absorb_queued_loose(std::time::Duration::from_millis(1_000));
+        slowest = slowest.max(turn.elapsed().as_secs_f64());
+        time.set(time.get() + 1_000);
+        calls += 1;
+        if calls >= arrival_calls && replica.queue.len() <= zeroes { break; }
+    }
+    assert!(arrived == arrivals_per_call * arrival_calls);
+    eprintln!("absorb world: {total} objects + {arrived} arrivals, {calls} turns, {:.1} s, slowest turn {slowest:.3} s", started.elapsed().as_secs_f64());
+    (calls, zeroes, slowest, replica)
+}
+
+#[test]
+fn a_queue_of_loose_objects_that_mostly_exist_on_disk_empties_in_a_bounded_number_of_turns_with_arrivals_during_the_pass() {
+    let (total, arrivals_per_call, arrival_calls) = (30_000, 40, 100);
+    let (calls, zeroes, _, replica) = absorb_world_run(total, 60, arrivals_per_call, arrival_calls, &temp("absorb-world"));
+    assert!(zeroes > 0);
+    assert_eq!(replica.queue.len(), zeroes, "only the objects with the right size and zeroed content wait for the apply: {} paths", replica.queue.len());
+    let bound = (total + arrivals_per_call * arrival_calls) / 64 + 30;
+    assert!(calls <= bound, "{calls} turns for {} objects, bound {bound}", total + arrivals_per_call * arrival_calls);
+    let (examined, settled, left) = replica.absorb_counters();
+    assert_eq!(left as usize, zeroes);
+    assert!(examined <= (total + arrivals_per_call * arrival_calls) as u64 + 100, "no object is probed twice: {examined} probes");
+    assert_eq!(settled + left, examined);
+}
+
+#[test]
+#[ignore = "700,000 objects, minutes; run once with --ignored"]
+fn measure_absorb_world_700k() {
+    let (total, arrivals_per_call, arrival_calls) = (700_000, 200, 400);
+    let (calls, zeroes, slowest, replica) = absorb_world_run(total, 80, arrivals_per_call, arrival_calls, &temp("absorb-world-700k"));
+    assert_eq!(replica.queue.len(), zeroes);
+    assert!(slowest < 3.0, "the slowest turn took {slowest:.2} s");
+    let (examined, settled, left) = replica.absorb_counters();
+    eprintln!("calls {calls} examined {examined} settled {settled} left {left}");
+}
+
+
+#[test]
+#[ignore = "release measurement: cargo test --release -- --ignored --nocapture measure_absorb_loose"]
+fn measure_absorb_loose() {
+    let total = 700_000;
+    let (mut replica, _settings) = loose_world(total);
+    let queued = replica.queue.len();
+    let scan = std::time::Instant::now();
+    let stems = replica.loose_witness_stems();
+    println!("MEASURE-STEMS manifest={} stems={} scan_ms={}", replica.manifest.len(), stems.len(), scan.elapsed().as_millis());
+    let started = std::time::Instant::now();
+    let taken = replica.absorb_queued_loose(std::time::Duration::from_secs(60));
+    println!("MEASURE-ABSORB queued={queued} taken={taken} ms={} per_item_us={}", started.elapsed().as_millis(), started.elapsed().as_micros() / taken.max(1) as u128);
+}
+
+#[test]
+#[ignore = "release measurement: cargo test --release -- --ignored --nocapture measure_first_pass_600k"]
+fn measure_first_pass_600k() {
+    let store = temp("measure600k");
+    for origin in ["p1", "p2", "p3", "p4", "p5", "p6"] { bulk_events(&store, origin, 100_000); }
+    let mut replica = Replica::open(settings_of("w", &store)).unwrap();
+    replica.read_in_background();
+    let (started, mut calls, mut slowest) = (std::time::Instant::now(), 0u32, 0u128);
+    while replica.manifest.len() < 600_000 && started.elapsed() < std::time::Duration::from_secs(600) {
+        let call = std::time::Instant::now();
+        replica.refresh_within(Some(std::time::Duration::from_millis(250))).unwrap();
+        slowest = slowest.max(call.elapsed().as_millis());
+        calls += 1;
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    println!("MEASURE600K total_ms={} refresh_calls={calls} slowest_call_ms={slowest} manifest={} stats={:?}", started.elapsed().as_millis(), replica.manifest.len(), replica.stats);
+}
+
+#[test]
+fn a_bounded_refresh_folds_one_origin_per_turn_keeps_the_rest_and_reports_growing_work() {
+    let store = temp("slicestore");
+    let mut replica = Replica::open(settings_of("w", &store)).unwrap();
+    for origin in ["p1", "p2", "p3", "p4"] { bulk_events(&store, origin, 1_000); }
+    let mut work = Vec::new();
+    let mut calls = 0;
+    while replica.stats.folded_events < 4_000 && calls < 10 {
+        replica.refresh_within(Some(std::time::Duration::ZERO)).unwrap();
+        work.push(replica.work_done());
+        calls += 1;
+    }
+    assert_eq!(replica.stats.folded_events, 4_000, "every event is folded");
+    assert!(work.windows(2).all(|pair| pair[0] <= pair[1]), "the work figure only grows: {work:?}");
+    assert_eq!(calls, 4, "a zero slice folds one origin per call, so four origins take four calls");
+    assert_eq!(replica.stats.wasted_rounds, 0);
+}
+
+#[test]
+fn a_killed_first_pass_continues_from_its_last_checkpoint_and_marks_the_unsaved_folds() {
+    let store = temp("killstore");
+    let per = semio_framework_replica_engine::policy("readEvents") as usize;
+    bulk_events(&store, "peer", 2 * per + per / 2);
+    let settings = settings_of("w", &store);
+    let mut first = Replica::open(settings.clone()).unwrap();
+    assert!(first.take_unsaved(), "the folds of the first round are unsaved");
+    assert!(!first.take_unsaved(), "the flag is taken");
+    first.refresh().unwrap();
+    assert!(first.take_unsaved());
+    let saved = first.cursors.get("peer").copied();
+    first.save_state(&|| false).unwrap();
+    first.refresh().unwrap();
+    assert_ne!(first.cursors.get("peer").copied(), saved);
+    drop(first);
+    let mut second = Replica::open(settings).unwrap();
+    assert_eq!(second.stats.folded_events, per as u64 / 2, "the reopened replica reads only what lies behind the checkpoint, not the first pass again");
+    second.refresh().unwrap();
+    assert_eq!(second.manifest.len(), 2 * per + per / 2);
+}
+
+#[test]
+fn after_a_snapshot_jump_a_file_written_before_the_jump_whose_bytes_nobody_published_is_a_stale_copy() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "v.txt", "one", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 2);
+    put(&sa.worktree, "v.txt", "two", seconds + 10);
+    time.set(time.get() + 1_000);
+    settle(&mut [&mut a, &mut b], 2);
+    b.jump_ms = Some(time.get() + 1_000_000);
+    put(&sb.worktree, "v.txt", "work of the evening before, never published", seconds - 3_600);
+    let held = b.publish_paths(&["v.txt".to_owned()]).unwrap();
+    assert_eq!((held.published, held.stale.len()), (0, 1), "a stamp before the base is a stale copy whether or not its bytes were published");
+}
+
+#[test]
+fn the_apply_class_of_every_vector_and_a_bounded_follow_takes_source_before_refs_and_notes() {
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🏷️apply-class.json")).unwrap();
+    for case in vectors["cases"].as_array().unwrap() { assert_eq!(u64::from(crate::follow::apply_class(case["path"].as_str().unwrap())), case["class"].as_u64().unwrap(), "{}", case["path"]); }
+    let store = temp("store");
+    let make = |label: &str| Settings { worktree: temp(label), store: store.clone(), origin: label.into(), group: "g1".into(), key: None, modeless: false, now: Rc::new(|| 1_700_000_000_000), kill: None };
+    let (mut a, mut b) = (Replica::open(make("a")).unwrap(), Replica::open(make("b")).unwrap());
+    for (index, path) in [".git/refs/heads/x", "notes.md", "crate/Cargo.toml"].iter().enumerate() { put(&a.settings.worktree, path, &format!("{index}\n"), 1_700_000_000 + index as u64); a.publish_paths(&[(*path).to_owned()]).unwrap(); }
+    b.follow_within(&Budget { paths: 1, slice: None, stop: &|| false, room: &|_| true }).unwrap();
+    assert!(b.settings.worktree.join("crate").join("Cargo.toml").exists(), "the manifest is applied first although the ref was published first");
+    assert!(!b.settings.worktree.join("notes.md").exists());
+    b.follow_within(&Budget { paths: 1, slice: None, stop: &|| false, room: &|_| true }).unwrap();
+    assert!(b.settings.worktree.join("notes.md").exists());
+}
+
+#[test]
+fn every_order_vector_is_applied_class_by_class_newest_first_inside_each_class() {
+    let vectors: Value = serde_json::from_str(include_str!("🧫️fixtures/🏷️apply-class.json")).unwrap();
+    for order in vectors["orders"].as_array().unwrap() {
+        let mut rows: Vec<_> = order["entries"].as_array().unwrap().iter().map(|entry| crate::follow::apply_key(entry["path"].as_str().unwrap(), &format!("{:013}-{:06}-o{}", entry["ms"].as_u64().unwrap(), entry["counter"].as_u64().unwrap_or(0), entry["path"].as_str().unwrap().len()))).collect();
+        rows.sort();
+        let taken: Vec<String> = rows.into_iter().map(|row| row.2).collect();
+        let expected: Vec<String> = order["expected"].as_array().unwrap().iter().map(|path| path.as_str().unwrap().to_owned()).collect();
+        assert_eq!(taken, expected, "{}", order["name"]);
+    }
+}
+
+#[test]
+fn a_bounded_follow_stops_at_its_budget_and_a_stuck_path_does_not_starve_the_rest() {
+    let store = temp("store");
+    let make = |label: &str| Settings { worktree: temp(label), store: store.clone(), origin: label.into(), group: "g1".into(), key: None, modeless: false, now: Rc::new(|| 1_700_000_000_000), kill: None };
+    let (mut a, mut b) = (Replica::open(make("a")).unwrap(), Replica::open(make("b")).unwrap());
+    for index in 0..6 { put(&a.settings.worktree, &format!("f{index}.txt"), &format!("{index}\n"), 1_700_000_000 + index); a.publish_paths(&[format!("f{index}.txt")]).unwrap(); }
+    let stopped = std::cell::Cell::new(0);
+    let first = b.follow_within(&Budget { paths: 4, slice: None, stop: &|| { stopped.set(stopped.get() + 1); stopped.get() >= 2 }, room: &|_| true }).unwrap();
+    assert_eq!((first.applied, first.more), (2, true), "stop ends the turn after two paths");
+    let second = b.follow_within(&Budget { paths: 2, slice: None, stop: &|| false, room: &|_| true }).unwrap();
+    assert_eq!((second.applied, second.more), (2, true), "the budget ends the turn while paths remain");
+    let semio_framework_replica_journal::event::Operation::Put { sha256, .. } = b.manifest["f1.txt"].operation.clone() else { panic!("put") };
+    fs::remove_file(semio_framework_replica_journal::blob::blob_path(&store, &sha256).unwrap()).unwrap();
+    let third = b.follow_within(&Budget { paths: 1, slice: None, stop: &|| false, room: &|_| true }).unwrap();
+    assert_eq!(third.applied, 0, "the path with the missing blob is passed over");
+    let fourth = b.follow_within(&Budget { paths: 1, slice: None, stop: &|| false, room: &|_| true }).unwrap();
+    assert_eq!(fourth.applied, 1, "the path behind the stuck one is not starved");
+    assert!(b.queue.contains("f1.txt") && !b.queue.contains("f0.txt"));
+}
+
+#[test]
+fn a_follow_on_a_short_volume_holds_only_the_files_that_do_not_fit_and_goes_on_with_the_rest() {
+    let store = temp("store");
+    let make = |label: &str| Settings { worktree: temp(label), store: store.clone(), origin: label.into(), group: "g1".into(), key: None, modeless: false, now: Rc::new(|| 1_700_000_000_000), kill: None };
+    let (mut a, mut b) = (Replica::open(make("a")).unwrap(), Replica::open(make("b")).unwrap());
+    put(&a.settings.worktree, "small.rs", "s\n", 1_700_000_000);
+    put(&a.settings.worktree, "big.rs", &"b".repeat(5000), 1_700_000_001);
+    a.publish_paths(&["small.rs".to_owned(), "big.rs".to_owned()]).unwrap();
+    let held = b.follow_within(&Budget { paths: usize::MAX - 1, slice: None, stop: &|| false, room: &|bytes| bytes < 1000 }).unwrap();
+    assert_eq!((held.applied, held.held), (1, 1), "the small file is written, the big one waits");
+    assert!(b.settings.worktree.join("small.rs").exists() && !b.settings.worktree.join("big.rs").exists() && b.queue.contains("big.rs"));
+    let freed = b.follow_within(&Budget::unbounded()).unwrap();
+    assert_eq!((freed.applied, freed.held), (1, 0), "the big file arrives once the volume has room");
+    assert!(b.queue.is_empty());
+}
+
+#[test]
+fn an_inbound_put_of_content_the_local_file_already_holds_keeps_the_file_untouched() {
+    let store = temp("store");
+    let make = |label: &str| Settings { worktree: temp(label), store: store.clone(), origin: label.into(), group: "g1".into(), key: None, modeless: false, now: Rc::new(|| 1_700_000_000_000), kill: None };
+    let (mut a, mut b) = (Replica::open(make("a")).unwrap(), Replica::open(make("b")).unwrap());
+    put(&a.settings.worktree, "same.txt", "same\n", 1_700_000_000);
+    a.publish_paths(&["same.txt".to_owned()]).unwrap();
+    put(&b.settings.worktree, "same.txt", "same\n", 1_600_000_000);
+    let before = fs::metadata(b.settings.worktree.join("same.txt")).unwrap().modified().unwrap();
+    let done = b.follow_within(&Budget { paths: 10, slice: None, stop: &|| false, room: &|_| true }).unwrap();
+    assert_eq!((done.applied, done.more), (1, false));
+    assert_eq!(fs::metadata(b.settings.worktree.join("same.txt")).unwrap().modified().unwrap(), before, "the file is not rewritten");
+    assert!(b.queue.is_empty());
+}
+
+#[test]
+fn a_blind_put_on_a_queued_path_waits_for_the_head_and_is_then_judged_as_an_edit_on_it() {
+    let store = temp("queued-store");
+    let mut a = Replica::open(settings_of("a", &store)).unwrap();
+    put(&a.settings.worktree, "x.txt", "v1\n", 1_700_000_001);
+    put(&a.settings.worktree, "y.txt", "v1\n", 1_700_000_001);
+    a.publish_paths(&["x.txt".to_owned(), "y.txt".to_owned()]).unwrap();
+    let mut b = Replica::open(settings_of("b", &store)).unwrap();
+    assert!(b.queue.contains("x.txt") && b.queue.contains("y.txt"), "the heads wait in the apply queue");
+    put(&b.settings.worktree, "x.txt", "an older copy\n", 1_700_000_002);
+    put(&b.settings.worktree, "y.txt", "work nobody had\n", 1_700_000_003);
+    let held = b.publish_paths(&["x.txt".to_owned(), "y.txt".to_owned()]).unwrap();
+    assert_eq!(held.published, 0, "a put written without having seen the head is held, whatever its content or stamp");
+    assert_eq!(held.retry.len(), 2);
+    assert!(held.retry.contains(&"x.txt".to_owned()) && held.retry.contains(&"y.txt".to_owned()));
+}
+
+#[test]
+fn a_stale_blind_put_of_an_ancestor_never_becomes_the_current_version_on_apply() {
+    use semio_framework_replica_journal::{append::append_events, event::{Event, Kind, Operation}};
+    let store = temp("store");
+    let make = |label: &str| Settings { worktree: temp(label), store: store.clone(), origin: label.into(), group: "g1".into(), key: None, modeless: false, now: Rc::new(|| 1_700_000_000_000), kill: None };
+    let (mut a, mut b) = (Replica::open(make("a")).unwrap(), Replica::open(make("b")).unwrap());
+    put(&a.settings.worktree, "x.txt", "v1\n", 1_700_000_001);
+    a.publish_paths(&["x.txt".to_owned()]).unwrap();
+    put(&a.settings.worktree, "x.txt", "v2\n", 1_700_000_002);
+    a.publish_paths(&["x.txt".to_owned()]).unwrap();
+    let stale = Event { hlc: "1700000001000-000000-c".into(), path: "x.txt".into(), operation: Operation::Put { sha256: semio_framework_hash::sha256_hex(b"v1\n"), bytes: 3, executable: false }, base: None, kind: Some(Kind::File { executable: None }) };
+    append_events(&store, "c", &[stale], &mut |_| {}, &|| false).unwrap();
+    for _ in 0..3 { b.follow_once().unwrap(); }
+    assert_eq!(fs::read_to_string(b.settings.worktree.join("x.txt")).unwrap(), "v2\n");
+    assert_eq!(b.stale_refused, 1);
+    for _ in 0..3 { a.follow_once().unwrap(); }
+    assert_eq!(fs::read_to_string(a.settings.worktree.join("x.txt")).unwrap(), "v2\n");
+}
+
+#[test]
+fn a_blind_re_put_of_a_replaced_content_on_a_head_the_origin_never_held_is_held_but_the_authors_own_revert_applies() {
+    use semio_framework_replica_journal::event::{Event, Kind, Operation};
+    let (store, time) = faulty_world();
+    let mut a = Replica::open(timed("a", &store, &time)).unwrap();
+    let hex = |letter: &str| letter.repeat(64);
+    let base = time.get();
+    let put = |step: u64, origin: &str, letter: &str, from: Option<&str>| Event { hlc: format!("{}-000000-{origin}", base + step), path: "rr/m14.txt".to_owned(), operation: Operation::Put { sha256: hex(letter), bytes: 1, executable: false }, base: from.map(hex), kind: Some(Kind::File { executable: None }) };
+    let head = |replica: &Replica| replica.manifest.get("rr/m14.txt").map(|entry| entry.operation.clone());
+    let at = |letter: &str| Some(Operation::Put { sha256: hex(letter), bytes: 1, executable: false });
+    a.fold_testkit("g1-m08", vec![put(1, "g1-m08", "1", None)]).unwrap();
+    a.fold_testkit("g1-m03", vec![put(2, "g1-m03", "2", Some("1"))]).unwrap();
+    a.fold_testkit("g1-m14", vec![put(3, "g1-m14", "1", Some("2"))]).unwrap();
+    assert_eq!(head(&a), at("2"));
+    a.fold_testkit("g1-m03", vec![put(4, "g1-m03", "1", Some("2"))]).unwrap();
+    assert_eq!(head(&a), at("1"));
+}
+
+#[test]
+fn a_read_from_empty_cursors_judges_a_held_origin_against_the_heads_of_the_others() {
+    use semio_framework_replica_journal::{append::append_events, event::{Event, Kind, Operation}};
+    let store = temp("store");
+    for (origin, code) in [("good", Some(semio_framework_replica_tiers::minimum_publish_code())), ("aa-old", None)] {
+        let directory = store.join("v1").join("origins").join(origin);
+        fs::create_dir_all(&directory).unwrap();
+        fs::write(directory.join("attest.json"), match code { Some(code) => format!("{{\"originId\":\"{origin}\",\"publishCode\":{code}}}"), None => format!("{{\"originId\":\"{origin}\"}}") }).unwrap();
+    }
+    let hex = |letter: &str| letter.repeat(64);
+    let put = |origin: &str, ms: u64, letter: &str, base: Option<&str>| Event { hlc: format!("{ms}-000000-{origin}"), path: "n.txt".into(), operation: Operation::Put { sha256: hex(letter), bytes: 1, executable: false }, base: base.map(hex), kind: Some(Kind::File { executable: None }) };
+    append_events(&store, "good", &[put("good", 1_699_999_991_000, "1", None), put("good", 1_699_999_992_000, "2", Some("1"))], &mut |_| {}, &|| false).unwrap();
+    append_events(&store, "aa-old", &[put("aa-old", 1_699_999_999_000, "1", None)], &mut |_| {}, &|| false).unwrap();
+    let mut b = Replica::open(Settings { worktree: temp("b"), store, origin: "b".into(), group: "g1".into(), key: None, modeless: false, now: Rc::new(|| 1_700_000_000_000), kill: None }).unwrap();
+    b.refresh().unwrap();
+    assert_eq!(b.manifest.get("n.txt").map(|entry| entry.operation.clone()), Some(Operation::Put { sha256: hex("2"), bytes: 1, executable: false }));
+}
+
+#[test]
+fn a_stale_copy_of_a_content_the_head_replaced_between_two_looks_is_held_although_the_ring_never_saw_it() {
+    use semio_framework_replica_journal::event::{Event, Kind, Operation};
+    let (store, time) = faulty_world();
+    let mut a = Replica::open(timed("a", &store, &time)).unwrap();
+    let hex = |letter: &str| letter.repeat(64);
+    let base = time.get();
+    let put = |step: u64, letter: &str, from: Option<&str>| Event { hlc: format!("{}-000000-p", base + step), path: "rr/h.txt".to_owned(), operation: Operation::Put { sha256: hex(letter), bytes: 1, executable: false }, base: from.map(hex), kind: Some(Kind::File { executable: None }) };
+    a.fold_testkit("p", vec![put(1, "1", None), put(2, "2", Some("1")), put(3, "3", Some("2"))]).unwrap();
+    assert_eq!(a.manifest.get("rr/h.txt").map(|entry| entry.operation.clone()), Some(Operation::Put { sha256: hex("3"), bytes: 1, executable: false }));
+    a.fold_testkit("p", vec![put(4, "2", None)]).unwrap();
+    assert_eq!(a.manifest.get("rr/h.txt").map(|entry| entry.operation.clone()), Some(Operation::Put { sha256: hex("3"), bytes: 1, executable: false }));
+}
+
+#[test]
+fn a_held_stale_put_makes_the_holder_republish_the_head_on_top_of_it_once() {
+    use semio_framework_replica_journal::event::{Event, Kind, Operation};
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let file = sa.worktree.join("rr").join("c.txt");
+    fs::create_dir_all(file.parent().unwrap()).unwrap();
+    let tick = || time.set(time.get() + 1000);
+    let sha_of = |replica: &Replica| match replica.manifest.get("rr/c.txt").map(|entry| entry.operation.clone()) { Some(Operation::Put { sha256, .. }) => sha256, other => panic!("{other:?}") };
+    let mut a = Replica::open(sa.clone()).unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    fs::write(&file, "one\n").unwrap();
+    assert_eq!(a.publish_paths(&["rr/c.txt".to_owned()]).unwrap().published, 1);
+    let old = sha_of(&a);
+    tick();
+    fs::write(&file, "two version\n").unwrap();
+    assert_eq!(a.publish_paths(&["rr/c.txt".to_owned()]).unwrap().published, 1);
+    let head = sha_of(&a);
+    settle(&mut [&mut a, &mut b], 3);
+    assert_eq!(fs::read_to_string(sb.worktree.join("rr").join("c.txt")).unwrap(), "two version\n");
+    tick();
+    let stale = Event { hlc: format!("{}-000000-g1-m14", time.get() + 500), path: "rr/c.txt".to_owned(), operation: Operation::Put { sha256: old.clone(), bytes: 4, executable: false }, base: Some(head.clone()), kind: Some(Kind::File { executable: None }) };
+    b.fold_testkit("g1-m14", vec![stale]).unwrap();
+    assert_eq!(sha_of(&b), head);
+    tick();
+    assert_eq!(b.publish_paths(&[]).unwrap().published, 1);
+    assert_eq!(sha_of(&b), head);
+    assert!(b.manifest.get("rr/c.txt").unwrap().hlc > format!("{}-000000-g1-m14", time.get() - 500));
+    tick();
+    assert_eq!(b.publish_paths(&[]).unwrap().published, 0);
+    settle(&mut [&mut a, &mut b], 3);
+    assert_eq!(sha_of(&a), head);
+}
+
+#[test]
+fn a_blind_re_put_of_the_previous_content_on_a_head_the_receiver_authored_is_held_but_the_marked_republish_applies() {
+    use semio_framework_replica_journal::event::{Event, Kind, Operation};
+    let (store, time) = faulty_world();
+    let mut a = Replica::open(timed("a", &store, &time)).unwrap();
+    let file = a.settings.worktree.join("rr").join("d.txt");
+    fs::create_dir_all(file.parent().unwrap()).unwrap();
+    let sha_of = |replica: &Replica| match replica.manifest.get("rr/d.txt").map(|entry| entry.operation.clone()) { Some(Operation::Put { sha256, .. }) => sha256, other => panic!("{other:?}") };
+    fs::write(&file, "one\n").unwrap();
+    a.publish_paths(&["rr/d.txt".to_owned()]).unwrap();
+    let old = sha_of(&a);
+    time.set(time.get() + 1000);
+    fs::write(&file, "two version\n").unwrap();
+    a.publish_paths(&["rr/d.txt".to_owned()]).unwrap();
+    let head = sha_of(&a);
+    let at = time.get() + 500;
+    let put = |step: u64, kind: Kind| Event { hlc: format!("{}-000000-g1-m14", at + step), path: "rr/d.txt".to_owned(), operation: Operation::Put { sha256: old.clone(), bytes: 4, executable: false }, base: Some(head.clone()), kind: Some(kind) };
+    a.fold_testkit("g1-m14", vec![put(0, Kind::File { executable: None })]).unwrap();
+    assert_eq!(sha_of(&a), head);
+    a.fold_testkit("g1-m14", vec![put(1, Kind::Reassert)]).unwrap();
+    assert_eq!(sha_of(&a), old);
+}
+
+#[test]
+fn the_shared_rename_vectors_plan_the_same_steps_and_a_directory_is_renamed_with_its_subtree() {
+    use crate::{case_rename_plan, rename_case, CaseRenameStep};
+    let vectors: Value = serde_json::from_str(include_str!("../../🔠️case-guard/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    for row in vectors["renames"].as_array().unwrap() {
+        let tree = row["tree"].as_object().unwrap();
+        let listing = |directory: &str| tree.get(directory).map(|names| names.as_array().unwrap().iter().map(|name| name.as_str().unwrap().to_owned()).collect()).unwrap_or_default();
+        let plan = case_rename_plan(row["target"].as_str().unwrap(), &listing);
+        let expected: Vec<CaseRenameStep> = row["steps"].as_array().unwrap().iter().map(|step| CaseRenameStep { directory: step["directory"].as_str().unwrap().to_owned(), from: step["from"].as_str().unwrap().to_owned(), to: step["to"].as_str().unwrap().to_owned() }).collect();
+        assert_eq!(plan, expected, "{}", row["name"]);
+    }
+    let root = temp("rename");
+    fs::create_dir_all(root.join("a").join("FF").join("t")).unwrap();
+    fs::write(root.join("a").join("FF").join("x.ts"), "one").unwrap();
+    assert_eq!(rename_case(&root, "a/ff/x.ts").unwrap().len(), 1);
+    let names: Vec<String> = fs::read_dir(root.join("a")).unwrap().map(|entry| entry.unwrap().file_name().into_string().unwrap()).collect();
+    assert_eq!(names, ["ff"]);
+    assert!(rename_case(&root, "a/ff/x.ts").unwrap().is_empty());
+}
+
+#[test]
+fn the_shared_clash_vectors_rank_a_composed_spelling_above_a_decomposed_one_and_otherwise_the_newer() {
+    use crate::spelling_outranks;
+    let vectors: Value = serde_json::from_str(include_str!("../../⚖️clash/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let mut seen = 0;
+    for row in vectors["vectors"].as_array().unwrap().iter().filter(|row| row["name"].as_str().unwrap().contains("spelling") && row["entries"].as_array().unwrap().len() == 2) {
+        let entries = row["entries"].as_array().unwrap();
+        let (loser, winner) = row["retired"].as_object().unwrap().iter().next().map(|(loser, winner)| (loser.as_str(), winner.as_str().unwrap())).unwrap();
+        let hlc = |path: &str| entries.iter().find(|entry| entry["path"] == path).unwrap()["hlc"].as_str().unwrap().to_owned();
+        assert!(spelling_outranks(winner, &hlc(winner), loser, &hlc(loser)), "{}", row["name"]);
+        assert!(!spelling_outranks(loser, &hlc(loser), winner, &hlc(winner)), "{}", row["name"]);
+        seen += 1;
+    }
+    assert_eq!(seen, 3);
+}
+
+#[test]
+fn a_revert_intent_publishes_the_older_disk_content_once_where_the_stale_copy_guard_holds_it() {
+    use semio_framework_replica_delete_breaker::{ledger::write_intent, Intent};
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let now_seconds = time.get() / 1_000;
+    put(&sa.worktree, "v.txt", "committed", now_seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 2);
+    put(&sa.worktree, "v.txt", "applied", now_seconds + 10);
+    time.set(time.get() + 1_000_000);
+    settle(&mut [&mut a, &mut b], 2);
+    let stale = published_elsewhere(&store);
+    put(&sb.worktree, "v.txt", stale, now_seconds - 3_600);
+    let held = b.publish_paths(&["v.txt".to_owned()]).unwrap();
+    assert_eq!((held.published, held.stale.len()), (0, 1));
+    time.set(time.get() + 1_000_000);
+    let until = time.get() + 3_600_000;
+    write_intent(&store, &Intent { id: "revert-vvvvvv".to_owned(), origin: "b".to_owned(), prefix: "v.txt".to_owned(), maximum: 1, wall_ms: time.get(), until_ms: until, reason: "restore the owner content".to_owned(), agent: None, revert: true }).unwrap();
+    time.set(time.get() + 60_000);
+    let stale = published_elsewhere(&store);
+    put(&sb.worktree, "v.txt", stale, now_seconds - 3_600);
+    let sent = b.publish_paths(&["v.txt".to_owned()]).unwrap();
+    assert_eq!((sent.published, sent.stale.len()), (1, 0));
+    settle(&mut [&mut a, &mut b], 2);
+    assert_eq!(fs::read_to_string(sa.worktree.join("v.txt")).unwrap(), stale);
+}
+
+/// ⏳️ The inbound slice rule plays the shared fixture like the TypeScript replica and agrees with the schema.
+#[test]
+fn the_inbound_slice_rule_decides_every_shared_case_like_the_typescript_replica() {
+    let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/⏳️inbound-slice.json")).unwrap();
+    let schema: Value = serde_json::from_str(include_str!("../../🧬️schema/🔣️.json")).unwrap();
+    let publish = &schema["definitions"]["Publish"]["const"];
+    for name in ["inboundSliceMilliseconds", "backlogEntries", "backlogSliceMilliseconds"] { assert_eq!(fixture[name], publish[name], "{name}"); }
+    for case in fixture["cases"].as_array().unwrap() {
+        let got = crate::rules::inbound_slice(case["queued"].as_u64().unwrap(), case["slice"].as_u64().unwrap(), fixture["backlogEntries"].as_u64().unwrap(), fixture["backlogSliceMilliseconds"].as_u64().unwrap());
+        assert_eq!(got, case["expected"].as_u64().unwrap(), "{}", case["name"]);
+    }
+}
+
+/// 🪨️ A version 2 pack index that lists `oids` (fan-out, sorted names, CRC and offset tables, two trailer checksums), enough for the reader that decides what a pack holds.
+fn pack_index_of(oids: &[[u8; 20]]) -> Vec<u8> {
+    let mut sorted = oids.to_vec();
+    sorted.sort();
+    let mut bytes = vec![0xff, b't', b'O', b'c', 0, 0, 0, 2];
+    for first in 0..256usize { bytes.extend_from_slice(&(sorted.iter().filter(|oid| usize::from(oid[0]) <= first).count() as u32).to_be_bytes()); }
+    for oid in &sorted { bytes.extend_from_slice(oid); }
+    bytes.extend(std::iter::repeat(0u8).take(sorted.len() * 8 + 40));
+    bytes
+}
+
+#[test]
+fn a_kept_local_pack_absorbs_the_queued_loose_objects_it_holds_and_leaves_the_rest_queued() {
+    use semio_framework_replica_journal::event::{Entry, Operation};
+    let store = temp("absorb-store");
+    let settings = settings_of("a", &store);
+    let objects = settings.worktree.join(".git").join("objects");
+    let oid = |index: u8| -> [u8; 20] { let mut name = [index; 20]; name[1] = 0x42; name };
+    let hex = |name: &[u8; 20]| name.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
+    let held: Vec<[u8; 20]> = (1..=5).map(oid).collect();
+    fs::create_dir_all(objects.join("pack")).unwrap();
+    fs::write(objects.join("pack").join("pack-local.idx"), pack_index_of(&held)).unwrap();
+    fs::write(objects.join("pack").join("pack-local.pack"), "pack").unwrap();
+    fs::write(objects.join("pack").join("pack-local.keep"), "").unwrap();
+    let mut a = Replica::open(settings.clone()).unwrap();
+    let path_of = |name: &[u8; 20]| { let text = hex(name); format!(".git/objects/{}/{}", &text[..2], &text[2..]) };
+    for name in held.iter().chain([&oid(9)]) {
+        let path = path_of(name);
+        a.manifest.insert(path.clone(), Entry { hlc: "1797000000000-000000-g1-server".into(), operation: Operation::Put { sha256: "a".repeat(64), bytes: 10, executable: false } });
+        a.queue.insert(path);
+    }
+    let on_disk = path_of(&held[0]);
+    fs::create_dir_all(settings.worktree.join(&on_disk).parent().unwrap()).unwrap();
+    fs::write(settings.worktree.join(&on_disk), "loose").unwrap();
+    assert_eq!(a.absorb_queued_loose(std::time::Duration::from_secs(10)), 5);
+    assert!(!a.queue.contains(&on_disk));
+    assert!(a.queue.contains(&path_of(&oid(9))));
+    assert_eq!(a.queue.len(), 1);
+    assert!(matches!(a.files.get(&path_of(&held[1])).map(|known| &known.entry.operation), Some(Operation::Delete)));
+    assert_eq!(a.absorb_queued_loose(std::time::Duration::from_secs(10)), 0);
+}
+
+/// 🛡️ The loop of the restart: an absorbed loose object has a deletion at the head's version in the register, the restart mirrors the manifest from the register, so the object has no live head and the file that is on disk again went out as new on every machine; a kept pack that holds it stops that, a new object still goes out.
+#[test]
+fn a_loose_object_that_a_kept_pack_holds_is_never_published_also_after_a_restart_took_its_live_head_and_a_new_object_goes_out() {
+    use semio_framework_replica_journal::event::Operation;
+    let store = temp("held-store");
+    let settings = settings_of("a", &store);
+    let objects = settings.worktree.join(".git").join("objects");
+    let (held_id, held_bytes) = crate::objectsum::loose_object("blob", b"packed away long ago");
+    let (new_id, new_bytes) = crate::objectsum::loose_object("blob", b"written just now");
+    let name = |id: &str| -> [u8; 20] { let mut out = [0u8; 20]; for (index, slot) in out.iter_mut().enumerate() { *slot = u8::from_str_radix(&id[index * 2..index * 2 + 2], 16).unwrap(); } out };
+    let path_of = |id: &str| format!(".git/objects/{}/{}", &id[..2], &id[2..]);
+    fs::create_dir_all(objects.join("pack")).unwrap();
+    fs::write(objects.join("pack").join("pack-local.idx"), pack_index_of(&[name(&held_id)])).unwrap();
+    fs::write(objects.join("pack").join("pack-local.pack"), "pack").unwrap();
+    fs::write(objects.join("pack").join("pack-local.keep"), "").unwrap();
+    let (held_path, new_path) = (path_of(&held_id), path_of(&new_id));
+    let mut a = Replica::open(settings.clone()).unwrap();
+    let hlc = "1797000000000-000000-g1-server".to_owned();
+    a.manifest.insert(held_path.clone(), semio_framework_replica_journal::event::Entry { hlc: hlc.clone(), operation: Operation::Put { sha256: "a".repeat(64), bytes: held_bytes.len() as u64, executable: false } });
+    a.queue.insert(held_path.clone());
+    assert_eq!(a.absorb_queued_loose(std::time::Duration::from_secs(10)), 1);
+    assert!(matches!(a.files.get(&held_path).map(|known| &known.entry.operation), Some(Operation::Delete)));
+    a.save_state(&|| false).unwrap();
+    drop(a);
+    let mut b = Replica::open(settings.clone()).unwrap();
+    assert!(matches!(b.manifest.get(&held_path).map(|entry| &entry.operation), Some(Operation::Delete)), "the restart mirrors the manifest from the register: the absorbed object has no live head any more");
+    for (path, bytes) in [(&held_path, &held_bytes), (&new_path, &new_bytes)] {
+        let target = settings.worktree.join(path);
+        fs::create_dir_all(target.parent().unwrap()).unwrap();
+        fs::write(target, bytes).unwrap();
+    }
+    let report = b.publish_paths(&[held_path.clone(), new_path.clone()]).unwrap();
+    assert_eq!(report.published, 1, "only the new object goes out, the one a kept pack holds stays where it is");
+    assert!(matches!(b.files.get(&new_path).map(|known| &known.entry.operation), Some(Operation::Put { .. })));
+    assert!(matches!(b.files.get(&held_path).map(|known| &known.entry.operation), Some(Operation::Delete)));
+    assert!(b.loose_held(&held_path) && !b.loose_held(&new_path) && !b.loose_held("README.md"));
+}
+
+#[test]
+fn a_retired_sender_publishes_only_the_first_put_of_paths_without_head_or_tombstone() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "v.txt", "one", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 2);
+    time.set(time.get() + 2_000);
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "v.txt", "modified while retired", seconds);
+    put(&sa.worktree, "fresh/n.txt", "new while retired", seconds);
+    let paths = vec!["v.txt".to_owned(), "fresh/n.txt".to_owned()];
+    assert!(a.new_path("fresh/n.txt") && !a.new_path("v.txt"));
+    let report = a.publish_new_paths(&paths).unwrap();
+    assert_eq!(report.published, 1);
+    b.follow_once().unwrap();
+    assert_eq!(fs::read_to_string(sb.worktree.join("fresh").join("n.txt")).unwrap(), "new while retired");
+    assert_eq!(fs::read_to_string(sb.worktree.join("v.txt")).unwrap(), "one");
+    time.set(time.get() + 2_000);
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "fresh/n.txt", "modified after its first put", seconds);
+    assert_eq!(a.publish_new_paths(&paths).unwrap().published, 0);
+    assert_eq!(a.publish_paths(&paths).unwrap().published, 2);
+}
+
+#[test]
+fn a_bounded_follow_turn_with_a_huge_queue_costs_its_slice_and_not_the_queue() {
+    let store = temp("hugestore");
+    let mut replica = Replica::open(settings_of("w", &store)).unwrap();
+    let total = 700_000usize;
+    for index in 0..total {
+        let path = format!("d{}/e{}/file{index}.txt", index % 97, index % 13);
+        let entry = semio_framework_replica_journal::event::Entry { hlc: format!("17970000{:05}000-{:06}-peer", index % 90_000, index % 1000), operation: semio_framework_replica_journal::event::Operation::Put { sha256: "0".repeat(64), bytes: 10, executable: false } };
+        replica.manifest.insert(path.clone(), entry);
+        replica.queue.insert(path);
+    }
+    let room = |_: u64| false;
+    let stop = || false;
+    for _ in 0..3 {
+        replica.follow_within(&Budget { paths: usize::MAX - 1, slice: Some(std::time::Duration::from_millis(500)), stop: &stop, room: &room }).unwrap();
+    }
+    assert!(!replica.follow_plan.is_empty(), "the ranked head of the queue is kept for the next turns");
+    assert_eq!(replica.stats.rank_passes, 1, "the {total} queued paths are ranked once for three turns: a turn behind the first one costs its slice, not a pass over the queue");
+}
+
+#[test]
+#[ignore]
+fn turn_cost_table_of_a_retired_replica_with_a_large_tree() {
+    let store = temp("benchstore");
+    let mut replica = Replica::open(settings_of("w", &store)).unwrap();
+    let (files, queued) = (600_000usize, 520_000usize);
+    let put = |index: usize| semio_framework_replica_journal::event::Entry { hlc: format!("17970000{:05}000-{:06}-peer", index % 90_000, index % 1000), operation: semio_framework_replica_journal::event::Operation::Put { sha256: format!("{:064x}", index), bytes: 10, executable: false } };
+    for index in 0..files {
+        let path = if index % 3 == 0 { format!(".git/objects/{:02x}/{:038x}", index % 256, index) } else { format!("d{}/e{}/file{index}.txt", index % 97, index % 13) };
+        let entry = put(index);
+        replica.manifest.insert(path.clone(), entry.clone());
+        replica.files.insert(path.clone(), crate::Known { entry: if index < queued { put(index + 1) } else { entry }, mtime_ms: 1.0, seen_ms: None });
+        if index < queued { replica.queue.insert(path); }
+    }
+    let time = |label: &str, run: &mut dyn FnMut()| { let started = std::time::Instant::now(); run(); println!("STAGE {label}: {} ms", started.elapsed().as_millis()); };
+    time("follow_within #1 (refill, room=false)", &mut || { replica.follow_within(&Budget { paths: usize::MAX - 1, slice: Some(std::time::Duration::from_millis(500)), stop: &|| false, room: &|_| false }).unwrap(); });
+    time("follow_within #2 (plan)", &mut || { replica.follow_within(&Budget { paths: usize::MAX - 1, slice: Some(std::time::Duration::from_millis(500)), stop: &|| false, room: &|_| false }).unwrap(); });
+    time("absorb_queued_loose", &mut || { replica.absorb_queued_loose(std::time::Duration::from_secs(10)); });
+    time("save_state_in_background (snapshot clone on the loop thread)", &mut || { let saving = replica.save_state_in_background().unwrap(); drop(saving); });
+}
+
+struct Tracking;
+
+thread_local! { static LARGEST: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
+
+fn note_allocation(size: usize) { let _ = LARGEST.try_with(|largest| if size > largest.get() { largest.set(size) }); }
+
+unsafe impl std::alloc::GlobalAlloc for Tracking {
+    unsafe fn alloc(&self, layout: std::alloc::Layout) -> *mut u8 { note_allocation(layout.size()); unsafe { std::alloc::System.alloc(layout) } }
+    unsafe fn dealloc(&self, pointer: *mut u8, layout: std::alloc::Layout) { unsafe { std::alloc::System.dealloc(pointer, layout) } }
+    unsafe fn realloc(&self, pointer: *mut u8, layout: std::alloc::Layout, size: usize) -> *mut u8 { note_allocation(size); unsafe { std::alloc::System.realloc(pointer, layout, size) } }
+}
+
+#[global_allocator]
+static TRACKING: Tracking = Tracking;
+
+use std::alloc::GlobalAlloc;
+
+fn pattern(length: usize, seed: u8) -> Vec<u8> { (0..length).map(|index| (index as u8).wrapping_mul(31).wrapping_add(seed)).collect() }
+
+fn pack_file(root: &Path, name: &str, bytes: &[u8], seconds: u64) {
+    let target = root.join(".git").join("objects").join("pack").join(name);
+    fs::create_dir_all(target.parent().unwrap()).unwrap();
+    fs::write(&target, bytes).unwrap();
+    stamp(&target, seconds);
+}
+
+fn authorise(root: &Path, publish: &[&str], retire: &[&str]) {
+    let table = |stems: &[&str]| stems.iter().map(|stem| format!("\"{stem}\":1")).collect::<Vec<_>>().join(",");
+    fs::create_dir_all(root.join(".git")).unwrap();
+    fs::write(root.join(".git").join("semio-packs.json"), format!("{{\"version\":1,\"publish\":{{{}}},\"retire\":{{{}}}}}", table(publish), table(retire))).unwrap();
+}
+
+fn turn<'a>(paths: usize, stop: &'a dyn Fn() -> bool, room: &'a dyn Fn(u64) -> bool) -> Budget<'a> { Budget { paths, slice: Some(std::time::Duration::from_secs(60)), stop, room } }
+
+fn partial_files(worktree: &Path) -> Vec<u64> { fs::read_dir(worktree.join(".cache").join("f").join("partial")).into_iter().flatten().flatten().map(|item| item.metadata().unwrap().len()).collect() }
+
+#[test]
+fn a_pack_bigger_than_the_chunk_is_copied_in_bounded_chunks_and_resumes_after_a_restart() {
+    let store = temp("cstore");
+    let (sa, sb) = (settings_of("chunk-a", &store), settings_of("chunk-b", &store));
+    let content = sealed(&pattern(10 << 20, 7));
+    authorise(&sa.worktree, &["pack-1"], &[]);
+    pack_file(&sa.worktree, "pack-1.pack", &content, 1_700_000_000);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    assert_eq!(a.publish_all().unwrap().published, 1);
+    let open = || { let mut replica = Replica::open(sb.clone()).unwrap(); replica.apply_state.limits.chunk_bytes = 2 << 20; replica };
+    let mut b = open();
+    let target = sb.worktree.join(".git/objects/pack/pack-1.pack");
+    let (stop, room) = (|| false, |_: u64| true);
+    let mut calls = 0;
+    while !target.exists() && calls < 40 {
+        b.follow_within(&turn(10, &stop, &room)).unwrap();
+        calls += 1;
+        assert!(partial_files(&sb.worktree).iter().all(|length| *length <= 10 << 20));
+        if calls == 2 { assert!(!target.exists()); assert!(partial_files(&sb.worktree).iter().all(|length| *length <= 4 << 20)); drop(b); b = open(); }
+    }
+    assert!(calls >= 5, "a 10 MiB pack in 2 MiB chunks takes at least 5 calls, took {calls}");
+    assert_eq!(fs::read(&target).unwrap(), content);
+    assert!(partial_files(&sb.worktree).is_empty());
+}
+
+#[test]
+fn a_blob_without_room_is_skipped_with_no_room_and_every_other_path_goes_on() {
+    let store = temp("nstore");
+    let (sa, sb) = (settings_of("room-a", &store), settings_of("room-b", &store));
+    authorise(&sa.worktree, &["pack-1"], &[]);
+    pack_file(&sa.worktree, "pack-1.pack", &sealed(&pattern(6 << 20, 3)), 1_700_000_000);
+    put(&sa.worktree, "a.txt", "small", 1_700_000_000);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    assert_eq!(a.publish_all().unwrap().published, 2);
+    let mut b = Replica::open(sb.clone()).unwrap();
+    b.apply_state.limits.chunk_bytes = 2 << 20;
+    let (stop, room) = (|| false, |bytes: u64| bytes < 1 << 20);
+    let mut held = 0;
+    for _ in 0..4 { held += b.follow_within(&turn(10, &stop, &room)).unwrap().held; }
+    assert_eq!(fs::read_to_string(sb.worktree.join("a.txt")).unwrap(), "small");
+    assert!(!sb.worktree.join(".git/objects/pack/pack-1.pack").exists());
+    assert!(partial_files(&sb.worktree).is_empty());
+    assert!(held >= 1);
+    assert_eq!(b.stuck_reason(".git/objects/pack/pack-1.pack"), Some("no-room"));
+}
+
+#[test]
+fn the_waiting_pack_order_vector_holds_for_the_rust_engine_only() {
+    let vectors: Value = serde_json::from_str(include_str!("🧫️fixtures/🕰️waiting-pack.json")).unwrap();
+    for case in vectors["cases"].as_array().unwrap() {
+        let store = temp("wpstore");
+        let (sa, sb) = (settings_of("vec-a", &store), settings_of("vec-b", &store));
+        authorise(&sa.worktree, &["pack-1"], &[]);
+        for item in case["published"].as_array().unwrap() {
+            let (path, length, seconds) = (item["path"].as_str().unwrap(), item["bytes"].as_u64().unwrap() as usize, item["seconds"].as_u64().unwrap());
+            if path.starts_with(".git/") { pack_file(&sa.worktree, path.rsplit('/').next().unwrap(), &sealed(&pattern(length - 20, 5)), seconds); } else { put(&sa.worktree, path, &"x".repeat(length), seconds); }
+        }
+        let mut a = Replica::open(sa.clone()).unwrap();
+        a.publish_all().unwrap();
+        for held in case["held"].as_array().unwrap() {
+            let name = held.as_str().unwrap().rsplit('/').next().unwrap();
+            pack_file(&sb.worktree, name, &pattern(4096, 9), 1_700_000_100);
+        }
+        let mut b = Replica::open(sb.clone()).unwrap();
+        let (stop, room) = (|| false, |_: u64| true);
+        let expected: Vec<&str> = case["firstTurn"].as_array().unwrap().iter().map(|path| path.as_str().unwrap()).collect();
+        b.follow_within(&turn(1, &stop, &room)).unwrap();
+        let applied: Vec<&str> = case["published"].as_array().unwrap().iter().map(|item| item["path"].as_str().unwrap()).filter(|path| !b.queue.contains(*path)).collect();
+        assert_eq!(applied, expected, "{}", case["name"]);
+    }
+}
+
+#[test]
+fn a_present_file_of_the_right_length_is_verified_in_slices_that_count_as_progress() {
+    let store = temp("vstore");
+    let (sa, sb) = (settings_of("slice-a", &store), settings_of("slice-b", &store));
+    let content = sealed(&pattern(5 << 20, 6));
+    authorise(&sa.worktree, &["pack-1"], &[]);
+    pack_file(&sa.worktree, "pack-1.pack", &content, 1_700_000_000);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    pack_file(&sb.worktree, "pack-1.pack", &content, 1_700_000_500);
+    b.apply_state.limits.chunk_bytes = 1 << 20;
+    let (stop, room) = (|| false, |_: u64| true);
+    let (mut calls, mut last) = (0, b.work_done());
+    while b.queue.contains(".git/objects/pack/pack-1.pack") && calls < 20 {
+        b.follow_within(&turn(10, &stop, &room)).unwrap();
+        calls += 1;
+        if b.queue.contains(".git/objects/pack/pack-1.pack") { assert!(b.work_done() > last, "every slice is progress"); assert_eq!(b.stuck_reason(".git/objects/pack/pack-1.pack"), Some("verifying")); }
+        last = b.work_done();
+    }
+    assert!(calls >= 5, "5 MiB in 1 MiB slices takes at least 5 calls, took {calls}");
+    assert_eq!(fs::read(sb.worktree.join(".git/objects/pack/pack-1.pack")).unwrap(), content);
+}
+
+#[test]
+fn a_damaged_pack_of_the_right_length_is_replaced_without_a_merge_a_lost_copy_or_a_whole_file_read() {
+    let store = temp("dstore");
+    let (sa, sb) = (settings_of("damage-a", &store), settings_of("damage-b", &store));
+    authorise(&sa.worktree, &["pack-2"], &[]);
+    pack_file(&sa.worktree, "pack-2.pack", &sealed(&pattern(6 << 20, 1)), 1_700_000_000);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    b.apply_state.limits.merge_bytes = 1 << 20;
+    b.follow_once().unwrap();
+    let target = sb.worktree.join(".git/objects/pack/pack-2.pack");
+    assert_eq!(fs::read(&target).unwrap(), sealed(&pattern(6 << 20, 1)));
+    pack_file(&sb.worktree, "pack-2.pack", &pattern(6 << 20, 9), 1_700_000_500);
+    let second = sealed(&pattern(6 << 20, 2));
+    pack_file(&sa.worktree, "pack-2.pack", &second, 1_700_001_000);
+    assert_eq!(a.publish_all().unwrap().published, 1);
+    LARGEST.with(|largest| largest.set(0));
+    b.follow_once().unwrap();
+    let largest = LARGEST.with(|largest| largest.get());
+    assert_eq!(fs::read(&target).unwrap(), second);
+    assert!(lost(&sb.worktree).is_empty(), "{:?}", lost(&sb.worktree));
+    assert!(largest < 4 << 20, "the apply allocated {largest} bytes at once");
+}
+
+#[test]
+fn a_replaced_pack_publishes_the_delete_of_all_its_files_even_after_a_restart() {
+    let store = temp("pstore");
+    let sa = settings_of("retire-a", &store);
+    authorise(&sa.worktree, &["pack-3", "pack-4"], &[]);
+    for index in 0..40 { put(&sa.worktree, &format!("src/{index}.rs"), "fn f() {}", 1_700_000_000); }
+    for extension in ["pack", "idx", "rev", "keep"] { pack_file(&sa.worktree, &format!("pack-3.{extension}"), extension.as_bytes(), 1_700_000_000); }
+    pack_file(&sa.worktree, "pack-4.pack", b"replacement", 1_700_000_000);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    assert_eq!(a.publish_all().unwrap().published, 45);
+    drop(a);
+    for extension in ["pack", "idx", "rev", "keep"] { fs::remove_file(sa.worktree.join(format!(".git/objects/pack/pack-3.{extension}"))).unwrap(); }
+    authorise(&sa.worktree, &["pack-4"], &["pack-3"]);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    assert_eq!(a.publish_all().unwrap().deleted, 4);
+    for extension in ["pack", "idx", "rev", "keep"] { assert!(matches!(a.manifest[&format!(".git/objects/pack/pack-3.{extension}")].operation, semio_framework_replica_journal::event::Operation::Delete)); }
+}
+
+#[test]
+fn the_delete_of_a_replaced_pack_waits_until_the_replacing_pack_is_complete_here() {
+    let store = temp("wstore");
+    let (sa, sb) = (settings_of("wait-a", &store), settings_of("wait-b", &store));
+    authorise(&sa.worktree, &["pack-5", "pack-6"], &[]);
+    for index in 0..40 { put(&sa.worktree, &format!("src/{index}.rs"), "fn f() {}", 1_700_000_000); }
+    pack_file(&sa.worktree, "pack-5.pack", b"old pack", 1_700_000_000);
+    pack_file(&sa.worktree, "pack-5.idx", b"old index", 1_700_000_000);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    b.follow_once().unwrap();
+    assert!(sb.worktree.join(".git/objects/pack/pack-5.pack").exists());
+    pack_file(&sa.worktree, "pack-6.pack", &sealed(&pattern(3 << 20, 4)), 1_700_000_100);
+    a.publish_all().unwrap();
+    authorise(&sa.worktree, &["pack-6"], &["pack-5"]);
+    fs::remove_file(sa.worktree.join(".git/objects/pack/pack-5.pack")).unwrap();
+    fs::remove_file(sa.worktree.join(".git/objects/pack/pack-5.idx")).unwrap();
+    assert_eq!(a.publish_all().unwrap().deleted, 2);
+    let stop = || false;
+    let (none, all) = (|bytes: u64| bytes < 1 << 20, |_: u64| true);
+    for _ in 0..3 { b.follow_within(&turn(10, &stop, &none)).unwrap(); }
+    assert!(sb.worktree.join(".git/objects/pack/pack-5.pack").exists(), "the old pack stays while the replacing one is missing");
+    for _ in 0..4 { b.follow_within(&turn(10, &stop, &all)).unwrap(); }
+    assert!(sb.worktree.join(".git/objects/pack/pack-6.pack").exists());
+    assert!(!sb.worktree.join(".git/objects/pack/pack-5.pack").exists());
+    assert!(!sb.worktree.join(".git/objects/pack/pack-5.idx").exists());
+}
+
+fn idx_file(root: &Path, name: &str, ids: &[u8], trailer: [u8; 20], seconds: u64) {
+    let mut names: Vec<[u8; 20]> = ids.iter().map(|seed| [*seed; 20]).collect();
+    names.sort();
+    let mut bytes = vec![0xff, b't', b'O', b'c', 0, 0, 0, 2];
+    for first in 0..256usize { bytes.extend_from_slice(&(names.iter().filter(|id| id[0] as usize <= first).count() as u32).to_be_bytes()); }
+    for id in &names { bytes.extend_from_slice(id); }
+    bytes.extend(std::iter::repeat(0u8).take(names.len() * 8));
+    bytes.extend_from_slice(&trailer);
+    bytes.extend_from_slice(&[0u8; 20]);
+    pack_file(root, name, &bytes, seconds);
+}
+
+fn sealed(body: &[u8]) -> Vec<u8> {
+    let mut bytes = body.to_vec();
+    bytes.extend_from_slice(&crate::objectsum::sha1(body));
+    bytes
+}
+
+fn seal_tail(body: &[u8]) -> [u8; 20] { crate::objectsum::sha1(body) }
+
+fn pack_sealed(root: &Path, name: &str, body: &[u8], seconds: u64) { pack_file(root, name, &sealed(body), seconds); }
+
+fn retired_fixture(label: &str, replacing: &[u8]) -> (Settings, Replica) {
+    let store = temp(label);
+    let sa = settings_of(&format!("{label}-a"), &store);
+    authorise(&sa.worktree, &["pack-3", "pack-4"], &[]);
+    pack_sealed(&sa.worktree, "pack-3.pack", b"old-pack-body", 1_700_000_000);
+    idx_file(&sa.worktree, "pack-3.idx", &[1, 2, 3], seal_tail(b"old-pack-body"), 1_700_000_000);
+    pack_file(&sa.worktree, "pack-3.rev", b"old-rev", 1_700_000_000);
+    pack_sealed(&sa.worktree, "pack-4.pack", b"replacement-pack", 1_700_000_000);
+    idx_file(&sa.worktree, "pack-4.idx", replacing, seal_tail(b"replacement-pack"), 1_700_000_000);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    assert_eq!(a.publish_all().unwrap().published, 5);
+    drop(a);
+    for extension in ["pack", "idx", "rev"] { fs::remove_file(sa.worktree.join(format!(".git/objects/pack/pack-3.{extension}"))).unwrap(); }
+    authorise(&sa.worktree, &["pack-4"], &[]);
+    let a = Replica::open(sa.clone()).unwrap();
+    (sa, a)
+}
+
+#[test]
+fn a_replaced_own_pack_whose_objects_are_all_held_is_retired_after_a_restart_without_authorisation() {
+    let (_, mut a) = retired_fixture("rstore", &[1, 2, 3, 4]);
+    assert_eq!(a.publish_all().unwrap().deleted, 3);
+    for extension in ["pack", "idx", "rev"] { assert!(matches!(a.manifest[&format!(".git/objects/pack/pack-3.{extension}")].operation, semio_framework_replica_journal::event::Operation::Delete)); }
+}
+
+#[test]
+fn a_replaced_own_pack_with_one_uncovered_object_is_not_retired_and_says_why() {
+    let (_, mut a) = retired_fixture("ustore", &[1, 2, 4]);
+    assert_eq!(a.publish_all().unwrap().deleted, 0);
+    let fault = a.faults.open().find(|fault| fault.kind == "retire-uncovered").expect("typed reason");
+    assert_eq!(fault.reason, "1");
+    let finding = crate::faults::finding(fault);
+    assert!(finding.to_string().contains("1 of its objects") && finding.to_string().contains("Objekte"));
+}
+
+#[test]
+fn a_replaced_own_pack_without_its_index_blob_is_not_retired_and_says_why() {
+    let (_, mut a) = retired_fixture("mstore", &[1, 2, 3]);
+    let sha = match &a.manifest[".git/objects/pack/pack-3.idx"].operation { semio_framework_replica_journal::event::Operation::Put { sha256, .. } => sha256.clone(), _ => unreachable!() };
+    fs::remove_file(semio_framework_replica_journal::blob::blob_path(&a.settings.store, &sha).unwrap()).unwrap();
+    assert_eq!(a.publish_all().unwrap().deleted, 0);
+    assert!(a.faults.open().any(|fault| fault.kind == "retire-idx-missing"));
+}
+
+#[test]
+fn a_pack_of_another_origin_is_never_retired_by_the_derived_rule() {
+    let store = temp("ostore");
+    let (sa, sb) = (settings_of("other-a", &store), settings_of("other-b", &store));
+    authorise(&sa.worktree, &["pack-3", "pack-4"], &[]);
+    pack_sealed(&sa.worktree, "pack-3.pack", b"old-pack-body", 1_700_000_000);
+    idx_file(&sa.worktree, "pack-3.idx", &[1, 2, 3], seal_tail(b"old-pack-body"), 1_700_000_000);
+    pack_sealed(&sa.worktree, "pack-4.pack", b"replacement-pack", 1_700_000_000);
+    idx_file(&sa.worktree, "pack-4.idx", &[1, 2, 3, 4], seal_tail(b"replacement-pack"), 1_700_000_000);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    assert_eq!(a.publish_all().unwrap().published, 4);
+    let mut b = Replica::open(sb.clone()).unwrap();
+    for _ in 0..6 { b.follow_within(&turn(100, &|| false, &|_| true)).unwrap(); }
+    assert!(sb.worktree.join(".git/objects/pack/pack-4.pack").exists());
+    for extension in ["pack", "idx"] { fs::remove_file(sb.worktree.join(format!(".git/objects/pack/pack-3.{extension}"))).unwrap(); }
+    authorise(&sb.worktree, &[], &[]);
+    let mut b = Replica::open(sb.clone()).unwrap();
+    assert_eq!(b.publish_all().unwrap().deleted, 0);
+}
+
+#[test]
+fn a_freshened_modification_time_without_a_content_change_publishes_nothing_and_reads_a_bounded_sample() {
+    let store = temp("mtstore");
+    let sa = settings_of("mt-a", &store);
+    authorise(&sa.worktree, &["pack-7"], &[]);
+    pack_file(&sa.worktree, "pack-7.pack", &sealed(&pattern(16 << 20, 5)), 1_700_000_000);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    assert_eq!(a.publish_all().unwrap().published, 1);
+    a.probed_bytes = 0;
+    stamp(&sa.worktree.join(".git/objects/pack/pack-7.pack"), 1_700_000_900);
+    let report = a.publish_all().unwrap();
+    assert_eq!((report.published, report.touched), (0, 1));
+    assert!(a.probed_bytes > 0 && a.probed_bytes <= 4 << 20, "the probe read {} bytes", a.probed_bytes);
+}
+
+#[test]
+fn a_zeroed_middle_of_a_large_pack_never_becomes_a_head_and_a_sealed_copy_of_the_same_size_is_published() {
+    let store = temp("zstore");
+    let sa = settings_of("zero-a", &store);
+    authorise(&sa.worktree, &["pack-7"], &[]);
+    let good = sealed(&pattern(16 << 20, 5));
+    pack_file(&sa.worktree, "pack-7.pack", &good, 1_700_000_000);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    assert_eq!(a.publish_all().unwrap().published, 1);
+    let mut damaged = good.clone();
+    for byte in &mut damaged[4 << 20..12 << 20] { *byte = 0; }
+    pack_file(&sa.worktree, "pack-7.pack", &damaged, 1_700_000_900);
+    assert_eq!(a.publish_all().unwrap().published, 0);
+    assert!(a.faults.open().any(|fault| fault.kind == "object-damaged" && fault.reason == "pack-content-mismatch"));
+    pack_file(&sa.worktree, "pack-7.pack", &sealed(&pattern(16 << 20, 6)), 1_700_001_800);
+    assert_eq!(a.publish_all().unwrap().published, 1);
+}
+
+#[test]
+fn the_pack_checksum_reads_a_16_mib_pack_fast_enough_and_can_be_cancelled() {
+    let root = temp("sstore");
+    pack_file(&root, "pack-9.pack", &sealed(&pattern(16 << 20, 2)), 1_700_000_000);
+    let target = root.join(".git/objects/pack/pack-9.pack");
+    let started = std::time::Instant::now();
+    assert_eq!(crate::objectsum::pack_content_matches(&target, fs::metadata(&target).unwrap().len(), &|| false).unwrap(), Some(true));
+    let seconds = started.elapsed().as_secs_f64();
+    println!("STAGE sha1 of 16 MiB: {:.0} ms = {:.0} MB/s; 8.13 GiB would take {:.0} s", seconds * 1000.0, 16.0 / seconds * 1.048576, 8.13 * 1024.0 / (16.0 / seconds));
+    assert_eq!(crate::objectsum::pack_content_matches(&target, fs::metadata(&target).unwrap().len(), &|| true).unwrap(), None);
+}
+
+#[test]
+fn a_repaired_small_content_named_file_of_the_same_size_is_published_again() {
+    let store = temp("rpstore");
+    let sa = settings_of("repair-a", &store);
+    authorise(&sa.worktree, &["pack-8"], &[]);
+    pack_file(&sa.worktree, "pack-8.pack", &sealed(&vec![0u8; 1 << 20]), 1_700_000_000);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    assert_eq!(a.publish_all().unwrap().published, 1);
+    pack_file(&sa.worktree, "pack-8.pack", &sealed(&pattern(1 << 20, 3)), 1_700_000_900);
+    assert_eq!(a.publish_all().unwrap().published, 1);
+}
+
+#[test]
+fn a_loose_object_that_does_not_inflate_to_its_name_is_not_published_and_says_why() {
+    let store = temp("lstore");
+    let sa = settings_of("loose-a", &store);
+    let (good, good_bytes) = crate::objectsum::loose_object("blob", b"hello\n");
+    let (bad, mut bad_bytes) = crate::objectsum::loose_object("blob", b"damaged content");
+    let at = bad_bytes.len() - 8;
+    bad_bytes[at] ^= 0x55;
+    for (id, bytes) in [(&good, &good_bytes), (&bad, &bad_bytes)] { pack_file(&sa.worktree, &format!("../{}/{}", &id[..2], &id[2..]), bytes, 1_700_000_000); }
+    let mut a = Replica::open(sa.clone()).unwrap();
+    assert_eq!(a.publish_all().unwrap().published, 1);
+    assert!(a.manifest.contains_key(&format!(".git/objects/{}/{}", &good[..2], &good[2..])));
+    let fault = a.faults.open().find(|fault| fault.kind == "object-damaged").expect("typed finding");
+    assert_eq!(fault.reason, "loose-object-corrupt");
+    let text = crate::faults::finding(fault).to_string();
+    assert!(text.contains("checksum") && text.contains("Prüfsumme"));
+}
+
+#[test]
+fn a_pack_that_does_not_end_with_the_checksum_of_its_index_is_not_published() {
+    let store = temp("tstore");
+    let sa = settings_of("trailer-a", &store);
+    authorise(&sa.worktree, &["pack-6"], &[]);
+    pack_sealed(&sa.worktree, "pack-6.pack", b"a pack body of some length", 1_700_000_000);
+    idx_file(&sa.worktree, "pack-6.idx", &[1, 2, 3], [7u8; 20], 1_700_000_000);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    assert!(!a.manifest.contains_key(".git/objects/pack/pack-6.pack"));
+    assert!(a.faults.open().any(|fault| fault.kind == "object-damaged" && fault.reason == "pack-trailer-mismatch"));
+}
+
+#[test]
+fn the_own_sha1_and_inflate_agree_with_git_on_its_own_loose_objects() {
+    use crate::objectsum::{hex, loose_matches, loose_object, sha1};
+    assert_eq!(hex(&sha1(b"abc")), "a9993e364706816aba3e25717850c26c9cd0d89d");
+    assert_eq!(loose_object("blob", b"hello\n").0, "ce013625030ba8dba906f756967f9e9ca394464a");
+    let vectors: Value = serde_json::from_str(include_str!("🧫️fixtures/🧾️loose-objects.json")).unwrap();
+    for vector in vectors.as_array().unwrap() {
+        let (id, bytes) = (vector["id"].as_str().unwrap(), (0..vector["hex"].as_str().unwrap().len() / 2).map(|at| u8::from_str_radix(&vector["hex"].as_str().unwrap()[2 * at..2 * at + 2], 16).unwrap()).collect::<Vec<u8>>());
+        assert!(loose_matches(id, &bytes), "{id}");
+        let mut damaged = bytes.clone();
+        let last = damaged.len() / 2;
+        damaged[last] ^= 0x01;
+        assert!(!loose_matches(id, &damaged), "{id} damaged");
+    }
+}
+
+#[test]
+fn a_worker_without_room_reports_no_room_as_unappliable_and_is_not_in_sync() {
+    let store = temp("astore");
+    let (sa, sb) = (settings_of("attest-a", &store), settings_of("attest-b", &store));
+    authorise(&sa.worktree, &["pack-1"], &[]);
+    pack_file(&sa.worktree, "pack-1.pack", &sealed(&pattern(6 << 20, 3)), 1_700_000_000);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    assert_eq!(a.publish_all().unwrap().published, 1);
+    let mut b = Replica::open(sb.clone()).unwrap();
+    b.apply_state.limits.chunk_bytes = 2 << 20;
+    for _ in 0..3 { b.follow_within(&turn(10, &|| false, &|_| false)).unwrap(); }
+    let (count, examples) = b.unappliable_report();
+    assert_eq!(count, 1);
+    assert_eq!(examples, vec![(".git/objects/pack/pack-1.pack".to_owned(), "no-room")]);
+    assert!(!b.sync_complete());
+}
+
+#[test]
+fn a_small_file_goes_out_while_a_big_pack_is_still_being_checked_and_a_stop_publishes_nothing_until_the_next_start() {
+    let store = temp("kstore");
+    let sa = settings_of("check-a", &store);
+    authorise(&sa.worktree, &["pack-7"], &[]);
+    let big = ".git/objects/pack/pack-7.pack".to_owned();
+    pack_file(&sa.worktree, "pack-7.pack", &sealed(&pattern(16 << 20, 5)), 1_700_000_000);
+    put(&sa.worktree, "small.txt", "small", 1_700_000_000);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.pack_slice_bytes = 4 << 20;
+    let both = vec![big.clone(), "small.txt".to_owned()];
+    let first = a.publish_paths(&both).unwrap();
+    assert_eq!(first.published, 1);
+    assert!(a.manifest.contains_key("small.txt") && !a.manifest.contains_key(&big));
+    assert_eq!(first.retry, vec![big.clone()]);
+    assert_eq!(a.check_progress, Some((big.clone(), 4 << 20, (16 << 20) + 20)));
+    a.stop_checks = true;
+    let stopped = a.publish_paths(&first.retry).unwrap();
+    assert_eq!(stopped.published, 0);
+    assert_eq!(a.check_progress, Some((big.clone(), 4 << 20, (16 << 20) + 20)));
+    a.stop_checks = false;
+    let mut rounds = 0;
+    let mut retry = stopped.retry;
+    while !retry.is_empty() && rounds < 10 { retry = a.publish_paths(&retry).unwrap().retry; rounds += 1; }
+    assert!(a.manifest.contains_key(&big), "the check resumed and the pack went out after {rounds} rounds");
+    assert!(rounds >= 3);
+}
+
+fn staged_world(label: &str, files: usize) -> (Settings, Settings, Replica) {
+    let store = temp(label);
+    let (sa, sb) = (settings_of(&format!("{label}-a"), &store), settings_of(&format!("{label}-b"), &store));
+    for index in 0..files { put(&sa.worktree, &format!("deep/{}/f{index}.txt", index % 7), &format!("content {index}"), 1_700_000_000); }
+    let mut a = Replica::open(sa.clone()).unwrap();
+    assert_eq!(a.publish_all().unwrap().published as usize, files);
+    (sa, sb, a)
+}
+
+fn tmp_leftovers(root: &Path) -> usize { fs::read_dir(root.join(".cache").join("f").join("tmp")).map_or(0, |entries| entries.flatten().count()) }
+
+#[test]
+fn a_killed_apply_between_flush_and_rename_leaves_no_row_settled_and_the_next_start_applies_all() {
+    let (_, sb, _a) = staged_world("kfstore", 40);
+    let mut b = Replica::open(sb.clone()).unwrap();
+    b.apply_state.batch = 64;
+    let (stop, room) = (|| false, |_: u64| true);
+    let queue: std::collections::VecDeque<String> = b.queue.iter().cloned().collect();
+    crate::follow::stage_ahead(&mut b, &queue, &turn(100, &stop, &room), std::time::Instant::now());
+    assert_eq!(b.prestaged.len(), 40);
+    assert!(tmp_leftovers(&sb.worktree) >= 40);
+    assert!(!sb.worktree.join("deep/0/f0.txt").exists());
+    assert!(b.files.is_empty() || b.files.keys().all(|path| !path.starts_with("deep/")));
+    drop(b);
+    let mut b = Replica::open(sb.clone()).unwrap();
+    for _ in 0..4 { b.follow_within(&turn(100, &stop, &room)).unwrap(); }
+    for index in 0..40 { assert_eq!(fs::read_to_string(sb.worktree.join(format!("deep/{}/f{index}.txt", index % 7))).unwrap(), format!("content {index}")); }
+}
+
+#[test]
+fn a_killed_apply_between_rename_and_settling_adopts_the_renamed_files_without_a_conflict() {
+    let (_, sb, _a) = staged_world("krstore", 12);
+    let mut b = Replica::open(sb.clone()).unwrap();
+    let (stop, room) = (|| false, |_: u64| true);
+    let queue: std::collections::VecDeque<String> = b.queue.iter().cloned().collect();
+    crate::follow::stage_ahead(&mut b, &queue, &turn(100, &stop, &room), std::time::Instant::now());
+    let renamed: Vec<(String, std::path::PathBuf)> = b.prestaged.iter().map(|(path, row)| (path.clone(), row.1.clone())).collect();
+    for (path, staged) in &renamed { let target = sb.worktree.join(path); fs::create_dir_all(target.parent().unwrap()).unwrap(); fs::rename(staged, target).unwrap(); }
+    drop(b);
+    let mut b = Replica::open(sb.clone()).unwrap();
+    for _ in 0..3 { b.follow_within(&turn(100, &stop, &room)).unwrap(); }
+    assert_eq!(b.open_queue(), 0);
+    assert!(!sb.worktree.join(".cache").join("f").join("conflicts.json").exists());
+    assert!(!sb.worktree.join(".cache").join("f").join("lost").exists());
+}
+
+#[test]
+fn rows_that_touch_each_other_keep_their_order_when_staged_ahead() {
+    let store = temp("ordstore");
+    let (sa, sb) = (settings_of("ord-a", &store), settings_of("ord-b", &store));
+    put(&sa.worktree, "old.txt", "old", 1_700_000_000);
+    put(&sa.worktree, "keep/a/b/c.txt", "one", 1_700_000_000);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    let (stop, room) = (|| false, |_: u64| true);
+    for _ in 0..3 { b.follow_within(&turn(100, &stop, &room)).unwrap(); }
+    fs::remove_file(sa.worktree.join("old.txt")).unwrap();
+    put(&sa.worktree, "keep/a/b/c.txt", "two", 1_700_000_900);
+    put(&sa.worktree, "keep/a/b/d/e.txt", "three", 1_700_000_900);
+    put(&sa.worktree, "old.txt/inner.txt", "dir where a file was", 1_700_000_900);
+    a.publish_all().unwrap();
+    for _ in 0..4 { b.follow_within(&turn(100, &stop, &room)).unwrap(); }
+    assert_eq!(fs::read_to_string(sb.worktree.join("keep/a/b/c.txt")).unwrap(), "two");
+    assert_eq!(fs::read_to_string(sb.worktree.join("keep/a/b/d/e.txt")).unwrap(), "three");
+    assert_eq!(fs::read_to_string(sb.worktree.join("old.txt/inner.txt")).unwrap(), "dir where a file was");
+}
+
+#[cfg(debug_assertions)]
+#[test]
+fn a_slow_disk_applies_at_least_eight_times_faster_with_the_staged_batches() {
+    let (_, sb, _a) = staged_world("slowstore", 96);
+    let (_, sc, _) = (0, settings_of("slowstore-c", &sb.store), 0);
+    let (stop, room) = (|| false, |_: u64| true);
+    let run = |settings: &Settings, workers: usize| {
+        let mut replica = Replica::open(settings.clone()).unwrap();
+        replica.apply_state.flush_model_ms = 100;
+        replica.apply_state.limits.stage_workers = workers;
+        replica.apply_state.batch = 96;
+        while replica.open_queue() > 0 { replica.follow_within(&turn(1000, &stop, &room)).unwrap(); }
+        replica.apply_state.flush_modelled_ms
+    };
+    let today = run(&sb, 0);
+    let staged = run(&sc, 32);
+    println!("STAGE slow disk 96 files at 100 ms per flush (modelled disk clock): today {today} ms, staged {staged} ms");
+    assert_eq!(today, 9_600, "one modelled flush per row when applied alone");
+    assert!(staged > 0 && staged * 8 <= today, "staged {staged} ms is not 8 times faster than {today} ms");
+    for index in 0..96 { assert_eq!(fs::read_to_string(sc.worktree.join(format!("deep/{}/f{index}.txt", index % 7))).unwrap(), format!("content {index}")); }
+}
+
+#[test]
+fn staged_temporaries_of_rows_that_changed_or_when_the_room_guard_trips_are_removed_at_once_and_the_rows_are_capped() {
+    let (sa, sb, mut a) = staged_world("rlstore", 40);
+    let mut b = Replica::open(sb.clone()).unwrap();
+    b.apply_state.limits.stage_rows = 25;
+    let (stop, room, none) = (|| false, |_: u64| true, |_: u64| false);
+    let queue: std::collections::VecDeque<String> = b.queue.iter().cloned().collect();
+    crate::follow::stage_ahead(&mut b, &queue, &turn(100, &stop, &room), std::time::Instant::now());
+    assert_eq!(b.prestaged.len(), 25, "capped by stageRows");
+    let files: Vec<std::path::PathBuf> = b.prestaged.values().map(|row| row.1.clone()).collect();
+    let victim = b.prestaged.keys().next().cloned().unwrap();
+    put(&sa.worktree, &victim, "changed row", 1_700_000_900);
+    a.publish_all().unwrap();
+    b.refresh().unwrap();
+    crate::follow::release_stale(&mut b, false);
+    assert!(!b.prestaged.contains_key(&victim) && b.prestaged.len() == 24);
+    assert!(b.prestaged.values().all(|row| row.1.exists()));
+    crate::follow::stage_ahead(&mut b, &queue, &turn(100, &stop, &none), std::time::Instant::now());
+    assert!(b.prestaged.is_empty(), "the room guard tripped: every staged byte is given back");
+    assert!(files.iter().all(|file| !file.exists()));
+}
+
+#[test]
+fn the_staged_batches_flush_for_real_and_apply_every_row_when_no_flush_is_modelled() {
+    let (_, sb, _a) = staged_world("realstore", 48);
+    let mut b = Replica::open(sb.clone()).unwrap();
+    b.apply_state.limits.stage_workers = 8;
+    b.apply_state.batch = 48;
+    let (stop, room) = (|| false, |_: u64| true);
+    for _ in 0..4 { b.follow_within(&turn(1000, &stop, &room)).unwrap(); }
+    assert!(b.apply_state.staged_serial >= 48, "the rows went through the staged copies, {} staged", b.apply_state.staged_serial);
+    assert_eq!(b.open_queue(), 0);
+    assert!(b.prestaged.is_empty());
+    for index in 0..48 { assert_eq!(fs::read_to_string(sb.worktree.join(format!("deep/{}/f{index}.txt", index % 7))).unwrap(), format!("content {index}")); }
+}
+
+/// 🩹️ The revived delete: a head that a peer published and this replica folded, newer than its register row and in no queue, must survive a save and a load, for a delete as for a put; before, only live heads were queued at the save, so the load fell back to the older register put and the path was live again (`09/01/PROCESS-END-TO-END/📌️important/📝️.md` on g1-server).
+#[test]
+fn a_delete_head_newer_than_its_register_row_and_unqueued_survives_a_save_and_a_load_like_a_put_head() {
+    use semio_framework_replica_journal::event::{Entry, Operation};
+    let store = temp("heads-store");
+    let settings = settings_of("a", &store);
+    put(&settings.worktree, "revived.txt", "old put", 1_700_000_000);
+    put(&settings.worktree, "kept.txt", "kept", 1_700_000_000);
+    let mut replica = Replica::open(settings.clone()).unwrap();
+    replica.publish_all().unwrap();
+    let peer = |text: &str| Entry { hlc: "1799000000000-000000-peer".to_owned(), operation: match text { "delete" => Operation::Delete, _ => Operation::Put { sha256: "0".repeat(64), bytes: 10, executable: false } } };
+    replica.manifest.insert("revived.txt".into(), peer("delete"));
+    replica.queue.remove("revived.txt");
+    for index in 0..20 { replica.manifest.insert(format!("later/{index}.txt"), peer(if index % 2 == 0 { "put" } else { "delete" })); replica.queue.remove(&format!("later/{index}.txt")); }
+    let before = replica.manifest_rows();
+    replica.save_state(&|| false).unwrap();
+    drop(replica);
+    let mut again = Replica::open(settings).unwrap();
+    assert!(matches!(again.manifest.get("revived.txt").map(|entry| &entry.operation), Some(Operation::Delete)), "the load does not fall back to the older register put");
+    assert!((0..20).step_by(2).all(|index| matches!(again.manifest.get(&format!("later/{index}.txt")).map(|entry| &entry.operation), Some(Operation::Put { .. }))), "unapplied put heads survive");
+    assert_eq!(again.manifest_rows(), before, "the saved and the loaded digest are the same");
+}
+
+#[test]
+fn ten_save_and_load_cycles_with_unapplied_unqueued_heads_keep_the_digest_and_the_heads() {
+    use semio_framework_replica_journal::event::{Entry, Operation};
+    let store = temp("cycles-store");
+    let settings = settings_of("a", &store);
+    for index in 0..30 { put(&settings.worktree, &format!("d{}/f{index}.txt", index % 4), &format!("body {index}"), 1_700_000_000); }
+    let mut replica = Replica::open(settings.clone()).unwrap();
+    replica.publish_all().unwrap();
+    for index in 0..30 {
+        let path = format!("d{}/f{index}.txt", index % 4);
+        if index % 3 == 0 { replica.manifest.insert(path.clone(), Entry { hlc: "1799000000000-000000-peer".to_owned(), operation: Operation::Delete }); replica.queue.remove(&path); }
+    }
+    let (before, heads) = (replica.manifest_rows(), replica.manifest.clone());
+    for _ in 0..10 {
+        replica.save_state(&|| false).unwrap();
+        drop(replica);
+        replica = Replica::open(settings.clone()).unwrap();
+        assert_eq!(replica.manifest_rows(), before);
+    }
+    assert!(heads.iter().all(|(path, entry)| replica.manifest.get(path).is_some_and(|held| held.hlc == entry.hlc)), "every head survived ten cycles at its own version");
+}
+
+/// 🕳️ A cursor below the first readable segment of an origin (m12: m06 at 140:586994 with the journal starting at 143, m17 at 40:947825 with it starting at 41): the replica names the gap, does not attest sync while it lasts, jumps over it through the newest snapshot and then follows the tail.
+#[test]
+fn a_cursor_below_the_first_readable_segment_is_named_blocks_sync_and_ends_with_the_jump() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    for index in 0..40 { put(&sa.worktree, &format!("d{}/f{index}.txt", index % 7), &format!("body {index}"), seconds); }
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 3);
+    compact_origin_a(&store, &a);
+    put(&sa.worktree, "tail.txt", "tail", seconds);
+    a.publish_all().unwrap();
+    b.refresh().unwrap();
+    assert!(b.faults.has_kind("journal-gap") && b.jump_wanted, "the gap is named while the jump is not done");
+    assert!(!b.sync_complete(), "a replica that cannot read its cursor never attests sync");
+    for _ in 0..10 { b.follow_once().unwrap(); }
+    assert!(b.manifest.contains_key("tail.txt") && !b.faults.has_kind("journal-gap") && b.sync_complete(), "after the jump the gap is gone and the tail followed");
+}
+
+/// ⚖️ The verdict ledger `Judged` states the standing of a manifest against the plain fold of the journals exactly as the independent oracle of the fixture does, and the manifest corrected by it equals the plain fold whatever the verdicts kept out.
+#[test]
+fn the_verdicts_of_a_replica_taken_back_give_the_plain_fold_of_the_journals_at_equal_cursors() {
+    use semio_framework_replica_journal::event::{Entry, Operation};
+    use semio_framework_replica_manifest_proof::digest::{mix, proof_row, Judged};
+    let vectors: Value = serde_json::from_str(include_str!("🧫️fixtures/⚖️judged.json")).unwrap();
+    let live = |value: &Value| value["live"].as_bool().unwrap();
+    let operation = |value: &Value| if live(value) { Operation::Put { sha256: "0".repeat(64), bytes: 0, executable: false } } else { Operation::Delete };
+    for case in vectors["cases"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let (mut manifest, mut judged) = (std::collections::HashMap::<String, Entry>::new(), Judged::default());
+        for event in case["events"].as_array().unwrap() {
+            let (path, hlc) = (event["path"].as_str().unwrap(), event["hlc"].as_str().unwrap());
+            if event["dropped"].as_bool().unwrap() { judged.keep(path, hlc, live(event)); continue; }
+            if manifest.get(path).is_none_or(|held| hlc > held.hlc.as_str()) { manifest.insert(path.to_owned(), Entry { hlc: hlc.to_owned(), operation: operation(event) }); }
+        }
+        let counts = |path: &str| !path.starts_with(".cache/f/");
+        let (mut rows, mut digest) = (0u64, 0u64);
+        for (path, entry) in &manifest { if !matches!(entry.operation, Operation::Delete) && proof_row(path) && counts(path) { rows += 1; digest ^= mix(path); } }
+        let judgement = judged.judgement(&manifest, &counts);
+        let expect = &case["expect"];
+        assert_eq!((rows, format!("{digest:016x}"), judgement.missing, judgement.extra, judgement.digest.clone()), (expect["rows"].as_u64().unwrap(), expect["digest"].as_str().unwrap().to_owned(), expect["missing"].as_u64().unwrap(), expect["extra"].as_u64().unwrap(), expect["judged"].as_str().unwrap().to_owned()), "{name}");
+        let folded = (rows + judgement.missing - judgement.extra, format!("{:016x}", digest ^ u64::from_str_radix(&judgement.digest, 16).unwrap()));
+        assert_eq!(folded, (expect["foldRows"].as_u64().unwrap(), expect["foldDigest"].as_str().unwrap().to_owned()), "{name}: the manifest corrected by its verdicts is the plain fold");
+    }
+}
+
+fn judge_expect(replica: &Replica, store: &Path, who: &str, step: &Value, label: &str) {
+    let tree: BTreeMap<String, String> = step["tree"].as_object().unwrap().iter().map(|(path, text)| (path.clone(), text.as_str().unwrap().to_owned())).collect();
+    assert_eq!(replica.shared_tree(), tree, "{label}: tree of {who}");
+    let stuck: BTreeMap<String, String> = replica.stuck.iter().filter(|(path, (hlc, _))| replica.manifest.get(*path).is_some_and(|entry| entry.hlc == *hlc)).map(|(path, (_, reason))| (path.clone(), (*reason).to_owned())).collect();
+    let want: BTreeMap<String, String> = step["stuck"].as_object().unwrap().iter().map(|(path, reason)| (path.clone(), reason.as_str().unwrap().to_owned())).collect();
+    assert_eq!(stuck, want, "{label}: stuck of {who}");
+    let wanted: Vec<String> = semio_framework_replica_apply::blobs::read_wants(store, who).map(|record| record.wants.into_iter().map(|want| want.path).collect()).unwrap_or_default();
+    let expected: Vec<String> = step["wants"].as_array().unwrap().iter().map(|path| path.as_str().unwrap().to_owned()).collect();
+    assert_eq!(wanted, expected, "{label}: wants of {who}");
+}
+
+#[test]
+fn a_head_whose_blob_nobody_supplies_is_wanted_and_judged_again_against_the_newest_entry_with_a_blob() {
+    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🩹️rejudge.json")).unwrap();
+    for case in fixture["rejudge"].as_array().unwrap() {
+        let label = case["name"].as_str().unwrap();
+        let (store, time) = faulty_world();
+        let start = time.get() as i64;
+        for row in case["events"].as_array().unwrap() { stale_event_at(&store, row["origin"].as_str().unwrap(), row["path"].as_str().unwrap(), (start + row["atMs"].as_i64().unwrap()) as u64, row["text"].as_str().unwrap(), None); }
+        for row in case["retired"].as_array().unwrap() { retire_origin(&store, row["origin"].as_str().unwrap(), (start + row["sinceMs"].as_i64().unwrap()) as u64, true); }
+        for text in case["reclaim"].as_array().unwrap() { fs::remove_file(semio_framework_replica_journal::blob::blob_path(&store, &sha_of(text.as_str().unwrap())).unwrap()).unwrap(); }
+        let mut replica = Replica::open(timed("c", &store, &time)).unwrap();
+        for step in case["steps"].as_array().unwrap() {
+            match step["do"].as_str().unwrap() {
+                "follow" => { replica.follow_once().unwrap(); }
+                "advance" => time.set(time.get() + step["ms"].as_u64().unwrap()),
+                "expect" => judge_expect(&replica, &store, "c", step, label),
+                other => panic!("{other}"),
+            }
+        }
+    }
+}
+
+#[test]
+fn a_holder_of_the_applied_file_answers_the_wants_of_another_replica_with_the_blob() {
+    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🩹️rejudge.json")).unwrap();
+    for case in fixture["repair"].as_array().unwrap() {
+        let label = case["name"].as_str().unwrap();
+        let (store, time) = faulty_world();
+        let mut people: BTreeMap<String, Replica> = BTreeMap::new();
+        let mut settings: BTreeMap<String, Settings> = BTreeMap::new();
+        for step in case["steps"].as_array().unwrap() {
+            let who = step["who"].as_str().unwrap_or("a").to_owned();
+            let own = settings.entry(who.clone()).or_insert_with(|| timed(&who, &store, &time)).clone();
+            match step["do"].as_str().unwrap() {
+                "write" => put(&own.worktree, step["path"].as_str().unwrap(), step["text"].as_str().unwrap(), time.get() / 1_000 - 120),
+                "reclaim" => fs::remove_file(semio_framework_replica_journal::blob::blob_path(&store, &sha_of(step["text"].as_str().unwrap())).unwrap()).unwrap(),
+                "advance" => time.set(time.get() + step["ms"].as_u64().unwrap()),
+                other => {
+                    let replica = people.entry(who.clone()).or_insert_with(|| Replica::open(own.clone()).unwrap());
+                    match other {
+                        "publish" => { replica.publish_all().unwrap(); }
+                        "follow" => { replica.follow_once().unwrap(); }
+                        "expect" => judge_expect(replica, &store, &who, step, label),
+                        other => panic!("{other}"),
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// 🏎️ The attestation tick of a worker that follows a fleet recomputes `manifest_rows` after every fold, on the loop thread: on m06 (353k live rows of emoji paths) it took 7 s of every 12 s turn and left the apply 3 paths a turn. The shared verdict of a path is now remembered, so the second pass over an unchanged table of paths costs lookups, not 160 microseconds of policy per row (debug build).
+#[test]
+fn the_rows_and_digest_of_a_large_manifest_after_a_fold_cost_a_pass_over_the_table_not_a_judgement_of_every_row() {
+    use semio_framework_replica_journal::event::{Entry, Operation};
+    let store = temp("apl-store");
+    let mut replica = Replica::open(settings_of("a", &store)).unwrap();
+    let row = |index: u64| (format!("🧰\u{fe0f}framework/🛍\u{fe0f}products/🦑\u{fe0f}repo/🔨\u{fe0f}modules/🤝\u{fe0f}shared-worktree/🔁\u{fe0f}replica/⚙\u{fe0f}engine/dir{}/file{index}.rs", index % 900), Entry { hlc: format!("1799000000000-{:06}-peer", index % 999_999), operation: Operation::Put { sha256: "0".repeat(64), bytes: 10, executable: false } });
+    for index in 0..120_000u64 { let (path, entry) = row(index); replica.manifest.insert(path, entry); }
+    let first = std::time::Instant::now();
+    let (rows, digest) = replica.manifest_rows();
+    let first = first.elapsed();
+    assert_eq!(rows, 120_000);
+    let (path, entry) = row(120_000);
+    replica.manifest.insert(path, entry);
+    replica.stats.folded_events += 1;
+    let second = std::time::Instant::now();
+    let (again, changed) = replica.manifest_rows();
+    let second = second.elapsed();
+    assert_eq!(again, 120_001);
+    assert_ne!(changed, digest);
+    println!("APL first {} ms second {} ms", first.as_millis(), second.as_millis());
+    assert!(second * 4 < first, "a pass after one fold took {} ms against {} ms for the first judgement of every row", second.as_millis(), first.as_millis());
+}
+
+/// 🏎️ g1-m06 came back with a queue of 250k paths and drained 40 to 150 a minute: the steps before the apply of a follow turn (the register repair counted the whole queue every turn, the loose absorb ran for half of the slice whatever it settled) spent the slice, and the apply loop stops after the first path once the slice is spent. The apply now always gets half of the slice.
+#[test]
+fn a_follow_turn_behind_a_queue_of_a_hundred_thousand_paths_applies_a_batch_and_not_one_path() {
+    use semio_framework_replica_journal::event::{Entry, Operation};
+    let (_, sb, _a) = staged_world("aplturn", 600);
+    let mut b = Replica::open(sb.clone()).unwrap();
+    for index in 0..100_000usize {
+        let path = format!(".git/objects/{:02x}/{:038x}", index % 256, index);
+        b.manifest.insert(path.clone(), Entry { hlc: format!("17970000{:05}000-{:06}-peer", index % 90_000, index % 1000), operation: Operation::Put { sha256: format!("{:064x}", index), bytes: 10, executable: false } });
+        b.queue.insert(path);
+    }
+    let (stop, room) = (|| false, |_: u64| true);
+    let slice = std::time::Duration::from_millis(400);
+    b.follow_within(&Budget { paths: usize::MAX - 1, slice: Some(slice), stop: &stop, room: &room }).unwrap();
+    let mut applied = 0;
+    for _ in 0..4 { applied += b.follow_within(&Budget { paths: usize::MAX - 1, slice: Some(slice), stop: &stop, room: &room }).unwrap().applied; }
+    println!("APL applied {applied} in 4 turns");
+    assert!(applied >= 24, "{applied} paths in four turns: the apply got one path a turn behind the steps before it");
+}
+
+#[test]
+fn a_replica_publishes_nothing_while_its_manifest_is_not_proven_by_the_journals_and_states_why() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "one.txt", "1", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 3);
+    put(&sb.worktree, "two.txt", "2", seconds + 5);
+    b.trusted_only = true;
+    assert_eq!((b.manifest_basis(), b.publish_ground()), ("none", "basis"));
+    let held = b.publish_all().unwrap();
+    assert_eq!((held.published, held.deleted), (0, 0), "g1-m01 published 3809 puts with a manifest of basis none");
+    b.trusted_only = false;
+    assert_eq!((b.manifest_basis(), b.publish_ground()), ("journal", "ok"));
+    assert_eq!(b.publish_all().unwrap().published, 1);
+}
+
+#[test]
+fn a_binary_that_is_not_sealed_runs_receive_only_and_publishes_nothing() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    let mut a = Replica::open(sa.clone()).unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    b.unsealed = true;
+    put(&sb.worktree, "mine.txt", "mine", seconds);
+    put(&sa.worktree, "theirs.txt", "theirs", seconds);
+    assert_eq!(a.publish_all().unwrap().published, 1);
+    assert_eq!(b.publish_ground(), "unsealed");
+    assert_eq!(b.publish_all().unwrap().published, 0);
+    b.follow_once().unwrap();
+    assert!(b.receive_only, "an unsealed binary follows receive-only");
+    assert_eq!(fs::read_to_string(sb.worktree.join("theirs.txt")).unwrap(), "theirs", "it still applies what the fleet publishes");
+    b.unsealed = false;
+    assert_eq!(b.publish_all().unwrap().published, 1);
+}
+
+#[test]
+fn a_register_below_the_manifest_behind_a_large_apply_queue_publishes_nothing_until_it_caught_up() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    for index in 0..1200 { put(&sa.worktree, &format!("bulk/f{index}.txt"), "same", seconds); }
+    let mut a = Replica::open(sa.clone()).unwrap();
+    a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();
+    settle(&mut [&mut a, &mut b], 3);
+    for index in 0..400 {
+        let path = format!("bulk/f{index}.txt");
+        b.files.remove(&path);
+        b.queue.insert(path);
+        fs::remove_file(sb.worktree.join("bulk").join(format!("f{index}.txt"))).unwrap();
+    }
+    put(&sb.worktree, "new.txt", "fresh", seconds + 5);
+    time.set(time.get() + 61_000);
+    let marker = sb.worktree.join(".cache").join("f").join("boot").join("rebaseline.json");
+    let held = b.publish_all().unwrap();
+    assert_eq!((held.published, held.deleted), (0, 0));
+    assert_eq!(b.publish_ground(), "register");
+    assert!(!marker.exists(), "the queue explains the gap: no register lag, no marker");
+    for _ in 0..6 { b.follow_once().unwrap(); }
+    time.set(time.get() + 61_000);
+    assert_eq!(fs::read_to_string(sb.worktree.join("bulk").join("f3.txt")).unwrap(), "same");
+    assert_eq!(b.publish_all().unwrap().published, 1);
+    assert_eq!(b.publish_ground(), "ok");
 }

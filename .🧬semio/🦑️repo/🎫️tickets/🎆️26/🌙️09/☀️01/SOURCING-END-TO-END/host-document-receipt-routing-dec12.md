@@ -1,0 +1,5 @@
+# Host document receipt routing
+
+Restored reactor runtime routing through the exact live receiver and the concrete PluginApp hooks. The app locates the current mounted operation, requires its live receiver and publishing or awaiting-ACK stage, and delegates to the existing mounted page owner. That owner matches all five token fields, accepts strictly increasing host progress before a terminal receipt, folds it over the original progress base, and retains the first receipt for the existing ACK page. The same still-held receipt is accepted again without overwriting; conflicting receipts and progress after terminal are refused. Once ACKed, the existing owner consumes the receipt, applies its outcome, and resumes publication.
+
+Added a language-neutral progress fixture and Rust state regression for token mismatches, monotonicity, duplicate/conflicting receipts and the closed token. An independent Bun calculation passed the three fixture progress cases. Rust regression and scoped compilation were not run by this audit; the coordinators own those checks.

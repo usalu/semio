@@ -3,7 +3,7 @@ import {link,readdir,readFile,rename,stat,unlink,writeFile} from "node:fs/promis
 import {join} from "node:path";
 import {parseRemoteCacheActionResultV1,type RemoteCacheDigestV1} from "../🔬️action-result/🟦️.ts";
 import {SLOT_GRACE_MILLISECONDS_V1,type StaleCauseV1,type StalenessModeV1} from "../../🪢️slots/🟦️.ts";
-import {readRemoteCacheMetaV1,readRemoteCacheReferencesV1,removeRemoteCacheMetaV1,scanRemoteCacheMetaV1,type RemoteCacheMetaV1} from "../🏷️retention/🟦️.ts";
+import {expandRemoteCacheReferencesV1,readRemoteCacheMetaV1,readRemoteCacheReferencesV1,removeRemoteCacheMetaV1,scanRemoteCacheMetaV1,type RemoteCacheMetaV1} from "../🏷️retention/🟦️.ts";
 import {judgeStalenessV1,stalenessReportV1,type StalenessVerdictV1,type TreeDigestsV1} from "../🏷️retention/🍂️staleness/🟦️.ts";
 import keepSchema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {ownProcessIdentityV1,parseProcessIdentityV1,processHolderAliveV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
@@ -196,8 +196,8 @@ export async function renewRemoteCacheLockV1(root:string,name:string):Promise<bo
  try{await writeFile(temporary,lockBodyV1());await rename(temporary,lock);return true;}catch{await unlink(temporary).catch(()=>{});return false;}
 }
 
-/** 🔎️ Finds the action results nobody can use any more: results that are malformed, or whose output blobs left the content store of their namespace. A server keeps its blobs in the host store, outside the directory: `hasBlobs` asks it, and without it a blob missing from the directory counts as gone. */
-export async function findDanglingRemoteCacheResultsV1(root:string,index:ReadonlyMap<string,unknown>,hooks:RemoteCacheWalkHooksV1={},hasBlobs?:(hashes:readonly string[])=>Promise<readonly boolean[]>):Promise<ReadonlySet<string>>{
+/** 🔎️ Finds the action results nobody can use any more (the digests each valid one names are handed to `parsedOut`, so the live references of the same run need no second read of the store): results that are malformed, or whose output blobs left the content store of their namespace. A server keeps its blobs in the host store, outside the directory: `hasBlobs` asks it, and without it a blob missing from the directory counts as gone. */
+export async function findDanglingRemoteCacheResultsV1(root:string,index:ReadonlyMap<string,unknown>,hooks:RemoteCacheWalkHooksV1={},hasBlobs?:(hashes:readonly string[])=>Promise<readonly boolean[]>,parsedOut?:Map<string,Readonly<{references:readonly {hash:string}[];trees:readonly RemoteCacheDigestV1[]}>>):Promise<ReadonlySet<string>>{
  const dangling=new Set<string>();let done=0;
  for(const key of index.keys()){
   const [namespace,kind]=key.split("/");
@@ -207,6 +207,7 @@ export async function findDanglingRemoteCacheResultsV1(root:string,index:Readonl
   if(bytes.length>MAXIMUM_ACTION_RESULT_BYTES){dangling.add(key);continue;}
   try{
    const parsed=parseRemoteCacheActionResultV1(bytes);
+   parsedOut?.set(key,parsed);
    const missing=[...parsed.references,...parsed.trees].filter(value=>!index.has(`${namespace}/cas/${value.hash.slice(0,2)}/${value.hash}`)).map(value=>value.hash);
    if(missing.length>0&&(hasBlobs===undefined||!(await hasBlobs(missing)).every(Boolean)))dangling.add(key);
   }catch{dangling.add(key);}
@@ -242,12 +243,13 @@ export async function removeRemoteCacheEntryV1(root:string,drop:RemoteCacheDropV
 }
 
 /** 🔗️ The blobs that remain referenced after a removal: the sidecar references of slotted entries and the references read from the other entries. */
-export async function liveRemoteCacheReferencesV1(root:string,remaining:Iterable<string>,metas:ReadonlyMap<string,RemoteCacheMetaV1>,signal?:AbortSignal,readTree?:RemoteCacheCollectionRequestV1["readTree"]):Promise<Set<string>>{
+export async function liveRemoteCacheReferencesV1(root:string,remaining:Iterable<string>,metas:ReadonlyMap<string,RemoteCacheMetaV1>,signal?:AbortSignal,readTree?:RemoteCacheCollectionRequestV1["readTree"],known?:ReadonlyMap<string,Readonly<{references:readonly {hash:string}[];trees:readonly RemoteCacheDigestV1[]}>>):Promise<Set<string>>{
  const live=new Set<string>();let done=0;
  for(const key of remaining){
   const meta=metas.get(key);
   if(meta){for(const hash of meta.refs)live.add(hash);continue;}
   const [namespace,kind]=key.split("/");if(kind!=="ac"&&kind!=="nx")continue;
+  const seen=known?.get(key);if(seen!==undefined){if(++done%CHECK_EVERY===0)signal?.throwIfAborted();for(const hash of await expandRemoteCacheReferencesV1(join(root,...key.split("/")),seen,readTree&& (tree=>readTree(namespace!,tree))))live.add(hash);continue;}
   if(++done%CHECK_EVERY===0)signal?.throwIfAborted();
   for(const hash of await readRemoteCacheReferencesV1(join(root,...key.split("/")),kind,parseRemoteCacheActionResultV1,readTree&& (tree=>readTree(namespace!,tree))))live.add(hash);
  }
@@ -258,7 +260,7 @@ export async function liveRemoteCacheReferencesV1(root:string,remaining:Iterable
 export async function collectRemoteCacheDirectoryV1(request:RemoteCacheCollectionRequestV1):Promise<Readonly<{locked:true;lock:string}>|Readonly<{locked:false;value:RemoteCacheCollectionReportV1}>>{
  const run=async():Promise<RemoteCacheCollectionReportV1>=>{
   const hooks:RemoteCacheWalkHooksV1={...request.signal?{signal:request.signal}:{},...request.onProgress?{onProgress:request.onProgress}:{}};
-  const index=await scanRemoteCacheDirectoryV1(request.root,hooks),scanned=fill(index.values()),dangling=request.verifyResults?await findDanglingRemoteCacheResultsV1(request.root,index,hooks,request.hasBlobs):new Set<string>();
+  const index=await scanRemoteCacheDirectoryV1(request.root,hooks),scanned=fill(index.values()),parsed=new Map<string,Readonly<{references:readonly {hash:string}[];trees:readonly RemoteCacheDigestV1[]}>>(),dangling=request.verifyResults?await findDanglingRemoteCacheResultsV1(request.root,index,hooks,request.hasBlobs,parsed):new Set<string>();
   const deferred=request.claimed===undefined&&await remoteCacheServerRunningV1(request.root),metas=await scanRemoteCacheMetaV1(request.root,index,request.signal);
   const rows=[...index].map(([key,row])=>({key,...row})),now=request.now??Date.now(),grace=request.graceMilliseconds??SLOT_GRACE_MILLISECONDS_V1;
   const judged=deferred||request.staleness===undefined||request.staleness.mode==="off"?undefined:await judgeRemoteCacheStalenessV1(index,metas,{now,graceMilliseconds:grace,tree:request.staleness.tree,toolchains:request.staleness.toolchains,signal:request.signal});
@@ -277,7 +279,7 @@ export async function collectRemoteCacheDirectoryV1(request:RemoteCacheCollectio
   if(request.reclaim&&dropped.size>0){
    const candidates=new Set<string>();for(const key of dropped){const meta=metas.get(key);if(meta)for(const hash of meta.refs)candidates.add(hash);}
    if(candidates.size>0){
-    const live=await liveRemoteCacheReferencesV1(request.root,[...index.keys()].filter(key=>!dropped.has(key)),metas,request.signal,request.readTree);
+    const live=await liveRemoteCacheReferencesV1(request.root,[...index.keys()].filter(key=>!dropped.has(key)),metas,request.signal,request.readTree,parsed);
     reclaimed=await request.reclaim([...candidates].filter(hash=>!live.has(hash)),request.dryRun);
    }
   }

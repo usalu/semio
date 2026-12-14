@@ -10,9 +10,9 @@ import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import { formatQuantity, mmPerMetre, textSizeMm } from "../../🔨️modules/📐️units/🟦️.ts";
 import type { QuantityUnit } from "../../🔨️modules/📐️units/🟦️.ts";
 
-type Format = { format: (specifier: string) => (value: number) => string; formatPrefix: (specifier: string, reference: number) => (value: number) => string };
+type Format = { format: (specifier: string) => (value: number) => string };
 const d3Format: string = "d3-format";
-const { format, formatPrefix } = (await import(d3Format)) as Format;
+const { format } = (await import(d3Format)) as Format;
 
 const fixture = JSON.parse(readFileSync(new URL("../../🧫️fixtures/📏️print-size/🔣️.json", import.meta.url), "utf8"));
 const PREFIXED = new Set(["N", "Pa", "N·m", "W"]);
@@ -20,10 +20,9 @@ const round = (value: number): number => Math.round(value * 1e9) / 1e9;
 const NBSP = "\u00a0";
 
 function d3Quantity(value: number, unit: string): { en: string; de: string } {
-  const digits = Number(format(".3r")(value));
   const en = (() => {
     if (value === 0) return `0${NBSP}${unit}`;
-    const number = PREFIXED.has(unit) ? formatPrefix(".3r", Math.abs(digits))(value) : format(".3r")(value);
+    const number = PREFIXED.has(unit) ? format(".3s")(value) : format(".3r")(value);
     const match = /^(-?[\d.]+)([kMG]?)$/u.exec(number.replace("−", "-"))!;
     return `${match[1]}${NBSP}${match[2]}${unit}`;
   })();

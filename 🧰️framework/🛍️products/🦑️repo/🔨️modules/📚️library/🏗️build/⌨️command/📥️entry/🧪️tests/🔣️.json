@@ -1,6 +1,7 @@
-{"roles":{"graph":"--semio-role=graph-farm-worker","slice":"--semio-role=slice-worker"},"cases":[
+{"roles":{"graph":"--semio-role=graph-farm-worker","slice":"--semio-role=slice-worker","walk":"--semio-role=walk-farm-child"},"cases":[
 {"name":"graph farm worker role alone","args":["--semio-role=graph-farm-worker"],"expect":"graph-farm-worker"},
 {"name":"slice worker role alone","args":["--semio-role=slice-worker"],"expect":"slice-worker"},
+{"name":"walk farm child role alone","args":["--semio-role=walk-farm-child"],"expect":"walk-farm-child"},
 {"name":"no arguments run the kernel","args":[],"expect":null},
 {"name":"a verb runs the kernel","args":["test-file"],"expect":null},
 {"name":"a role with a further argument runs the kernel","args":["--semio-role=slice-worker","x"],"expect":null},

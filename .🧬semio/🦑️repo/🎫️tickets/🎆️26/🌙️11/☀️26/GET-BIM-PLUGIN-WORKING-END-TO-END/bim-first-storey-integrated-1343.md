@@ -1,0 +1,9 @@
+# BIM first source-ordered storey
+
+Rebased the separately staged first storey onto the exact building decimal and slab retirement cut. All three source paths had verified live preimages and disjoint edits. The combined private `zgo-house-bcf-first-storey-and-event-retirement` inventory is `f90174f76978f5277db4dc99fbb6e0805b0d180e89ef032bd2e38bd6c62c400b`. Guarded inspection passed for 104 paths and source parsing checked 91 Rust files with zero unconditional inherent-method collisions. Runs `20261212T134325698Z-66182-7xsacy`, `20261212T134337413Z-66395-mnvj6u` and `20261212T134337422Z-66396-sysgn0`.
+
+The staged original writer now emits the first source-ordered House storey, Attic, through row #483. It uses the retained ordinal and reconstructed relative level to fund the point, axis, parented local placement and storey row. The site-relative building and storey decimals use the same allocation-free Part 21 check. The independent historical reader verified Attic placement #482, relative level 5.5 m and the historical identity. Earlier Rust regression additions remain unexecuted. The remaining three storeys and relationship ownership still require implementation and exact-current verification.
+
+The explicit fleet workers query returned zero ready, two working, seven silent, nine offline and one absent. The summary reported the scheduler answered HTTP 401. The local host is still marked retired, the capacity command fails to load the expected sampler export and the current disk evidence is below the admission floor. Shared product sources, staged ancestors and retained artifacts were preserved. The fresh browser, Stdio, native and cold export requirements in the previous checkpoint remain open.
+
+[IFC decimal and retirement details](bim-building-decimal-and-slab-retirement-1342.md)

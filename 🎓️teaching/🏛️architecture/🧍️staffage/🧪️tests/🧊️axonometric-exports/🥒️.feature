@@ -48,7 +48,7 @@ Feature: The axonometric view is exported as SVG, PDF, DXF and DWG like the plan
     Then the files exist, their names carry axonometric and the camera, and progress is reported
 
   @id-dwg-readback
-  @level-quick
+  @level-long
   @mode-differential
   Scenario: The DWG holds every visible polyline on its layer and ezdwg reads it back
     Given the CAD scene of each subject and the export command with --format dwg

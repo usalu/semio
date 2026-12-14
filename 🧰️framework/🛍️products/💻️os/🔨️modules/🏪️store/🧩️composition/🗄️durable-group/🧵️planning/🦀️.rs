@@ -27,6 +27,11 @@ pub use budget::DurableJsonBudgetV1;
 /// 📦️ The most canonical bytes one planning item measures or writes: a bulk octet array or text run costs one item per chunk, not one per byte.
 pub const DURABLE_CANONICAL_CHUNK_BYTES: usize = semio_os_store_canonical_json::ARTIFACT_CANONICAL_JSON_BULK_BYTES;
 
+/// 📦️ The most funded Pack events one emission or measure action asks its original work source for: one quoted event plus up to this many follow-ups. A refused request is retried with [`DURABLE_PACK_FALLBACK_EVENTS`] and then one event.
+pub const DURABLE_PACK_BATCH_EVENTS: u64 = 4096;
+/// 📦️ The smaller work request tried when the full batch is refused.
+pub const DURABLE_PACK_FALLBACK_EVENTS: u64 = 128;
+
 #[derive(Default)]
 pub struct DurableCanonicalOutputV1 {
     pub(super) cursor: Option<Box<ArtifactCanonicalJsonCursor>>,
@@ -64,21 +69,39 @@ impl DurableCanonicalOutputV1 {
         match self.phase {
             0 => { native.admit_turn_capacity(grant.maximum_capacity_bytes)?;native.charge(size_of::<ArtifactCanonicalJsonCursor>())?;self.cursor = Some(Box::new(ArtifactCanonicalJsonCursor::with_maximum_depth(DURABLE_OWNED_GROUP_JSON_MAX_DEPTH)?)); self.phase = 1;progress.retained_capacity_bytes=size_of::<ArtifactCanonicalJsonCursor>(); }
             1 | 3 if !self.cursor.as_ref().unwrap().is_complete() => {
-                let bound = self.cursor.as_ref().unwrap().next_encode_output_bound();
                 let fixed = size_of::<usize>() + size_of::<DurableJsonBudgetV1>();
-                let chunk = if bound == 0 { 1 } else { (grant.maximum_copy_bytes - fixed - self.cursor.as_ref().unwrap().next_encode_demand().copy_bytes).clamp(1, DURABLE_CANONICAL_CHUNK_BYTES) };
-                let child = RetainedCloneGrant { maximum_copy_bytes: grant.maximum_copy_bytes - fixed - if bound == 0 { 0 } else { chunk }, ..grant };
+                let limit = grant.maximum_copy_bytes - fixed;
                 let mut buffer = [0u8; DURABLE_CANONICAL_CHUNK_BYTES];
-                let step = self.cursor.as_mut().unwrap().encode_chunk_admitted(source, &mut buffer[..chunk], child).map_err(|error| error.reason)?;
-                progress = step.ownership.progress();
-                if step.written_bytes != 0 {
-                    let written = &buffer[..step.written_bytes];
+                let (mut filled, mut spent, mut steps) = (0usize, 0usize, 0usize);
+                let mut aggregate = RetainedCloneProgress { copied_items: 1, ..Default::default() };
+                while filled < buffer.len() && steps < buffer.len() {
+                    let cursor = self.cursor.as_mut().unwrap();
+                    if cursor.is_complete() { break; }
+                    let demand = cursor.next_encode_demand();
+                    if steps != 0 && demand.depth > grant.maximum_depth { break; }
+                    let need = demand.copy_bytes;
+                    let available = limit - spent;
+                    let bound = cursor.next_encode_output_bound();
+                    if available < need + bound { break; }
+                    let spare = (buffer.len() - filled).min(available - need);
+                    let (room, reserved) = if bound != 0 { (spare.min(64), spare.min(64)) } else if spare >= 4 && cursor.next_encode_bulk_capable() { (spare, spare) } else { (1, 0) };
+                    let child = RetainedCloneGrant { maximum_copy_bytes: available - reserved, ..grant };
+                    let step = cursor.encode_chunk_admitted(source, &mut buffer[filled..filled + room], child).map_err(|error| { let carried = error.reason.retained_progress(); error.reason.with_retained_progress(RetainedCloneProgress { copied_bytes: carried.copied_bytes + spent, ..carried }) })?;
+                    let step_progress = step.ownership.progress();
+                    spent += step_progress.copied_bytes + step.written_bytes;
+                    filled += step.written_bytes;
+                    steps += 1;
+                    if step_progress.copied_items == 0 && step.written_bytes == 0 { break; }
+                }
+                aggregate.copied_bytes = spent + if filled != 0 { fixed } else { 0 };
+                progress = aggregate;
+                if filled != 0 {
+                    let written = &buffer[..filled];
                     if self.phase == 1 {
                         for byte in written { self.budget.advance_byte(*byte).map_err(|_|ValueError::literal(ValueRefusalKind::OwnershipLimit,"durable canonical output exceeds declared JSON structure budget").with_retained_progress(progress))?; }
                         self.length = self.length.checked_add(written.len()).filter(|length| *length <= maximum).ok_or_else(|| ValueError::literal(ValueRefusalKind::OwnershipLimit, "durable canonical output exceeds its exact carrier limit").with_retained_progress(progress))?;
                     }
                     else { let output = self.output.as_mut().unwrap(); if output.len() + written.len() > self.length { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "durable canonical source changed after measurement").with_retained_progress(progress)); } output.extend_from_slice(written); }
-                    progress.copied_bytes += step.written_bytes + size_of::<usize>()+size_of::<DurableJsonBudgetV1>();
                 }
             }
             1 => { self.budget.finish().map_err(|_|ValueError::literal(ValueRefusalKind::InvariantViolated,"durable canonical source ended outside its declared JSON structure"))?;**self.cursor.as_mut().unwrap()=ArtifactCanonicalJsonCursor::with_maximum_depth(DURABLE_OWNED_GROUP_JSON_MAX_DEPTH)?; self.phase = 2; }

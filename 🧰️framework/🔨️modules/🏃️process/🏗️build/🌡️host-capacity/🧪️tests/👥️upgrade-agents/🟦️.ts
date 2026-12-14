@@ -23,13 +23,13 @@ const session=(index:number)=>`a0000000000${index}.claude`;
 const running=(id:string,owner:number,reservedMegabytes:number,observedMegabytes=400):HostGrantV1=>({id,operation:"run",jobs:8,cpu:8,reservedMegabytes,admittedAtMs:900_000,observedMegabytes,pid:1000+owner,startMs:1,bootAtMs:1,session:session(owner),rampMilliseconds:168_836,resumedAtMs:901_000,upgradedAtMs:901_000});
 const quiet=(id:string,owner:number,arrivedAtMs:number):HostGrantV1=>({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:1502,admittedAtMs:arrivedAtMs,observedMegabytes:200,pid:1000+owner,startMs:1,bootAtMs:1,session:session(owner),quiet:true,arrivedAtMs,rampMilliseconds:60_000});
 const full=(id:string,fixedMegabytes:number,perJobMegabytes:number):HostRequestV1=>({id,operation:"run",priority:"interactive",minimumJobs:1,preferredJobs:8,fixedMegabytes,perJobMegabytes,cpuPerJob:1,rampMilliseconds:168_836});
-const growth=(grant:HostGrantV1,request:HostRequestV1):HostWaiterV1=>({request:{...request,minimumJobs:request.preferredJobs},arrivedAtMs:grant.arrivedAtMs!,pid:grant.pid,upgrade:true,session:grant.session!,weight:1});
+const growth=(grant:HostGrantV1,request:HostRequestV1):HostWaiterV1=>({request:{...request,minimumJobs:request.preferredJobs},arrivedAtMs:grant.arrivedAtMs!,pid:grant.pid,upgrade:true,session:grant.session!,weight:1,startMs:1});
 const verdict=(decisions:readonly {id:string;verdict:string;jobs:number;reservedMegabytes:number;reason:string}[],id:string)=>{const row=decisions.find(item=>item.id===id)!;return [row.verdict,row.jobs,row.reservedMegabytes,row.reason];};
 
 function agents1(){
  const worlds=(upgradeFixture as unknown as {agents:{name:string;host:HostSampleV1;ledger:HostGrantV1[];queue:HostWaiterV1[];nowMs:number;expect:unknown}[]}).agents;
  expect(worlds.length).toBeGreaterThanOrEqual(100);
- for(const world of worlds)expect(JSON.parse(JSON.stringify(evaluateHostCapacityV1(policy,world.host,world.ledger,world.queue,world.nowMs),(key,each)=>key==="trace"?undefined:each)),world.name).toEqual(world.expect as never);
+ for(const world of worlds)expect(evaluateHostCapacityV1(policy,world.host,world.ledger,world.queue,world.nowMs),world.name).toEqual(world.expect as never);
  for(const key of ["firstJob","upgradeCores","upgradeFirstJob","elasticAdmit","elasticQueued","elasticWait"])expect((upgradeFixture.coverage as Record<string,number>)[key]??0,key).toBeGreaterThan(0);
 }
 

@@ -1,0 +1,5 @@
+# IFC4 SQLite complex indexed replay
+
+The private native fixture builds actual SQL entity and component rows, drives their paid primary and complex owners into the indexed receiver, and checks primary/IFCA/IFCB ordering, denied grants, acknowledgements and retirement. It uses empty component argument lists. Manifest SHA-256: 8064d052c335dd35af8f16b357c5cfa4fceeb342dcf6d6cfbf13fe9733fb6447. Rustfmt passes; the fixture has not been compiled or run.
+
+Normal snapshot registration remains open: the indexed collection owns paged model rows with paged arguments, while the registered model snapshot and its consumers still require IfcEntity rows with Vec arguments. The indexed collection and index also lack a move operation into the installed snapshot. Full source-bound header/entity orchestration, real nested and reference value replay, and registered transport remain to be verified. The independent verify-ifc4-sqlite-complex-order.py SQLite oracle passes ordering and duplicate checks but does not execute this fixture.

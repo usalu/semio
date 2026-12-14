@@ -155,6 +155,121 @@ def recent_dirs(rows,since,file_limit,dir_limit):
     return found
 for case in FIXTURE["recentDirectories"]: check(recent_dirs(case["rows"],case["sinceMs"],case["fileLimit"],case["dirLimit"])==case["expect"],"recent directories: "+case["name"])
 
+def publish_split(paths,cap):
+    hot=[p for p in paths if not p.startswith(".git/objects/")]
+    bulk=[p for p in paths if p.startswith(".git/objects/")]
+    return hot+bulk[:cap],bulk[cap:]
+for case in FIXTURE["publishSplits"]:
+    take,rest=publish_split(case["paths"],case["cap"])
+    check(take==case["take"] and rest==case["rest"],"publish split: "+case["name"])
+
+def echo_verdict(record,sha,now,window,held):
+    if record is None or sha!=record["replacedSha256"] or sha==record["appliedSha256"]: return "publish"
+    if now-record["atMs"]<window*1000: return "hold"
+    return "restore" if held else "publish"
+for case in FIXTURE["echoReverts"]:
+    check(echo_verdict(case["record"],case["sha256"],case["nowMs"],case["windowSeconds"],case["held"])==case["verdict"],"echo revert: "+case["name"])
+
+for case in FIXTURE["staleBases"]:
+    stale=case["baseHlcMs"] is not None and case["mtimeMs"]+case["slackSeconds"]*1000<case["baseHlcMs"] and case["mtimeMs"]>=case["floorMilliseconds"]
+    check(("stale" if stale else "publish")==case["verdict"],"stale base: "+case["name"])
+
+for case in FIXTURE["staleContents"]:
+    rank=lambda c:-1 if case["headSha256"]==c else (case["earlier"].index(c) if c in case["earlier"] else None)
+    put=rank(case["sha256"])
+    pred=rank(case["predecessor"])
+    stale=case["sha256"]!=case["predecessor"] and put is not None and put<(len(case["earlier"]) if pred is None else pred) and (case["base"]==case["predecessor"] or (case["base"] is not None and rank(case["base"]) is not None and rank(case["base"])<(len(case["earlier"]) if pred is None else pred)))
+    check(("stale" if stale else "keep")==case["verdict"],"stale content: "+case["name"])
+
+for case in FIXTURE["ringVerdicts"]:
+    lim=case["ring"].index(case["head"]) if case["head"] in case["ring"] else len(case["ring"])
+    old=lambda c:c in case["ring"] and case["ring"].index(c)<lim
+    held=case["sha256"]!=case["head"] and old(case["sha256"]) and (case["base"] is None or ((not (case["sawHead"] or case["reassert"])) if case["base"]==case["head"] else old(case["base"])))
+    check(("hold" if held else "apply")==case["verdict"],"ring: "+case["name"])
+for case in FIXTURE["rejudgeVerdicts"]:
+    later=sorted(item["hlc"] for item in case["candidates"] if item["present"] and item["hlc"]>case["headHlc"])
+    got=("keep",None) if case["headPresent"] else ("wait",None) if case["waitedMs"]<SCHEMA["definitions"]["RejudgePolicy"]["const"]["waitMilliseconds"] else (("adopt",later[-1]) if later else ("lost",None))
+    check(got==(case["verdict"],case["adopt"]),"rejudge: "+case["name"])
+for case in FIXTURE["absentHeads"]:
+    got="ignore" if case["operation"]!="put" else "held" if not case["admitted"] else "materialise" if case["blobPresent"] else "finding"
+    check(got==case["verdict"],"absent head: "+case["name"])
+for case in FIXTURE["releaseVerdicts"]:
+    ring=case["ring"];head=case["head"]
+    limit=len(ring) if head is None or head not in ring else ring.index(head)
+    older=lambda c:c in ring and ring.index(c)<limit
+    hold=head is not None and not (case["base"]==head and case["sha256"]!=head and not older(case["sha256"]))
+    check(("hold" if hold else "release")==case["verdict"],"release: "+case["name"])
+for case in FIXTURE["rebaselineVerdicts"]:
+    if not case["active"]:
+        got="publish"
+    elif not case["caughtUp"]:
+        got="hold"
+    else:
+        got="publish" if case["head"]=="none" or case["same"] else "restore"
+    check(got==case["verdict"],"rebaseline: "+case["name"])
+for case in FIXTURE["registerLagVerdicts"]:
+    live,files,queue=case["manifestLive"],case["files"],case["queue"]
+    got="ok" if live<1000 or queue*10000>live*100 else ("lagging" if files*10000<live*9000 else "ok")
+    check(got==case["verdict"],"register lag: "+case["name"])
+for case in FIXTURE["publishGrounds"]:
+    policy=json.load(open(os.path.join(HERE,"..","🧬️schema","🔣️.json"),encoding="utf8"))["definitions"]["PublishGroundPolicy"]["const"]
+    expected=max(0,case["manifestRows"]+case["missing"]-case["extra"])
+    if not case["sealed"]: got="unsealed"
+    elif case["basis"]!="journal": got="basis"
+    elif expected<policy["minimumTracked"]: got="ok"
+    else: got="register" if case["files"]*10000<expected*policy["survivorBasisPoints"] else "ok"
+    check(got==case["reason"],"publish ground: "+case["name"])
+for case in FIXTURE["liftResyncVerdicts"]:
+    record=case["record"]
+    got="resync" if record is not None and not record["retired"] and (case["done"] is None or record["hlc"]>case["done"]) else "none"
+    check(got==case["verdict"],"lift resync: "+case["name"])
+for case in FIXTURE["jumpVerdicts"]:
+    left=case["jumpMs"] is not None and case["mtimeMs"]<case["jumpMs"]
+    check(("leftover" if left else "publish")==case["verdict"],"jump: "+case["name"])
+
+def publish_gate(observation,floor,was_held=False,fallback=False):
+    if observation["state"]=="unreadable": return (not was_held,"unreadable")
+    if observation["state"]=="missing": return (not fallback,"missing")
+    if (observation.get("level") or 0)>=floor: return (True,"ok")
+    return (False,"below")
+for case in FIXTURE["publishGates"]:
+    check(publish_gate(case["observation"],case["floor"],case.get("wasHeld",False),case.get("fallback",False))==(case["admit"],case["reason"]),"publish gate: "+case["name"])
+
+def retired_put(retirement,hlc,had_head):
+    if retirement is None or not retirement["retired"] or hlc<=retirement["hlc"]: return (True,"ok")
+    return (False,"retired") if had_head else (True,"new-path")
+for case in FIXTURE["retiredPuts"]:
+    check(retired_put(case["retirement"],case["hlc"],case["pathHadHead"])==(case["admit"],case["reason"]),"retired put: "+case["name"])
+
+def probation_put(retirement,now,hlc,head,sha):
+    until=None if retirement is None else retirement["probationUntilMs"]
+    if retirement is None or retirement["retired"] or until is None or now>=until or hlc<=retirement["hlc"] or head is None or head==sha: return (True,"ok")
+    return (False,"probation")
+for case in FIXTURE["probationPuts"]:
+    check(probation_put(case["retirement"],case["nowMs"],case["hlc"],case["head"],case["sha256"])==(case["admit"],case["reason"]),"probation put: "+case["name"])
+
+DEFINITIONS=json.load(open(os.path.join(HERE,"..","🧬️schema","🔣️.json"),encoding="utf8"))["definitions"]
+POLICY=DEFINITIONS["RetirementPolicy"]["const"]
+FLOOR=DEFINITIONS["PublishFloorPolicy"]["const"]["minimumPublishCode"]
+def retirement_watch(record,attestation,now):
+    if not record["retired"]: return ("keep","not-retired")
+    if not record["autoLift"]: return ("keep","no-auto-lift")
+    if now-record["wallMs"]<POLICY["minimumRetiredMilliseconds"]: return ("keep","cooldown")
+    if attestation is None: return ("keep","no-attestation")
+    if now-attestation["wallMs"]>POLICY["attestationFreshMilliseconds"]: return ("keep","stale")
+    if attestation["publishCode"] is None or attestation["publishCode"]<FLOOR: return ("keep","publish-code")
+    if attestation["incoming"] is None or attestation["incoming"]>POLICY["incomingAtMost"]: return ("keep","incoming")
+    if attestation["sync"] is not True: return ("keep","sync")
+    return ("lift","ok")
+for case in FIXTURE["retirementWatch"]:
+    check(retirement_watch(case["record"],case["attestation"],case["nowMs"])==(case["expect"],case["reason"]),"retirement watch: "+case["name"])
+
+def new_path_put(held,head,tombstone):
+    if not held: return (True,"ok")
+    return (False,"held") if head or tombstone else (True,"new-path")
+for case in FIXTURE["newPathPuts"]:
+    check(new_path_put(case["held"],case["head"],case["tombstone"])==(case["publish"],case["reason"]),"new path put: "+case["name"])
+
 def probe_step(state,now,seen):
     st,since,misses,sent,nxt=state
     if sent is not None:
@@ -173,7 +288,26 @@ for case in FIXTURE["eventSources"]:
         state,probe=probe_step(state,step["now"],step["seenMs"])
         check((state[0],state[2],probe)==(step["state"],step["misses"],step["probe"]),"event source %s at %d"%(case["name"],step["now"]))
 
+PROGRAM=SCHEMA["definitions"]["EventDaemonPolicy"]["const"]["program"]
+def daemon_generation(listing):
+    import time
+    best=None
+    for line in listing.split("\n"):
+        words=line.split()
+        if len(words)<7 or not words[0].isdigit() or os.path.basename(" ".join(words[6:]))!=PROGRAM: continue
+        try: started=time.strptime(" ".join(words[1:6]),"%a %b %d %H:%M:%S %Y")
+        except ValueError: continue
+        if best is None or int(words[0])<best[0]: best=(int(words[0]),started)
+    return best
+for case in FIXTURE["eventDaemons"]:
+    known=None
+    for index,step in enumerate(case["steps"]):
+        seen=daemon_generation(step["listing"])
+        restarted=seen is not None and known is not None and seen!=known
+        if seen is not None: known=seen
+        check(((known[0] if known else None),restarted)==(step["pid"],step["restarted"]),"event daemon %s step %d"%(case["name"],index))
+
 for message in failures: print("MISMATCH",message)
-total=len(FIXTURE["paths"])+len(FIXTURE["hints"])+len(FIXTURE["hooks"])+len(FIXTURE["percentiles"])+len(FIXTURE["delays"])+len(FIXTURE["latencies"])+len(FIXTURE["hotSets"])+len(FIXTURE["tierClocks"])+len(FIXTURE["scanOrders"])+len(FIXTURE["cursorTexts"])+len(FIXTURE["recentDirectories"])+len(FIXTURE["eventSources"])
+total=len(FIXTURE["paths"])+len(FIXTURE["hints"])+len(FIXTURE["hooks"])+len(FIXTURE["percentiles"])+len(FIXTURE["delays"])+len(FIXTURE["latencies"])+len(FIXTURE["hotSets"])+len(FIXTURE["publishGates"])+len(FIXTURE["tierClocks"])+len(FIXTURE["scanOrders"])+len(FIXTURE["cursorTexts"])+len(FIXTURE["recentDirectories"])+len(FIXTURE["eventSources"])+len(FIXTURE["eventDaemons"])+len(FIXTURE["echoReverts"])
 print("%d vectors, %d mismatches"%(total,len(failures)))
 sys.exit(1 if failures else 0)

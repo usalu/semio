@@ -4,15 +4,15 @@
  "family": "tests",
  "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/Cargo.toml",
  "status": "broken",
- "revision": "FX6b-20261208T063603-e9e60f",
- "origin": "g1-m06",
- "atMs": 1796795492963,
- "digest": "f190fb8110e42b51",
+ "revision": "tree-20261213T0000",
+ "origin": "g1-server",
+ "atMs": 1797163124213,
+ "digest": "0cab463bd1abadad",
  "firstError": {
-  "code": "E0282",
-  "target": "test:retained-heal",
-  "message": "type annotations needed",
-  "file": "🧪️tests/🔬️unit/📦️packages/🦀️rust/../../🩹️retained-heal.rs",
-  "line": 21
+  "code": "E0433",
+  "target": "lib:semio_s_plugin_flow_brep_tests",
+  "message": "cannot find module or crate `semio_os_kernel` in this scope",
+  "file": "🧪️tests/🔬️unit/📦️packages/🦀️rust/../../../../🥽️mesh/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 67
  }
 }

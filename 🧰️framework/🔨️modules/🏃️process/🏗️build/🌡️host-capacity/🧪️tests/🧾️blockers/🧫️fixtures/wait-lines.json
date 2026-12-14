@@ -169,15 +169,45 @@
   {
    "world": "upgrade-14",
    "id": "3jiesnv6anoi",
+   "reason": "memory",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 100s for run: not enough free memory (need 2304 MB; 1313 MB spare = 13422 MB available - 4096 MB floor - 1500 MB reserved but not yet resident - 6513 MB admitted ahead, short by 991 MB; load 8; 5 running, 3 ahead); behind run 0qykjc (running, 1 job(s), 1500 MB), run nfupxh (running, 1 job(s), 512 MB), run q4l45o (quiet, 1 job(s), 400 MB)",
+     "again": "[capacity] waiting 100s for run: not enough free memory, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 100 s auf run: nicht genug freier Speicher (benötigt 2304 MB; 1313 MB frei = 13422 MB verfügbar - 4096 MB Untergrenze - 1500 MB reserviert, aber noch nicht belegt - 6513 MB davor zugelassen, es fehlen 991 MB; Last 8; 5 laufen, 3 davor); hinter run 0qykjc (läuft, 1 Job(s), 1500 MB), run nfupxh (läuft, 1 Job(s), 512 MB), run q4l45o (ruhig, 1 Job(s), 400 MB)",
+     "again": "[capacity] wartet seit 100 s auf run: nicht genug freier Speicher, seit der letzten Zeile unverändert"
+    }
+   }
+  },
+  {
+   "world": "ramp-slots-0",
+   "id": "c0ramp-waiter",
    "reason": "ramp",
    "lines": {
     "en": {
-     "waiting": "[capacity] waiting 100s for run: too many learned reservations are still growing to their peak (need 2304 MB; 1313 MB spare = 13422 MB available - 4096 MB floor - 1500 MB reserved but not yet resident - 6513 MB admitted ahead; load 8; 5 running, 3 ahead); behind run nfupxh (running, 1 job(s), 512 MB)",
-     "again": "[capacity] waiting 100s for run: too many learned reservations are still growing to their peak, nothing changed since the last line"
+     "waiting": "[capacity] waiting 5s for run: too many learned reservations are still growing to their peak (need 256 MB; 1504 MB spare = 6000 MB available - 4096 MB floor - 400 MB reserved but not yet resident - 0 MB admitted ahead; load 1; 2 running, 0 ahead); behind run a0ramp (running, 1 job(s), 300 MB), run b0ramp (running, 1 job(s), 300 MB)",
+     "again": "[capacity] waiting 5s for run: too many learned reservations are still growing to their peak, nothing changed since the last line"
     },
     "de": {
-     "waiting": "[capacity] wartet seit 100 s auf run: zu viele gelernte Reservierungen wachsen noch auf ihren Spitzenwert an (benötigt 2304 MB; 1313 MB frei = 13422 MB verfügbar - 4096 MB Untergrenze - 1500 MB reserviert, aber noch nicht belegt - 6513 MB davor zugelassen; Last 8; 5 laufen, 3 davor); hinter run nfupxh (läuft, 1 Job(s), 512 MB)",
-     "again": "[capacity] wartet seit 100 s auf run: zu viele gelernte Reservierungen wachsen noch auf ihren Spitzenwert an, seit der letzten Zeile unverändert"
+     "waiting": "[capacity] wartet seit 5 s auf run: zu viele gelernte Reservierungen wachsen noch auf ihren Spitzenwert an (benötigt 256 MB; 1504 MB frei = 6000 MB verfügbar - 4096 MB Untergrenze - 400 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen; Last 1; 2 laufen, 0 davor); hinter run a0ramp (läuft, 1 Job(s), 300 MB), run b0ramp (läuft, 1 Job(s), 300 MB)",
+     "again": "[capacity] wartet seit 5 s auf run: zu viele gelernte Reservierungen wachsen noch auf ihren Spitzenwert an, seit der letzten Zeile unverändert"
+    }
+   }
+  },
+  {
+   "world": "ramp-slots-1",
+   "id": "d1ramp-waiter",
+   "reason": "ramp",
+   "lines": {
+    "en": {
+     "waiting": "[capacity] waiting 10s for run: too many learned reservations are still growing to their peak (need 256 MB; 2504 MB spare = 7000 MB available - 4096 MB floor - 400 MB reserved but not yet resident - 0 MB admitted ahead; load 1; 2 running, 0 ahead); behind run a1ramp (running, 1 job(s), 300 MB), run b1ramp (running, 1 job(s), 300 MB)",
+     "again": "[capacity] waiting 10s for run: too many learned reservations are still growing to their peak, nothing changed since the last line"
+    },
+    "de": {
+     "waiting": "[capacity] wartet seit 10 s auf run: zu viele gelernte Reservierungen wachsen noch auf ihren Spitzenwert an (benötigt 256 MB; 2504 MB frei = 7000 MB verfügbar - 4096 MB Untergrenze - 400 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen; Last 1; 2 laufen, 0 davor); hinter run a1ramp (läuft, 1 Job(s), 300 MB), run b1ramp (läuft, 1 Job(s), 300 MB)",
+     "again": "[capacity] wartet seit 10 s auf run: zu viele gelernte Reservierungen wachsen noch auf ihren Spitzenwert an, seit der letzten Zeile unverändert"
     }
    }
   },
@@ -232,12 +262,12 @@
    "reason": "load",
    "lines": {
     "en": {
-     "waiting": "[capacity] waiting 2000s for run: the cores are fully booked by our own running jobs (need 2304 MB; 12715 MB spare = 29741 MB available - 6553 MB floor - 1500 MB reserved but not yet resident - 0 MB admitted ahead - 8973 MB unavailable under the managed budget; load 20; 4 running, 0 ahead); behind run 0wlyks (running, 4 job(s), 3000 MB), run i83epr (running, 4 job(s), 1500 MB), run zyf8dy (running, 2 job(s), 9000 MB)",
-     "again": "[capacity] waiting 2000s for run: the cores are fully booked by our own running jobs, nothing changed since the last line"
+     "waiting": "[capacity] waiting 2000s for run: the cores are busy: the processes we observe use them, or our running grants book them (need 2304 MB; 12715 MB spare = 29741 MB available - 6553 MB floor - 1500 MB reserved but not yet resident - 0 MB admitted ahead - 8973 MB unavailable under the managed budget; load 20; 4 running, 0 ahead); behind run 0wlyks (running, 4 job(s), 3000 MB), run i83epr (running, 4 job(s), 1500 MB), run zyf8dy (running, 2 job(s), 9000 MB)",
+     "again": "[capacity] waiting 2000s for run: the cores are busy: the processes we observe use them, or our running grants book them, nothing changed since the last line"
     },
     "de": {
-     "waiting": "[capacity] wartet seit 2000 s auf run: die Kerne sind von unseren laufenden Jobs voll belegt (benötigt 2304 MB; 12715 MB frei = 29741 MB verfügbar - 6553 MB Untergrenze - 1500 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen - 8973 MB im verwalteten Budget nicht verfügbar; Last 20; 4 laufen, 0 davor); hinter run 0wlyks (läuft, 4 Job(s), 3000 MB), run i83epr (läuft, 4 Job(s), 1500 MB), run zyf8dy (läuft, 2 Job(s), 9000 MB)",
-     "again": "[capacity] wartet seit 2000 s auf run: die Kerne sind von unseren laufenden Jobs voll belegt, seit der letzten Zeile unverändert"
+     "waiting": "[capacity] wartet seit 2000 s auf run: die Kerne sind ausgelastet: die beobachteten Prozesse nutzen sie, oder unsere laufenden Zusagen buchen sie (benötigt 2304 MB; 12715 MB frei = 29741 MB verfügbar - 6553 MB Untergrenze - 1500 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen - 8973 MB im verwalteten Budget nicht verfügbar; Last 20; 4 laufen, 0 davor); hinter run 0wlyks (läuft, 4 Job(s), 3000 MB), run i83epr (läuft, 4 Job(s), 1500 MB), run zyf8dy (läuft, 2 Job(s), 9000 MB)",
+     "again": "[capacity] wartet seit 2000 s auf run: die Kerne sind ausgelastet: die beobachteten Prozesse nutzen sie, oder unsere laufenden Zusagen buchen sie, seit der letzten Zeile unverändert"
     }
    }
   },
@@ -352,12 +382,12 @@
    "reason": "load",
    "lines": {
     "en": {
-     "waiting": "[capacity] waiting 2s for run: the cores are fully booked by our own running jobs (need 7168 MB; 11358 MB spare = 28911 MB available - 6553 MB floor - 11000 MB reserved but not yet resident - 0 MB admitted ahead; load 8; 5 running, 0 ahead); behind run 3m009z (running, 4 job(s), 3000 MB), run y92g0v (running, 4 job(s), 9000 MB), run 0qcp9o (quiet, 1 job(s), 1200 MB)",
-     "again": "[capacity] waiting 2s for run: the cores are fully booked by our own running jobs, nothing changed since the last line"
+     "waiting": "[capacity] waiting 2s for run: the cores are busy: the processes we observe use them, or our running grants book them (need 7168 MB; 11358 MB spare = 28911 MB available - 6553 MB floor - 11000 MB reserved but not yet resident - 0 MB admitted ahead; load 8; 5 running, 0 ahead); behind run 3m009z (running, 4 job(s), 3000 MB), run y92g0v (running, 4 job(s), 9000 MB), run 0qcp9o (quiet, 1 job(s), 1200 MB)",
+     "again": "[capacity] waiting 2s for run: the cores are busy: the processes we observe use them, or our running grants book them, nothing changed since the last line"
     },
     "de": {
-     "waiting": "[capacity] wartet seit 2 s auf run: die Kerne sind von unseren laufenden Jobs voll belegt (benötigt 7168 MB; 11358 MB frei = 28911 MB verfügbar - 6553 MB Untergrenze - 11000 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen; Last 8; 5 laufen, 0 davor); hinter run 3m009z (läuft, 4 Job(s), 3000 MB), run y92g0v (läuft, 4 Job(s), 9000 MB), run 0qcp9o (ruhig, 1 Job(s), 1200 MB)",
-     "again": "[capacity] wartet seit 2 s auf run: die Kerne sind von unseren laufenden Jobs voll belegt, seit der letzten Zeile unverändert"
+     "waiting": "[capacity] wartet seit 2 s auf run: die Kerne sind ausgelastet: die beobachteten Prozesse nutzen sie, oder unsere laufenden Zusagen buchen sie (benötigt 7168 MB; 11358 MB frei = 28911 MB verfügbar - 6553 MB Untergrenze - 11000 MB reserviert, aber noch nicht belegt - 0 MB davor zugelassen; Last 8; 5 laufen, 0 davor); hinter run 3m009z (läuft, 4 Job(s), 3000 MB), run y92g0v (läuft, 4 Job(s), 9000 MB), run 0qcp9o (ruhig, 1 Job(s), 1200 MB)",
+     "again": "[capacity] wartet seit 2 s auf run: die Kerne sind ausgelastet: die beobachteten Prozesse nutzen sie, oder unsere laufenden Zusagen buchen sie, seit der letzten Zeile unverändert"
     }
    }
   },
@@ -367,12 +397,12 @@
    "reason": "load",
    "lines": {
     "en": {
-     "waiting": "[capacity] waiting 5s for run: the cores are fully booked by our own running jobs (need 1280 MB; 1011 MB spare = 17804 MB available - 6553 MB floor - 0 MB reserved but not yet resident - 10240 MB admitted ahead; load 1; 1 running, 2 ahead); behind run 5hpaph (running, 4 job(s), 3000 MB), run v55h7x (running, 4 job(s), 3584 MB)",
-     "again": "[capacity] waiting 5s for run: the cores are fully booked by our own running jobs, nothing changed since the last line"
+     "waiting": "[capacity] waiting 5s for run: the cores are busy: the processes we observe use them, or our running grants book them (need 1280 MB; 1011 MB spare = 17804 MB available - 6553 MB floor - 0 MB reserved but not yet resident - 10240 MB admitted ahead; load 1; 1 running, 2 ahead); behind run 5hpaph (running, 4 job(s), 3000 MB), run v55h7x (running, 4 job(s), 3584 MB)",
+     "again": "[capacity] waiting 5s for run: the cores are busy: the processes we observe use them, or our running grants book them, nothing changed since the last line"
     },
     "de": {
-     "waiting": "[capacity] wartet seit 5 s auf run: die Kerne sind von unseren laufenden Jobs voll belegt (benötigt 1280 MB; 1011 MB frei = 17804 MB verfügbar - 6553 MB Untergrenze - 0 MB reserviert, aber noch nicht belegt - 10240 MB davor zugelassen; Last 1; 1 laufen, 2 davor); hinter run 5hpaph (läuft, 4 Job(s), 3000 MB), run v55h7x (läuft, 4 Job(s), 3584 MB)",
-     "again": "[capacity] wartet seit 5 s auf run: die Kerne sind von unseren laufenden Jobs voll belegt, seit der letzten Zeile unverändert"
+     "waiting": "[capacity] wartet seit 5 s auf run: die Kerne sind ausgelastet: die beobachteten Prozesse nutzen sie, oder unsere laufenden Zusagen buchen sie (benötigt 1280 MB; 1011 MB frei = 17804 MB verfügbar - 6553 MB Untergrenze - 0 MB reserviert, aber noch nicht belegt - 10240 MB davor zugelassen; Last 1; 1 laufen, 2 davor); hinter run 5hpaph (läuft, 4 Job(s), 3000 MB), run v55h7x (läuft, 4 Job(s), 3584 MB)",
+     "again": "[capacity] wartet seit 5 s auf run: die Kerne sind ausgelastet: die beobachteten Prozesse nutzen sie, oder unsere laufenden Zusagen buchen sie, seit der letzten Zeile unverändert"
     }
    }
   },

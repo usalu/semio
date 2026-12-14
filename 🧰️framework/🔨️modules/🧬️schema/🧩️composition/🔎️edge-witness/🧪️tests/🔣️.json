@@ -1,0 +1,20 @@
+{
+  "parentArtifactId": "parent-1",
+  "parentSnapshotSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "owner": "",
+  "slot": "pages",
+  "childId": "child-1",
+  "target": {
+    "artifactId": "drawing-1",
+    "dialect": {
+      "artifactKind": "s.draw.drawing",
+      "standard": "1",
+      "subset": "*"
+    }
+  },
+  "sourceGeneration": 1,
+  "operationId": "operation-1",
+  "entryId": "page-1",
+  "entryIndex": 3,
+  "parentSprSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+}

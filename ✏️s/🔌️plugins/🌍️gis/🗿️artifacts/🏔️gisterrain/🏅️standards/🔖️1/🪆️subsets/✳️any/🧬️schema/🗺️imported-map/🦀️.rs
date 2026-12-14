@@ -7,15 +7,15 @@ use semio_framework_value_native_owned::native_decoding::{
 /// 🧾️ Literal root property occurrence.
 #[derive(Clone,Debug,PartialEq,ToValue,FromValue,semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
-#[cfg_attr(test,derive(serde::Serialize,serde::Deserialize))]
-#[cfg_attr(test,serde(rename_all="camelCase"))]
+#[cfg_attr(any(test,feature="test-support"),derive(serde::Serialize,serde::Deserialize))]
+#[cfg_attr(any(test,feature="test-support"),serde(rename_all="camelCase",deny_unknown_fields))]
 #[value(rename_all="camelCase",deny_unknown_fields)]
 pub struct ImportedProperty{pub name:String,pub value:DslValue}
 /// 🗺️ Imported map ownership retains all records and every intrinsic domain.
 #[derive(Clone,Debug,Default,PartialEq,ToValue,semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
-#[cfg_attr(test,derive(serde::Serialize,serde::Deserialize))]
-#[cfg_attr(test,serde(rename_all="camelCase"))]
+#[cfg_attr(any(test,feature="test-support"),derive(serde::Serialize,serde::Deserialize))]
+#[cfg_attr(any(test,feature="test-support"),serde(rename_all="camelCase",deny_unknown_fields))]
 #[value(rename_all="camelCase",deny_unknown_fields)]
 pub struct ImportedMap{pub positions:Vec<DslValue>,pub routes:Vec<DslValue>,pub regions:Vec<DslValue>,pub properties:Vec<ImportedProperty>}
 impl ImportedMap{

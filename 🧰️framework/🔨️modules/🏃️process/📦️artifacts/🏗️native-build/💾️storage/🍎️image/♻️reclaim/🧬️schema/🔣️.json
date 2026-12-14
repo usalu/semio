@@ -39,7 +39,6 @@
       "required": [
         "rule",
         "cases",
-        "cycles",
         "availability"
       ],
       "properties": {
@@ -73,12 +72,6 @@
             "$ref": "#/definitions/Case"
           }
         },
-        "cycles": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/Cycle"
-          }
-        },
         "availability": {
           "type": "array",
           "items": {
@@ -102,54 +95,6 @@
           "items": {
             "$ref": "#/definitions/FloorCase"
           }
-        }
-      }
-    },
-    "Cycle": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "name",
-        "platform",
-        "image",
-        "attached",
-        "outputs",
-        "expected"
-      ],
-      "properties": {
-        "name": {
-          "type": "string",
-          "minLength": 1
-        },
-        "platform": {
-          "enum": [
-            "linux",
-            "windows"
-          ]
-        },
-        "image": {
-          "type": "string",
-          "minLength": 1
-        },
-        "attached": {
-          "type": "boolean"
-        },
-        "outputs": {
-          "type": "object",
-          "description": "Successive stdout values of a command keyed by `<program> <first argument>` (the program name without directory, PowerShell scripts keyed by `powershell.exe <first word of the script>`); the last value repeats; an absent key prints nothing; `<scratch>` stands for the private scratch mount point.",
-          "additionalProperties": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "expected": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The commands run in order, each `<program> <arguments joined by one space>`, with `<scratch>` for the scratch mount point; PowerShell lines carry the script only."
         }
       }
     },
@@ -311,6 +256,67 @@
         },
         "stop": {
           "type": "boolean"
+        }
+      }
+    },
+    "StrictDetachCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "strict",
+        "cleanup",
+        "latched",
+        "quiescent",
+        "expected"
+      ],
+      "properties": {
+        "strict": {
+          "type": "boolean",
+          "description": "The port is built `strictNonforced`: it never forces a detach."
+        },
+        "cleanup": {
+          "type": "boolean"
+        },
+        "latched": {
+          "type": "boolean"
+        },
+        "quiescent": {
+          "type": "boolean"
+        },
+        "expected": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The detach commands run, each its arguments joined by one space."
+        }
+      }
+    },
+    "StrictRecoveryCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "inventory",
+        "recoveryFailure",
+        "calls"
+      ],
+      "properties": {
+        "inventory": {
+          "enum": [
+            "none",
+            "same",
+            "different"
+          ],
+          "description": "The device the cleanup inventory finds after the failed detach."
+        },
+        "recoveryFailure": {
+          "type": "boolean"
+        },
+        "calls": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     }

@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "tag": 11,
+      "frame": {
+        "OriginalUploadOpen": {
+          "request_id": 1,
+          "frontier": {
+            "document_id": "doc",
+            "head_edit_ordinal": 0,
+            "head_edit_id": "root",
+            "last_commit_seq": 0,
+            "chain_hash": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "length": 3,
+          "media_type": "image/png"
+        }
+      }
+    },
+    {
+      "tag": 12,
+      "frame": {
+        "OriginalUploadPage": {
+          "request_id": 1,
+          "offset": 0,
+          "bytes": [
+            1,
+            2,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "tag": 13,
+      "frame": {
+        "OriginalUploadCommit": {
+          "request_id": 1
+        }
+      }
+    },
+    {
+      "tag": 1,
+      "frame": {
+        "Commands": {
+          "batch_id": 101,
+          "envelopes": [
+            {
+              "mutation_id": "link",
+              "document_id": "doc",
+              "actor": "author",
+              "dependencies": [],
+              "observed": null,
+              "target": [
+                "link"
+              ],
+              "diff": {
+                "schema": "layout.layout.operation",
+                "payload": [
+                  1,
+                  14
+                ]
+              },
+              "inverse": {
+                "schema": "layout.layout.operation.inverse",
+                "payload": [
+                  1,
+                  15
+                ]
+              },
+              "timestamp": {
+                "actor": 1,
+                "physical_ms": 1,
+                "logical": 0
+              },
+              "transaction": null,
+              "verb": null,
+              "line": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tag": 8,
+      "frame": {
+        "OriginalOpen": {
+          "request_id": 2,
+          "link_id": "link",
+          "frontier": {
+            "document_id": "doc",
+            "head_edit_ordinal": 0,
+            "head_edit_id": "root",
+            "last_commit_seq": 0,
+            "chain_hash": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    {
+      "tag": 9,
+      "frame": {
+        "OriginalRead": {
+          "request_id": 2,
+          "offset": 0,
+          "length": 3
+        }
+      }
+    },
+    {
+      "tag": 10,
+      "frame": {
+        "OriginalCancel": {
+          "request_id": 2
+        }
+      }
+    }
+  ]
+}

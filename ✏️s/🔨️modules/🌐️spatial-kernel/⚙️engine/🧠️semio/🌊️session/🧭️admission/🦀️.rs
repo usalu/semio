@@ -1,7 +1,7 @@
 use super::*;
 use semio_os_flow_geometry::{GeometryWorkIdentity,GeometryWorkProgress,GeometryWorkFailure};
 use semio_framework_value::RetirementDemand;
-use semio_framework_3d_brep_engine::PreviewReach;
+use semio_framework_3d_brep_engine_session_cursors::PreviewReach;
 
 /// 🧭️ One original source and caller identity remain attached to its paid key and query admission.
 pub(super) struct TessellationAdmission {

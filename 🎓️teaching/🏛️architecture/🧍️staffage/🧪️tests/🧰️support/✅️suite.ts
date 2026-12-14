@@ -17,7 +17,7 @@ export const expect: any = Object.assign((value: unknown, message?: string) => c
 });
 for (const name of ["any", "anything", "objectContaining", "arrayContaining", "stringContaining", "stringMatching", "closeTo"]) (expect as any)[name] = (chai.expect as any)[name];
 
-type Body = (...args: any[]) => unknown;
+type Body = (...args: unknown[]) => unknown;
 type Entry = { readonly title: string; readonly body: Body };
 
 /** 🗂️ One collection of checks. */
@@ -32,12 +32,16 @@ export function suite() {
   };
   const bodyOf = (first: unknown, second: unknown): Body => (typeof first === "function" ? first : second) as Body;
   const format = (title: string, row: unknown): string => title.replace(/%[isd]/u, String(row));
-  const it = Object.assign((title: string, first: unknown, second?: unknown) => push(title, bodyOf(first, second)), {
-    each: (rows: readonly unknown[]) => (title: string, first: unknown, second?: unknown) => {
+  function each<T>(rows: readonly T[]) {
+    function run(title: string, body: (row: T) => unknown): void;
+    function run(title: string, options: unknown, body: (row: T) => unknown): void;
+    function run(title: string, first: unknown, second?: unknown): void {
       const body = bodyOf(first, second);
       for (const row of rows) push(format(title, row), () => body(row));
-    },
-  });
+    }
+    return run;
+  }
+  const it = Object.assign((title: string, first: unknown, second?: unknown) => push(title, bodyOf(first, second)), { each });
   return {
     it,
     group: (name: string): void => {

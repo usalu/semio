@@ -1,0 +1,102 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "request",
+    "instance",
+    "generation",
+    "plugin",
+    "actor",
+    "document",
+    "surface",
+    "link",
+    "source",
+    "selectorDigest",
+    "offset",
+    "length",
+    "documentDigest",
+    "linkDigest",
+    "frontierDigest",
+    "frontierOrdinal",
+    "frontierCommit",
+    "frontierChainByte",
+    "frontierEdit"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "request": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "instance": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "generation": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "plugin": {
+      "type": "string"
+    },
+    "actor": {
+      "type": "string"
+    },
+    "document": {
+      "type": "string"
+    },
+    "surface": {
+      "type": "string"
+    },
+    "link": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^blake3:[a-f0-9]{64}$"
+    },
+    "selectorDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "length": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "documentDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "linkDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "frontierDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "frontierOrdinal": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "frontierCommit": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "frontierChainByte": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "frontierEdit": {
+      "type": "string"
+    }
+  }
+}

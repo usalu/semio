@@ -1,0 +1,13 @@
+# Replica Publish Floor Schema Audit
+
+The fleet front door failed importing 🎣️tiers/🟦️.ts because the current tiers schema lacks definitions.PublishFloorPolicy. The parent reproduced the actual graph-free light Bun import failure. The reported saved conflict at .cache/f/lost/1796865880226-000004-g1-m15 lacks that definition too, as does the other locally saved copy and inspected local sealed source cuts. Restoring those bytes would not fix this error.
+
+Both TypeScript and Rust tiers implementations read minimumPublishCode, currentPublishCode and checkSeconds from this schema policy. The existing tests require minimumPublishCode=1 and currentPublishCode at least the minimum, but do not specify its exact value or the check cadence. The existing neutral fixture also contains ten publishGates while the live schema Fixture does not admit that property and lacks the PublishGateCase definition. The TypeScript and Rust tests already exercise those vectors, and the fixture has a Python oracle.
+
+No authored exact currentPublishCode or checkSeconds could be established from local saved schema copies, local sealed replicas, or the feature tests. These control event admission and staleness and must not be invented. No source was changed, no build or daemon restart performed. The parent is checking authoritative store history before restoring a schema fragment; on finding it, re-read the shared file, restore only the matching policy and fixture contract, run the graph-free import and appropriate neutral/independent fixture checks, and confirm the actual fleet command separately.
+
+## Verified schema restoration and concurrent source drift
+
+Restored only PublishFloorPolicy, PublishGateCase and Fixture.publishGates from the SHA-256 verified store blob 683e4de928f3fdc8087d4df2231e63c6f4ffc019d2caea3c9526ab114c7bdee8, preserving the live EchoRevertPolicy and other definitions. The confirmed values are minimum 1, current 1, check 30 seconds. A graph-free registered Bun import now exits 0. Ajv validates the complete neutral fixture with ten publish-gate vectors and confirms the restored values.
+
+During this work the live tiers TypeScript, Rust twin and existing tests changed concurrently and now lack the publish-floor functions present at initial inspection. The successful import therefore does not prove that the publish gate is active. The focused registered Bun suite fails before running tests because replica/materialise cannot resolve ../../../🔩️native/🚮️unlink/🟦️.ts. This separate source drift remains unresolved. No unrelated files were restored and no service restarted; preserve the authoritative gate while the owner reconciles the concurrent changes.

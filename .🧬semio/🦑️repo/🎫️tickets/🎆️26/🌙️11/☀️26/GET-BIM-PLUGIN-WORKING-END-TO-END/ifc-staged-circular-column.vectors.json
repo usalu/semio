@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "source": {
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🏡️house/📸️snapshot.json",
+    "sha256": "739888a95a3e846ebf2c05f64c93d4daf098527bfcff26eb01f72a4d69c15a7b",
+    "id": "c-b-support"
+  },
+  "cases": [
+    {
+      "id": "c-b-support",
+      "diameter": 0.168,
+      "depth": 2.06
+    },
+    {
+      "id": "c-2",
+      "diameter": 0.4,
+      "depth": 2.5
+    }
+  ]
+}

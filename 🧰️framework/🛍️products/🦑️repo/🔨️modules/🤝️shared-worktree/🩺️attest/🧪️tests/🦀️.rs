@@ -5,12 +5,12 @@ use crate::attester::{incomplete_check, retryable_check, Attester, GitFacts, Opt
 use crate::{code::code_digest, fleet::{compare_checkpoints, judge_fleet}, gap::{git_path, windows_from_value}, record::*};
 use semio_framework_replica_book::terms::bucket_of;
 use serde_json::{json, Value};
-use std::{fs, path::PathBuf};
+use std::{fs, io::Write, path::PathBuf};
 
 fn fixture() -> Value { serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap() }
 
 fn scratch(label: &str) -> PathBuf {
-    let path = std::env::temp_dir().join(format!("attest-{label}-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+    let path = std::env::temp_dir().join(format!("attest-{label}-{}-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos(), { static COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0); COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) }));
     fs::create_dir_all(&path).unwrap();
     path
 }
@@ -190,7 +190,7 @@ fn the_attestation_names_the_daemon_digest_and_the_adopted_snapshot_of_the_share
         options.snapshot = row["snapshot"].as_str().map(str::to_owned);
         let mut attester = Attester::new(Quiet, options);
         assert!(attester.start());
-        let snapshot = Snapshot { sync: true, files: 1, manifest: "1".repeat(64), cursors: Default::default(), incoming: 0, hlc: "0000001000000-000000-a1".into(), buckets: None, busy: false };
+        let snapshot = Snapshot { sync: true, files: 1, expected: None, unappliable: None, manifest_rows: None, manifest_digest: None, manifest_finding: None, manifest_explained: None, manifest_judged: None, publish_ground: None, manifest_basis: None, manifest_heads: None, queue_blobs: Vec::new(), manifest: "1".repeat(64), cursors: Default::default(), incoming: 0, hlc: "0000001000000-000000-a1".into(), buckets: None, busy: false };
         assert_eq!(attester.tick(&snapshot), Tick::Written);
         let written = read_attestation(&store, "a1").unwrap();
         assert_eq!(written["daemonDigest"], written["code"], "{}", row["id"]);
@@ -198,6 +198,26 @@ fn the_attestation_names_the_daemon_digest_and_the_adopted_snapshot_of_the_share
         assert_eq!(written.get("snapshot"), row["snapshot"].as_str().map(|value| json!(value)).as_ref(), "{}", row["id"]);
         let _ = fs::remove_dir_all(&store);
     }
+}
+
+#[test]
+fn the_attestation_names_the_blobs_of_the_queued_puts_only_when_there_are_some() {
+    let store = std::env::temp_dir().join(format!("attester-queue-blobs-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&store);
+    fs::create_dir_all(&store).unwrap();
+    let mut attester = Attester::new(Quiet, Options::new(store.clone(), "a1", "g1", "linux"));
+    assert!(attester.start());
+    let mut snapshot = Snapshot { sync: true, files: 1, expected: None, unappliable: None, manifest_rows: None, manifest_digest: None, manifest_finding: None, manifest_explained: None, manifest_judged: None, publish_ground: None, manifest_basis: None, manifest_heads: None, queue_blobs: vec!["a".repeat(64), "b".repeat(64)], manifest: "1".repeat(64), cursors: Default::default(), incoming: 2, hlc: "0000001000000-000000-a1".into(), buckets: None, busy: false };
+    assert_eq!(attester.tick(&snapshot), Tick::Written);
+    assert_eq!(read_attestation(&store, "a1").unwrap()["queue"], json!({"incoming": 2, "blobs": ["a".repeat(64), "b".repeat(64)]}));
+    snapshot.queue_blobs = Vec::new();
+    snapshot.incoming = 0;
+    snapshot.hlc = "0000002000000-000000-a1".into();
+    let mut later = Attester::new(Quiet, Options::new(store.clone(), "a1", "g1", "linux"));
+    assert!(later.start());
+    assert_eq!(later.tick(&snapshot), Tick::Written);
+    assert_eq!(read_attestation(&store, "a1").unwrap()["queue"], json!({"incoming": 0}));
+    let _ = fs::remove_dir_all(&store);
 }
 
 #[test]
@@ -210,3 +230,56 @@ fn a_self_check_that_misses_a_module_is_incomplete_and_retryable_of_the_shared_v
     }
 }
 
+
+#[test]
+fn a_restart_directive_is_written_closed_and_read_with_one_file() {
+    let store = scratch("restart");
+    let directive = json!({"version": 1, "originId": "b", "by": "a", "nonce": "0123456789abcdef", "wallMs": 5, "reason": "adopt"});
+    assert!(read_restart(&store, "b").is_none());
+    write_restart(&store, &directive).unwrap();
+    assert_eq!(read_restart(&store, "b").unwrap(), directive);
+    assert!(read_restart(&store, "a").is_none());
+    assert!(write_restart(&store, &json!({"version": 1, "originId": "b", "by": "a", "nonce": "zz", "wallMs": 5, "reason": "x"})).is_err());
+}
+
+#[test]
+fn sweep_deferral_follows_the_shared_vectors() {
+    let vectors: Value = serde_json::from_str(include_str!("🕰️reload-coalescing/🔣️.json")).unwrap();
+    for row in vectors["sweepDeferral"].as_array().unwrap() {
+        let got = crate::attester::sweep_deferred(row["sweeping"].as_bool().unwrap(), row["dueSeconds"].as_u64().unwrap() * 1000, row["limitSeconds"].as_u64().unwrap() * 1000);
+        assert_eq!(got, row["deferred"].as_bool().unwrap());
+    }
+}
+
+#[test]
+fn the_build_that_embeds_the_native_digest_watches_every_file_the_digest_reads() {
+    let root = native_tree("native-watched");
+    let watched = crate::code::native_watched(&root);
+    assert_eq!(watched, vec![root.join("Cargo.toml"), root.join("Cargo.lock"), root.join("🧰️framework")]);
+    for path in crate::code::native_sources(&root).unwrap() {
+        let file = path.split('/').fold(root.clone(), |base, part| base.join(part));
+        assert!(watched.iter().any(|entry| file.starts_with(entry)), "{path} is read by the digest and watched by no path");
+    }
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn the_audit_kinds_follow_the_shared_vectors() {
+    for row in fixture()["retirementAudits"].as_array().unwrap() { assert_eq!(retirement_audit_kind(&row["record"]), row["kind"].as_str().unwrap(), "{}", row["name"]); }
+}
+
+#[test]
+fn every_write_of_a_retirement_record_appends_who_when_why_and_the_code_digest_before_the_record_is_replaced() {
+    let store = scratch("audit");
+    let record = |retired: bool, ms: u64, extra: Value| { let mut base = json!({"version": 1, "originId": "m03", "by": "g1-server", "hlc": format!("{ms:013}-000000-g1-server"), "wallMs": ms, "reason": if retired { "stale puts" } else { "" }, "retired": retired}); for (key, value) in extra.as_object().cloned().unwrap_or_default() { base[key] = value; } base };
+    for (retired, ms, extra) in [(true, 1_700_000_000_000u64, json!({})), (true, 1_700_000_000_001, json!({"autoLift": true})), (false, 1_700_000_000_002, json!({"probation": {"untilMs": 1_700_003_600_000u64}})), (false, 1_700_000_000_003, json!({}))] { write_retirement(&store, &record(retired, ms, extra)).unwrap(); }
+    let rows = read_retirement_audit(&store, "m03");
+    assert_eq!(rows.iter().map(|row| row["kind"].as_str().unwrap()).collect::<Vec<_>>(), vec!["retire", "arm", "probation", "lift"]);
+    assert!(rows.iter().all(|row| row["record"]["by"] == "g1-server" && row["atMs"].as_u64().unwrap() > 1_700_000_000_000 && row["code"].as_str().unwrap().len() == 64));
+    assert_eq!(rows[0]["record"]["reason"], "stale puts");
+    assert_eq!(read_retirement(&store, "m03").unwrap()["retired"], false, "the latest record stands next to its history");
+    fs::OpenOptions::new().append(true).open(retired_audit_path(&store, "m03")).unwrap().write_all(b"{torn\n").unwrap();
+    assert_eq!(read_retirement_audit(&store, "m03").len(), 4, "a torn row is skipped");
+    assert!(write_retirement(&store, &record(true, 1, json!({"originId": "../x"}))).is_err());
+    let _ = fs::remove_dir_all(&store);
+}

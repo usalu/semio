@@ -111,26 +111,6 @@
    "usedBytes": 12884901888
   },
   {
-   "name": "linux images are unmapped within their own cap",
-   "platform": "linux",
-   "capacityBytes": 107374182400,
-   "allocatedBytes": 64424509440,
-   "hostFreeBytes": 53687091200,
-   "hostReserveBytes": 25769803776,
-   "verdict": "kick",
-   "usedBytes": 10737418240
-  },
-  {
-   "name": "linux above its cap rotates",
-   "platform": "linux",
-   "capacityBytes": 214748364800,
-   "allocatedBytes": 107374182400,
-   "hostFreeBytes": 53687091200,
-   "hostReserveBytes": 25769803776,
-   "verdict": "rotate",
-   "usedBytes": 10737418240
-  },
-  {
    "name": "a platform without images keeps",
    "platform": "freebsd",
    "capacityBytes": 103079215104,
@@ -148,15 +128,6 @@
    "usedBytes": 4243900086,
    "hostFreeBytes": 54287367871,
    "hostReserveBytes": 51539607552,
-   "verdict": "keep"
-  },
-  {
-   "name": "seeded 1",
-   "platform": "win32",
-   "capacityBytes": 214748364800,
-   "allocatedBytes": 98199893328,
-   "hostFreeBytes": 50440992299,
-   "hostReserveBytes": 0,
    "verdict": "keep"
   },
   {
@@ -190,16 +161,6 @@
    "verdict": "keep"
   },
   {
-   "name": "seeded 5",
-   "platform": "win32",
-   "capacityBytes": 138512695296,
-   "allocatedBytes": 106551444937,
-   "usedBytes": 29380537012,
-   "hostFreeBytes": 9575276165,
-   "hostReserveBytes": 0,
-   "verdict": "rotate"
-  },
-  {
    "name": "seeded 6",
    "platform": "darwin",
    "capacityBytes": 8589934592,
@@ -220,16 +181,6 @@
    "verdict": "keep"
   },
   {
-   "name": "seeded 8",
-   "platform": "linux",
-   "capacityBytes": 214748364800,
-   "allocatedBytes": 28372394783,
-   "usedBytes": 15373908570,
-   "hostFreeBytes": 54150753382,
-   "hostReserveBytes": 51539607552,
-   "verdict": "rotate"
-  },
-  {
    "name": "seeded 9",
    "platform": "darwin",
    "capacityBytes": 103079215104,
@@ -247,16 +198,6 @@
    "hostFreeBytes": 59203534933,
    "hostReserveBytes": 51539607552,
    "verdict": "keep"
-  },
-  {
-   "name": "seeded 11",
-   "platform": "linux",
-   "capacityBytes": 1073741824,
-   "allocatedBytes": 66150894300,
-   "usedBytes": 17428725836,
-   "hostFreeBytes": 84918673557,
-   "hostReserveBytes": 25769803776,
-   "verdict": "kick"
   },
   {
    "name": "seeded 12",
@@ -279,35 +220,6 @@
    "verdict": "kick"
   },
   {
-   "name": "seeded 14",
-   "platform": "win32",
-   "capacityBytes": 34359738368,
-   "allocatedBytes": 127631230347,
-   "hostFreeBytes": 94243935770,
-   "hostReserveBytes": 51539607552,
-   "verdict": "keep"
-  },
-  {
-   "name": "seeded 15",
-   "platform": "linux",
-   "capacityBytes": 138512695296,
-   "allocatedBytes": 84526198124,
-   "usedBytes": 81549986583,
-   "hostFreeBytes": 8636493204,
-   "hostReserveBytes": 51539607552,
-   "verdict": "keep"
-  },
-  {
-   "name": "seeded 16",
-   "platform": "linux",
-   "capacityBytes": 138512695296,
-   "allocatedBytes": 90523341600,
-   "usedBytes": 11677561153,
-   "hostFreeBytes": 9356523173,
-   "hostReserveBytes": 0,
-   "verdict": "rotate"
-  },
-  {
    "name": "seeded 17",
    "platform": "darwin",
    "capacityBytes": 138512695296,
@@ -316,26 +228,6 @@
    "hostFreeBytes": 16537973103,
    "hostReserveBytes": 51539607552,
    "verdict": "keep"
-  },
-  {
-   "name": "seeded 18",
-   "platform": "linux",
-   "capacityBytes": 35433480192,
-   "allocatedBytes": 107961793223,
-   "usedBytes": 31922555229,
-   "hostFreeBytes": 87802336701,
-   "hostReserveBytes": 6442450944,
-   "verdict": "kick"
-  },
-  {
-   "name": "seeded 19",
-   "platform": "win32",
-   "capacityBytes": 68719476736,
-   "allocatedBytes": 84635678480,
-   "usedBytes": 29436563039,
-   "hostFreeBytes": 29196955780,
-   "hostReserveBytes": 25769803776,
-   "verdict": "kick"
   },
   {
    "name": "seeded 20",
@@ -358,16 +250,6 @@
    "verdict": "keep"
   },
   {
-   "name": "seeded 22",
-   "platform": "win32",
-   "capacityBytes": 34359738368,
-   "allocatedBytes": 72182425518,
-   "usedBytes": 38015274351,
-   "hostFreeBytes": 73888530615,
-   "hostReserveBytes": 51539607552,
-   "verdict": "kick"
-  },
-  {
    "name": "seeded 23",
    "platform": "darwin",
    "capacityBytes": 34359738368,
@@ -376,16 +258,6 @@
    "hostFreeBytes": 14080054862,
    "hostReserveBytes": 6442450944,
    "verdict": "keep"
-  },
-  {
-   "name": "seeded 24",
-   "platform": "win32",
-   "capacityBytes": 34359738368,
-   "allocatedBytes": 78461121985,
-   "usedBytes": 47005379783,
-   "hostFreeBytes": 87126726666,
-   "hostReserveBytes": 6442450944,
-   "verdict": "kick"
   },
   {
    "name": "seeded 25",
@@ -417,26 +289,6 @@
    "verdict": "keep"
   },
   {
-   "name": "seeded 28",
-   "platform": "win32",
-   "capacityBytes": 34359738368,
-   "allocatedBytes": 63425031285,
-   "usedBytes": 39119607778,
-   "hostFreeBytes": 7538591121,
-   "hostReserveBytes": 51539607552,
-   "verdict": "kick"
-  },
-  {
-   "name": "seeded 29",
-   "platform": "win32",
-   "capacityBytes": 8589934592,
-   "allocatedBytes": 23695287449,
-   "usedBytes": 5488858949,
-   "hostFreeBytes": 28446373654,
-   "hostReserveBytes": 6442450944,
-   "verdict": "kick"
-  },
-  {
    "name": "seeded 30",
    "platform": "freebsd",
    "capacityBytes": 137438953472,
@@ -445,16 +297,6 @@
    "hostFreeBytes": 51543624984,
    "hostReserveBytes": 51539607552,
    "verdict": "keep"
-  },
-  {
-   "name": "seeded 31",
-   "platform": "linux",
-   "capacityBytes": 214748364800,
-   "allocatedBytes": 48320207080,
-   "usedBytes": 14476321345,
-   "hostFreeBytes": 91034082757,
-   "hostReserveBytes": 0,
-   "verdict": "rotate"
   },
   {
    "name": "seeded 32",
@@ -497,36 +339,6 @@
    "verdict": "rotate"
   },
   {
-   "name": "seeded 36",
-   "platform": "win32",
-   "capacityBytes": 68719476736,
-   "allocatedBytes": 105025970706,
-   "usedBytes": 18893404148,
-   "hostFreeBytes": 68680083964,
-   "hostReserveBytes": 0,
-   "verdict": "kick"
-  },
-  {
-   "name": "seeded 37",
-   "platform": "linux",
-   "capacityBytes": 214748364800,
-   "allocatedBytes": 73596103764,
-   "usedBytes": 33733214998,
-   "hostFreeBytes": 89742430806,
-   "hostReserveBytes": 0,
-   "verdict": "rotate"
-  },
-  {
-   "name": "seeded 38",
-   "platform": "win32",
-   "capacityBytes": 214748364800,
-   "allocatedBytes": 88630434399,
-   "usedBytes": 30355641924,
-   "hostFreeBytes": 96634077817,
-   "hostReserveBytes": 25769803776,
-   "verdict": "rotate"
-  },
-  {
    "name": "seeded 39",
    "platform": "darwin",
    "capacityBytes": 103079215104,
@@ -557,26 +369,6 @@
    "verdict": "kick"
   },
   {
-   "name": "seeded 42",
-   "platform": "win32",
-   "capacityBytes": 103079215104,
-   "allocatedBytes": 43212659619,
-   "usedBytes": 35528761925,
-   "hostFreeBytes": 37778312319,
-   "hostReserveBytes": 0,
-   "verdict": "rotate"
-  },
-  {
-   "name": "seeded 43",
-   "platform": "win32",
-   "capacityBytes": 35433480192,
-   "allocatedBytes": 89718178013,
-   "usedBytes": 14170571046,
-   "hostFreeBytes": 42518644563,
-   "hostReserveBytes": 25769803776,
-   "verdict": "kick"
-  },
-  {
    "name": "seeded 44",
    "platform": "freebsd",
    "capacityBytes": 8589934592,
@@ -585,35 +377,6 @@
    "hostFreeBytes": 16253342227,
    "hostReserveBytes": 25769803776,
    "verdict": "keep"
-  },
-  {
-   "name": "seeded 45",
-   "platform": "linux",
-   "capacityBytes": 214748364800,
-   "allocatedBytes": 25813163719,
-   "usedBytes": 17621840389,
-   "hostFreeBytes": 15868175751,
-   "hostReserveBytes": 6442450944,
-   "verdict": "rotate"
-  },
-  {
-   "name": "seeded 46",
-   "platform": "linux",
-   "capacityBytes": 8589934592,
-   "allocatedBytes": 40893207874,
-   "hostFreeBytes": 8313365548,
-   "hostReserveBytes": 51539607552,
-   "verdict": "keep"
-  },
-  {
-   "name": "seeded 47",
-   "platform": "linux",
-   "capacityBytes": 8589934592,
-   "allocatedBytes": 78026833602,
-   "usedBytes": 11390211152,
-   "hostFreeBytes": 15320691591,
-   "hostReserveBytes": 25769803776,
-   "verdict": "kick"
   },
   {
    "name": "seeded 48",
@@ -644,16 +407,6 @@
    "verdict": "keep"
   },
   {
-   "name": "seeded 51",
-   "platform": "win32",
-   "capacityBytes": 103079215104,
-   "allocatedBytes": 118513771133,
-   "usedBytes": 89211946393,
-   "hostFreeBytes": 21695429699,
-   "hostReserveBytes": 25769803776,
-   "verdict": "drain"
-  },
-  {
    "name": "seeded 52",
    "platform": "freebsd",
    "capacityBytes": 103079215104,
@@ -672,16 +425,6 @@
    "hostFreeBytes": 74855584831,
    "hostReserveBytes": 51539607552,
    "verdict": "keep"
-  },
-  {
-   "name": "seeded 54",
-   "platform": "linux",
-   "capacityBytes": 214748364800,
-   "allocatedBytes": 20772725836,
-   "usedBytes": 3408807515,
-   "hostFreeBytes": 61195913407,
-   "hostReserveBytes": 51539607552,
-   "verdict": "rotate"
   },
   {
    "name": "seeded 55",
@@ -712,16 +455,6 @@
    "hostFreeBytes": 36352820595,
    "hostReserveBytes": 6442450944,
    "verdict": "rotate"
-  },
-  {
-   "name": "seeded 58",
-   "platform": "linux",
-   "capacityBytes": 1073741824,
-   "allocatedBytes": 43971342671,
-   "usedBytes": 9486397462,
-   "hostFreeBytes": 69630166732,
-   "hostReserveBytes": 51539607552,
-   "verdict": "kick"
   },
   {
    "name": "seeded 59",
@@ -786,26 +519,6 @@
    ]
   },
   {
-   "name": "linux cap",
-   "platform": "linux",
-   "wantBytes": 322122547200,
-   "capacities": [
-    107374182400,
-    107374182400,
-    107374182400
-   ]
-  },
-  {
-   "name": "windows cap",
-   "platform": "win32",
-   "wantBytes": 139586437120,
-   "capacities": [
-    47244640256,
-    47244640256,
-    47244640256
-   ]
-  },
-  {
    "name": "seeded 0",
    "platform": "darwin",
    "wantBytes": 316675025937,
@@ -835,39 +548,6 @@
     34359738368,
     34359738368,
     34359738368
-   ]
-  },
-  {
-   "name": "seeded 2",
-   "platform": "linux",
-   "wantBytes": 45198558357,
-   "capacities": [
-    46170898432
-   ]
-  },
-  {
-   "name": "seeded 3",
-   "platform": "linux",
-   "wantBytes": 80508848000,
-   "capacities": [
-    80530636800
-   ]
-  },
-  {
-   "name": "seeded 4",
-   "platform": "linux",
-   "wantBytes": 134454504942,
-   "capacities": [
-    135291469824
-   ]
-  },
-  {
-   "name": "seeded 5",
-   "platform": "linux",
-   "wantBytes": 236870873124,
-   "capacities": [
-    119185342464,
-    119185342464
    ]
   },
   {
@@ -917,23 +597,6 @@
    ]
   },
   {
-   "name": "seeded 9",
-   "platform": "win32",
-   "wantBytes": 44791340935,
-   "capacities": [
-    45097156608
-   ]
-  },
-  {
-   "name": "seeded 10",
-   "platform": "linux",
-   "wantBytes": 215419160493,
-   "capacities": [
-    108447924224,
-    108447924224
-   ]
-  },
-  {
    "name": "seeded 11",
    "platform": "darwin",
    "wantBytes": 202500095188,
@@ -944,47 +607,6 @@
     34359738368,
     34359738368,
     34359738368
-   ]
-  },
-  {
-   "name": "seeded 12",
-   "platform": "win32",
-   "wantBytes": 190761049217,
-   "capacities": [
-    64424509440,
-    64424509440,
-    64424509440
-   ]
-  },
-  {
-   "name": "seeded 13",
-   "platform": "linux",
-   "wantBytes": 193843516252,
-   "capacities": [
-    97710505984,
-    97710505984
-   ]
-  },
-  {
-   "name": "seeded 14",
-   "platform": "win32",
-   "wantBytes": 369809913574,
-   "capacities": [
-    62277025792,
-    62277025792,
-    62277025792,
-    62277025792,
-    62277025792,
-    62277025792
-   ]
-  },
-  {
-   "name": "seeded 15",
-   "platform": "linux",
-   "wantBytes": 150415918580,
-   "capacities": [
-    76235669504,
-    76235669504
    ]
   },
   {
@@ -1003,35 +625,6 @@
     33285996544,
     33285996544,
     33285996544
-   ]
-  },
-  {
-   "name": "seeded 17",
-   "platform": "linux",
-   "wantBytes": 279798670841,
-   "capacities": [
-    93415538688,
-    93415538688,
-    93415538688
-   ]
-  },
-  {
-   "name": "seeded 18",
-   "platform": "linux",
-   "wantBytes": 178164165915,
-   "capacities": [
-    89120571392,
-    89120571392
-   ]
-  },
-  {
-   "name": "seeded 19",
-   "platform": "linux",
-   "wantBytes": 301093404989,
-   "capacities": [
-    100931731456,
-    100931731456,
-    100931731456
    ]
   },
   {
@@ -1058,36 +651,6 @@
     34359738368,
     34359738368,
     34359738368
-   ]
-  },
-  {
-   "name": "seeded 22",
-   "platform": "win32",
-   "wantBytes": 253271725492,
-   "capacities": [
-    63350767616,
-    63350767616,
-    63350767616,
-    63350767616
-   ]
-  },
-  {
-   "name": "seeded 23",
-   "platform": "win32",
-   "wantBytes": 229377249173,
-   "capacities": [
-    57982058496,
-    57982058496,
-    57982058496,
-    57982058496
-   ]
-  },
-  {
-   "name": "seeded 24",
-   "platform": "win32",
-   "wantBytes": 42492030905,
-   "capacities": [
-    42949672960
    ]
   },
   {
@@ -1118,34 +681,6 @@
     33285996544,
     33285996544,
     33285996544
-   ]
-  },
-  {
-   "name": "seeded 27",
-   "platform": "win32",
-   "wantBytes": 9247929644,
-   "capacities": [
-    9663676416
-   ]
-  },
-  {
-   "name": "seeded 28",
-   "platform": "linux",
-   "wantBytes": 163898809936,
-   "capacities": [
-    82678120448,
-    82678120448
-   ]
-  },
-  {
-   "name": "seeded 29",
-   "platform": "linux",
-   "wantBytes": 418317505150,
-   "capacities": [
-    105226698752,
-    105226698752,
-    105226698752,
-    105226698752
    ]
   }
  ],
@@ -1213,12 +748,6 @@
    "ceilingBytes": 137438953472
   },
   {
-   "name": "linux without volume, admitted",
-   "platform": "linux",
-   "verdict": "admitted",
-   "ceilingBytes": 137438953472
-  },
-  {
    "name": "big host 2 TB, persistent-state",
    "platform": "darwin",
    "volumeBytes": 2199023255552,
@@ -1230,12 +759,6 @@
    "platform": "darwin",
    "verdict": "persistent-state",
    "ceilingBytes": 34359738368
-  },
-  {
-   "name": "linux without volume, persistent-state",
-   "platform": "linux",
-   "verdict": "persistent-state",
-   "ceilingBytes": 137438953472
   },
   {
    "name": "platform without images",
@@ -1254,12 +777,6 @@
   {
    "name": "volume unknown, lane-charges",
    "platform": "darwin",
-   "verdict": "lane-charges",
-   "ceilingBytes": 137438953472
-  },
-  {
-   "name": "linux without volume, lane-charges",
-   "platform": "linux",
    "verdict": "lane-charges",
    "ceilingBytes": 137438953472
   }

@@ -1,0 +1,20 @@
+[
+  {
+    "ordinal": 1,
+    "tag": "sp-b1",
+    "product": 2335,
+    "boundary": "{\"Bounded\":{\"seed\":{\"x\":1.8,\"y\":4.0}}}",
+    "conditions": "{\"occupancy\":\"Circulation\",\"occupancy_density\":0.01,\"lighting_power_density\":2.0,\"schedule\":\"Residential day\"}",
+    "first": 5433,
+    "last": 5438
+  },
+  {
+    "ordinal": 2,
+    "tag": "sp-b2",
+    "product": 3243,
+    "boundary": "{\"Bounded\":{\"seed\":{\"x\":7.0,\"y\":4.0}}}",
+    "conditions": "{\"occupancy\":\"Storage\",\"occupancy_density\":0.01,\"lighting_power_density\":3.0,\"schedule\":\"Residential day\"}",
+    "first": 5439,
+    "last": 5444
+  }
+]

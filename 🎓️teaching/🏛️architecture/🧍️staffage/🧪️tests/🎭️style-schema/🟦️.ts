@@ -168,9 +168,8 @@ describe("🎭️ style schema", () => {
     });
   }
 
-  it("ajv judges every style document and rendition file of the catalog as valid", () => {
+  it("ajv judges every style document of the catalog as valid", () => {
     for (const file of catalogFiles().styles) expect(check("style", JSON.parse(readFileSync(file.path, "utf8"))).valid, file.folder).toBe(true);
-    for (const file of catalogFiles().renditions) expect(check("rendition", JSON.parse(readFileSync(file.path, "utf8"))).valid, `${file.asset}/${file.style}`).toBe(true);
   });
 });
 
@@ -192,19 +191,22 @@ describe("🎭️ the styles of the catalog", () => {
   it("has valid rendition files for the assets they draw", { timeout: 900_000 }, async () => {
     if (real.renditions.length === 0) return;
     const styles = await loadStyles();
-    const catalog = await loadCatalogFromFiles(DEFAULT_CATALOG_ROOT, undefined, new Set(real.renditions.map((file) => file.asset)));
-    for (const file of real.renditions) {
-      const document = JSON.parse(readFileSync(file.path, "utf8")) as RenditionDocument;
-      const result = check("rendition", document);
-      expect(result.valid, `${file.asset}/${file.style}: ${JSON.stringify(result.errors)}`).toBe(true);
-      const asset = catalog.assets.find((candidate) => candidate.id === file.asset);
-      const style = styles.find((entry) => entry.folder === file.style);
-      expect(asset, file.asset).toBeDefined();
-      expect(style, file.style).toBeDefined();
-      expect(document.rendition.asset, file.path).toBe(file.asset);
-      expect(document.rendition.style, file.path).toBe(file.style);
-      const issues = validateRendition(asset!, style!.style, document.rendition);
-      expect(issues.map((issue) => `${issue.code} ${issue.path}: ${issue.message.en}`), `${file.asset}/${file.style}`).toEqual([]);
+    for (const id of [...new Set(real.renditions.map((file) => file.asset))]) {
+      const catalog = await loadCatalogFromFiles(DEFAULT_CATALOG_ROOT, undefined, new Set([id]));
+      const asset = catalog.assets.find((candidate) => candidate.id === id);
+      for (const file of real.renditions.filter((candidate) => candidate.asset === id)) {
+        const document = JSON.parse(readFileSync(file.path, "utf8")) as RenditionDocument;
+        const result = check("rendition", document);
+        expect(result.valid, `${file.asset}/${file.style}: ${JSON.stringify(result.errors)}`).toBe(true);
+        const style = styles.find((entry) => entry.folder === file.style);
+        expect(asset, file.asset).toBeDefined();
+        expect(style, file.style).toBeDefined();
+        expect(document.rendition.asset, file.path).toBe(file.asset);
+        expect(document.rendition.style, file.path).toBe(file.style);
+        const issues = validateRendition(asset!, style!.style, document.rendition);
+        expect(issues.map((issue) => `${issue.code} ${issue.path}: ${issue.message.en}`), `${file.asset}/${file.style}`).toEqual([]);
+      }
+      (globalThis as { Bun?: { gc(force: boolean): void } }).Bun?.gc(true);
     }
   });
 
@@ -288,7 +290,6 @@ export default defineTestAdapter({
         const rows = [
           ...cases.map(({ target, vector, patched }) => ({ name: `${target}: ${vector.name}`, schemaValid: check(target, documentOf(target, patched)).valid })),
           ...catalogFiles().styles.map((file) => ({ name: `style file ${file.folder}`, schemaValid: check("style", JSON.parse(readFileSync(file.path, "utf8"))).valid })),
-          ...catalogFiles().renditions.map((file) => ({ name: `rendition file ${RENDITION_FOLDER(file.asset, file.style)}`, schemaValid: check("rendition", JSON.parse(readFileSync(file.path, "utf8"))).valid })),
         ];
         return { projection: byName(rows) };
       },

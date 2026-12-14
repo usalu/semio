@@ -33,7 +33,6 @@ use semio_os_flow_operators::catalogue::{node_graph_operator_record_to_operator_
 use semio_os_flow_operators::registry::{flow_extension_registry_generation, flow_operator_registry};
 use semio_os_flow_extensions::evaluation_progress;
 use semio_os_flow_geometry::{GeometryPort, GeometryPortRetirement};
-use semio_os_flow_vcs::history_identity;
 use semio_os_kernel::{os_spr, os_store};
 use semio_os_kernel::os_store::store_schema::ArtifactCommand;
 use semio_os_flow_host_source::display::FlowDisplayCursor;

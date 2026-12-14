@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "default",
+      "alternate": null,
+      "defaultBorn": false,
+      "activeOwners": 0,
+      "alternateProvisioned": false,
+      "sameVolume": false,
+      "choice": "default"
+    },
+    {
+      "id": "already-born",
+      "alternate": "/other/deps",
+      "defaultBorn": true,
+      "activeOwners": 0,
+      "alternateProvisioned": true,
+      "sameVolume": false,
+      "choice": "refuse"
+    },
+    {
+      "id": "active-owner",
+      "alternate": "/other/deps",
+      "defaultBorn": false,
+      "activeOwners": 1,
+      "alternateProvisioned": true,
+      "sameVolume": false,
+      "choice": "refuse"
+    },
+    {
+      "id": "unprovisioned",
+      "alternate": "/other/deps",
+      "defaultBorn": false,
+      "activeOwners": 0,
+      "alternateProvisioned": false,
+      "sameVolume": false,
+      "choice": "refuse"
+    },
+    {
+      "id": "same-volume",
+      "alternate": "/other/deps",
+      "defaultBorn": false,
+      "activeOwners": 0,
+      "alternateProvisioned": true,
+      "sameVolume": true,
+      "choice": "refuse"
+    },
+    {
+      "id": "separate-provisioned",
+      "alternate": "/other/deps",
+      "defaultBorn": false,
+      "activeOwners": 0,
+      "alternateProvisioned": true,
+      "sameVolume": false,
+      "choice": "alternate"
+    }
+  ]
+}

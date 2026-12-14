@@ -1,0 +1,112 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "input",
+      "applied",
+      "sceneCause",
+      "surface",
+      "sceneSurface",
+      "scene",
+      "packetScene",
+      "frame",
+      "presentFrame",
+      "present",
+      "pixel",
+      "clock",
+      "ordered",
+      "accepted",
+      "operation",
+      "sceneOperation",
+      "generation",
+      "packetGeneration"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "input": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "applied": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "sceneCause": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "surface": {
+        "type": "string",
+        "minLength": 1
+      },
+      "sceneSurface": {
+        "type": "string",
+        "minLength": 1
+      },
+      "scene": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "packetScene": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "frame": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "presentFrame": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "present": {
+        "enum": [
+          "surface",
+          "offscreen"
+        ]
+      },
+      "pixel": {
+        "enum": [
+          "changed",
+          "unchanged",
+          "unknown"
+        ]
+      },
+      "clock": {
+        "enum": [
+          "same",
+          "different"
+        ]
+      },
+      "ordered": {
+        "type": "boolean"
+      },
+      "accepted": {
+        "type": "boolean"
+      },
+      "operation": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "sceneOperation": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "generation": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "packetGeneration": {
+        "type": "integer",
+        "minimum": 1
+      }
+    }
+  }
+}

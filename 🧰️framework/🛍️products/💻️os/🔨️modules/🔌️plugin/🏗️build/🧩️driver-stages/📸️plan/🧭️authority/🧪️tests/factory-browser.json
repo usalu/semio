@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "retained": true,
+      "factory": true,
+      "emitter": true,
+      "mode": "release",
+      "facet": "browser",
+      "emitterHeld": false,
+      "emitterPin": false,
+      "accepted": true
+    },
+    {
+      "retained": true,
+      "factory": false,
+      "emitter": true,
+      "mode": "release",
+      "facet": "browser",
+      "emitterHeld": false,
+      "emitterPin": false,
+      "accepted": false
+    },
+    {
+      "retained": true,
+      "factory": true,
+      "emitter": true,
+      "mode": "prototype",
+      "facet": "browser",
+      "emitterHeld": false,
+      "emitterPin": false,
+      "accepted": false
+    },
+    {
+      "retained": true,
+      "factory": true,
+      "emitter": false,
+      "mode": "release",
+      "facet": "browser",
+      "emitterHeld": false,
+      "emitterPin": false,
+      "accepted": false
+    },
+    {
+      "retained": true,
+      "factory": true,
+      "emitter": true,
+      "mode": "release",
+      "facet": "model",
+      "emitterHeld": false,
+      "emitterPin": false,
+      "accepted": true
+    },
+    {
+      "retained": false,
+      "factory": true,
+      "emitter": false,
+      "mode": "release",
+      "facet": "browser",
+      "emitterHeld": false,
+      "emitterPin": false,
+      "accepted": false
+    }
+  ]
+}

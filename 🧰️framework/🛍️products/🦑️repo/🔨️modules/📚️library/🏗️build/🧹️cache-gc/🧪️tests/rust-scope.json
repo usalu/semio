@@ -1,0 +1,63 @@
+[
+  {
+    "name": "background worker scratch",
+    "areas": [
+      "scratch",
+      "nx-tmp",
+      "rust-tmp",
+      "test-sandbox"
+    ],
+    "background": "1",
+    "rust": false
+  },
+  {
+    "name": "background rust temporary only",
+    "areas": [
+      "rust-tmp"
+    ],
+    "background": "1",
+    "rust": false
+  },
+  {
+    "name": "background rust explicit",
+    "areas": [
+      "rust"
+    ],
+    "background": "1",
+    "rust": true
+  },
+  {
+    "name": "background cache and temporary",
+    "areas": [
+      "unit-cache",
+      "rust-tmp"
+    ],
+    "background": "1",
+    "rust": true
+  },
+  {
+    "name": "foreground temporary",
+    "areas": [
+      "rust-tmp"
+    ],
+    "background": "0",
+    "rust": true
+  },
+  {
+    "name": "background nx temporary only",
+    "areas": [
+      "nx-tmp"
+    ],
+    "background": "1",
+    "rust": false
+  },
+  {
+    "name": "background cargo store explicit",
+    "areas": [
+      "cargo-store",
+      "nx-tmp"
+    ],
+    "background": "1",
+    "rust": true
+  }
+]

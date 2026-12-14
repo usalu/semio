@@ -40,7 +40,7 @@ for(const row of cases){
   const oracle=await realPort(["metadata","--no-deps","--offline","--format-version","1","--manifest-path",join(root,"Cargo.toml")],root);
   expect(oracle.status===0?"passed":"failed").toBe(row.expect.state);
   const outcome=await cargoManifestGateV1({root,args:["run","x"],port:realPort,sleep:noSleep,stateRoot:state,write:sink.write});
-  expect(outcome.state).toBe(row.expect.state);
+  expect(outcome.state).toBe((row.expect.state) as never);
   if(row.expect.state==="failed"){
    expect(outcome.manifest).toBe(row.expect.manifest);
    expect(outcome.message).toContain(row.expect.message!);

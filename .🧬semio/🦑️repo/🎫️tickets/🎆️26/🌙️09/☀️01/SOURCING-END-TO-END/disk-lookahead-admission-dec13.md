@@ -1,0 +1,7 @@
+# Disk lookahead and admission — 2026-12-13
+
+The read-only capacity status sample reported host free 17,382,121,472 bytes and a 12,255,359,795-byte image lookahead. The disk-watermark controller evaluates the difference (5,126,761,677 bytes) against the 14,495,514,624-byte hard host threshold, so hard whole-host collection follows its authored policy despite the physical host free exceeding that threshold. All five listed image levels were ok; free file slots exceeded the hard inode threshold. The 3,840 MiB React request remained queued and the active GC held a 1,090 MiB maintenance grant.
+
+The prior host collection lasted 180,007 ms against the authored 180,000 ms hard-run maximum and ended failed with a null exit code, while the host measurement showed 1,608,175,616 bytes newly free. The status does not preserve the exception, so a deadline is plausible rather than proven. The next collector began 8,425 ms after that end. The cooldown function chooses the 5,000 ms hard settle on a measured gain of at least 256 MiB regardless of failure outcome; exponential futile backoff applies only to a futile outcome. The repeated start is therefore consistent with the currently authored policy and continuing lookahead pressure. The collector progress reported cache:nx-tooling:census; no collector was started, canceled or altered by this audit.
+
+Policy source: disk-watermark/🟦️.ts and 🎛️controller/🟦️.ts, with values in disk-watermark/🔣️.json. No policy defect is established by this sample.

@@ -1,0 +1,1 @@
+{"valid":[{"payload_hex":"2f000000000040121cd1ff00","start_bit":44,"end_bit":92,"alphabet":256,"meta_lengths":[1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"max_symbol":2,"end_prelude":66,"symbol_bits":[1,1],"target_lengths":[1,1]}],"invalid":[{"payload_hex":"00","start_bit":0,"end_bit":2,"alphabet":256,"reason":"truncated"}]}

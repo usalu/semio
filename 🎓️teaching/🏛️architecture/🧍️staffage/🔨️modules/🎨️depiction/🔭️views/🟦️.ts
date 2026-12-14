@@ -19,6 +19,7 @@
  */
 import type { PlanarViewpoint, Viewpoint } from "../../../🧬️schema/🟦️.ts";
 import { ModelRequestError } from "../../🧊️volume/🚫️refusal/🟦️.ts";
+import { sinCosDeg } from "../../🦴️rig/🟦️.ts";
 import type { AxonometricKind, AxonometricProjection, AxonometricSpec, Point, Vec3 } from "../../🔗️contracts/🟦️.ts";
 import * as portable from "../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🧮️math/🎯️portable/🟦️.ts";
 
@@ -109,6 +110,19 @@ export const lookingOf = (viewpoint: Viewpoint, camera?: AxonometricCamera): Vec
 export function nearness(viewpoint: Viewpoint, p: Vec3, camera?: AxonometricCamera): number {
   const looking = lookingOf(viewpoint, camera);
   return -(p.x * looking.x + p.y * looking.y + p.z * looking.z);
+}
+
+/** 🧿 The frame of a vertical section whose cut plane is turned by `angleDeg` about the world vertical axis through the origin, counter-clockwise in the plan (ahead x towards the left z): the turned side elevation has paper x along `(cos θ, 0, sin θ)` and looks along `(−sin θ, 0, cos θ)`, the turned front elevation has paper x along `(−sin θ, 0, cos θ)` and looks along `(−cos θ, 0, −sin θ)`; `plane` is the signed distance of the cut plane from the axis along the direction the unturned plane is measured in, turned with it.
+ * Both are the plain front elevation of the asset turned about the vertical axis by `yawDeg` ({@link turnAboutVertical}), cut at the forward position `plane` of that frame: a turned side elevation of θ is the turned front elevation of θ − 90°. */
+export type SectionFrame = { readonly yawDeg: number; readonly plane: number };
+
+/** 🪁 The {@link SectionFrame} of a section of the side (`elevation`) or the `front` elevation at `plane` metres turned by `angleDeg`. */
+export const sectionFrame = (viewpoint: "elevation" | "front", plane: number, angleDeg: number): SectionFrame => (viewpoint === "elevation" ? { yawDeg: 90 - angleDeg, plane: -plane + 0 } : { yawDeg: -angleDeg + 0, plane });
+
+/** 🌀 The forward and lateral position `[x, z]` of a world point turned about the world vertical axis by `yawDeg` (ahead towards the left, sine and cosine exact at multiples of 90°): `[x cos − z sin, x sin + z cos]`, the placement of a root bone abducted by `yawDeg`. */
+export function turnAboutVertical(yawDeg: number, x: number, z: number): readonly [number, number] {
+  const { sin, cos } = sinCosDeg(yawDeg);
+  return [x * cos - z * sin, x * sin + z * cos];
 }
 
 /** 🚫️ Thrown when the drawing selected for a viewpoint has no shapes there: the view is missing and nothing is substituted, flattened or left blank. */

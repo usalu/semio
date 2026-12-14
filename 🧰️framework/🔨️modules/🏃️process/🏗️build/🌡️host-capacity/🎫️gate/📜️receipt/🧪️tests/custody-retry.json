@@ -1,0 +1,46 @@
+{
+  "cases": [
+    {
+      "id": "transient",
+      "kind": "would-block",
+      "elapsed": 1,
+      "expected": "retry"
+    },
+    {
+      "id": "before-boundary",
+      "kind": "would-block",
+      "elapsed": 99,
+      "expected": "retry"
+    },
+    {
+      "id": "boundary",
+      "kind": "would-block",
+      "elapsed": 100,
+      "expected": "timeout"
+    },
+    {
+      "id": "unavailable",
+      "kind": "none",
+      "elapsed": 99,
+      "expected": "retry"
+    },
+    {
+      "id": "unavailable-expired",
+      "kind": "none",
+      "elapsed": 100,
+      "expected": "timeout"
+    },
+    {
+      "id": "invalid",
+      "kind": "invalid",
+      "elapsed": 1,
+      "expected": "invalid"
+    },
+    {
+      "id": "not-found",
+      "kind": "not-found",
+      "elapsed": 1,
+      "expected": "not-found"
+    }
+  ]
+}

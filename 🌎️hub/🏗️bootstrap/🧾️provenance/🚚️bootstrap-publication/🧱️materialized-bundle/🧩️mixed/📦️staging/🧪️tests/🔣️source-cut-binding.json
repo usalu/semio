@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "id": "same",
+      "sameRoot": true,
+      "sameDigest": true,
+      "accepted": true
+    },
+    {
+      "id": "different-root",
+      "sameRoot": false,
+      "sameDigest": true,
+      "accepted": false
+    },
+    {
+      "id": "different-digest",
+      "sameRoot": true,
+      "sameDigest": false,
+      "accepted": false
+    },
+    {
+      "id": "different-both",
+      "sameRoot": false,
+      "sameDigest": false,
+      "accepted": false
+    }
+  ]
+}

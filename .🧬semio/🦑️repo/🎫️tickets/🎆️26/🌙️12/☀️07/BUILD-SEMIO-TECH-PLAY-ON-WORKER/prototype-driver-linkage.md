@@ -1,0 +1,7 @@
+# Prototype Driver Linkage
+
+Play run `20261212T172752967Z-35558-nce63g` failed to load the actual component driver because it imported an absent `requirePreparedPrototypeComponentV1`. That incomplete branch also passed a third argument to the two-argument canonical component target, and no alternate-component owner existed. Removed those unimplemented calls, leaving established target selection and prepared-cut authority in place; no synthetic proof or fallback authority was introduced.
+
+The actual driver imports successfully (`20261212T174848122Z-51807-x9c4ug`). Focused target and dynamic-link tests passed (`20261212T174923418Z-52299-kj7el3`, 2 tests, 6 assertions); the prior static test assertion was updated for the existing paired workspace/sourceRoot binding. The real held Cargo batch and retained-claim test passed (`20261212T174941765Z-52563-j0gubo`, 28 assertions). An initial direct authority test lacked its required ticket artifact directory and failed before exercising assertions.
+
+On 2026-12-13 source churn restored the same incomplete prototype branch. Reapplied the earlier four narrow edits to `🏗️build/🧩️driver-stages/🟦️.ts`; the canonical component target still has only two parameters and the held authority remains. Focused source-binding regression passed (run `20261213T013528527Z-33904-b0dndl`, 1 test, 5 assertions). Direct import now advances to the independently owned missing `stateChargePolicyV1` export (run `20261213T013521691Z-33852-glk2gt`), so complete driver linkage remains pending that repair.

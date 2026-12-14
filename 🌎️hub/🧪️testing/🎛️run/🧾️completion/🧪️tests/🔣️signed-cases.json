@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "output": "",
+      "accepted": false
+    },
+    {
+      "output": "HUB_LAYOUT_SIGNED_ORIGINAL_COMPLETE_V1\n",
+      "accepted": true
+    },
+    {
+      "output": "HUB_LAYOUT_SIGNED_ORIGINAL_COMPLETE_V1\r\n",
+      "accepted": true
+    },
+    {
+      "output": "HUB_LAYOUT_SIGNED_ORIGINAL_COMPLETE_V1",
+      "accepted": true
+    },
+    {
+      "output": "HUB_LAYOUT_SIGNED_ORIGINAL_COMPLETE_V1\nHUB_LAYOUT_SIGNED_ORIGINAL_COMPLETE_V1\n",
+      "accepted": false
+    },
+    {
+      "output": "prefix HUB_LAYOUT_SIGNED_ORIGINAL_COMPLETE_V1\n",
+      "accepted": false
+    },
+    {
+      "output": "HUB_LAYOUT_SIGNED_ORIGINAL_COMPLETE_V1 suffix\n",
+      "accepted": false
+    },
+    {
+      "output": "HUB_LAYOUT_SIGNED_ORIGINAL_COMPLETE_V1\r",
+      "accepted": false
+    }
+  ]
+}

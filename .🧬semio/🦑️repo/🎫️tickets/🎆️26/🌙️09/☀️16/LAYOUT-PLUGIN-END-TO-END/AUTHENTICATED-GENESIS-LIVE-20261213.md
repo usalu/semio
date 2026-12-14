@@ -1,0 +1,9 @@
+# Authenticated Genesis Live Boundary
+
+The registered socket OriginalOpen path calls query_session_original for a read-only link. It acquires current session gates for admission, runs the protected query, and revalidates the live session and frontier before publication. It has no child-prepare request or genesis receiver. Extending its writer hold through asynchronous guest work would change reader availability and still would not own a parent transaction or a genesis decision.
+
+The guarded parent baseline, signed-slot selection, and parent Source retention exist but have no production caller that transfers a creation candidate to a socket. The real selection borrows the writer; an unbounded client round trip under that writer is explicitly forbidden by the current creation proposal. The existing generic artifact materializer accepts a generic kind selection, not the held signed child selection and complete parent transaction. The fixed-three durable decision is not a parent-plus-genesis record.
+
+The next complete seam remains a schema-owned authenticated prepare operation that issues a detached signed selection and pays retirement of a server-created, bounded candidate without holding the writer over the network. Its later submit must reacquire and revalidate the exact live parent and join the full transaction, post-apply edge and genesis to one real journal and recovery owner. None of the current registered requests consumes that joined owner. No production code was changed in this check.
+
+The lightweight managed rustc retry for SHARED-BATCH-CUSTODY-PROOF.rs again failed before compilation: the live native build module lacks withNativePlatformParentJournalProofV1 and the stored fallback cannot resolve @iarna/toml from the missing dependency image. No binary was produced. Full Cargo was not attempted.

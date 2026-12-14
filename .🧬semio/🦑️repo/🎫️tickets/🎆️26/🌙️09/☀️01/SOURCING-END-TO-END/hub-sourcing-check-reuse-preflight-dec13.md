@@ -1,0 +1,15 @@
+# Hub Sourcing Composition Check And Reuse Preflight
+
+The failed managed owner reported XML snapshot Reader E0560 after staging three of four components. Its recorded actual fourth pass used the held checkout manifest for 🌎️hub/🧩️compositions/🪵️sourcing/Cargo.toml, selected semio-hub-sourcing-component with --lib --target wasm32-wasip2 --profile prototype --locked --keep-going, and applied additional managed configuration. The source workspace declares that component as a member and the component library is a cdylib.
+
+A narrower supported diagnostic candidate is:
+
+`repo cargo --store=shared --configuration=prototype --parallelism=1 -- check --locked --manifest-path '🌎️hub/🧩️compositions/🪵️sourcing/Cargo.toml' -p semio-hub-sourcing-component --lib --target wasm32-wasip2 --keep-going`
+
+The Repo Cargo interface accepts check and explicit Cargo arguments; this candidate was not invoked. It typechecks the selected target and dependencies under a new current-source Cargo ingress, subject to normal admission and workspace lock state. It is not the held managed source cut, does not reproduce all managed profile/configuration overrides, may use different cache artifacts, does not link the component, and cannot certify component staging, descriptor/actor receipt or the user journey. The exact selected XML package may be cheaper for confirming only that local repair, but cannot discriminate downstream errors in the whole composition.
+
+The managed driver increments its staged count immediately after validating the component header and publishing a raw component.wasm; model receipt publication is a separate stage dependent on provenance. In the actual retained failed-run generation wmTrHjA, the three staged owners are Sourcing windows, beams and slabs. Each staging directory contains component.wasm and descriptor JSON/pack plus a staging ownership manifest, but no component or source receipt. Three provenance files remain with .tmp names; no finalized component provenance receipt was identified there. The owner log contains no result:built or result:reused model output.
+
+Published prototype model heads and receipt sidecars do exist for these three extensions, but their head timestamps are December 12 12:38 UTC, before this December 13 run. The old windows receipt names 53,779,285 wasm bytes; this run’s staged windows wasm is 54,037,738 bytes. Thus the existing head is not this attempt’s model. These filesystem observations do not authenticate the next cut or prove any published head fresh.
+
+The normal model authority binds declared package and profile, wasm and descriptor digest, pinned toolchain, source-tree digest, provenance and host–guest contract; stage-cache restoration uses exact input/tool keys and rechecks file digests. A later normal owner can reuse only what its current source/provenance and artifact custody checks admit. No receipt for the three staged outputs or subsequent cache hit has been established, so no manual reuse or guaranteed saving is claimed. No build was started.

@@ -13,7 +13,7 @@ fn scratch(name: &str) -> PathBuf {
 fn fast() -> Config {
     let mut rule = Rule::standard();
     (rule.stable, rule.jitter_span, rule.minimum_uptime, rule.busy_cap) = (30, 0, 0, 100);
-    Config { entry: None, restart: true, rule, timing: Timing { heartbeat: 10, self_check: 2000, retry: 60_000, seal_after: u64::MAX, publish_after: u64::MAX, entry_first: u64::MAX, entry_every: u64::MAX, health: 100, code_keep: 4 }, runtime: None, exe: None }
+    Config { entry: None, restart: true, rule, timing: Timing { heartbeat: 10, self_check: 2000, retry: 60_000, seal_after: u64::MAX, publish_after: u64::MAX, share_after: u64::MAX, share_every: u64::MAX, code_stale: 0, entry_first: u64::MAX, entry_every: u64::MAX, health: 100, code_keep: 4, native_after: u64::MAX, native_every: u64::MAX }, runtime: None, exe: None }
 }
 
 fn program(path: &Path, body: &str) {
@@ -26,7 +26,7 @@ fn drive(supervision: &mut Supervision, milliseconds: u64, busy: bool, stop: imp
     let (mut notices, end) = (Vec::new(), Instant::now() + Duration::from_millis(milliseconds));
     while Instant::now() < end && !stop(supervision) {
         let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
-        supervision.tick(now, true, busy, &mut |line| notices.push(line));
+        supervision.tick(now, true, false, busy, &mut |line| notices.push(line));
         thread::sleep(Duration::from_millis(5));
     }
     notices
@@ -112,6 +112,71 @@ fn the_running_code_is_sealed_then_published_and_pruned_in_the_store() {
     assert!(semio_framework_replica_native::offered(&store, &running).is_some());
 }
 
+fn module(root: &Path, source: &str) {
+    let directory = module_directory(root).join("🔁️replica");
+    fs::create_dir_all(directory.join("🥾️entry")).unwrap();
+    fs::write(directory.join("🟦️.ts"), source).unwrap();
+    fs::write(directory.join("🥾️entry").join("🟨️.mjs"), "export const boot = 1;").unwrap();
+}
+
+#[test]
+fn the_code_of_the_worktree_is_shared_as_a_snapshot_of_the_store_only_when_none_is_young_and_the_copy_is_intact() {
+    let (root, store) = (scratch("share"), scratch("share-store"));
+    assert_eq!(share_code(&root, &store, "g1-m01", &"0".repeat(64), 4, 1000, now()), Ok(None), "a worktree without the module shares nothing");
+    module(&root, "export const x = 1;");
+    let first = share_code(&root, &store, "g1-m01", &"0".repeat(64), 4, 1000, now()).unwrap().expect("published");
+    assert_eq!(first, source::code_digest(&module_directory(&root)).unwrap());
+    assert_eq!(code::verify(&code::store_directory(&store).join(&first)), None);
+    let seal: Value = serde_json::from_str(&fs::read_to_string(code::store_directory(&store).join(&first).join("sealed.json")).unwrap()).unwrap();
+    let paths: Vec<&str> = seal["files"].as_array().unwrap().iter().filter_map(|file| file["path"].as_str()).collect();
+    assert!(paths.contains(&format!("{MODULE}/🔁️replica/🟦️.ts").as_str()) && paths.contains(&format!("{MODULE}/🔁️replica/🥾️entry/🟨️.mjs").as_str()), "{paths:?}");
+    assert_eq!(seal["moduleRoot"], MODULE);
+    module(&root, "export const x = 2;");
+    assert_eq!(share_code(&root, &store, "g1-m01", &"0".repeat(64), 4, 3_600_000, now()), Ok(None), "a young snapshot of the store keeps the tree from publishing again");
+    let second = share_code(&root, &store, "g1-m01", &"0".repeat(64), 4, 0, now()).unwrap().expect("published");
+    assert_ne!(first, second);
+    assert_eq!(share_code(&root, &store, "g1-m01", &"0".repeat(64), 4, 0, now()), Ok(None), "a digest the store holds is not published twice");
+    assert_eq!(code::list_store(&store).len(), 2);
+}
+
+#[test]
+fn a_healthy_installed_daemon_shares_the_code_of_its_worktree_on_its_own_timer() {
+    let (root, store, entry) = (scratch("share-tick"), scratch("share-tick-store"), scratch("share-tick-entry"));
+    module(&root, "export const x = 1;");
+    let exe = semio_framework_replica_native::binary(&entry);
+    fs::create_dir_all(exe.parent().unwrap()).unwrap();
+    fs::write(&exe, "binary").unwrap();
+    let running = "c".repeat(64);
+    let config = Config { exe: Some(exe), entry: Some(entry), restart: false, timing: Timing { share_after: 0, share_every: 60_000, code_stale: 0, ..fast().timing }, ..fast() };
+    let mut supervision = Supervision::open(config, &root, &store, "g1-m01", "g1", &running, digest_probe(Arc::new(Mutex::new(running.clone()))), now());
+    let mut notices = drive(&mut supervision, 10_000, false, |_| code::list_store(&store).len() == 1);
+    assert_eq!(code::list_store(&store).len(), 1, "{notices:?}");
+    notices.extend(drive(&mut supervision, 300, false, |_| false));
+    assert!(notices.iter().any(|line| line["en"].as_str().is_some_and(|text| text.contains("is shared as a snapshot"))), "{notices:?}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_healthy_installed_daemon_stages_the_newest_published_binary_of_its_target_on_its_own_timer() {
+    let (root, store, entry) = (scratch("native-upgrade"), scratch("native-upgrade-store"), scratch("native-upgrade-entry"));
+    module(&root, "export const x = 1;");
+    let exe = semio_framework_replica_native::binary(&entry);
+    fs::create_dir_all(exe.parent().unwrap()).unwrap();
+    program(&exe, "# installed");
+    let published = root.join("published");
+    program(&published, "if [ \"$1 $2\" = \"replica self-check\" ]; then echo '{\"ok\":true,\"digest\":null}'; exit 0; fi\n# published");
+    let target = semio_framework_replica_native::target();
+    semio_framework_replica_native::publish(&store, &target, &published, None, None, "g1-m02", now() + 5000).unwrap();
+    let running = "e".repeat(64);
+    let config = Config { exe: Some(exe.clone()), entry: Some(entry.clone()), restart: false, timing: Timing { native_after: 0, native_every: 60_000, ..fast().timing }, ..fast() };
+    let mut supervision = Supervision::open(config, &root, &store, "g1-m01", "g1", &running, digest_probe(Arc::new(Mutex::new(running.clone()))), now());
+    let mut notices = drive(&mut supervision, 20_000, false, |_| fs::read_to_string(&exe).is_ok_and(|text| text.contains("# published")));
+    notices.extend(drive(&mut supervision, 300, false, |_| false));
+    assert!(fs::read_to_string(&exe).unwrap().contains("# published"), "{notices:?}");
+    assert!(notices.iter().any(|line| line["en"].as_str().is_some_and(|text| text.contains("is staged"))), "{notices:?}");
+    assert_eq!(semio_framework_replica_native::installed_digest(&entry), Some(semio_framework_hash::sha256_hex(&fs::read(&published).unwrap())));
+}
+
 #[test]
 fn a_binary_that_is_not_the_installed_one_is_never_sealed() {
     let (root, store) = (scratch("seal-hand"), scratch("seal-hand-store"));
@@ -143,7 +208,7 @@ fn sidecar_machine(name: &str) -> PathBuf {
     let root = scratch(name);
     let topology = MODULE.split('/').fold(root.clone(), |base, part| base.join(part)).join("🗺️topology");
     fs::create_dir_all(&topology).unwrap();
-    let sidecars = json!({"enabled": true, "startAfterSeconds": 0, "graceSeconds": 1, "restart": {"initialMilliseconds": 60, "maximumMilliseconds": 240, "stableMilliseconds": 60000}, "children": [{"name": "worker", "script": "child.sh", "arguments": [], "roles": ["member", "server"], "requires": "none", "enabled": true}]});
+    let sidecars = json!({"enabled": true, "startAfterSeconds": 0, "graceSeconds": 1, "restart": {"initialMilliseconds": 60, "maximumMilliseconds": 240, "stableMilliseconds": 60000}, "children": [{"name": "worker", "script": "child.sh", "arguments": [], "roles": ["member", "server"], "requires": "none", "enabled": true, "root": "worktree", "onRetired": "stop"}]});
     fs::write(topology.join("🔣️.json"), json!({"sidecars": sidecars}).to_string()).unwrap();
     program(&root.join("child.sh"), "exec sleep 30");
     root
@@ -166,7 +231,7 @@ fn the_sidecars_wait_for_the_attester_or_the_boot_grace_and_the_daemon_publishes
     waiting.attester_ready();
     drive(&mut waiting, 10_000, false, |supervision| supervision.sidecar_rows().iter().any(|row| row["state"] == "running"));
     let fresh = health_of(&root).unwrap();
-    let after = (0..200).find_map(|_| { thread::sleep(Duration::from_millis(50)); let now = now(); waiting.tick(now, true, false, &mut |_| {}); health_of(&root).filter(|row| row["ticks"].as_u64().unwrap_or(0) > 0) });
+    let after = (0..200).find_map(|_| { thread::sleep(Duration::from_millis(50)); let now = now(); waiting.tick(now, true, false, false, &mut |_| {}); health_of(&root).filter(|row| row["ticks"].as_u64().unwrap_or(0) > 0) });
     waiting.close(now());
     let _ = fresh;
     let published = after.expect("a later record shows the supervisor loop ticking");
@@ -184,4 +249,52 @@ fn a_hung_attester_boot_never_leaves_the_sidecars_unsupervised_after_the_boot_gr
     drive(&mut supervision, 10_000, false, |supervision| supervision.sidecar_rows().iter().any(|row| row["state"] == "running"));
     assert!(supervision.sidecar_rows().iter().any(|row| row["state"] == "running"), "the grace opened the gate without the attester");
     supervision.close(now());
+}
+
+#[test]
+fn the_started_code_is_never_pruned_before_it_is_published_and_a_lost_seal_is_sealed_again_with_a_pause() {
+    let root = scratch("lost-seal");
+    for (index, seed) in ["a", "b", "c"].iter().enumerate() {
+        let digest = seed.repeat(64);
+        code::seal(&root, "m", &digest, &[("bin".to_owned(), { let file = root.join(format!("exe-{seed}")); fs::write(&file, seed).unwrap(); file })], 100 + index as u64).unwrap();
+    }
+    let removed = code::prune_keeping(&root, 1, &["a".repeat(64).as_str()]);
+    assert_eq!(removed, ["b".repeat(64)], "the oldest digest is protected, only the middle one goes");
+    assert!(code::list(&root).iter().any(|snapshot| snapshot.digest == "a".repeat(64)));
+
+    let (store, entry) = (scratch("lost-seal-store"), scratch("lost-seal-entry"));
+    let exe = semio_framework_replica_native::binary(&entry);
+    fs::create_dir_all(exe.parent().unwrap()).unwrap();
+    fs::write(&exe, "binary").unwrap();
+    let running = "e".repeat(64);
+    let config = Config { exe: Some(exe), entry: Some(entry), restart: false, timing: Timing { seal_after: 0, publish_after: 1500, retry: 400, ..fast().timing }, ..fast() };
+    let mut supervision = Supervision::open(config, &root, &store, "g1-m01", "g1", &running, digest_probe(Arc::new(Mutex::new(running.clone()))), now());
+    drive(&mut supervision, 5_000, false, |_| code::list(&root).iter().any(|snapshot| snapshot.digest == running));
+    fs::remove_dir_all(code_directory(&root).join(&running)).unwrap();
+    let notices = drive(&mut supervision, 15_000, false, |_| code::list_store(&store).len() == 1);
+    assert_eq!(code::verify(&code::store_directory(&store).join(&running)), None, "{notices:?}");
+    let failures = notices.iter().filter(|line| line["en"].as_str().is_some_and(|text| text.contains("no closed seal"))).count();
+    assert!(failures <= 2, "a lost seal fails at most twice, with a pause, not every turn: {failures}");
+}
+
+#[test]
+fn the_native_publication_pins_the_event_version_like_the_typescript_one_and_a_pinned_snapshot_is_never_pruned() {
+    let (root, store) = (scratch("pin"), scratch("pin-store"));
+    let (old, new) = ("1".repeat(64), "2".repeat(64));
+    for (seed, at) in [(&old, 10u64), (&new, 20u64)] {
+        let file = root.join(format!("exe-{}", &seed[..1]));
+        fs::write(&file, seed).unwrap();
+        code::seal(&root, "m", seed, &[("bin".to_owned(), file)], at).unwrap();
+    }
+    assert_eq!(code::publish(&root, &store, &old, "g1-m01"), Ok(true));
+    assert_eq!(code::event_pins(&store), [("1".to_owned(), old.clone())]);
+    fs::write(store.join("v1/bootstrap/event-pins.json"), format!("{{\"version\":1,\"pins\":{{\"0\":\"{}\",\"1\":\"{old}\"}}}}", "9".repeat(64))).unwrap();
+    assert_eq!(code::publish(&root, &store, &new, "g1-m01"), Ok(true));
+    let mut pins = code::event_pins(&store);
+    pins.sort();
+    assert_eq!(pins, [("0".to_owned(), "9".repeat(64)), ("1".to_owned(), new.clone())], "the other versions stay, this version moves to the new digest");
+    code::pin_event_version(&store, &old, 1).unwrap();
+    let removed = code::prune_store(&store, 1, &[], now());
+    assert_eq!(removed, Vec::<String>::new(), "the pinned old snapshot stays although only one is kept");
+    assert!(code::list_store(&store).iter().any(|snapshot| snapshot.digest == old));
 }

@@ -73,14 +73,6 @@ impl<M: RetainedCalculationMutation> RetainedMutationPreparation<XlsxSnapshot, M
         }
     }
 
-    fn decision_item_demand(&self, draft: Draft<'_, M>, source: Source<'_>, body: usize, work: u64) -> Result<usize, ValueError> {
-        self.check(draft, source)?;
-        match self.backing.get() {
-            Some(owner) => owner.decision_item_demand(draft, source, body, work),
-            None => Ok(usize::from(work != 0)),
-        }
-    }
-
     fn decide_reply<'r>(&mut self, draft: Draft<'_, M>, source: Source<'_>, body: usize, work: u64,
         effect: &mut RetainedAllocationEffect<'_>, reply: Reply<'r>, recover: bool,
     ) -> Result<Done<'r>, ValueError> {
@@ -112,11 +104,6 @@ impl<M: RetainedCalculationMutation> RetainedMutationPreparation<XlsxSnapshot, M
     fn inverse_work_demand(&self, draft: Draft<'_, M>, source: Source<'_>, diff: Patch<'_>, body: usize, work: u64) -> Result<u64, ValueError> {
         self.check(draft, source)?;
         self.backing.get().ok_or_else(changed)?.inverse_work_demand(draft, source, diff, body, work)
-    }
-
-    fn inverse_item_demand(&self, draft: Draft<'_, M>, source: Source<'_>, diff: Patch<'_>, body: usize, work: u64) -> Result<usize, ValueError> {
-        self.check(draft, source)?;
-        self.backing.get().ok_or_else(changed)?.inverse_item_demand(draft, source, diff, body, work)
     }
 
     fn inverse_reply<'r>(&mut self, draft: Draft<'_, M>, source: Source<'_>, diff: Patch<'_>, body: usize, work: u64,

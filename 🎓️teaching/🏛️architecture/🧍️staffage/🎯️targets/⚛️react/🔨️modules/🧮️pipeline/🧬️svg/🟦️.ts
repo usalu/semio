@@ -36,12 +36,34 @@ function templateOf(document: Document, markup: string): DocumentFragment {
 }
 
 const written = new WeakMap<Element, string>();
+const instances = new WeakMap<Element, number>();
+let instanceCount = 0;
 
-/** ✍️ Makes the children of `element` equal to `markup`; writes only when the element does not show it yet. */
+/** 🏷️ Gives the patterns of a figure ids of its own: the browser looks a `url(#id)` up in the whole page, so a figure inside a hidden element (a closed tab, a mobile or desktop copy, a thumbnail) would otherwise lend its pattern to every visible figure of the same id and take it away again while hidden. The exported SVG keeps its deterministic ids; only the copy in the page is renamed. */
+function scoped(content: DocumentFragment, instance: number): void {
+  const renamed = new Map<string, string>();
+  for (const pattern of content.querySelectorAll("pattern[id]")) {
+    const id = pattern.getAttribute("id")!;
+    renamed.set(`url(#${id})`, `url(#${id}-${instance})`);
+    pattern.setAttribute("id", `${id}-${instance}`);
+  }
+  if (renamed.size === 0) return;
+  for (const element of content.querySelectorAll('[fill^="url(#"]')) {
+    const use = renamed.get(element.getAttribute("fill")!);
+    if (use !== undefined) element.setAttribute("fill", use);
+  }
+}
+
+/** ✍️ Makes the children of `element` equal to `markup`; writes only when the element does not show it yet. Patterns get ids of this element, see {@link scoped}. */
 export function writeSvgMarkup(element: Element, markup: string): void {
   if (written.get(element) === markup) return;
   written.set(element, markup);
-  element.replaceChildren(templateOf(element.ownerDocument, markup).cloneNode(true));
+  const content = templateOf(element.ownerDocument, markup).cloneNode(true) as DocumentFragment;
+  if (markup.includes("<pattern ")) {
+    if (!instances.has(element)) instances.set(element, ++instanceCount);
+    scoped(content, instances.get(element)!);
+  }
+  element.replaceChildren(content);
 }
 
 /** 🪝 Keeps the children of `ref` equal to `markup`. */

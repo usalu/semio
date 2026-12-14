@@ -76,16 +76,20 @@ impl Drop for FailClosedOp {
 
 /// 🧹️ Preserves the original fixture operation until its complete inline turn is admitted.
 struct FailClosedOpRetirement(Option<FailClosedOp>);
-impl semio_framework_value::retirement::RetirementCursor for FailClosedOpRetirement {
-    fn next_demand(&self, body:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{Ok(semio_framework_value::RetirementDemand {copy_bytes:self.next_work_byte_demand()?,depth:usize::from(!self.terminal_is_empty()),..Default::default()})}
-    fn close_step(&mut self,grant:RetainedCloneGrant)->semio_framework_value::retirement::RetirementStep {
+impl FailClosedOpRetirement {
+    fn close_step(&mut self,_body:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::retirement::RetirementStep {
         use semio_framework_value::retirement::RetirementStep;
+        let grant=effect.grant();
         if self.0.is_none(){return RetirementStep::Complete(0);}
         if grant.maximum_items==0||grant.maximum_copy_bytes<std::mem::size_of::<FailClosedOp>(){return RetirementStep::BudgetExhausted;}
-        if grant.maximum_depth==0{return RetirementStep::Failure(ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit,"original fixture operation requires its supplied depth"),0);}
+        if grant.maximum_depth==0{return RetirementStep::Failure(ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit,"original fixture operation requires its supplied depth").into(),0);}
+        if !matches!(effect.performed(1),Ok(true)){return RetirementStep::BudgetExhausted;}
         self.0.take().expect("original admitted operation").retire_cold();
         RetirementStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<FailClosedOp>(),..Default::default()},1)
     }
+}
+impl semio_framework_value::retirement::RetirementCursor for FailClosedOpRetirement {
+    semio_framework_value::native_retirement_reply!();
     fn terminal_is_empty(&self)->bool{self.0.is_none()}
     fn next_close_byte_demand(&self)->Option<usize>{Some(0)}
     fn next_work_byte_demand(&self)->Result<usize,ValueError>{Ok(if self.0.is_some(){std::mem::size_of::<FailClosedOp>()}else{0})}
@@ -93,11 +97,13 @@ impl semio_framework_value::retirement::RetirementCursor for FailClosedOpRetirem
     fn terminal_release_bytes(&self)->Option<usize>{Some(std::mem::size_of::<Self>())}
 }
 impl semio_framework_value::retirement::RetireOwned for FailClosedOp {
-    fn retirement(self)->Box<dyn semio_framework_value::retirement::RetirementCursor>{Box::new(FailClosedOpRetirement(Some(self)))}
+    type RetirementCursor=FailClosedOpRetirement;
+    fn retirement_seed(self)->Self::RetirementCursor{FailClosedOpRetirement(Some(self))}
     fn retirement_birth_bytes(&self)->Option<usize>{Some(std::mem::size_of::<FailClosedOpRetirement>())}
     fn controlled_retirement_supported()->bool{true}
     fn retirement_element_copy_bytes()->usize{std::mem::size_of::<Self>()}
 }
+semio_os_dsl::original_decoded_operation_receiving!(FailClosedOp);
 
 impl ToValue for FailClosedOp {
     fn to_value(&self) -> DslValue {

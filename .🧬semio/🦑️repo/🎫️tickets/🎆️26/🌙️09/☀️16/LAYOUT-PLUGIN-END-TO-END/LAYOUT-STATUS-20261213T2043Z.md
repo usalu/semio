@@ -1,0 +1,30 @@
+# Layout progress and verification
+
+## Progress at 21:43 CET on December 13
+
+- The retained export path now uses the Store-authorized Original reader and paged input for PNG, SVG, PDF, and Package. Package uses one active input at a time and reuses the authenticated coordinator for scan, deduplication, and ZIP output. It rechecks the exact parent and source identity at each boundary.
+- Package and raster export cleanup now use the framework retirement gate after the ordinary deadline. The retained wrapper also reports actual child cleanup accounting to the framework. This corrects a path where an already-retired input could stall during final handback and another where posted cleanup progress could disagree with the returned receipt.
+- Guest cancellation can retire the exact interrupted ordinary Original reply and retain any partial bytes while preserving the separately acknowledged remote Abandon. The Native kernel now keeps refused output claimable through its retained response, with atomic request reservation and the event moved into fault custody. The physical Native teardown still needs a caller that drains and authenticates those turns.
+- The framework has a shared paged progressive JPEG path wired through Layout image export. The paged GIF decoder and first WebP RIFF framing stage have source fixtures. The GIF common image integration is in progress. Paged WebP still needs changes below framing, where the bit and Huffman stages expect a contiguous slice and several transitions quote more than 64 units of work.
+- Restored the callback-scoped storage journal observer with a held lease and backing and journal revalidation. The exact focused observer probe passed. Re-running the loader exposed the next missing platform proof export, which is being worked on.
+
+## Evidence and remaining risks
+
+The 18 focused Node tests passed in run 20261213T204239786Z-19995-f17e9p. They cover browser receipt handling, host request identity, and export oracles. Rustfmt parsed the edited export wrapper and the scoped diff whitespace check passed. Python zipfile, SHA-256, and CRC32 independently agreed on the 8,195-byte Package fixture. macOS sips independently decoded the new GIF and WebP fixtures to the expected pixels. These oracle checks establish the fixture expectations. The new Rust paths have yet to run through a type check and production fixtures.
+
+The current registered Package route fails before reaching the fixture. The live loader now reports the missing platform journal proof export. The stored loader then cannot find vitest/config, and other Rust entry attempts cannot resolve @iarna/toml. The storage doctor found the dependency image absent and measured roughly 18.4 GB available against a 29.2 GB requirement at the time of its check. CPU capacity is available. Additional build workers cannot resolve that missing input.
+
+Next milestones, in order of what can be verified, are the first successful focused Rust run, a signed Browser run covering real Original and user cancellation, Native retirement across role changes and close/reopen, then broader interaction and export benchmarks across supported hosts. The aim is to launch the first focused Rust and signed Browser checks in the next working session after the loader and dependency path are usable. The complete plugin has no reliable finish date until those checks establish the scope of integration failures. Likely trouble spots are Native host teardown and broker ordering, source and output retirement under a small work grant, and contention during large exports.
+
+## Resources and convergence
+
+Three subagent slots plus the coordinator were used, with implementation and audits running in parallel. Native repo tools cover available checks during the fleet issue. The machine reported 10 logical CPUs and about 17.2 GB of RAM. Load was approximately 5.96 over one minute. The repo capacity manager reported 7.4–8.2 GB usable at recent check admissions and retained its memory floor. The work streams are parallel. The host is below CPU saturation while build inputs remain unavailable.
+
+The latest replica query reports a running daemon and current snapshot, with g1-m17 still retired under the coordinator’s stale-base write guard. Fleet convergence for local changes remains unverified. No forced restart or publish was attempted. Exact local snapshots cover 37 Layout and framework paths and two build storage paths. SHA-256 values are ab3b77eb38bf597859d5d62044de6045ecbc7bd1b28d072043f9d6751de69642 and af36463286a27e29971f7e279da86d267d1e594c7872b49ee3f63a6fd9d0cc08. Earlier verified snapshots remain available.
+
+## Long-term development speed
+
+1. Give focused checks a small, self-contained repo execution path with explicit source and toolchain identities, disk and dependency-image preflight, and a tested per-volume placement strategy. Keep the loader’s public export smoke test dependency-free so missing symbols fail at the introducing edit. Add content-addressed shared caching and local execution with the same test and input identities when fleet dispatch is unavailable.
+2. Keep one framework-owned, paged asset and retirement contract across import, decoding, archive and export. Build conformance fixtures for cancellation, source identity, partial allocations, a short work grant, duplicate events, and late completion. Run those same fixtures through Browser and Native so plugin owners can reuse proven behavior.
+3. Establish a fast verification ladder. Run affected Rust type checks and neutral oracle fixtures first, then one signed Browser and one Native smoke route, then a cross-platform matrix. Measure editor input-to-paint p95/p99, export throughput, peak retained bytes, and cancellation-to-idle time. Put the measured caps next to the fixture and compare warmed and cold runs separately.
+4. Improve shared-worktree convergence with base-aware, per-path admission, retained rejected-write receipts, and a coordinator-audited recovery route. Publish the exact active test matrix and ownership boundaries in one status file so agents can pick independent tasks and skip repeated triage.

@@ -7,7 +7,8 @@ use std::collections::{BTreeMap, BTreeSet};
 #[test]
 fn released_template_action_choices_are_complete_explicit_and_localized() {
     let contract: semio_framework_pack_json::Value = semio_framework_pack_json::parse(include_str!("chooser.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-    let action = action();
+    let definition = crate::editor::create_ifc4x3_any_editor();
+    let action = definition.actions.iter().find(|action| action.id == APPLY_TEMPLATE_ACTION).unwrap();
     let argument = action.args.iter().find(|argument| argument.id == contract["argument"].as_str().unwrap()).unwrap();
     assert_eq!(argument.required, contract["required"].as_bool().unwrap());
     assert_eq!(argument.default.is_some(), contract["automaticSelection"].as_bool().unwrap());

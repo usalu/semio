@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "markers": [
+    "Human marker 129",
+    "Agent marker 277"
+  ],
+  "cases": [
+    {
+      "id": "distinct-on-first-page",
+      "pages": [
+        [
+          "Human marker 129",
+          "Agent marker 277"
+        ],
+        [
+          "Footer on second page"
+        ]
+      ],
+      "accept": true
+    },
+    {
+      "id": "duplicate-on-later-page",
+      "pages": [
+        [
+          "Human marker 129",
+          "Agent marker 277"
+        ],
+        [
+          "Agent marker 277"
+        ]
+      ],
+      "accept": false,
+      "rejectedMarker": "Agent marker 277"
+    },
+    {
+      "id": "off-first-page",
+      "pages": [
+        [
+          "Human marker 129"
+        ],
+        [
+          "Agent marker 277"
+        ]
+      ],
+      "accept": false,
+      "rejectedMarker": "Agent marker 277"
+    }
+  ]
+}

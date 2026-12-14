@@ -1,0 +1,65 @@
+[
+  {
+    "name": "complete",
+    "status": 0,
+    "reason": "exit",
+    "stderr": "",
+    "defer": true,
+    "wait": false,
+    "result": "accepted"
+  },
+  {
+    "name": "nonzero optional",
+    "status": 1,
+    "reason": "exit",
+    "stderr": "",
+    "defer": true,
+    "wait": false,
+    "result": "deferred"
+  },
+  {
+    "name": "stderr optional",
+    "status": 0,
+    "reason": "exit",
+    "stderr": "warning",
+    "defer": true,
+    "wait": false,
+    "result": "deferred"
+  },
+  {
+    "name": "timeout optional",
+    "status": null,
+    "reason": "timeout",
+    "stderr": "",
+    "defer": true,
+    "wait": false,
+    "result": "deferred"
+  },
+  {
+    "name": "output limit strict",
+    "status": null,
+    "reason": "output-limit",
+    "stderr": "",
+    "defer": false,
+    "wait": false,
+    "result": "incomplete"
+  },
+  {
+    "name": "nonzero waiting",
+    "status": 1,
+    "reason": "exit",
+    "stderr": "",
+    "defer": true,
+    "wait": true,
+    "result": "incomplete"
+  },
+  {
+    "name": "cancelled",
+    "status": null,
+    "reason": "cancelled",
+    "stderr": "",
+    "defer": true,
+    "wait": false,
+    "result": "cancelled"
+  }
+]

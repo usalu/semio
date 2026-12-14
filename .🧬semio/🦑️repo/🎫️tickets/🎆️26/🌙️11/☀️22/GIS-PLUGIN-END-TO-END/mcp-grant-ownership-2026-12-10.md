@@ -1,0 +1,3 @@
+# MCP Grant Ownership on December 10
+
+At 14:02 UTC, repo capacity and lease status showed process 50561 as the live owner of the MCP stdio service and a prototype Cargo build on lane qf3ff80. Its exclusive Cargo custody was marked progressing with an artifact plan of 1,116 units. Recent growth grants and requests were seconds old. This evidence does not establish a completion time, but it does not support treating the command as an orphan or reclaiming its leases. The signed Hub admission was waiting for 2,688 MiB. The supported lease status operation reports holders; it provides no forced release operation. The owning session must finish or cancel its work to release its custody normally. No process, lease or grant was changed.

@@ -19,6 +19,8 @@ pub mod change_element_tilt_deg;
 pub mod change_element_g_value;
 #[path = "../🔹change-element-fc/🦀️.rs"]
 pub mod change_element_fc;
+#[path = "../🔅change-element-transparent-area-ratio/🦀️.rs"]
+pub mod change_element_transparent_area_ratio;
 #[path = "../🔻change-element-adjacency/🦀️.rs"]
 pub mod change_element_adjacency;
 //#endregion 🪢️Mounts

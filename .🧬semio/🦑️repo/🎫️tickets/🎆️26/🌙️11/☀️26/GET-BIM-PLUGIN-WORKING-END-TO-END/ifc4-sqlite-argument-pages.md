@@ -1,0 +1,5 @@
+# IFC4 SQLite Argument Pages
+
+Private delta 6df43efd773aaae7033b66f2ae6b5c405a551f033b4becedb2871c649d71b050 and close successor 8f03bfda55501e234a72db45a22ae23d84b2c091a3be7b2e000d3e495d476abc depend on argument extent receipt 7e823371f1a6809abba66b51e464429c40b4c827655f111f3f2a4596a5e1ba77 and publisher finished receipt fd93b0c0b7f0d95d5360f3834ac056957ebd54dae377ca33c73683cd11048eeb. The owner retains one source-bound pending slot and paid pages, settles an item only after the same publication acknowledges it, and transfers the list when its authenticated extent is complete. Close a live publisher before retiring its borrowed pending slot. Replay requires the same stable output slot and its transferred owner.
+
+The IfcOpenShell and SQLite oracle verify-ifc4-sqlite-argument-pages.py passed for ordered paginated IfcPerson arguments. The Rust fixture connects one staged unset publisher under denied turns and was syntax-checked only. The actual IFC entity still uses Vec for arguments; this stage provides no bulk conversion, full schema migration or registered decoder.

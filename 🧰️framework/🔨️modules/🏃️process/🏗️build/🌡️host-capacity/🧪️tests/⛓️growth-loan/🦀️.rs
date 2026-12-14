@@ -40,7 +40,7 @@ fn the_rust_evaluator_serves_a_stalled_growth_from_its_blocked_holders_like_the_
         for (index, holder) in row["holders"].as_array().unwrap().iter().enumerate() {
             ledger.push(grant(format!("holder{index}xxxx"), 20 + index as u64, holder["reserved"].as_u64().unwrap(), holder["observed"].as_u64().unwrap(), holder["unitPeak"].as_u64(), &holder["lowSeconds"]));
         }
-        let mut request = json!({"id": "growthxx", "operation": "cargo", "priority": "batch", "minimumJobs": 1, "preferredJobs": 1, "fixedMegabytes": fixture["growthMegabytes"], "perJobMegabytes": 0, "cpuPerJob": 1});
+        let mut request = json!({"id": "growthxx", "operation": "cargo", "priority": "batch", "minimumJobs": 1, "preferredJobs": 1, "fixedMegabytes": row.get("growthMegabytes").unwrap_or(&fixture["growthMegabytes"]), "perJobMegabytes": 0, "cpuPerJob": 1});
         if row["growth"] == true { request["label"] = json!("unit-growth:parent"); }
         let waiters = vec![json!({"request": request, "arrivedAtMs": NOW - row["waitedSeconds"].as_f64().unwrap() * 1000., "pid": 99, "startMs": 1})];
         let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": 10, "totalMegabytes": fixture["totalMegabytes"], "availableMegabytes": fixture["availableMegabytes"], "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 1, "openFiles": 0, "openFilesMaximum": 1, "attachedImages": 0}), &ledger);

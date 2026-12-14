@@ -1,0 +1,544 @@
+{
+  "roster": {
+    "version": 1,
+    "sourceCutDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "pluginId": "example",
+    "packageId": "semio:example",
+    "descriptorSha256": "6594080f16ac40c6d99ddeb994a6ede926f588dc5dc27f269c86a379cf231eb4",
+    "codecOwner": "editors",
+    "members": [
+      {
+        "component": "editors",
+        "package": "editors-component",
+        "cratePath": "plugins/editors",
+        "apps": [
+          "example#editor"
+        ],
+        "modelGeneration": "666666666666666666666666",
+        "receipt": {
+          "schema": "semio.plugin.component-receipt/v1",
+          "pluginId": "example",
+          "packageId": "semio:example",
+          "profile": "release",
+          "target": "wasm32-wasip2",
+          "wasmSha256": "6666666666666666666666666666666666666666666666666666666666666666",
+          "wasmBytes": 8,
+          "semanticDescriptorSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "toolchain": "rustc 1.99.0-nightly (9f36de775bc636c8e88c31a173c2bcb6995956a0)",
+          "sourceTreeDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "provenanceSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        },
+        "compiler": {
+          "version": 1,
+          "mode": "release",
+          "kind": "component",
+          "pass": "component",
+          "receiptSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "indexSha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "originalArtifact": {
+            "path": "/physical/component.wasm",
+            "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+            "byteLength": 8
+          }
+        },
+        "actor": {
+          "kind": "closed-browser-actor",
+          "schema": "semio.os.closed-browser-actor.v1",
+          "codegenPolicy": "semio.os.browser-jco-1.39.0-jspi.v1",
+          "path": "packages/example/editors/actor.mjs",
+          "byteLength": 10,
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "sourceComponentSha256": "6666666666666666666666666666666666666666666666666666666666666666",
+          "sourceDescriptorByteSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "policySha256": "4444444444444444444444444444444444444444444444444444444444444444",
+          "importInterfaces": []
+        },
+        "actorProducerSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "sourceCutDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "componentFile": {
+          "path": "packages/example/editors/component.wasm",
+          "byteLength": 8,
+          "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+          "blake3": "8888888888888888888888888888888888888888888888888888888888888888"
+        },
+        "descriptorFile": {
+          "path": "packages/example/editors/descriptor.semio",
+          "byteLength": 100,
+          "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      {
+        "component": "viewers",
+        "package": "viewers-component",
+        "cratePath": "plugins/viewers",
+        "apps": [
+          "example#viewer"
+        ],
+        "modelGeneration": "777777777777777777777777",
+        "receipt": {
+          "schema": "semio.plugin.component-receipt/v1",
+          "pluginId": "example",
+          "packageId": "semio:example",
+          "profile": "release",
+          "target": "wasm32-wasip2",
+          "wasmSha256": "7777777777777777777777777777777777777777777777777777777777777777",
+          "wasmBytes": 8,
+          "semanticDescriptorSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "toolchain": "rustc 1.99.0-nightly (9f36de775bc636c8e88c31a173c2bcb6995956a0)",
+          "sourceTreeDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "provenanceSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        },
+        "compiler": {
+          "version": 1,
+          "mode": "release",
+          "kind": "component",
+          "pass": "component",
+          "receiptSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "indexSha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "originalArtifact": {
+            "path": "/physical/component.wasm",
+            "sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+            "byteLength": 8
+          }
+        },
+        "actor": {
+          "kind": "closed-browser-actor",
+          "schema": "semio.os.closed-browser-actor.v1",
+          "codegenPolicy": "semio.os.browser-jco-1.39.0-jspi.v1",
+          "path": "packages/example/viewers/actor.mjs",
+          "byteLength": 10,
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "sourceComponentSha256": "7777777777777777777777777777777777777777777777777777777777777777",
+          "sourceDescriptorByteSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "policySha256": "4444444444444444444444444444444444444444444444444444444444444444",
+          "importInterfaces": []
+        },
+        "actorProducerSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "sourceCutDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "componentFile": {
+          "path": "packages/example/viewers/component.wasm",
+          "byteLength": 8,
+          "sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+          "blake3": "8888888888888888888888888888888888888888888888888888888888888888"
+        },
+        "descriptorFile": {
+          "path": "packages/example/viewers/descriptor.semio",
+          "byteLength": 100,
+          "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      }
+    ]
+  },
+  "transport": {
+    "version": 1,
+    "sourceCutDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "pluginId": "example",
+    "packageId": "semio:example",
+    "descriptor": {
+      "path": "packages/example/descriptor.semio",
+      "byteLength": 27,
+      "sha256": "6594080f16ac40c6d99ddeb994a6ede926f588dc5dc27f269c86a379cf231eb4"
+    },
+    "codecOwner": "editors",
+    "factories": [
+      {
+        "component": "editors",
+        "package": "editors-component",
+        "apps": [
+          "example#editor"
+        ],
+        "componentFile": {
+          "path": "packages/example/editors/component.wasm",
+          "byteLength": 8,
+          "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+          "blake3": "8888888888888888888888888888888888888888888888888888888888888888"
+        },
+        "descriptorFile": {
+          "path": "packages/example/editors/descriptor.semio",
+          "byteLength": 100,
+          "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        },
+        "receipt": {
+          "schema": "semio.plugin.component-receipt/v1",
+          "pluginId": "example",
+          "packageId": "semio:example",
+          "profile": "release",
+          "target": "wasm32-wasip2",
+          "wasmSha256": "6666666666666666666666666666666666666666666666666666666666666666",
+          "wasmBytes": 8,
+          "semanticDescriptorSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "toolchain": "rustc 1.99.0-nightly (9f36de775bc636c8e88c31a173c2bcb6995956a0)",
+          "sourceTreeDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "provenanceSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        },
+        "browserActor": {
+          "kind": "closed-browser-actor",
+          "schema": "semio.os.closed-browser-actor.v1",
+          "codegenPolicy": "semio.os.browser-jco-1.39.0-jspi.v1",
+          "path": "packages/example/editors/actor.mjs",
+          "byteLength": 10,
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "sourceComponentSha256": "6666666666666666666666666666666666666666666666666666666666666666",
+          "sourceDescriptorByteSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "policySha256": "4444444444444444444444444444444444444444444444444444444444444444",
+          "importInterfaces": []
+        }
+      },
+      {
+        "component": "viewers",
+        "package": "viewers-component",
+        "apps": [
+          "example#viewer"
+        ],
+        "componentFile": {
+          "path": "packages/example/viewers/component.wasm",
+          "byteLength": 8,
+          "sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+          "blake3": "8888888888888888888888888888888888888888888888888888888888888888"
+        },
+        "descriptorFile": {
+          "path": "packages/example/viewers/descriptor.semio",
+          "byteLength": 100,
+          "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        },
+        "receipt": {
+          "schema": "semio.plugin.component-receipt/v1",
+          "pluginId": "example",
+          "packageId": "semio:example",
+          "profile": "release",
+          "target": "wasm32-wasip2",
+          "wasmSha256": "7777777777777777777777777777777777777777777777777777777777777777",
+          "wasmBytes": 8,
+          "semanticDescriptorSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "toolchain": "rustc 1.99.0-nightly (9f36de775bc636c8e88c31a173c2bcb6995956a0)",
+          "sourceTreeDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "provenanceSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        },
+        "browserActor": {
+          "kind": "closed-browser-actor",
+          "schema": "semio.os.closed-browser-actor.v1",
+          "codegenPolicy": "semio.os.browser-jco-1.39.0-jspi.v1",
+          "path": "packages/example/viewers/actor.mjs",
+          "byteLength": 10,
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "sourceComponentSha256": "7777777777777777777777777777777777777777777777777777777777777777",
+          "sourceDescriptorByteSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "policySha256": "4444444444444444444444444444444444444444444444444444444444444444",
+          "importInterfaces": []
+        }
+      }
+    ]
+  },
+  "manifest": {
+    "schema": "semio.hub.grouped-plugin-module/v1",
+    "pluginId": "example",
+    "packageId": "semio:example",
+    "version": "1.0.0",
+    "sourceCutDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "descriptorSha256": "6594080f16ac40c6d99ddeb994a6ede926f588dc5dc27f269c86a379cf231eb4",
+    "defaultComponent": "editors",
+    "moduleDirectory": "example",
+    "entry": "example/🌉️bridge.js",
+    "factories": [
+      {
+        "component": "editors",
+        "package": "editors-component",
+        "apps": [
+          "example#editor"
+        ],
+        "componentSha256": "6666666666666666666666666666666666666666666666666666666666666666",
+        "receiptSha256": "9ae9c722348dad0486a6c5aeb5cdefc5e1ccd2bc8dfd430bfdb3564a4d15966e",
+        "sourcesSha256": "675fa8a800329f7c2f4d4cb6526f7fa9036d17db2e739db5247c232ed60d08f1",
+        "transpileSha256": "396195283921feaa6c6bdbddd2583370b21158db18f39d97d0c69559ee922fce",
+        "cores": [
+          "example/editors_component.core.wasm"
+        ]
+      },
+      {
+        "component": "viewers",
+        "package": "viewers-component",
+        "apps": [
+          "example#viewer"
+        ],
+        "componentSha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "receiptSha256": "f601381343a4922de13ed57f583dc3d71f0e8666d69a6b2b897054721861e748",
+        "sourcesSha256": "d4bab437e230bc67d088c478eb4755f5c79454ffb2f3e60fd875dca328811e01",
+        "transpileSha256": "410fb55159d87ed9f78f5b950bbdcb07427084c8db1ab3ef4c321f1d57582a17",
+        "cores": [
+          "example/viewers_component.core.wasm"
+        ]
+      }
+    ],
+    "files": [
+      {
+        "path": "example/editors_component.component.json",
+        "byteLength": 624,
+        "sha256": "9ae9c722348dad0486a6c5aeb5cdefc5e1ccd2bc8dfd430bfdb3564a4d15966e",
+        "blake3": "3fc968cd945150e23fc2dc8943a21cc6ce324d8a4f3b108f65d7980cae8458cd"
+      },
+      {
+        "path": "example/editors_component.core.wasm",
+        "byteLength": 13,
+        "sha256": "161c2afa4db3a14786360f34ec70499a11954863882e632d2cf2440d9af44706",
+        "blake3": "47f365051c76f57b81de9a21ba556e97c0ae73fd87acf79deb38d5b6376b197c"
+      },
+      {
+        "path": "example/editors_component.js",
+        "byteLength": 11,
+        "sha256": "9532ee7a54e893756d882ea0b7e12055280b89d1a96c65dfef2559e74e130f3c",
+        "blake3": "3450830dfc75cf0f519bbc6542cb6060de85f120052f6cd88d06d99e7cb033d8"
+      },
+      {
+        "path": "example/editors_component.sources.json",
+        "byteLength": 16,
+        "sha256": "675fa8a800329f7c2f4d4cb6526f7fa9036d17db2e739db5247c232ed60d08f1",
+        "blake3": "8d68bbf4897425e2106334dd1fc98f1597ccb8b5da2f519c5fe941412c910950"
+      },
+      {
+        "path": "example/editors_component.transpile.json",
+        "byteLength": 18,
+        "sha256": "396195283921feaa6c6bdbddd2583370b21158db18f39d97d0c69559ee922fce",
+        "blake3": "2f95be6a16c7c4464f179bb9d8660da1a07df25f4247754457dfead9e7c09c67"
+      },
+      {
+        "path": "example/viewers_component.component.json",
+        "byteLength": 624,
+        "sha256": "f601381343a4922de13ed57f583dc3d71f0e8666d69a6b2b897054721861e748",
+        "blake3": "288211e280ddf5dd5fbb409a9a31017844720a0fa74a294b9c5b3bf5a99a37cb"
+      },
+      {
+        "path": "example/viewers_component.core.wasm",
+        "byteLength": 13,
+        "sha256": "e09826507f8ce022a8232ca938299e3e22d82ed60b8e33155a777897e858906e",
+        "blake3": "2080dac934b826e078a4631221e91d9e72d515e10da7d8a27d4707d11b3b7b3f"
+      },
+      {
+        "path": "example/viewers_component.js",
+        "byteLength": 11,
+        "sha256": "d1e186f90e6ff757ce12aa1f0a35422400f29eebc9cc701fcd9484a58c302eed",
+        "blake3": "08e08b0c98834cf5d3f0d26d818b88e0a20d014745cc9ded0c8090063d0b6183"
+      },
+      {
+        "path": "example/viewers_component.sources.json",
+        "byteLength": 16,
+        "sha256": "d4bab437e230bc67d088c478eb4755f5c79454ffb2f3e60fd875dca328811e01",
+        "blake3": "617fb0331a0258e87c3977f3a2be90f7749bdf7a039b60e1d0f3f224a0fc7ec5"
+      },
+      {
+        "path": "example/viewers_component.transpile.json",
+        "byteLength": 18,
+        "sha256": "410fb55159d87ed9f78f5b950bbdcb07427084c8db1ab3ef4c321f1d57582a17",
+        "blake3": "6891bc5b1995447b0e26582be6af2a2aa1808a82591b1a667a52c6291119dace"
+      },
+      {
+        "path": "example/🌉️bridge.js",
+        "byteLength": 34,
+        "sha256": "c61895b8d093167681f0fa4844a97431904f1dccaa6823d278edbdd71f909bf6",
+        "blake3": "d93fe4f7278275e14b93591adb311be5d4a6cea5e8e329ef84e4e390e7b55fae"
+      },
+      {
+        "path": "example/🔣️.json",
+        "byteLength": 30,
+        "sha256": "d016858befb9bc199043a2f7b987f5ecd7dd303d36d30a9f4ab9e7c2da84236c",
+        "blake3": "6d8ae2623252c4cbf1dfa36d23d4aea508e8a7922f629b87352dc58cccc847bf"
+      },
+      {
+        "path": "example/🛂️.descriptor.semio",
+        "byteLength": 27,
+        "sha256": "6594080f16ac40c6d99ddeb994a6ede926f588dc5dc27f269c86a379cf231eb4",
+        "blake3": "0d46bfed746c730ae4260f62dd9c91df997a99f371e34de60143f7220e00a3e9"
+      },
+      {
+        "path": "example/🟨️.js",
+        "byteLength": 28,
+        "sha256": "888e6336baa6f136960573c8babe96122b71a542e1016fd6487364364c0b8922",
+        "blake3": "51fbc8f38efe600800a4453468e6bb55cb118d62d1b5c237af557f752dda81df"
+      },
+      {
+        "path": "🪞️vendor/🔤️guestslim-typst-fonts.bin",
+        "byteLength": 56,
+        "sha256": "81f3d1c7130ba1e0ce01ef513eb12c97ca7ff039a5716755e96b8c64bf1972ab",
+        "blake3": "f24b4ae19833de31dec14647355f34b301b4ebebefa26544640d4d76ab7d838c"
+      }
+    ]
+  },
+  "record": {
+    "path": "packages/example/module.json",
+    "byteLength": 4534,
+    "sha256": "1a536731de3b23aa24c08d83fd70f546e08504a7b9e9c0a60e7076d4d735a482",
+    "blake3": "8d1b571b7cb020e95cd9dfb445e82bb25ac7d63f4a00279dc1fc50dd8504312b"
+  },
+  "contents": {
+    "9ae9c722348dad0486a6c5aeb5cdefc5e1ccd2bc8dfd430bfdb3564a4d15966e": "ewogICJzY2hlbWEiOiAic2VtaW8ucGx1Z2luLmNvbXBvbmVudC1yZWNlaXB0L3YxIiwKICAicGx1Z2luSWQiOiAiZXhhbXBsZSIsCiAgInBhY2thZ2VJZCI6ICJzZW1pbzpleGFtcGxlIiwKICAicHJvZmlsZSI6ICJyZWxlYXNlIiwKICAidGFyZ2V0IjogIndhc20zMi13YXNpcDIiLAogICJ3YXNtU2hhMjU2IjogIjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjYiLAogICJ3YXNtQnl0ZXMiOiA4LAogICJzZW1hbnRpY0Rlc2NyaXB0b3JTaGEyNTYiOiAiZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZCIsCiAgInRvb2xjaGFpbiI6ICJydXN0YyAxLjk5LjAtbmlnaHRseSAoOWYzNmRlNzc1YmM2MzZjOGU4OGMzMWExNzNjMmJjYjY5OTU5NTZhMCkiLAogICJzb3VyY2VUcmVlRGlnZXN0IjogImVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWUiLAogICJwcm92ZW5hbmNlU2hhMjU2IjogImZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmYiCn0K",
+    "161c2afa4db3a14786360f34ec70499a11954863882e632d2cf2440d9af44706": "Y29yZSBlZGl0b3JzCg==",
+    "9532ee7a54e893756d882ea0b7e12055280b89d1a96c65dfef2559e74e130f3c": "anMgZWRpdG9ycwo=",
+    "675fa8a800329f7c2f4d4cb6526f7fa9036d17db2e739db5247c232ed60d08f1": "c291cmNlcyBlZGl0b3JzCg==",
+    "396195283921feaa6c6bdbddd2583370b21158db18f39d97d0c69559ee922fce": "dHJhbnNwaWxlIGVkaXRvcnMK",
+    "f601381343a4922de13ed57f583dc3d71f0e8666d69a6b2b897054721861e748": "ewogICJzY2hlbWEiOiAic2VtaW8ucGx1Z2luLmNvbXBvbmVudC1yZWNlaXB0L3YxIiwKICAicGx1Z2luSWQiOiAiZXhhbXBsZSIsCiAgInBhY2thZ2VJZCI6ICJzZW1pbzpleGFtcGxlIiwKICAicHJvZmlsZSI6ICJyZWxlYXNlIiwKICAidGFyZ2V0IjogIndhc20zMi13YXNpcDIiLAogICJ3YXNtU2hhMjU2IjogIjc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3NzciLAogICJ3YXNtQnl0ZXMiOiA4LAogICJzZW1hbnRpY0Rlc2NyaXB0b3JTaGEyNTYiOiAiZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZCIsCiAgInRvb2xjaGFpbiI6ICJydXN0YyAxLjk5LjAtbmlnaHRseSAoOWYzNmRlNzc1YmM2MzZjOGU4OGMzMWExNzNjMmJjYjY5OTU5NTZhMCkiLAogICJzb3VyY2VUcmVlRGlnZXN0IjogImVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWUiLAogICJwcm92ZW5hbmNlU2hhMjU2IjogImZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmYiCn0K",
+    "e09826507f8ce022a8232ca938299e3e22d82ed60b8e33155a777897e858906e": "Y29yZSB2aWV3ZXJzCg==",
+    "d1e186f90e6ff757ce12aa1f0a35422400f29eebc9cc701fcd9484a58c302eed": "anMgdmlld2Vycwo=",
+    "d4bab437e230bc67d088c478eb4755f5c79454ffb2f3e60fd875dca328811e01": "c291cmNlcyB2aWV3ZXJzCg==",
+    "410fb55159d87ed9f78f5b950bbdcb07427084c8db1ab3ef4c321f1d57582a17": "dHJhbnNwaWxlIHZpZXdlcnMK",
+    "c61895b8d093167681f0fa4844a97431904f1dccaa6823d278edbdd71f909bf6": "dmVyaWZpZWQgZXhhbXBsZS/wn4yJ77iPYnJpZGdlLmpzCg==",
+    "d016858befb9bc199043a2f7b987f5ecd7dd303d36d30a9f4ab9e7c2da84236c": "dmVyaWZpZWQgZXhhbXBsZS/wn5Sj77iPLmpzb24K",
+    "6594080f16ac40c6d99ddeb994a6ede926f588dc5dc27f269c86a379cf231eb4": "dmVyaWZpZWQgbWVyZ2VkIGRlc2NyaXB0b3IK",
+    "888e6336baa6f136960573c8babe96122b71a542e1016fd6487364364c0b8922": "dmVyaWZpZWQgZXhhbXBsZS/wn5+o77iPLmpzCg==",
+    "81f3d1c7130ba1e0ce01ef513eb12c97ca7ff039a5716755e96b8c64bf1972ab": "dmVyaWZpZWQg8J+qnu+4j3ZlbmRvci/wn5Sk77iPZ3Vlc3RzbGltLXR5cHN0LWZvbnRzLmJpbgo="
+  },
+  "contentsText": {
+    "9ae9c722348dad0486a6c5aeb5cdefc5e1ccd2bc8dfd430bfdb3564a4d15966e": "{\n  \"schema\": \"semio.plugin.component-receipt/v1\",\n  \"pluginId\": \"example\",\n  \"packageId\": \"semio:example\",\n  \"profile\": \"release\",\n  \"target\": \"wasm32-wasip2\",\n  \"wasmSha256\": \"6666666666666666666666666666666666666666666666666666666666666666\",\n  \"wasmBytes\": 8,\n  \"semanticDescriptorSha256\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"toolchain\": \"rustc 1.99.0-nightly (9f36de775bc636c8e88c31a173c2bcb6995956a0)\",\n  \"sourceTreeDigest\": \"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\n  \"provenanceSha256\": \"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\"\n}\n",
+    "161c2afa4db3a14786360f34ec70499a11954863882e632d2cf2440d9af44706": "core editors\n",
+    "9532ee7a54e893756d882ea0b7e12055280b89d1a96c65dfef2559e74e130f3c": "js editors\n",
+    "675fa8a800329f7c2f4d4cb6526f7fa9036d17db2e739db5247c232ed60d08f1": "sources editors\n",
+    "396195283921feaa6c6bdbddd2583370b21158db18f39d97d0c69559ee922fce": "transpile editors\n",
+    "f601381343a4922de13ed57f583dc3d71f0e8666d69a6b2b897054721861e748": "{\n  \"schema\": \"semio.plugin.component-receipt/v1\",\n  \"pluginId\": \"example\",\n  \"packageId\": \"semio:example\",\n  \"profile\": \"release\",\n  \"target\": \"wasm32-wasip2\",\n  \"wasmSha256\": \"7777777777777777777777777777777777777777777777777777777777777777\",\n  \"wasmBytes\": 8,\n  \"semanticDescriptorSha256\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"toolchain\": \"rustc 1.99.0-nightly (9f36de775bc636c8e88c31a173c2bcb6995956a0)\",\n  \"sourceTreeDigest\": \"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\n  \"provenanceSha256\": \"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\"\n}\n",
+    "e09826507f8ce022a8232ca938299e3e22d82ed60b8e33155a777897e858906e": "core viewers\n",
+    "d1e186f90e6ff757ce12aa1f0a35422400f29eebc9cc701fcd9484a58c302eed": "js viewers\n",
+    "d4bab437e230bc67d088c478eb4755f5c79454ffb2f3e60fd875dca328811e01": "sources viewers\n",
+    "410fb55159d87ed9f78f5b950bbdcb07427084c8db1ab3ef4c321f1d57582a17": "transpile viewers\n",
+    "c61895b8d093167681f0fa4844a97431904f1dccaa6823d278edbdd71f909bf6": "verified example/🌉️bridge.js\n",
+    "d016858befb9bc199043a2f7b987f5ecd7dd303d36d30a9f4ab9e7c2da84236c": "verified example/🔣️.json\n",
+    "6594080f16ac40c6d99ddeb994a6ede926f588dc5dc27f269c86a379cf231eb4": "verified merged descriptor\n",
+    "888e6336baa6f136960573c8babe96122b71a542e1016fd6487364364c0b8922": "verified example/🟨️.js\n",
+    "81f3d1c7130ba1e0ce01ef513eb12c97ca7ff039a5716755e96b8c64bf1972ab": "verified 🪞️vendor/🔤️guestslim-typst-fonts.bin\n"
+  },
+  "expected": {
+    "version": "1.0.0",
+    "defaultComponent": "editors",
+    "factories": [
+      {
+        "component": "editors",
+        "package": "editors-component",
+        "apps": [
+          "example#editor"
+        ],
+        "componentSha256": "6666666666666666666666666666666666666666666666666666666666666666",
+        "receiptSha256": "9ae9c722348dad0486a6c5aeb5cdefc5e1ccd2bc8dfd430bfdb3564a4d15966e",
+        "sourcesSha256": "675fa8a800329f7c2f4d4cb6526f7fa9036d17db2e739db5247c232ed60d08f1",
+        "transpileSha256": "396195283921feaa6c6bdbddd2583370b21158db18f39d97d0c69559ee922fce",
+        "cores": [
+          "example/editors_component.core.wasm"
+        ]
+      },
+      {
+        "component": "viewers",
+        "package": "viewers-component",
+        "apps": [
+          "example#viewer"
+        ],
+        "componentSha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "receiptSha256": "f601381343a4922de13ed57f583dc3d71f0e8666d69a6b2b897054721861e748",
+        "sourcesSha256": "d4bab437e230bc67d088c478eb4755f5c79454ffb2f3e60fd875dca328811e01",
+        "transpileSha256": "410fb55159d87ed9f78f5b950bbdcb07427084c8db1ab3ef4c321f1d57582a17",
+        "cores": [
+          "example/viewers_component.core.wasm"
+        ]
+      }
+    ],
+    "files": [
+      {
+        "path": "example/editors_component.component.json",
+        "byteLength": 624,
+        "sha256": "9ae9c722348dad0486a6c5aeb5cdefc5e1ccd2bc8dfd430bfdb3564a4d15966e",
+        "blake3": "3fc968cd945150e23fc2dc8943a21cc6ce324d8a4f3b108f65d7980cae8458cd"
+      },
+      {
+        "path": "example/editors_component.core.wasm",
+        "byteLength": 13,
+        "sha256": "161c2afa4db3a14786360f34ec70499a11954863882e632d2cf2440d9af44706",
+        "blake3": "47f365051c76f57b81de9a21ba556e97c0ae73fd87acf79deb38d5b6376b197c"
+      },
+      {
+        "path": "example/editors_component.js",
+        "byteLength": 11,
+        "sha256": "9532ee7a54e893756d882ea0b7e12055280b89d1a96c65dfef2559e74e130f3c",
+        "blake3": "3450830dfc75cf0f519bbc6542cb6060de85f120052f6cd88d06d99e7cb033d8"
+      },
+      {
+        "path": "example/editors_component.sources.json",
+        "byteLength": 16,
+        "sha256": "675fa8a800329f7c2f4d4cb6526f7fa9036d17db2e739db5247c232ed60d08f1",
+        "blake3": "8d68bbf4897425e2106334dd1fc98f1597ccb8b5da2f519c5fe941412c910950"
+      },
+      {
+        "path": "example/editors_component.transpile.json",
+        "byteLength": 18,
+        "sha256": "396195283921feaa6c6bdbddd2583370b21158db18f39d97d0c69559ee922fce",
+        "blake3": "2f95be6a16c7c4464f179bb9d8660da1a07df25f4247754457dfead9e7c09c67"
+      },
+      {
+        "path": "example/viewers_component.component.json",
+        "byteLength": 624,
+        "sha256": "f601381343a4922de13ed57f583dc3d71f0e8666d69a6b2b897054721861e748",
+        "blake3": "288211e280ddf5dd5fbb409a9a31017844720a0fa74a294b9c5b3bf5a99a37cb"
+      },
+      {
+        "path": "example/viewers_component.core.wasm",
+        "byteLength": 13,
+        "sha256": "e09826507f8ce022a8232ca938299e3e22d82ed60b8e33155a777897e858906e",
+        "blake3": "2080dac934b826e078a4631221e91d9e72d515e10da7d8a27d4707d11b3b7b3f"
+      },
+      {
+        "path": "example/viewers_component.js",
+        "byteLength": 11,
+        "sha256": "d1e186f90e6ff757ce12aa1f0a35422400f29eebc9cc701fcd9484a58c302eed",
+        "blake3": "08e08b0c98834cf5d3f0d26d818b88e0a20d014745cc9ded0c8090063d0b6183"
+      },
+      {
+        "path": "example/viewers_component.sources.json",
+        "byteLength": 16,
+        "sha256": "d4bab437e230bc67d088c478eb4755f5c79454ffb2f3e60fd875dca328811e01",
+        "blake3": "617fb0331a0258e87c3977f3a2be90f7749bdf7a039b60e1d0f3f224a0fc7ec5"
+      },
+      {
+        "path": "example/viewers_component.transpile.json",
+        "byteLength": 18,
+        "sha256": "410fb55159d87ed9f78f5b950bbdcb07427084c8db1ab3ef4c321f1d57582a17",
+        "blake3": "6891bc5b1995447b0e26582be6af2a2aa1808a82591b1a667a52c6291119dace"
+      },
+      {
+        "path": "example/🌉️bridge.js",
+        "byteLength": 34,
+        "sha256": "c61895b8d093167681f0fa4844a97431904f1dccaa6823d278edbdd71f909bf6",
+        "blake3": "d93fe4f7278275e14b93591adb311be5d4a6cea5e8e329ef84e4e390e7b55fae"
+      },
+      {
+        "path": "example/🔣️.json",
+        "byteLength": 30,
+        "sha256": "d016858befb9bc199043a2f7b987f5ecd7dd303d36d30a9f4ab9e7c2da84236c",
+        "blake3": "6d8ae2623252c4cbf1dfa36d23d4aea508e8a7922f629b87352dc58cccc847bf"
+      },
+      {
+        "path": "example/🛂️.descriptor.semio",
+        "byteLength": 27,
+        "sha256": "6594080f16ac40c6d99ddeb994a6ede926f588dc5dc27f269c86a379cf231eb4",
+        "blake3": "0d46bfed746c730ae4260f62dd9c91df997a99f371e34de60143f7220e00a3e9"
+      },
+      {
+        "path": "example/🟨️.js",
+        "byteLength": 28,
+        "sha256": "888e6336baa6f136960573c8babe96122b71a542e1016fd6487364364c0b8922",
+        "blake3": "51fbc8f38efe600800a4453468e6bb55cb118d62d1b5c237af557f752dda81df"
+      },
+      {
+        "path": "🪞️vendor/🔤️guestslim-typst-fonts.bin",
+        "byteLength": 56,
+        "sha256": "81f3d1c7130ba1e0ce01ef513eb12c97ca7ff039a5716755e96b8c64bf1972ab",
+        "blake3": "f24b4ae19833de31dec14647355f34b301b4ebebefa26544640d4d76ab7d838c"
+      }
+    ]
+  },
+  "cases": [
+    "exact",
+    "manifest-hash",
+    "manifest-noncanonical",
+    "wrong-cut",
+    "wrong-factory",
+    "wrong-receipt",
+    "wrong-files",
+    "missing-blob",
+    "wrong-blob",
+    "wrong-blake3",
+    "extra-field"
+  ]
+}

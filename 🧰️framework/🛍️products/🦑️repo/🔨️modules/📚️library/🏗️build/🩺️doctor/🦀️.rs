@@ -92,7 +92,7 @@ pub fn text(language: &str, key: &str, values: &[(&str, String)]) -> String {
 
 fn base(word: &str) -> String {
     let name = &word[word.rfind('/').map_or(0, |at| at + 1)..];
-    if name.len() >= 4 && name[name.len() - 4..].eq_ignore_ascii_case(".exe") { name[..name.len() - 4].to_owned() } else { name.to_owned() }
+    match name.len().checked_sub(4).filter(|at| name.is_char_boundary(*at)) { Some(at) if name[at..].eq_ignore_ascii_case(".exe") => name[..at].to_owned(), _ => name.to_owned() }
 }
 
 fn script(word: Option<&&str>) -> bool {

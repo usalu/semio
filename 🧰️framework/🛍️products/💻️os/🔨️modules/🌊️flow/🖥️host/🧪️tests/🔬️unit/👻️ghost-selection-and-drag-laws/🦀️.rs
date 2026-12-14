@@ -403,8 +403,10 @@ fn dag_bridge_keeps_same_named_brep_input_and_output_distinct() {
         },
     ]));
     host.rebuild_dag();
-    let incoming = host.dag.graph.engine.edges.get(&112).expect("incoming brep edge");
-    let outgoing = host.dag.graph.engine.edges.get(&113).expect("outgoing brep edge");
+    let mut edge_ids: Vec<_> = host.dag.graph.engine.edges.keys().copied().collect();
+    edge_ids.sort();
+    let incoming = host.dag.graph.engine.edges.get(&edge_ids[0]).expect("incoming brep edge");
+    let outgoing = host.dag.graph.engine.edges.get(&edge_ids[1]).expect("outgoing brep edge");
     let incoming_target = host.dag.graph.engine.handles.get(&incoming.target).expect("incoming target");
     let outgoing_source = host.dag.graph.engine.handles.get(&outgoing.source).expect("outgoing source");
     assert_eq!(incoming_target.role, HandleRole::Target);

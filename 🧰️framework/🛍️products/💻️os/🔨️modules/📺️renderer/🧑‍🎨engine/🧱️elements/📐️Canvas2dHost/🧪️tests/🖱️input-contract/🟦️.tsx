@@ -20,6 +20,7 @@ import { Tree, catalogueTreeDragController, getActiveCataloguePointerDragData } 
 import { mountedHost, canvasInputSessions, settle, bounds, type HostAction } from "../../🔮️oracles/🖱️mounted-input/🟦️.tsx";
 import { Canvas2dHost } from "../../🟦️.tsx";
 import { wheelCameraAtScreen } from "../../📷️camera-math/🟦️.ts";
+import { CAMERA_SYNC_DEBOUNCE_MS } from "../../🟢️shared/🟦️.tsx";
 import { allowsCanvas2dCameraSync, Canvas2dCameraSyncContext } from "../../📷️camera-owner/🟦️.ts";
 
 describe("🖱️ Canvas2d mounted input contract", () => {
@@ -224,7 +225,7 @@ describe("🖱️ Canvas2d mounted input contract", () => {
       canvasInputSessions().at(-1)?.setSize(cameraGestures.surface.width, cameraGestures.surface.height, 1);
       canvas.dispatchEvent(new WheelEvent("wheel", { bubbles: true, clientX: anchor.x, clientY: anchor.y, deltaY: zoomInDeltaY }));
       expect(actions).toEqual([]);
-      await vi.advanceTimersByTimeAsync(cameraGestures.wheel.settleDelayMs - 1);
+      await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS - 1);
       expect(actions).toEqual([]);
       await vi.advanceTimersByTimeAsync(1);
       expect(actions).toEqual([{
@@ -255,7 +256,7 @@ describe("🖱️ Canvas2d mounted input contract", () => {
         canvas.dispatchEvent(new WheelEvent("wheel", { bubbles: true, clientX: anchor.x, clientY: anchor.y, deltaY }));
       }
       expect(actions).toEqual([]);
-      await vi.advanceTimersByTimeAsync(120);
+      await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS);
       const cameraActions = actions.filter(({ action }) => action === expectedAction);
       expect(cameraActions).toHaveLength(row.expectedActionCount);
       expect(cameraActions[0]?.args?.camera).toEqual(expected);
@@ -278,7 +279,7 @@ describe("🖱️ Canvas2d mounted input contract", () => {
         unmount();
         expect(document.querySelectorAll(".semio-canvas-2d-host")).toHaveLength(law.liveWindowsAfterClose);
       }
-      await vi.advanceTimersByTimeAsync(120);
+      await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS);
       expect(retiredActions.flat().filter(({ action }) => action === cameraGestures.wheel.expectedAction)).toHaveLength(law.retiredDeadlineActions);
     } finally {
       vi.useRealTimers();
@@ -293,7 +294,7 @@ describe("🖱️ Canvas2d mounted input contract", () => {
       for (const session of canvasInputSessions()) session.setSize(cameraGestures.surface.width, cameraGestures.surface.height, 1);
       const wheel = (canvas: HTMLCanvasElement) => canvas.dispatchEvent(new WheelEvent("wheel", { bubbles: true, clientX: 200, clientY: 150, deltaY: cameraGestures.wheel.zoomInDeltaY }));
       for (const { canvas } of mounted) wheel(canvas);
-      await vi.advanceTimersByTimeAsync(120);
+      await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS);
       mounted.forEach(({ actions }, index) => {
         expect(actions).toHaveLength(1);
         expect(actions[0]?.args?.camera).toEqual({ ...law.cameras[index], zoom: law.expectedZooms[index] });
@@ -301,7 +302,7 @@ describe("🖱️ Canvas2d mounted input contract", () => {
       mounted[0]!.actions.length = 0;
       mounted[0]!.unmount();
       wheel(mounted[1]!.canvas);
-      await vi.advanceTimersByTimeAsync(120);
+      await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS);
       expect(mounted[0]!.actions).toHaveLength(law.retiredActions);
       expect((mounted[1]!.actions.at(-1)?.args?.camera as { zoom: number }).zoom).toBeCloseTo(law.survivingZoom);
     } finally {
@@ -358,27 +359,27 @@ describe("🖱️ Canvas2d mounted input contract", () => {
 
       wheel();
       view.rerender(host(refreshed.key, refreshed.authoredZoom, onActionA));
-      await vi.advanceTimersByTimeAsync(120);
+      await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS);
       expect((actionsA.at(-1)?.args?.camera as { readonly zoom: number }).zoom).toBeCloseTo(initial.expectedZoom, 12);
 
       wheel();
-      await vi.advanceTimersByTimeAsync(120);
+      await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS);
       expect((actionsA.at(-1)?.args?.camera as { readonly zoom: number }).zoom).toBeCloseTo(refreshed.expectedZoom, 12);
 
       wheel();
       const retiredCount = actionsA.length;
       view.rerender(host(replacement.key, replacement.authoredZoom, onActionB));
-      await vi.advanceTimersByTimeAsync(120);
+      await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS);
       expect(actionsA.length - retiredCount).toBe(cameraGestures.mountLifetime.retiredDeadlineActions);
 
       wheel();
-      await vi.advanceTimersByTimeAsync(120);
+      await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS);
       expect((actionsB.at(-1)?.args?.camera as { readonly zoom: number }).zoom).toBeCloseTo(replacement.expectedZoom, 12);
 
       wheel();
       const removedCount = actionsB.length;
       view.unmount();
-      await vi.advanceTimersByTimeAsync(120);
+      await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS);
       expect(actionsB.length - removedCount).toBe(cameraGestures.mountLifetime.removedCameraActions);
     } finally {
       vi.useRealTimers();
@@ -406,15 +407,15 @@ describe("🖱️ Canvas2d mounted input contract", () => {
         canvas.dispatchEvent(new WheelEvent("wheel", { bubbles: true, clientX: fixture.surface.width / 2, clientY: fixture.surface.height / 2, deltaY: cameraGestures.wheel.zoomInDeltaY }));
       };
       wheel();
-      await vi.advanceTimersByTimeAsync(120);
+      await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS);
       wheel();
       view.rerender(host(law.firstZoom));
-      await vi.advanceTimersByTimeAsync(120);
+      await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS);
       expect((actions.at(-1)?.args?.camera as { zoom: number }).zoom).toBeCloseTo(law.secondZoom, 12);
       view.rerender(host((actions.at(-1)?.args?.camera as { zoom: number }).zoom));
       view.rerender(host(law.externalZoom));
       wheel();
-      await vi.advanceTimersByTimeAsync(120);
+      await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS);
       expect((actions.at(-1)?.args?.camera as { zoom: number }).zoom).toBeCloseTo(law.postExternalZoom, 12);
       view.unmount();
     } finally { vi.useRealTimers(); }
@@ -449,22 +450,22 @@ describe("🖱️ Canvas2d mounted input contract", () => {
       };
 
       wheel();
-      await vi.advanceTimersByTimeAsync(120);
+      await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS);
       view.rerender(host(law.refreshAuthoredZoom));
       wheel();
-      await vi.advanceTimersByTimeAsync(120);
+      await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS);
       expect((actions.at(-1)?.args?.camera as { readonly zoom: number }).zoom).toBeCloseTo(law.expectedRefreshZoom, 12);
 
       wheel();
       const retiredCount = actions.length;
       view.rerender(createElement("div", { key: law.key, "data-component": law.intermediateComponent }));
-      await vi.advanceTimersByTimeAsync(120);
+      await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS);
       expect(actions.length - retiredCount).toBe(law.retiredDeadlineActions);
 
       view.rerender(host(law.remountAuthoredZoom));
       const remountedCount = actions.length;
       wheel();
-      await vi.advanceTimersByTimeAsync(120);
+      await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS);
       expect(actions.length - remountedCount).toBe(law.remountedCameraActions);
       expect((actions.at(-1)?.args?.camera as { readonly zoom: number }).zoom).toBeCloseTo(law.expectedRemountZoom, 12);
     } finally {
@@ -481,7 +482,7 @@ describe("🖱️ Canvas2d mounted input contract", () => {
       fireEvent.pointerUp(canvas, { clientX: row.end.x, clientY: row.end.y, button: row.button });
       await settle();
       expect(actions.filter(({ action }) => action !== cameraGestures.wheel.expectedAction).map(({ action }) => action)).toEqual(row.expectedActions);
-      await vi.advanceTimersByTimeAsync(120);
+      await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS);
       const cameraActions = actions.filter(({ action }) => action === cameraGestures.wheel.expectedAction);
       expect(cameraActions).toHaveLength(row.expectedCameraAction ? 1 : 0);
       if (row.expectedCameraAction) expect(cameraActions[0]?.args?.camera).toEqual(row.expectedCamera);
@@ -682,7 +683,7 @@ it("does not queue an undeclared camera and accepts later authored views, includ
       node: { type: "componentScene", surfaceId: "camera-owner", controllerId: "owner", componentKind: "canvas-2d", canvas2d: { cameraX: x, cameraY: 0, zoom, layersJson: "[]", ...(framed ? { framing: { ...law.request, revision: 1 } } : {}) } }, onAction,
     } as never));
     const view = render(host(false, 0, 8, true));
-    await vi.advanceTimersByTimeAsync(120);
+    await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS);
     expect(actions).toEqual([]);
     const session = canvasInputSessions().at(-1);
     expect(session.camera).toEqual({ x: law.expected![0], y: law.expected![1], zoom: law.expected![2] });
@@ -693,11 +694,11 @@ it("does not queue an undeclared camera and accepts later authored views, includ
     const canvas = view.container.querySelector('[data-testid="canvas-input"]') as HTMLCanvasElement;
     canvas.getBoundingClientRect = () => bounds;
     canvas.dispatchEvent(new WheelEvent("wheel", { bubbles: true, clientX: 50, clientY: 50, deltaY: -1 }));
-    await vi.advanceTimersByTimeAsync(120);
+    await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS);
     expect(actions).toEqual([]);
     view.rerender(host(true, 55, 2, false));
     canvas.dispatchEvent(new WheelEvent("wheel", { bubbles: true, clientX: 50, clientY: 50, deltaY: -1 }));
-    await vi.advanceTimersByTimeAsync(120);
+    await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS);
     expect(actions.filter(action => action.action === "setCamera")).toHaveLength(1);
     view.rerender(host(false, 77, 3, false));
     expect(session.camera).toEqual({ x: 77, y: 0, zoom: 3 });
@@ -706,7 +707,7 @@ it("does not queue an undeclared camera and accepts later authored views, includ
     view.rerender(host(true, 99, 4, false));
     canvas.dispatchEvent(new WheelEvent("wheel", { bubbles: true, clientX: 50, clientY: 50, deltaY: -1 }));
     view.rerender(host(false, 101, 5, false));
-    await vi.advanceTimersByTimeAsync(120);
+    await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS);
     expect(actions.filter(action => action.action === "setCamera")).toHaveLength(1);
     expect(session.camera).toEqual({ x: 101, y: 0, zoom: 5 });
     view.unmount();
@@ -725,22 +726,22 @@ it("publishes initial framing once and keeps navigation through same-window refr
       onAction,
     } as never);
     const view = render(host(1));
-    await vi.advanceTimersByTimeAsync(120);
+    await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS);
     expect(actions.at(-1)?.args?.camera).toEqual({ x: law.expected![0],y: law.expected![1],zoom: law.expected![2] });
     expect((actions.at(-1) as HostAction & { provenance?: { origin: string } }).provenance?.origin).toBe(cameraProvenance.initial);
     const canvas = view.container.querySelector('[data-testid="canvas-input"]') as HTMLCanvasElement;
     canvas.getBoundingClientRect = () => bounds;
     canvas.dispatchEvent(new WheelEvent("wheel",{ bubbles: true,clientX: 50,clientY: 50,deltaY: -1 }));
-    await vi.advanceTimersByTimeAsync(120);
+    await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS);
     expect((actions.at(-1) as HostAction & { provenance?: { origin: string } }).provenance?.origin).toBe(cameraProvenance.wheel);
     const navigated = actions.at(-1)?.args?.camera;
     const count = actions.length;
     view.rerender(host(1));
-    await vi.advanceTimersByTimeAsync(120);
+    await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS);
     expect(actions).toHaveLength(count);
     expect(actions.at(-1)?.args?.camera).toEqual(navigated);
     view.rerender(host(2));
-    await vi.advanceTimersByTimeAsync(120);
+    await vi.advanceTimersByTimeAsync(CAMERA_SYNC_DEBOUNCE_MS);
     expect(actions).toHaveLength(count+1);
     expect(actions.at(-1)?.args?.camera).toEqual({ x: law.expected![0],y: law.expected![1],zoom: law.expected![2] });
     expect((actions.at(-1) as HostAction & { provenance?: { origin: string } }).provenance?.origin).toBe(cameraProvenance.revision);

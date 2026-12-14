@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "repeated absence",
+      "contents": [
+        null,
+        null
+      ],
+      "kind": "absent",
+      "refuses": false
+    },
+    {
+      "id": "repeated identical bytes",
+      "contents": [
+        "old",
+        "old"
+      ],
+      "kind": "file",
+      "refuses": false
+    },
+    {
+      "id": "appearance",
+      "contents": [
+        null,
+        ""
+      ],
+      "kind": "absent",
+      "refuses": true
+    },
+    {
+      "id": "disappearance",
+      "contents": [
+        "old",
+        null
+      ],
+      "kind": "file",
+      "refuses": true
+    },
+    {
+      "id": "same extent changed bytes",
+      "contents": [
+        "old",
+        "new"
+      ],
+      "kind": "file",
+      "refuses": true
+    },
+    {
+      "id": "different extent",
+      "contents": [
+        "old",
+        "changed"
+      ],
+      "kind": "file",
+      "refuses": true
+    },
+    {
+      "id": "nonempty appearance",
+      "contents": [
+        null,
+        "opened"
+      ],
+      "kind": "absent",
+      "refuses": true
+    },
+    {
+      "id": "shortened file",
+      "contents": [
+        "old",
+        "x"
+      ],
+      "kind": "file",
+      "refuses": true
+    }
+  ]
+}

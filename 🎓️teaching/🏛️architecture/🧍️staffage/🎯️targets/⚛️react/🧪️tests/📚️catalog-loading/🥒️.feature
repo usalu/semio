@@ -19,6 +19,11 @@ Feature: Lazy, validated catalog
     When the archive is loaded
     Then every manifest entry is one ready row and the manifest check is empty
 
+  Scenario: The bundled archive knows its style files
+    Given the catalog folder on disk
+    When the bundled archive lists the styles of every asset
+    Then the list equals the style files on disk and the styles the manifest declares
+
   Scenario: Cancelling leaves the category retryable
     Given a category load in flight
     When the reader cancels it

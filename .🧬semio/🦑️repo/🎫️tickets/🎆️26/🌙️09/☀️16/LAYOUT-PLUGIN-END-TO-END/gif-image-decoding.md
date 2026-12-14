@@ -1,0 +1,29 @@
+# GIF Image Decoding
+
+The framework pixels image owner dispatches native PNG and JPEG under independently quoted copy, capacity, depth and work grants. GIF decoding belongs at the same framework layer: stdio GIF artifact parsers are downstream whole-file owners and cannot be called from this layer without reversing the dependency or breaking cooperative work.
+
+The GIF owner takes the first image descriptor onto the logical screen, reads global or local palettes and transparency, deinterlaces, and expands LZW through individually bounded steps. Later animation frames are ignored. The source bytes, pixel buffer, LZW tables and result remain under the owned retirement contract. It participates in both interactive encoded-source and worker-side sniffed decoding.
+
+The shared JSON vectors contain static and two-frame GIFs, transparency, interlace, local palette and comment extension, logical background and transparent offsets, an LZW forward reference and code-width growth. Paired PNGs are checked by the existing third-party Rust PNG decoder. An independent installed sharp decoder matched all nine GIF vectors against their expected pixels. The companion Rust tests additionally exercise varying turn sizes, cancellation, capacity denial and truncation.
+
+The governed native suite route is `repo test-file -- 🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️companion/🦀️.rs`; dry-run confirms the pixels companion library target. Native build and tests remain required; the nested test source itself is not a valid test-file route.
+
+The nonmutating pinned rustfmt parser accepted the GIF owner, dispatch and companion test files. The distinct WGPU route remains pending: its native shell fallback fails and its data URL MIME stripping currently recognizes PNG and JPEG only. Once the native GIF suite passes, GIF can reuse the existing queue with decoded-byte limits after the fallback and MIME gate are extended.
+
+## Canvas Original Pump
+
+The frame-deferred sync lane runs on the existing 100 ms cadence. It now reconciles the cache with the active channel owner, advances at most one original operation per turn, and owes a retained refresh only when the pending source reaches a terminal state. An absent or changed mounted owner revokes the prior request. Existing cache tests cover open/read/terminal, waiting and idle, and the replacement test covers cancellation and retry after the old owner closes. The native shell-sync suite route is `repo test-file -- 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔃️shell-sync/🦀️.rs`; dry-run resolved it, but native tests were not run while the signed build held the lane.
+
+## Original Response Readiness
+
+The native Hub actor routes original responses to a request-owned Tokio channel. The cache uses `try_next`, which does not register a receiver waker; the response router does not notify the renderer. The actor command-mailbox wake points in the opposite direction and is not a response-to-frame wake. The renderer runtime has a winit event-loop waker, but no current owner-bound handoff connects that waker or a response-ready indication to the cache. Frame deferred work selects the sync pump only after the 100 ms cadence, even if another event wakes a frame.
+
+The native 1 MiB source cap means 64 pages of 16 KiB plus one open response: with an otherwise timely frame cadence this adds approximately 6.5 seconds of polling delay in the worst phase alignment, plus transport and scheduling time. This is not a strict upper bound if frames or network responses stall. Browser admission allows up to 4 MiB and can require 256 pages.
+
+A complete wake route needs a request-owned readiness registration (including race-safe response buffering or non-consuming readiness), cancellation and replacement revocation, propagation of the current runtime host wake to that owner, and an owned ready flag that admits one deferred sync operation before the fallback cadence. The existing mounted worker session and owned wake helpers require a caller-owned StepContext, which the shell cache pump currently does not receive. No global notification, detached listener or protocol change was added.
+
+## Native Original Integrity
+
+The native Canvas original cache now verifies the committed BLAKE3 label from OriginalOpened, hashes each accepted bounded page, and rejects a body whose final digest differs before any image publication or decoding. The shared Store OriginalRequest only correlates request ID and forwards the response; a same-length modified body was previously accepted. The repository-owned `semio_framework_hash::Hasher` provides incremental BLAKE3 with new, update and finalize/as_bytes, without an external runtime library. Feed each accepted 16 KiB page and compare the final 32 bytes to the exact previously matched hash before publishing Ready or decoding. The shell-sync manifest currently lacks a direct hash dependency; Store sync has one but does not publicly reexport the hasher. The existing positive PNG cache test uses a fabricated all-ab hash and must be replaced with a real independent digest; cover same-length corruption, multi-page input, wrong hash and cancellation or replacement. A production fix and fixture-driven single- and multi-page tests have been added; the native suite remains unrun while the signed build holds the lane.
+
+The independently verified PNG fixtures contain 91-byte and 25,753-byte images, generated with system zlib, decoded by sharp, and hashed by the existing @noble/hashes test oracle. The shell-sync manifest has a direct first-party hash dependency and only its root Cargo.lock block was updated. Other workspace locks containing this package are `✏️s/🧑‍💻dev/💡️services/Cargo.lock` and `✏️s/🧑‍💻dev/🎭️variants/🌍️gis/💡️services/Cargo.lock`; their owners must prepare them through their own governed routes.

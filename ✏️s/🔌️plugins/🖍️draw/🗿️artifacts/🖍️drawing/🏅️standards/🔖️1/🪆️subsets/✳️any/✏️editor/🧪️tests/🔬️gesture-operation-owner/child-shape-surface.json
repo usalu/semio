@@ -1,0 +1,22 @@
+[
+  {
+    "window": "sheet",
+    "surface": "layout.play.blueprint",
+    "matches": true
+  },
+  {
+    "window": "other",
+    "surface": "layout.play.blueprint",
+    "matches": false
+  },
+  {
+    "window": "sheet",
+    "surface": "other.blueprint",
+    "matches": false
+  },
+  {
+    "window": "sheet",
+    "surface": "",
+    "matches": false
+  }
+]

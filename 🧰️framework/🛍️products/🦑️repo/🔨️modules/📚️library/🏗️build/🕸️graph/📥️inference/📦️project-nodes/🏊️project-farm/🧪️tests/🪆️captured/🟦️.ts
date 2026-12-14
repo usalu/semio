@@ -19,7 +19,7 @@ import{buildSourceClosureStreamLoaderV1}from"../../../../../../📥️source/�
 
 const here=dirname(fileURLToPath(import.meta.url)),farmDirectory=join(here,"..",".."),fixtures=join(here,"..","🧫️fixtures"),python=testPythonV1();
 const root=(()=>{let at=here;while(basename(at)!=="🧰️framework")at=dirname(at);return dirname(at);})(),rel=(file:string)=>relative(root,file).split(sep).join("/");
-const role=join(farmDirectory,"🪆️captured","🟨️.mjs"),worker=join(farmDirectory,"👷️worker","🟨️.mjs"),entry=join(fixtures,"🪆️captured-entry","🟨️.mjs"),service=join(fixtures,"🪆️captured-service","🟨️.mjs"),kernelRole=join(fixtures,"🪆️kernel-role","🟦️.ts"),plainService=pathToFileURL(join(fixtures,"🛰️service","🟨️.mjs")).href;
+const role=join(farmDirectory,"🪆️captured","🟨️.mjs"),worker=join(farmDirectory,"👷️worker","🟨️.mjs"),watchdog=join(farmDirectory,"🐕️watchdog","🟨️.mjs"),entry=join(fixtures,"🪆️captured-entry","🟨️.mjs"),service=join(fixtures,"🪆️captured-service","🟨️.mjs"),kernelRole=join(fixtures,"🪆️kernel-role","🟦️.ts"),plainService=pathToFileURL(join(fixtures,"🛰️service","🟨️.mjs")).href;
 const areas:string[]=[],area=()=>{const at=mkdtempSync(join(realpathSync(tmpdir()),"graph-farm-captured-"));areas.push(at);return at;};
 afterAll(()=>{for(const at of areas)rmSync(at,{recursive:true,force:true});});
 const sha=(data:string|Buffer)=>createHash("sha256").update(data).digest("hex");
@@ -28,7 +28,7 @@ const pythonDigest=(file:string)=>Bun.spawnSync([python!,"-I","-c","import hashl
 /** 📦️ Writes the canonical snapshot of the role module, the real worker loop, the stand-in entry and the stand-in service, and answers its file and the digest Python computes for it. */
 const snapshot=()=>{
  const row=(file:string,imports:Record<string,string>)=>{const bytes=readFileSync(file);return{path:rel(file),sha256:sha(bytes),base64:bytes.toString("base64"),imports};};
- const files=[row(entry,{"../../../🪆️captured/🟨️.mjs":rel(role),"../../../👷️worker/🟨️.mjs":rel(worker)}),row(service,{"../../../🪆️captured/🟨️.mjs":rel(role)}),row(role,{"../👷️worker/🟨️.mjs":rel(worker)}),row(worker,{})].sort((a,b)=>Buffer.compare(Buffer.from(a.path),Buffer.from(b.path)));
+ const files=[row(entry,{"../../../🪆️captured/🟨️.mjs":rel(role),"../../../👷️worker/🟨️.mjs":rel(worker)}),row(service,{"../../../🪆️captured/🟨️.mjs":rel(role)}),row(role,{"../👷️worker/🟨️.mjs":rel(worker)}),row(worker,{"../🐕️watchdog/🟨️.mjs":rel(watchdog)}),row(watchdog,{})].sort((a,b)=>Buffer.compare(Buffer.from(a.path),Buffer.from(b.path)));
  const file=join(area(),"snapshot.json");writeFileSync(file,JSON.stringify({version:1,root,entry:rel(entry),files}),{mode:0o600});
  return{file,digest:pythonDigest(file)};
 };

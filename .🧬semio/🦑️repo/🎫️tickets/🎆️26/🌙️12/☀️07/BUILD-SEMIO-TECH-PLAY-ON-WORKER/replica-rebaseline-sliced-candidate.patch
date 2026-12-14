@@ -1,0 +1,77 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs
+@@ -648,6 +648,20 @@
+         if marker.parent().is_some_and(|parent| fs::create_dir_all(parent).is_ok()) && fs::write(&temp, value.to_string()).is_ok() { let _ = fs::rename(&temp, &marker); }
+     }
+ 
++    /// 🧾️ Captures the active marker for a whole normal publication walk.
++    pub fn rebaseline_walk_marker(&self) -> Option<Vec<u8>> {
++        if self.publish_blocked() { return None; }
++        fs::read(absolute(&self.settings.worktree, REBASELINE_FILE)).ok()
++    }
++
++    /// 🧾️ Settles one completely published walk only while its original marker and fleet custody remain current.
++    pub fn complete_rebaseline_walk(&mut self, marker: &[u8], settled: bool) -> bool {
++        if !settled || self.publish_blocked() || !self.head_compared || !self.compare_done() || !self.rebaseline_caught_up() || self.open_queue() != 0 { return false; }
++        if fs::read(absolute(&self.settings.worktree, REBASELINE_FILE)).ok().as_deref() != Some(marker) { return false; }
++        self.rebaseline_lift();
++        true
++    }
++
+     /// 🧭️ Ends the receive-only restart (twin of `rebaselineLiftV1`): a marker written for a lift records its hlc as resynced first, so the resync runs once per lift and survives a restart.
+     fn rebaseline_lift(&mut self) {
+         let marker = absolute(&self.settings.worktree, REBASELINE_FILE);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+@@ -164,7 +164,7 @@
+ }
+ 
+ /// 🚶️ One publish walk in flight: the scan runs in time slices, then the paths are published chunk by chunk, one slice per turn, so edits the watcher reports never wait for the walk.
+-struct WalkRun { walker: Walker, paths: Vec<String>, scanned: bool, cursor: usize, spent: u64, published: u64, deleted: u64, held: bool }
++struct WalkRun { walker: Walker, paths: Vec<String>, scanned: bool, cursor: usize, spent: u64, published: u64, deleted: u64, held: bool, rebaseline: Option<Vec<u8>>, settled: bool }
+ 
+ pub fn run(options: &Options, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut(Value)) -> Result<Exit, String> {
+     let worktree = options.worktree.clone();
+@@ -300,8 +300,10 @@
+             }
+             phase.mark("walk");
+             let slice = Instant::now();
+-            if walk.is_none() && now >= clock.walk { walk = Some(WalkRun { walker: Walker::new(), paths: Vec::new(), scanned: false, cursor: 0, spent: 0, published: 0, deleted: 0, held: false }); clock.walk = u64::MAX; }
++            if walk.is_none() && now >= clock.walk { walk = Some(WalkRun { walker: Walker::new(), paths: Vec::new(), scanned: false, cursor: 0, spent: 0, published: 0, deleted: 0, held: false, rebaseline: None, settled: false }); clock.walk = u64::MAX; }
+             if let Some(run) = walk.as_mut() {
++                run.rebaseline = None;
++                run.settled = false;
+                 if !run.scanned {
+                     if let Some(paths) = replica.walk_step(&mut run.walker, cancelled, Duration::from_millis(pace("walkSliceMilliseconds"))) { run.paths = paths; run.scanned = true; }
+                 } else if run.cursor < run.paths.len() {
+@@ -361,7 +363,7 @@
+                 laps.mark("hot");
+                 let (walk_now, deferred) = walk_yield(now >= clock.walk, touched.len(), walk_deferrals);
+                 walk_deferrals = deferred;
+-                if walk_now && walk.is_none() { walk = Some(WalkRun { walker: Walker::new(), paths: Vec::new(), scanned: false, cursor: 0, spent: 0, published: 0, deleted: 0, held: false }); clock.walk = u64::MAX; }
++                if walk_now && walk.is_none() { walk = Some(WalkRun { walker: Walker::new(), paths: Vec::new(), scanned: false, cursor: 0, spent: 0, published: 0, deleted: 0, held: false, rebaseline: replica.rebaseline_walk_marker(), settled: true }); clock.walk = u64::MAX; }
+                 if let Some(run) = walk.as_mut() {
+                     let slice = Instant::now();
+                     let pulse_check = || { if let Some(pulse) = pulse { pulse.turn(wall_ms()); } cancelled() };
+@@ -370,9 +372,11 @@
+                     } else if run.cursor < run.paths.len() {
+                         let end = (run.cursor + pace("walkChunk") as usize).min(run.paths.len());
+                         replica.sampling = false;
++                        run.settled &= !replica.publish_blocked() && !cancelled();
+                         let done = replica.publish_paths(&run.paths[run.cursor..end]);
+                         replica.sampling = true;
+                         let done = done?;
++                        run.settled &= done.retry.is_empty() && !replica.paused;
+                         touched.extend(done.retry.iter().cloned());
+                         run.held |= replica.paused;
+                         (run.published, run.deleted) = (run.published + done.published, run.deleted + done.deleted);
+@@ -382,6 +386,9 @@
+                     run.spent += slice.elapsed().as_millis() as u64;
+                     if run.scanned && run.cursor >= run.paths.len() {
+                         let run = walk.take().unwrap();
++                        if let Some(marker) = run.rebaseline.as_deref() {
++                            replica.complete_rebaseline_walk(marker, run.settled && touched.is_empty() && !cancelled());
++                        }
+                         let cost = run.spent;
+                         tiers::record(replica, Tier::Walk, cost as f64, walk_every, pace("walkDutyPercent"));
+                         fleet.walked(wall_ms().saturating_sub(cost));

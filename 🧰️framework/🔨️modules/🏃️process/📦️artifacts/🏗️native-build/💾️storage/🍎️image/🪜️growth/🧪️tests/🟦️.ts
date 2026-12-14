@@ -1,4 +1,4 @@
-/** 🪜️ Tests for the growth of an image and the sizing of a lane image: the plan and the lane sizing against an independent Python oracle (hand-checked rows and 300 seeded random states), the online Linux stretch against its closed command list, the planned growth with a fake lifecycle (held, busy, grown, never shrinks), and on macOS a real scratch shard that cannot be stretched while attached, waits while a holder keeps a file open and grows when it is quiet. */
+/** 🪜️ Tests for the growth of an image and the sizing of a lane image: the plan and the lane sizing against an independent Python oracle (hand-checked rows and 300 seeded random states), the planned growth with a fake lifecycle (held, busy, grown, never shrinks), and on macOS a real scratch shard that cannot be stretched while attached, waits while a holder keeps a file open and grows when it is quiet. */
 import{test,expect}from"bun:test";
 import{spawnSync}from"node:child_process";
 import{closeSync,lstatSync,mkdirSync,mkdtempSync,openSync,readFileSync,realpathSync,rmSync,statfsSync,writeFileSync,writeSync}from"node:fs";
@@ -10,7 +10,7 @@ import{createNativeImageDetachPortV1}from"../../🔁️detach/🟦️.ts";
 import{appendNativeImageShardEventV1,createNativeImageShardDarwinLifecycleV1,ensureNativeImageShardV1,nativeImageShardFoldV1,nativeImageShardHomeLayoutV1,nativeImageShardMountedV1,nativeImageShardSelectV1,readNativeImageShardLedgerV1,requireNativeImageShardRuleV1,type NativeImageShardRuleV1}from"../../🧩️shard/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import corpus from"./🔣️.json"with{type:"json"};
-import{NATIVE_IMAGE_GROWTH_V1,growNativeImageOnlineV1,growNativeImageShardPlannedV1,shrinkNativeImageShardPlannedV1,nativeImageGrowthModeV1,nativeImageGrowthPlanV1,nativeImageGrowthTextV1,nativeImageLaneSizingV1}from"../🟦️.ts";
+import{NATIVE_IMAGE_GROWTH_V1,growNativeImageShardPlannedV1,shrinkNativeImageShardPlannedV1,nativeImageGrowthModeV1,nativeImageGrowthPlanV1,nativeImageGrowthTextV1,nativeImageLaneSizingV1}from"../🟦️.ts";
 const MiB=1048576,GiB=1073741824,env={PATH:"/usr/bin:/bin:/usr/sbin:/sbin",LANG:"C",LC_ALL:"C"};
 const rule=corpus.rule as NativeImageShardRuleV1;
 const oracle=(...args:string[])=>{
@@ -22,7 +22,7 @@ const answers=JSON.parse(oracle("answers",join(import.meta.dir,"🔣️.json")))
 const plan=(row:{platform:string;facts:Record<string,unknown>})=>nativeImageGrowthPlanV1(row.platform,rule,row.facts as never);
 test("the corpus is schema-valid and the sizing rule is closed",()=>{
  expect(validateJsonSchemaSubset(schema.definitions.Corpus,corpus,schema)).toEqual([]);expect(requireNativeImageShardRuleV1(corpus.rule)).toEqual(corpus.rule);
- expect(nativeImageGrowthModeV1("darwin")).toBe("detached");expect(nativeImageGrowthModeV1("linux")).toBe("online");expect(nativeImageGrowthModeV1("win32")).toBe("detached");expect(nativeImageGrowthModeV1("freebsd")).toBe("unsupported");
+ expect(nativeImageGrowthModeV1("darwin")).toBe("detached");for(const platform of["linux","win32","freebsd"])expect(nativeImageGrowthModeV1(platform)).toBe("unsupported");
 });
 test("the growth plan of every corpus row equals the independent oracle, and the hand-checked rows say what the fleet needs",()=>{
  const ours=corpus.growth.map(plan);expect(ours).toEqual(answers.growth);
@@ -30,9 +30,9 @@ test("the growth plan of every corpus row equals the independent oracle, and the
  expect(by("m12 cargo shard full, host 15 GB")).toMatchObject({action:"grow",targetBytes:27*GiB,deltaBytes:11*GiB});
  expect(by("same but held by cargo")).toMatchObject({action:"wait",reason:"held",targetBytes:27*GiB});
  expect(by("host keeps 3 GiB")).toMatchObject({action:"refused",reason:"host-short",deltaBytes:0});
- expect(by("at cap")).toMatchObject({action:"none",reason:"at-cap"});expect(by("below threshold").action).toBe("none");
+ expect(by("at cap")).toMatchObject({action:"grow",reason:"ok"});expect(by("m live rust image 40 GiB at its cap, 34 GiB used, host 106 GiB free: grows by the host share, detached image")).toMatchObject({action:"grow",targetBytes:68*GiB});expect(by("m live rust image 40 GiB at its cap, a holder waits for the quiet moment").action).toBe("wait");expect(by("m image of 120 GiB stops at the host-derived maximum").targetBytes).toBe(128*GiB);expect(by("below threshold").action).toBe("none");
  expect(by("budget room only 2 GiB")).toMatchObject({action:"grow",deltaBytes:2*GiB});expect(by("budget exhausted")).toMatchObject({action:"refused",reason:"budget"});
- expect(by("linux online while held")).toMatchObject({action:"grow",mode:"online"});expect(by("unknown platform")).toMatchObject({action:"refused",reason:"unsupported"});
+ expect(by("linux has no image to grow")).toMatchObject({action:"refused",reason:"unsupported"});expect(by("windows has no image to grow")).toMatchObject({action:"refused",reason:"unsupported"});expect(by("unknown platform")).toMatchObject({action:"refused",reason:"unsupported"});
  expect(by("keep raised by machine floor, clamped").action).toBe("grow");
 });
 test("a plan never shrinks, never passes the cap, never leaves the host below its keep, and always keeps whole alignment steps",()=>{
@@ -41,12 +41,12 @@ test("a plan never shrinks, never passes the cap, never leaves the host below it
   const facts=row.facts as {capacityBytes:number;usedBytes:number;hostFreeBytes:number;budgetRoomBytes?:number},out=plan(row);
   expect(out.targetBytes).toBeGreaterThanOrEqual(facts.capacityBytes);expect(out.targetBytes).toBeGreaterThanOrEqual(Math.min(facts.usedBytes,out.targetBytes));
   if(out.action==="grow"||out.action==="wait"){
-   grows++;expect(out.deltaBytes).toBeGreaterThanOrEqual(GiB);expect(out.targetBytes%GiB).toBe(0);expect(out.targetBytes).toBeLessThanOrEqual(32*GiB*(row.platform==="darwin"?1:4));
+   grows++;expect(out.deltaBytes).toBeGreaterThanOrEqual(GiB);expect(out.targetBytes%GiB).toBe(0);expect(out.targetBytes).toBeLessThanOrEqual(Math.max(32*GiB,facts.capacityBytes>=32*GiB?128*GiB:0));
    expect(facts.hostFreeBytes-out.deltaBytes-NATIVE_IMAGE_GROWTH_V1.initialBytes).toBeGreaterThanOrEqual(NATIVE_IMAGE_GROWTH_V1.hostKeepBytes);
    if(facts.budgetRoomBytes!==undefined)expect(out.deltaBytes).toBeLessThanOrEqual(facts.budgetRoomBytes);
   }else expect(out.deltaBytes).toBe(0);
  }
- expect(grows).toBeGreaterThan(50);
+ expect(grows).toBeGreaterThan(40);
 });
 test("the lane sizing equals the oracle, lowers the gate of a small host to the measured need and keeps the preferred size of a roomy host",()=>{
  const ours=corpus.lane.map(row=>{const out=nativeImageLaneSizingV1(rule,row.root,row.samples);return out.measuredNeedBytes===undefined?{changed:false}:{changed:true,needBytes:out.needBytes,measuredNeedBytes:out.measuredNeedBytes,headroomPercent:out.rule.headroomPercent};});
@@ -55,7 +55,7 @@ test("the lane sizing equals the oracle, lowers the gate of a small host to the 
  const choose=(given:NativeImageShardRuleV1,hostFreeBytes:number)=>nativeImageShardSelectV1({rule:given,platform:"darwin",live:new Map(),path:"u/l/lane1/x",hostFreeBytes});
  const scaled=(given:NativeImageShardRuleV1)=>({...given,volumeBytes:400e9});
  expect(choose(scaled(rule),21*GiB)).toMatchObject({kind:"refused",reason:"host-free"});
- const small=choose(scaled(sized.rule),40e9+13*GiB);expect(small).toMatchObject({kind:"birth",capacityBytes:13*GiB});
+ const small=choose(scaled(sized.rule),34359738368+13*GiB);expect(small).toMatchObject({kind:"birth",capacityBytes:13*GiB});
  const roomy=choose(scaled(sized.rule),200*GiB);expect(roomy).toMatchObject({kind:"birth",capacityBytes:32*GiB});
  expect(nativeImageLaneSizingV1(rule,0,[]).rule).toBe(rule);
 });
@@ -66,16 +66,6 @@ test("a lane need above what the cap holds with its headroom is cut to it, so th
  expect(choose(nativeImageLaneSizingV1(rule,0,[30*GiB]))).toMatchObject({kind:"refused",reason:"cap"});
  expect(choose(sized)).toMatchObject({kind:"birth",capacityBytes:32*GiB});
  expect(nativeImageLaneSizingV1(rule,0,[5*GiB,7*GiB],"darwin").needBytes).toBe(7*GiB);
-});
-test("an online stretch runs the closed Linux commands in order, truncates before the loop device re-reads, and never shrinks",async()=>{
- const calls:string[]=[],image="/x/fixed.img";
- await growNativeImageOnlineV1({image,currentBytes:16*GiB,targetBytes:24*GiB,run:async(program,args)=>{calls.push(program+" "+args.join(" "));return program.endsWith("losetup")&&args[0]==="--associated"?"/dev/loop7\n":"";},extend:(path,bytes)=>{calls.push("extend "+path+" "+bytes);}});
- expect(calls).toEqual(["/usr/sbin/losetup --associated /x/fixed.img --noheadings --output NAME","extend /x/fixed.img "+24*GiB,"/usr/sbin/losetup --set-capacity /dev/loop7","/usr/sbin/resize2fs /dev/loop7"]);
- await expect(growNativeImageOnlineV1({image,currentBytes:16*GiB,targetBytes:16*GiB,run:async()=>"",extend:()=>{}})).rejects.toThrow("larger-aligned-image-size-required");
- await expect(growNativeImageOnlineV1({image,currentBytes:16*GiB,targetBytes:24*GiB,run:async()=>"\n",extend:()=>{calls.push("never");}})).rejects.toThrow("loop-device-of-the-image-required");
- expect(calls).not.toContain("never");
- expect(nativeImageGrowthTextV1("en","grown",{image:"a",from:1,to:2,free:3})).toContain("grew from 1 MiB to 2 MiB");expect(nativeImageGrowthTextV1("de","wait",{image:"a",to:2})).toContain("ruhigen Moment");
- for(const key of Object.keys(NATIVE_IMAGE_GROWTH_V1.messages)as(keyof typeof NATIVE_IMAGE_GROWTH_V1.messages)[]){expect(NATIVE_IMAGE_GROWTH_V1.messages[key].en.length).toBeGreaterThan(10);expect(NATIVE_IMAGE_GROWTH_V1.messages[key].de.length).toBeGreaterThan(10);}
 });
 const serial=()=>{let tail=Promise.resolve();return<T>(body:()=>Promise<T>):Promise<T>=>{const next=tail.then(body);tail=next.then(()=>undefined,()=>undefined);return next;};};
 const born=(directory:string,capacityBytes:number)=>appendNativeImageShardEventV1(directory,{type:"born",id:"lane1",key:"lane1",root:0,path:"u/l/lane1",capacityBytes,atMs:1});
@@ -100,9 +90,13 @@ test("a planned growth that fails for another reason raises and logs nothing",as
  try{born(directory,16*GiB);const log:string[]=[];await expect(growNativeImageShardPlannedV1(grower(directory,log,{lifecycle:fakeLifecycle(log,Error("boom"))}) as never)).rejects.toThrow("boom");expect(nativeImageShardFoldV1(readNativeImageShardLedgerV1(directory)).get("lane1")!.capacityBytes).toBe(16*GiB);}
  finally{rmSync(directory,{recursive:true,force:true});}
 });
-test("an online platform grows without any lease while the image stays mounted and held",async()=>{
- const directory=mkdtempSync(join(testScratchRootV1("growth"),"online-"));
- try{born(directory,16*GiB);const log:string[]=[];const out=await growNativeImageShardPlannedV1(grower(directory,log,{platform:"linux",lease:async()=>{throw Error("no lease for an online stretch");},online:async(_layout:unknown,from:number,to:number)=>{log.push("online "+from+" "+to);}}) as never);expect(out).toEqual({kind:"grown",capacityBytes:30*GiB});expect(log).toEqual(["online "+16*GiB+" "+30*GiB]);}
+test("the closed growth messages exist in English and German and fill their values",()=>{
+ expect(nativeImageGrowthTextV1("en","grown",{image:"a",from:1,to:2,free:3})).toContain("grew from 1 MiB to 2 MiB");expect(nativeImageGrowthTextV1("de","wait",{image:"a",to:2})).toContain("ruhigen Moment");
+ for(const key of Object.keys(NATIVE_IMAGE_GROWTH_V1.messages)as(keyof typeof NATIVE_IMAGE_GROWTH_V1.messages)[]){expect(NATIVE_IMAGE_GROWTH_V1.messages[key].en.length).toBeGreaterThan(10);expect(NATIVE_IMAGE_GROWTH_V1.messages[key].de.length).toBeGreaterThan(10);}
+});
+test("a platform without a mounted image refuses the planned growth and never takes a lease",async()=>{
+ const directory=mkdtempSync(join(testScratchRootV1("growth"),"unsupported-"));
+ try{born(directory,16*GiB);const log:string[]=[];const out=await growNativeImageShardPlannedV1(grower(directory,log,{platform:"linux",lease:async()=>{throw Error("no lease for an unsupported platform");}}) as never);expect(out).toEqual({kind:"refused",reason:"unsupported"});expect(log).toEqual([]);}
  finally{rmSync(directory,{recursive:true,force:true});}
 });
 const run=(program:string,args:readonly string[])=>{const row=spawnSync(program,[...args],{encoding:"utf8",env});if(row.status!==0)throw Error(program+" "+args.join(" ")+": "+row.stderr+row.stdout);return row.stdout;};

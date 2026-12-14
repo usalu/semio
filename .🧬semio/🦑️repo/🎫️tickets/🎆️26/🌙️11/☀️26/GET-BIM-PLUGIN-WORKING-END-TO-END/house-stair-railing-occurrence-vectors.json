@@ -1,0 +1,98 @@
+[
+  {
+    "id": 2068,
+    "entity": "IfcMember",
+    "prefix": "IFCMEMBER",
+    "tag": "sr-cellar:stringer",
+    "label": "Cellar Stair",
+    "kind": "STRINGER",
+    "guid": "11x$Pv2ftb30uysRMoB3LS",
+    "storey": 486,
+    "points": 108,
+    "faces": 208
+  },
+  {
+    "id": 2088,
+    "entity": "IfcMember",
+    "prefix": "IFCMEMBER",
+    "tag": "sr-main:stringer",
+    "label": "Main Stair",
+    "kind": "STRINGER",
+    "guid": "0KacwGh7EySikY6Hib0POu",
+    "storey": 488,
+    "points": 48,
+    "faces": 80
+  },
+  {
+    "id": 2094,
+    "entity": "IfcRailing",
+    "prefix": "IFCRAILING",
+    "tag": "rl-cellar",
+    "label": "Cellar Stair Railing",
+    "kind": "GUARDRAIL",
+    "guid": "1zFrX_h8kitfcHGgWxWKl9",
+    "storey": 488,
+    "points": 80,
+    "faces": 124
+  },
+  {
+    "id": 2100,
+    "entity": "IfcPlate",
+    "prefix": "IFCPLATE",
+    "tag": "rl-cellar:infill",
+    "label": "Cellar Stair Railing",
+    "kind": "SHEET",
+    "guid": "2CUzPdbZcx8tRr1l2waeXT",
+    "storey": 488,
+    "points": 56,
+    "faces": 84
+  },
+  {
+    "id": 2106,
+    "entity": "IfcRailing",
+    "prefix": "IFCRAILING",
+    "tag": "rl-main",
+    "label": "Stair Opening Railing",
+    "kind": "GUARDRAIL",
+    "guid": "2eq76nPo2MSTaSXvdgrk2i",
+    "storey": 492,
+    "points": 58,
+    "faces": 92
+  },
+  {
+    "id": 2112,
+    "entity": "IfcMember",
+    "prefix": "IFCMEMBER",
+    "tag": "rl-main:baluster",
+    "label": "Stair Opening Railing",
+    "kind": "POST",
+    "guid": "3HYIYP1eejBZsmPpt6HDWR",
+    "storey": 492,
+    "points": 280,
+    "faces": 420
+  },
+  {
+    "id": 2118,
+    "entity": "IfcRailing",
+    "prefix": "IFCRAILING",
+    "tag": "rl-ramp-left",
+    "label": "Entrance Ramp Railing Left",
+    "kind": "GUARDRAIL",
+    "guid": "0vJCey2$rlOOZVWC5SVErm",
+    "storey": 488,
+    "points": 106,
+    "faces": 172
+  },
+  {
+    "id": 2124,
+    "entity": "IfcRailing",
+    "prefix": "IFCRAILING",
+    "tag": "rl-ramp-right",
+    "label": "Entrance Ramp Railing Right",
+    "kind": "GUARDRAIL",
+    "guid": "2UFVTRVfqqIIQ$U1Rnwq4h",
+    "storey": 488,
+    "points": 106,
+    "faces": 172
+  }
+]

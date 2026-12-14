@@ -1,0 +1,5 @@
+# Cold Sweep Gap Vectors
+
+The language-neutral fixture records seven flat-host clipping cases, including unsorted and overlapping cuts, trimmed endpoints, vertical exclusion, adjacent cuts, and strict height boundaries. A ticket-local Python oracle checks each expectation against both a direct transcription of the warm sweep clipping rules and an independent endpoint partition. All seven passed in run 20261212T040732932Z-55691-11d25y. This does not execute the Rust warm implementation or validate funded source authority.
+
+The intended consumer is a future scalar cursor in element-solids/wall-sweeps, compiled by semio-s-artifact-bim-model-curtain-walls. It must take the exact side interval from shape_face_ends, scan published OriginalFlatOpeningCuts rows without allocation, filter against the sweep height and paid profile rise, and emit the remaining intervals in order. The paid runner must bind the issued snapshot, host, operation, generation and retirement separately. Production code has no consumer for a standalone helper yet, so no unused source was staged.

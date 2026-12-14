@@ -1,0 +1,49 @@
+{
+  "schema": "house-tag-cohort-v1",
+  "captures": [
+    "\ud83d\uddd1\ufe0fgenerated/acceptance-1796803866284-2d4b3063/Family-House.ifc",
+    "\ud83d\uddd1\ufe0fgenerated/house-content-preview/ifc-flight-without-body.ifc"
+  ],
+  "annotations": [
+    {
+      "id": 3553,
+      "name": "tag-g-entry-size",
+      "object_type": "Tag",
+      "texts": [
+        "1.00 \u00d7 2.15"
+      ]
+    },
+    {
+      "id": 3561,
+      "name": "tag-g-hall",
+      "object_type": "Tag",
+      "texts": [
+        "0.01"
+      ]
+    },
+    {
+      "id": 3569,
+      "name": "tag-g-south-name",
+      "object_type": "Tag",
+      "texts": [
+        "Ground South"
+      ]
+    },
+    {
+      "id": 3577,
+      "name": "tag-g-south-type",
+      "object_type": "Tag",
+      "texts": [
+        "Exterior Wall 37"
+      ]
+    },
+    {
+      "id": 3585,
+      "name": "note-g-site",
+      "object_type": "TextNote",
+      "texts": [
+        "Check the plinth level on site"
+      ]
+    }
+  ]
+}

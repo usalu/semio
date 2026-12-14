@@ -10314,26 +10314,26 @@
     ]
    },
    {
-    "id": "pull-away-18",
+    "id": "pull-away-16",
     "key": true,
     "title": {
-     "en": "Pulled away 18 m",
-     "de": "Nach 18 m angefahren"
+     "en": "Pulled away 16 m",
+     "de": "Nach 16 m angefahren"
     },
     "description": {
-     "en": "Technical key of depart: 18 m from the stop at constant 4 m/s.",
-     "de": "Technische Schlüsselstellung von Abfahrt: 18 m von der Haltestelle bei konstant 4 m/s."
+     "en": "Technical key of depart: 16 m from the stop at constant 4 m/s.",
+     "de": "Technische Schlüsselstellung von Abfahrt: 16 m von der Haltestelle bei konstant 4 m/s."
     },
     "bones": {
      "wheel-f": {
-      "angleDeg": -2148.59
+      "angleDeg": -1909.86
      },
      "wheel-r": {
-      "angleDeg": -2148.59
+      "angleDeg": -1909.86
      }
     },
     "root": {
-     "x": 18,
+     "x": 16,
      "y": 0,
      "angleDeg": 0
     },
@@ -10799,7 +10799,7 @@
      },
      {
       "t": 11,
-      "pose": "pull-away-18",
+      "pose": "pull-away-16",
       "ease": "linear"
      }
     ],

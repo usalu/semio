@@ -1,0 +1,7 @@
+# House ramp quantity vectors
+
+[Language-independent vectors](house-ramp-quantity-vectors.json) record ordered measure names, IFC row IDs, warm rooted key, set and relation GlobalIds, and independent mesh area and volume for each part. IfcOpenShell 0.8.4 and Shapely evaluated both held IFC4 exports with identical results (run 20261213T090859502Z-74717-yn04pl); independently reproducing the warm GUID hash matched all twelve IDs (run 20261213T090909231Z-74744-67os3q). Floating mesh values in the JSON are nominal; the direct computed error was under 5e-15.
+
+The warm emitter makes two flights then three landings as aggregate parts of #2126, so they are not registered in links.elements and their rooted keys fall back to their actual entity numbers. The ramp parent is contained and registered under rp-entry, so its root key uses that authored ID. In each landing quantity group Width precedes Length; in the flights Length precedes Width.
+
+The authored ramp path segments are 6 and 5 m long; width is 1.2, rise is 0.5 and thickness is 0.2. Its five independently triangulated part volumes are 0.9, 0.66 and 0.36 three times, summing to 2.64; their projected areas sum to 13.2. The warm implementation derives area from the plan strip and gross volume from solid BODY group volumes, so this rectangle calculation is a check for this fixture rather than a general replacement. The parent has no shape of its own; its geometry is on the children.

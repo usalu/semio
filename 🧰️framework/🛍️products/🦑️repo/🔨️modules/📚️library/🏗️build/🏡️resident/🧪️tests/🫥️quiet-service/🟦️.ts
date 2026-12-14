@@ -197,7 +197,7 @@ test("while the worker of a plan reports nothing (held by the host, waiting for 
  await service.start();
  try{
   const asked=requestPlanV1({root:realpathSync(root),implementation,targets:["app:test"],agent:"a",language:"en",environment:env,arguments:["run","x"],tool:"nx",onProgress:(frame:any)=>{if(frame.phase==="slice")lines.push(frame.message.en+" | "+frame.message.de);}});
-  for(let i=0;i<200&&!lines.some(line=>!line.includes("free slice worker")&&line.includes("reported nothing"));i++)await Bun.sleep(20);
+  for(let i=0;i<200&&!lines.some(line=>!line.includes("free slice worker")&&line.includes("without a report"));i++)await Bun.sleep(20);
   const queued=lines.filter(line=>line.includes("free slice worker"));
   expect(queued.length).toBeGreaterThanOrEqual(4);
   expect(queued.every(line=>line.includes("freien Slice-Worker"))).toBe(true);
@@ -206,12 +206,12 @@ test("while the worker of a plan reports nothing (held by the host, waiting for 
  expect(predecessor.every(line=>line.includes("vorherige Dienstgeneration"))).toBe(true);
  const own=lines.filter(line=>!line.includes("free slice worker")&&!line.includes("previous service generation"));
   expect(own[0]).toBeDefined();
-  const elapsed=own.findIndex(line=>line.includes("reported nothing"));
+  const elapsed=own.findIndex(line=>line.includes("without a report"));
   expect(elapsed).toBeGreaterThan(0);
   const db=new Database(":memory:");
   try{
    const expected=db.query<{notice:number},[string,number]>("select case when ?1 = 'worker' and ?2 = 1 then 1 else 0 end as notice");
-   const notices=(frames:string[])=>frames.map(line=>Number(line.includes("reported nothing")));
+   const notices=(frames:string[])=>frames.map(line=>Number(line.includes("without a report")));
    expect(notices(queued)).toEqual(queued.map(()=>expected.get("queue",1)!.notice));
    expect(notices(predecessor)).toEqual(predecessor.map(()=>expected.get("predecessor",1)!.notice));
    expect(notices([own[0]!,own[elapsed]!])).toEqual([expected.get("worker",0)!.notice,expected.get("worker",1)!.notice]);

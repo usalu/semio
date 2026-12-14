@@ -920,7 +920,7 @@ impl ExpressEvaluator<'_> {
                 let rest: Vec<_> = path.collect();
                 let side = rest.last().copied().unwrap_or("");
                 for segment in rest.iter().take(rest.len().saturating_sub(1)) {
-                    if *segment == "ITEM" {
+                    if segment.eq_ignore_ascii_case("ITEM") {
                         let mut next = Vec::new();
                         for value in values {
                             for item in value.items() {
@@ -934,7 +934,7 @@ impl ExpressEvaluator<'_> {
                 let expected = self.evaluate(bound.expression, &mut scope)?;
                 for aggregate in values {
                     let actual = if matches!(aggregate.data.as_ref(), ExpressData::Aggregate { .. }) {
-                        let coordinate = if side == "UPPER" {
+                        let coordinate = if side.eq_ignore_ascii_case("UPPER") {
                             aggregate.lower().checked_add(aggregate.items().len() as i128).and_then(|value| value.checked_sub(1)).ok_or_else(|| error("integer-overflow", "Dynamic aggregate bound overflow"))?
                         } else {
                             aggregate.lower()

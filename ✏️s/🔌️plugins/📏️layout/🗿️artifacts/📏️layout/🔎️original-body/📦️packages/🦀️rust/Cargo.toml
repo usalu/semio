@@ -1,0 +1,32 @@
+[package]
+workspace = "../../.."
+name = "semio-s-artifact-layout-original-body"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = ""
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-artifact-reference = { workspace = true }
+semio-framework-dsl-record = { workspace = true }
+semio-framework-job = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-framework-value-native-owned = { workspace = true }
+semio-plugin = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-s-artifact-layout-layout-model = { workspace = true }
+semio-s-artifact-layout-layout-mutations = { workspace = true }
+semio-plugin-guest-contract = { path = "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️guest-contract/📦️packages/🦀️rust" }
+semio-plugin-runtime-ops-document = { path = "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = { workspace = true }

@@ -1,0 +1,5 @@
+# Mounted House IFC and BCF Pair
+
+The staged `🗑️generated/zat-bcf-pair` regression extends the existing mounted House fixture using one shared snapshot. It retains actual host-queued IFC4 bytes, offers the original host queue to the BCF command, and checks BCF selections against IFCSTAIR and IFCWALL rows in those bytes while preserving existing reference and cancellation checks. The BCF command currently returns inline output and leaves the offered queue for controlled retirement. No Rust compilation or test was run.
+
+The existing BCF writer builds full XML trees and strings per entry in `io/💬️bcf/🦀️.rs:271`; `🗜️deflate/🎒️zip/🦀️.rs:99` accumulates both archive body and central directory, with full entry deflate in `add` and a final Vec in `finish`. Splitting that Vec afterward would not be funded streaming. The minimum upstream path is an issued source-bound BCF entry cursor and bounded XML production, a resumable ZIP/deflate and CRC writer with funded central-directory custody, and direct queue publication plus controlled retirement. Exact byte parity and independent archive/IFC GUID validation are required before wiring mounted completion.

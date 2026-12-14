@@ -207,7 +207,7 @@ export function createSweepLeasePortV1(input:Readonly<{acquire(kind:"selection"|
 }
 
 export type SupersedeReportV1=Readonly<{groups:number;busy:number;skipped:number;headers:number;removed:number;bytes:number;cancelled:boolean}>;
-const recordDirectoriesV1:readonly Readonly<{name:string;pattern?:RegExp}>[]=Object.freeze([{name:"np"},{name:"ip"},{name:"rr"},{name:"inference",pattern:/^(?:emoji-project-json|test-cases)\.json$/u}]);
+const recordDirectoriesV1:readonly Readonly<{name:string;pattern?:RegExp}>[]=Object.freeze([{name:"np",pattern:/^[a-f0-9]{24}-[a-f0-9]{12}\.json$/u},{name:"ip"},{name:"rr"},{name:"inference",pattern:/^(?:emoji-project-json|test-cases)\.json$/u}]);
 
 /** 🧹️ Removes, group by group, the observation blocks that no record header of the group names any more, each group under its non-blocking writer lease (a group a builder writes is skipped as busy): every re-inference writes new blocks and the superseded ones are never read again, so without this the finite inventory of the graph store fills up and no graph command can run. Reports progress per record directory and stops at the next checkpoint when cancelled; `dryRun` only counts. */
 export async function supersedeBuildGraphObservationBlocksV1(root:string,ports:Pick<MemberIndexPortsV1,"lease">,control:MemberScanControlV1,{dryRun=false,minimumBlocks=0,blocksPerHeader=0,graceMilliseconds,now}:Readonly<{dryRun?:boolean;minimumBlocks?:number;blocksPerHeader?:number;graceMilliseconds?:number;now?:number}>={}):Promise<SupersedeReportV1>{
@@ -321,8 +321,9 @@ export async function supersedeBuildGraphClosuresV1(root:string,ports:Pick<Membe
 /** 📉️ What one least-recently-used pass over the optional graph cache did: its bytes before and after (the logical size of every optional leaf, the measure of the optional ledger) against the ledger's fixed limit and the pass's target, and how many groups were retired, busy (their writer is taken), in use (an optional leaf written within the protected idle time) or excluded (the caller's own namespace). */
 export type OptionalLruReportV1=Readonly<{usedBytes:number;maximumBytes:number;targetBytes:number;remainingBytes:number;groups:number;retiredGroups:number;retiredFiles:number;retiredBytes:number;busy:number;protected:number;excluded:number;excludedBytes:number;cancelled:boolean}>;
 type OptionalLeafV1=Readonly<{name:string;path:string;bytes:number;rank:number;mtimeMs:number}>;
+const ownerRecordPathV1=new RegExp(graphStorageSchema.definitions.OptionalQuota.definitions.OwnerRecordPath.const,"u");
 const optionalLeafPatternV1=new RegExp(graphStorageSchema.definitions.OptionalQuota.definitions.OptionalPath.const,"u");
-/** 📌️ The optional units a read still needs resident: the owner record headers (`np/<24 hex>.json`) of the owners of the newest sealed generation, or of its parent while the pointer is a quarantine, and every unit written since a live builder began (`sinceMs`, the oldest holder of the generation custody whose process still runs). No retirement removes a pinned unit, so a read that takes hours never loses the records it wrote or the base it resumes from. */
+/** 📌️ The optional units a read still needs resident: the owner record headers (`np/<24 hex>-<12 hex>.json`, pinned for every selection by `np/<24 hex>`) of the owners of the newest sealed generation, or of its parent while the pointer is a quarantine, and every unit written since a live builder began (`sinceMs`, the oldest holder of the generation custody whose process still runs). No retirement removes a pinned unit, so a read that takes hours never loses the records it wrote or the base it resumes from. */
 export type OptionalPinsV1=Readonly<{keys:ReadonlySet<string>;sinceMs:number|undefined;groups:ReadonlySet<string>;graceGroups:ReadonlySet<string>}>;
 
 /** 📌️ Reads generation and in-flight pins and includes the selected group whose writer lease is already held, before that writer opens its reader. */
@@ -332,7 +333,7 @@ export function pinnedOptionalUnitsV1(root:string,heldSelectionGroup?:string,now
   const pointer=JSON.parse(readFileSync(join(base,"current.json"),"utf8")) as {manifest?:string|null;parent?:string|null},digest=pointer.manifest??pointer.parent??undefined;
   if(digest&&hex.test(digest)){
    const manifest=JSON.parse(readFileSync(join(base,"m",digest+".json"),"utf8")) as {owners?:Record<string,{root?:string}>};
-   for(const row of Object.values(manifest.owners??{}))if(typeof row?.root==="string")keys.add("np/"+createHash("sha256").update(row.root).digest("hex").slice(0,24)+".json");
+   for(const row of Object.values(manifest.owners??{}))if(typeof row?.root==="string")keys.add("np/"+createHash("sha256").update(row.root).digest("hex").slice(0,24));
   }
  }catch{}
  try{
@@ -370,7 +371,10 @@ export function pinInflightOptionalGroupV1(root:string,group:string,pid:number=p
  try{mkdirSync(directory,{recursive:true});writeFileSync(file,JSON.stringify({version:1,group,pid}));}catch{return()=>undefined;}
  return()=>{try{unlinkSync(file);}catch{}};
 }
-const unitPinnedV1=(pins:OptionalPinsV1,key:string,newest:number,group?:string):boolean=>pins.keys.has(key)||pins.sinceMs!==undefined&&newest>=pins.sinceMs||group!==undefined&&key.startsWith("oc/")&&pins.groups.has(group);
+/** 🤝️ Whether a read is in flight: a group with a live holder (its pin is not only the grace of a holder that is gone). The shared owner records are held while one is, because every selection reads them. */
+const readInFlightV1=(pins:OptionalPinsV1):boolean=>[...pins.groups].some(group=>!pins.graceGroups.has(group));
+const ownerOfRecordV1=(key:string):string|undefined=>/^np\/([a-f0-9]{24})-[a-f0-9]{12}\.json$/u.exec(key)?.[1];
+const unitPinnedV1=(pins:OptionalPinsV1,key:string,newest:number,group?:string):boolean=>pins.keys.has(key)||ownerOfRecordV1(key)!==undefined&&pins.keys.has("np/"+ownerOfRecordV1(key))||pins.sinceMs!==undefined&&newest>=pins.sinceMs||group!==undefined&&key.startsWith("oc/")&&pins.groups.has(group)||group==="canonical"&&ownerRecordPathV1.test(key)&&readInFlightV1(pins);
 
 const optionalDirectoryOfV1=(root:string,group:string)=>join(root,"inference",...(group==="canonical"?[]:group.split("/")));
 
@@ -396,7 +400,7 @@ async function optionalLeavesOfV1(root:string,group:string,control:MemberScanCon
 /** ♻️ Retires optional graph cache groups least recently written first until the optional bytes are at most `targetBytes` (the ledger's low-water mark unless given), so an insertion into a full cache stores its records instead of being declined. Optional leaves are recomputable accelerators that no generation, pin or mandatory publication names; a group is retired only under its non-blocking writer lease (every reader and writer of a namespace holds it, so a busy group is skipped, never waited for), never when it is the caller's own (`exclude`) and never while an optional leaf of it is younger than the protected idle time. Its member index is compacted to the leaves that remain. Reports progress per group and checks cancellation during inventory and retirement. A dry run only plans. */
 async function retireOptionalGroupsPassV1(root:string,ports:Pick<MemberIndexPortsV1,"lease">,control:MemberScanControlV1,{targetBytes=graphStorageSchema.definitions.OptionalQuota.definitions.DefaultPolicy.const.lowWaterBytes,dryRun=false,exclude=[],protectedMilliseconds=M.groupProtectedIdleMilliseconds,now=Date.now(),pins=pinnedOptionalUnitsV1(root)}:Readonly<{targetBytes?:number;dryRun?:boolean;exclude?:readonly string[];protectedMilliseconds?:number;now?:number;pins?:OptionalPinsV1}>):Promise<OptionalLruReportV1>{
  if(!Number.isSafeInteger(targetBytes)||targetBytes<0)throw Error("exact-optional-graph-target-bytes-required");
- const groups:{group:string;newest:number;bytes:number;free:number}[]=[];
+ const groups:{group:string;newest:number;bytes:number;free:number;overShare:boolean}[]=[],ownerShareBytes=Math.floor(graphStorageSchema.definitions.OptionalQuota.definitions.DefaultPolicy.const.maximumBytes*graphStorageSchema.definitions.OptionalQuota.definitions.OwnerRecordShare.const.basisPoints/10000);
  let cancelled=false;
  for(const group of ["canonical",...listBuildGraphMemberGroupsV1(root).filter(group=>group.startsWith("selections/")||group.startsWith("contexts/"))]){
   const inventory=await optionalLeavesOfV1(root,group,control);
@@ -406,13 +410,14 @@ async function retireOptionalGroupsPassV1(root:string,ports:Pick<MemberIndexPort
    bytes+=leaf.bytes;
    if(!unitPinnedV1(pins,optionalEntryOfV1(leaf.name)??leaf.name,leaf.mtimeMs,group))free+=leaf.bytes;
   }
-  if(bytes>0)groups.push({group,newest:inventory.newest,bytes,free});
+  const ownerBytes=group==="canonical"?inventory.leaves.filter(leaf=>ownerRecordPathV1.test(optionalEntryOfV1(leaf.name)??leaf.name)).reduce((sum,leaf)=>sum+leaf.bytes,0):0,overShare=ownerBytes>ownerShareBytes;
+  if(bytes>0)groups.push({group,newest:overShare?0:inventory.newest,bytes,free,overShare});
  }
  groups.sort((left,right)=>left.newest-right.newest||(left.group<right.group?-1:left.group>right.group?1:0));
  const usedBytes=groups.reduce((sum,row)=>sum+row.bytes,0);let remaining=usedBytes,retiredGroups=0,retiredFiles=0,retiredBytes=0,busy=0,protectedGroups=0,excluded=0,excludedBytes=0;
- for(let at=0;at<groups.length&&remaining>targetBytes&&!cancelled;at++){
+ for(let at=0;at<groups.length&&!cancelled;at++){
   if(control.cancelled()){cancelled=true;break;}
-  const row=groups[at]!;await control.progress(row.group,at,groups.length);await turn();
+  const row=groups[at]!;if(remaining<=targetBytes&&!row.overShare)break;const ownerOnly=remaining<=targetBytes;await control.progress(row.group,at,groups.length);await turn();
   if(control.cancelled()){cancelled=true;break;}
   if(exclude.includes(row.group)){excluded++;excludedBytes+=row.bytes;continue;}
   if(memberGroupProtectedV1(row.newest,now,protectedMilliseconds)){protectedGroups++;continue;}
@@ -427,7 +432,7 @@ async function retireOptionalGroupsPassV1(root:string,ports:Pick<MemberIndexPort
    let bytes=0,files=0,scanned=0;
    for(const leaf of inventory.leaves){
     if(++scanned%256===0){await turn();if(control.cancelled()){cancelled=true;break;}}
-    if(unitPinnedV1(pins,optionalEntryOfV1(leaf.name)??leaf.name,leaf.mtimeMs,row.group))continue;
+    if(unitPinnedV1(pins,optionalEntryOfV1(leaf.name)??leaf.name,leaf.mtimeMs,row.group)||ownerOnly&&!ownerRecordPathV1.test(optionalEntryOfV1(leaf.name)??leaf.name))continue;
     try{unlinkSync(leaf.path);}catch(error){if(absent(error))continue;throw error;}
     files++;bytes+=leaf.bytes;
    }
@@ -449,7 +454,7 @@ export async function retireBuildGraphOptionalGroupsLruV1(root:string,ports:Pick
 /** 🧺️ The retirement unit of an optional leaf inside one group: a record header with its packs and temporaries (`np|ip|rr/<24 hex>.json…`), a memory record pack with its index (`mr/<stem>`), else the leaf itself. Observation blocks are shared by headers and belong to no unit, the supersede sweep retires them once no header names them. */
 export function optionalEntryOfV1(name:string):string|undefined{
  if(/(?:^|\/)ob\//u.test(name))return undefined;
- return /^(oc\/[a-f0-9]{2}\.pack)(?:\.tmp)?$/u.exec(name)?.[1]??/^((?:np|ip|rr)\/[a-f0-9]{24}\.json)(?:\.|$)/u.exec(name)?.[1]??/^(mr\/[0-9a-z]+-[0-9]+-[a-f0-9]{16})\.(?:pack|idx)/u.exec(name)?.[1]??name;
+ return /^(oc\/[a-f0-9]{2}\.pack)(?:\.tmp)?$/u.exec(name)?.[1]??/^((?:np\/[a-f0-9]{24}-[a-f0-9]{12}|(?:ip|rr)\/[a-f0-9]{24})\.json)(?:\.|$)/u.exec(name)?.[1]??/^(mr\/[0-9a-z]+-[0-9]+-[a-f0-9]{16})\.(?:pack|idx)/u.exec(name)?.[1]??name;
 }
 
 /** 📉️ What one in-group pass did: the group's bytes plus the bytes of the other groups before and after, against the target, how many units lost only their accelerator packs (`shedUnits`, `shedBytes`) and how many were retired whole or protected. */

@@ -39,3 +39,37 @@ No code path can make an old boot poll directives: the poll lives in the boot pr
 - Rust healer/mesh tests (`cargo test` of the twins) not run; the enum/policy additions are JSON-only and `plan()` reads rules by name.
 - The healer change is replica TS/MJS (loaded by the daemon): it takes effect only after a worker/server daemon restarts on it. INSTALL REQUEST (MSH): replica healer sidecar (`🚑️healer/🟨️.mjs`, healer + mesh schemas); it only affects g1-server/m03/m05/m06/m08/m12/m14 which already run sidecars.
 - m02, m11, m15, m16, m17, m07 need a manual action on the machine (restart the replica service / run `boot.mjs install --worktree <wt> --store /Users/Shared/semio-store`, bring m15's `tech.semio.fleet.mesh` service up, wake m07). Not possible from here without credentials.
+
+# MSH wave 12/13 (13 Dec 2026, 06:45 to 07:00): worker health through the mesh gate
+
+Channel: `node ~/Library/Application\ Support/semio/fleet/mesh/mesh.mjs call <g1-mNN> <verb>` on g1-server. The gate verbs are `status stopped resume restart-replica collect reap adopt ping` (there is no `free-disk`: it is `collect`). Status script: `msh-status.py` (this folder). Raw answers were kept in `🗑️generated/msh` (removed by another lane's wipe, only my numbers below remain).
+
+## Before / after (free disk GiB, boot, native digest, blocked)
+| worker | reachable | before | after | notes |
+|---|---|---|---|---|
+| m01 | yes | 20.8, boot 36, 1bebf2ea | 16.8 | still above 16, dropping (builds); nothing stopped, no zombies |
+| m03 | yes | 42.3 | 42.0 | healthy |
+| m06 | yes | 7.6 | 5.6 | `collect` freed 0 (blocked by build-images 51.7, user-cache 16.5 GiB, census-only); old fleet status text (missing shims) is stale: the file exists since 11 Dec 18:27 |
+| m08 | yes | 6.3 | 6.4 | `collect` freed 14 MB; `restart-replica` 60528 -> 54096, running, no stall; build images 61 GiB census-only; the 693471-event stall in fleet status is a 15.7 h old record |
+| m12 | yes | 21.4 | 21.2 | healthy; ready.json says repo-mcp ready; "tool dispatch 101" was a 2026-12-08 log |
+| m14 | yes | 53.9 | 55.5 | healthy; `resolve_retired_puts` exists in `Faults` and engine today: compile fault was a half-applied tree, stale |
+| m15 | yes | 1.9 | 3.6 | `collect` freed 0.7 MB; native digest 6e9e92c2 differs from 1bebf2ea (old native), build images 57 GiB, worktree-source reported 25.9 GiB in one census; needs disk before a restart is useful |
+| m17 | yes | 22.9 | 23.1 | NOT blocked any more (`blocked: null`, daemon alive), the daemon.lock hang cleared by itself |
+| m02 m07 m10 m11 m13 m16 m18 | no (not in the roster) | | | need Step A (boot program) from a person |
+| m04 m19 | no | | | dark |
+| m05 | no | | | sshd missing, Step C |
+`stopped` and `reap` on all 8 reachable: no stopped agents, no zombies, nothing signalled. Memory/swap is not in the gate status (only the old fleet status shows the 0.8 GB / 18 to 32 GB swap of m17/m18; both cannot be reached to reread).
+
+## Actions taken
+`status` x2 on 8 workers, `stopped`, `reap` on 8, `collect` on m06 m08 m15, `restart-replica` on m08, `repo fleet collect g1-m15 g1-m08 g1-m06 --what=cache-images,... --dry-run`: requests filed (2ba9d2bf856f, 43d56f5dfe4c, d6768565df80) and unanswered after 150 s: retired workers do not serve them (also old requests pile in their origin folders). Nothing lifted, nothing restarted on g1-server.
+
+## Diagnosis of the remaining faults
+- m02 vitest "Concrete captured workspace path required": the guard in `authorizers/📦️workspace/🟦️.ts` rejects any path with a `node_modules` segment by design; on m02 vitest resolved to the real path `.cache/b/d/m/j/<hash>/node_modules/vitest/...` because its dependency binding was broken (earlier dependencies-failed, binding mismatch), while on g1-server `node_modules` is a symlink into that folder. (a)/(c): old code, needs Step A; not reproducible here, no source change.
+- m06 shims: (a) stale, file exists.
+- m07 "Unowned Cargo compiler configuration flag": `.cargo/config.toml` (staged, 05:32) adds `-Z share-generics=yes` for wasm32-wasip2; the live admission schema already owns it (`unstable` list), so current code admits it and m07 (old code) refuses it: (a). Open, not mine: the new test `admission/🧪️tests/wasip2-generics.test.ts` (untracked) fails 0/2 because the schema admits the flag for any receiver and target; the scoping (wasm32-wasip2 + rustflags only, no override) is unfinished work of ticket 26/11/22 and is a `🏃️process` file, not fixed here.
+- m10 EACCES lstat on `2d/.../🦀️rust/Cargo.toml` (log 11 Dec 03:54): worker-local permissions or a missing file at that time; (c) person on the machine runs `ls -ld` on the path after Step A.
+- m12: (a). m14 replica-engine compile: (a). m19: dark, repo-cli compile log is from 8 Dec: (a).
+No source file was changed.
+
+## Open person actions
+Step A for m02 m07 m10 m11 m13 m16 m18; Step B for m04 m19; Step C m05; disk (build images) for m06 m08 m15 m11 m16; m17 none. Updated in `operator-actions-1212.md`.

@@ -1,7 +1,7 @@
 //! 🪢️ Original vectors stream into one funded output directory without cloning payloads.
 use semio_framework_value_original_vector::OriginalVectorCursor;
 use crate::{RetainedWorkOutcome,RetirementDemand,ValueError,ValueRefusalKind,list::{PagedList,PagedListError,PagedListReservationOutcome,PagedListReservationFailure,PagedListReleaseOutcome,PagedListReleaseFailure},retirement::RetireOwned,retained_clone::{RetainedCloneClose,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep}};
-use semio_framework_value_control_contract::{OriginalEffectReply as Reply,OriginalEffectReplyComplete as Complete,RetainedAllocationEffect as Effect,retained_clone_grant_admits};
+use semio_framework_value_control_contract::{OriginalEffectReply as Reply,OriginalEffectReplyComplete as Complete,RetainedAllocationEffect as Effect};
 use semio_framework_value_retirement::{OriginalRetirementFailure as Failure,OriginalRetirementCloseLoan as Loan,OriginalRetirementPoll,retirement::controlled::ControlledRetirement,ErasedSnapshotRetirement};
 use std::mem::{ManuallyDrop,size_of};
 fn invalid()->ValueError{ValueError::invariant("original vector concatenation lost its declared ownership frontier")}
@@ -22,7 +22,6 @@ impl<T:RetireOwned> OriginalVectorConcat<T>{
  fn header(bytes:usize)->RetirementDemand{RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()}}
  fn nested(mut demand:RetirementDemand)->Result<RetirementDemand,ValueError>{demand.depth=demand.depth.checked_add(1).ok_or_else(invalid)?;Ok(demand)}
  fn child<'a>(effect:&'a mut Effect<'_>)->Result<Effect<'a>,ValueError>{let grant=effect.grant();let maximum=effect.remaining_work_units()?;effect.reborrow(RetainedCloneGrant{maximum_depth:grant.maximum_depth.checked_sub(1).ok_or_else(invalid)?,..grant},maximum)}
- fn funded(effect:&mut Effect<'_>,demand:RetirementDemand,work:u64)->Result<bool,ValueError>{Ok(retained_clone_grant_admits(effect.grant(),demand)&&effect.remaining_work_units()?>=work)}
  fn pay(effect:&mut Effect<'_>,work:u64)->Result<(),ValueError>{if effect.performed(work)?{Ok(())}else{Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original concatenation exceeded its Work"))}}
  fn progress(d:RetirementDemand)->RetainedCloneProgress{RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,retained_capacity_bytes:d.capacity_bytes,released_bytes:d.release_bytes}}
  /// 📏️ Quotes the actual page reservation, original admission or retained cursor publication.
@@ -36,7 +35,7 @@ impl<T:RetireOwned> OriginalVectorConcat<T>{
  /// 🤝️ Moves the input only into resident custody and completes after its directory publication.
  pub fn push_into<'r>(&mut self,input:&mut Option<Vec<T>>,effect:&mut Effect<'_>,reply:Reply<'r,RetainedCloneStep,ValueError>)->Result<Complete<'r,RetainedCloneStep,ValueError>,ValueError>{
   let d=self.push_demand()?;let work=self.push_work_demand()?;
-  if !Self::funded(effect,d,work)?{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}
+  if !effect.funds(d,work)?{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}
   if let Some(cursor)=self.pending.as_ref(){let total=self.total.checked_add(cursor.remaining().len()).ok_or_else(invalid)?;Self::pay(effect,work)?;let turn=self.chunks.push_reserved_source_step(&mut self.pending,work,effect.grant());if turn.result.as_ref().is_ok_and(|step|matches!(step,RetainedCloneStep::Complete(_))){self.total=total}return Ok(reply.complete(turn.result.map(|step|match step{RetainedCloneStep::Complete(mut p)=>{p.copied_bytes=d.copy_bytes;RetainedCloneStep::Complete(p)},other=>other})))}
   if !self.chunks.has_reserved_slot(){let turn=self.chunks.reserve_one_funded(effect);let result=turn.result.map(|outcome|match outcome{semio_framework_value_paged_list::PagedListReservationOutcome::Denied=>RetainedCloneStep::Progress(Default::default()),semio_framework_value_paged_list::PagedListReservationOutcome::Ready(p)=>RetainedCloneStep::Progress(p)}).map_err(|e|match e{semio_framework_value_paged_list::PagedListReservationFailure::Work(error)=>error,semio_framework_value_paged_list::PagedListReservationFailure::Allocation{error,copied_bytes}=>ValueError::literal(ValueRefusalKind::OwnershipLimit,error.reason).with_retained_progress(RetainedCloneProgress{copied_items:usize::from(copied_bytes!=0||error.allocated_bytes!=0),copied_bytes,retained_capacity_bytes:error.allocated_bytes,..Default::default()})});return Ok(reply.complete(result))}
   let len=input.as_ref().ok_or_else(invalid)?.len();self.total.checked_add(len).ok_or_else(invalid)?;
@@ -46,7 +45,7 @@ impl<T:RetireOwned> OriginalVectorConcat<T>{
  pub fn finish_demand(&self)->Result<RetirementDemand,ValueError>{if self.closing||self.phase!=0||self.pending.is_some(){return Err(invalid())}let mut d=Self::header(size_of::<Option<Vec<T>>>()+size_of::<u8>());d.capacity_bytes=semio_framework_value_control_contract::allocation::backing::exact_vector_bytes::<T>(self.total)?;Ok(d)}
  pub fn finish_work_demand(&self)->Result<u64,ValueError>{self.finish_demand()?;Ok(1)}
  pub fn finish_into<'r>(&mut self,effect:&mut Effect<'_>,reply:Reply<'r,RetainedCloneStep,ValueError>)->Result<Complete<'r,RetainedCloneStep,ValueError>,ValueError>{
-  let d=self.finish_demand()?;if !Self::funded(effect,d,1)?{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}
+  let d=self.finish_demand()?;if !effect.funds(d,1)?{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}
   if effect.actual().is_some(){return Err(invalid())}Self::pay(effect,1)?;*effect.actual()=Some(0);
   let output=match semio_framework_value_control_contract::allocation::backing::allocate_exact_vector::<T>(self.total){Ok(output)=>output,Err(error)=>return Ok(reply.complete(Err(error)))};*effect.actual()=Some(d.capacity_bytes);*self.output=Some(output);self.phase=4;Ok(reply.complete(Ok(RetainedCloneStep::Complete(Self::progress(d)))))
  }
@@ -59,7 +58,7 @@ impl<T:RetireOwned> OriginalVectorConcat<T>{
  }
  pub fn advance_work_demand(&self,body:usize)->Result<u64,ValueError>{self.demand(body)?;if self.phase==4||self.returned.is_some(){return Ok(1)}let Some(chunk)=self.chunks.get(self.index)else{return Ok(1)};if chunk.remaining().is_empty()&&!chunk.terminal_is_empty()&&chunk.close_started(){chunk.next_computational_work(body)}else{Ok(1)}}
  pub fn advance_into<'r>(&mut self,body:usize,effect:&mut Effect<'_>,reply:Reply<'r,RetainedCloneStep,Failure>)->Result<Complete<'r,RetainedCloneStep,Failure>,ValueError>{
-  let d=self.demand(body)?;let work=self.advance_work_demand(body)?;if !Self::funded(effect,d,work)?{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}
+  let d=self.demand(body)?;let work=self.advance_work_demand(body)?;if !effect.funds(d,work)?{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}
   if self.phase==4{Self::pay(effect,1)?;self.phase=1;return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Self::progress(d)))))}
   if self.returned.is_some(){let output=self.output.as_ref().ok_or_else(invalid)?;if size_of::<T>()!=0&&output.len()==output.capacity(){return Err(invalid())}Self::pay(effect,1)?;self.output.as_mut().expect("quoted original output").push(self.returned.take().expect("quoted original row"));return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Self::progress(d)))))}
   let Some(chunk)=self.chunks.get_mut(self.index)else{Self::pay(effect,1)?;self.phase=2;return Ok(reply.complete(Ok(RetainedCloneStep::Complete(Self::progress(d)))))};
@@ -72,7 +71,7 @@ impl<T:RetireOwned> OriginalVectorConcat<T>{
  pub fn take_demand(&self)->Result<RetirementDemand,ValueError>{if !self.ready(){return Err(invalid())}Ok(Self::header(2*size_of::<Option<Vec<T>>>()+size_of::<u8>()))}
  pub fn take_work_demand(&self)->Result<u64,ValueError>{self.take_demand()?;Ok(1)}
  pub fn take_into<'r>(&mut self,output:&mut Option<Vec<T>>,effect:&mut Effect<'_>,reply:Reply<'r,RetainedCloneStep,ValueError>)->Result<Complete<'r,RetainedCloneStep,ValueError>,ValueError>{
-  if output.is_some(){return Err(invalid())}let d=self.take_demand()?;if !Self::funded(effect,d,1)?{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}Self::pay(effect,1)?;*output=self.output.take();self.phase=3;Ok(reply.complete(Ok(RetainedCloneStep::Complete(Self::progress(d)))))
+  if output.is_some(){return Err(invalid())}let d=self.take_demand()?;if !effect.funds(d,1)?{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}Self::pay(effect,1)?;*output=self.output.take();self.phase=3;Ok(reply.complete(Ok(RetainedCloneStep::Complete(Self::progress(d)))))
  }
  pub fn begin_close_demand(&self)->RetirementDemand{semio_framework_value_control_contract::retained_close_start_demand(self.closing)}
  pub fn begin_close_into<'r>(&mut self,effect:&mut Effect<'_>,reply:Reply<'r,RetainedCloneStep,ValueError>)->Result<Complete<'r,RetainedCloneStep,ValueError>,ValueError>{let turn=semio_framework_value_control_contract::start_retained_close(&mut self.closing,effect);Ok(reply.complete(turn.result.map(RetainedCloneStep::Complete)))}
@@ -113,7 +112,7 @@ impl<T:RetireOwned> OriginalVectorConcat<T>{
    return Err(invalid())
   }
   if self.terminal_is_empty(){return Ok(reply.complete(Ok(RetainedCloneStep::Complete(Default::default()))))}if self.requires_original_birth(){return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original concatenation requires its selected child birth"))}
-  let d=self.close_demand(body)?;let work=self.close_work_demand(body)?;if !Self::funded(effect,d,work)?{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}
+  let d=self.close_demand(body)?;let work=self.close_work_demand(body)?;if !effect.funds(d,work)?{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}
   if let Some(owner)=self.row_close.as_mut().filter(|owner|!owner.terminal_is_empty()){let mut child=Self::child(effect)?;return match(original,recover){(Some(loan),false)=>owner.step_original_into(loan,body,&mut child,reply.progress()),(Some(loan),true)=>owner.recover_step_original_into(loan,body,&mut child,reply.progress()),(None,false)=>owner.step_into(body,&mut child,reply.progress()),(None,true)=>owner.recover_step_into(body,&mut child,reply.progress())}}
   if let Some(chunk)=self.pending.as_mut().filter(|chunk|!chunk.terminal_is_empty()){
    let mut child=Self::child(effect)?;if !chunk.close_started(){if recover{return Err(invalid())}let turn=chunk.begin_close_paid(&mut child);return Ok(reply.complete(turn.result.map(RetainedCloneStep::Progress).map_err(Into::into)))}return match(original,recover){(Some(loan),false)=>chunk.close_original_into(loan,body,&mut child,reply.progress()),(Some(loan),true)=>chunk.recover_close_original_into(loan,body,&mut child,reply.progress()),(None,false)=>chunk.close_into(body,&mut child,reply.progress()),(None,true)=>chunk.recover_close_into(body,&mut child,reply.progress())}

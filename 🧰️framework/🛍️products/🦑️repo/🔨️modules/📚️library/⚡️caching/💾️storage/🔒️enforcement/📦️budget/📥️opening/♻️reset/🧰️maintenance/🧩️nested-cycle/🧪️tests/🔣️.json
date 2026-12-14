@@ -1,0 +1,125 @@
+[
+  {
+    "outcome": 17,
+    "trace": [
+      "lock:a",
+      "lock:b",
+      "validate",
+      "detach:a",
+      "detach:b",
+      "parent",
+      "restore:b",
+      "restore:a",
+      "unlock:b",
+      "unlock:a"
+    ],
+    "mounted": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "blocked": "b",
+    "outcome": "held",
+    "trace": [
+      "lock:a",
+      "lock:b",
+      "unlock:a"
+    ],
+    "mounted": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "foreign": true,
+    "outcome": "foreign",
+    "trace": [
+      "lock:a",
+      "lock:b",
+      "validate",
+      "unlock:b",
+      "unlock:a"
+    ],
+    "mounted": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "detachBefore": "a",
+    "outcome": "detach-before",
+    "trace": [
+      "lock:a",
+      "lock:b",
+      "validate",
+      "detach:a",
+      "restore:a",
+      "unlock:b",
+      "unlock:a"
+    ],
+    "mounted": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "detachAfter": "b",
+    "outcome": "detach-after",
+    "trace": [
+      "lock:a",
+      "lock:b",
+      "validate",
+      "detach:a",
+      "detach:b",
+      "restore:b",
+      "restore:a",
+      "unlock:b",
+      "unlock:a"
+    ],
+    "mounted": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "cancelOn": "a",
+    "outcome": "cancelled",
+    "trace": [
+      "lock:a",
+      "lock:b",
+      "validate",
+      "detach:a",
+      "restore:a",
+      "unlock:b",
+      "unlock:a"
+    ],
+    "mounted": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "parentFail": true,
+    "restoreFail": "b",
+    "outcome": [
+      "parent",
+      "restore"
+    ],
+    "trace": [
+      "lock:a",
+      "lock:b",
+      "validate",
+      "detach:a",
+      "detach:b",
+      "parent",
+      "restore:b",
+      "restore:a",
+      "unlock:b",
+      "unlock:a"
+    ],
+    "mounted": [
+      "a"
+    ]
+  }
+]

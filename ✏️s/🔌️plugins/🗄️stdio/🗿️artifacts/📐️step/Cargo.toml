@@ -52,6 +52,9 @@ package = "semio-framework-pack"
 [workspace.dependencies.semio-framework-3d-brep-engine]
 path = "../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-framework-3d-brep-engine-solid-exchange]
+path = "../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/💾️solid-exchange-codecs/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-framework-3d-brep-curve]
 path = "../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/📦️packages/🦀️rust"
 

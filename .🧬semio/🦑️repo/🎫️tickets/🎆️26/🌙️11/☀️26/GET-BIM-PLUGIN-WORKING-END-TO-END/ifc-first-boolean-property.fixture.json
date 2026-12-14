@@ -1,0 +1,15 @@
+{
+  "template": "pt-column",
+  "property": "LoadBearing",
+  "kind": "Boolean",
+  "required": false,
+  "default": false,
+  "expected": {
+    "id": 14,
+    "entity": "IFCSIMPLEPROPERTYTEMPLATE",
+    "guid": "1BpTfhhF1ZxuZhHfDJB6nz",
+    "description": "required=false;default=false;",
+    "template_type": "P_SINGLEVALUE",
+    "measure": "IfcBoolean"
+  }
+}

@@ -1,0 +1,23 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-s-artifact-layout-layout-io-step-background-geometry"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Layout STEP background geometry"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-io-ports = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }

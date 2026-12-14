@@ -36,8 +36,17 @@ function checked(measured: Measured, quantity: string, expectedM: number, spanDi
 function fromScene(viewpoint: Viewpoint): Measured {
   const items = sceneOf(viewpoint).layers.flatMap((layer) => layer.items);
   const find = (id: string) => items.find((item) => item.id === id)!;
-  const y = (id: string): number => (find(id) as { commands: { y: number }[] }).commands[0]!.y;
-  const line = find("dimension:line") as { value: { quantity: string; value: number } };
+  const pathOf = (id: string) => {
+    const item = find(id);
+    if (item.kind !== "path") throw new Error(`${id} is not a path`);
+    return item;
+  };
+  const y = (id: string): number => {
+    const first = pathOf(id).commands[0]!;
+    if (first.op !== "M" && first.op !== "L") throw new Error(`${id} does not start with a point`);
+    return first.y;
+  };
+  const line = { value: pathOf("dimension:line").value! };
   const label = items.filter((item) => item.kind === "text").map((item) => (item as { text: string }).text).find((text) => / m$/u.test(text))!;
   return { quantity: line.value.quantity, value: line.value.value, label, spanM: (y("dimension:extension-bottom") - y("dimension:extension-top")) / mmPerM };
 }

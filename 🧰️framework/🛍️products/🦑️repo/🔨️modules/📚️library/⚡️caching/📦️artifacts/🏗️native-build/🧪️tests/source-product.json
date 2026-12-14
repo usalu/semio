@@ -1,0 +1,12 @@
+[
+  {
+    "source": "/cut/old",
+    "other": "/cut/new",
+    "same": false
+  },
+  {
+    "source": "/cut/same",
+    "other": "/cut/same",
+    "same": true
+  }
+]

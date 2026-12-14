@@ -68,7 +68,7 @@ impl<'a> DurableBorrowedValue<'a> {
 impl ArtifactCanonicalJson for DurableBorrowedValue<'_> {
     fn canonical_json_node(&self, path: &[usize]) -> Result<Node<'_>, ValueError> {
         let value = self.at(path)?;
-        Ok(match value { Self::Text(text) => Node::String(text), Self::UInt(value) => Node::U64(value), Self::Octets(bytes) | Self::NativeOctets(bytes) => Node::Array(bytes.len()), Self::Null => Node::Null, _ => Node::Object(value.keys().len()) })
+        Ok(match value { Self::Text(text) => Node::String(text), Self::UInt(value) => Node::U64(value), Self::Octets(bytes) => Node::Array(bytes.len()), Self::NativeOctets(bytes) => Node::Text(ArtifactCanonicalJsonText::Octets(semio_framework_pack_json::ArtifactCanonicalOctetSource::Slice(bytes))), Self::Null => Node::Null, _ => Node::Object(value.keys().len()) })
     }
     fn canonical_json_key(&self, path: &[usize], index: usize) -> Result<ArtifactCanonicalJsonText<'_>, ValueError> { self.native_key(path, index).map(Into::into) }
 }

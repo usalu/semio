@@ -3,12 +3,18 @@
 
 #[path = "../🩹️blobs/🦀️.rs"]
 pub mod blobs;
+#[path = "../⚓️durable/🦀️.rs"]
+pub mod durable;
 #[path = "../🛑️apply-guard/🦀️.rs"]
 pub mod guard;
 #[path = "../🔓️index-lock/🦀️.rs"]
 pub mod index_lock;
 #[path = "../🔀️merge/🦀️.rs"]
 pub mod merge;
+#[path = "../🧵️module-hold/🦀️.rs"]
+pub mod module_hold;
+#[path = "🧱️partial/🦀️.rs"]
+pub mod partial;
 #[path = "../📥️staged-put/🦀️.rs"]
 pub mod staged_put;
 #[path = "🙋️wants/🦀️.rs"]

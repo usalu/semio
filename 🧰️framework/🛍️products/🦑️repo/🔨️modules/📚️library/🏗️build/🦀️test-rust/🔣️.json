@@ -5,7 +5,8 @@
   "verb": "test",
   "always": ["--no-fail-fast"],
   "artifactFormat": "--message-format=json-render-diagnostics",
-  "exact": "--exact"
+  "exact": "--exact",
+  "list": {"workspace": "--workspace", "targets": ["--tests"], "flag": "--list"}
  },
  "discovery": ["tools", "exec", "--light", "cargo", "--", "metadata", "--format-version=1", "--no-deps", "--offline", "--locked"],
  "rootManifest": "Cargo.toml",
@@ -45,6 +46,18 @@
   "notRun": {
    "en": "The test did not run (no test of this exact name, or the crate did not compile)",
    "de": "Der Test lief nicht (kein Test mit genau diesem Namen, oder die Crate kompilierte nicht)"
+  },
+  "unmatched": {
+   "en": "The test binary ran but no test matched the exact name(s): {filters}; the name must be the full path inside the crate (<crate>::<module>::<test>), a filter that matches zero tests is a failure, not a pass",
+   "de": "Das Testprogramm lief, aber kein Test passte auf den/die genauen Namen: {filters}; der Name muss der volle Pfad in der Crate sein (<Crate>::<Modul>::<Test>), ein Filter ohne Treffer ist ein Fehlschlag, kein Erfolg"
+  },
+  "noMatch": {
+   "en": "No test matches {query} ({scope}); give <crate>::<module>::<test>, a test name that exists, or a source file of a crate",
+   "de": "Kein Test passt auf {query} ({scope}); <Crate>::<Modul>::<Test>, einen vorhandenen Testnamen oder eine Quelldatei einer Crate angeben"
+  },
+  "ambiguous": {
+   "en": "{query} matches {count} tests, name one of them: {candidates}",
+   "de": "{query} passt auf {count} Tests, einen davon nennen: {candidates}"
   },
   "sharedOutput": {
    "en": "Output of the merged run (job {job}) for this request:",

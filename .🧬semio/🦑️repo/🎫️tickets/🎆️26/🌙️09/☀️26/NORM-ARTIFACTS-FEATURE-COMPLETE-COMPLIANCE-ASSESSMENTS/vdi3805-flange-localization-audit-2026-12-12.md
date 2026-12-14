@@ -1,0 +1,5 @@
+# VDI 3805 Flange Localization Audit
+
+The hosted route run `20261212T141909494Z-22111-kmf7zp` reports visible text `flange` in both locales, but its captured evidence contains only distinct strings and does not retain DOM ancestry. Both the restored demo native record and the typed product configuration contain that stable wire value. The editor field metadata already maps `connectionType` choice `flange` to English “Flanged” and German “Flansch”. The VDI catalogue connection-types table separately presents the exact code as a text cell next to an independently localized meaning. Its code cell is not evidence of a missing translation by itself.
+
+The next hosted probe must capture the visible text node's element, closest `data-ui-node-key` and `data-slot`, and containing section after the same picker round-trip. This establishes whether it is a choice display, literal source record, or deliberate code cell. Preserve the wire value and numeric/record identities. No production edit, browser launch or native build was performed.

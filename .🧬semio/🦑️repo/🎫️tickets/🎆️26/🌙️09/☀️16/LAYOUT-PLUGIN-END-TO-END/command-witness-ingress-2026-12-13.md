@@ -1,0 +1,7 @@
+# Command Witness Ingress
+
+Generic command page metadata admits `0` for all non-presence generic kinds and `1` only for wire tag `1`, the channel's `AppCommand::Command`, when explicit support is negotiated. The current ingress capability is `false`, so production refuses `1`. Values above `1`, other command kinds and raw kinds cannot request a witness. Presence keeps its existing separate roster metadata; it never constructs the generic witness owner.
+
+The first page is checked against its actual encoded tag. `same_command_cursor` already compares kind, metadata, owner, generation, instance, sequence and the page-set identity on later fragments, so changed metadata or kind cannot join the existing assembly. At the assembly-to-exchange ownership transition the validated scalar sets `OriginalCommandExchangeState.commit_witness`, which defaults to false for other constructors. The manifest consumer is owned separately.
+
+The language-neutral JSON cases and JSON Schema live beside `command-ingress-turn`. The Rust unit test runs those cases against the actual admission predicate and checks fragment cursor equality, but was not compiled or run while product builds were in progress. Independent AJV schema validation and SQLite admission evaluation passed all 12 rows and 25 expectations in run `20261213T042800168Z-67696-en12ll`. This confirms the fixture and independent rule, not compiled guest behavior. The exact negotiated capability source and a real end-to-end witness remain outstanding.

@@ -1,0 +1,86 @@
+[
+  [
+    5264,
+    1171,
+    "1hhHH1h3n30ugmkaR$6YlB",
+    "Cellar Stair Door",
+    "Semio_Authoring",
+    [
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_DoorCommon.ThermalTransmittance"
+      ]
+    ]
+  ],
+  [
+    5267,
+    1201,
+    "2tagslmPZgbAjblz$gXrzb",
+    "Cellar Stair Window",
+    "Semio_Authoring",
+    [
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_WindowCommon.ThermalTransmittance,Pset_WindowCommon.GlazingAreaFraction,Pset_DoorWindowGlazingType.SolarHeatGainTransmittance"
+      ]
+    ]
+  ],
+  [
+    5270,
+    1231,
+    "03hS7YPAwYb7PUec5jTUkc",
+    "Front Door",
+    "Semio_Authoring",
+    [
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_DoorCommon.ThermalTransmittance"
+      ]
+    ]
+  ],
+  [
+    5273,
+    1257,
+    "3479q14O3PePbCqPtJZBnL",
+    "Hall Window",
+    "Semio_Authoring",
+    [
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_WindowCommon.ThermalTransmittance,Pset_WindowCommon.GlazingAreaFraction,Pset_DoorWindowGlazingType.SolarHeatGainTransmittance"
+      ]
+    ]
+  ],
+  [
+    5276,
+    1285,
+    "2aHYzo3oSR_cFNClT$XUnP",
+    "Kitchen East Window",
+    "Semio_Authoring",
+    [
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_WindowCommon.ThermalTransmittance,Pset_WindowCommon.GlazingAreaFraction,Pset_DoorWindowGlazingType.SolarHeatGainTransmittance"
+      ]
+    ]
+  ],
+  [
+    5279,
+    1313,
+    "0GcEcpfmszR0sy4ZzJngSh",
+    "Kitchen North Window",
+    "Semio_Authoring",
+    [
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_WindowCommon.ThermalTransmittance,Pset_WindowCommon.GlazingAreaFraction,Pset_DoorWindowGlazingType.SolarHeatGainTransmittance"
+      ]
+    ]
+  ]
+]

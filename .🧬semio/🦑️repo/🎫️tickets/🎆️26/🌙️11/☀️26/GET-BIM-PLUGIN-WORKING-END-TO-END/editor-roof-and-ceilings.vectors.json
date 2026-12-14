@@ -1,0 +1,114 @@
+{
+  "bay": {
+    "roof": 1959,
+    "placement": 1958,
+    "mesh": 1961,
+    "tag": "rf-bay",
+    "outline_points": 104,
+    "faces": 412,
+    "planes": [
+      2.78,
+      2.79
+    ]
+  },
+  "ceilings": [
+    [
+      2022,
+      2023,
+      "ce-g-kitchen",
+      "Ground Floor",
+      "IfcExtrudedAreaSolid",
+      0.0625,
+      16.47
+    ],
+    [
+      2036,
+      2037,
+      "ce-g-living",
+      "Ground Floor",
+      "IfcExtrudedAreaSolid",
+      0.0125,
+      28.67
+    ],
+    [
+      2046,
+      2047,
+      "ce-u-child",
+      "Upper Floor",
+      "IfcExtrudedAreaSolid",
+      0.0625,
+      19.52
+    ],
+    [
+      2053,
+      2054,
+      "ce-u-master",
+      "Upper Floor",
+      "IfcTriangulatedFaceSet",
+      0.0125,
+      25.62
+    ]
+  ],
+  "roof_layers": [
+    [
+      1959,
+      "rf-bay",
+      [
+        [
+          1965,
+          1961,
+          208,
+          412
+        ],
+        [
+          1971,
+          1967,
+          208,
+          412
+        ],
+        [
+          1977,
+          1973,
+          208,
+          412
+        ]
+      ]
+    ],
+    [
+      1979,
+      "rf-main",
+      [
+        [
+          1985,
+          1981,
+          12,
+          20
+        ],
+        [
+          1991,
+          1987,
+          12,
+          20
+        ],
+        [
+          1997,
+          1993,
+          12,
+          20
+        ],
+        [
+          2003,
+          1999,
+          12,
+          20
+        ],
+        [
+          2009,
+          2005,
+          12,
+          20
+        ]
+      ]
+    ]
+  ]
+}

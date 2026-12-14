@@ -1,6 +1,6 @@
 //! 🪝️ Runs the hooks of the lane lifecycle around the native Cargo child: generated sources, lock check, host guard, lane retention, capacity verdict and the retries of a full disk.
 
-use super::{place, STORE};
+use super::{place, Placed, STORE};
 use semio_framework_repo_cargo_capture::CapacityObserver;
 use semio_framework_repo_cargo_generated_sources as generated;
 use semio_framework_repo_cargo_image_shards as shards;
@@ -12,6 +12,20 @@ use semio_framework_repo_cargo_base::message;
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+
+fn incremental_environment(subcommand: Option<&str>) -> (&'static str, &'static str) {
+    static SCHEMA: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
+    let rules = &SCHEMA.get_or_init(|| serde_json::from_str(include_str!("../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json")).expect("unit cache schema"))["definitions"]["Policy"]["const"]["incremental"];
+    let purpose = subcommand.and_then(|word| rules["subcommands"][word].as_str()).unwrap_or_else(|| rules["defaultPurpose"].as_str().expect("incremental default purpose"));
+    let mode = rules["purposes"][purpose].as_str().or_else(|| rules["default"].as_str()).expect("incremental mode");
+    (rules["variable"].as_str().expect("incremental variable"), rules["values"][mode].as_str().expect("incremental value"))
+}
+
+/// 🌱️ Applies the authored lane purpose even when the caller supplied a Cargo override.
+pub(in super::super) fn install_incremental(subcommand: Option<&str>) {
+    let (name, value) = incremental_environment(subcommand);
+    std::env::set_var(name, value);
+}
 
 /// 🧾️ What the hooks need to know about one launch.
 pub(in super::super) struct Context<'a> {
@@ -32,7 +46,33 @@ struct Run { code: i32, full: bool }
 impl shards::Execution for Run { fn full(&self) -> bool { self.full } }
 
 #[derive(Default)]
-struct Watch { capacity: CapacityObserver, full: bool }
+struct Watch { capacity: CapacityObserver, full: bool, tempfail: bool, foreign: bool }
+
+/// ⏱️ The bounds of the compiler admission (`Policy.bounds`): the tag a waiting wrapper leaves, the pauses between the runs and the budget of all of them.
+/// @see ../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json
+fn admission_bounds() -> &'static serde_json::Value {
+    static SCHEMA: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
+    &SCHEMA.get_or_init(|| serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json")).expect("admission schema"))["definitions"]["Policy"]["const"]["bounds"]
+}
+
+fn bound(name: &str) -> u64 { admission_bounds()[name].as_u64().expect("admission bound") }
+
+/// 🔎️ What one output line of Cargo says about the failure: `Some(true)` a compiler wrapper that ended `EX_TEMPFAIL` after waiting for admission, `Some(false)` any other failed unit (a process that exited with another status, a compiler error), `None` nothing about it.
+fn failure_line(text: &str) -> Option<bool> {
+    if text.contains(admission_bounds()["tempfailTag"].as_str().expect("tempfail tag").trim_end()) { return Some(true); }
+    let other = (text.contains("process didn't exit successfully") && !text.contains("(exit status: 75)")) || text.starts_with("error[") || (text.starts_with("error: could not compile") && text.contains("previous error"));
+    other.then_some(false)
+}
+
+/// ⏳️ The pause before run `round` (1 based) after a run that failed only on units that waited too long: doubles from `tempfailPauseMilliseconds` up to `tempfailPauseMaximumMilliseconds`.
+fn tempfail_pause(round: u32) -> std::time::Duration {
+    std::time::Duration::from_millis(bound("tempfailPauseMilliseconds").saturating_mul(1u64 << round.saturating_sub(1).min(16)).min(bound("tempfailPauseMaximumMilliseconds")))
+}
+
+/// 🔁️ Whether another run is due: the failed run ended only on waiting units and the budget (`queueMilliseconds`, from the first run) holds the pause.
+fn tempfail_again(only_tempfail: bool, spent: std::time::Duration, pause: std::time::Duration) -> bool {
+    only_tempfail && spent + pause < std::time::Duration::from_millis(bound("queueMilliseconds"))
+}
 
 fn observer(watch: Arc<Mutex<Watch>>) -> crate::repo_cli::owned_child::OutputObserver {
     let mut pending = Vec::new();
@@ -45,6 +85,7 @@ fn observer(watch: Arc<Mutex<Watch>>) -> crate::repo_cli::owned_child::OutputObs
             let mut seen = watch.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
             seen.capacity.line(text);
             if !seen.full && shards::disk_full_text(text) { seen.full = true; }
+            match failure_line(text) { Some(true) => seen.tempfail = true, Some(false) => seen.foreign = true, None => {} }
         }
         if pending.len() > 1 << 20 { pending.clear(); }
     })
@@ -234,12 +275,23 @@ fn host_guard(context: &Context<'_>, store: &Path) -> Result<(), i32> {
 
 fn shared_build(store: &Path, configuration: &str) -> PathBuf { store.join("b").join(if configuration == "release" { "r" } else { "p" }) }
 
+/// 🈵️ The exit status of a launch whose lane ran out of space after every collection and retry: the lane id and the bytes are named in both languages (a cache-capacity fault, never a compile error), the capacity the lane reached is recorded as the peak of its crate set so the next lane of it is born larger, and the status is `75` (temporary failure) like the critical host guard.
+fn capacity_fault(cache: &Path, id: &str, placed: &Placed, store: &Path) -> i32 {
+    let (capacity, free) = lanes::volume_bytes(&placed.build).unwrap_or((0, 0));
+    let host = shards::partition_of(store).and_then(|partition| lanes::volume_bytes(&partition)).map_or(0, |(_, free)| free);
+    lanes::record_lane_peak(cache, id, capacity);
+    let gib = |bytes: u64| format!("{:.1}", bytes as f64 / (1u64 << 30) as f64);
+    eprintln!("{}", message("laneCapacityFault", &[("lane", id.to_owned()), ("usedGib", gib(capacity.saturating_sub(free))), ("capacityGib", gib(capacity)), ("freeGib", gib(host))]));
+    75
+}
+
 /// ▶️ Runs the Cargo child once in a held lane: the lock check, the child, the capacity verdict; the lane outputs are retained before the lane is released.
-fn attempt(context: &Context<'_>, store: &Path, invocation: &(dyn Fn() -> Option<i32> + Sync), remaining: bool) -> Run {
+fn attempt(context: &Context<'_>, store: &Path, invocation: &(dyn Fn() -> Option<i32> + Sync), remaining: bool, tempfail: &std::sync::atomic::AtomicBool) -> Run {
     let retire = Cell::new(false);
     let held = if context.shared { place(store, context.root, context.words, context.fresh, context.configuration, context.stop) } else { None };
-    if held.is_none() && (context.stop)() { return Run { code: 130, full: false }; }
+    if held.is_none() && (context.shared || (context.stop)()) { return Run { code: if (context.stop)() { 130 } else { 75 }, full: false }; }
     let lane = held.as_ref().map(|held| held.id().to_owned());
+    let placed = held.as_ref().map(|held| held.placed());
     let body = || -> Result<Run, ()> {
         if context.compile { if let Err(code) = ensure_lock(context, store) { return Ok(Run { code, full: false }); } }
         let tries = Cell::new(0);
@@ -250,15 +302,34 @@ fn attempt(context: &Context<'_>, store: &Path, invocation: &(dyn Fn() -> Option
             let seen = watch.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
             let (code, notice) = seen.capacity.settle(code, context.words.first().map_or("cargo", String::as_str));
             if let Some(notice) = notice { eprintln!("{notice}"); }
+            tempfail.store(code != 0 && seen.tempfail && !seen.foreign, std::sync::atomic::Ordering::Relaxed);
             Run { code, full: code != 0 && seen.full }
         };
-        let result = shards::retry_when_full(run, || collect(&store.join("u"), shards::critical_host_free_bytes(), context.stop), || { tries.set(tries.get() + 1); eprintln!("{}", message("fullRetry", &[("attempt", tries.get().to_string())])); }, None);
+        let result = shards::retry_when_full(run, |failed| {
+            collect(&store.join("u"), shards::critical_host_free_bytes(), context.stop);
+            if (context.stop)() { return Err(Run { code: 130, full: false }); }
+            if context.compile {
+                if let Some(placed) = placed.as_ref() {
+                    let required = shards::critical_host_free_bytes();
+                    for (kind, path) in [("target", &placed.target), ("build", &placed.build), ("temporary", &placed.temporaries)] {
+                        match lanes::volume_bytes(path) {
+                            Some((_, free)) if free >= required => {},
+                            Some((_, free)) => { eprintln!("{}", message("retryVolumeShort", &[("kind", kind.to_owned()), ("free", free.to_string()), ("required", required.to_string())])); return Err(failed); },
+                            None => { eprintln!("{}", message("retryVolumeUnknown", &[("kind", kind.to_owned())])); return Err(failed); },
+                        }
+                    }
+                }
+            }
+            if (context.stop)() { return Err(Run { code: 130, full: false }); }
+            Ok(())
+        }, || { tries.set(tries.get() + 1); eprintln!("{}", message("fullRetry", &[("attempt", tries.get().to_string())])); }, None);
         retire.set(shards::require_lane_growth(result.full, context.shared, context.fresh, context.shared, "capped", remaining).is_err());
         if context.hold && !result.full { super::hold(result.code, lane.as_deref(), store, context.stop); }
+        if result.full { if let (Some(id), Some(placed)) = (lane.as_deref(), placed.as_ref()) { return Ok(Run { code: capacity_fault(&store.join("u"), id, placed, store), full: true }); } }
         Ok(result)
     };
     let Some(held) = held else { return body().unwrap_or(Run { code: 2, full: false }) };
-    let placed = held.placed();
+    let placed = placed.as_ref().expect("held lane placement");
     std::env::set_var("CARGO_TARGET_DIR", &placed.target);
     std::env::set_var("CARGO_BUILD_BUILD_DIR", &placed.build);
     for name in ["TMPDIR", "TMP", "TEMP"] { std::env::set_var(name, &placed.temporaries); }
@@ -278,11 +349,22 @@ fn attempt(context: &Context<'_>, store: &Path, invocation: &(dyn Fn() -> Option
 pub(in super::super) fn drive(context: &Context<'_>, invocation: &(dyn Fn() -> Option<i32> + Sync)) -> i32 {
     let store = context.root.join(STORE);
     if context.compile {
+        install_incremental(context.words.first().map(String::as_str));
         if let Err(code) = generated_sources(context, &store) { return code; }
         if let Err(code) = host_guard(context, &store) { return code; }
     }
     let attempts = shards::relief()["attempts"].as_i64().unwrap_or(0);
-    shards::retry_lane_growth(attempts, |run| run(), |remaining| attempt(context, &store, invocation, remaining)).code
+    let (tempfail, began, mut round) = (std::sync::atomic::AtomicBool::new(false), std::time::Instant::now(), 0u32);
+    loop {
+        tempfail.store(false, std::sync::atomic::Ordering::Relaxed);
+        let code = shards::retry_lane_growth(attempts, |run| run(), |remaining| attempt(context, &store, invocation, remaining, &tempfail)).code;
+        round += 1;
+        let pause = tempfail_pause(round);
+        if code == 0 || (context.stop)() || !tempfail_again(tempfail.load(std::sync::atomic::Ordering::Relaxed), began.elapsed(), pause) { return code; }
+        eprintln!("{}", message("tempfailRetry", &[("round", round.to_string()), ("seconds", pause.as_secs().to_string())]));
+        let until = std::time::Instant::now() + pause;
+        while std::time::Instant::now() < until { if (context.stop)() { return 130; } std::thread::sleep(std::time::Duration::from_millis(250)); }
+    }
 }
 
 #[cfg(test)]
@@ -343,4 +425,32 @@ fn the_gates_judge_the_lower_of_the_host_and_the_short_image() {
         let got = effective_free(row["hostFreeBytes"].as_u64().unwrap(), row["imageFreeBytes"].as_u64().unwrap(), cases["imageGateBytes"].as_u64().unwrap());
         assert_eq!(got, row["expected"].as_u64().unwrap(), "{}", row["name"]);
     }
+}
+
+#[cfg(test)]
+#[test]
+fn incremental_matches_authored_vectors() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/📈️lane-growth/🔣️.json")).unwrap();
+    for row in fixture["incrementalModeVectors"].as_array().unwrap() {
+        let (name, value) = incremental_environment(row["subcommand"].as_str());
+        assert_eq!(name, "CARGO_INCREMENTAL");
+        assert_eq!(value, row["value"].as_str().unwrap(), "{}", row["name"]);
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn a_run_that_failed_only_on_waiting_units_is_run_again_within_the_budget() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/⌛️deadlines/tempfail.json")).unwrap();
+    for row in cases["runs"].as_array().unwrap() {
+        let (mut tempfail, mut foreign) = (false, false);
+        for line in row["lines"].as_array().unwrap() { match failure_line(line.as_str().unwrap()) { Some(true) => tempfail = true, Some(false) => foreign = true, None => {} } }
+        assert_eq!(tempfail && !foreign, row["onlyTempfail"].as_bool().unwrap(), "{}", row["name"]);
+    }
+    for row in cases["pauses"].as_array().unwrap() { assert_eq!(tempfail_pause(row["round"].as_u64().unwrap() as u32).as_millis() as u64, row["milliseconds"].as_u64().unwrap()); }
+    let budget = bound("queueMilliseconds");
+    assert!(tempfail_again(true, std::time::Duration::from_millis(budget / 2), tempfail_pause(1)));
+    assert!(!tempfail_again(true, std::time::Duration::from_millis(budget), tempfail_pause(1)), "the budget ends the runs");
+    assert!(!tempfail_again(false, std::time::Duration::ZERO, tempfail_pause(1)), "another failure is never run again");
+    assert!(bound("tempfailMilliseconds") < cases["growthWaitMilliseconds"].as_u64().unwrap() && bound("tempfailMilliseconds") < budget);
 }

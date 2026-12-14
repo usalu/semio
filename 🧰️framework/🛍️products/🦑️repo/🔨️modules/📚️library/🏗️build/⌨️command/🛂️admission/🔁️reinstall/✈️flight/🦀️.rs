@@ -5,6 +5,7 @@ use super::{number, step, text, Observation, Outcome, Step, POLICY};
 use serde_json::{json, Value};
 use std::fs::{File, OpenOptions, TryLockError};
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// 🕰 Milliseconds since the epoch.
@@ -160,6 +161,132 @@ pub(super) fn held(directory: &Path) -> bool {
     match file.try_lock() { Ok(()) => { let _ = file.unlock(); false } Err(TryLockError::WouldBlock) => true, Err(TryLockError::Error(_)) => false }
 }
 
+/// 🐌 The progress of the install the flight holder runs: the CPU time of the whole process tree of its install child, and since when it last grew by `progressCpuMilliseconds`. Output of any kind (heartbeats included) is never progress; a running compiler or linker always is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Progress { pub since_ms: u64, pub cpu_ms: u64 }
+
+impl Progress {
+    /// 🌱 The progress of an install that has just started.
+    pub(super) fn begin(now: u64, cpu_ms: u64) -> Self { Self { since_ms: now, cpu_ms } }
+    /// 👁 Takes one sample of the tree: only a gain of `step` CPU milliseconds moves `since_ms`.
+    pub(super) fn observe(self, now: u64, cpu_ms: u64, step: u64) -> Self { if cpu_ms >= self.cpu_ms.saturating_add(step) { Self { since_ms: now, cpu_ms } } else { self } }
+    /// 🐌 Whether the install made no progress for `stall` seconds.
+    pub(super) fn stalled(self, now: u64, stall: u64) -> bool { now.saturating_sub(self.since_ms) >= stall * 1000 }
+}
+
+/// 🌳 `root` and all its descendants in a table of `(pid, parent, cpu_ms)` rows.
+pub(super) fn subtree(rows: &[(u32, u32, u64)], root: u32) -> Vec<u32> {
+    let mut members = vec![root];
+    let mut index = 0;
+    while index < members.len() {
+        let pid = members[index];
+        index += 1;
+        let children: Vec<u32> = rows.iter().filter(|row| row.1 == pid && !members.contains(&row.0)).map(|row| row.0).collect();
+        members.extend(children);
+    }
+    members
+}
+
+/// 🧮 The CPU milliseconds of `root` and all its descendants.
+pub(super) fn subtree_cpu(rows: &[(u32, u32, u64)], root: u32) -> u64 {
+    let members = subtree(rows, root);
+    rows.iter().filter(|row| members.contains(&row.0)).map(|row| row.2).fold(0u64, u64::saturating_add)
+}
+
+/// ⏳ Whether a process of the install tree stands in the queue of the host capacity gate: a request waiting for memory uses no CPU and is not stuck.
+pub(super) fn tree_waits(queued: &[u64], tree: &[u32]) -> bool { queued.iter().any(|pid| tree.iter().any(|member| u64::from(*member) == *pid)) }
+
+/// 📥 The pids that wait in the queue of the host capacity gate (`queue/*.json`, field `pid`); the directory is the gate's own (`SEMIO_HOST_CAPACITY_DIRECTORY` or `host-capacity` in the user cache).
+/// @see ../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🧬️schema/ledger.json `queueDirectory`
+fn capacity_queue() -> Vec<u64> {
+    let env = |name: &str| std::env::var(name).ok();
+    let directory = env(text("capacityDirectoryEnvironment")).filter(|value| !value.is_empty()).map(PathBuf::from)
+        .unwrap_or_else(|| crate::repo_cli::session_store::cache(&env).join(text("capacityDirectory")));
+    let Ok(entries) = std::fs::read_dir(directory.join(text("capacityQueue"))) else { return Vec::new() };
+    entries.filter_map(Result::ok).filter(|entry| entry.path().extension().is_some_and(|extension| extension == "json"))
+        .filter_map(|entry| serde_json::from_slice::<Value>(&std::fs::read(entry.path()).ok()?).ok()?["pid"].as_u64()).collect()
+}
+
+/// 🕐 CPU milliseconds of a `ps` time (`[[dd-]hh:]mm:ss[.ff]`).
+pub(super) fn parse_cpu_time(text: &str) -> Option<u64> {
+    let (days, rest) = text.split_once('-').map_or((0u64, text), |(days, rest)| (days.parse().unwrap_or(0), rest));
+    let mut seconds = 0f64;
+    for part in rest.split(':') { seconds = seconds * 60.0 + part.parse::<f64>().ok()?; }
+    Some(((days * 86400) as f64 * 1000.0 + seconds * 1000.0) as u64)
+}
+
+/// 📋 Every process of the machine as `(pid, parent, cpu_ms)`: `ps` on Unix, the process table of CIM on Windows.
+fn process_table() -> Option<Vec<(u32, u32, u64)>> {
+    #[cfg(unix)]
+    {
+        let output = Command::new("ps").args(["-A", "-o", "pid=,ppid=,time="]).output().ok()?;
+        Some(String::from_utf8_lossy(&output.stdout).lines().filter_map(|line| {
+            let mut words = line.split_whitespace();
+            Some((words.next()?.parse().ok()?, words.next()?.parse().ok()?, parse_cpu_time(words.next()?)?))
+        }).collect())
+    }
+    #[cfg(windows)]
+    {
+        let script = "Get-CimInstance Win32_Process | ForEach-Object { '{0} {1} {2}' -f $_.ProcessId,$_.ParentProcessId,[int64](($_.KernelModeTime+$_.UserModeTime)/10000) }";
+        let output = Command::new("powershell").args(["-NoProfile", "-NonInteractive", "-Command", script]).output().ok()?;
+        Some(String::from_utf8_lossy(&output.stdout).lines().filter_map(|line| {
+            let mut words = line.split_whitespace();
+            Some((words.next()?.parse().ok()?, words.next()?.parse().ok()?, words.next()?.parse().ok()?))
+        }).collect())
+    }
+}
+
+/// 📝 Publishes the progress record of the holder (atomic replace) for every waiter.
+fn write_progress(directory: &Path, progress: Progress, now: u64, waiting: bool) {
+    let (path, scratch) = (directory.join(text("progressFile")), directory.join(format!("{}.{}", text("progressFile"), std::process::id())));
+    let row = json!({"pid": std::process::id(), "sinceMs": progress.since_ms, "cpuMs": progress.cpu_ms, "atMs": now, "waitingForCapacity": waiting});
+    if std::fs::write(&scratch, row.to_string()).is_ok() && std::fs::rename(&scratch, &path).is_err() { let _ = std::fs::remove_file(&scratch); }
+}
+
+/// 📖 The progress record of the current holder with the time it was written, if one exists.
+pub(super) fn read_progress(directory: &Path) -> Option<(Progress, u64, bool)> {
+    let row: Value = serde_json::from_slice(&std::fs::read(directory.join(text("progressFile"))).ok()?).ok()?;
+    Some((Progress { since_ms: row["sinceMs"].as_u64()?, cpu_ms: row["cpuMs"].as_u64()? }, row["atMs"].as_u64()?, row["waitingForCapacity"].as_bool()?))
+}
+
+/// 🔭 Samples the process tree of the install child `pid` every `progressSampleSeconds` until `done`, publishing the progress record; the record is removed at the end.
+pub(super) fn watch_progress(directory: PathBuf, pid: u32, done: std::sync::Arc<std::sync::atomic::AtomicBool>) -> std::thread::JoinHandle<()> {
+    std::thread::spawn(move || {
+        let step = number("progressCpuMilliseconds");
+        let mut progress: Option<Progress> = None;
+        while !done.load(std::sync::atomic::Ordering::Acquire) {
+            if let Some(rows) = process_table() {
+                let (now, cpu) = (now_ms(), subtree_cpu(&rows, pid));
+                let waiting = tree_waits(&capacity_queue(), &subtree(&rows, pid));
+                let next = progress.map_or_else(|| Progress::begin(now, cpu), |last| last.observe(now, cpu, step));
+                progress = Some(next);
+                write_progress(&directory, next, now, waiting);
+            }
+            let end = Instant::now() + Duration::from_secs(number("progressSampleSeconds"));
+            while Instant::now() < end && !done.load(std::sync::atomic::Ordering::Acquire) { std::thread::sleep(Duration::from_millis(100)); }
+        }
+        let _ = std::fs::remove_file(directory.join(text("progressFile")));
+    })
+}
+
+/// 🗣️ What a waiter says about the holder of the flight lock.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum HolderState { Quiet, Stalled, Queued }
+
+/// 🐌 What a waiter says: its progress record is fresh (the holder still samples) and shows no progress for `stall` seconds; a holder whose install stands in the capacity queue is `Queued` (it waits for memory and uses no CPU), not `Stalled`.
+pub(super) fn judge_holder(record: Option<(Progress, u64, bool)>, now: u64, stall: u64, sample: u64) -> HolderState {
+    match record {
+        Some((progress, at, waiting)) if now.saturating_sub(at) <= sample * 3000 && progress.stalled(now, stall) => if waiting { HolderState::Queued } else { HolderState::Stalled },
+        _ => HolderState::Quiet,
+    }
+}
+
+fn holder_pid(directory: &Path) -> String { read_progress_pid(directory).map_or_else(|| "?".to_owned(), |pid| pid.to_string()) }
+
+fn read_progress_pid(directory: &Path) -> Option<u64> {
+    serde_json::from_slice::<Value>(&std::fs::read(directory.join(text("progressFile"))).ok()?).ok()?["pid"].as_u64()
+}
+
 fn open(directory: &Path) -> std::io::Result<File> { OpenOptions::new().create(true).truncate(false).read(true).write(true).open(directory.join(text("lockFile"))) }
 
 /// 🛫 Runs `install` at most once per machine and source snapshot: the caller that takes the lock installs and records, every other caller waits on the lock (watching generation, cancellation and the declared maximum through `watching`) and then observes the record.
@@ -167,7 +294,7 @@ pub(super) fn single_flight(directory: &Path, snapshot: &dyn Fn() -> String, bas
     binary: &dyn Fn() -> PathBuf, timed_out: &dyn Fn(u64) -> String, say: &mut dyn FnMut(&str), install: &mut dyn FnMut(&str) -> Outcome) -> Outcome {
     let (began, clock) = (now_ms(), Instant::now());
     let file = match open(directory) { Ok(file) => file, Err(error) => return Outcome::Failed(error.to_string()) };
-    let mut announced = 0;
+    let (mut announced, mut stalled_said) = (0, 0);
     loop {
         match file.try_lock() {
             Ok(()) => {
@@ -195,6 +322,13 @@ pub(super) fn single_flight(directory: &Path, snapshot: &dyn Fn() -> String, bas
                 }
                 let seconds = elapsed / number("progressSeconds") * number("progressSeconds");
                 if seconds > announced { announced = seconds; say(&super::WAITING.replace("{seconds}", &seconds.to_string())); }
+                if seconds > stalled_said {
+                    let verdict = judge_holder(read_progress(directory), now_ms(), number("stallSeconds"), number("progressSampleSeconds"));
+                    if verdict != HolderState::Quiet {
+                        stalled_said = seconds;
+                        say(&(if verdict == HolderState::Queued { super::QUEUED } else { super::STALLED }).replace("{seconds}", &number("stallSeconds").to_string()).replace("{pid}", &holder_pid(directory)));
+                    }
+                }
                 std::thread::sleep(Duration::from_millis(number("pollMilliseconds")));
             }
             Err(TryLockError::Error(error)) => return Outcome::Failed(error.to_string()),

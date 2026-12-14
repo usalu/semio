@@ -100,7 +100,7 @@ export async function holdPhysicalGrowthV1(input:Request,launch:Launch=launchWor
     deadline.unref?.();
     input.signal.addEventListener("abort",cancel,{once:true});
     const fail=(error:unknown)=>{
-      if(ready){if(!ending)revoked.abort(error);return;}
+      if(ready){if(!ending){revoked.abort(error);finish();}return;}
       failure??=error;
       finish();
     };

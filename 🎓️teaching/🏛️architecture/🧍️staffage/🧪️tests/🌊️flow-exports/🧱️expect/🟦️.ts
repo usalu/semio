@@ -49,8 +49,8 @@ export function describe(name: string, optionsOrBody: unknown, body?: () => void
   current = previous;
 }
 export const it = (name: string, run: Hook): void => void current.checks.push({ name, run });
-export const beforeAll = (run: Hook): void => void current.before.push(run);
-export const afterAll = (run: Hook): void => void current.after.push(run);
+export const beforeAll = (run: Hook, _timeoutMs?: number): void => void current.before.push(run);
+export const afterAll = (run: Hook, _timeoutMs?: number): void => void current.after.push(run);
 
 /** 🏃️ Runs the root hooks around the hooks and checks of the group whose title starts with `prefix`, and names every check that held. */
 export async function runGroup(prefix: string): Promise<string[]> {

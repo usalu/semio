@@ -2420,7 +2420,9 @@
 \newcommand{\semio@heading@label@color}{semio-chrome-foreground}
 \newcommand{\semio@heading@frame}[2]{%
   \sbox{\semio@chip@title@box}{%
-    \semio@chip@box{rb}{\semio@chip@surface}{\semio@chip@inset}{\semio@heading@bar@font\color{\semio@heading@label@color}#1}%
+    \if\relax\detokenize{#1}\relax\else
+      \semio@chip@box{rb}{\semio@chip@surface}{\semio@chip@inset}{\semio@heading@bar@font\color{\semio@heading@label@color}#1}%
+    \fi
   }%
   \sbox{\semio@chip@number@box}{%
     \if\relax\detokenize{#2}\relax\else
@@ -2687,6 +2689,36 @@
   \addtocounter{semio@nest@depth}{-1}%
 }
 %endregion NestedParagraphs
+
+%region Clauses
+% 📌️ Numbered statements, one cell each: a cell opens with the shared frame edge
+% across the column and carries its number chip at the end of that edge, like a
+% heading without a title. The statement starts on the chip's baseline and wraps
+% around it; whatever follows belongs to the cell until the next \SemioClause.
+% The environment closes its last cell with an edge the next frame shares.
+\newcommand{\semio@clause@notch}{\z@}
+\newcommand{\SemioClause}[1]{%
+  \semio@frame@open{\semio@window@bodypad}%
+  \Needspace*{\dimexpr\semio@heading@frame@h+3\baselineskip\relax}%
+  \refstepcounter{subsubsection}%
+  \begingroup
+    \semio@heading@frame{}{\semio@kind@number@bare{\thesubsubsection}}%
+    \xdef\semio@clause@notch{\the\dimexpr\wd\semio@chip@number@box+\semio@stroke@hairline\relax}%
+    \sbox{\semio@chip@slot}{\semio@heading@bar@font 0}%
+    \xdef\semio@clause@rise{\the\dimexpr\semio@stroke@hairline+.5\semio@chip@h+.5\ht\semio@chip@slot-\semio@heading@frame@h-\baselineskip\relax}%
+    \semio@block@after
+  \endgroup
+  \vskip\dimexpr\semio@clause@rise-\parskip\relax
+  \prevdepth\z@
+  \noindent\hangindent-\semio@clause@notch\hangafter-2\relax#1%
+}
+\newenvironment{SemioClauses}{\par\abovedisplayshortskip\abovedisplayskip\belowdisplayshortskip\belowdisplayskip}{%
+  \par
+  \nobreak\vskip\semio@window@bodypad
+  \semio@frame@edge{\penalty\@endparpenalty}{\z@}{\columnwidth}%
+  \semio@frame@close{\semio@window@bodypad}%
+}
+%endregion Clauses
 
 %region WindowChipRow
 % 🪟 Chip row of a frameless table: the frame's top rule, its two side strokes and

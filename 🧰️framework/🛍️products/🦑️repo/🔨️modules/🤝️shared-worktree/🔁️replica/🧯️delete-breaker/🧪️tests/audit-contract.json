@@ -1,0 +1,119 @@
+{
+  "batch": {
+    "version": 1,
+    "id": "0000000001000-abcdef",
+    "origin": "a",
+    "machine": "host",
+    "pid": 42,
+    "reason": "confirmed",
+    "note": "approved",
+    "process": "lane",
+    "intent": "intent-one",
+    "wallMs": 1000,
+    "count": 3,
+    "sample": [
+      "a",
+      "b",
+      "c"
+    ]
+  },
+  "rows": [
+    {
+      "path": "a",
+      "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "kind": "file",
+      "executable": true
+    },
+    {
+      "path": "b",
+      "base": null,
+      "kind": "link",
+      "target": "a"
+    },
+    {
+      "path": "c",
+      "base": null,
+      "kind": "none"
+    }
+  ],
+  "decisions": [
+    {
+      "version": 1,
+      "wallMs": 1000,
+      "kind": "confirmed",
+      "origin": "a",
+      "machine": "host",
+      "pid": 42,
+      "count": 3,
+      "reason": "operator",
+      "sample": [
+        "a"
+      ]
+    },
+    {
+      "version": 1,
+      "wallMs": 1001,
+      "kind": "vacant",
+      "origin": "a",
+      "machine": "host",
+      "pid": 42,
+      "count": 3,
+      "reason": "operator",
+      "sample": [
+        "a"
+      ]
+    },
+    {
+      "version": 1,
+      "wallMs": 1002,
+      "kind": "paused",
+      "origin": "a",
+      "machine": "host",
+      "pid": 42,
+      "count": 3,
+      "reason": "operator",
+      "sample": [
+        "a"
+      ]
+    },
+    {
+      "version": 1,
+      "wallMs": 1003,
+      "kind": "quarantined",
+      "origin": "a",
+      "machine": "host",
+      "pid": 42,
+      "count": 3,
+      "reason": "operator",
+      "sample": [
+        "a"
+      ]
+    },
+    {
+      "version": 1,
+      "wallMs": 1004,
+      "kind": "released",
+      "origin": "a",
+      "machine": "host",
+      "pid": 42,
+      "count": 3,
+      "reason": "operator",
+      "sample": [
+        "a"
+      ]
+    },
+    {
+      "version": 1,
+      "wallMs": 1005,
+      "kind": "discarded",
+      "origin": "a",
+      "machine": "host",
+      "pid": 42,
+      "count": 3,
+      "reason": "operator",
+      "sample": [
+        "a"
+      ]
+    }
+  ]
+}

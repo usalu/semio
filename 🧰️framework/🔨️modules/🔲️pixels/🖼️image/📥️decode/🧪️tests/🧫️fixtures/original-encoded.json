@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "dimensions": [
+    13,
+    9
+  ],
+  "gifCase": 0,
+  "jpegTolerance": 4,
+  "maximumTurns": 200000
+}

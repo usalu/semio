@@ -1,0 +1,9 @@
+# Retained Asset Control Lineage
+
+The fourth signed run packed the font and then failed the cache consumer's inherited restriction check. The module asset owner had kept the font's product reader alive while it entered Preview2 using the earlier compiler control. The font helper also passed its parent rather than the products store's actual phase into the reader.
+
+The font reader now receives the store phase and lends its actual artifact control to its consumer. The module asset owner forwards that control to Preview2, the Preview2 artifact control to the native transpiler, and the transpiler control to the retained catalog strategy. The component emitter and nested browser actor forward their current controls to module production, which checks that its compiler control refines the transpiler's control. The checks and existing custody remain in force.
+
+Two focused phase-boundary regressions failed before the edits and pass afterward. The retained font lineage test uses an independent SQLite recursive ancestry query over a neutral JSON fixture. Registered light Bun ran that test, retained module borrowing, and retained catalog tests: 13 passed, 205 assertions. Related retained actor and font tests passed 6 further tests, 19 assertions. These use controlled ports for the nested boundary and do not establish end-to-end startup or a full live cache-frame integration.
+
+Changed production files: `🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🔤️fonts/📸️prepared/🟦️.ts`; `🌎️hub/🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/📸️retained-font/🟦️.ts`, `📸️retained-actor/🟦️.ts`, `🧱️materialized-bundle/🟦️.ts`; and sibling `🗃️bootstrap-bundle/🟦️.ts`. Updated tests are `🗃️bootstrap-bundle/🧪️tests/retained-module.test.ts`, `🧱️materialized-bundle/🧪️tests/retained-body.test.ts`, and the font `🧪️tests/lineage.json` and `lineage.test.ts`.

@@ -1,0 +1,7 @@
+# Native 0022 product handoff
+
+The regular Native prototype passed dependency provisioning and captured source cut `a2e8bf12c6345cdabfb2ab4687e7ba6036a0e6c4023d40f380efbcac616b6023`. Its sealed cut contains 181,080 files and 1,763 MiB. Capture took 118 seconds over three observations, rooted at `/Users/ueli/.lv/o/3f08/c/a2e8bf12c634`. This was the first fresh cut after the six locked dependency scopes were recovered.
+
+The descriptor Cargo stage used lane `qa98ce9` after the ordinary image attempt returned `host-free`. Its first attempt reached 603 timing units over 569.350 wall seconds. The rustc wrapper for `semio-framework-pack-json-source-sink` returned 75, which triggered the expected automatic admission retry. That retry emitted 490 Cargo fresh records and compiled the previously refused unit. It took another 298.370 seconds over 603 timing units. Timing rows and artifact events include different observations and cannot be summed into a percentage.
+
+The second attempt reported Rust E0432 in the interpreter runtime `query-output.rs`: the sealed Original-query module did not export `MAXIMUM_RESPONSE_BYTES`. The top-level command exited 1. The error is a source defect in its immutable cut. The descriptor did not complete and the product did not reach component, runtime, native window, physical WGPU or OS accessibility verification. The live source must be reconciled before another cut. The latest link-repointing and PDF dependency changes landed after this cut.

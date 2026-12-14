@@ -19,8 +19,9 @@ import {parseGitViewV1} from "../../🌿️git/🟦️.ts";
 import {closeReplicaV1,CompactTableV1,fullWalkDueV1,stateIdleMillisecondsV1,compactV1,joinV1,openReplicaV1,publishOnceV1,ReplicaBookV1,runV1,seedV1,setSyncEnabledV1,type ReplicaEventV1,type ReplicaV1,type ReplicaOptionsV1} from "../../🔁️replica/🟦️.ts";
 import {homedOriginsV1,relayOnceV1} from "../../🔁️replica/🛰️relay/🟦️.ts";
 import {runReplicaCommandV1} from "../../🔁️replica/⌨️command/🟦️.ts";
-import {attestPathV1,bucketMaskV1,bucketOfV1,codeDigestV1,compareCheckpointsV1,gitPathV1,recomputeBucketsV1,viewBucketsV1,type GapWindowV1,type FleetGuardsV1,createAttesterV1,retryableCheckV1,fleetReportV1,fleetViewStatusV1,judgeFleetV1,readAttestationV1,readAttestationsV1,readRetirementV1,readViewLinesV1,recomputeManifestV1,viewDiffV1,viewPathV1,writeAttestationV1,type AttesterGitV1,type AttesterViewV1,type FleetAttestationV1,type FleetReportV1,type FleetTermV1,type RetirementV1} from "../🟦️.ts";
+import {manifestFoldV1,readActivityV1,reflogEntriesV1,attestPathV1,bucketMaskV1,bucketOfV1,codeDigestV1,compareCheckpointsV1,gitPathV1,recomputeBucketsV1,viewBucketsV1,type GapWindowV1,type FleetGuardsV1,createAttesterV1,sweepDeferredV1,retryableCheckV1,fleetReportV1,fleetViewStatusV1,judgeFleetV1,readAttestationV1,readAttestationsV1,readRetirementV1,readViewLinesV1,recomputeManifestV1,viewDiffV1,viewPathV1,writeAttestationV1,type AttesterGitV1,type AttesterViewV1,type FleetAttestationV1,type FleetReportV1,type FleetTermV1,type RetirementV1} from "../🟦️.ts";
 import identity from "./🧫️fixtures/daemon-identity.json" with {type:"json"};
+import {readRetirementAuditV1,retirementAuditKindV1,retirementAuditPathV1,writeRetirementV1 as writeAuditedRetirementV1,type RetirementV1 as AuditedRetirementV1} from "../🟦️.ts";
 import {incompleteCheckV1} from "../../🚦️canary/🟦️.ts";
 
 setDefaultTimeout(60_000);
@@ -60,6 +61,22 @@ test("the fixture and a report satisfy the closed schema",()=>{
  expect(check(fixture),JSON.stringify(check.errors?.[0])).toBe(true);
  const report=judgeFleetV1({now:fixture.verdicts[0]!.now,heads:headsOf(fixture.verdicts[0]!.heads),attestations:fixture.verdicts[0]!.attestations as unknown as Record<string,FleetAttestationV1>,retirements:{}});
  expect(validator("Report")(report)).toBe(true);
+});
+
+test("a manifest that was only trusted is named unproven and heads that differ at equal digests are a finding, not a block",()=>{
+ const base=fixture.verdicts[0]!,names=Object.keys(base.attestations),attestations=JSON.parse(JSON.stringify(base.attestations)) as Record<string,Record<string,unknown>>;
+ const [first,second]=names;
+ for(const origin of names){attestations[origin]!.manifestRows=10;attestations[origin]!.manifestDigest="00000000000000aa";attestations[origin]!.manifestHeads="00000000000000bb";attestations[origin]!.manifestBasis="save";}
+ attestations[first!]!.manifestBasis="none";
+ if(second!==undefined)attestations[second]!.manifestHeads="00000000000000cc";
+ const plain=judgeFleetV1({now:base.now,heads:headsOf(base.heads),attestations:JSON.parse(JSON.stringify(base.attestations)) as unknown as Record<string,FleetAttestationV1>,retirements:{}});
+ const report=judgeFleetV1({now:base.now,heads:headsOf(base.heads),attestations:attestations as unknown as Record<string,FleetAttestationV1>,retirements:{}});
+ expect(validator("Report")(report),JSON.stringify(validator("Report").errors?.[0])).toBe(true);
+ expect(report.rows.find(row=>row.originId===first)!.unproven).toBe(true);
+ expect(report.warnings.some(item=>item.originId===first&&item.kind==="manifest-unproven")).toBe(true);
+ if(second!==undefined&&names.length>2)expect(report.warnings.some(item=>item.originId===second&&item.kind==="manifest-heads")).toBe(true);
+ expect(report.ok).toBe(plain.ok);
+ expect(report.rows.map(row=>row.verdict)).toEqual(plain.rows.map(row=>row.verdict));
 });
 
 for(const row of fixture.digests)test(`manifest digest vector: ${row.name}`,()=>{
@@ -269,7 +286,7 @@ test("the readiness sidecar starts while a later replication turn is waiting",as
  let rounds=0;
  const who=runner("a1",store,{gitView:async()=>null,storeGate:async()=>{if(++rounds>1)await gate.promise;},sidecars:{
   enabled:true,startAfterSeconds:2,graceSeconds:1,restart:{initialMilliseconds:60,maximumMilliseconds:240,stableMilliseconds:60_000},
-  children:[{name:"readiness",script:"child.ts",arguments:["stay"],roles:["member"],requires:"none",enabled:true}],
+  children:[{name:"readiness",script:"child.ts",arguments:["stay"],roles:["member"],requires:"none",enabled:true,root:"worktree",onRetired:"stop"}],
  }});
  const script=join(import.meta.dir,"../../🔁️replica/🧷️sidecars/🧪️tests/🧬️child.ts");
  writeFileSync(join(who.options.worktree,"child.ts"),readFileSync(script));
@@ -306,6 +323,18 @@ test("nothing is written while the store is unreachable and the attestation is w
  expect(asked).toBeLessThanOrEqual(3);
  expect((await readAttestationV1(store,"a1"))!.files).toBe(3);
 });
+
+test("the attestation carries the local reflog without identity and no porcelain count while the view is not observed",async()=>{
+ const store=temp("store"),clock=1_000_000,text=`${"a".repeat(40)} ${"b".repeat(40)} Some One <one@example.test> 1796860000 +0100\tcheckout: moving from main to old\n`;
+ const attester=createAttesterV1({storeRoot:store,originId:"a1",groupId:"g1",platform:"linux",now:()=>clock,heartbeatMilliseconds:5000,stableMilliseconds:5000,codeRoot:code("probe"),git,reachable:async()=>true,reflog:()=>reflogEntriesV1(text)});
+ await attester.start();
+ expect(await attester.tick({sync:true,files:1,manifest:"1".repeat(64),cursors:{},incoming:0,hlc:"0000001000000-000000-a1"})).toBe("written");
+ const written=(await readAttestationV1(store,"a1"))!;
+ expect(written.localGit).toEqual({porcelain:null,reflog:["aaaaaaaaaaaa bbbbbbbbbbbb 1796860000 checkout: moving from main to old"]});
+ expect(JSON.stringify(written)).not.toContain("one@example.test");
+});
+
+for(const row of fixture.reflogs)test(`reflog vector: ${row.name}`,()=>{expect(reflogEntriesV1(row.text,row.limit)).toEqual(row.expect);});
 
 test("a self-check that only timed out is repeated after a pause and the machine restarts once it passes, while a check that blames the code is never repeated",async()=>{
  const snapshot={sync:true,files:1,manifest:"1".repeat(64),cursors:{},incoming:0,hlc:"0000001000000-000000-a1"};
@@ -490,13 +519,15 @@ test("retire makes a silent origin stop blocking the fleet, refuses the unsafe c
  }finally{for(const who of runners)await stop(who);}
 });
 
-test("a live origin is retired only with --force, then its daemon parks itself and a retire --undo from another machine lets it work again",async()=>{
+test("a live origin is retired only with --force, then its daemon stops publishing but keeps following and a retire --undo from another machine lets it work again",async()=>{
  const {store,runners}=await fleet(["a1","a2"]),[a1,a2] = runners as [Runner,Runner];
  try{
   await until(()=>agreed(store,2));
   const done=await command(a1,["retire","a2","--force","--reason","moved away"]);
   expect(done.exitCode).toBe(0);
   await until(()=>a2.events.some(event=>event.event==="retired"));
+  const parkedAt=a2.events.findIndex(event=>event.event==="retired");
+  await until(()=>a2.events.slice(parkedAt).some(event=>event.event==="scan"),5000).catch(()=>undefined);
   writeFileSync(join(a2.options.worktree,"parked.txt"),"never\n");
   writeFileSync(join(a1.options.worktree,"live.txt"),"live\n");
   await until(async()=>(await readAttestationV1(store,"a1"))!.files>=3);
@@ -504,7 +535,7 @@ test("a live origin is retired only with --force, then its daemon parks itself a
   expect(a2.events.filter(event=>event.event==="retired")).toHaveLength(1);
   expect(a2.events.some(event=>event.event==="published")).toBe(false);
   expect(existsSync(join(a1.options.worktree,"parked.txt"))).toBe(false);
-  expect(existsSync(join(a2.options.worktree,"live.txt"))).toBe(false);
+  expect(existsSync(join(a2.options.worktree,"live.txt")),"a retired daemon keeps following and applying (the retirement stops its publication, not its catch-up)").toBe(true);
   await until(async()=>(await fleetReportV1(store)).ok);
   const report=await fleetReportV1(store);
   expect(report.rows.map(row=>[row.originId,row.verdict])).toEqual([["a1","ok"],["a2","retired"]]);
@@ -917,7 +948,7 @@ test("a replica whose guards differ is named by origin and field, capability dif
  }finally{for(const who of runners)await stop(who);}
  const same=await fleet(["b1","b2"],()=>({gitGuards:async()=>guardsOf()}));
  try{
-  await until(async()=>{const report=await fleetReportV1(same.store);return report.ok&&report.rows.every(row=>row.view!==null||true);});
+  await until(async()=>{const report=await fleetReportV1(same.store);return report.ok&&report.rows.length===2&&report.rows.every(row=>row.verdict==="ok");});
   const report=await fleetReportV1(same.store);
   expect(report.warnings).toEqual([]);
   expect(report.rows.every(row=>row.verdict==="ok")).toBe(true);
@@ -1147,6 +1178,27 @@ test("the independent Python model of the reload coalescing agrees with the fixt
  expect(await Promise.all(reloadFixture.cases.map(reloadSecond))).toEqual(modelled);
 });
 
+test("a reload that is due waits for a sweep in progress, at most the policy limit, as the Python model says",()=>{
+ const rows=reloadFixture.sweepDeferral;
+ expect(rows.map(row=>sweepDeferredV1(row.sweeping,row.dueSeconds*1000,row.limitSeconds*1000))).toEqual(rows.map(row=>row.deferred));
+ const oracle=Bun.spawnSync([python!,"-I",join(import.meta.dirname,"🐍️reload.py"),"sweep"],{stdin:new TextEncoder().encode(JSON.stringify(reloadFixture)),stdout:"pipe",stderr:"pipe"});
+ expect(oracle.exitCode,oracle.stderr.toString()).toBe(0);
+ expect(JSON.parse(oracle.stdout.toString())).toEqual(rows.map(row=>row.deferred));
+});
+
+test("an attester with a sweep in progress does not restart until it ends or the limit passes",async()=>{
+ const root=code("sweep"),snapshot={sync:true,files:1,manifest:"1".repeat(64),cursors:{},incoming:0,hlc:"0000001000000-000000-a1"};
+ let clock=1_000_000,sweeping=true;
+ const attester=createAttesterV1({storeRoot:temp("store"),originId:"a1",groupId:"g1",platform:"linux",now:()=>clock,heartbeatMilliseconds:1000,stableMilliseconds:1000,minimumUptimeMilliseconds:0,jitterSpanMilliseconds:0,sweeping:()=>sweeping,sweepDeferLimitMilliseconds:60_000,codeRoot:root,git:async()=>git,reachable:async()=>true});
+ await attester.start();
+ writeFileSync(join(root,"x","🟦️.ts"),"export const a=22;\n");
+ const seen:string[]=[];
+ for(let second=0;second<=90;second+=2){clock=1_000_000+second*1000;seen.push(`${second}:${await attester.tick(snapshot)}`);if(second===40)sweeping=false;if(seen.at(-1)!.endsWith("restart"))break;}
+ const at=Number(seen.at(-1)!.split(":")[0]);
+ expect(seen.at(-1)!.endsWith("restart")&&at>40&&at<=46).toBe(true);
+ sweeping=true;
+});
+
 test("a burst of edits that ends is adopted once the tree is quiet again",async()=>{
  const burst=reloadFixture.cases[2]!;
  expect(await reloadSecond({...burst,policy:{...burst.policy,maximumDeferSeconds:3600}})).toBe(645);
@@ -1269,4 +1321,69 @@ test("a self-check that misses a module or file is incomplete and retryable (sha
   expect(incompleteCheckV1(row.reason),row.id).toBe(row.incomplete);
   expect(retryableCheckV1(row.reason),row.id).toBe(row.incomplete||row.reason.startsWith("self-check timed out"));
  }
+});
+
+test("the activity of a daemon is a record of its own and the Attestation definition stays closed without it, so an older daemon never reads an attest of this code as absent",async()=>{
+ expect("activity" in (schema.definitions.Attestation.properties as Record<string,unknown>)).toBe(false);
+ const store=temp("activity"),origin=join(store,"v1","origins","a1");
+ mkdirSync(origin,{recursive:true});
+ const record={version:1,originId:"a1",wallMs:1_700_000_000_000,stage:"refresh",sinceMs:1_699_999_000_000,progressMs:1_699_999_500_000,startedMs:1_699_990_000_000,done:3,total:10,turnMs:1200,stages:{follow:900,fleet:300}};
+ expect(validator("Activity")(record)).toBe(true);
+ expect(validator("Activity")({...record,extra:1})).toBe(false);
+ writeFileSync(join(origin,"activity.json"),JSON.stringify(record));
+ expect(await readActivityV1(store,"a1")).toEqual((record) as never);
+ expect(await readActivityV1(store,"a2")).toBeUndefined();
+ writeFileSync(join(origin,"activity.json"),JSON.stringify({...record,originId:"a2"}));
+ expect(await readActivityV1(store,"a1")).toBeUndefined();
+});
+
+test("manifests that differ at equal cursors only by the verdicts of a replica state the same fold and are no difference",()=>{
+ const base=fixture.verdicts[0]!,names=Object.keys(base.attestations),attestations=JSON.parse(JSON.stringify(base.attestations)) as Record<string,Record<string,unknown>>;
+ for(const origin of names){attestations[origin]!.manifestRows=10;attestations[origin]!.manifestDigest="00000000000000aa";attestations[origin]!.manifestHeads="00000000000000bb";attestations[origin]!.manifestBasis="journal";}
+ const first=names[0]!;
+ attestations[first]!.manifestRows=11;attestations[first]!.manifestDigest="0000000000000011";
+ const differing=():string[]=>judgeFleetV1({now:base.now,heads:headsOf(base.heads),attestations:attestations as unknown as Record<string,FleetAttestationV1>,retirements:{}}).differing.filter(item=>item.field==="manifestDigest").map(item=>item.originId);
+ if(names.length>2)expect(differing()).toContain(first);
+ attestations[first]!.manifestJudged={missing:0,extra:1,digest:(0xaan^0x11n).toString(16).padStart(16,"0")};
+ expect(validator("Attestation")(attestations[first]),JSON.stringify(validator("Attestation").errors?.[0])).toBe(true);
+ expect(differing()).not.toContain(first);
+ expect(manifestFoldV1(attestations[first] as unknown as FleetAttestationV1)).toBe("10:00000000000000aa");
+ expect(manifestFoldV1({manifestRows:3,manifestDigest:"00000000000000aa"})).toBe("3:00000000000000aa");
+ expect(manifestFoldV1({manifestRows:3})).toBeUndefined();
+});
+
+test("an attestation names the blobs of its queued puts as a closed, bounded list of hashes",()=>{
+ const base=JSON.parse(JSON.stringify(fixture.verdicts[0]!.attestations[Object.keys(fixture.verdicts[0]!.attestations)[0]!])) as Record<string,unknown>,sha=(character:string):string=>character.repeat(64);
+ const check=(blobs:unknown):boolean=>validator("Attestation")({...base,queue:{incoming:2,blobs}}) as boolean;
+ expect(check([sha("a"),sha("b")]),JSON.stringify(validator("Attestation").errors?.[0])).toBe(true);
+ expect(check([])).toBe(true);
+ expect(check([sha("a"),sha("a")])).toBe(false);
+ expect(check(["not-a-hash"])).toBe(false);
+ expect(check(Array.from({length:4097},(_,index)=>index.toString(16).padStart(64,"0")))).toBe(false);
+ expect(validator("Attestation")({...base,queue:{incoming:2,extra:1}})).toBe(false);
+});
+
+for(const row of fixture.retirementAudits)test(`retirement audit kind vector: ${row.name}`,()=>{
+ expect(validator("RetirementAuditCase")(row)).toBe(true);
+ expect(retirementAuditKindV1(row.record as AuditedRetirementV1)).toBe(row.kind as never);
+});
+
+test("every write of a retirement record appends who, when, why and the code digest to the audit log before the record is replaced",async()=>{
+ const store=temp("audit"),record=(retired:boolean,ms:number,extra:Partial<AuditedRetirementV1>={}):AuditedRetirementV1=>({version:1,originId:"m03",by:"g1-server",hlc:`${String(ms).padStart(13,"0")}-000000-g1-server`,wallMs:ms,reason:retired?"stale puts":"",retired,...extra});
+ const before=Date.now();
+ await writeAuditedRetirementV1(store,record(true,1_700_000_000_000));
+ await writeAuditedRetirementV1(store,record(true,1_700_000_000_001,{autoLift:true}));
+ await writeAuditedRetirementV1(store,record(false,1_700_000_000_002,{probation:{untilMs:1_700_003_600_000}}));
+ await writeAuditedRetirementV1(store,record(false,1_700_000_000_003));
+ const rows=await readRetirementAuditV1(store,"m03");
+ expect(rows.map(row=>row.kind)).toEqual(["retire","arm","probation","lift"]);
+ expect(rows.map(row=>row.record.by)).toEqual(Array(4).fill("g1-server"));
+ expect(rows[0]!.record.reason).toBe("stale puts");
+ expect(rows.every(row=>row.atMs>=before&&/^[0-9a-f]{64}$/u.test(row.code))).toBe(true);
+ expect(new Set(rows.map(row=>row.code)).size,"one process writes with one code").toBe(1);
+ expect((await readRetirementV1(store,"m03"))?.retired,"the latest record stands next to its history").toBe(false);
+ writeFileSync(retirementAuditPathV1(store,"m03"),`${readFileSync(retirementAuditPathV1(store,"m03"),"utf8")}{torn\n`);
+ expect((await readRetirementAuditV1(store,"m03")).length,"a torn row is skipped").toBe(4);
+ await expect(writeAuditedRetirementV1(store,{...record(true,1),originId:"../x"})).rejects.toThrow();
+ expect(existsSync(join(store,"v1","origins","x")),"nothing is written for a foreign origin").toBe(false);
 });

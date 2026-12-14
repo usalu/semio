@@ -8,7 +8,7 @@ import {DISK_WATERMARK_POLICY_V1,decideDiskWatermarkV1} from "../🟦️.ts";
 
 test("host futile backoff follows bounded independent arithmetic and refuses pressure",()=>{
  expect(new Ajv().validate(schema,cases)).toBe(true);
- const oracle=spawnSync("python3",["-I","-c",`import json,sys\nr=json.load(sys.stdin)\nprint(json.dumps([x["ended"]+min(300000,15000*2**min(10,x["passes"]-1)) if x["free"]>=x["baseline"] and x["free"]>=x["hard"] and not x["inode"] and not x["pending"] else x["ended"]+15000 for x in r]))`],{input:JSON.stringify(cases),encoding:"utf8"});
+ const oracle=spawnSync("python3",["-I","-c",`import json,sys\nr=json.load(sys.stdin)\nprint(json.dumps([x["ended"]+min(300000,15000*2**min(10,x["passes"]-1)) if x["free"]>=x["baseline"] and (x["free"]>=x["hard"] or x["bound"]) and not x["inode"] and not x["pending"] else x["ended"]+15000 for x in r]))`],{input:JSON.stringify(cases),encoding:"utf8"});
  expect(oracle.status).toBe(0);
  expect(JSON.parse(oracle.stdout)).toEqual(cases.map(row=>row.until));
  expect(cases.map(row=>diskHostFutileUntilV1(row,15000,300000))).toEqual(cases.map(row=>row.until));
@@ -44,4 +44,17 @@ test("explicit additional cooldown preserves the observed completion time",()=>{
  expect(decideDiskWatermarkV1(input).action).toBe("start");
  expect(decideDiskWatermarkV1({...input,hostAdditionalCooldownMilliseconds:15000})).toMatchObject({action:"cool",untilMs:45000});
  expect(last.endedMs).toBe(15000);
+});
+
+test("a host-bound volume at 0 B free is not collected every fifteen seconds: the futile passes back off, a volume that is not host-bound keeps the fast retry",async()=>{
+ const G=1024**3,policy={...DISK_WATERMARK_POLICY_V1,reclaimMode:"enforce" as const,floor:{...DISK_WATERMARK_POLICY_V1.floor,compactBeforeEvict:false}};
+ const count=async(hostBound:boolean)=>{
+  let at=0,starts=0;
+  const controller=createDiskWatermarkV1({policy,platform:"darwin",pid:1,facts:()=>({partition:"/cas",totalBytes:104*G,freeBytes:0,hostBound}),now:()=>at,override:()=>({source:"default"}),lease:()=>()=>undefined,write:()=>{},publish:()=>{},run:async()=>{starts++;return{exitCode:0};}});
+  for(at=0;at<=300000;at+=1000){controller.tick("enforce");await new Promise<void>(resolve=>setImmediate(resolve));}
+  await controller.stop();
+  return starts;
+ };
+ expect(await count(false)).toBeGreaterThanOrEqual(15);
+ expect(await count(true)).toBeLessThanOrEqual(7);
 });

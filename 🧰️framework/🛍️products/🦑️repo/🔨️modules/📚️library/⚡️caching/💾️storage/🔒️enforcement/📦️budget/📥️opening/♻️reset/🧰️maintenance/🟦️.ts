@@ -23,20 +23,22 @@ import {repositoryLeaseDirectoryV1} from "../../🟦️.ts";
 import {repositoryCacheBudgetV1,repositoryPartitionReclaimRuleV1,repositoryPartitionGrowthRecordV1,repositoryPartitionGrowthTargetV1,repositoryPartitionReclaimDueV1,repositoryRustReclaimWaitDueV1,repositoryPartitionRegrowDueV1,type RepositoryCachePartitionIdV1} from "../../../🟦️.ts";
 import {createNativeImageReclaimPortV1,nativeImageReclaimMechanismV1,reclaimNativeImageV1,type NativeImageReclaimOutcomeV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🟦️.ts";
 import {formatDiskBytesV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/💽️disk/🟦️.ts";
-import {createNativeImageKickPortV1,kickNativeImageV1,nativeImageKickDueV1,nativeImageKickBackoffUntilV1,nativeImageKickIneffectiveTextV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👟️kick/🟦️.ts";
+import {NATIVE_IMAGE_KICK_V1,createNativeImageKickPortV1,kickNativeImageV1,nativeImageKickDueV1,nativeImageKickBackoffUntilV1,nativeImageKickIneffectiveTextV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👟️kick/🟦️.ts";
 import {NATIVE_IMAGE_SHARD_V1,createNativeImageShardDarwinLifecycleV1,dismantleNativeImageShardsV1,measureNativeImageShardV1,nativeImageShardFoldV1,nativeImageShardLayoutsV1,nativeImageShardSupportedV1,readNativeImageShardLedgerV1,reclaimNativeImageShardsV1,requireNativeImageShardRuleV1,type NativeImageShardLayoutV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
+import {nativeImageGrowCeilingBytesV1,nativeImageRotatableV1,nativeImageRotationBlockerV1,type NativeImageJournalVerdictV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔄️rotation/🟦️.ts";
 import {createNativeImageDarwinGrowPortV1,growNativeImageV1,nativeImageGrownReceiptV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/📈️grow/🟦️.ts";
 import {COMPONENT_STORAGE_GATE_POLICY_V1,storageGrowDecisionV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/💾️storage-gate/🟦️.ts";
 import {relayoutRepositoryPartitionV1,type RepositoryRelayoutOutcomeV1} from "../../../🧩️images/🟦️.ts";
 import cachePolicy from "../../../🔣️policy.json" with {type:"json"};
-import {existsSync,lstatSync,statfsSync,statSync,readFileSync,writeFileSync,renameSync} from "node:fs";
+import {existsSync,lstatSync,statSync,readFileSync,writeFileSync,renameSync} from "node:fs";
+import {nativeStatfsSyncV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {join} from "node:path";
 import {carryBeforeRetirementV1,inactivePublicationProtocolV1 as protocol,resetInactiveRepositoryCacheNamespaceV1,resetRepositoryCacheNamespaceV1} from "../🟦️.ts";
 import {imageSlack,imageRecoverySkipReasonV1,isImageRecoveryStillDueV1,type ImageReclaimSkipReasonV1,type ImageRecoveryMeasurementV1} from "../🧭️volume/🟦️.ts";
 import { refuseCachingV1 } from "../../../../../../📖️texts/🟦️.ts";
 
 /** ⏭️ The one next step of an elastic recreation: an interrupted retirement is always resumed first (nothing may open the image while its terminal record exists), otherwise only a pressed image whose journal admits whole retirement is reset, a pressed image that does not (persistent state, foreign or incomplete charges) is declined, everything else is skipped. */
-export function planElasticRegrowV1(row:Readonly<{record:boolean;due:boolean;verdict:string}>):"resume"|"skip"|"decline"|"reset"{return row.record?"resume":!row.due?"skip":row.verdict==="admitted"?"reset":"decline";}
+export function planElasticRegrowV1(row:Readonly<{record:boolean;due:boolean;verdict:string}>):"resume"|"skip"|"decline"|"reset"{return row.record?"resume":!row.due?"skip":nativeImageRotatableV1(row.verdict as NativeImageJournalVerdictV1)?"reset":"decline";}
 /** 🌱️ What one elastic regrow answered: `retired` (an interrupted retirement was resumed or the image was retired; the next opener creates it at the elastic size), `held` (a command holds the image mapped: the exclusive non-waiting try ended silently), `journal` (the journal does not admit whole retirement, or the retirement failed), `linked` (a live link of the checkout points into the image, as the root `node_modules` into the dependencies image: its retirement would be refused and close the process admission, so it is never entered), `skipped` (not due). */
 export type ElasticRegrowOutcomeV1="retired"|"grown"|"held"|"journal"|"linked"|"skipped";
 /** 🧾️ Renders a bounded, single-line growth refusal with its underlying causes. */
@@ -65,8 +67,16 @@ function repositoryImageCommandPortsV1(control:ResourceLeaseControl,directory:st
  };
 }
 
-/** 📈️ Stretches the detached backing of an elastic image and commits its receipt under the exclusive image lease. */
+/** 📏️ The most bytes the backing of this elastic image may be stretched to right now: the cap its platform returns freed blocks from, raised to the host-derived ceiling only while its journal admits whole retirement (an image the rotation could never retire must not grow beyond what unmaps). A journal that cannot be read counts as not retirable.
+ * @see ../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔄️rotation/🟦️.ts */
+export function elasticStretchCeilingBytesV1(directory:string,receipt:Readonly<Record<string,unknown>>):number{
+ let volumeBytes:number|undefined;try{const host=nativeStatfsSyncV1(directory);volumeBytes=host.blocks*host.bsize;}catch{}
+ const capacity=typeof receipt.maximumPhysicalBytes==="number"?receipt.maximumPhysicalBytes:0;
+ return nativeImageGrowCeilingBytesV1(process.platform,nativeRecomputableRetirementVerdictAtV1(nativeImageRootV1(directory),capacity),volumeBytes);
+}
+/** 📈️ Stretches the detached backing of an elastic image and commits its receipt under the exclusive image lease; a target above `elasticStretchCeilingBytesV1` is refused before anything is detached, so no caller can grow an image past the unmap limit. */
 async function stretchElasticImageV1(control:ResourceLeaseControl,directory:string,receipt:Record<string,unknown>,filesystemBytes:number,progress?:(done:number)=>void):Promise<void>{
+ if(filesystemBytes+1048576>elasticStretchCeilingBytesV1(directory,receipt))throw Error("Image growth above the cap its platform returns freed blocks from is refused / Das Wachstum eines Images über die Grenze, ab der die Plattform freie Blöcke zurückgibt, wird abgelehnt");
  const image=join(directory,"fixed.dmg"),receiptPath=join(directory,"image.json");
  const commands=repositoryImageCommandPortsV1(control,directory,{maximumBytes:1048576,maximumLines:32768});
  const port=createNativeImageDarwinGrowPortV1({image,cwd:directory,mountPoint:nativeImageRootV1(directory),...commands,signal:control.signal});
@@ -100,7 +110,7 @@ export async function growElasticImageInPlaceV1(workspace:string,control:Resourc
   if(minimumFreeBytes!==undefined){
    phase="measurement";
    if(partition!=="rust"||!Number.isSafeInteger(minimumFreeBytes)||minimumFreeBytes<=0||statSync(mount).dev===statSync(directory).dev){report("invalid-mount-or-request");return false;}
-   const owned=statfsSync(mount),host=statfsSync(directory),needBytes=minimumFreeBytes-owned.bavail*owned.bsize;
+   const owned=nativeStatfsSyncV1(mount),host=nativeStatfsSyncV1(directory),needBytes=minimumFreeBytes-owned.bavail*owned.bsize;
    if(needBytes<=0)return true;
    const {growAlignBytes,growInitialBytes}=COMPONENT_STORAGE_GATE_POLICY_V1,hostReserveBytes=repositoryRustGrowthReserveV1(host.blocks*host.bsize);
    if(hostReserveBytes===undefined){report("invalid-host-capacity");return false;}
@@ -108,6 +118,7 @@ export async function growElasticImageInPlaceV1(workspace:string,control:Resourc
    if(growth.kind!=="grow"){report(growth.kind,undefined,{needBytes,hostFreeBytes:host.bavail*host.bsize,hostReserveBytes});return false;}
    if(growth.targetBytes+1048576>cachePolicy.elastic.rust.maximumBytes){report("maximum-image-size",undefined,{needBytes,targetBytes:growth.targetBytes,maximumBytes:cachePolicy.elastic.rust.maximumBytes});return false;}
    filesystemBytes=growth.targetBytes;
+   const ceilingBytes=elasticStretchCeilingBytesV1(directory,receipt);if(filesystemBytes+1048576>ceilingBytes){report("at-cap",undefined,{targetBytes:filesystemBytes+1048576,ceilingBytes});return false;}
   }
   if(filesystemBytes<=receipt.filesystemBytes){report("no-growth");return false;}
   phase="inventory";
@@ -149,9 +160,9 @@ export async function regrowElasticImageOutcomeV1(invocation:ScriptInvocation,co
    return result.retiredImages===1?"retired":result.disposition??"skipped";
   }
   const verdict=nativeRecomputableRetirementVerdictAtV1(nativeImageRootV1(directory),declaration.capacityBytes);
-  const plan=planElasticRegrowV1({record,due:pressed||repositoryPartitionRegrowDueV1(workspace,partition),verdict});
+  const due=pressed||repositoryPartitionRegrowDueV1(workspace,partition),plan=planElasticRegrowV1({record,due,verdict});
   if(plan==="skip")return "skipped";
-  if(plan==="decline")return "journal";
+  if(plan==="decline"){if(due)console.error("Image "+partition+" cannot be rotated while its journal is "+verdict+"; unblock it with: "+nativeImageRotationBlockerV1(verdict as NativeImageJournalVerdictV1)+" / Image "+partition+" kann nicht rotiert werden, solange sein Journal "+verdict+" lautet; freigeben mit: "+nativeImageRotationBlockerV1(verdict as NativeImageJournalVerdictV1));return "journal";}
   if(plan==="reset"&&nativeImageLinkedV1(directory))return "linked";
   if(plan==="reset"&&partition!=="dependencies"){const grown=await growElasticImageInPlaceV1(workspace,control,partition,directory);if(grown==="held")return "held";if(grown)return "grown";}
   if(plan==="reset"&&partition!=="dependencies")repositoryPartitionGrowthRecordV1(workspace,partition);
@@ -164,22 +175,44 @@ export async function regrowElasticImageIfQuiescentV1(invocation:ScriptInvocatio
 /** 🧾️ The measured reason this nonwaiting reclaim could not complete. */
 
 type ImageReclaimReceiptV1=Readonly<{version:1;kind:"repository-cache-reclaim";partition:RepositoryCachePartitionIdV1}&(
- {outcome:"skipped";reason:ImageReclaimSkipReasonV1;beforeBytes:0;afterBytes:0;settled:false}|
+ {outcome:"skipped";reason:ImageReclaimSkipReasonV1;detail?:string;beforeBytes:0;afterBytes:0;settled:false}|
  {outcome:"reclaimed"}&NativeImageReclaimOutcomeV1)>;
 
+/** 🧾️ Why an online return of freed blocks did not run, named by its cause and never by a guess about compilers. */
+export type ImageKickRefusalV1="kick-oversize"|"kick-backoff"|"kick-ineffective"|"kick-unavailable";
+
+/** 🔎️ The cause of an online return that gave nothing back, in the order of what can be done about it: an image above the size macOS unmaps (`maximumEffectiveContainerBytes` of the kick protocol: 32 GiB) can never return blocks in place, however often it is tried; then a kick that is still in its back-off after an ineffective one; then a kick that just ran and returned nothing; otherwise the platform, the mount or the lease did not allow it. Pure and language-agnostic. */
+export function imageKickRefusalV1(input:Readonly<{imageBytes:number|undefined;backoffUntilMs:number|undefined;nowMs:number;effective:boolean|undefined;unmapLimitBytes:number}>):ImageKickRefusalV1{
+ if(input.imageBytes!==undefined&&input.imageBytes>input.unmapLimitBytes)return "kick-oversize";
+ if(input.backoffUntilMs!==undefined&&input.backoffUntilMs>input.nowMs)return "kick-backoff";
+ return input.effective===false?"kick-ineffective":"kick-unavailable";
+}
+
+/** 💬️ The bilingual detail of a refused online return. */
+export function imageKickRefusalTextV1(reason:ImageKickRefusalV1):string{
+ return {
+  "kick-oversize":"the image is larger than 32 GiB, the size up to which macOS returns freed blocks of a mounted image; only a whole retirement or a smaller image gives its host space back / das Image ist größer als 32 GiB, der Größe, bis zu der macOS freie Blöcke eines eingehängten Images zurückgibt; nur eine vollständige Entfernung oder ein kleineres Image gibt den Host-Platz zurück",
+  "kick-backoff":"the last in-place return gave nothing back and is not repeated for an hour / die letzte direkte Rückgabe brachte nichts und wird eine Stunde lang nicht wiederholt",
+  "kick-ineffective":"the in-place return ran and gave nothing back / die direkte Rückgabe lief und brachte nichts zurück",
+  "kick-unavailable":"the in-place return is not possible now (platform, mount or a lease held by another cycle) / die direkte Rückgabe ist jetzt nicht möglich (Plattform, Einhängung oder eine Lease eines anderen Zyklus)"
+ }[reason];
+}
+
 /** 👟️ Returns the freed blocks of a mounted image to the host while builds still hold it: where the platform can (macOS sibling volume, Linux `fstrim`) the kick runs under a nonwaiting shared lease, so it never overlaps an exclusive detach cycle and never waits for a build. A Windows image, an image that is not mounted, a held lease, a failure or a kick that reduced nothing answer `undefined` and the caller falls back to the exclusive cycle. @see ../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👟️kick/🟦️.ts */
-async function kickRepositoryImageOnlineV1(given:Readonly<{directory:string;image:string;leaseDirectory:string;resource:string;control:ResourceLeaseControl;progress?:(done:number,total:number)=>void}>):Promise<NativeImageReclaimOutcomeV1|undefined>{
+async function kickRepositoryImageOnlineV1(given:Readonly<{directory:string;image:string;leaseDirectory:string;resource:string;control:ResourceLeaseControl;progress?:(done:number,total:number)=>void}>):Promise<NativeImageReclaimOutcomeV1|Readonly<{refusal:ImageKickRefusalV1}>>{
+ const unavailable={refusal:"kick-unavailable"} as const,sizeOf=():number|undefined=>{try{return statSync(given.image).size;}catch{return undefined;}},refused=(effective:boolean|undefined)=>({refusal:imageKickRefusalV1({imageBytes:sizeOf(),backoffUntilMs:ineffectiveKickUntilV1.get(given.image),nowMs:Date.now(),effective,unmapLimitBytes:NATIVE_IMAGE_KICK_V1.maximumEffectiveContainerBytes})} as const);
  const mount=nativeImageRootV1(given.directory);
- try{const root=lstatSync(mount),parent=lstatSync(given.directory);if(!root.isDirectory()||root.isSymbolicLink()||root.dev===parent.dev)return undefined;}catch{return undefined;}
+ try{const root=lstatSync(mount),parent=lstatSync(given.directory);if(!root.isDirectory()||root.isSymbolicLink()||root.dev===parent.dev)return unavailable;}catch{return unavailable;}
  const output={maximumBytes:1048576,maximumLines:32768},port=existsSync(given.image)?createNativeImageKickPortV1(process.platform,{image:given.image,mountPoint:mount,run:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,given.directory,{...signal===undefined?{}:{signal},control:given.control,output}),cleanupRun:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,given.directory,{...signal===undefined?{}:{signal},output})}):null;
- if(port===null||(ineffectiveKickUntilV1.get(given.image)??0)>Date.now())return undefined;
+ if(port===null)return unavailable;
+ if(imageKickRefusalV1({imageBytes:sizeOf(),backoffUntilMs:ineffectiveKickUntilV1.get(given.image),nowMs:Date.now(),effective:undefined,unmapLimitBytes:NATIVE_IMAGE_KICK_V1.maximumEffectiveContainerBytes})!=="kick-unavailable")return refused(undefined);
  let lease:Awaited<ReturnType<typeof acquireResourceLease>>;
- try{lease=await acquireResourceLease({directory:given.leaseDirectory,resource:given.resource,mode:"shared",signal:given.control.signal,control:given.control,timeoutMs:0});}catch{checkResourceLeaseControl(given.control);return undefined;}
+ try{lease=await acquireResourceLease({directory:given.leaseDirectory,resource:given.resource,mode:"shared",signal:given.control.signal,control:given.control,timeoutMs:0});}catch{checkResourceLeaseControl(given.control);return unavailable;}
  try{const result=await kickNativeImageV1(port,{check:()=>checkResourceLeaseControl(given.control),...given.progress===undefined?{}:{progress:given.progress}});
   if(result.effective)ineffectiveKickUntilV1.delete(given.image);else ineffectiveKickUntilV1.set(given.image,nativeImageKickBackoffUntilV1(Date.now()));
   if(!result.effective){const values={image:given.image,returned:formatDiskBytesV1(result.canaryReturnedBytes??0),written:formatDiskBytesV1(result.canaryBytes??0)};process.stderr.write(nativeImageKickIneffectiveTextV1("en",values)+"\n"+nativeImageKickIneffectiveTextV1("de",values)+"\n");}
-  return result.effective?{beforeBytes:result.beforeBytes,afterBytes:result.afterBytes,settled:result.settled}:undefined;}
- catch{checkResourceLeaseControl(given.control);return undefined;}
+  return result.effective?{beforeBytes:result.beforeBytes,afterBytes:result.afterBytes,settled:result.settled}:refused(false);}
+ catch{checkResourceLeaseControl(given.control);return unavailable;}
  finally{lease.release();}
 }
 
@@ -194,7 +227,7 @@ export async function relayoutRepositoryPartitionIfQuiescentV1(invocation:Script
  try{
   const check=()=>checkResourceLeaseControl(control),lifecycle=createNativeImageShardDarwinLifecycleV1({run:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,directory,{...signal===undefined?{}:{signal},control,output}),check});
   const lock=async<T>(body:()=>Promise<T>)=>{const ledger=await acquireResourceLease({directory:leaseDirectory,resource:NATIVE_IMAGE_SHARD_V1.ledgerLockResource+directory,mode:"exclusive",signal:control.signal,control,timeoutMs:NATIVE_IMAGE_SHARD_V1.commandMilliseconds});try{return await body();}finally{ledger.release();}};
-  return await relayoutRepositoryPartitionV1({directory,rule:requireNativeImageShardRuleV1(shards),platform:process.platform,lifecycle,lock,hostFreeBytes:()=>{const row=statfsSync(directory);return row.bavail*row.bsize;},reserveBytes:cachePolicy.elastic.rust.pressureFreeBytes,now:Date.now,check,...progress===undefined?{}:{progress}});
+  return await relayoutRepositoryPartitionV1({directory,rule:requireNativeImageShardRuleV1(shards),platform:process.platform,lifecycle,lock,hostFreeBytes:()=>{const row=nativeStatfsSyncV1(directory);return row.bavail*row.bsize;},reserveBytes:cachePolicy.elastic.rust.pressureFreeBytes,now:Date.now,check,...progress===undefined?{}:{progress}});
  }finally{lease.release();}
 }
 /** 🧹️ Retires every shard of a sharded partition whole (after a queued exclusive turn of at most `waitMilliseconds` when asked, else one nonwaiting try) so its home image can be retired in its turn (a capsule with live shards or shard entries is no disposable image): the exclusive whole-partition lease is taken without waiting, so a running build (it holds the partition shared) is never touched and the call answers `busy`; each shard is retired under its own exclusive lease taken without waiting and a busy mount is never forced, so a shard in use stays and ends the pass as `partial`. A partition that is not split answers `disabled`. @see ../../🧩️images/🟦️.ts */
@@ -232,7 +265,7 @@ async function kickRepositoryShardsOnlineV1(given:Readonly<{directory:string;rul
 /** ♻️ Returns the host blocks an idle, bloated image holds without recreating it. With `onlineOnly` (a compiler runs below the image) only the online return of freed blocks runs, under the shared lease and without moving, detaching or recreating anything; whatever it cannot return stays for the next quiet moment (`compiler-active`). One exclusive nonwaiting lease guards the cycle. Routine reclaim uses the partition bloat rule, and automatic reclaim rechecks pressure and slack under that lease. */
 export async function reclaimImageIfQuiescentV1(invocation:ScriptInvocation,control:ResourceLeaseControl,partition:RepositoryCachePartitionIdV1,progress?:(done:number,total:number)=>void,recovery?:ImageRecoveryVolumeV1,options?:Readonly<{onlineOnly?:boolean}>):Promise<ImageReclaimReceiptV1>{
  const receipt={version:1,kind:"repository-cache-reclaim",partition} as const;
- const skip=(reason:ImageReclaimSkipReasonV1)=>({...receipt,outcome:"skipped",reason,beforeBytes:0,afterBytes:0,settled:false} as const);
+ const skip=(reason:ImageReclaimSkipReasonV1,detail?:string)=>({...receipt,outcome:"skipped",reason,...detail===undefined?{}:{detail},beforeBytes:0,afterBytes:0,settled:false} as const);
  const mechanism=nativeImageReclaimMechanismV1(process.platform);if(mechanism===null)return skip("platform");
  let failure:ImageReclaimSkipReasonV1="inspection-failed";
  try{
@@ -245,8 +278,8 @@ export async function reclaimImageIfQuiescentV1(invocation:ScriptInvocation,cont
   const shards=repositoryCacheBudgetV1(workspace).partitions[partition].imageShards;
   const online=shards?.enabled?await kickRepositoryShardsOnlineV1({directory,rule:shards,reclaimRule:repositoryPartitionReclaimRuleV1(partition),leaseDirectory,control,progress}):await kickRepositoryImageOnlineV1({directory,image:join(directory,mechanism.imageName),leaseDirectory,resource,control,progress});
   checkResourceLeaseControl(control);
-  if(online!==undefined)return {...receipt,outcome:"reclaimed",...online};
-  if(options?.onlineOnly===true)return skip("compiler-active");
+  if(online!==undefined&&!("refusal" in online))return {...receipt,outcome:"reclaimed",...online};
+  if(options?.onlineOnly===true)return online===undefined?skip("compiler-active"):skip(online.refusal,imageKickRefusalTextV1(online.refusal));
   if(imageSlack.servingProfiles.includes(partition))return skip("serving-store");
   failure="lease-failed";
   const lease=await acquireResourceLease({directory:leaseDirectory,resource,mode:"exclusive",signal:control.signal,control,timeoutMs:0});
@@ -258,7 +291,7 @@ export async function reclaimImageIfQuiescentV1(invocation:ScriptInvocation,cont
    if(recovery){
     const root=nativeImageRootV1(directory),backing=lstatSync(image,{throwIfNoEntry:false}),parent=lstatSync(directory),mount=lstatSync(root);
     if(!backing?.isFile()||backing.isSymbolicLink()||backing.nlink!==1||backing.dev!==parent.dev||!parent.isDirectory()||parent.isSymbolicLink()||!mount.isDirectory()||mount.isSymbolicLink()||mount.dev===parent.dev)return skip("backing-unavailable");
-    const host=statfsSync(directory),usedBytes=nativeImageVolumeUsedBytesSyncV1(root,statfsSync(root));
+    const host=nativeStatfsSyncV1(directory),usedBytes=nativeImageVolumeUsedBytesSyncV1(root,nativeStatfsSyncV1(root));
     if(usedBytes===undefined)return skip("measurement-unavailable");
     const reason=imageRecoverySkipReasonV1({
      device:backing.dev,mountDevice:mount.dev,availableBytes:host.bavail*host.bsize,totalBytes:host.blocks*host.bsize,
@@ -266,7 +299,7 @@ export async function reclaimImageIfQuiescentV1(invocation:ScriptInvocation,cont
     },recovery);
     if(reason!==undefined)return skip(reason);
    }
-   const port=existsSync(image)?createNativeImageReclaimPortV1(process.platform,{image,cwd:directory,mountPoint:nativeImageRootV1(directory),run:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,directory,{...signal===undefined?{}:{signal},control,output:{maximumBytes:1048576,maximumLines:32768}}),cleanupRun:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,directory,{...signal===undefined?{}:{signal},output:{maximumBytes:1048576,maximumLines:32768}})}):null;
+   const port=existsSync(image)?createNativeImageReclaimPortV1(process.platform,{image,cwd:directory,mountPoint:nativeImageRootV1(directory),quiescent:true,run:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,directory,{...signal===undefined?{}:{signal},control,output:{maximumBytes:1048576,maximumLines:32768}}),cleanupRun:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,directory,{...signal===undefined?{}:{signal},output:{maximumBytes:1048576,maximumLines:32768}})}):null;
    if(port===null)return skip("backing-unavailable");
    failure="reclaim-failed";
    const result=await reclaimNativeImageV1(port,{check:()=>checkResourceLeaseControl(control),progress});
@@ -277,7 +310,7 @@ export async function reclaimImageIfQuiescentV1(invocation:ScriptInvocation,cont
   }
  }catch(error){
   checkResourceLeaseControl(control);
-  return skip(failure==="lease-failed"&&error instanceof ResourceLeaseTimeoutErrorV1?"lease-timeout":failure);
+  return skip(failure==="lease-failed"&&error instanceof ResourceLeaseTimeoutErrorV1?"lease-timeout":failure,error instanceof Error?error.message.slice(0,400):String(error).slice(0,400));
  }
 }
 
@@ -294,7 +327,7 @@ function captureRepositoryRustReclaimV1(directory:string,image:string,root:strin
   return current;
  };
  const due=()=>{
-  const current=check(),mounted=lstatSync(root,{bigint:true}),host=statfsSync(directory),volume=statfsSync(root);
+  const current=check(),mounted=lstatSync(root,{bigint:true}),host=nativeStatfsSyncV1(directory),volume=nativeStatfsSyncV1(root);
   const usedBytes=nativeImageVolumeUsedBytesSyncV1(root,volume);
   return mounted.isDirectory()&&!mounted.isSymbolicLink()&&mounted.dev===mount.dev&&mounted.ino===mount.ino&&mounted.mode===mount.mode
     &&repositoryRustReclaimWaitDueV1({hostFreeBytes:host.bavail*host.bsize,hostTotalBytes:host.blocks*host.bsize,

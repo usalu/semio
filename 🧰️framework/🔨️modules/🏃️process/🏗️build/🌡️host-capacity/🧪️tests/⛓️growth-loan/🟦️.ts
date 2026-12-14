@@ -16,8 +16,8 @@ const oracle=(()=>{const done=Bun.spawnSync([python,"-I",script],{env:{...proces
 const policy=readHostCapacityPolicyV1(pinned.hostCapacity),now=fixture.nowMs;
 type Row=(typeof fixture.cases)[number];
 const world=(row:Row)=>{
- const ledger:HostGrantV1[]=[{id:"parent",operation:"cargo",jobs:1,cpu:1,reservedMegabytes:row.parent.reserved,observedMegabytes:row.parent.observed,admittedAtMs:now-1_900_000,pid:10,bootAtMs:0,...row.parent.lowSeconds===null?{}:{lowSinceMs:now-row.parent.lowSeconds*1000}},...row.holders.map((holder,at)=>({id:`holder${at}xxxx`,operation:"cargo",jobs:1,cpu:1,reservedMegabytes:holder.reserved,observedMegabytes:holder.observed,unitPeakMegabytes:holder.unitPeak,admittedAtMs:now-1_900_000,pid:20+at,bootAtMs:0,...holder.lowSeconds===null?{}:{lowSinceMs:now-holder.lowSeconds*1000}}) as HostGrantV1)];
- const waiters:HostWaiterV1[]=[{pid:99,arrivedAtMs:now-row.waitedSeconds*1000,request:{id:"growthxx",operation:"cargo",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:fixture.growthMegabytes,perJobMegabytes:0,cpuPerJob:1,...row.growth?{label:hostGrowthLabelV1("parent")}:{}}}];
+ const ledger:HostGrantV1[]=[{id:"parent",operation:"cargo",jobs:1,cpu:1,reservedMegabytes:row.parent.reserved,observedMegabytes:row.parent.observed,admittedAtMs:now-1_900_000,pid:10,bootAtMs:0,...row.parent.lowSeconds===null?{}:{lowSinceMs:now-row.parent.lowSeconds*1000},startMs:1},...row.holders.map((holder,at)=>({id:`holder${at}xxxx`,operation:"cargo",jobs:1,cpu:1,reservedMegabytes:holder.reserved,observedMegabytes:holder.observed,unitPeakMegabytes:holder.unitPeak,admittedAtMs:now-1_900_000,pid:20+at,bootAtMs:0,...holder.lowSeconds===null?{}:{lowSinceMs:now-holder.lowSeconds*1000}}) as HostGrantV1)];
+ const waiters:HostWaiterV1[]=[{pid:99,arrivedAtMs:now-row.waitedSeconds*1000,request:{id:"growthxx",operation:"cargo",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:(row as {growthMegabytes?:number}).growthMegabytes??fixture.growthMegabytes,perJobMegabytes:0,cpuPerJob:1,...row.growth?{label:hostGrowthLabelV1("parent")}:{}},startMs:1}];
  const host:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:0,openFilesMaximum:1,attachedImages:0};
  return {ledger,waiters,host:withUnmanagedHostV1(host,ledger)};
 };
@@ -35,10 +35,18 @@ for(const [at,row] of fixture.cases.entries())test(`growth loan: ${row.name}`,()
  expect(evaluateHostCapacityV1(policy,host,ledger,waiters,now).decisions.find(each=>each.id==="growthxx")!.verdict).toBe(row.expected.verdict as "admit"|"wait");
 });
 
+test("the lend alone decides the verdict of a growth whose holders are blocked but not yet idle",()=>{
+ const row=fixture.cases.at(-1)!,{ledger,waiters,host}=world(row),{deadlockMilliseconds:_window,...wait}=pinned.hostCapacity.wait,off=readHostCapacityPolicyV1({...pinned.hostCapacity,wait} as never);
+ expect(evaluateHostCapacityV1(policy,host,ledger,waiters,now).decisions[0]!.verdict).toBe("admit");
+ expect(evaluateHostCapacityV1(off,host,ledger,waiters,now).decisions[0]!.verdict).toBe("wait");
+});
+
 test("without the deadlock window nothing is lent and the stalled growth waits for ever, as before the rule",()=>{
  const {ledger,waiters,host}=world(fixture.cases[0]!),{deadlockMilliseconds:_window,...wait}=pinned.hostCapacity.wait,off=readHostCapacityPolicyV1({...pinned.hostCapacity,wait} as never);
  expect(lendIdleToStalledGrowthV1(off,ledger,waiters,now)).toBeUndefined();
- expect(evaluateHostCapacityV1(off,host,ledger,waiters,now).decisions[0]!.verdict).toBe("wait");
+ expect(evaluateHostCapacityV1(off,host,ledger,waiters,now).decisions[0]!.verdict,"the idle holders release their reservation by `memory.idle`").toBe("admit");
+ const {idle:_idle,...memory}=pinned.hostCapacity.memory,bare=readHostCapacityPolicyV1({...pinned.hostCapacity,memory,wait} as never);
+ expect(evaluateHostCapacityV1(bare,host,ledger,waiters,now).decisions[0]!.verdict,"neither the window nor the idle release: it waits for ever").toBe("wait");
 });
 
 test("the deadlock detector of `repo capacity status` names the cycle, what the blocked holders hold and what they are charged, in both languages",()=>{

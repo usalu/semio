@@ -1,0 +1,69 @@
+{
+  "floor": "Ground Floor",
+  "railings": [
+    [
+      2118,
+      "rl-ramp-left",
+      2114,
+      106,
+      172,
+      12.119202405,
+      0.9
+    ],
+    [
+      2124,
+      "rl-ramp-right",
+      2120,
+      106,
+      172,
+      9.919202405,
+      0.9
+    ]
+  ],
+  "ramp": {
+    "id": 2126,
+    "tag": "rp-entry",
+    "placement": 2125,
+    "material": 114,
+    "materialName": "Reinforced Concrete",
+    "quantities": {
+      "Length": 11,
+      "Width": 1.2,
+      "Height": 0.5,
+      "GrossArea": 13.2,
+      "GrossVolume": 2.64
+    },
+    "parts": [
+      [
+        2132,
+        "IfcRampFlight",
+        "rp-entry:flight0",
+        2128
+      ],
+      [
+        2138,
+        "IfcRampFlight",
+        "rp-entry:flight1",
+        2134
+      ],
+      [
+        2144,
+        "IfcSlab",
+        "rp-entry:landing0",
+        2140
+      ],
+      [
+        2150,
+        "IfcSlab",
+        "rp-entry:landing1",
+        2146
+      ],
+      [
+        2156,
+        "IfcSlab",
+        "rp-entry:landing2",
+        2152
+      ]
+    ]
+  }
+}

@@ -107,12 +107,6 @@ impl<M: XlsxMutationDispatch> RetainedMutationPreparation<XlsxSnapshot, M> for R
         Ok(if needed <= work { needed } else { 0 })
     }
 
-    fn decision_item_demand(&self, draft: Draft<'_, M>, source: Source<'_>, body: usize, work: u64) -> Result<usize, ValueError> {
-        self.check(draft, source)?;
-        active!(self.active.as_ref(), child => child.decision_item_demand(draft, source, body, work),
-            Ok(usize::from(Self::birth_quote(draft.get().retained_route()?)?.1 <= work)))
-    }
-
     fn decide_reply<'r>(&mut self, draft: Draft<'_, M>, source: Source<'_>, body: usize, work: u64,
         effect: &mut RetainedAllocationEffect<'_>, reply: Reply<'r>, recover: bool) -> Result<Done<'r>, ValueError> {
         self.check(draft, source)?;
@@ -150,11 +144,6 @@ impl<M: XlsxMutationDispatch> RetainedMutationPreparation<XlsxSnapshot, M> for R
     fn inverse_work_demand(&self, draft: Draft<'_, M>, source: Source<'_>, diff: Patch<'_>, body: usize, work: u64) -> Result<u64, ValueError> {
         self.check(draft, source)?;
         active!(self.active.as_ref(), child => child.inverse_work_demand(draft, source, diff, body, work), Err(fault()))
-    }
-
-    fn inverse_item_demand(&self, draft: Draft<'_, M>, source: Source<'_>, diff: Patch<'_>, body: usize, work: u64) -> Result<usize, ValueError> {
-        self.check(draft, source)?;
-        active!(self.active.as_ref(), child => child.inverse_item_demand(draft, source, diff, body, work), Err(fault()))
     }
 
     fn inverse_reply<'r>(&mut self, draft: Draft<'_, M>, source: Source<'_>, diff: Patch<'_>, body: usize, work: u64,

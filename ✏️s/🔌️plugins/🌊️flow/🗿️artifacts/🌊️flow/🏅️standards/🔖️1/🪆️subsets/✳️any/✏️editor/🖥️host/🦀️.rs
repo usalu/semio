@@ -2,7 +2,7 @@
 
 use crate::editor::flow::modes::edit::windows::main::config::FlowMainWindowConfig;
 use crate::{FlowMutation, FlowSnapshot, FlowWorkingScene};
-use flow::{flow_host_with_session, FlowEvalSession, FlowHost, FLOW_LOD_MODE_AUTOMATIC};
+use flow::{flow_host_with_session_cold, FlowEvalSession, FlowHost, FLOW_LOD_MODE_AUTOMATIC};
 use semio_framework::kernel::UiDirtyScope;
 use semio_framework_artifact_flow_flow::CameraJson;
 use semio_os_infinite_directed_presentation::DagDrawLod;
@@ -63,7 +63,7 @@ pub fn cold_grant() -> semio_framework_value::RetainedCloneGrant {
 
 /// 🏠️ Seeds a host from `live` and installs `session`'s converged baseline under the cold grant.
 pub fn host_with_session(live: semio_framework_artifact_flow_flow::FlowHostSnapshot, session: &FlowEvalSession) -> FlowHost {
-    match flow_host_with_session(live, session, cold_grant()) {
+    match flow_host_with_session_cold(live, session, cold_grant()) {
         Ok((host, _)) => host,
         Err((error, host)) => {
             let _ = host.retire_cold();

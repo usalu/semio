@@ -1,0 +1,100 @@
+{
+  "cases": [
+    {
+      "name": "house-attic",
+      "rows": [
+        [
+          "b",
+          2,
+          2.4
+        ],
+        [
+          "b",
+          -1,
+          2.6
+        ],
+        [
+          "b",
+          0,
+          2.8
+        ],
+        [
+          "b",
+          1,
+          2.7
+        ]
+      ],
+      "building": "b",
+      "buildingElevation": 0.3,
+      "siteElevation": 542,
+      "expected": 542.3
+    },
+    {
+      "name": "negative-first",
+      "rows": [
+        [
+          "b",
+          -3,
+          2.4
+        ],
+        [
+          "b",
+          -1,
+          2.6
+        ],
+        [
+          "b",
+          -2,
+          2.7
+        ]
+      ],
+      "building": "b",
+      "buildingElevation": 0.1,
+      "siteElevation": 13.6,
+      "expected": 13.7
+    },
+    {
+      "name": "duplicate-level",
+      "rows": [
+        [
+          "other",
+          0,
+          1
+        ],
+        [
+          "b",
+          1,
+          2.2
+        ],
+        [
+          "b",
+          0,
+          2.7
+        ],
+        [
+          "b",
+          1,
+          3.1
+        ]
+      ],
+      "building": "b",
+      "buildingElevation": 0.2,
+      "siteElevation": 999.2,
+      "expected": 999.4000000000001
+    },
+    {
+      "name": "no-storey",
+      "rows": [
+        [
+          "other",
+          0,
+          1
+        ]
+      ],
+      "building": "b",
+      "buildingElevation": 0.3,
+      "siteElevation": 542,
+      "expected": 542.3
+    }
+  ]
+}

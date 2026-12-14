@@ -15,7 +15,9 @@
         "host-capacity-upgrade-grow",
         "host-capacity-upgrade-agents",
         "host-capacity-liveness",
-        "host-capacity-handover"
+        "host-capacity-handover",
+        "host-capacity-agent-sessions",
+        "host-capacity-grow"
       ],
       "rationale": "How much memory and how many cores one run of this repository may take, in which order waiting runs are admitted and what a progress line says is a policy of this repository's own. No third-party library defines it, so the scenarios are specified by the authored vectors and the executable law, not compared with a third party.",
       "substitutes": [

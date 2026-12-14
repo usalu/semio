@@ -25,14 +25,28 @@ fn sample_feature(id: &str) -> MapFeature {
 }
 
 
-fn retire_owned_exact<T>(factory: &dyn store::ArtifactOwnedValueRetirementFactory<T>, value: T) -> Box<dyn store::ErasedSnapshotRetirement> {
+fn retire_owned_exact<T: 'static>(factory: &dyn store::ArtifactOwnedValueRetirementFactory<T>, value: T) -> Box<dyn store::ErasedSnapshotRetirement> {
     let birth = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 0, maximum_capacity_bytes: factory.retirement_birth_bytes(&value), maximum_release_bytes: 0, maximum_depth: 2 };
-    match factory.retire_owned(value, birth).result {
-        Ok((owner, receipt)) => {
-            assert!(receipt.fits(birth));
-            owner
-        }
-        Err((error, _value)) => panic!("GIS owner birth refused: {error}"),
+    let mut bank = semio_framework_value_testing_admission::stocked_bank();
+    let mut slot = Some(value);
+    let (poll, _) = semio_framework_value_testing_admission::bank_run(&mut bank, birth, 1 << 20, |effect| semio_framework_value::factory_retire_owned(factory, &mut slot, effect));
+    match poll {
+        semio_framework_value::RetainedWorkPoll::Complete(turn) => match turn.result {
+            Ok((owner, receipt)) => {
+                assert!(receipt.fits(birth));
+                owner
+            }
+            Err(error) => panic!("GIS owner birth refused: {error:?}"),
+        },
+        semio_framework_value::RetainedWorkPoll::Pending { .. } => panic!("GIS owner birth stayed pending"),
+    }
+}
+
+fn close_erased(retirement: &mut dyn store::ErasedSnapshotRetirement, bank: &mut semio_framework_value_testing_admission::EffectBank, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> semio_framework_value::retained_clone::RetainedCloneStep {
+    let (poll, _) = semio_framework_value_testing_admission::bank_run(bank, grant, 1 << 20, |effect| retirement.close_step(grant.maximum_copy_bytes, effect));
+    match poll {
+        semio_framework_value::RetainedWorkPoll::Complete(turn) => turn.result.expect("GIS owner close turn"),
+        semio_framework_value::RetainedWorkPoll::Pending { .. } => panic!("GIS owner close stayed pending"),
     }
 }
 
@@ -151,23 +165,10 @@ fn close_gis_map_initializer(authority: &mut GisMapStoreInitializationAuthority)
 }
 
 fn close_gis_map_candidate(mut candidate: store::ArtifactStore<GisMapSnapshot, GisMapMutation>) {
-    use semio_plugin::ArtifactOwnedDisposer;
-
     let mut disposer = semio_plugin::bounded_document_store_disposer::<GisMapSnapshot, GisMapMutation>();
-    for _ in 0..100_000 {
-        if disposer.terminal_is_empty(&candidate) {
-            drop(disposer);
-            drop(candidate);
-            return;
-        }
-        let demand = disposer.retirement_demands(&candidate, GIS_MAP_OWNED_FIELD_BYTES).expect("GIS candidate close quote");
-        let grant = grant_for(demand);
-        match disposer.close_step(&mut candidate, grant).expect("GIS candidate close step") {
-            semio_plugin::PluginLifecycleStep::Progress(progress) | semio_plugin::PluginLifecycleStep::Complete(progress) => assert!(progress.fits(grant)),
-            semio_plugin::PluginLifecycleStep::AwaitingInput { reason } | semio_plugin::PluginLifecycleStep::Blocked { reason } => panic!("fresh GIS candidate close unexpectedly blocked: {reason}"),
-        }
-    }
-    panic!("GIS candidate did not reach terminal-empty close")
+    semio_plugin::close_cold_to_terminal(&mut *disposer, &mut candidate).expect("GIS candidate cold close");
+    drop(disposer);
+    drop(candidate);
 }
 
 #[test]
@@ -206,9 +207,10 @@ fn gis_map_store_initializer_cancel_and_stale_generation_return_every_owner_term
 #[test]
 fn gis_map_nested_value_mutation_and_all_child_handles_retire_one_owner_per_grant() {
     fn drain(mut retirement: Box<dyn store::ErasedSnapshotRetirement>) {
+        let mut bank = semio_framework_value_testing_admission::stocked_bank();
         for _ in 0..10_000 {
             let grant = grant_for(retirement.next_demand(GIS_MAP_OWNED_FIELD_BYTES).expect("one nested GIS owner quotes its turn"));
-            match retirement.close_step(grant).result.expect("one nested GIS owner retires") {
+            match close_erased(&mut *retirement, &mut bank, grant) {
                 semio_framework_value::retained_clone::RetainedCloneStep::Progress(progress) => assert!(progress.fits(grant)),
                 semio_framework_value::retained_clone::RetainedCloneStep::Complete(progress) => {
                     assert!(progress.fits(grant));
@@ -255,13 +257,14 @@ fn gis_map_all_twelve_mutation_variants_preserve_catalog_order_and_zero_grant_ow
         GisMapMutation::SetRegionProperty(set_region_property::SetRegionProperty { feature: "region".into(), key: "label".into(), value: semio_framework_value::DslValue::Null, before: Some("next".into()) }),
         GisMapMutation::RemoveRegionProperty(remove_region_property::RemoveRegionProperty { feature: "region".into(), key: "label".into() }),
     ];
+    let mut bank = semio_framework_value_testing_admission::stocked_bank();
     for mutation in mutations {
         let mut retirement = retire_owned_exact(&GisMapMutationRetirementFactory, mutation);
         let zero = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 0, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 8 };
-        assert!(matches!(retirement.close_step(zero).result.expect("zero-grant GIS retirement"), semio_framework_value::retained_clone::RetainedCloneStep::Progress(progress) if progress == Default::default()));
+        assert!(matches!(close_erased(&mut *retirement, &mut bank, zero), semio_framework_value::retained_clone::RetainedCloneStep::Progress(progress) if progress == Default::default()));
         for _ in 0..1_000 {
             let grant = grant_for(retirement.next_demand(GIS_MAP_OWNED_FIELD_BYTES).expect("one catalog owner quotes its turn"));
-            if matches!(retirement.close_step(grant).result.expect("one catalog owner retires"), semio_framework_value::retained_clone::RetainedCloneStep::Complete(_)) {
+            if matches!(close_erased(&mut *retirement, &mut bank, grant), semio_framework_value::retained_clone::RetainedCloneStep::Complete(_)) {
                 break;
             }
         }

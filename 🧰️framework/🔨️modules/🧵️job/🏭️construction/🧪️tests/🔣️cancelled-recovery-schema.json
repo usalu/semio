@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Cancelled Original Construction Recovery",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["clockSweep", "cancelled", "unfunded", "foreign", "paid", "maximumConstructorCalls", "candidateIdentity"],
+  "properties": {
+    "clockSweep": { "type": "integer", "minimum": 1, "maximum": 1024 },
+    "cancelled": { "const": true },
+    "unfunded": { "const": "pending" },
+    "foreign": { "const": "refused" },
+    "paid": { "const": "empty" },
+    "maximumConstructorCalls": { "const": 1 },
+    "candidateIdentity": { "const": "unchanged" }
+  }
+}

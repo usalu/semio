@@ -1,0 +1,24 @@
+{
+  "width": 80,
+  "height": 80,
+  "blockSize": 8,
+  "bytes": 25748,
+  "sha256": "ff9a62716c010b5c4b988733ee51b558ceba5d6898a0dae0f8b459e318057270",
+  "blake3": "c444a8be90d353a98fed1291b4f977b408c57ed2a850bdc80fe5534560d5a85e",
+  "mediaPageBytes": 4096,
+  "hubPageBytes": 16384,
+  "colors": [
+    [
+      240,
+      180,
+      30,
+      255
+    ],
+    [
+      20,
+      50,
+      220,
+      255
+    ]
+  ]
+}

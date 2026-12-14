@@ -215,6 +215,8 @@ fn a_frame_drains_its_input_actions_before_it_takes_a_settle_step() {
                 FrameDeferredWork::ShellMaintenance => "shellMaintenance",
                 FrameDeferredWork::PumpSync => "pumpSync",
                 FrameDeferredWork::Action(_) => "action",
+                #[cfg(not(target_arch = "wasm32"))]
+                FrameDeferredWork::WorkspacePaste => "workspacePaste",
                 FrameDeferredWork::FlushTutorial => "flushTutorial",
                 FrameDeferredWork::Settle => "settle",
             });

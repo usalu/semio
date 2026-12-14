@@ -1,0 +1,20 @@
+{
+  "opening": "o-b-door",
+  "openingOrdinal": 0,
+  "host": "w-b-spine",
+  "hostOrdinal": 9,
+  "doorType": "dr-cellar",
+  "openingId": 934,
+  "voidId": 935,
+  "hostId": 675,
+  "hostPlacement": 667,
+  "openingPlacement": 928,
+  "fillId": 961,
+  "fillRelation": 962,
+  "offset": 2,
+  "width": 0.9,
+  "height": 2,
+  "thickness": 0.25,
+  "flipFacing": true,
+  "flipHand": false
+}

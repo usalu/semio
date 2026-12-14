@@ -1,0 +1,7 @@
+# IFC4 Paged Snapshot Migration Audit
+
+Private candidate house-ifc4-real-paged-snapshot-candidate-delta has manifest SHA-256 62285ddfdd876db97444b6a9969c403679572cd98c3df3257b7f1e67fc7ef7fd and depends on the paged custody and ID lookup stages. It changes actual snapshot and artifact entity fields, the paid snapshot receiver, and initial diff signatures. The staged 6052-row receiver test is syntax-checked only. The independent IfcOpenShell oracle verifies captured IDs and lookup semantics, not authored iteration order.
+
+This candidate is incomplete. SQLite snapshot reconstruction and native binding each allocate and assign a whole entity Vec; their controlled construction requires paid paged reserve and append. Native encoding also projects all entities into a whole Frame Vec. Tests and other downstream snapshot literals and diff callers require consistent field migration. The registered Stdio natural-file adapter is not yet attached to the whole-file reader.
+
+NativeDecodeControl allocate_vec charges and allocates one contiguous collection synchronously. Its charge and step methods do not provide the resumable retained allocation effect required by the existing PagedList page reservation. A direct unmetered push, or a full Vec conversion, would not establish the requested ownership bound. A paged recipient with explicit reservation and durable progress is required before those decoders can be migrated honestly. No Rust build or native decoder test was run.

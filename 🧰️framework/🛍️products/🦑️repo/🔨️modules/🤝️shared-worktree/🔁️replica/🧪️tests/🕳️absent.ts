@@ -14,7 +14,7 @@ afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true})
 test("an absent manifest put is held, queued with its blob or named without it, and never deleted",async()=>{
  const store=temp("store"),fresh=temp("fresh"),apply=temp("apply"),events:ReplicaEventV1[]=[];
  const options=(worktree:string,originId:string)=>({worktree,storeRoot:store,moduleHold:{enabled:false},originId,groupId:"g1",pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,attestMilliseconds:50});
- for(const [origin,body] of [["old",{}],["fresh",{publishCode:2}]] as const){const directory=join(store,"v1","origins",origin);mkdirSync(directory,{recursive:true});writeFileSync(join(directory,"attest.json"),JSON.stringify({originId:origin,...body}));}
+ for(const [origin,body] of [["old",{}],["fresh",{publishCode:3}]] as const){const directory=join(store,"v1","origins",origin);mkdirSync(directory,{recursive:true});writeFileSync(join(directory,"attest.json"),JSON.stringify({originId:origin,...body}));}
  writeFileSync(join(fresh,"present.txt"),"has its blob\n");
  const writer=await openReplicaV1(options(fresh,"fresh"),()=>{}),reader=await openReplicaV1(options(apply,"apply"),event=>{events.push(event);});
  try{

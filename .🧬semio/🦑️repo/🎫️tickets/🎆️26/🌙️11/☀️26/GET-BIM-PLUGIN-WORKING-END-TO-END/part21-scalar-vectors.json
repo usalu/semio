@@ -1,0 +1,47 @@
+[
+  {
+    "kind": "int",
+    "value": "0",
+    "expected": "0"
+  },
+  {
+    "kind": "int",
+    "value": "-42",
+    "expected": "-42"
+  },
+  {
+    "kind": "int",
+    "value": "-9223372036854775808",
+    "expected": "-9223372036854775808"
+  },
+  {
+    "kind": "int",
+    "value": "9223372036854775807",
+    "expected": "9223372036854775807"
+  },
+  {
+    "kind": "ref",
+    "value": "0",
+    "expected": "#0"
+  },
+  {
+    "kind": "ref",
+    "value": "1",
+    "expected": "#1"
+  },
+  {
+    "kind": "ref",
+    "value": "18446744073709551615",
+    "expected": "#18446744073709551615"
+  },
+  {
+    "kind": "unset",
+    "value": null,
+    "expected": "$"
+  },
+  {
+    "kind": "derived",
+    "value": null,
+    "expected": "*"
+  }
+]

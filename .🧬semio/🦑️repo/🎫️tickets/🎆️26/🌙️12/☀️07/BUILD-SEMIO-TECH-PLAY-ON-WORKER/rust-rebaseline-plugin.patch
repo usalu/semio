@@ -1,0 +1,154 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs
+@@ -85,6 +85,10 @@
+     async fn instance_id(&self) -> &str {
+         Self::APP_ID
+     }
++    /// 🎯️ Runs an explicitly declared bounded one-shot reducer over its original inputs.
++    fn bounded_one_shot_reduce(_input: &crate::tool_contract::ArtifactBoundedOneShotInputs<'_, Self>) -> Result<Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, Fault> {
++        Err(plugin_sdk_fault("app has no bounded one-shot reducer"))
++    }
+     /// 📜️ Exact owner-local bounded reducer proofs. Empty grants no execution authority.
+     fn bounded_first_step_tool_proofs() -> Vec<ArtifactBoundedFirstStepProof> {
+         Vec::new()
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs
+@@ -75,6 +75,11 @@
+     type Transient: semio_framework_value::retirement::RetireOwned + Clone + Default + PartialEq + semio_framework_value::ToValue + semio_framework_value::FromValue + Send + Sync + pack::snapshot::ArtifactDsl + ArtifactPack + ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot + 'static;
+     type TransientMutation: Clone + ::protocol::ColdMutation<Self::Transient> + ::protocol::Mutation<Self::Transient> + PartialEq + semio_framework_value::retirement::RetireOwned + Send + ::protocol::OpText + ::protocol::OpBinary + 'static;
+     type Command: ::protocol::OpBinary + semio_framework_value::retirement::RetireOwned + Send + Sync + 'static;
++
++    /// 🎯️ Runs this editor’s declared bounded one-shot reducer over its original inputs.
++    fn bounded_one_shot_reduce(_input: &semio_plugin_decl_app::tool_contract::ArtifactBoundedOneShotInputs<'_, EditorApp<Self>>) -> Result<Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, Fault> {
++        Err(plugin_sdk_fault("editor has no bounded one-shot reducer"))
++    }
+ 
+     /// 👑️ Exact owner-local bounded reducer proofs forwarded by `EditorApp<Self>`.
+     fn bounded_first_step_tool_proofs() -> Vec<ArtifactBoundedFirstStepProof> {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs
+@@ -53,6 +53,9 @@
+     /// derived surface id (`self.id`, see struct doc), matching what `ShellHost` addresses.
+     async fn instance_id(&self) -> &str {
+         self.surface_id().await
++    }
++    fn bounded_one_shot_reduce(input: &semio_plugin_decl_app::tool_contract::ArtifactBoundedOneShotInputs<'_, Self>) -> Result<Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, Fault> {
++        E::bounded_one_shot_reduce(input)
+     }
+     fn bounded_first_step_tool_proofs() -> Vec<ArtifactBoundedFirstStepProof> {
+         E::bounded_first_step_tool_proofs()
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🧭️interaction/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🧭️interaction/🦀️.rs
+@@ -13,6 +13,11 @@
+ use semio_plugin_decl_views::child_view::ChildContentView;
+ use semio_framework_value::DslValue;
+ use semio_plugin_job::reserved_jobs::FrameworkReservedCommitPermit;
++use semio_plugin_interaction::interaction_topology::{INLINE_INTERACTION_MAX_DECODED_ITEMS, INLINE_INTERACTION_MAX_OUTPUT_BYTES};
++use semio_plugin_retained_command_operation::typed_operation::bounded_json_items;
++
++#[derive(Clone, Copy, PartialEq, Eq)]
++enum InteractionAuthority { Host, Guest }
+ use std::future::Future;
+ use semio_plugin_instance_extension::InstanceExtension;
+ use semio_plugin_decl_views::HoverSurface;
+@@ -370,35 +375,43 @@
+     /// alone owns a reserved-commit permit and shapes the result as its own `InvocationResult`.
+     pub async fn dispatch_interaction_action(&mut self, action: &str, args: Option<&DslValue>, meta: &ActionMeta, permit: &FrameworkReservedCommitPermit, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<InvocationResult, Fault> {
+         self.stores.validate_framework_reserved_commit(X::reserved_action_refusal(&*self.time_travel, &*self.tool_runs, action), action, permit).await?;
+-        let applied = self.apply_interaction_verb(action, args, meta, Some(permit), identity).await?;
++        let applied = self.apply_interaction_verb(action, args, meta, InteractionAuthority::Host, identity).await?;
+         let mut result = ToolOperations::<A>::empty_result(action, meta, Vec::new(), Vec::new(), applied.scope).await;
+         result.output = applied.leftover;
+         Ok(result)
+     }
+ 
+-    /// 🕹️ ONE interaction verb applied to this instance's session interaction state — the body
+-    /// `dispatch_interaction_action` (host-dispatched, `permit: Some`) and the guest-emitted fold
+-    /// (`fold_inline_interaction_verbs`, `permit: None`) share, so the six match arms exist once.
+-    ///
+-    /// 🔏️ The reserved-commit permit is a HOST-dispatch concern: it is the cancellation lease and
+-    /// revision witness of the reserved `FrameworkInteraction*Job` that admitted the host's
+-    /// verb, and `validate_framework_reserved_commit` refuses a commit against a document
+-    /// revision that moved while that job was queued. An inline verb has no such job: it runs
+-    /// inside an ALREADY-ADMITTED app command on the same instance, in the same turn, after that
+-    /// command's own store lanes landed, and it touches only the session interaction snapshot
+-    /// (`interaction_store` / `interaction_hover` / the leftover overlay — never the document, so
+-    /// there is no revision to go stale against). Skipping the permit there is therefore sound
+-    /// and the two `if let Some(permit)` checks below are exactly the host path's own two.
+-    async fn apply_interaction_verb(&mut self, action: &str, args: Option<&DslValue>, meta: &ActionMeta, permit: Option<&FrameworkReservedCommitPermit>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<AppliedInteractionVerb, Fault> {
++    /// 🕹️ Runs a host interaction in its actual admitted turn and returns its original identity receipt.
++    pub async fn dispatch_inline_host_interaction_action(&mut self, action: &str, args: Option<&DslValue>, meta: &ActionMeta, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(InvocationResult, semio_framework_value::native_encoding::NativeEncodeContinuation), semio_framework_job::OriginalTurnFailure> {
++        bounded_json_items(args, INLINE_INTERACTION_MAX_DECODED_ITEMS)?;
++        let mut admit = |_: semio_framework_value::native_encoding::NativeEncodeProgress| true;
++        let receipt = semio_framework_value::NativeEncodeControl::new(INLINE_INTERACTION_MAX_OUTPUT_BYTES, &mut admit).pause().map_err(|(error, _)| plugin_sdk_fault(error.to_string()))?;
++        drop(admit);
++        let mut observer = |_: semio_framework_value::native_encoding::NativeEncodeProgress| true;
++        let mut work = cx.native_encoder_work();
++        let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::resume(receipt, &mut observer as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).with_work_lender(Box::new(semio_plugin_retained_command_operation::typed_operation::MountedIdentityWork(&mut work)));
++        let applied = self.apply_interaction_verb(action, args, meta, InteractionAuthority::Host, &mut identity).await;
++        let paused = identity.pause().map_err(|error| plugin_sdk_fault(error.to_string()));
++        cx.consume_fuel(work.performed());
++        drop(observer);
++        let receipt = paused?;
++        let applied = applied?;
++        let mut result = ToolOperations::<A>::empty_result(action, meta, Vec::new(), Vec::new(), applied.scope).await;
++        result.output = applied.leftover;
++        Ok((result, receipt))
++    }
++
++    /// 🕹️ Applies one interaction verb with the host checks for either admitted host route and the guest rules for an emitted fold.
++    async fn apply_interaction_verb(&mut self, action: &str, args: Option<&DslValue>, meta: &ActionMeta, authority: InteractionAuthority, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<AppliedInteractionVerb, Fault> {
+         self.refresh_cache().await?;
+-        if permit.is_some() {
++        if authority == InteractionAuthority::Host {
+             if let Some(fault) = window_without_selection_fault(|kind| self.tools.registry.window_has_selection(kind), meta.view_state.as_deref(), action) {
+                 return Err(fault);
+             }
+         }
+         let mut state = self.interaction.interaction_selection_snapshot(&*self.stores);
+         let verb = InteractionVerb::of_action(action).ok_or_else(|| plugin_sdk_fault(format!("{action} is not one of the six framework interaction verbs")))?;
+-        if permit.is_some() && matches!(verb, InteractionVerb::Select | InteractionVerb::ClearSelection | InteractionVerb::SelectAll) {
++        if authority == InteractionAuthority::Host && matches!(verb, InteractionVerb::Select | InteractionVerb::ClearSelection | InteractionVerb::SelectAll) {
+             self.interaction.interaction_pruned_selection = None;
+         }
+         let mut retire_leftover_domains: Vec<String> = Vec::new();
+@@ -592,7 +605,7 @@
+     pub async fn fold_inline_interaction_verbs(&mut self, carrier: &str, folded: Vec<(String, Option<DslValue>)>, meta: &ActionMeta, scope: UiDirtyScope, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> InlineInteractionFold {
+         let mut fold = InlineInteractionFold { scope, leftover: None, diagnostics: Vec::new() };
+         for (action, args) in folded {
+-            match self.apply_interaction_verb(&action, args.as_ref(), meta, None, identity).await {
++            match self.apply_interaction_verb(&action, args.as_ref(), meta, InteractionAuthority::Guest, identity).await {
+                 Ok(applied) => {
+                     fold.scope = fold.scope.merged_with(applied.scope);
+                     fold.leftover = Some(applied.leftover);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs
+@@ -35,7 +35,7 @@
+         None
+     }
+ }
+-use semio_plugin_interaction::interaction_topology::{INLINE_INTERACTION_MAX_DECODED_ITEMS, INLINE_INTERACTION_MAX_OUTPUT_BYTES, INTERACTION_ACTION_IDS};
++use semio_plugin_interaction::interaction_topology::INTERACTION_ACTION_IDS;
+ use semio_plugin_instance_extension::InstanceExtension;
+ use store::{MemberFactory, Mutation, ReferenceSpaceMember, SpaceMember};
+ use semio_plugin_decl_views::child_view::MemberKey;
+@@ -127,17 +127,11 @@
+ 
+     /// 🕹️ Answers an interaction verb in the dispatch turn: it moves only the session interaction snapshot, so it admits no lease or job and queues no commit. It authors through its own admitted receipt under the loan of this turn, never through the identity the host handed over, which holds no Work lender in the shard host.
+     async fn dispatch_inline_interaction_action(&mut self, action: &str, args: Option<&DslValue>, meta: &ActionMeta, cx:&mut semio_framework_job::StepContext<'_>) -> Result<InvocationResult, semio_framework_job::OriginalTurnFailure> {
+-        bounded_json_items(args, INLINE_INTERACTION_MAX_DECODED_ITEMS)?;
+-        let mut admit = |_: semio_framework_value::native_encoding::NativeEncodeProgress| true;
+-        let receipt = semio_framework_value::NativeEncodeControl::new(INLINE_INTERACTION_MAX_OUTPUT_BYTES, &mut admit).pause().map_err(|(error, _)| plugin_sdk_fault(error.to_string()))?;
+-        drop(admit);
++        let (result, receipt) = self.as_render().dispatch_inline_host_interaction_action(action, args, meta, cx).await?;
+         let mut observer = |_: semio_framework_value::native_encoding::NativeEncodeProgress| true;
+         let mut work = cx.native_encoder_work();
+         let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::resume(receipt, &mut observer as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).with_work_lender(Box::new(semio_plugin_retained_command_operation::typed_operation::MountedIdentityWork(&mut work)));
+-        let applied = match self.as_render().dispatch_interaction_action(action, args, meta, &mut identity).await {
+-            Ok(result) => self.child_composition.follow_derivable_children(&mut *self.stores, &mut identity).await.map(|_| result).map_err(Fault::from),
+-            Err(fault) => Err(fault),
+-        };
++        let applied = self.child_composition.follow_derivable_children(&mut *self.stores, &mut identity).await.map(|_| result).map_err(Fault::from);
+         let paused = identity.pause().map_err(|error| plugin_sdk_fault(error.to_string()));
+         cx.consume_fuel(work.performed());
+         drop(observer);

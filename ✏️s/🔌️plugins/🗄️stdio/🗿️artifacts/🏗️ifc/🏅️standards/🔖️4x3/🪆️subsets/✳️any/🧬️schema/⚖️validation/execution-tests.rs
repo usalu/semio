@@ -120,8 +120,8 @@ fn native_progress_cancellation_and_tiny_construction_budgets_are_atomic() {
     let mut evaluator = ExpressEvaluator::new(ifc4x3_express_program(), ExpressControl { maximum_nodes: 3, ..Default::default() });
     let value = evaluator.make(ExpressData::Integer(1)).unwrap();
     let mut items = Vec::new();
-    assert!(evaluator.push_value(&mut items, value.clone()).is_ok());
-    assert_eq!(evaluator.push_value(&mut items, value).unwrap_err().code, "node-budget");
+    assert!(evaluator.testkit_push_value(&mut items, value.clone()).is_ok());
+    assert_eq!(evaluator.testkit_push_value(&mut items, value).unwrap_err().code, "node-budget");
 }
 
 #[test]
@@ -141,12 +141,12 @@ fn native_retained_functions_and_rules_execute_indeterminate_admitted_contexts()
             types.push(name.clone());
             owner = catalog.entities[&name].supertype.clone();
         }
-        let entity = evaluator.construct_entity(types, fields).unwrap();
+        let entity = evaluator.testkit_construct_entity(types, fields).unwrap();
         entities.insert(name.clone(), entity);
     }
     for rule in program.rules {
         let value = if let Some(entity) = entities.get(rule.owner) { entity.clone() } else { evaluator.make(ExpressData::Unknown).unwrap() };
-        let mut scope = evaluator.scoped(&value).unwrap();
+        let mut scope = evaluator.testkit_scoped(&value).unwrap();
         let result = evaluator.evaluate(rule.expression, &mut scope).unwrap();
         assert!(["logical", "unknown"].contains(&result.kind()), "{}.{}", rule.owner, rule.label);
     }
@@ -326,7 +326,7 @@ fn native_inherited_derived_bindings_match_full_independent_population_outcomes(
         assert_eq!(report.valid, expected.is_empty());
         let mut context = prepare_ifc4x3_express(&graph, ExpressControl::default()).unwrap();
         let value = context.entity_by_id(case["subContextId"].as_str().unwrap().parse().unwrap()).unwrap();
-        let mut scope = context.scoped(&value).unwrap();
+        let mut scope = context.testkit_scoped(&value).unwrap();
         assert!(!scope.values.contains_key("TRUENORTH"));
         for (_, expression) in BINDING_READS {
             let result = context.evaluate(expression, &mut scope).unwrap();

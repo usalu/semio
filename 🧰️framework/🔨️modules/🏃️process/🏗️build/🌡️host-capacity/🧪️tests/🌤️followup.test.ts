@@ -145,11 +145,11 @@ test("Three agents on a 16 GB host: at most maximumQuiet quiet grants are outsta
  const small=make(decisionFixture.policy,fixture.policy.on),limited=readHostCapacityPolicyV1({...plain(small),memory:{...small.memory,maximumQuiet:2,quietSoftStopGrants:1}});
  const at=1_800_000_000_000,host=(pressure:"normal"|"warn"):HostSampleV1=>({version:1,atMs:at,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:9000,pressure,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10});
  const full=(id:string)=>({id,operation:"run",priority:"batch" as const,minimumJobs:1,preferredJobs:8,fixedMegabytes:3072,perJobMegabytes:512,cpuPerJob:1}),quiet=(id:string)=>quietHostRequestV1(full(id),{quiet:true,megabytes:2048,rampMilliseconds:60000,samples:3,shareBasisPoints:9000});
- const agents=(pressure:"normal"|"warn")=>evaluateHostCapacityV1(limited,host(pressure),[],["aaaaaaaa1","bbbbbbbb2","cccccccc3"].map((id,index)=>({request:quiet(id),arrivedAtMs:at+index,pid:100+index})),at+10).decisions.map(row=>`${row.id[0]}:${row.verdict}:${row.reason}`);
+ const agents=(pressure:"normal"|"warn")=>evaluateHostCapacityV1(limited,host(pressure),[],["aaaaaaaa1","bbbbbbbb2","cccccccc3"].map((id,index)=>({request:quiet(id),arrivedAtMs:at+index,pid:100+index,startMs:1})),at+10).decisions.map(row=>`${row.id[0]}:${row.verdict}:${row.reason}`);
  expect(agents("normal"),"three quiet agents, cap two").toEqual(["a:admit:fits","b:admit:fits","c:wait:quiet-limit"]);
  expect(agents("warn"),"under a raised pressure only quietSoftStopGrants of them start, the rest wait for the soft stop").toEqual(["a:admit:fits","b:wait:pressure-warn","c:wait:pressure-warn"]);
- const held:HostGrantV1={id:"aaaaaaaa1",operation:"run",jobs:1,cpu:1,reservedMegabytes:2048,admittedAtMs:at-1000,observedMegabytes:500,pid:100,bootAtMs:1,quiet:true,arrivedAtMs:at-1000};
- const upgrade=evaluateHostCapacityV1(limited,host("warn"),[held],[{request:full("aaaaaaaa1"),arrivedAtMs:at-1000,pid:100,upgrade:true}],at+10).decisions[0]!;
+ const held:HostGrantV1={id:"aaaaaaaa1",operation:"run",jobs:1,cpu:1,reservedMegabytes:2048,admittedAtMs:at-1000,observedMegabytes:500,pid:100,bootAtMs:1,quiet:true,arrivedAtMs:at-1000,startMs:1};
+ const upgrade=evaluateHostCapacityV1(limited,host("warn"),[held],[{request:full("aaaaaaaa1"),arrivedAtMs:at-1000,pid:100,upgrade:true,startMs:1}],at+10).decisions[0]!;
  expect(`${upgrade.verdict}:${upgrade.reason}`,"once the run needs real work it honours the soft stop like any request").toBe("wait:pressure-warn");
 });
 

@@ -30,12 +30,12 @@ export type LocalJobEventV1=Readonly<{kind:"waiting"|"started"|"alone";running:n
 /** 🏠️ Up to `maximum` local jobs start in one lane. The parent grant, when present, covers the predicted `peak` and `footprintMegabytes` for each job. Further jobs also observe the host memory sample and floor. */
 export type LocalJobsOptionsV1<T>=Readonly<{maximum:number;floorMegabytes:number;peak:(pass:T)=>number|Promise<number>;sample:()=>Promise<LocalJobSampleV1>;footprintMegabytes?:number;report?:(pass:T,event:LocalJobEventV1)=>void;pollMilliseconds?:number;progressMilliseconds?:number;now?:()=>number}>;
 
-/** 🌐️ Why a pass may or may not start on a fleet slot: a worker slot is free and the small local footprint fits, the fleet does not answer, every worker slot that fits a final is taken, the authored cap of fleet jobs is reached, memory pressure is critical or the free memory above the floor does not carry another fleet job. */
-export type FleetJobReasonV1="fleet-fits"|"fleet-none"|"fleet-busy"|"fleet-cap"|"fleet-pressure"|"fleet-memory";
-/** 🧭️ Which kind of slot a waiting pass is waiting for: a `local` one (no worker slot can take it), a `fleet` one (the local jobs cannot grow) or `either`, whichever frees first. */
-export type FleetJobWaitV1="local"|"fleet"|"either";
-/** 📣️ What the runner tells about a fleet slot: a pass starts on it and reserves its footprint, or it waits (repeated as progress) for `waitsFor`. `slots` are the worker slots that fit one more final now (`null` when the fleet does not answer), `running` the fleet jobs held here. */
-export type FleetJobEventV1=Readonly<{kind:"waiting"|"started";waitsFor:FleetJobWaitV1|null;running:number;slots:number|null;footprintMegabytes:number;peakMegabytes:number;freeMegabytes:number;floorMegabytes:number;fleetReason:FleetJobReasonV1|null;localReason:LocalJobReasonV1|null;waitedMilliseconds:number}>;
+/** 🌐️ Why a pass may or may not start on a fleet slot: a worker slot is free and the small local footprint fits, the fleet does not answer, every worker slot that fits a final is taken, the authored cap of fleet jobs is reached, memory pressure is critical or the free memory above the floor does not carry another fleet job, or the parent grant has no room left for the small fleet footprint. */
+export type FleetJobReasonV1="fleet-fits"|"fleet-none"|"fleet-busy"|"fleet-cap"|"fleet-pressure"|"fleet-memory"|"fleet-grant";
+/** 🧭️ Which kind of slot a waiting pass is waiting for: a `local` one (no worker slot can take it), a `fleet` one (the local jobs cannot grow) `either`, whichever frees first, or the `grant`, when a worker slot is free but the parent grant lacks room for the fleet footprint. */
+export type FleetJobWaitV1="local"|"fleet"|"either"|"grant";
+/** 📣️ What the runner tells about a fleet slot: a pass starts on it and reserves its footprint, its placement fails and it is `requeued` for local admission, or it waits (repeated as progress) for `waitsFor`. `slots` are the worker slots that fit one more final now (`null` when the fleet does not answer), `running` the fleet jobs held here. */
+export type FleetJobEventV1=Readonly<{kind:"waiting"|"started"|"requeued";waitsFor:FleetJobWaitV1|null;running:number;slots:number|null;footprintMegabytes:number;peakMegabytes:number;freeMegabytes:number;floorMegabytes:number;fleetReason:FleetJobReasonV1|null;localReason:LocalJobReasonV1|null;waitedMilliseconds:number}>;
 /** 🌐️ How a lane runs component jobs on the FLEET: up to `maximum` fleet jobs at once, each charging `footprintMegabytes` of this machine (its cargo process, the rustc wrappers and the input shipping; its units and final run on workers), started only while `slots` (the worker slots that fit one more final, re-read every `pollMilliseconds`) are free and the memory `sample` shows the footprints above the hard `floorMegabytes`; local memory pressure does not stop them, critical pressure does. */
 export type FleetJobsOptionsV1<T>=Readonly<{maximum:number;slots:()=>Promise<number|null|undefined>;footprintMegabytes:number;floorMegabytes:number;sample:()=>Promise<LocalJobSampleV1>;waitForCompatibleSlot?:boolean;report?:(pass:T,event:FleetJobEventV1)=>void;pollMilliseconds?:number;progressMilliseconds?:number;now?:()=>number}>;
 /** 🛑️ Raised by the body of a pass that holds a fleet slot when the worker placement of its final failed: the runner gives the fleet slot back and queues the pass for a LOCAL slot, where it waits for its reservation instead of compiling in memory nobody reserved. */
@@ -192,13 +192,14 @@ export async function runPassesInJobSlotsV1<T extends Pick<NativeBuildPassV1,"ta
   if(idle===undefined||at-idleAt>=(fleet.pollMilliseconds??policy.fleetPollMilliseconds)){idleAt=at;const value=await fleet.slots().catch(()=>null);idle=value===null||value===undefined?null:Math.max(0,Math.floor(value));}
   return idle;
  };
- const launch=(pass:T,slot:PassJobSlotV1,peak:number,footprint:number,release?:()=>void,releaseScope:()=>void=()=>undefined):Promise<void>=>{
+ const squeezed=new Set<Promise<void>>();
+ const launch=(pass:T,slot:PassJobSlotV1,peak:number,footprint:number,release?:()=>void,releaseScope:()=>void=()=>undefined,lone=false):Promise<void>=>{
   if(slot==="local")localHeld++;else{fleetHeld++;if(typeof idle==="number")idle=Math.max(0,idle-1);}
   const task:Promise<void>=(async()=>options.run(pass,slot,releaseScope))().catch(error=>{
-   if(slot==="fleet"&&error instanceof FleetPlacementFailedErrorV1&&!failure){states.delete(pass);retries.push(pass);return;}
+   if(slot==="fleet"&&error instanceof FleetPlacementFailedErrorV1&&!failure){states.delete(pass);retries.push(pass);fleet?.report?.(pass,{kind:"requeued",waitsFor:null,running:fleetHeld,slots:null,footprintMegabytes:fleet.footprintMegabytes,peakMegabytes:0,freeMegabytes:0,floorMegabytes:fleet.floorMegabytes,fleetReason:null,localReason:null,waitedMilliseconds:0});return;}
    if(!failure){failure={error};options.fail?.(error);}
-  }).finally(()=>{releaseScope();release?.();running.delete(task);reservations.delete(task);footprints.delete(task);if(slot==="local")localHeld--;else{fleetHeld--;idleAt=-Infinity;}});
-  running.add(task);if(slot==="local")reservations.set(task,peak);else footprints.set(task,footprint);return task;
+  }).finally(()=>{releaseScope();release?.();running.delete(task);squeezed.delete(task);reservations.delete(task);footprints.delete(task);if(slot==="local")localHeld--;else{fleetHeld--;idleAt=-Infinity;}});
+  running.add(task);if(lone)squeezed.add(task);if(slot==="local")reservations.set(task,peak);else footprints.set(task,footprint);return task;
  };
  const attempt=async(pass:T,retry:boolean,localOnly=retry):Promise<"started"|"poll"|"settle">=>{
   if(running.size>=options.jobs)return"settle";
@@ -215,7 +216,7 @@ export async function runPassesInJobSlotsV1<T extends Pick<NativeBuildPassV1,"ta
       slots=await idleNow();
       const sample=await fleet.sample().catch(()=>({availableMegabytes:null,ownedMegabytes:0,pressure:null}) as LocalJobSampleV1);
       fleetVerdict=admitFleetComponentJobV1({running:fleetHeld,slots,maximum:fleetMaximum,availableMegabytes:sample.availableMegabytes,reservedMegabytes:Math.ceil(sum(footprints)),floorMegabytes:fleet.floorMegabytes,pressure:sample.pressure,footprintMegabytes:fleet.footprintMegabytes});
-      if(fleetVerdict.admit&&footprint<=remaining())slot="fleet";
+      if(fleetVerdict.admit&&(footprint<=remaining()||squeezed.size>0))slot="fleet";
      }else if(!parentMemory&&fleetHeld<staticFleet)slot="fleet";
     }
     if(!slot&&local&&localHeld<localMaximum&&required<=remaining()){
@@ -245,8 +246,8 @@ export async function runPassesInJobSlotsV1<T extends Pick<NativeBuildPassV1,"ta
    if(alone&&local)local.report?.(pass,{kind:"alone",running:localHeld,peakMegabytes:amount,freeMegabytes:amount,floorMegabytes:local.floorMegabytes,reason:bound?"local-alone-bound":"local-alone",waitedMilliseconds:waited,requiredMegabytes:required});
    if(extra&&local&&verdict&&!alone)local.report?.(pass,{kind:"started",running:localHeld,peakMegabytes:peak,freeMegabytes:verdict.freeMegabytes,floorMegabytes:local.floorMegabytes,reason:verdict.reason,waitedMilliseconds:waited});
    if(slot==="fleet"&&fleet)fleet.report?.(pass,{kind:"started",waitsFor:null,running:fleetHeld,slots,footprintMegabytes:fleet.footprintMegabytes,peakMegabytes:peak,freeMegabytes:fleetVerdict?.freeMegabytes??0,floorMegabytes:fleet.floorMegabytes,fleetReason:fleetVerdict?.reason??null,localReason:verdict?.reason??null,waitedMilliseconds:waited});
-   release=parentMemory?.reserve(amount);
-   (retry?retries:pending).shift();states.delete(pass);launch(pass,slot,parentMemory?amount:peak,footprint,release,releaseScope);
+   release=parentMemory?.reserve(slot==="fleet"?Math.min(amount,Math.max(0,remaining())):amount);
+   (retry?retries:pending).shift();states.delete(pass);launch(pass,slot,parentMemory?amount:peak,footprint,release,releaseScope,alone&&amount<required);
    return"started";}catch(error){release?.();releaseScope?.();throw error;}
   }
   const localFits=parentMemory===undefined||required<=parentMemory.maximumPassMegabytes;
@@ -279,7 +280,7 @@ export async function runPassesInJobSlotsV1<T extends Pick<NativeBuildPassV1,"ta
   const at=now();state.waitedSince??=at;
   if(at-state.reportedAt>=(local?.progressMilliseconds??fleet?.progressMilliseconds??policy.localJobsProgressMilliseconds)){
    state.reportedAt=at;
-   if(fleet){const fleetWait=fleetVerdict!==undefined&&fleetVerdict.reason!=="fleet-none",localWait=local!==undefined&&localFits,waitsFor:FleetJobWaitV1=fleetWait&&localWait?"either":fleetWait?"fleet":"local";fleet.report?.(pass,{kind:"waiting",waitsFor,running:fleetHeld,slots,footprintMegabytes:fleet.footprintMegabytes,peakMegabytes:state.peak??0,freeMegabytes:verdict?.freeMegabytes??fleetVerdict?.freeMegabytes??0,floorMegabytes:local?.floorMegabytes??fleet.floorMegabytes,fleetReason:fleetVerdict?.reason??null,localReason:verdict?.reason??null,waitedMilliseconds:at-state.waitedSince});}
+   if(fleet){const grantWait=fleetVerdict?.admit===true&&parentMemory!==undefined,fleetWait=fleetVerdict!==undefined&&fleetVerdict.reason!=="fleet-none",localWait=local!==undefined&&localFits,waitsFor:FleetJobWaitV1=grantWait?"grant":fleetWait&&localWait?"either":fleetWait?"fleet":"local";fleet.report?.(pass,{kind:"waiting",waitsFor,running:fleetHeld,slots,footprintMegabytes:fleet.footprintMegabytes,peakMegabytes:state.peak??0,freeMegabytes:grantWait?remaining():verdict?.freeMegabytes??fleetVerdict?.freeMegabytes??0,floorMegabytes:local?.floorMegabytes??fleet.floorMegabytes,fleetReason:grantWait?"fleet-grant":fleetVerdict?.reason??null,localReason:verdict?.reason??null,waitedMilliseconds:at-state.waitedSince});}
    else if(verdict&&local)local.report?.(pass,{kind:"waiting",running:localHeld,peakMegabytes:state.peak!,freeMegabytes:verdict.freeMegabytes,floorMegabytes:local.floorMegabytes,reason:verdict.reason,waitedMilliseconds:at-state.waitedSince});
   }
   return"poll";
@@ -451,9 +452,9 @@ export const componentFleetChargeV1={footprintMegabytes:policy.fleetPassFootprin
 
 /** 🖨️ Describes a fleet slot event or plan in both languages on one line (English first, German second): `waiting` is worded by the kind of slot the pass waits for (`values.waitsFor`).
  * @see ./🧬️schema/🔣️.json */
-export function describeFleetComponentJobsV1(name:"plan"|"started"|"waiting",values:Readonly<Record<string,string|number>>):string{
+export function describeFleetComponentJobsV1(name:"plan"|"started"|"waiting"|"requeued",values:Readonly<Record<string,string|number>>):string{
  return(["en","de"] as const).map(language=>{
-  const catalogue=schema.definitions.Messages.const[language].fleet,key=name==="waiting"?({local:"waitingLocal",fleet:"waitingFleet",either:"waitingEither"} as const)[values.waitsFor as "local"|"fleet"|"either"]:name;
+  const catalogue=schema.definitions.Messages.const[language].fleet,key=name==="waiting"?({local:"waitingLocal",fleet:"waitingFleet",either:"waitingEither",grant:"waitingGrant"} as const)[values.waitsFor as "local"|"fleet"|"either"|"grant"]:name;
   const reason=values.reason,localReason=values.localReason;
   return fill(catalogue[key],{...values,...typeof reason==="string"&&reason in catalogue.reasons?{reason:catalogue.reasons[reason as keyof typeof catalogue.reasons]}:{},...typeof localReason==="string"&&localReason in schema.definitions.Messages.const[language].local.reasons?{lreason:schema.definitions.Messages.const[language].local.reasons[localReason as keyof typeof schema.definitions.Messages.const.en.local.reasons]}:{}});
  }).join(" / ");

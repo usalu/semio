@@ -1,0 +1,129 @@
+{
+  "schema": "house-grid-and-frontier-v1",
+  "captures": [
+    "\ud83d\uddd1\ufe0fgenerated/acceptance-1796803866284-2d4b3063/Family-House.ifc",
+    "\ud83d\uddd1\ufe0fgenerated/house-content-preview/ifc-flight-without-body.ifc"
+  ],
+  "grid": {
+    "id": 3400,
+    "name": null,
+    "axes": [
+      {
+        "id": 3390,
+        "tag": "A"
+      },
+      {
+        "id": 3394,
+        "tag": "B"
+      },
+      {
+        "id": 3398,
+        "tag": "C"
+      },
+      {
+        "id": 3378,
+        "tag": "1"
+      },
+      {
+        "id": 3382,
+        "tag": "2"
+      },
+      {
+        "id": 3386,
+        "tag": "3"
+      }
+    ]
+  },
+  "post_grid": [
+    {
+      "first": 3401,
+      "last": 3598,
+      "classes": {
+        "IfcAnnotation": 11,
+        "IfcAxis2Placement2D": 14,
+        "IfcCartesianPoint": 77,
+        "IfcDirection": 2,
+        "IfcLocalPlacement": 11,
+        "IfcPlanarExtent": 14,
+        "IfcPolyline": 33,
+        "IfcProductDefinitionShape": 11,
+        "IfcShapeRepresentation": 11,
+        "IfcTextLiteralWithExtent": 14
+      }
+    },
+    {
+      "first": 3599,
+      "last": 4114,
+      "classes": {
+        "IfcCartesianPoint": 370,
+        "IfcLocalPlacement": 1,
+        "IfcPolyline": 36,
+        "IfcProductDefinitionShape": 36,
+        "IfcShapeRepresentation": 36,
+        "IfcStructuralAnalysisModel": 1,
+        "IfcStructuralCurveMember": 2,
+        "IfcStructuralSurfaceMember": 34
+      }
+    },
+    {
+      "first": 4115,
+      "last": 4160,
+      "classes": {
+        "IfcRelAggregates": 14,
+        "IfcRelAssignsToGroup": 1,
+        "IfcRelContainedInSpatialStructure": 5,
+        "IfcRelDeclares": 1,
+        "IfcRelDefinesByType": 25
+      }
+    },
+    {
+      "first": 4161,
+      "last": 4262,
+      "classes": {
+        "IfcElementQuantity": 6,
+        "IfcQuantityArea": 6,
+        "IfcQuantityLength": 14,
+        "IfcQuantityVolume": 4,
+        "IfcRelAssociatesMaterial": 58,
+        "IfcRelDefinesByProperties": 6,
+        "IfcRelDefinesByType": 8
+      }
+    },
+    {
+      "first": 4263,
+      "last": 4998,
+      "classes": {
+        "IfcElementQuantity": 118,
+        "IfcQuantityArea": 177,
+        "IfcQuantityLength": 209,
+        "IfcQuantityVolume": 114,
+        "IfcRelDefinesByProperties": 118
+      }
+    },
+    {
+      "first": 4999,
+      "last": 5599,
+      "classes": {
+        "IfcElementQuantity": 17,
+        "IfcPropertySet": 120,
+        "IfcPropertySingleValue": 238,
+        "IfcQuantityArea": 57,
+        "IfcQuantityLength": 21,
+        "IfcQuantityVolume": 11,
+        "IfcRelDefinesByProperties": 137
+      }
+    },
+    {
+      "first": 5600,
+      "last": 6052,
+      "classes": {
+        "IfcPropertySet": 114,
+        "IfcPropertySingleValue": 207,
+        "IfcRelAssociatesClassification": 8,
+        "IfcRelConnectsElements": 4,
+        "IfcRelDefinesByProperties": 114,
+        "IfcRelDefinesByTemplate": 6
+      }
+    }
+  ]
+}

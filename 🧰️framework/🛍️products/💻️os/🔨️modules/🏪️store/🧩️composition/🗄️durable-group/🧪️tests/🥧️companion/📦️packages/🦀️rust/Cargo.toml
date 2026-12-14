@@ -34,6 +34,7 @@ semio-framework-job-payload = { workspace = true }
 semio-os-pack = { path = "../../../../../../../🎒️pack/📦️packages/🦀️rust" }
 semio-os-semio = { path = "../../../../../../../🧬️semio/📦️packages/🦀️rust" }
 semio-os-spr = { path = "../../../../../../../📡️spr/📦️packages/🦀️rust" }
+semio-os-store-canonical-json = { path = "../../../../../../🧵️canonical-edit/📦️packages/🦀️rust" }
 semio-os-store-document = { path = "../../../../../../🧾️document/📦️packages/🦀️rust" }
 semio-os-store-durable-group = { path = "../../../../📦️packages/🦀️rust" }
 semio-os-store-durable-group-commit = { path = "../../../../🚢️commit/📦️packages/🦀️rust" }
@@ -49,7 +50,7 @@ semio-os-store-space-member = { path = "../../../../../👥️space-member/📦�
 semio-os-store-testing-doubles = { path = "../../../../../../🧪️testing/🎭️doubles/📦️packages/🦀️rust" }
 semio-os-store-testing-fixtures = { path = "../../../../../../🧪️testing/📦️packages/🦀️rust" }
 semio-os-store-testing-prelude = { path = "../../../../../../🧪️testing/🧭️prelude/📦️packages/🦀️rust" }
-semio-os-vcs = { path = "../../../../../../../🌿️vcs/📦️packages/🦀️rust" }
+semio-os-vcs = { path = "../../../../../../../🌿️vcs/📦️packages/🦀️rust", features = ["identity-testing"] }
 semio-framework-pack = { workspace = true }
 semio-framework-pack-json = { path = "../../../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
 semio-framework-pack-json-retained-schema = { path = "../../../../../../../../../../🔨️modules/🎒️pack/🔤️json/📥️retained/🧬️schema/📦️packages/🦀️rust", features = ["testkit"] }
@@ -63,6 +64,7 @@ name = "assembly-source-refusal"
 path = "../../🧪️integration/🧾️source-refusal/🦀️.rs"
 
 [dev-dependencies]
+base64 = "0.22.1"
 semio-os-dsl = { path = "../../../../../../../🗣️dsl/📦️packages/🦀️rust" }
 semio-framework-job-headless = { path = "../../../../../../../../../../🔨️modules/🧵️job/🏃️headless/📦️packages/🦀️rust" }
 semio-framework-job-native-decode = { path = "../../../../../../../../../../🔨️modules/🧵️job/⏱️context/🛬️decode/📦️packages/🦀️rust" }

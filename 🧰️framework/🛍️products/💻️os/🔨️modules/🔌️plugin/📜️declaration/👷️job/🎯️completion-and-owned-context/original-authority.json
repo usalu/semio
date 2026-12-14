@@ -1,0 +1,67 @@
+{
+  "issued": {
+    "instance": 4,
+    "document": "signed/layout-1",
+    "operation": 17,
+    "generation": 21,
+    "revisionByte": 51
+  },
+  "candidates": [
+    {
+      "instance": 4,
+      "document": "signed/layout-1",
+      "operation": 17,
+      "generation": 21,
+      "revisionByte": 51,
+      "allowed": true
+    },
+    {
+      "instance": 5,
+      "document": "signed/layout-1",
+      "operation": 17,
+      "generation": 21,
+      "revisionByte": 51,
+      "allowed": false
+    },
+    {
+      "instance": 4,
+      "document": "signed/layout-2",
+      "operation": 17,
+      "generation": 21,
+      "revisionByte": 51,
+      "allowed": false
+    },
+    {
+      "instance": 4,
+      "document": "signed/layout-1",
+      "operation": 18,
+      "generation": 21,
+      "revisionByte": 51,
+      "allowed": false
+    },
+    {
+      "instance": 4,
+      "document": "signed/layout-1",
+      "operation": 17,
+      "generation": 22,
+      "revisionByte": 51,
+      "allowed": false
+    },
+    {
+      "instance": 4,
+      "document": "signed/layout-1",
+      "operation": 17,
+      "generation": 21,
+      "revisionByte": 52,
+      "allowed": false
+    },
+    {
+      "instance": 4,
+      "document": "",
+      "operation": 17,
+      "generation": 21,
+      "revisionByte": 51,
+      "allowed": false
+    }
+  ]
+}

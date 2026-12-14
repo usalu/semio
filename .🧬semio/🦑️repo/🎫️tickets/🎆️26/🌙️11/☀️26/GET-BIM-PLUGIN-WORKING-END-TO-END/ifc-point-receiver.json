@@ -1,0 +1,26 @@
+[
+  {
+    "receiver": null,
+    "hit": null,
+    "row_ready": false,
+    "expected": "pending"
+  },
+  {
+    "receiver": null,
+    "hit": null,
+    "row_ready": true,
+    "expected": "append"
+  },
+  {
+    "receiver": null,
+    "hit": 17,
+    "row_ready": false,
+    "expected": "existing"
+  },
+  {
+    "receiver": 17,
+    "hit": null,
+    "row_ready": true,
+    "expected": "refuse"
+  }
+]

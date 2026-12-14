@@ -1,0 +1,63 @@
+[
+  [
+    5348,
+    1881,
+    "1btEEObzBFhVunppXRbaWh",
+    "Attic Floor",
+    "Semio_Authoring",
+    [
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_SlabCommon.ThermalTransmittance"
+      ]
+    ]
+  ],
+  [
+    5352,
+    1904,
+    "1WZtUu7k0F_xKvaDCCf51g",
+    "Foundation Slab",
+    "Semio_Authoring",
+    [
+      [
+        "Phase",
+        "IfcLabel",
+        "Existing"
+      ],
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_SlabCommon.ThermalTransmittance"
+      ]
+    ]
+  ],
+  [
+    5355,
+    1930,
+    "3MCPIB4gYPFn8LwWS1XMUY",
+    "Ground Floor Slab",
+    "Semio_Authoring",
+    [
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_SlabCommon.ThermalTransmittance"
+      ]
+    ]
+  ],
+  [
+    5358,
+    1956,
+    "3TTgES6a4LrByLhEp1s5sz",
+    "Upper Floor Slab",
+    "Semio_Authoring",
+    [
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_SlabCommon.ThermalTransmittance"
+      ]
+    ]
+  ]
+]

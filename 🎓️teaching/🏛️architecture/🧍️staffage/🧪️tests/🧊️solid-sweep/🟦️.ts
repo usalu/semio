@@ -16,7 +16,7 @@ import { eligibleBones } from "../../🔨️modules/🎨️depiction/🏗️stru
 import { SolidSweepError, evaluate, shapeDepth } from "../../🔨️modules/🧮️evaluation/🟦️.ts";
 import { resolveViews, type DrawOptions } from "../../🔨️modules/🔭️multiview/🟦️.ts";
 import { fixture } from "../🧰️support/🧰️.ts";
-import { drawOptions } from "../🔭️multiview-coverage/🧰️.ts";
+import { drawOptions } from "../🧰️support/🔭️multiview-coverage/🟦️.ts";
 
 type Extent = { minX: number; maxX: number; minY: number; maxY: number };
 type Sweep = "u" | "v" | "w";
@@ -224,7 +224,7 @@ export default defineTestAdapter({
         const c = carrier();
         const expected = taperExtents();
         const surface = (bone: { id: string; surfaceOnly?: boolean }) => bone.surfaceOnly === true;
-        const bones = c.withChild.rig.bones as { id: string; parent?: string; surfaceOnly?: boolean }[];
+        const bones: readonly { id: string; parent?: string | null; surfaceOnly?: boolean }[] = c.withChild.rig.bones;
         return {
           projection: {
             boneValid: ajvOf().compile({ $ref: `${schema.$id}#/$defs/Bone` })(c.bone) as boolean,
@@ -234,7 +234,7 @@ export default defineTestAdapter({
             plan: expected.plan,
             frontEqualsTaper: true,
             planEqualsTaper: true,
-            childRejected: bones.some((bone) => bone.parent !== undefined && surface(bones.find((other) => other.id === bone.parent)!)),
+            childRejected: bones.some((bone) => bone.parent != null && surface(bones.find((other) => other.id === bone.parent)!)),
           },
         };
       },

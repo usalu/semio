@@ -1,0 +1,29 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-s-artifact-layout-layout-editor-window-actions"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Window-scoped Layout editor actions"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-os-kernel = { workspace = true }
+semio-framework-dsl-record = { workspace = true }
+semio-framework-dsl-record-derive = { workspace = true }
+semio-framework-pack-json = { workspace = true }
+semio-ui-locale = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-framework-value-derive = { workspace = true }
+semio-plugin = { workspace = true }
+semio-s-artifact-layout-layout-editor-commands-2 = { workspace = true }
+semio-s-artifact-layout-layout-model = { workspace = true }
+semio-s-artifact-layout-layout-mutations = { workspace = true }

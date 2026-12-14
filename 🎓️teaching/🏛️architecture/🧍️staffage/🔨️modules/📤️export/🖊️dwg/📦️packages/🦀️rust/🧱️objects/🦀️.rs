@@ -424,10 +424,14 @@ impl Writer {
 
     fn text(&mut self, h: u64, layer: u64, text: &crate::scene::Text) {
         let mut s = self.entity(OT_TEXT, h, handle::MODEL_RECORD, 2, layer);
-        s.main.rc(0xFF);
+        let turned = text.rotation_deg != 0.0;
+        s.main.rc(if turned { 0xF7 } else { 0xFF });
         s.main.rd2(text.at.x, text.at.y);
         s.main.bit(true);
         s.main.bit(true);
+        if turned {
+            s.main.rd(text.rotation_deg.to_radians());
+        }
         s.main.rd(text.height_m);
         s.string(&text.text);
         s.reference(Ref::HardPointer, handle::STYLE_STANDARD);

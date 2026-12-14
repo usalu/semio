@@ -1,0 +1,7 @@
+# React Ephemeral Dispatch — December 13
+
+The settled `wdBDDlv/l/cargo-prototype-24-lean.jsonl` has one error: E0027, `semio_plugin_instance_dispatch` emit pattern line 144 omits `ephemeral_writes`. The same Cargo stream records non-fresh rlib and rmeta artifacts for `semio_plugin_instance_docs` (`4a477efa2053b09b`) and `semio_plugin_reactor_surfaces` (`5acbc167736f3944`), showing the preceding docs and checkpoint errors compiled in that frozen cut.
+
+The live declaration emission file at this audit no longer contains `ephemeral_writes`; another agent found a formerly captured mounted publication and frontier also vanished. That is a live source drift requiring owner/provenance reconciliation, not permission to discard the field or guess its replacement. `dispatch_emit` remains a production seam: reserved routes use it for LoadDocument and member action dispatch uses it for task-resume emits. A bounded Sourcing Rust scan found no direct EphemeralWrite construction; absence of a direct Sourcing call does not eliminate the shared contract.
+
+The surviving `🪟️window/🫧️transient/✍️ephemeral-write/🦀️.rs` declares a bounded latest-wins typed window root, checked against exact window/document authority and preflight, to apply after durable lanes and never on cancellation. It derives owned retirement. Its neutral laws cover ordering, supersession, foreign address and oversized refusal. No source was changed or build started.

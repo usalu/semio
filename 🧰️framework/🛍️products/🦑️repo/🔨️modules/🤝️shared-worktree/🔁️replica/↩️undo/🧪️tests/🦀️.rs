@@ -136,7 +136,7 @@ fn restore_brings_a_path_or_a_batch_back_from_the_delete_ledger_without_the_jour
     fs::write(&file, "kept bytes").unwrap();
     let rows = vec![Row { path: "d/one.txt".into(), base: Some(digest.clone()), kind: RowKind::File { executable: true } }, Row { path: "d/two.txt".into(), base: Some(digest), kind: RowKind::File { executable: false } }, Row { path: "d/alias".into(), base: None, kind: RowKind::Link { target: "one.txt".into() } }];
     let now = 5_000_000_000_000;
-    let batch = Batch { id: format!("{now:013}-abc123"), origin: "m1".into(), wall_ms: now, count: 3, sample: vec![], process: None, intent: None };
+    let batch = Batch { id: format!("{now:013}-abc123"), origin: "m1".into(), wall_ms: now, count: 3, sample: vec![], machine: "m1".into(), pid: 1, reason: "within-limits".into(), process: None, intent: None, note: None };
     write_batch(&store, &batch, &rows).unwrap();
     let never = || false;
     let mut quiet = |_: Stage, _: u64, _: u64| {};

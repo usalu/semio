@@ -208,3 +208,35 @@ fn a_touched_receipt_is_still_the_receipt_and_a_replaced_one_names_what_differs(
     assert!(changed.contains(&"size") && changed.contains(&"sha256"));
     let _ = std::fs::remove_dir_all(&base);
 }
+
+#[cfg(unix)]
+#[test]
+fn a_pool_that_cannot_be_written_is_reported_instead_of_waited_for() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = std::env::temp_dir().join(format!("lanes-unwritable-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    assert!(super::unwritable(&root).is_none());
+    std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o555)).unwrap();
+    let refused = super::unwritable(&root.join("k")).is_some() && super::unwritable(&root).is_some();
+    std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let _ = std::fs::remove_dir_all(&root);
+    assert!(refused);
+}
+
+#[test]
+fn the_size_and_the_peak_of_a_native_lane_are_written_in_the_shape_the_typescript_pool_reads() {
+    let root = scratch("size-peak");
+    let paths = super::lane_paths(&root, "p000001").expect("lane paths");
+    std::fs::create_dir_all(&paths.base).unwrap();
+    super::write_atomic(&paths.metadata, r#"{"version":1,"id":"p000001","createdMs":1,"workspace":"w1","crateKey":"k1"}"#).unwrap();
+    std::fs::write(paths.base.join("x"), vec![1u8; 4096]).unwrap();
+    super::record_lane_size(&root, "p000001").expect("size");
+    let size = read(&paths.size);
+    assert!(size["measuredMs"].as_u64().is_some() && size["bytes"].as_u64().is_some() && size["incrementalBytes"].as_u64().is_some());
+    assert!(size.get("atMs").is_none() && size.get("version").is_none());
+    super::record_lane_peak(&root, "p000001", 100);
+    super::record_lane_peak(&root, "p000001", 50);
+    assert_eq!(read(&root.join(super::layout("peaks")))["w1/k1"].as_u64(), Some(100));
+    let _ = std::fs::remove_dir_all(&root);
+}

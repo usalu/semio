@@ -1,6 +1,6 @@
 //! 🪪️ A local authoring identity for native runtime fixtures.
 /// 🎟️ The caller's Work every fixture identity hop commits under: each observed effect is admitted, bounded by the laws' grants and never by a job loan.
-struct FixtureWork;
+pub struct FixtureWork;
 impl semio_framework_value::native_encoding::OriginalWorkRecipient for FixtureWork {
     type Context<'t, 's> = () where 's: 't;
     fn validate_context<'t, 's>(&self, _: &()) -> Result<(), semio_framework_value::ValueError> where 's: 't { Ok(()) }
@@ -11,7 +11,12 @@ impl semio_framework_value::native_encoding::OriginalWorkRecipient for FixtureWo
 }
 
 /// 🪢️ Lends the fixture's one Work authority to every native hop of a fixture identity.
-struct FixtureIdentityWork(semio_framework_value::native_encoding::OriginalWorkAuthority<FixtureWork>);
+pub struct FixtureIdentityWork(semio_framework_value::native_encoding::OriginalWorkAuthority<FixtureWork>);
+impl FixtureIdentityWork {
+    /// 🎟️ Seats the fixture Work authority a caller lends to its own identity.
+    pub fn new() -> Self { Self(semio_framework_value::native_encoding::OriginalWorkAuthority::new(FixtureWork)) }
+}
+impl Default for FixtureIdentityWork { fn default() -> Self { Self::new() } }
 impl crate::control::IdentityWorkLender for FixtureIdentityWork {
     fn lend(&mut self, control: &mut semio_framework_value::NativeEncodeControl<'_>, operation: &mut dyn FnMut(&mut semio_framework_value::NativeEncodeControl<'_>) -> Result<(), semio_framework_value::ValueError>) -> Result<(), semio_framework_value::ValueError> {
         self.0.with_loan(&mut (), |loan| control.with_work_recipient(loan, |control| operation(control)))?

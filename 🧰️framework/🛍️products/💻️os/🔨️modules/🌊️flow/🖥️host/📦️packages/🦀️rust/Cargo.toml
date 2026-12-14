@@ -43,6 +43,7 @@ semio-framework-graph-manifest = { path = "../../../../../../../🔨️modules/�
 semio-framework-graph-dsl = { path = "../../../../../../../🔨️modules/🕸️graph/🗣️dsl/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-framework-job = { workspace = true, features = ["testkit"] }
 semio-os-flow-host-core = { path = "../../🧱️flow-host-model/📦️packages/🦀️rust", features = ["testkit"] }
 semio-os-kernel = { path = "../../../../../📦️packages/🦀️rust", features = ["mutation-testing"] }
 semio-framework-artifact-flow-flow = { workspace = true, features = ["protocol-laws"] }

@@ -1,0 +1,63 @@
+{
+  "fixed_buffer_bytes": 352,
+  "cases": [
+    {
+      "bits": "0000000000000000",
+      "coefficient": "0",
+      "scale": 0
+    },
+    {
+      "bits": "8000000000000000",
+      "coefficient": "0",
+      "scale": 0,
+      "negative": true
+    },
+    {
+      "bits": "3ff0000000000000",
+      "coefficient": "1",
+      "scale": 0
+    },
+    {
+      "bits": "bfc0000000000000",
+      "coefficient": "0125",
+      "scale": 3,
+      "negative": true
+    },
+    {
+      "bits": "0000000000000001",
+      "scale": 324
+    },
+    {
+      "bits": "8000000000000001",
+      "scale": 324,
+      "negative": true
+    },
+    {
+      "bits": "0010000000000000",
+      "scale": 324
+    },
+    {
+      "bits": "7fefffffffffffff",
+      "coefficient_bytes": 309,
+      "scale": 0
+    },
+    {
+      "bits": "ffefffffffffffff",
+      "coefficient_bytes": 309,
+      "scale": 0,
+      "negative": true
+    },
+    {
+      "bits": "7ff0000000000000",
+      "unsupported": true
+    },
+    {
+      "bits": "fff0000000000000",
+      "unsupported": true
+    },
+    {
+      "bits": "7ff8000000000000",
+      "unsupported": true
+    }
+  ]
+}

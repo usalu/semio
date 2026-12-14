@@ -1,0 +1,1 @@
+{"valid":[{"lengths":[1,2,2],"codes":["0","10","11"]},{"lengths":[2,2,2,2],"codes":["00","01","10","11"]},{"lengths":[0,0,1,0],"codes":[null,null,"",null]},{"lengths":[0,0],"codes":[null,null]}],"invalid":[{"lengths":[1,1,1],"reason":"oversubscribed"},{"lengths":[2,2],"reason":"incomplete"},{"lengths":[16],"reason":"length"}]}

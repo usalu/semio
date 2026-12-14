@@ -1917,6 +1917,87 @@
    ]
   },
   {
+   "name": "a section turned about the vertical axis",
+   "patch": [
+    {
+     "op": "add",
+     "path": "/representations/50/drawings/id=section-aa/section/angleDeg",
+     "value": 30
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": []
+  },
+  {
+   "name": "a floor plan with a turned cut plane",
+   "patch": [
+    {
+     "op": "add",
+     "path": "/representations/50/drawings/id=ground-floor-plan/section/angleDeg",
+     "value": 15
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "drawing-section-angle"
+   ]
+  },
+  {
+   "name": "a section turned by a quarter turn",
+   "patch": [
+    {
+     "op": "add",
+     "path": "/representations/50/drawings/id=section-bb/section/angleDeg",
+     "value": 90
+    }
+   ],
+   "schemaValid": false,
+   "expectCodes": [
+    "drawing-section-angle"
+   ]
+  },
+  {
+   "name": "a standard view with a turned section",
+   "patch": [
+    {
+     "op": "add",
+     "path": "/representations/50/sections",
+     "value": {
+      "front": {
+       "plane": 0,
+       "angleDeg": 10,
+       "label": {
+        "en": "C-C",
+        "de": "C-C"
+       }
+      }
+     }
+    }
+   ],
+   "schemaValid": false,
+   "expectCodes": []
+  },
+  {
+   "name": "a standard view with a section along its axes",
+   "patch": [
+    {
+     "op": "add",
+     "path": "/representations/50/sections",
+     "value": {
+      "front": {
+       "plane": 0,
+       "label": {
+        "en": "C-C",
+        "de": "C-C"
+       }
+      }
+     }
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": []
+  },
+  {
    "name": "a drawing of an unknown storey",
    "patch": [
     {

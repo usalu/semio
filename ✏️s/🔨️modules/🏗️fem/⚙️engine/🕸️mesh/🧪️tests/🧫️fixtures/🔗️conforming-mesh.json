@@ -1,0 +1,46 @@
+{
+  "law": "Regions meshed together conform: every vertex a region has on a boundary it shares with another is a vertex of that region as well, every region keeps its own area, and no vertex hangs on an edge of the union mesh.",
+  "cases": [
+    {
+      "name": "two squares side by side",
+      "regions": [
+        { "outer": [[0, 0], [1, 0], [1, 1], [0, 1]], "size": 0.25 },
+        { "outer": [[1, 0], [2, 0], [2, 1], [1, 1]], "size": 0.25 }
+      ],
+      "areas": [1.0, 1.0],
+      "sharedVerticesAtLeast": 5,
+      "minAngleAtLeast": 25
+    },
+    {
+      "name": "a stem on a flange (T-junction)",
+      "regions": [
+        { "outer": [[0, 0], [2, 0], [2, 1], [0, 1]], "size": 0.3 },
+        { "outer": [[0.35, 1], [1.15, 1], [1.15, 1.8], [0.35, 1.8]], "size": 0.3 }
+      ],
+      "areas": [2.0, 0.64],
+      "sharedVerticesAtLeast": 3,
+      "minAngleAtLeast": 25
+    },
+    {
+      "name": "a coarse and a fine region meet in the fine spacing",
+      "regions": [
+        { "outer": [[0, 0], [1, 0], [1, 1], [0, 1]], "size": 0.5 },
+        { "outer": [[1, 0], [2, 0], [2, 1], [1, 1]], "size": 0.1 }
+      ],
+      "areas": [1.0, 1.0],
+      "sharedVerticesAtLeast": 10,
+      "maxInterfaceSpacing": 0.1,
+      "minAngleAtLeast": 25
+    },
+    {
+      "name": "a square on a larger square (overlap)",
+      "regions": [
+        { "outer": [[0, 0], [2, 0], [2, 2], [0, 2]], "size": 0.3 },
+        { "outer": [[0.5, 0.5], [1.5, 0.5], [1.5, 1.5], [0.5, 1.5]], "size": 0.3 }
+      ],
+      "areas": [4.0, 1.0],
+      "sharedVerticesAtLeast": 8,
+      "minAngleAtLeast": 25
+    }
+  ]
+}

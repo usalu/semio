@@ -40,12 +40,7 @@ impl FlowHost {
         source_required: &dyn Fn(u64) -> bool,
         project: impl FnOnce(&mut HashMap<String, Dictionary>),
     ) -> Result<(), ValueError> {
-        let remaining = self.evaluate_cold_step_with_seeds(budget, source_required, project)?;
-        if let Some(publication) = self.pending_baseline_publication.as_mut() {
-            publication.remaining = remaining;
-            publication.pending = std::mem::take(&mut self.pending_extension_evals);
-        }
-        Ok(())
+        self.evaluate_cold_step_with_seeds(budget, source_required, project).map(drop)
     }
 
     /// 🌱️ Runs the cold diagnostic walk with caller-projected source values.
@@ -86,10 +81,12 @@ tree.retire_cold();
                 self.last_eval_json = build_channel_eval_json(&self.host_snapshot, &channels, &self.kind_infos);
                 if !remaining.is_empty(){
                     self.begin_eval_publication(snapshot,channels,evaluated_generation,false).unwrap_or_else(|_|unreachable!("original evaluation publication was checked before intake"));
+                    if let Some(publication)=self.pending_baseline_publication.as_mut(){publication.pending=std::mem::take(&mut self.pending_extension_evals);publication.remaining=remaining.clone();}
                     return Ok(remaining);
                 }
                 self.neural_cache.sweep();
                 self.begin_baseline_publication(snapshot,channels,evaluated_generation).unwrap_or_else(|_|unreachable!("original evaluation intake was checked before constructing owners"));
+                if let Some(publication)=self.pending_baseline_publication.as_mut(){publication.pending=std::mem::take(&mut self.pending_extension_evals);}
                 Ok(Vec::new())
             }
             Err(err) => {

@@ -22,6 +22,6 @@ const decide=(row:typeof fixture.cases[number])=>{
 test("a request above everything the host can give out is admitted with what is free once that covers its reduced start, and waits otherwise (oracle and implementation agree)",()=>{
  fixture.cases.forEach((row,index)=>{
   expect(modeled[index],row.name).toEqual(row.expected);
-  expect(decide(row),row.name).toEqual(row.expected);
+  expect(decide(row) as unknown,row.name).toEqual(row.expected);
  });
 });

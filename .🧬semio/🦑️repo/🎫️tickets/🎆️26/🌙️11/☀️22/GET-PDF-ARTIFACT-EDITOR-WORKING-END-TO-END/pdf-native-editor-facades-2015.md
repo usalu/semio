@@ -1,0 +1,9 @@
+# PDF Editor Native Facade Retry
+
+The real native Cargo run `20261213T194017302Z-23184-tb6krq` passed the earlier framework compile points and reached the PDF 1.7 editor crate. It stopped before executing tests. It reported two missing imports in the staged editor, the retained snapshot staging type and the borrowed Source renderer.
+
+The isolated stage now exposes `OriginalSourceStaging` through the OS store's existing snapshot-read facade and uses the existing direct `semio_os_kernel` dependency from the PDF editor. It also exposes `render_snapshot_source_borrowed` through the stdio editing facade from the details crate, which already owns and exports its implementation. The store and stdio facade bases and the existing staged staging source were checked by SHA-256 before composing all three changes. The exact patch is `🗑️generated/pdf-source-facades-2014.patch`. No dependency or lockfile change was required. No shared source was overwritten.
+
+The retry `20261213T201446133Z-13650-1l0r9o` targets the same two PDF editor tests. Capture watcher `20261213T201450619Z-13824-rnrb2x` now requires that exact run and will materialize the editor under `sp2014-editor`. Browser handoff `20261213T201455658Z-13956-zted46` waits for that exact capture and uses the verified renderer overlay and a new preview data location. It rejects the earlier failed artifacts and preserves the existing preview. The previous native, Wasm and browser attempts are terminal. No passing native editor or fresh browser result is available.
+
+The updated browser harness now associates the receiver and renderer by their shared store object and the selected PDF's refresh window. Its tested identity correction and full Source interaction plan are in [native admission and browser contract](pdf-native-admission-and-source-browser-contract-2010.md). Official launch metadata and a fresh official storage publication remain separate pending requirements.

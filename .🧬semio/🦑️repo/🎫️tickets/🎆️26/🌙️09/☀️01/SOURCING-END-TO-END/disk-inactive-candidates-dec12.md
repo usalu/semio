@@ -1,0 +1,5 @@
+# Inactive disk candidates
+
+The no-walk managed ledger reported the Rust image at 24,399,908,864 host-allocated bytes and 17,524,248,576 used bytes, a 6,875,660,288-byte reclaimable free-block estimate. This is free space inside a shared image, not a removable inactive tree. The supported managed cache GC returns host blocks from idle images; another GC was already running. A subsequent exact lease-status filter found no Rust image or lane holder at that instant, but that transient observation does not establish safety with queued/active WGPU, native and React owners. No compaction or additional GC was started.
+
+The products image reported only 436,359,168 reclaimable bytes even though its policy excess was larger. Source snapshots in aggregate were recorded at 911,458,304 bytes. A bounded one-level scan of this ticket’s generated output found no standalone candidate at or above 2 GiB (largest shallow group approximately 187 MiB); it did not attempt a broad traversal or claim unique APFS physical blocks. No exact proven inactive candidate satisfying the requested size and ownership constraints was established. Nothing was deleted.

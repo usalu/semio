@@ -1,0 +1,11 @@
+# Native And Browser WGPU Source Preflight
+
+The ordinary native compiler selects semio-renderer-wgpu, binary semio-wgpu-native, feature native-bin and the selected profile. Its Cargo manifest declares that binary and its source exists. The browser compiler resolves the WGPU component Cargo manifest; its cdylib package is semio-renderer-wgpu-component and its plan selects wasm32-unknown-unknown, offline and frozen. These are source observations, not build or runtime receipts.
+
+A read-only filesystem scan covered all 109 WGPU renderer Cargo manifests. All 3,206 literal local path dependencies have a Cargo.toml, and 115 explicitly declared lib, binary, test and bench target paths exist. Every one of the 3,205 local path dependency edges whose package has a lock entry is represented in the root Cargo.lock. This is a local-edge check, not a Cargo metadata resolution or proof of the complete transitive launch graph. The media-transfer package is not explicitly listed in the workspace; no inspected renderer manifest depends on it. Its membership is therefore not established as relevant to either selected launch.
+
+Across 350 Rust files under the WGPU target, the literal path-attribute and include-source checks found only documentation examples as apparent misses; all 71 literal include_str/include_bytes assets exist. Both declared link-build-script file hashes match. The current native-only host plumbing mounts native_launch and native_io, and the fixture feature gates align. The archive action calls the present prepare_archive_contributions definition. These checks do not typecheck Rust, evaluate cfg expressions, verify generated inputs or authenticate source against a future frozen cut.
+
+The prior reported standalone native build and browser fixture checks remain historical evidence only. No compiler, native owner, browser owner or Repo MCP service was launched for this preflight.
+
+Of the 109 manifests, 102 explicitly declare semio rust-source-boundary metadata; seven do not, including the main native renderer and browser component. This scan does not infer a violation from absence of an explicit override and did not calculate active source lines or apply the repository boundary gate.

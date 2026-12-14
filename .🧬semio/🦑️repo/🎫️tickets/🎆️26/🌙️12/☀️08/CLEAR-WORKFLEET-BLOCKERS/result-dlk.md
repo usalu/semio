@@ -28,3 +28,7 @@ Candidate (c) (resolve the cycle from the idle holders' charges) as the decision
 - The loan books holders at observed; when the parent ends and they run again the ledger is briefly optimistic; the warden guard still protects the host.
 
 INSTALL REQUEST (DLK): TS (decision, command status, schema Messages) via replica/sealed promote; native rebuild: decision crate, repo-cli status, native growth schema (waitMilliseconds 300000), native evaluator.
+
+## PBR verification (05:57, 12/12)
+- Rust: `repo cargo --store=shared --configuration=prototype -- check -p semio-framework-capacity-decision --tests` exit 0; `test -p semio-framework-capacity-decision` all targets ok (lib 1, allowance-backfill 3, charge 3, growth-loan 1, install-priority 4, lane-loan 1, light-lane 1, persistent-holder 1, starvation 2, plus doctests). Needed `queue/🦀️.rs` restored from HEAD (stale 12/09 overwrite had dropped ramp_slots).
+- TS (after coordinator fixed the build-owner collision): growth-loan, decision, priority, hold-and-wait: 4 passed, 0 failed (66 s). Earlier failure on missing `hostAvailableOrFreeBytesV1` fixed by restoring sampling/🟦️.ts from commit 0aa75758822.

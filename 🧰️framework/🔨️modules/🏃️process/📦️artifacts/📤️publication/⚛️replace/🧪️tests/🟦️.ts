@@ -22,7 +22,7 @@ test("the strategy of each platform follows the vectors", () => {
 test("replacing a file behaves per platform on a fake filesystem", () => {
   for (const row of vectors.cases) {
     const world = fake(row.files, (row as { locked?: string[] }).locked ?? []);
-    const host: ReplaceHostV1 = { platform: row.platform, pid: row.pid, alive: pid => row.alive.includes(pid), filesystem: world.filesystem };
+    const host: ReplaceHostV1 = { platform: row.platform, pid: row.pid, alive: pid => (row.alive as number[]).includes(pid), filesystem: world.filesystem };
     replaceFileV1("/n/repo", "/d/repo", host);
     expect(world.operations, row.id).toEqual(row.operations);
     expect([...world.present].sort(), row.id).toEqual(row.expect);

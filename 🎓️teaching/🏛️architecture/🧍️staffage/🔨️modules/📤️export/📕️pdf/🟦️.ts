@@ -1,9 +1,10 @@
 /** 📕️ Vector PDF 1.7 writer: one page per {@link DrawingScene}, MediaBox = scene size in points (1 mm = 72/25.4 pt), paths as
- * m/l/c/h with fill (even-odd, `f*`, the one staffage fill rule)/stroke/dash/cap/join, opacity through ExtGState, hatch fills as uncoloured tiling patterns, text in
+ * m/l/c/h with fill (even-odd, `f*`, the one staffage fill rule)/stroke/dash/cap/join, opacity through ExtGState, hatch fills and dot screens as uncoloured tiling patterns (a screen is one tile of one lattice cell with its disc, so a lawn of millions of dots is one tile), text in
  * Helvetica (standard 14, WinAnsiEncoding), one optional-content group per drawing layer. Uncompressed and deterministic
  * (no creation date, ID derived from the content). Browser-compatible, dependency-free.
  * <https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf> · <https://pdfa.org/resource/iso-32000-2/> */
-import type { DrawingItem, DrawingScene, JobControl, PathCommand } from "../../🔗️contracts/🟦️.ts";
+import { SCREEN_BLOCK, type DrawingItem, type DrawingScene, type JobControl, type PathCommand, type Screen } from "../../🔗️contracts/🟦️.ts";
+import { circleCommands } from "../../🎨️depiction/📐️geometry/🟦️.ts";
 import { VIEW_TITLES } from "../../🎨️depiction/🟦️.ts";
 import { viewpointCaption } from "../../🎨️depiction/✂️section/🟦️.ts";
 import { FIDELITY_NAMES, PROJECTION_NAMES, isSheet } from "../📑️sheet/🟦️.ts";
@@ -138,7 +139,7 @@ const crc32 = (bytes: Uint8Array, seed = 0xffffffff): number => { let c = seed; 
 
 //#region 🔖️Writer
 type Document = { readonly objects: string[]; readonly patterns: Map<string, number>; readonly graphicsStates: Map<string, number> };
-type Used = { readonly patterns: Set<HatchPattern>; readonly states: Set<string> };
+type Used = { readonly patterns: Set<string>; readonly states: Set<string> };
 
 const allocate = (document: Document, body = ""): number => document.objects.push(body);
 const reference = (id: number): string => `${id} 0 R`;
@@ -151,13 +152,28 @@ function pathData(commands: readonly PathCommand[], k: number, height: number): 
   return commands.map((command) => (command.op === "Z" ? "h" : command.op === "C" ? `${x(command.x1)} ${y(command.y1)} ${x(command.x2)} ${y(command.y2)} ${x(command.x)} ${y(command.y)} c` : `${x(command.x)} ${y(command.y)} ${command.op === "M" ? "m" : "l"}`)).join("\n");
 }
 
-function patternObject(document: Document, pattern: HatchPattern): string {
-  let id = document.patterns.get(pattern);
-  if (id === undefined) {
-    id = allocate(document, stream(`/Type /Pattern /PatternType 1 /PaintType 2 /TilingType 1 /BBox [0 0 ${num(TILE_PT)} ${num(TILE_PT)}] /XStep ${num(TILE_PT)} /YStep ${num(TILE_PT)} /Resources << >>`, PATTERN_STREAMS[pattern]));
-    document.patterns.set(pattern, id);
-  }
-  return `/P_${pattern}`;
+function patternObject(document: Document, name: string, dictionary: string, body: string): string {
+  if (!document.patterns.has(name)) document.patterns.set(name, allocate(document, stream(`/Type /Pattern /PatternType 1 /PaintType 2 /TilingType 1 ${dictionary} /Resources << >>`, body)));
+  return `/${name}`;
+}
+
+const fine = (value: number): string => {
+  const text = value.toFixed(8);
+  return text.replace(/\.?0+$/u, "") || "0";
+};
+
+/** ⚫️ The tiling pattern of a dot {@link Screen} on a page: its space is paper millimetres, turned by the lattice angle and placed at the lattice origin by the pattern matrix (page points, y up), one tile of {@link SCREEN_BLOCK} × {@link SCREEN_BLOCK} lattice cells whose first disc is centred on the origin. */
+function screenPattern(document: Document, screen: Screen, k: number, height: number): string {
+  const theta = (screen.angleDeg * Math.PI) / 180;
+  const [ux, uy, nx, ny] = [Math.cos(theta), -Math.sin(theta), Math.sin(theta), Math.cos(theta)];
+  const matrix = [k * ux, -k * uy, k * nx, -k * ny].map(fine).join(" ") + ` ${num(k * screen.origin.x)} ${num(height - k * screen.origin.y)}`;
+  const s = screen.spacingMm;
+  const low = fine(-s / 2);
+  const high = fine(-s / 2 + SCREEN_BLOCK * s);
+  const step = fine(SCREEN_BLOCK * s);
+  const disc = (at: { x: number; y: number }): string => circleCommands(at, screen.radiusMm).map((c) => (c.op === "Z" ? "f" : c.op === "C" ? `${fine(c.x1)} ${fine(c.y1)} ${fine(c.x2)} ${fine(c.y2)} ${fine(c.x)} ${fine(c.y)} c` : `${fine(c.x)} ${fine(c.y)} m`)).join("\n");
+  const discs = Array.from({ length: SCREEN_BLOCK * SCREEN_BLOCK }, (_, n) => disc({ x: (n % SCREEN_BLOCK) * s, y: Math.floor(n / SCREEN_BLOCK) * s })).join("\n");
+  return patternObject(document, `S${[screen.spacingMm, screen.angleDeg, screen.radiusMm, matrix].join("_")}`.replace(/[^A-Za-z0-9_]/gu, "x"), `/BBox [${low} ${low} ${high} ${high}] /XStep ${step} /YStep ${step} /Matrix [${matrix}]`, discs);
 }
 
 function graphicsState(document: Document, stroke: number, fill: number): string {
@@ -187,11 +203,15 @@ function drawItem(document: Document, item: DrawingItem, k: number, height: numb
     used.states.add(name);
     parts.push(`${name} gs`);
   }
-  if (item.fill) {
+  if (item.fill?.screen) {
+    const name = screenPattern(document, item.fill.screen, k, height);
+    used.patterns.add(name.slice(1));
+    parts.push("/CsP cs", `${rgb(item.fill.color)} ${name} scn`, path, "f*");
+  } else if (item.fill) {
     parts.push(`${rgb(item.fill.color)} rg`, path, "f*");
     if (item.fill.pattern) {
-      const name = patternObject(document, item.fill.pattern);
-      used.patterns.add(item.fill.pattern);
+      const name = patternObject(document, `P_${item.fill.pattern}`, `/BBox [0 0 ${num(TILE_PT)} ${num(TILE_PT)}] /XStep ${num(TILE_PT)} /YStep ${num(TILE_PT)}`, PATTERN_STREAMS[item.fill.pattern]);
+      used.patterns.add(name.slice(1));
       parts.push("/CsP cs", `${darken(item.fill.color, 0.45)} ${name} scn`, path, "f*");
     }
   }
@@ -232,7 +252,7 @@ export function writePdf(pages: readonly DrawingScene[], control?: JobControl): 
     const k = PT_PER_MM;
     const width = scene.widthMm * k;
     const height = scene.heightMm * k;
-    const used = { patterns: new Set<HatchPattern>(), states: new Set<string>() };
+    const used: Used = { patterns: new Set<string>(), states: new Set<string>() };
     const properties: string[] = [];
     const body: string[] = [];
     if (scene.background) body.push(`q ${rgb(scene.background)} rg 0 0 ${num(width)} ${num(height)} re f Q`);
@@ -244,7 +264,7 @@ export function writePdf(pages: readonly DrawingScene[], control?: JobControl): 
       body.push(`/OC /${name} BDC`, ...items, "EMC");
     });
     const content = allocate(document, stream("", body.join("\n")));
-    const patternResources = [...used.patterns].map((pattern) => `/P_${pattern} ${reference(document.patterns.get(pattern)!)}`).join(" ");
+    const patternResources = [...used.patterns].map((pattern) => `/${pattern} ${reference(document.patterns.get(pattern)!)}`).join(" ");
     const stateResources = [...used.states].map((name) => `${name} ${reference(document.graphicsStates.get(name)!)}`).join(" ");
     const resources = `<< /Font << /F1 ${reference(fonts[0]!)} /F2 ${reference(fonts[1]!)} >> /ProcSet [/PDF /Text] ${used.patterns.size > 0 ? `/ColorSpace << /CsP [/Pattern /DeviceRGB] >> /Pattern << ${patternResources} >>` : ""} ${used.states.size > 0 ? `/ExtGState << ${stateResources} >>` : ""} ${properties.length > 0 ? `/Properties << ${properties.join(" ")} >>` : ""} >>`;
     kids.push(allocate(document, `<< /Type /Page /Parent ${reference(tree)} /MediaBox [0 0 ${num(width)} ${num(height)}] /UserUnit 1 /Contents ${reference(content)} /Resources ${resources} /Tabs /S >>`));

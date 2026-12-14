@@ -1,0 +1,7 @@
+# Replica Convergence Audit
+
+At attestation wall 1797122318890, g1-m01 code and daemonDigest were 79451120a4373d57606a558ee838f48c0b2f0c100d8869ec8c496034617577b2, publishCode 2, sync false, incoming queue 446919, server cursor 1464:882333 and manifest fbc53552954ade718302718607393a43c145d31d2e001a3f4b7244e90faab4e0. Coordinator used the same code and cursor but had queue 6 and manifest ee9c11e85fd223ca86558050138d68e2c760917d2845533ea6de86390c48a10c. Equal cursors and converge.json are not proof of materialized convergence.
+
+The g1-m01 retired.json is retired:true from server HLC 1797050483078-000000-g1-server, citing stale-base writes during a half-applied snapshot. It has no autoLift. The local sync switch file was absent, health reported store ok, and the fresh activity record at 1797122357385 showed absorb-loose progress 3323/450233. Replica logs through 00:39 UTC showed repeated applied changes. The worker head remained 102:184159.
+
+Native daemon source follows the incoming queue while retired and the sync switch is enabled, limits retired publication to new paths, and refuses restart flush while retired. The retirement watch requires autoLift and a drained eligible attestation. These source facts and the stable origin head are consistent with protection being active; code digest alone does not establish exact running executable behavior. Let the retired worker drain and verify queue, manifests and retained local work before considering any re-admission. No daemon or state was changed in this audit.

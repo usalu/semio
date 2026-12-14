@@ -1,0 +1,5 @@
+# Rotation Growth Contract Audit
+
+The repository maintenance owner imports nativeImageGrowCeilingBytesV1, nativeImageRotatableV1, nativeImageRotationBlockerV1 and the verdict type from the public rotation entry; neither that entry nor the source rotation module defines them. The reset fixture and independent Python oracle require rotatability exactly for admitted; the whole-retirement implementation and independent SQLite fixture define the six journal verdicts.
+
+The growth ceiling caller describes a base platform unmap cap that may rise to a host-derived ceiling only for an admitted journal, and passes platform, verdict and total volume bytes. The separately implemented shard growth plan takes host-free bytes and current image capacity as additional facts and uses hostGrowth share/minimum/maximum plus an image maximum. That calculation does not determine the three-argument ceiling without further policy. No authored ceiling test, exact composition rule or blocker-to-remediation mapping was found. Implementing all missing exports faithfully would require an explicit contract or recovered source; no image retirement or code edit was performed.

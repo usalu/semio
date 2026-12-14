@@ -1,0 +1,9 @@
+# Bounded Source browser handoff
+
+The isolated diagnostic host now accepts a fresh app-owned data directory under the managed product data area or the native Semio data directory. It validates that the complete worst-case Save path fits the 256 UTF-16 limit before opening the host. The Vite cache and ready file remain fresh ticket-local output. Path boundary, Unicode and existing-store refusal checks passed. The renderer overlay transforms the current source preimages and resolves the new helper as a Vite virtual module. It passed middleware-mode Vite checks without opening a listener. See [renderer-overlay-1920.md](renderer-overlay-1920.md).
+
+`pdf-capture-after-native.py` fingerprints the complete isolated stage, inspects the exact terminal native build result, and requires positive lines for both retained Source laws before compiling a Wasm artifact. The output is materialized only after the stage fingerprint and the Cargo artifact capture agree. Six local cases verified running versus terminal state, failure detection, both test names, and changed stage detection in 20261213T193157184Z-547-my7ke3.
+
+The lightweight handoff watcher is running as 20261213T193204790Z-982-c8c3d7 against the real native prerequisite 20261213T192943811Z-94868-uwiaoo. It has not started the component build. Inner native Cargo 20261213T193200658Z-99591-3qvfel was awaiting the capacity broker at the 19:32 observation. The watcher will proceed only when both the retained-page and cancellation/replacement tests actually passed.
+
+The current standard launch still lacks PDF entries in the root, prepared renderer and emitter schemas. Run 20261213T193233948Z-2219-qorarb checked the current hashes and parsed values. The native diagnostic can show the new producer working and its exact delivered bytes; it does not prove that the shared standard launch or the full native product was updated. The diagnostic launch and browser still await the fresh component.

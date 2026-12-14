@@ -2,6 +2,7 @@ import {randomBytes} from "node:crypto";
 import {constants,type BigIntStats,type Dirent} from "node:fs";
 import {chmod,lstat,mkdir,open,readdir,realpath,rename,rm,unlink,writeFile} from "node:fs/promises";
 import {basename,dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
+import tiersSchema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 /** 🎣 The path book a `DirectoryTableV1` shares with its replica: paths in, small integer ids out. */
 export type PathBookV1=Readonly<{intern(path:string):number;find(path:string):number|undefined;name(id:number):string}>;
@@ -388,4 +389,258 @@ export function eventSourceStepV1(previous:EventSourceV1,now:number,seenMs:numbe
  let probe=false;
  if(sentMs===null&&now>=nextMs){probe=true;sentMs=now;nextMs=now+(state==="live"?policy.liveEveryMs:policy.provingEveryMs);}
  return {next:{state,sinceMs,misses,sentMs,nextMs},probe};
+}
+
+/** 🛰️ The declared event daemon of the machine: which platforms have one, its program name, the process listing that names its generation, how often it is read and how long a read may take.
+ * @see ./🧬️schema/🔣️.json */
+export const EVENT_DAEMON_POLICY_V1=tiersSchema.definitions.EventDaemonPolicy.const;
+
+/** 🛰️ One generation of the event daemon: its process id and its start time (whitespace collapsed), so a process id the system reuses is still a new generation. */
+export type EventDaemonGenerationV1=Readonly<{pid:number;start:string}>;
+
+/** 🛰️ The generation of `program` in a `ps -axo pid=,lstart=,comm=` listing: the line whose command has exactly that base name (the lowest process id when several do), `null` when none does. Lines that are no process row are skipped. */
+export function eventDaemonGenerationV1(listing:string,program:string=EVENT_DAEMON_POLICY_V1.program):EventDaemonGenerationV1|null{
+ let found:EventDaemonGenerationV1|null=null;
+ for(const line of listing.split("\n")){
+  const row=/^\s*(\d+)\s+(\S+\s+\S+\s+\d{1,2}\s+\d{1,2}:\d{2}:\d{2}\s+\d{4})\s+(.+?)\s*$/u.exec(line);
+  if(row===null||row[3]!.split("/").at(-1)!==program)continue;
+  const pid=Number(row[1]);
+  if(found===null||pid<found.pid)found={pid,start:row[2]!.split(/\s+/u).join(" ")};
+ }
+ return found;
+}
+
+/** 🛰️ One read of the event daemon: an unreadable read or a listing without the daemon (`observed` null) keeps what is known; the first generation seen is the baseline; any later generation that differs in process id or start time is a restart, after which every open stream of the old one is silent. Pure, a twin of `event_daemon_step`. */
+export function eventDaemonStepV1(known:EventDaemonGenerationV1|null,observed:EventDaemonGenerationV1|null):Readonly<{next:EventDaemonGenerationV1|null;restarted:boolean}>{
+ if(observed===null)return {next:known,restarted:false};
+ return {next:observed,restarted:known!==null&&(known.pid!==observed.pid||known.start!==observed.start)};
+}
+
+/** 🥇️ Splits the paths of one publish round into what it takes and what waits: every hot path (everything outside `.git/objects/`) in order, then at most `cap` bulk paths; the rest of the bulk paths waits for the next round, so one edit is never behind more than one bounded round of the object store. */
+export function publishSplitV1(paths:readonly string[],cap:number):Readonly<{take:string[];rest:string[]}>{
+ const hot:string[]=[],bulk:string[]=[];
+ for(const path of paths)(path.startsWith(".git/objects/")?bulk:hot).push(path);
+ return {take:[...hot,...bulk.slice(0,cap)],rest:bulk.slice(cap)};
+}
+
+/** 🪞️ The echo-revert hold of the machine: the window in seconds during which a local write of the content an apply just replaced is kept back.
+ * @see ./🧬️schema/🔣️.json */
+export const ECHO_REVERT_POLICY_V1=tiersSchema.definitions.EchoRevertPolicy.const;
+
+/** 🪞️ What the last apply of a path replaced and applied, and when. */
+export type EchoRecordV1=Readonly<{replacedSha256:string;appliedSha256:string;atMs:number}>;
+
+/** 🪞️ The verdict on one local write of `sha256`: a write of the content this replica replaced by an apply less than `windowSeconds` ago is held (publish nothing, keep the applied content); once the window expired with that content still on disk it is restored (the applied content is written back); every other write, a newer edit included, is published.
+ * @see ./🧬️schema/🔣️.json */
+export function echoRevertVerdictV1(record:EchoRecordV1|null,sha256:string,nowMs:number,windowSeconds:number,held:boolean):"publish"|"hold"|"restore"{
+ if(record===null||sha256!==record.replacedSha256||sha256===record.appliedSha256)return "publish";
+ if(nowMs-record.atMs<windowSeconds*1000)return "hold";
+ return held?"restore":"publish";
+}
+
+/** 🧓 The stale-base guard of the machine: how long before the event of its base a file may have been written last.
+ * @see ./🧬️schema/🔣️.json */
+export const STALE_BASE_POLICY_V1=tiersSchema.definitions.StaleBasePolicy.const;
+
+/** 🧓 The verdict on one local write on top of a base: `stale` when the file was last written more than `slackSeconds` before the event that created the base content (no edit on that base can predate it: a stale copy written back by a snapshot jump or an old checkout, however long ago it was written) and not before `floorMilliseconds` (an older stamp is a synthetic time, no evidence), `publish` otherwise. Pure; the Rust twin and the Python oracle read the same vectors.
+ * @see ./🧬️schema/🔣️.json */
+export function staleBaseVerdictV1(baseHlcMs:number|null,mtimeMs:number,slackSeconds:number,floorMilliseconds:number):"publish"|"stale"{
+ return baseHlcMs!==null&&mtimeMs+slackSeconds*1000<baseHlcMs&&mtimeMs>=floorMilliseconds?"stale":"publish";
+}
+
+/** 🗃️ The recent-hash ring of a replica: depth per path, paths in memory, paths persisted and the persist interval.
+ * @see ./🧬️schema/🔣️.json */
+export const RECENT_HASH_RING_POLICY_V1=tiersSchema.definitions.RecentHashRingPolicy.const;
+
+/** 🗃️ The memo key of the ring in the replica state and the memo key of the snapshot jump time.
+ * @see ./🧬️schema/🔣️.json */
+export const JUMP_POLICY_V1=tiersSchema.definitions.JumpPolicy.const;
+
+/** 🗃️ Pushes the content a head replaced into the ring of its path: newest last, an immediate repeat is ignored, the oldest entries beyond `depth` are dropped. Pure; the Rust twin reads the same policy. */
+export function ringPushV1(ring:readonly string[],replaced:string,depth:number):string[]{
+ const next=ring.at(-1)===replaced?[...ring]:[...ring,replaced];
+ return next.length>depth?next.slice(next.length-depth):next;
+}
+
+/** 🗃️ The verdict on one incoming put against the ring of its path: `hold` when its content is an older content of the path (in the ring), it is not on the head, and its base is absent, an older content too, or the head itself while the origin never saw the head (`sawHead` false: it authored or built on the head before; a blind re-put on a head it never held), a stale tree republished by a writer that never saw the head (a copy no state vouches for included); `reassert` is the explicit republish marker of the event (a holder of a stale put republishes the head it kept on top of that put): it lifts the hold of a put written on the head itself and nothing else, a put on an older or absent base stays held; it is never inferred from the shape of the put, because a blind re-put of the previous content on the head looks the same. `apply` otherwise. Pure; the Rust twin and the Python oracle read the same vectors.
+ * @see ./🧬️schema/🔣️.json */
+export function ringVerdictV1(ring:readonly string[],head:string,sha256:string,base:string|null,sawHead:boolean,reassert:boolean):"apply"|"hold"{
+ const older=olderThanHeadV1(ring,head);
+ return sha256!==head&&older(sha256)&&(base===null||(base===head?!(sawHead||reassert):older(base)))?"hold":"apply";
+}
+
+/** 🪦️ The verdict on one incoming put against a head that is a delete: `hold` when its content is one the path held before (`past`), it names no base (a blind put of a tree that never saw the delete) and neither the author of the delete nor an explicit `reassert` marker vouches for it. A put of new content, or one derived from a base, applies on top of the delete as before; the content of a held put stays in the store.
+ * @see ../🔁️replica/🧪️tests/🪦️deleted-put.ts */
+export function deletedPutVerdictV1(past:boolean,blind:boolean,authoredDelete:boolean,reassert:boolean):"apply"|"hold"{
+ return past&&blind&&!authoredDelete&&!reassert?"hold":"apply";
+}
+
+const olderThanHeadV1=(ring:readonly string[],head:string):((content:string)=>boolean)=>{
+ const known=ring.indexOf(head),limit=known>=0?known:ring.length;
+ return content=>{const at=ring.indexOf(content);return at>=0&&at<limit;};
+};
+
+/** 🕳️ What to do with a manifest path that is absent locally and was never in the local state: `ignore` (its head is a delete or a link: never auto-published, never guessed), `held` (the head comes from an origin the publish gate holds: neutral for trust and already counted in the publish-held finding), `materialise` (an applicable put whose blob is present: queue it through the normal apply path) or `finding` (an applicable put whose blob is missing: a named finding). Deletes of unknown state are never published.
+ * @see ./🧬️schema/🔣️.json `AbsentHeadCase` */
+export function absentHeadVerdictV1(operation:"put"|"delete"|"link",admitted:boolean,blobPresent:boolean):"ignore"|"held"|"materialise"|"finding"{
+ if(operation!=="put")return "ignore";
+ if(!admitted)return "held";
+ return blobPresent?"materialise":"finding";
+}
+
+/** 🩹️ The bounds of the re-judge of a stranded path (`RejudgePolicy`).
+ * @see ./🧬️schema/🔣️.json */
+export const REJUDGE_POLICY_V1=tiersSchema.definitions.RejudgePolicy.const;
+
+/** 🩹️ What the re-judge of a stranded path decides: keep the head, wait for the want, adopt the entry of the hlc, or give the path up as lost. */
+export type RejudgedV1=Readonly<{verdict:"keep"|"wait"|"lost"}|{verdict:"adopt";hlc:string}>;
+
+/** 🩹️ The verdict on a path whose head blob may be unobtainable (schema `RejudgeCase`): the head is kept while its blob is in the store, awaited while its want is younger than `REJUDGE_POLICY_V1.waitMilliseconds`, and then replaced by the newest candidate that is later than the head and has its blob; no such candidate leaves the path lost.
+ * @see ./🧬️schema/🔣️.json */
+export function rejudgeVerdictV1(headHlc:string,headPresent:boolean,waitedMs:number,candidates:readonly Readonly<{hlc:string;present:boolean}>[]):RejudgedV1{
+ if(headPresent)return {verdict:"keep"};
+ if(waitedMs<REJUDGE_POLICY_V1.waitMilliseconds)return {verdict:"wait"};
+ let best:string|undefined;
+ for(const candidate of candidates)if(candidate.present&&candidate.hlc>headHlc&&(best===undefined||candidate.hlc>best))best=candidate.hlc;
+ return best===undefined?{verdict:"lost"}:{verdict:"adopt",hlc:best};
+}
+
+/** 🔓️ The verdict on one put of an origin held by the publish gate (the origin attests a level below the floor): `release` only when the path is new to the replica or the put was written on the head itself (`base` equals the head) with content that is neither the head nor an older version; everything else stays held (an old build rewriting a whole file on an unknown, absent or older base clobbered newer content and unpublished local edits, on 12/11 at 03:45 and 04:32) and applied as a normal conflict-aware put; the deletes of such an origin are never asked (they stay held). Pure; the Rust twin and the Python oracle read the same vectors.
+ * @see ./🧬️schema/🔣️.json */
+export function heldReleaseVerdictV1(ring:readonly string[],head:string|null,sha256:string,base:string|null):"release"|"hold"{
+ if(head===null)return "release";
+ return base===head&&sha256!==head&&!olderThanHeadV1(ring,head)(sha256)?"release":"hold";
+}
+
+/** 🧳️ The sender rule after a snapshot jump: a file written before the jump (`mtimeMs` < `jumpMs`) is a leftover of the old tree and never published; `publish` for any later write or without a jump. Pure; the Rust twin and the Python oracle read the same vectors.
+ * @see ./🧬️schema/🔣️.json */
+export function jumpPublishVerdictV1(jumpMs:number|null,mtimeMs:number):"publish"|"leftover"{
+ return jumpMs!==null&&mtimeMs<jumpMs?"leftover":"publish";
+}
+
+/** 🧓 The verdict of the quarantine on one live put: `stale` only when all of these hold: it leaves content that differs from its predecessor, that content is an older version of the path (an event in `earlier`, oldest first, or the Git HEAD `headSha256`, which counts as the oldest) that appeared before the first appearance of the predecessor (a put of content never seen, or of content that appeared after the predecessor, is new or newer work and never stale), and the put was written on top of the predecessor or of another older version of the path (`base` equals the predecessor or is itself an older known version: a writer that republished a stale tree; a put on an unknown or no base is an edit of its own); `keep` otherwise. Pure; the Rust twin and the Python oracle read the same vectors.
+ * @see ./🧬️schema/🔣️.json */
+export function staleContentVerdictV1(earlier:readonly string[],predecessor:string,sha256:string,headSha256:string|null,base:string|null):"keep"|"stale"{
+ const rank=(content:string):number|null=>headSha256===content?-1:earlier.indexOf(content)>=0?earlier.indexOf(content):null,put=rank(sha256),live=rank(predecessor)??earlier.length,written=base===null?null:rank(base);
+ return sha256!==predecessor&&put!==null&&put<live&&(base===predecessor||written!==null&&written<live)?"stale":"keep";
+}
+
+/** 🧭️ The receive-only restart of a worker whose tree is stale by days: the marker file the boot stage writes (`mode` `rebaseline` of a directed restart).
+ * @see ./🧬️schema/🔣️.json `RebaselinePolicy` */
+export const REBASELINE_POLICY_V1=tiersSchema.definitions.RebaselinePolicy.const;
+
+/** 🧭️ The verdict on one local file (or a local delete) while the rebaseline marker exists: `publish` without the marker, for a path the mesh never saw once the replica caught up, and for a file equal to its head; `hold` (publish nothing, retry) until the replica caught up with every origin; `restore` for a file that differs from a put or delete head (keep it under `lost/`, apply the head) and for a delete of a path whose head is a put. Pure; the Rust twin and the Python oracle read the same vectors.
+ * @see ./🧬️schema/🔣️.json `RebaselineCase` */
+export function rebaselineVerdictV1(active:boolean,caughtUp:boolean,head:"none"|"put"|"delete",same:boolean):"publish"|"hold"|"restore"{
+ if(!active)return "publish";
+ if(!caughtUp)return "hold";
+ return head==="none"||same?"publish":"restore";
+}
+
+/** 🔁️ Whether a replica resyncs receive-only before its first publish after its own retirement was lifted: the own record exists, is lifted (with or without probation) and is later than the record the replica last resynced for (`done`), so the resync runs once per lift. An empty inbound queue never proves that the tree equals the mesh. Pure; the Rust twin and the Python oracle read the same vectors.
+ * @see ./🧬️schema/🔣️.json `LiftResyncCase` */
+export function liftResyncVerdictV1(record:Readonly<{hlc:string;retired:boolean}>|null,done:string|null):"none"|"resync"{
+ return record!==null&&!record.retired&&(done===null||record.hlc>done)?"resync":"none";
+}
+
+/** 🧮️ The register-lag guard of a replica (`RegisterLagPolicy`).
+ * @see ./🧬️schema/🔣️.json `RegisterLagPolicy` */
+export const REGISTER_LAG_POLICY_V1=tiersSchema.definitions.RegisterLagPolicy.const;
+
+/** 🧮️ Whether the applied register lags behind the fleet head it folded: from `minimumTracked` live head entries on, a register below `survivorBasisPoints` of them while the apply queue holds at most `queueBasisPoints` of them. Neither the attested `files` of another worker nor the disk is asked, so it holds for every worker whatever its role. Pure; the Rust twin and the Python oracle read the same vectors.
+ * @see ./🧬️schema/🔣️.json `RegisterLagCase` */
+export function registerLagVerdictV1(manifestLive:number,files:number,queue:number):"ok"|"lagging"{
+ const policy=REGISTER_LAG_POLICY_V1;
+ if(manifestLive<policy.minimumTracked||queue*10000>manifestLive*policy.queueBasisPoints)return "ok";
+ return files*10000<manifestLive*policy.survivorBasisPoints?"lagging":"ok";
+}
+
+/** 🚪️ The ground a replica needs to publish anything (`PublishGroundPolicy`).
+ * @see ./🧬️schema/🔣️.json `PublishGroundPolicy` */
+export const PUBLISH_GROUND_POLICY_V1=tiersSchema.definitions.PublishGroundPolicy.const;
+
+export type PublishGroundReasonV1="ok"|"unsealed"|"basis"|"register";
+
+/** 🚪️ The reason a replica publishes or does not: `unsealed` when the running native binary is no sealed one of the store, `basis` when the manifest is not proven by the journals, `register` when the live register holds less than `survivorBasisPoints` of the rows the manifest expects (`manifestRows + missing - extra`, the manifest corrected by `manifestJudged`), else `ok`; only `ok` publishes. Pure; the Rust twin and the Python oracle read the same vectors.
+ * @see ./🧬️schema/🔣️.json `PublishGroundCase` */
+export function publishGroundVerdictV1(sealed:boolean,basis:"none"|"save"|"journal",manifestRows:number,missing:number,extra:number,files:number):PublishGroundReasonV1{
+ const policy=PUBLISH_GROUND_POLICY_V1,expected=Math.max(0,manifestRows+missing-extra);
+ if(!sealed)return "unsealed";
+ if(basis!=="journal")return "basis";
+ if(expected<policy.minimumTracked)return "ok";
+ return files*10000<expected*policy.survivorBasisPoints?"register":"ok";
+}
+
+/** 🚪️ The minimum-publisher-code gate of the fleet: the floor of the publish level an origin must attest for its events to be applied, the level this code attests and how often an attestation is read.
+ * @see ./🧬️schema/🔣️.json */
+export const PUBLISH_FLOOR_POLICY_V1=tiersSchema.definitions.PublishFloorPolicy.const;
+
+/** 🚪️ What the store says of the publish level of one origin: its attestation cannot be read, does not exist, or carries `publishCode` (null when the field is absent: an old build). */
+export type PublishObservationV1=Readonly<{state:"unreadable"}|{state:"missing"}|{state:"attested";level?:number|null}>;
+export type PublishGateVerdictV1=Readonly<{admit:boolean;reason:"ok"|"unreadable"|"below"|"missing"}>;
+
+/** 🚷️ What the store says of the retirement of one origin: the hlc of its record and whether the record is in force. */
+export type RetirementObservationV1=Readonly<{hlc:string;retired:boolean}>;
+export type RetiredPutVerdictV1=Readonly<{admit:boolean;reason:"ok"|"retired"|"new-path"}>;
+
+/** 🚷️ The verdict on one put of an origin against its retirement record: refused (reason `retired`) when the record is in force and the hlc of the put is later than the hlc of the record (a retired origin publishes nothing, so such a put is the stale tree of an old build), admitted otherwise. A put on a path that had no head and no tombstone at its hlc (`pathHadHead` false) is a first put and admitted (reason `new-path`). A refused put never enters the fold, so it can neither become the head nor wedge the path: the head stays what it was.
+ * @see ./🧬️schema/🔣️.json */
+export function retiredPutVerdictV1(retirement:RetirementObservationV1|null|undefined,hlc:string,pathHadHead:boolean):RetiredPutVerdictV1{
+ if(retirement==null||!retirement.retired||hlc<=retirement.hlc)return {admit:true,reason:"ok"};
+ return pathHadHead?{admit:false,reason:"retired"}:{admit:true,reason:"new-path"};
+}
+
+/** ♻️ When the fleet lifts a retirement by itself and how long a lifted origin is on probation (`RetirementPolicy`).
+ * @see ./🧬️schema/🔣️.json */
+export const RETIREMENT_POLICY_V1=tiersSchema.definitions.RetirementPolicy.const;
+
+/** 🛂️ What the store says of a retirement record that matters to a put: its hlc, whether it is in force and, for a lifted one, until when the origin is on probation (`probationUntilMs`, absent for none). */
+export type ProbationObservationV1=Readonly<{hlc:string;retired:boolean;probationUntilMs?:number|null}>;
+export type ProbationPutVerdictV1=Readonly<{admit:boolean;reason:"ok"|"probation"}>;
+
+/** 🛂️ The verdict on one put of an origin against a lifted retirement with a probation: refused (reason `probation`) while the probation lasts when the put is later than the record, the path has a head put (`head`, the sha256 of its content, null for none or a delete) and the put differs from it; every other put is admitted. The receiver that refuses one re-retires the origin (the guard that lifting a retirement is safe).
+ * @see ./🧬️schema/🔣️.json */
+export function probationPutVerdictV1(retirement:ProbationObservationV1|null|undefined,nowMs:number,hlc:string,head:string|null,sha256:string):ProbationPutVerdictV1{
+ const until=retirement?.probationUntilMs??null;
+ if(retirement==null||retirement.retired||until===null||nowMs>=until||hlc<=retirement.hlc||head===null||head===sha256)return {admit:true,reason:"ok"};
+ return {admit:false,reason:"probation"};
+}
+
+export type RetirementWatchReasonV1="ok"|"not-retired"|"no-auto-lift"|"cooldown"|"no-attestation"|"stale"|"publish-code"|"incoming"|"sync";
+export type RetirementWatchVerdictV1=Readonly<{expect:"lift"|"keep";reason:RetirementWatchReasonV1}>;
+
+/** ♻️ The verdict of the retirement watch on one record: lift when the record is in force with `autoLift`, has been in force for `minimumRetiredMilliseconds`, and the origin attests (not older than `attestationFreshMilliseconds`) the publish level of the floor or more and at most `incomingAtMost` inbound paths, and attests `sync` (its register is complete against the fleet head, no receive-only restart is under way); else keep, with the first reason that holds. A daemon that drained its queue on a binary with the older-copy check can publish again; the lift is the one thing that no operator needs to do.
+ * @see ./🧬️schema/🔣️.json */
+export function retirementWatchVerdictV1(record:Readonly<{retired:boolean;autoLift:boolean;wallMs:number}>,attestation:Readonly<{wallMs:number;incoming:number|null;publishCode:number|null;sync:boolean|null}>|null,nowMs:number):RetirementWatchVerdictV1{
+ const policy=RETIREMENT_POLICY_V1,keep=(reason:RetirementWatchReasonV1):RetirementWatchVerdictV1=>({expect:"keep",reason});
+ if(!record.retired)return keep("not-retired");
+ if(!record.autoLift)return keep("no-auto-lift");
+ if(nowMs-record.wallMs<policy.minimumRetiredMilliseconds)return keep("cooldown");
+ if(attestation===null)return keep("no-attestation");
+ if(nowMs-attestation.wallMs>policy.attestationFreshMilliseconds)return keep("stale");
+ if(attestation.publishCode===null||attestation.publishCode<PUBLISH_FLOOR_POLICY_V1.minimumPublishCode)return keep("publish-code");
+ if(attestation.incoming===null||attestation.incoming>policy.incomingAtMost)return keep("incoming");
+ if(attestation.sync!==true)return keep("sync");
+ return {expect:"lift",reason:"ok"};
+}
+
+export type NewPathPutVerdictV1=Readonly<{publish:boolean;reason:"ok"|"new-path"|"held"}>;
+
+/** 🌱️ Whether a sender that is held back (retired, or lagging behind the store) publishes one put: only when the path has no head and no tombstone it knows of, because the first put of a path cannot overwrite anything and so cannot be stale; every other put of a held sender is a modification and stays held. A sender that is not held publishes as always. The receivers admit the same puts of a retired origin (`retiredPutVerdictV1`, reason `new-path`).
+ * @see ./🧬️schema/🔣️.json */
+export function newPathPutVerdictV1(held:boolean,head:boolean,tombstone:boolean):NewPathPutVerdictV1{
+ if(!held)return {publish:true,reason:"ok"};
+ return head||tombstone?{publish:false,reason:"held"}:{publish:true,reason:"new-path"};
+}
+
+/** 🧯️ Whether this daemon runs code the boot stage chose because the worktree code did not start (`last-good`, `snapshot` or `store`). */
+export const fallbackCodeV1=(environment:Readonly<Record<string,string|undefined>>=process.env):boolean=>["last-good","snapshot","store"].includes(environment.SEMIO_FLEET_BOOT_SOURCE??"");
+
+/** 🚪️ The verdict on the events of one origin: a missing attestation holds nothing, an unreadable one keeps the verdict it had (`wasHeld`: an origin held a moment ago stays held while its attestation cannot be read, a hiccup never lets a flood of old-build events through), an attestation without `publishCode` is level 0, and a level below the floor is held; while the daemon runs fallback code (`fallback`: the boot stage did not start the worktree code) a missing attestation is held as well, so a code without the guards never applies a batch of an origin that attests nothing. Pure; the Rust twin and the Python oracle read the same vectors.
+ * @see ./🧬️schema/🔣️.json */
+export function publishGateVerdictV1(observation:PublishObservationV1,floor:number,wasHeld:boolean=false,fallback:boolean=false):PublishGateVerdictV1{
+ if(observation.state==="unreadable")return {admit:!wasHeld,reason:"unreadable"};
+ if(observation.state==="missing")return {admit:!fallback,reason:"missing"};
+ if((observation.level??0)>=floor)return {admit:true,reason:"ok"};
+ return {admit:false,reason:"below"};
 }

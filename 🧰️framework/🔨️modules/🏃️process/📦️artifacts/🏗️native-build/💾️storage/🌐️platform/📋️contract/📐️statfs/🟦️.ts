@@ -1,6 +1,7 @@
-import{lstatSync,statfsSync,type BigIntStatsFs,type StatsFs}from"node:fs";
+import{lstatSync,type BigIntStatsFs,type StatsFs}from"node:fs";
 import{statfs}from"node:fs/promises";
 import{basename,dirname,join,resolve}from"node:path";
+import{readStatfsSyncV1}from"../../../../../../🆓️free-space/📖️statfs-reader/🟨️.mjs";
 import{freeSpaceSyncV1,windowsFreeSpaceV1,type FreeSpaceV1}from"../../../../../../🆓️free-space/🟦️.ts";
 import{nativeStorageBackendsV1}from"../../../🔌️backends/🧭️selection/🟦️.ts";
 import{measureNativeDirectoryUsageV1,nativeDirectoryEntryBoundV1,nativeDirectoryHostAvailableBytesV1,nativeDirectoryProtocolV1,nativeDirectoryUsageV1,observeNativeDirectoryStateV1,readNativeDirectoryAnchorFileV1}from"../../../📁️directory/🟦️.ts";
@@ -57,7 +58,7 @@ export function nativeStatfsSyncV1(path:string,options?:{bigint?:boolean;platfor
  const bigint=options?.bigint===true,platform=options?.platform??process.platform,partition=nativePartitionOfV1(path,platform);
  if(partition){const bytes=nativeDirectoryUsedBytesSyncV1(partition.root,partition.maximumPhysicalBytes);return bigint?statsFor(true,rowOf(partition,bytes)):statsFor(false,rowOf(partition,bytes));}
  if(platform==="win32")return bigint?statsFor(true,hostRow(path)):statsFor(false,hostRow(path));
- return bigint?statfsSync(path,{bigint:true}):statfsSync(path);
+ return bigint?readStatfsSyncV1(path,{bigint:true}):readStatfsSyncV1(path);
 }
 
 /** 🧮️ Reports the bytes in use below a partition volume without awaiting: a measurement younger than the recent bound as it is; an older one up to the synchronous bound as it is, while one shared asynchronous walk refreshes it in the background; one bounded synchronous walk only when nothing younger than that bound exists. */

@@ -1,0 +1,7 @@
+# Basement Bay inner trim and segment draft
+
+Private `zzu-bay-inner-trim-segment` targets exact `zzt-house-bcf-bay-inner-point` and depends on the separately staged typed inner circle. It factors the existing outer arc row appender so both arcs use the same paid trim and continuous-segment donors. The inner receiver verifies the original outer and connector source, same-writer point and circle receipts, shared circle axis, exact line-to-arc continuity and the warm arc helper's false sense before publishing. The predecessor gate uses the actual typed line and circle rows; replay verifies the same source and committed rows without requiring the obsolete tail.
+
+The historical House rows are #596=IFCTRIMMEDCURVE(#595,(#591),(#594),.F.,.CARTESIAN.) and #597=IFCCOMPOSITECURVESEGMENT(.CONTINUOUS.,.T.,#596). They follow the independently captured contour in `ifc-house-basement-bay-vectors.json`. The one-item donor fixture is extended for the false-sense row but has not been run.
+
+The upper carrier must borrow all three original edge values and retain the same source proof, west attachment, connector, both circles, point receipts and writer. The work quote covers both input receipt checks, two warm arc computations and nested quote probes; callers combining the replay verifier with other work must additionally account for that verifier's six metadata quote units. The stage is uncompiled, untested and not mounted. Validate source/axis/endpoint mismatch refusal, #596–597 order, one-item progress, replay and controlled cancellation before acceptance.

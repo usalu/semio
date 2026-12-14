@@ -1,0 +1,239 @@
+{
+  "group": {
+    "version": 1,
+    "sourceCutDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "pluginId": "example",
+    "packageId": "semio:example",
+    "descriptorSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "codecOwner": "editors",
+    "members": [
+      {
+        "component": "editors",
+        "package": "editors-component",
+        "cratePath": "plugins/editors",
+        "apps": [
+          "example#editor"
+        ],
+        "modelGeneration": "666666666666666666666666",
+        "receipt": {
+          "schema": "semio.plugin.component-receipt/v1",
+          "pluginId": "example",
+          "packageId": "semio:example",
+          "profile": "release",
+          "target": "wasm32-wasip2",
+          "wasmSha256": "6666666666666666666666666666666666666666666666666666666666666666",
+          "wasmBytes": 8,
+          "semanticDescriptorSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "toolchain": "rustc 1.99.0-nightly (9f36de775bc636c8e88c31a173c2bcb6995956a0)",
+          "sourceTreeDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "provenanceSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        },
+        "compiler": {
+          "version": 1,
+          "mode": "release",
+          "kind": "component",
+          "pass": "component",
+          "receiptSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "indexSha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "originalArtifact": {
+            "path": "/physical/component.wasm",
+            "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+            "byteLength": 8
+          }
+        },
+        "actor": {
+          "kind": "closed-browser-actor",
+          "schema": "semio.os.closed-browser-actor.v1",
+          "codegenPolicy": "semio.os.browser-jco-1.39.0-jspi.v1",
+          "path": "packages/example/editors/actor.mjs",
+          "byteLength": 10,
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "sourceComponentSha256": "6666666666666666666666666666666666666666666666666666666666666666",
+          "sourceDescriptorByteSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "policySha256": "4444444444444444444444444444444444444444444444444444444444444444",
+          "importInterfaces": []
+        },
+        "actorProducerSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "sourceCutDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "componentFile": {
+          "path": "packages/example/editors/component.wasm",
+          "byteLength": 8,
+          "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+          "blake3": "8888888888888888888888888888888888888888888888888888888888888888"
+        },
+        "descriptorFile": {
+          "path": "packages/example/editors/descriptor.semio",
+          "byteLength": 100,
+          "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      },
+      {
+        "component": "viewers",
+        "package": "viewers-component",
+        "cratePath": "plugins/viewers",
+        "apps": [
+          "example#viewer"
+        ],
+        "modelGeneration": "777777777777777777777777",
+        "receipt": {
+          "schema": "semio.plugin.component-receipt/v1",
+          "pluginId": "example",
+          "packageId": "semio:example",
+          "profile": "release",
+          "target": "wasm32-wasip2",
+          "wasmSha256": "7777777777777777777777777777777777777777777777777777777777777777",
+          "wasmBytes": 8,
+          "semanticDescriptorSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "toolchain": "rustc 1.99.0-nightly (9f36de775bc636c8e88c31a173c2bcb6995956a0)",
+          "sourceTreeDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "provenanceSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        },
+        "compiler": {
+          "version": 1,
+          "mode": "release",
+          "kind": "component",
+          "pass": "component",
+          "receiptSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "indexSha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "originalArtifact": {
+            "path": "/physical/component.wasm",
+            "sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+            "byteLength": 8
+          }
+        },
+        "actor": {
+          "kind": "closed-browser-actor",
+          "schema": "semio.os.closed-browser-actor.v1",
+          "codegenPolicy": "semio.os.browser-jco-1.39.0-jspi.v1",
+          "path": "packages/example/viewers/actor.mjs",
+          "byteLength": 10,
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "sourceComponentSha256": "7777777777777777777777777777777777777777777777777777777777777777",
+          "sourceDescriptorByteSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "policySha256": "4444444444444444444444444444444444444444444444444444444444444444",
+          "importInterfaces": []
+        },
+        "actorProducerSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "sourceCutDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "componentFile": {
+          "path": "packages/example/viewers/component.wasm",
+          "byteLength": 8,
+          "sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+          "blake3": "8888888888888888888888888888888888888888888888888888888888888888"
+        },
+        "descriptorFile": {
+          "path": "packages/example/viewers/descriptor.semio",
+          "byteLength": 100,
+          "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "exact",
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "name": "missing",
+      "mutation": "missing",
+      "accepted": false
+    },
+    {
+      "name": "duplicate-app",
+      "mutation": "duplicate-app",
+      "accepted": false
+    },
+    {
+      "name": "wrong-order",
+      "mutation": "reverse",
+      "accepted": false
+    },
+    {
+      "name": "wrong-cut",
+      "mutation": "cut",
+      "accepted": false
+    },
+    {
+      "name": "wrong-codec-owner",
+      "mutation": "codec",
+      "accepted": false
+    },
+    {
+      "name": "wrong-component",
+      "mutation": "component-hash",
+      "accepted": false
+    },
+    {
+      "name": "wrong-actor",
+      "mutation": "actor-hash",
+      "accepted": false
+    },
+    {
+      "name": "wrong-compiler",
+      "mutation": "compiler-hash",
+      "accepted": false
+    },
+    {
+      "name": "prototype",
+      "mutation": "prototype",
+      "accepted": false
+    },
+    {
+      "name": "unsafe-path",
+      "mutation": "path",
+      "accepted": false
+    },
+    {
+      "name": "member-wrong-cut",
+      "mutation": "member-cut",
+      "accepted": false
+    },
+    {
+      "name": "component file hash",
+      "mutation": "component-file-hash",
+      "accepted": false
+    },
+    {
+      "name": "component file size",
+      "mutation": "component-file-size",
+      "accepted": false
+    },
+    {
+      "name": "descriptor file hash",
+      "mutation": "descriptor-file-hash",
+      "accepted": false
+    },
+    {
+      "name": "blake3 evidence",
+      "mutation": "component-blake3",
+      "accepted": false
+    },
+    {
+      "name": "duplicate component path",
+      "mutation": "duplicate-component-path",
+      "accepted": false
+    },
+    {
+      "name": "cross kind path",
+      "mutation": "cross-kind-path",
+      "accepted": false
+    },
+    {
+      "name": "unsafe bundle path",
+      "mutation": "bundle-path",
+      "accepted": false
+    },
+    {
+      "name": "missing descriptor file",
+      "mutation": "missing-descriptor",
+      "accepted": false
+    },
+    {
+      "name": "case-insensitive cross-kind collision",
+      "mutation": "case-collision",
+      "accepted": false
+    }
+  ]
+}

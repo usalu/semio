@@ -16613,7 +16613,12 @@
       "id": "slope-cantilever-house",
       "category": "houses",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Slope Cantilever House",
@@ -16671,7 +16676,12 @@
       "id": "twin-cantilever-house",
       "category": "houses",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Twin Cantilever House",
@@ -16729,7 +16739,12 @@
       "id": "street-court-house",
       "category": "houses",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Street House with Rooftop Court",
@@ -16785,7 +16800,12 @@
       "id": "garden-veranda-house",
       "category": "houses",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Garden Veranda House",
@@ -16841,7 +16861,12 @@
       "id": "courtyard-pool-house",
       "category": "houses",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Courtyard Pool House",
@@ -16897,7 +16922,12 @@
       "id": "hillside-badminton-house",
       "category": "houses",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Hillside House with Badminton Roof",
@@ -16953,7 +16983,12 @@
       "id": "corner-football-house",
       "category": "houses",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Corner House with Football Roof",
@@ -17011,7 +17046,12 @@
       "id": "stacked-box-house",
       "category": "houses",
       "styles": [
-        "realistic"
+        "realistic",
+        "goofy",
+        "aquarell",
+        "manga",
+        "futuristic",
+        "retro"
       ],
       "title": {
         "en": "Stacked Box House",

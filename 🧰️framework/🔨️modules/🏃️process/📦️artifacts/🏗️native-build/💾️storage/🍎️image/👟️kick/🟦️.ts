@@ -1,9 +1,11 @@
 import { refuseNativeBuildV1 } from "../../../📖️texts/🟦️.ts";
-import{closeSync,fsyncSync,lstatSync,mkdtempSync,openSync,rmSync,rmdirSync,statfsSync,writeSync}from"node:fs";
+import{closeSync,fsyncSync,lstatSync,mkdtempSync,openSync,rmSync,rmdirSync,writeSync}from"node:fs";
+import {nativeStatfsSyncV1} from "../../🌐️platform/📋️contract/📐️statfs/🟦️.ts";
 import{tmpdir}from"node:os";
 import{dirname,join}from"node:path";
 import schema from"./🧬️schema/🔣️.json" with { type: "json" };
 import{nativeImageInformationV1}from"../📥️information/🟦️.ts";
+import{nativeImageProgramV1}from"../🛠️hdiutil/🟦️.ts";
 import{nativeImageBoundedRunnerV1,nativeImageReclaimDueV1,type NativeImageReclaimRuleV1}from"../♻️reclaim/🟦️.ts";
 const protocol=schema.definitions.Protocol.const;
 type CommandRunnerV1=(program:string,args:readonly string[],signal?:AbortSignal)=>Promise<string>;
@@ -11,8 +13,8 @@ type MechanismV1=Readonly<{kind:string}>;
 /** 👟️ The authored protocol of the in-place return of freed blocks.
  * @see ./🧬️schema/🔣️.json */
 export const NATIVE_IMAGE_KICK_V1=protocol;
-/** 🧭️ Names how an operating system returns freed blocks while the image stays mounted and in use (`sibling-volume`, `fstrim-mounted`), or `offline-only` where it cannot (Windows: a dynamic VHDX compacts only while dismounted), or null where the repository has no image. */
-export function nativeImageKickMechanismV1(platform:string):MechanismV1|null{return(protocol.mechanisms as Record<string,MechanismV1>)[platform==="win32"?"windows":platform]??null;}
+/** 🧭️ Names how an operating system returns freed blocks while the image stays mounted and in use (`sibling-volume` on macOS), or null where the repository has no mounted image (every other platform). */
+export function nativeImageKickMechanismV1(platform:string):MechanismV1|null{return(protocol.mechanisms as Record<string,MechanismV1>)[platform]??null;}
 /** 🧲️ Decides whether an in-place kick is worth its two seconds: the image holds more host blocks than it uses by the reclaim rule (the same floor, ratio and tight-host relief as the offline cycle) and the last kick is at least `minimumIntervalMilliseconds` ago. Pure and language-agnostic. */
 export function nativeImageKickDueV1(rule:NativeImageReclaimRuleV1,facts:Readonly<{allocatedBytes:number;usedBytes:number;hostFreeBytes:number;sinceLastKickMilliseconds:number}>,minimumIntervalMilliseconds:number=protocol.minimumIntervalMilliseconds):boolean{
  return facts.sinceLastKickMilliseconds>=minimumIntervalMilliseconds&&nativeImageReclaimDueV1(rule,facts.allocatedBytes,facts.usedBytes,facts.hostFreeBytes);
@@ -67,7 +69,7 @@ export function createNativeImageDarwinKickPortV1(given:Readonly<{image:string;m
  const allocated=()=>(given.allocated??(image=>lstatSync(image).blocks*512))(given.image);
  const probe=(directory:string)=>{
   if(lstatSync(directory).dev===lstatSync(dirname(directory)).dev)return;
-  const room=statfsSync(dirname(given.image));
+  const room=nativeStatfsSyncV1(dirname(given.image));
   if(Number(room.bavail)*room.bsize<protocol.canaryBytes*protocol.canaryHostFreeMultiplier)return;
   const file=join(directory,protocol.canaryFile),handle=openSync(file,"w");
   try{const chunk=Buffer.alloc(1048576,7);for(let done=0;done<protocol.canaryBytes;done+=chunk.length)writeSync(handle,chunk);fsyncSync(handle);}finally{closeSync(handle);}
@@ -83,7 +85,7 @@ export function createNativeImageDarwinKickPortV1(given:Readonly<{image:string;m
   async ensure(){
    const container=nativeImageInformationV1(await run(mechanism.program,fill(mechanism.infoArguments,{mountPoint:given.mountPoint})))[mechanism.containerKey];
    if(typeof container!=="string"||!/^disk\d+$/u.test(container))throw refuseNativeBuildV1("invalid","storage.apfs-container-of-required",{mountPoint:String(given.mountPoint)});
-   const rows=nativeImageInformationV1(await run(mechanism.ownerProgram,[...mechanism.ownerArguments]))[mechanism.imagesKey],image=(Array.isArray(rows)?rows as Record<string,unknown>[]:[]).find(row=>row[mechanism.imagePathKey]===given.image),entities=image?.[mechanism.entitiesKey];
+   const rows=nativeImageInformationV1(await run(nativeImageProgramV1(mechanism.ownerProgram),[...mechanism.ownerArguments]))[mechanism.imagesKey],image=(Array.isArray(rows)?rows as Record<string,unknown>[]:[]).find(row=>row[mechanism.imagePathKey]===given.image),entities=image?.[mechanism.entitiesKey];
    if(!Array.isArray(entities)||!(entities as Record<string,unknown>[]).some(entity=>entity[mechanism.entryKey]==="/dev/"+container))throw refuseNativeBuildV1("invalid","storage.apfs-container-does-not-belong-to-the",{container:String(container),image:String(given.image)});
    device=await find(container);
    if(device===undefined){await run(mechanism.program,fill(mechanism.addArguments,{container,filesystem:mechanism.filesystem,name:mechanism.volumeName}));device=await find(container);}
@@ -107,19 +109,8 @@ export function createNativeImageDarwinKickPortV1(given:Readonly<{image:string;m
   }
  });
 }
-/** 🐧️ Builds the Linux port: the image is a sparse loop file mounted with `discard`, `fstrim` on the mounted filesystem returns its free blocks and the loop layer punches holes into the file (FALLOC_FL_PUNCH_HOLE); nothing is prepared and nothing needs undoing. See https://man7.org/linux/man-pages/man8/fstrim.8.html */
-export function createNativeImageLinuxKickPortV1(given:Readonly<{image:string;mountPoint:string;run:CommandRunnerV1;allocated?:(image:string)=>number;signal?:AbortSignal;commandMilliseconds?:number}>):NativeImageKickPortV1{
- const mechanism=protocol.mechanisms.linux,run=nativeImageBoundedRunnerV1(given.run,{milliseconds:given.commandMilliseconds??protocol.commandMilliseconds,...given.signal===undefined?{}:{signal:given.signal}});
- return Object.freeze({
-  async ensure(){},
-  async kick(){await run(mechanism.program,fill(mechanism.trimArguments,{mountPoint:given.mountPoint}));},
-  allocatedBytes(){return(given.allocated??(image=>lstatSync(image).blocks*512))(given.image);},
-  async dispose(){}
- });
-}
-/** 🧭️ Chooses the port of an operating system for one mounted image: the same kick on macOS and Linux, null on Windows (`offline-only`, the caller falls back to the exclusive drain-window cycle) and on every platform without an image. */
+/** 🧭️ Chooses the port of an operating system for one mounted image: the kick of macOS, null on every platform without a mounted image (the caller falls back to the exclusive drain-window cycle). */
 export function createNativeImageKickPortV1(platform:string,options:Readonly<{image:string;mountPoint:string;run:CommandRunnerV1;cleanupRun?:CommandRunnerV1;signal?:AbortSignal;commandMilliseconds?:number}>):NativeImageKickPortV1|null{
  if(platform==="darwin")return createNativeImageDarwinKickPortV1(options);
- if(platform==="linux")return createNativeImageLinuxKickPortV1(options);
  return null;
 }

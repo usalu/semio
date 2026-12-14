@@ -1,0 +1,52 @@
+{
+  "rows": [
+    {
+      "package": "alpha",
+      "manifest": "a/Cargo.toml",
+      "component": "alpha",
+      "apps": [
+        "a"
+      ]
+    },
+    {
+      "package": "beta",
+      "manifest": "b/Cargo.toml",
+      "component": "beta",
+      "apps": [
+        "b"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "authored",
+      "owner": "beta",
+      "valid": true
+    },
+    {
+      "name": "missing",
+      "valid": false
+    },
+    {
+      "name": "outside-roster",
+      "owner": "gamma",
+      "valid": false
+    },
+    {
+      "name": "bad-type",
+      "owner": 1,
+      "valid": false
+    },
+    {
+      "name": "blank",
+      "owner": "",
+      "valid": false
+    },
+    {
+      "name": "unpaired",
+      "owner": "alpha",
+      "noRoster": true,
+      "valid": false
+    }
+  ]
+}

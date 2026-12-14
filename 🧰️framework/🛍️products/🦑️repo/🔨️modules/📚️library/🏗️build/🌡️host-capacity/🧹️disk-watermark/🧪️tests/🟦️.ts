@@ -48,7 +48,7 @@ async function replay(scenario:ScenarioV1):Promise<readonly EventV1[]>{
  let at=0,free=scenario.startFreeBytes,running:{spec:Spec;scope:string;image?:string;level:"soft"|"hard";ends:number;finish:(code:number)=>void}|undefined,published:DiskWatermarkStateV1|undefined,seen="";
  const specs=scenario.reclaim as unknown as Record<string,Spec>,override=row.override,busy=row.leaseBusy,images=(row.images??[]).map(image=>({id:image.id,...image.partition===undefined?{}:{partition:image.partition},capacityBytes:image.capacityBytes,freeBytes:image.startFreeBytes,allocatedBytes:image.startAllocatedBytes}));
  const facts=()=>({partition:"/",totalBytes:scenario.totalBytes,freeBytes:free}),imageOf=(id:string)=>images.find(image=>image.id===id)!;
- const controller=createDiskWatermarkV1({
+ const controller=createDiskWatermarkV1({role:()=>"coordinator",
   policy:ENFORCING,platform:scenario.platform,pid:1,facts,images:()=>images.map(image=>({...image})),now:()=>at,
   override:()=>({...override===undefined?{}:{value:override},source:override===undefined?"default" as const:"machine-file" as const}),
   lease:()=>busy!==undefined&&at>=busy[0]!&&at<busy[1]!?undefined:()=>undefined,
@@ -136,7 +136,7 @@ test("Law: every reclaim the controller starts is a command line `repo cache gc`
   expect(parsed.operation).toBe("gc");expect(parsed.reclaimBytes).toBe(event.reclaimBytes as number);expect(parsed.dryRun).toBe(false);
   seen.add(event.level as string+":"+(parsed.only===undefined?"all":[...parsed.only].join(",")));
  }
- expect([...seen].sort()).toEqual(["hard:all","hard:compile-cache-products,bazel-actions,bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,fleet-cache-index","hard:remote-execution-worker","hard:unit-cache,cargo-store","soft:graph-inference,graph-closures,graph-derived-nodes,graph-stat-index,graph-lock-closures,graph-generations","soft:unit-cache,cargo-store","soft:unit-cache,cargo-store,source-snapshots"]);
+ expect([...seen].sort()).toEqual(["hard:all","hard:compile-cache-products,bazel-actions,fleet-cache-index","hard:remote-execution-worker","hard:unit-cache,cargo-store","soft:graph-inference,graph-closures,graph-derived-nodes,graph-stat-index,graph-lock-closures,graph-generations","soft:unit-cache,cargo-store","soft:unit-cache,cargo-store,source-snapshots"]);
  const project=JSON.parse(readFileSync(join(import.meta.dir,"../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/📋️project.json"),"utf8")) as {targets:Record<string,{options:{command:string}}>};
  for(const target of Object.values(DISK_WATERMARK_POLICY_V1.images.growTargets)){const row=project.targets[target.split(":")[1]!];expect(row,target).toBeDefined();expect(row!.options.command).toBe("repo ./📜️script.ts grow rust");}
  for(const [partition,areas] of Object.entries(DISK_WATERMARK_POLICY_V1.images.areas))for(const area of areas)expect(ledger.areas.some(row=>row.id===area&&row.partition===partition),`${area} belongs to ${partition}`).toBe(true);
@@ -194,7 +194,7 @@ test("a decision starts at most one reclaim: a hard reclaim is never replaced by
 
 test("the controller never runs two reclaims at once, reports progress, ends on stop and reads what was freed from the volume",async()=>{
  let free=20*GIB,at=0,runs=0;const writes:string[]=[],states:DiskWatermarkStateV1[]=[];let abort:(()=>void)|undefined,progress:((line:string)=>void)|undefined;
- const controller=createDiskWatermarkV1({policy:ENFORCING,platform:"darwin",pid:7,facts:()=>({partition:"/",totalBytes:931*GIB,freeBytes:free}),now:()=>at,override:()=>({source:"default"}),lease:()=>()=>undefined,write:line=>{writes.push(line);},publish:state=>{states.push(state);},run:request=>new Promise((accept,reject)=>{runs++;progress=request.progress;abort=()=>reject(new DOMException("aborted","AbortError"));request.signal.addEventListener("abort",abort!,{once:true});void accept;})});
+ const controller=createDiskWatermarkV1({role:()=>"coordinator",policy:ENFORCING,platform:"darwin",pid:7,facts:()=>({partition:"/",totalBytes:931*GIB,freeBytes:free}),now:()=>at,override:()=>({source:"default"}),lease:()=>()=>undefined,write:line=>{writes.push(line);},publish:state=>{states.push(state);},run:request=>new Promise((accept,reject)=>{runs++;progress=request.progress;abort=()=>reject(new DOMException("aborted","AbortError"));request.signal.addEventListener("abort",abort!,{once:true});void accept;})});
  for(let step=0;step<5;step++){at+=1000;controller.tick("enforce");}
  expect(runs).toBe(1);
  expect(controller.busy()).toBe(true);
@@ -218,13 +218,13 @@ test("the controller never runs two reclaims at once, reports progress, ends on 
 
 test("an unreadable volume, a refused machine file and a missing lease leave the machine alone and say so once",()=>{
  const writes:string[]=[];let leaseFree=false,starts=0;
- const controller=createDiskWatermarkV1({policy:ENFORCING,platform:"darwin",pid:1,facts:()=>undefined,now:()=>0,override:()=>({error:"bad",source:"default"}),lease:()=>leaseFree?()=>undefined:undefined,write:line=>{writes.push(line);},publish:()=>undefined,run:async()=>{starts++;return{exitCode:0};}});
+ const controller=createDiskWatermarkV1({role:()=>"coordinator",policy:ENFORCING,platform:"darwin",pid:1,facts:()=>undefined,now:()=>0,override:()=>({error:"bad",source:"default"}),lease:()=>leaseFree?()=>undefined:undefined,write:line=>{writes.push(line);},publish:()=>undefined,run:async()=>{starts++;return{exitCode:0};}});
  controller.tick("enforce");controller.tick("enforce");
  expect(starts).toBe(0);expect(controller.busy()).toBe(false);
  expect(writes.filter(line=>line.includes("diskWatermarks")).length).toBe(1);
  expect(controller.state().volume).toBeUndefined();
  leaseFree=false;
- const held=createDiskWatermarkV1({policy:ENFORCING,platform:"darwin",pid:1,facts:()=>({partition:"/",totalBytes:931*GIB,freeBytes:5*GIB}),now:()=>0,override:()=>({source:"default"}),lease:()=>undefined,write:()=>undefined,publish:()=>undefined,run:async()=>{starts++;return{exitCode:0};}});
+ const held=createDiskWatermarkV1({role:()=>"coordinator",policy:ENFORCING,platform:"darwin",pid:1,facts:()=>({partition:"/",totalBytes:931*GIB,freeBytes:5*GIB}),now:()=>0,override:()=>({source:"default"}),lease:()=>undefined,write:()=>undefined,publish:()=>undefined,run:async()=>{starts++;return{exitCode:0};}});
  held.tick("enforce");
  expect(starts).toBe(0);expect(held.state().level).toBe("hard");expect(held.state().gc.state).toBe("idle");
 });
@@ -430,7 +430,7 @@ test("the growth script admits the Rust image and a positive minimum free size, 
 test("the policy switches the automatic reclaim: in observe it reports what it would do and starts nothing, in enforce it starts the reclaim",()=>{
  expect(DISK_WATERMARK_POLICY_V1.reclaimMode).toBe("enforce");
  const writes:string[]=[];let starts=0;
- const make=(policy:typeof DISK_WATERMARK_POLICY_V1)=>createDiskWatermarkV1({policy,platform:"darwin",pid:1,facts:()=>({partition:"/",totalBytes:931*GIB,freeBytes:5*GIB}),now:()=>0,override:()=>({source:"default"}),lease:()=>()=>undefined,write:line=>{writes.push(line);},publish:()=>undefined,run:async()=>{starts++;return{exitCode:0};}});
+ const make=(policy:typeof DISK_WATERMARK_POLICY_V1)=>createDiskWatermarkV1({role:()=>"coordinator",policy,platform:"darwin",pid:1,facts:()=>({partition:"/",totalBytes:931*GIB,freeBytes:5*GIB}),now:()=>0,override:()=>({source:"default"}),lease:()=>()=>undefined,write:line=>{writes.push(line);},publish:()=>undefined,run:async()=>{starts++;return{exitCode:0};}});
  const observing=make({...DISK_WATERMARK_POLICY_V1,reclaimMode:"observe"});observing.tick("enforce");observing.tick("enforce");
  expect(starts).toBe(0);expect(observing.state().mode).toBe("observe");expect(writes.filter(line=>line.includes("observe mode")).length).toBe(1);
  make(DISK_WATERMARK_POLICY_V1).tick("enforce");
@@ -440,7 +440,7 @@ test("the policy switches the automatic reclaim: in observe it reports what it w
 test("a compaction of an image never starts while an idle collector of the machine already runs, and starts again when none does",async()=>{
  for(const alive of [true,false]){
   const scopes:string[]=[];
-  const controller=createDiskWatermarkV1({policy:ENFORCING,platform:"darwin",pid:1,facts:()=>({partition:"/",totalBytes:931*GIB,freeBytes:5*GIB}),images:()=>[{id:"rust",capacityBytes:96*GIB,freeBytes:40*GIB,allocatedBytes:90*GIB}],now:()=>0,override:()=>({source:"default"}),lease:()=>()=>undefined,idleCollectorAlive:()=>alive,write:()=>undefined,publish:()=>undefined,run:async request=>{scopes.push(request.scope);return{exitCode:0};}});
+  const controller=createDiskWatermarkV1({role:()=>"coordinator",policy:ENFORCING,platform:"darwin",pid:1,facts:()=>({partition:"/",totalBytes:931*GIB,freeBytes:5*GIB}),images:()=>[{id:"rust",capacityBytes:96*GIB,freeBytes:40*GIB,allocatedBytes:90*GIB}],now:()=>0,override:()=>({source:"default"}),lease:()=>()=>undefined,idleCollectorAlive:()=>alive,write:()=>undefined,publish:()=>undefined,run:async request=>{scopes.push(request.scope);return{exitCode:0};}});
   for(let tick=0;tick<4;tick++){controller.tick("enforce");await idle();await idle();}
   expect(scopes.includes("compact")).toBe(!alive);
  }
@@ -448,7 +448,7 @@ test("a compaction of an image never starts while an idle collector of the machi
 
 test("a warden that is replaced by new code leaves its running reclaim alone and its child keeps the lease, while any other end cancels it",async()=>{
  let release:(()=>void)|undefined,aborted=false;const held:number[]=[];
- const controller=createDiskWatermarkV1({policy:ENFORCING,platform:"darwin",pid:1,facts:()=>({partition:"/",totalBytes:931*GIB,freeBytes:5*GIB}),now:()=>0,override:()=>({source:"default"}),lease:()=>()=>undefined,holdLease:pid=>{held.push(pid);},write:()=>undefined,publish:()=>undefined,run:request=>new Promise(accept=>{request.spawned(4711);release=()=>accept({exitCode:0});request.signal.addEventListener("abort",()=>{aborted=true;accept({exitCode:null});});})});
+ const controller=createDiskWatermarkV1({role:()=>"coordinator",policy:ENFORCING,platform:"darwin",pid:1,facts:()=>({partition:"/",totalBytes:931*GIB,freeBytes:5*GIB}),now:()=>0,override:()=>({source:"default"}),lease:()=>()=>undefined,holdLease:pid=>{held.push(pid);},write:()=>undefined,publish:()=>undefined,run:request=>new Promise(accept=>{request.spawned(4711);release=()=>accept({exitCode:0});request.signal.addEventListener("abort",()=>{aborted=true;accept({exitCode:null});});})});
  controller.tick("enforce");
  expect(held).toEqual([4711]);
  await controller.stop({detach:true});
@@ -501,7 +501,7 @@ test("a journey, a test runner or a compiler under `repo capacity run` waits bel
 test("the hard reclaim runs as an interactive request and every reclaim leaves a log of its output beside the state",async()=>{
  const seen:Array<Record<string,string>|undefined>=[],levels:string[]=[];
  for(const free of[5*GIB,20*GIB]){
-  const controller=createDiskWatermarkV1({policy:ENFORCING,platform:"darwin",pid:1,facts:()=>({partition:"/",totalBytes:931*GIB,freeBytes:free}),now:()=>0,override:()=>({source:"default"}),lease:()=>()=>undefined,write:()=>undefined,publish:()=>undefined,run:async request=>{seen.push(request.environment);levels.push(request.level);return{exitCode:0};}});
+  const controller=createDiskWatermarkV1({role:()=>"coordinator",policy:ENFORCING,platform:"darwin",pid:1,facts:()=>({partition:"/",totalBytes:931*GIB,freeBytes:free}),now:()=>0,override:()=>({source:"default"}),lease:()=>()=>undefined,write:()=>undefined,publish:()=>undefined,run:async request=>{seen.push(request.environment);levels.push(request.level);return{exitCode:0};}});
   controller.tick("enforce");await idle();
  }
  expect(levels).toEqual(["hard","soft"]);
@@ -571,7 +571,7 @@ test("the level is the worse of bytes and inodes and an inode-driven reclaim nam
 
 test("an inode-driven reclaim runs `cache gc --resource=inodes` and is judged by the inodes it freed, not by bytes",async()=>{
  const total=5971968,states:DiskWatermarkStateV1[]=[],requests:DiskWatermarkRunRequestV1[]=[];let freeFiles=90000,at=0;
- const controller=createDiskWatermarkV1({policy:ENFORCING,platform:"linux",pid:7,facts:()=>({partition:"/home",totalBytes:1000*GIB,freeBytes:600*GIB,totalFiles:total,freeFiles}),now:()=>at,override:()=>({source:"default"}),lease:()=>()=>undefined,write:()=>undefined,publish:state=>{states.push(state);},run:async request=>{requests.push(request);freeFiles+=300000;return{exitCode:0};}});
+ const controller=createDiskWatermarkV1({role:()=>"coordinator",policy:ENFORCING,platform:"linux",pid:7,facts:()=>({partition:"/home",totalBytes:1000*GIB,freeBytes:600*GIB,totalFiles:total,freeFiles}),now:()=>at,override:()=>({source:"default"}),lease:()=>()=>undefined,write:()=>undefined,publish:state=>{states.push(state);},run:async request=>{requests.push(request);freeFiles+=300000;return{exitCode:0};}});
  at=1000;controller.tick("enforce");await idle();await idle();
  expect(requests.length).toBe(1);
  expect(requests[0]!.arguments.slice(0,3)).toEqual(["cache","gc","--resource=inodes"]);
@@ -610,4 +610,11 @@ test("a command that writes into a fixed image passes with the host below the ha
  expect((await wait(fixed,host)).outcome).toBe("clear");
  expect((await wait(sparse,host)).outcome).toBe("no-controller");
  expect((await wait(fixed,DISK_WATERMARK_POLICY_V1.admission.hostEmergencyBytes-1)).outcome).toBe("no-controller");
+});
+test("the hard level collects the whole machine except the five areas that a worker may not clear yet, and the products image names none of them",()=>{
+ const ledger=cacheLedgerV1(),five=["bazel-workspaces","bazel-outputs","bazel-pool","semio-actions","generator-inputs"],marks=resolveDiskWatermarksV1({platform:"darwin",totalBytes:926*GIB}),hard=diskWatermarkReclaimV1("hard",10*GIB,marks,DISK_WATERMARK_POLICY_V1,"bytes",undefined,"coordinator"),soft=diskWatermarkReclaimV1("soft",10*GIB,marks);
+ expect(hard.arguments.filter(argument=>argument.startsWith("--area"))).toEqual([]);expect(hard.arguments).toContain("--except="+five.join(","));expect(hard.arguments).toContain("--within=180");
+ expect(soft.arguments.some(argument=>argument.startsWith("--except"))).toBe(false);
+ for(const id of five)expect(ledger.areas.some(row=>row.id===id),id).toBe(true);
+ for(const area of [...DISK_WATERMARK_POLICY_V1.levels.soft.areas,...DISK_WATERMARK_POLICY_V1.inodes.areas,...Object.values(DISK_WATERMARK_POLICY_V1.images.areas).flat()])expect(five.includes(area),area).toBe(false);
 });

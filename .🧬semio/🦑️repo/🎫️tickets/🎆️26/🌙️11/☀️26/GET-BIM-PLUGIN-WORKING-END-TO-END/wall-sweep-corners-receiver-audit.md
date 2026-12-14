@@ -1,0 +1,7 @@
+# Wall Sweep Corners Receiver Audit
+
+Exact house-bcf-first-wall-sweep-corners inventory 62fb354ab17d17252804a4ca0ca458c281e7e35477e8063f22a6d6f762b4a4b5 was inspected without a build. The bound writer exposes receive_closed_polyline_step(read, receiver, cx) and receive_polyline_profile_step(read, receiver, outer, cx); the latter is correct for an IFCPOLYLINE, while receive_closed_profile_step expects IFCCOMPOSITECURVE. Their caller must retain same-graph source and ordered-corner authority. The raw receive_slab_extrusion_step accepts a receiver, profile and direction but hardcodes writer origin, so it cannot produce sweep extrusion #1729 using axis #1723 without a source-bound position-aware variant.
+
+Warm section_of and new fixed rectangle_section both use normalize_section, which reverses negative signed area then subtracts coordinate minima; rectangle_section uses rectangle_outline. The paid basis subtracts inset exactly as warm extruded does, and both use flat_run_frame. Reuse these shared functions instead of independently reimplementing traversal.
+
+Corner progression verifies only its current published point once before incrementing, not every earlier corner. Its fixed House coefficients are small; no House-specific starvation was established. Very long valid coefficients may still make one atomic point verification exceed a 64-work turn. Basis admission spends 32 plus 24 and a retained item before caller overhead, leaving a narrow fuel margin. No runtime progress or compile assertion was established.

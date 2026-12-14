@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "mutation": "pid",
+      "accepted": false
+    },
+    {
+      "mutation": "nonce",
+      "accepted": false
+    },
+    {
+      "mutation": "cut",
+      "accepted": false
+    },
+    {
+      "mutation": "origin",
+      "accepted": false
+    },
+    {
+      "mutation": "profile",
+      "accepted": false
+    },
+    {
+      "mutation": "token",
+      "accepted": false
+    },
+    {
+      "mutation": "oversize",
+      "accepted": false
+    },
+    {
+      "mutation": "foreign-kind",
+      "accepted": false
+    }
+  ],
+  "pipeCases": [
+    {
+      "completed": true,
+      "absorbsListenerError": false,
+      "accepted": true
+    },
+    {
+      "completed": false,
+      "absorbsListenerError": false,
+      "accepted": false
+    },
+    {
+      "completed": false,
+      "absorbsListenerError": true,
+      "accepted": false
+    }
+  ],
+  "childPipeCases": [
+    {
+      "matchesCut": true,
+      "completed": true
+    },
+    {
+      "matchesCut": false,
+      "completed": false
+    }
+  ]
+}

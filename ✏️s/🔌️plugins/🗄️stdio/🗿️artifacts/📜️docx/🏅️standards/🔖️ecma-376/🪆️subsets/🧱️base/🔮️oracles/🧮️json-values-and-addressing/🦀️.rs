@@ -55,14 +55,14 @@ pub(super) fn non_empty(value: &Json, key: &str) -> Option<String> {
 /// segments-plus-index shape `DocxBlockPath` itself carries (production field names, camelCased
 /// for JSON), so a spec written for the oracle reads the same as one written for the subject.
 #[derive(Clone, Debug)]
-struct DPathSegment {
+pub(super) struct DPathSegment {
     block_index: usize,
     pub(super) row: usize,
     pub(super) cell: usize,
 }
 
 #[derive(Clone, Debug, Default)]
-struct DPath {
+pub(super) struct DPath {
     pub(super) segments: Vec<DPathSegment>,
     pub(super) index: usize,
 }

@@ -1,0 +1,46 @@
+[
+  {
+    "name": "FILE_DESCRIPTION",
+    "attributes": [
+      "list",
+      "text"
+    ],
+    "args": [
+      {
+        "list": []
+      },
+      {
+        "text": "2;1"
+      }
+    ],
+    "expected": "FILE_DESCRIPTION((''),'2;1');"
+  },
+  {
+    "name": "FILE_NAME",
+    "attributes": [
+      "text",
+      "text",
+      "list",
+      "list",
+      "text",
+      "text",
+      "text"
+    ],
+    "args": [],
+    "expected": "FILE_NAME('','',(''),(''),'','','');"
+  },
+  {
+    "name": "FILE_SCHEMA",
+    "attributes": [
+      "list"
+    ],
+    "args": [
+      {
+        "list": [
+          "IFC2X3"
+        ]
+      }
+    ],
+    "expected": "FILE_SCHEMA(('IFC2X3'));"
+  }
+]

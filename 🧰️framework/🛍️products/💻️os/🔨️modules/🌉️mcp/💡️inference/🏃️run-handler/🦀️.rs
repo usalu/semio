@@ -48,9 +48,10 @@ pub(crate) fn inference_call_request(arguments: &serde_json::Value) -> Result<In
 pub(super) fn run_guest_inference(workspace: &Arc<HeadlessWorkspace>, actions: &ActionAdapter, item: &DeclaredInference, artifact_id: Option<&str>, arguments: &serde_json::Value, job_id: &str, cancel: InferenceCancel) -> Result<Option<GuestInferenceRun>, GatewayError> {
     let call=inference_call_request(arguments)?;
     let jobs = job_registry();
+    let binds_artifact = item.payload.as_ref().is_some_and(|contract| contract.artifact_binding.is_some());
     jobs.report_progress(job_id, INFERENCE_BINDING_PROGRESS_START, Some(match artifact_id {
-        Some(artifact_id) => format!("binding artifact `{artifact_id}` into the request body"),
-        None => "no artifact binding declared — the caller's own body travels verbatim".to_string(),
+        Some(artifact_id) if binds_artifact => format!("binding artifact `{artifact_id}` into the request body"),
+        _ => "no artifact binding declared — the caller's own body travels verbatim".to_string(),
     }));
     let artifact_document = match resolve_inference_artifact_document(workspace, item, artifact_id, job_id, cancel.activation().cancel()) {
         Ok(document) => document,
@@ -100,8 +101,8 @@ pub(super) fn inference_run_handler(context: &InferenceToolContext<'_>, argument
     if let Err(error) = authorize_inference(context.policy(), context.principal, &inference_run_capability()) {
         return CallToolResult::tool_error(&error);
     }
-    let Some(artifact_kind) = arguments.get("artifactKind").and_then(serde_json::Value::as_str) else {
-        return CallToolResult::tool_error(&inference_input_invalid("artifactKind is required"));
+    let Some(requested_artifact) = arguments.get("artifactId").and_then(serde_json::Value::as_str) else {
+        return CallToolResult::tool_error(&inference_input_invalid("artifactId is required"));
     };
     let Some(inference_schema) = arguments.get("inferenceSchema").and_then(serde_json::Value::as_str) else {
         return CallToolResult::tool_error(&inference_input_invalid("inferenceSchema is required"));
@@ -110,16 +111,12 @@ pub(super) fn inference_run_handler(context: &InferenceToolContext<'_>, argument
         Ok(workspace) => workspace,
         Err(error) => return CallToolResult::tool_error(&error),
     };
-    let service = match declared_inferences_for_workspace(workspace).and_then(|declared| Ok((declared, workspace.hub_inference_services()?))).and_then(|(declared, hub)| select_inference_service(&declared, &hub, artifact_kind, Some(inference_schema), arguments.get("pluginId").and_then(serde_json::Value::as_str))) {
+    let service = match resolve_document_inference_service(workspace, requested_artifact, Some(inference_schema), arguments.get("pluginId").and_then(serde_json::Value::as_str)) {
         Ok(service) => service,
         Err(error) => return CallToolResult::tool_error(&error),
     };
-    let requested_artifact = arguments.get("artifactId").and_then(serde_json::Value::as_str);
     if service.site == InferenceExecutionSiteV1::Hub {
-        return match requested_artifact {
-            Some(document_id) => run_hub_inference(context, workspace, service, document_id, &arguments),
-            None => CallToolResult::tool_error(&inference_field_invalid("artifactId", format!("`{}` is executed by the bound hub on a document: name it with `artifactId`", service.service_id()))),
-        };
+        return run_hub_inference(context, workspace, service, requested_artifact, &arguments);
     }
     let item = service.declared.clone();
     let caller_payload = arguments.get("payload").filter(|value| !value.is_null());
@@ -135,13 +132,13 @@ pub(super) fn inference_run_handler(context: &InferenceToolContext<'_>, argument
         "inferenceSchema": item.inference_schema,
         "pluginId": item.route_plugin_id(),
         "cancellationId": cancellation_id,
-        "artifactId": requested_artifact.unwrap_or_default(),
+        "artifactId": requested_artifact,
         "site": InferenceExecutionSiteV1::Guest,
     });
     let hook = cancel.activation().cancel().clone();
     jobs.bind_cancel(&job_id, move || hook.cancel_now());
     jobs.report_progress(&job_id, 0.05, Some(format!("checking `{}` against its published payload contract", item.inference_schema)));
-    if let Err(error) = validate_inference_request(&item, caller_payload, requested_artifact) {
+    if let Err(error) = validate_inference_request(&item, caller_payload, Some(requested_artifact)) {
         let field = inference_error_field(&error);
         let error = error.with_details(merge_inference_run_fields(base.clone(), serde_json::json!({ "field": field })));
         jobs.fail(&job_id, error.clone());
@@ -152,7 +149,7 @@ pub(super) fn inference_run_handler(context: &InferenceToolContext<'_>, argument
         CallToolResult::ok(vec![ContentBlock::Text { text: format!("inference job {job_id} was cancelled") }], Some(merge_inference_run_fields(base, serde_json::json!({ "status": "CANCELLED", "complete": false }))))
     };
     let actions = context.actions.as_ref();
-    let run = || run_guest_inference(workspace, actions, &item, requested_artifact, &arguments, &job_id, cancel);
+    let run = || run_guest_inference(workspace, actions, &item, Some(requested_artifact), &arguments, &job_id, cancel);
     #[cfg(not(target_arch = "wasm32"))]
     let run = std::thread::scope(|scope| {
         let worker = guest_inference_thread(&job_id).spawn_scoped(scope, run).map_err(|error| {
@@ -168,9 +165,7 @@ pub(super) fn inference_run_handler(context: &InferenceToolContext<'_>, argument
         Ok(Some(run)) => {
             let structured = merge_inference_run_fields(base, serde_json::json!({ "status": "SUCCEEDED", "complete": true, "payload": run.payload.as_deref().and_then(inference_run_result_value), "payloadBytes": run.payload.as_ref().map_or(0,Vec::len) }));
             jobs.succeed(&job_id, structured.clone());
-            if let Some(artifact_id) = requested_artifact {
-                retain_inference_result(artifact_id, &item.inference_schema, structured.clone());
-            }
+            retain_inference_result(requested_artifact, &item.inference_schema, structured.clone());
             CallToolResult::ok(vec![ContentBlock::Text { text: format!("`{}` produced {} byte(s) (complete: true)", run.inference_schema, run.payload.as_ref().map_or(0,Vec::len)) }], Some(structured))
         }
         Err(error) => {

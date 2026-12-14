@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "cases": [
+    {"id":"manifest-lock-config", "args":["build","--config",".cargo/config.toml","--config","build.jobs=2"], "present":["Cargo.toml","Cargo.lock","crate/Cargo.toml",".cargo/config.toml"], "paths":[".cargo/config.toml","Cargo.lock","Cargo.toml","crate/Cargo.toml"], "portable":true},
+    {"id":"missing-lock", "args":["build"], "present":["Cargo.toml","crate/Cargo.toml"], "paths":["Cargo.lock","Cargo.toml","crate/Cargo.toml"], "portable":true},
+    {"id":"equals-config-and-delimiter", "args":["build","--config=.cargo/config.toml","--","--config","../ignored.toml"], "present":["Cargo.toml","crate/Cargo.toml",".cargo/config.toml"], "paths":[".cargo/config.toml","Cargo.lock","Cargo.toml","crate/Cargo.toml"], "portable":true},
+    {"id":"external-config", "args":["build","--config","../external.toml"], "present":["Cargo.toml","crate/Cargo.toml"], "paths":["Cargo.lock","Cargo.toml","crate/Cargo.toml"], "portable":false}
+  ]
+}

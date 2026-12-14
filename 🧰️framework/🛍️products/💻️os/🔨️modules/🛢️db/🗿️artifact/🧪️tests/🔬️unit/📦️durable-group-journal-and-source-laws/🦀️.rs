@@ -22,7 +22,7 @@ async fn document_authority_durable_group_journal_commits_one_exact_fsync_event(
     let durable_chain_hash = record.parent_post_revision();
     let mut sink = authority.durable_group_journal_sink(7);
     let mut commit = sink.begin_commit(canonical_pack.clone(), decision_sha256.clone());
-    let insufficient = store::os_store::one_item::ArtifactStoreOneItemGrant { maximum_copy_bytes: canonical_pack.len() - 1, ..journal_grant() };
+    let insufficient = store::os_store::one_item::ArtifactStoreOneItemGrant { maximum_copy_bytes: canonical_pack.len() - 1, ..journal_grant(0) };
     for _ in 0..3 {
         assert_eq!(commit.advance(insufficient).unwrap(), store::durable_group::DurableOwnedGroupJournalAdvanceV1::Pending);
     }
@@ -39,7 +39,7 @@ async fn document_authority_durable_group_journal_commits_one_exact_fsync_event(
             issuer.with_loan(&mut budget, |loan| native.with_work_recipient(loan, |native| native.with_effect(grant, 1, |_, effect| commit.take_committed_receipt_into(&mut output, effect)))).unwrap().unwrap().unwrap().unwrap().expect("funded original receipt");
             break output.expect("original actor reply transferred");
         }
-        match commit.advance(journal_grant()).unwrap() {
+        match commit.advance(journal_grant(canonical_pack.len())).unwrap() {
             store::durable_group::DurableOwnedGroupJournalAdvanceV1::Pending => semio_framework_async::yield_once().await,
             store::durable_group::DurableOwnedGroupJournalAdvanceV1::Committed(_) => panic!("production actor must retain its original resolved receipt"),
             other => panic!("exact durable journal was not committed: {other:?}"),
@@ -52,7 +52,7 @@ async fn document_authority_durable_group_journal_commits_one_exact_fsync_event(
     assert_eq!(durable_snapshot.frontier.commit_seq, 1);
     assert_eq!(durable_snapshot.frontier.chain_hash, durable_chain_hash);
     assert_eq!(durable_snapshot.head_edit_id, Some(durable_head_edit_id.clone()));
-    close_journal_commit(commit.as_mut());
+    close_journal_commit(commit.as_mut(), sink.as_ref());
     drop(commit);
     drop(sink);
     let mut ordinary = envelope("ordinary-after-durable-decision", &[], "map-owner", &[("/ordinary", serde_json::json!(true))]).await;
@@ -68,7 +68,7 @@ async fn document_authority_durable_group_journal_commits_one_exact_fsync_event(
     assert_eq!(report.commands_replayed, 1);
     let reopened_snapshot = reopened.checkpoint_publication_snapshot().await;
     assert_eq!(reopened_snapshot, ordinary_snapshot, "reopen must reconstruct the exact Event-plus-Command publication frontier");
-    reopened.close().await.unwrap();
+    std::future::poll_fn(|context| reopened.poll_close(context)).await.unwrap();
     drop(reopened);
 
     let wal_facet = storage.wal().await;
@@ -211,7 +211,7 @@ async fn committed_durable_group_recovery_consumes_wal_witness_and_returns_exact
     let value_before = (value.snapshot_pack().await.unwrap(), store::SpaceMember::artifact_ref(&value), store::SpaceMember::owner_ref(&value));
     let admission = store::durable_group::DurableOwnedMapRecoveryAdmissionV1::new(parent, drawing, value);
     let mut recovery = witness.into_store_owned_recovery(admission);
-    assert_eq!(recovery.advance(journal_grant()), ArtifactCommittedDurableGroupRecoveryAdvanceV1::Fault(store::durable_group::DurableOwnedGroupDecisionError::InvalidFrontier));
+    assert_eq!(recovery.advance(journal_grant(store::durable_group::DURABLE_OWNED_GROUP_EVENT_MAX_BYTES)), ArtifactCommittedDurableGroupRecoveryAdvanceV1::Fault(store::durable_group::DurableOwnedGroupDecisionError::InvalidFrontier));
     let mut terminal = recovery.take_rejected_terminal().expect("pre-mutation rejection consumes the witness and returns all three exact Store owners");
     assert!(recovery.terminal_is_empty());
     assert_eq!(terminal.document, document);
@@ -240,7 +240,7 @@ async fn document_authority_durable_group_journal_cancellation_before_handoff_is
     let record = semio_os_store_durable_group_testing::durable_owned_group_journal_test_record(include_str!("../../../../../🏪️store/🧩️composition/🗄️durable-group/🧪️tests/🧫️fixtures/🔣️.json"));
     let mut sink = authority.durable_group_journal_sink(9);
     let mut commit = sink.begin_commit(record.canonical_pack().to_vec(), record.decision_sha256().to_string());
-    let insufficient = store::os_store::one_item::ArtifactStoreOneItemGrant { maximum_copy_bytes: 0, ..journal_grant() };
+    let insufficient = store::os_store::one_item::ArtifactStoreOneItemGrant { maximum_copy_bytes: 0, ..journal_grant(0) };
     assert_eq!(commit.advance(insufficient).unwrap(), store::durable_group::DurableOwnedGroupJournalAdvanceV1::Pending);
     commit.cancel();
     let demand = commit.pre_submission_absence_demand().expect("unsubmitted cancellation selects its original absence proof");
@@ -251,7 +251,7 @@ async fn document_authority_durable_group_journal_cancellation_before_handoff_is
     let mut budget = 1;
     issuer.with_loan(&mut budget, |loan| native.with_work_recipient(loan, |native| native.with_effect(grant, 1, |_, effect| commit.confirm_pre_submission_absence(effect)))).unwrap().unwrap().unwrap().unwrap().expect("funded original absence proof");
     assert_eq!(commit.advance(insufficient).unwrap(), store::durable_group::DurableOwnedGroupJournalAdvanceV1::Absent);
-    close_journal_commit(commit.as_mut());
+    close_journal_commit(commit.as_mut(), sink.as_ref());
     drop(commit);
     drop(sink);
     shutdown_journal_authority(&authority, &pool).await;
@@ -263,8 +263,8 @@ async fn document_authority_durable_group_journal_rejects_hash_before_mailbox() 
     let record = semio_os_store_durable_group_testing::durable_owned_group_journal_test_record(include_str!("../../../../../🏪️store/🧩️composition/🗄️durable-group/🧪️tests/🧫️fixtures/🔣️.json"));
     let mut sink = authority.durable_group_journal_sink(11);
     let mut commit = sink.begin_commit(record.canonical_pack().to_vec(), "0".repeat(64));
-    assert!(matches!(commit.advance(journal_grant()).unwrap(), store::durable_group::DurableOwnedGroupJournalAdvanceV1::Rejected(_)));
-    close_journal_commit(commit.as_mut());
+    assert!(matches!(commit.advance(journal_grant(record.canonical_pack().len())).unwrap(), store::durable_group::DurableOwnedGroupJournalAdvanceV1::Rejected(_)));
+    close_journal_commit(commit.as_mut(), sink.as_ref());
     drop(commit);
     drop(sink);
     shutdown_journal_authority(&authority, &pool).await;
@@ -321,7 +321,7 @@ async fn document_authority_close_drains_pending_group_commit_for_every_durabili
         assert_eq!(report.torn_tail_bytes, 0);
         assert_eq!(engine.frontier.head_seq, 1, "{durability:?} close must make the acknowledged transaction durable");
         let mut engine = engine;
-        engine.close().await.unwrap();
+        std::future::poll_fn(|context| engine.poll_close(context)).await.unwrap();
         assert_eq!(pool.shutdown(), Ok(()));
     }
 }

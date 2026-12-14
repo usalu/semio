@@ -1,0 +1,33 @@
+{
+  "template": "pt-door",
+  "source": {
+    "name": "SecurityRating",
+    "kind": "Text",
+    "required": false,
+    "allowed": [
+      {
+        "Text": {
+          "value": "RC1"
+        }
+      },
+      {
+        "Text": {
+          "value": "RC2"
+        }
+      },
+      {
+        "Text": {
+          "value": "RC3"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "id": 23,
+    "guid": "3G1E1ahJQEW_UCZMhAwRky",
+    "description": "required=false;",
+    "kind": "P_ENUMERATEDVALUE",
+    "measure": "IfcLabel",
+    "enumeration_ref": 22
+  }
+}

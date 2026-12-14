@@ -75,6 +75,8 @@ impl FlowHostPayload {
    ghost_node,
    history_store,
    history_store_factory:_,
+   history_work:_,
+   injected_registry_generation:_,
    pending_history_baseline,
    pending_change,
    pending_leaves,

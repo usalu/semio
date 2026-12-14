@@ -7,6 +7,8 @@ The patches of the vectors are applied here with their own code, the structure o
 """
 import copy
 import json
+import multiprocessing
+from functools import lru_cache
 import math
 import os
 import tempfile
@@ -28,9 +30,14 @@ REGISTRY = Registry().with_resources([(schema["$id"], Resource.from_contents(sch
 TARGETS = {"style": (STYLE, "StyleDocument"), "rendition": (STYLE, "RenditionDocument"), "asset": (MAIN, "AssetDocument"), "manifest": (MAIN, "Manifest")}
 
 
-def valid(target, document):
+@lru_cache(maxsize=None)
+def validator(target):
     schema, name = TARGETS[target]
-    return not list(Draft7Validator({"$ref": "%s#/$defs/%s" % (schema["$id"], name)}, registry=REGISTRY).iter_errors(document))
+    return Draft7Validator({"$ref": "%s#/$defs/%s" % (schema["$id"], name)}, registry=REGISTRY)
+
+
+def valid(target, document):
+    return validator(target).is_valid(document)
 
 
 def step(node, segment):
@@ -119,10 +126,52 @@ def vector_verdicts(ctx):
         for vector in VECTORS.get(target, []):
             document = patched(bases[target], vector["patch"])
             rows.append({"name": "%s: %s" % (target, vector["name"]), "schemaValid": valid(target, document["manifest"] if target == "manifest" else document)})
-    styles, renditions = catalog_files()
+    styles, _ = catalog_files()
     rows += [{"name": "style file %s" % style, "schemaValid": valid("style", load(CATALOG / "🎭️styles" / style / "🔣️.json"))} for style in styles]
-    rows += [{"name": "rendition file %s/%s" % (asset, style), "schemaValid": valid("rendition", load(path))} for asset, style, path in renditions]
     return Outcome(by_name(rows))
+
+
+def rendition_row(entry):
+    asset, style, path = entry
+    document = load(path)
+    return {"name": "%s/%s" % (asset, style), "asset": document["rendition"]["asset"], "style": document["rendition"]["style"], "valid": valid("rendition", document)}
+
+
+def fanned(work, entries):
+    """🧵️ Maps `work` over `entries` on up to four forked workers (the validators are built before the fork), one slice of the entries each, results in the order of the entries; sequentially where the platform cannot fork. The children inherit `work` through the fork, so nothing is pickled but the plain result rows.
+
+    @see https://docs.python.org/3/library/multiprocessing.html#contexts-and-start-methods
+    """
+    if "fork" not in multiprocessing.get_all_start_methods() or len(entries) < 16:
+        return [work(entry) for entry in entries]
+    context = multiprocessing.get_context("fork")
+    count = max(1, min(os.cpu_count() or 1, 4))
+
+    def child(sender, indices):
+        try:
+            sender.send(("rows", [work(entries[index]) for index in indices]))
+        except BaseException as error:
+            sender.send(("error", repr(error)))
+        finally:
+            sender.close()
+
+    slices = [list(range(start, len(entries), count)) for start in range(count)]
+    running = []
+    for indices in slices:
+        receiver, sender = context.Pipe(False)
+        process = context.Process(target=child, args=(sender, indices))
+        process.start()
+        sender.close()
+        running.append((process, receiver, indices))
+    rows = [None] * len(entries)
+    for process, receiver, indices in running:
+        kind, payload = receiver.recv()
+        process.join()
+        if kind == "error":
+            raise RuntimeError(payload)
+        for index, row in zip(indices, payload):
+            rows[index] = row
+    return rows
 
 
 def catalog_documents(ctx):
@@ -131,10 +180,8 @@ def catalog_documents(ctx):
     for style in styles:
         document = load(CATALOG / "🎭️styles" / style / "🔣️.json")
         rows.append({"folder": style, "id": document["style"]["id"], "rendition": document["style"]["rendition"], "valid": valid("style", document)})
-    drawn = []
-    for asset, style, path in renditions:
-        document = load(path)
-        drawn.append({"name": "%s/%s" % (asset, style), "asset": document["rendition"]["asset"], "style": document["rendition"]["style"], "valid": valid("rendition", document)})
+    validator("rendition")
+    drawn = fanned(rendition_row, renditions)
     return Outcome({"styles": sorted(rows, key=lambda row: row["folder"]), "renditions": sorted(drawn, key=lambda row: row["name"])})
 
 

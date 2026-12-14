@@ -4,7 +4,7 @@
  *
  * Per asset: `validateAsset`, `validateRendition` for every rendition file of its folder (the style registry is validated and the manifest `styles` are compared with the files in the whole-catalog run); for every authored representation the measured suitability under the print profile (default `office-laser`); every named pose and `samples` instants per clip
  * are evaluated at every authored scale, solved thermally and structurally once (the physics does not depend on the scale) and depicted in all seven views and all three viewpoints (elevation, front, plan) at every authored scale; unavailable
- * scales are listed with their reason. Without `--asset`/`--category` the manifest is validated against all assets too. `✓`/`✗` per asset; exit code 1 when any asset fails.
+ * scales are listed with their reason. The force balance of a clip is also solved at every instant of {@link balanceInstants}: a force the supports cannot hold near a key or a contact switch lies between evenly spaced times. Without `--asset`/`--category` the manifest is validated against all assets too. `✓`/`✗` per asset; exit code 1 when any asset fails.
  * With `--asset` or `--category` no process holds the catalog (375 documents, 2.1 GB resident when parsed together): the documents are read one at a time, a checked asset is held with the assets its unavailable representations name as alternatives and released before the next. Only the run over the whole catalog, which validates the manifest against all assets, loads them together.
  *
  * @see ../🟦️.ts — semantic validation
@@ -13,9 +13,9 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import type { Asset, AssetDocument, AuthoredRepresentation, PrintProfile, ScaleDenominator } from "../../../🧬️schema/🟦️.ts";
+import type { Asset, AssetDocument, AuthoredRepresentation, Clip, PrintProfile, ScaleDenominator } from "../../../🧬️schema/🟦️.ts";
 import { SCALE_DENOMINATORS, PLANAR_VIEWPOINTS, STYLE_IDS } from "../../../🧬️schema/🟦️.ts";
-import { VIEWS, type EvaluationQuery, type JobControl, type Suitability } from "../../🔗️contracts/🟦️.ts";
+import { VIEWS, type EvaluatedState, type EvaluationQuery, type JobControl, type StructuralResult, type Suitability } from "../../🔗️contracts/🟦️.ts";
 import { defaultDepictionOptions, depict, depictDrawing } from "../../🎨️depiction/🟦️.ts";
 import { drawingsOf, planOf } from "../../🎨️depiction/🏛️drawing/🟦️.ts";
 import { evaluate } from "../../🧮️evaluation/🟦️.ts";
@@ -55,11 +55,47 @@ function ballistic(asset: Asset, query: EvaluationQuery, phase: string | null): 
   return asset.clips.find((clip) => clip.id === query.clip)?.phases.some((candidate) => candidate.id === phase && candidate.ballistic === true) ?? false;
 }
 
+const evenTimes = (clip: Clip, samples: number): number[] => Array.from({ length: samples }, (_, i) => (clip.durationS * i) / Math.max(1, samples - 1));
+
 function queriesOf(asset: Asset, samples: number): EvaluationQuery[] {
   return [
     ...asset.poses.filter((pose) => !pose.key).map((pose): EvaluationQuery => ({ kind: "pose", pose: pose.id })),
-    ...asset.clips.flatMap((clip) => Array.from({ length: samples }, (_, i): EvaluationQuery => ({ kind: "clip", clip: clip.id, timeS: (clip.durationS * i) / Math.max(1, samples - 1) }))),
+    ...asset.clips.flatMap((clip) => evenTimes(clip, samples).map((timeS): EvaluationQuery => ({ kind: "clip", clip: clip.id, timeS }))),
   ];
+}
+
+const labelOf = (query: EvaluationQuery): string => (query.kind === "pose" ? `pose ${query.pose}` : query.kind === "clip" ? `clip ${query.clip}@${query.timeS.toFixed(3)}` : "transition");
+
+function balanceProblemsOf(asset: Asset, query: EvaluationQuery, physical: EvaluatedState, structure: StructuralResult): string[] {
+  const tolerance = Math.max(1e-6, structure.totalMassKg * structure.gravityMS2 * 1e-6);
+  const supported = structure.reactions.some((reaction) => reaction.active);
+  return [
+    ...(!supported && !ballistic(asset, query, physical.phase) ? [`${labelOf(query)}: no active support outside a ballistic phase`] : []),
+    ...(supported && (Math.abs(structure.residual.fxN) > tolerance || Math.abs(structure.residual.fyN) > tolerance) ? [`${labelOf(query)}: force residual ${structure.residual.fxN.toExponential(2)}, ${structure.residual.fyN.toExponential(2)} N`] : []),
+  ];
+}
+
+/** ⏱️ The instants at which the force balance of a clip is checked, ascending: the `samples` evenly spaced times, its start and end, every key, contact, phase and event time and the midpoint between each two neighbours of those. A velocity step at a key of stepwise easing or a contact switch asks for a force only within a few milliseconds, between evenly spaced times. */
+export function balanceInstants(clip: Clip, samples: number): number[] {
+  const marks = [0, clip.durationS, ...clip.keys.map((key) => key.t), ...clip.contacts.flatMap((span) => [span.fromS, span.toS]), ...clip.phases.flatMap((phase) => [phase.fromS, phase.toS]), ...clip.events.map((event) => event.t)].filter((timeS) => timeS >= 0 && timeS <= clip.durationS).sort((a, b) => a - b);
+  const distinct = marks.filter((timeS, at) => at === 0 || timeS - marks[at - 1]! > 1e-9);
+  const all = [...distinct.flatMap((timeS, at) => (at === 0 ? [timeS] : [(distinct[at - 1]! + timeS) / 2, timeS])), ...evenTimes(clip, samples)].sort((a, b) => a - b);
+  return all.filter((timeS, at) => at === 0 || timeS - all[at - 1]! > 1e-9);
+}
+
+/** ⚖️ The force balance problems of a clip at the given instants: a force residual above a millionth of the weight, or no active support outside a phase the clip declares ballistic. Evaluation and structure only, no depiction. */
+export function balanceProblems(asset: Asset, clip: Clip, times: readonly number[], control: JobControl = {}): string[] {
+  return times.flatMap((timeS, index) => {
+    control.signal?.throwIfAborted();
+    control.progress?.(index, times.length, asset.title);
+    const query: EvaluationQuery = { kind: "clip", clip: clip.id, timeS };
+    try {
+      const physical = evaluate(asset, query);
+      return balanceProblemsOf(asset, query, physical, solveStructure(physical));
+    } catch (error) {
+      return [`${labelOf(query)}: ${(error as Error).message}`];
+    }
+  });
 }
 
 function describe(suitability: Suitability): string {
@@ -129,18 +165,12 @@ export function checkAssetDetailed(asset: Asset, options: CheckOptions = {}, con
   queries.forEach((query, index) => {
     control.signal?.throwIfAborted();
     control.progress?.(index, queries.length, asset.title);
-    const label = query.kind === "pose" ? `pose ${query.pose}` : query.kind === "clip" ? `clip ${query.clip}@${query.timeS.toFixed(3)}` : "transition";
+    const label = labelOf(query);
     try {
       const physical = evaluate(asset, query);
       const thermal = physics ? solveThermalAt(asset, query) : undefined;
       const structure = physics ? solveStructure(physical) : undefined;
-      if (structure !== undefined) {
-        const weight = structure.totalMassKg * structure.gravityMS2;
-        const tolerance = Math.max(1e-6, weight * 1e-6);
-        const supported = structure.reactions.some((reaction) => reaction.active);
-        if (!supported && !ballistic(asset, query, physical.phase)) problems.push(`${label}: no active support outside a ballistic phase`);
-        if (supported && (Math.abs(structure.residual.fxN) > tolerance || Math.abs(structure.residual.fyN) > tolerance)) problems.push(`${label}: force residual ${structure.residual.fxN.toExponential(2)}, ${structure.residual.fyN.toExponential(2)} N`);
-      }
+      if (structure !== undefined) problems.push(...balanceProblemsOf(asset, query, physical, structure));
       for (const [name, value] of [["state", physical], ["thermal", thermal], ["structure", structure]] as const) {
         const path = nonFinite(value);
         if (path) problems.push(`${label}: non-finite ${name}${path}`);
@@ -161,6 +191,11 @@ export function checkAssetDetailed(asset: Asset, options: CheckOptions = {}, con
       problems.push(`${label}: ${(error as Error).message}`);
     }
   });
+  if (physics)
+    for (const clip of asset.clips) {
+      const even = evenTimes(clip, samples);
+      problems.push(...balanceProblems(asset, clip, balanceInstants(clip, samples).filter((timeS) => even.every((sampled) => Math.abs(sampled - timeS) > 1e-9)), control));
+    }
   return { problems, lines, issues, scales };
 }
 

@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "owner": "🧩️compositions/🪵️sourcing",
+  "members": [
+    {
+      "path": "📦️packages/🦀️rust",
+      "name": "semio-hub-sourcing"
+    },
+    {
+      "path": "🗃️apps/✏️sourcing-editor/📦️packages/🦀️rust",
+      "name": "semio-hub-sourcing-editor-app"
+    },
+    {
+      "path": "🗃️apps/👁️sourcing-viewer/📦️packages/🦀️rust",
+      "name": "semio-hub-sourcing-viewer-app"
+    },
+    {
+      "path": "🧩️component/📦️packages/🦀️rust",
+      "name": "semio-hub-sourcing-component"
+    }
+  ],
+  "hubDependencies": [
+    "semio-hub-sourcing-editor-app",
+    "semio-hub-sourcing-viewer-app"
+  ],
+  "plugin": "sourcing",
+  "component": "semio-hub-sourcing-component"
+}

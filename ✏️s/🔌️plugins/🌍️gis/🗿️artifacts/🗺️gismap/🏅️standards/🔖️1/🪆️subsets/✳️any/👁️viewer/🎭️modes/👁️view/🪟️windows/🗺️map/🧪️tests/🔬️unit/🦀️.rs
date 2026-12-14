@@ -67,7 +67,7 @@ async fn the_viewer_map_scene_selects_and_hovers_nothing_and_declares_no_interac
     let id = fixture["id"].as_str().unwrap();
     let label = fixture["label"].as_str().unwrap();
     let coordinates: Vec<f64> = serde_json::from_value(fixture["coordinates"].clone()).unwrap();
-    let reference = geojson::Geometry::new(geojson::Value::Point(coordinates.clone()));
+    let reference = geojson::Geometry::new_point(coordinates.clone());
     let expected_coordinates = serde_json::to_value(reference).unwrap()["coordinates"].clone();
     document.positions.push(semio_s_artifact_gis_gismap_snapshot::MapFeature { id: id.into(), data: semio_framework_value::DslValue::from(serde_json::json!({ "id": id, "label": label, "lon": coordinates[0], "lat": coordinates[1] })) });
     let window = config::GisMapViewerWindowConfig { camera: config::GisMapViewerCamera { x: 1.0, y: 2.0, zoom: 3.0 } };

@@ -11,6 +11,7 @@
  */
 import { readFileSync } from "node:fs";
 import Ajv from "ajv";
+import { assimpIsolated } from "./🔭️assimp/🟦️.ts";
 import { scenesOf, tessellateSolid, validateModel, type ModelDocument, type Solid } from "../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import type { Asset } from "../../../🧬️schema/🟦️.ts";
 import { VIEWS, type View } from "../../../🔨️modules/🔗️contracts/🟦️.ts";
@@ -23,7 +24,7 @@ import { NodeIO } from "@gltf-transform/core";
 import { KHRMeshQuantization } from "@gltf-transform/extensions";
 
 /** 🏷️ The checks a finding can belong to. */
-export type Check = "model" | "geometry" | "closed" | "bounds" | "glb" | "variants" | "fbx" | "json" | "budget" | "determinism" | "set";
+export type Check = "model" | "geometry" | "closed" | "bounds" | "glb" | "variants" | "fbx" | "json" | "budget" | "determinism" | "set" | "keys";
 
 /** 🚩️ One failed expectation: the check, the item it concerns (a pose, a clip, a solid) and what is wrong. */
 export type Finding = { readonly check: Check; readonly item: string; readonly message: string };
@@ -175,16 +176,11 @@ export function boundsVerdict(asset: Asset, poses: readonly { readonly id: strin
 /** 🧹️ Frees what a checked file held: the WebAssembly heap of its assimp instance and the three scene only leave the process when the collector runs, and a file at a time keeps the peak of an asset at the largest file instead of the sum of all. */
 const release = (): void => (globalThis as { Bun?: { gc(force: boolean): void } }).Bun?.gc(true);
 
-/** 🧩️ A fresh assimp instance per file: the WebAssembly heap of one instance only grows, so a long-lived instance aborts once many large FBX files have passed through it. */
-const assimpModule = async (): Promise<{ FileList: new () => { AddFile(n: string, c: Uint8Array): void; delete(): void }; ConvertFileList(l: unknown, f: "assjson"): { delete(): void; IsSuccess(): boolean; GetErrorCode(): string; GetFile(i: number): { GetContent(): Uint8Array } } }> => (await import(/* @vite-ignore */ "assimpjs" as string) as { default: () => Promise<any> }).default();
-
 /** 🎬️ What an FBX of one clip must contain. */
 export type FbxExpectation = { readonly clip: string; readonly durationS: number; readonly fps: number; readonly bones: readonly string[] };
 
 /** 📤️ The facts and findings of one FBX read by three's FBXLoader and by assimp. */
 export type FbxReport = { readonly facts: { readonly bytes: number; readonly triangles: number; readonly bonesFound: number; readonly threeBones: number; readonly meshBones: number; readonly tracks: number; readonly durationS: number; readonly assimpDurationS: number; readonly assimpChannels: number }; readonly findings: Finding[] };
-
-type AssimpNode = { name: string; children?: AssimpNode[] };
 
 /** 🧮️ Checks an FBX: both loaders accept it, one non-empty animation of the clip's duration (within a frame), every rig bone present as a node in both readers, finite keys. */
 export async function checkFbx(bytes: Uint8Array, item: string, expect: FbxExpectation): Promise<FbxReport> {
@@ -227,41 +223,20 @@ export async function checkFbx(bytes: Uint8Array, item: string, expect: FbxExpec
   let assimpDurationS = NaN;
   let assimpChannels = 0;
   let meshBones = 0;
-  const native: { delete(): void }[] = [];
-  try {
-    const module = await assimpModule();
-    const list = new module.FileList();
-    native.push(list);
-    list.AddFile("model.fbx", bytes);
-    const result = module.ConvertFileList(list, "assjson");
-    native.push(result);
-    if (!result.IsSuccess()) findings.push({ check: "fbx", item, message: `assimp: ${result.GetErrorCode()}` });
+  const read = await assimpIsolated(bytes, [...wanted]);
+  if (read.outcome === "threw") findings.push({ check: "fbx", item, message: `assimp: ${read.message}` });
+  else if (read.outcome === "failed") findings.push({ check: "fbx", item, message: `assimp: ${read.code}` });
+  else {
+    if (read.present !== wanted.size) findings.push({ check: "fbx", item, message: `assimp finds ${read.present} of ${wanted.size} rig bones as nodes` });
+    meshBones = read.meshBones;
+    if (read.animations !== 1 || read.channels === null) findings.push({ check: "fbx", item, message: `assimp loads ${read.animations} animations` });
     else {
-      const scene = JSON.parse(new TextDecoder().decode(result.GetFile(0).GetContent())) as { rootnode: AssimpNode; meshes?: { bones?: unknown[] }[]; animations?: { name: string; duration: number; tickspersecond: number; channels: { positionkeys: [number, number[]][]; rotationkeys: [number, number[]][]; scalingkeys: [number, number[]][] }[] }[] };
-      const names = new Set<string>();
-      const walk = (node: AssimpNode): void => {
-        names.add(node.name);
-        node.children?.forEach(walk);
-      };
-      walk(scene.rootnode);
-      const present = [...wanted].filter((bone) => names.has(bone)).length;
-      if (present !== wanted.size) findings.push({ check: "fbx", item, message: `assimp finds ${present} of ${wanted.size} rig bones as nodes` });
-      meshBones = (scene.meshes ?? []).reduce((n, m) => n + (m.bones?.length ?? 0), 0);
-      const animation = scene.animations?.[0];
-      if ((scene.animations ?? []).length !== 1 || animation === undefined) findings.push({ check: "fbx", item, message: `assimp loads ${(scene.animations ?? []).length} animations` });
-      else {
-        assimpChannels = animation.channels.length;
-        assimpDurationS = animation.duration / (animation.tickspersecond || 1);
-        if (assimpChannels === 0) findings.push({ check: "fbx", item, message: "assimp: empty animation" });
-        if (!durationOk(assimpDurationS)) findings.push({ check: "fbx", item, message: `assimp duration ${assimpDurationS} s, clip ${expect.durationS} s` });
-        const keys = animation.channels.flatMap((c) => [...c.positionkeys, ...c.rotationkeys, ...c.scalingkeys]);
-        if (!keys.every(([t, v]) => Number.isFinite(t) && v.every(Number.isFinite))) findings.push({ check: "fbx", item, message: "assimp: non-finite animation key" });
-      }
+      assimpChannels = read.channels;
+      assimpDurationS = read.durationS;
+      if (assimpChannels === 0) findings.push({ check: "fbx", item, message: "assimp: empty animation" });
+      if (!durationOk(assimpDurationS)) findings.push({ check: "fbx", item, message: `assimp duration ${assimpDurationS} s, clip ${expect.durationS} s` });
+      if (!read.finiteKeys) findings.push({ check: "fbx", item, message: "assimp: non-finite animation key" });
     }
-  } catch (error) {
-    findings.push({ check: "fbx", item, message: `assimp: ${(error as Error).message}` });
-  } finally {
-    for (const object of native) object.delete();
   }
   release();
   return { facts: { bytes: bytes.length, triangles, bonesFound, threeBones, meshBones, tracks, durationS, assimpDurationS, assimpChannels }, findings };
@@ -364,7 +339,15 @@ export async function auditGeometry(asset: Asset): Promise<{ readonly facts: { r
   for (const issue of validateModel(document).filter((i) => i.severity === "error")) findings.push({ check: "model", item: asset.id, message: `validateModel ${issue.code} ${issue.path}` });
   const sceneIds = scenesOf(document).map((s) => s.id);
   if (sceneIds.join() !== expectedScenes(asset).join()) findings.push({ check: "model", item: asset.id, message: `scenes ${sceneIds.join(",")}, expected ${expectedScenes(asset).join(",")}` });
-  const resolved = await resolveScenes(document, (scale) => qualityOf(asset, scale), { report: () => {}, cancelled: () => false });
+  const wholeTriangles = await (async (): Promise<number> => {
+    const resolved = await resolveScenes(document, (scale) => qualityOf(asset, scale), { report: () => {}, cancelled: () => false });
+    let triangles = 0;
+    for (const mesh of resolved.meshes) for (const primitive of mesh.primitives) {
+      triangles += primitive.indices.length / 3;
+      if (!primitive.positions.every(Number.isFinite) || !(primitive.normals ?? []).every(Number.isFinite)) findings.push({ check: "geometry", item: mesh.id, message: "non-finite position or normal after tessellation" });
+    }
+    return triangles;
+  })();
   const scaleOf = (scene: string): number => Number(/^s(\d+)-/u.exec(scene)![1]);
   const reports: SolidReport[] = [];
   const scenes: SceneGeometry[] = [];
@@ -381,11 +364,6 @@ export async function auditGeometry(asset: Asset): Promise<{ readonly facts: { r
       if (report.glyph) glyphs += 1;
     }
     scenes.push({ scene: scene.id, scale: scaleOf(scene.id), mode: scene.tags?.find((tag) => MODES.includes(tag as never)) ?? "?", solids: own.length, glyphs, triangles });
-  }
-  let wholeTriangles = 0;
-  for (const mesh of resolved.meshes) for (const primitive of mesh.primitives) {
-    wholeTriangles += primitive.indices.length / 3;
-    if (!primitive.positions.every(Number.isFinite) || !(primitive.normals ?? []).every(Number.isFinite)) findings.push({ check: "geometry", item: mesh.id, message: "non-finite position or normal after tessellation" });
   }
   const solidTriangles = reports.reduce((n, r) => n + r.triangles, 0);
   if (wholeTriangles !== solidTriangles) findings.push({ check: "geometry", item: asset.id, message: `tessellate gives ${wholeTriangles} triangles, solid by solid ${solidTriangles}` });
@@ -464,6 +442,7 @@ export async function auditFiles(asset: Asset, files: readonly SetFile[], read: 
   const clips: FilesAudit["clips"][number][] = [];
   let models = 0;
   let zipBytes = 0;
+  let zipData: Uint8Array | undefined;
   let total = 0;
   const members = new Map<string, { readonly length: number; readonly sha256: string }>();
   for (const planned of plannedNames) {
@@ -517,18 +496,18 @@ export async function auditFiles(asset: Asset, files: readonly SetFile[], read: 
       models += 1;
     } else {
       zipBytes = bytes.length;
+      zipData = bytes;
     }
   }
   const zipPlan = plannedNames.find((p) => p.kind === "zip");
   const zipFile = zipPlan === undefined ? undefined : byName.get(zipPlan.name);
-  if (zipFile !== undefined) {
-    const names = zipNames(read(zipFile.file));
+  if (zipFile !== undefined && zipData !== undefined) {
+    const names = zipNames(zipData);
     const wanted = plannedNames.filter((p) => p.kind !== "zip").map((p) => `${p.kind}/${p.name}`);
     if (new Set(names).size !== names.length) findings.push({ check: "set", item: "zip", message: `duplicate members: ${names.filter((n, i) => names.indexOf(n) !== i).join(", ")}` });
     if ([...names].sort().join("|") !== [...wanted].sort().join("|")) findings.push({ check: "set", item: "zip", message: `members differ: ${names.length} found, ${wanted.length} expected` });
     const { unzipSync } = await import("fflate");
     const { createHash } = await import("node:crypto");
-    const zipData = read(zipFile.file);
     for (const name of wanted) {
       const inFile = members.get(name);
       const inZip = unzipSync(zipData, { filter: (member) => member.name === name })[name];

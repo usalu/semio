@@ -25,6 +25,7 @@ use semio_s_artifact_norm_vdi3805_mut_products::rename_product::RenameProduct;
 use semio_s_artifact_norm_vdi3805_mut_geometry::change_curve_points::ChangeCurvePoints;
 use semio_s_artifact_norm_vdi3805_mut_geometry::change_geometry_parameters::ChangeGeometryParameters;
 use semio_s_artifact_norm_vdi3805_mut_products::change_product_configuration::ChangeProductConfiguration;
+use semio_s_artifact_norm_vdi3805_mut_products::change_product_records::ChangeProductRecords;
 use semio_s_artifact_norm_vdi3805_mut_geometry::resize_geometry::ResizeGeometry;
 use semio_s_artifact_norm_vdi3805_mut_file::change_manufacturer_file::ChangeManufacturerFile;
 
@@ -138,6 +139,7 @@ fn print_vdi3805_mutation(mutation: &Vdi3805Mutation) -> String {
         Vdi3805Mutation::RemoveProduct(p) => format!("remove-product id={}", enc_str(&p.id)),
         Vdi3805Mutation::RenameProduct(p) => format!("rename-product id={} new-title={}", enc_str(&p.id), enc_json(&p.new_title)),
         Vdi3805Mutation::ChangeProductConfiguration(p) => format!("change-product-configuration id={} new-configuration={}", enc_str(&p.id), enc_json(&p.new_configuration)),
+        Vdi3805Mutation::ChangeProductRecords(p) => format!("change-product-records id={} record-index={} new-fields={}", enc_str(&p.id), p.record_index, enc_json(&p.new_fields)),
         Vdi3805Mutation::AddGeometry(p) => format!("add-geometry geometry={}", enc_json(&p.geometry)),
         Vdi3805Mutation::RemoveGeometry(p) => format!("remove-geometry id={}", enc_str(&p.id)),
         Vdi3805Mutation::ResizeGeometry(p) => format!("resize-geometry id={} new-bbox={}", enc_str(&p.id), enc_json(&p.new_bbox)),
@@ -164,6 +166,7 @@ fn parse_vdi3805_mutation(line: &str) -> Result<Vdi3805Mutation, String> {
         "remove-product" => Ok(Vdi3805Mutation::RemoveProduct(RemoveProduct { id: dec_str(&arg("id")?)? })),
         "rename-product" => Ok(Vdi3805Mutation::RenameProduct(RenameProduct { id: dec_str(&arg("id")?)?, new_title: dec_json(&arg("new-title")?)? })),
         "change-product-configuration" => Ok(Vdi3805Mutation::ChangeProductConfiguration(ChangeProductConfiguration { id: dec_str(&arg("id")?)?, new_configuration: dec_json(&arg("new-configuration")?)? })),
+        "change-product-records" => Ok(Vdi3805Mutation::ChangeProductRecords(ChangeProductRecords { id: dec_str(&arg("id")?)?, record_index: arg("record-index")?.parse().map_err(|e| format!("bad record index: {e}"))?, new_fields: dec_json(&arg("new-fields")?)? })),
         "add-geometry" => Ok(Vdi3805Mutation::AddGeometry(AddGeometry { geometry: dec_json(&arg("geometry")?)? })),
         "remove-geometry" => Ok(Vdi3805Mutation::RemoveGeometry(RemoveGeometry { id: dec_str(&arg("id")?)? })),
         "resize-geometry" => Ok(Vdi3805Mutation::ResizeGeometry(ResizeGeometry { id: dec_str(&arg("id")?)?, new_bbox: dec_json(&arg("new-bbox")?)? })),
@@ -244,6 +247,7 @@ pub(crate) fn demo_mutation_cases() -> Vec<Vdi3805Mutation> {
         Vdi3805Mutation::RemoveProduct(RemoveProduct { id: "VLV-50-001".into() }),
         Vdi3805Mutation::RenameProduct(RenameProduct { id: "VLV-50-001".into(), new_title: semio_s_artifact_norm_vdi3805_model::bilingual("Umbenannt", "Renamed") }),
         Vdi3805Mutation::ChangeProductConfiguration(ChangeProductConfiguration { id: "VLV-50-001".into(), new_configuration: product.configuration.clone() }),
+        Vdi3805Mutation::ChangeProductRecords(ChangeProductRecords { id: "VLV-50-001".into(), record_index: 0, new_fields: product.records[0].fields.clone() }),
         Vdi3805Mutation::AddGeometry(AddGeometry { geometry: geometry.clone() }),
         Vdi3805Mutation::RemoveGeometry(RemoveGeometry { id: "geom-valve-50".into() }),
         Vdi3805Mutation::ResizeGeometry(ResizeGeometry { id: "geom-valve-50".into(), new_bbox: BoundingBox::from_size(2.0, 2.0, 2.0) }),

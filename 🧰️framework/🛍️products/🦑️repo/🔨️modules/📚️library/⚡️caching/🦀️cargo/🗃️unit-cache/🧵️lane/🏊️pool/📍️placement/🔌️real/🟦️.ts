@@ -1,4 +1,5 @@
-import{statfsSync}from"node:fs";
+import{}from"node:fs";
+import {nativeStatfsSyncV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import{join}from"node:path";
 import{nativeImageShardFoldV1,readNativeImageShardLedgerV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import{repositoryCacheBudgetV1}from"../../../../../../💾️storage/🔒️enforcement/📦️budget/🟦️.ts";
@@ -39,7 +40,7 @@ export async function relocateOwnHomeLaneV1(workspace:string,lane:string,options
 /** 🛟️ Relieves the home image of a cache store that fell below its low watermark before it runs out of space: collects stale units (lock-aware, never a unit a live process or a lease holds) for `needBytes`, then relocates idle home lanes into images of their own. Returns the bytes the image gained. Never raises except for a cancellation. */
 export async function relieveHomeStoreV1(store:string,needBytes:number,signal?:AbortSignal):Promise<number>{
  try{
-  const gc=await import("../../../../🧹️gc/🟦️.ts"),image=await import("../../🧩️image/🟦️.ts"),free=()=>{const row=statfsSync(store);return Number(row.bavail)*row.bsize;},start=free();
+  const gc=await import("../../../../🧹️gc/🟦️.ts"),image=await import("../../🧩️image/🟦️.ts"),free=()=>{const row=nativeStatfsSyncV1(store);return Number(row.bavail)*row.bsize;},start=free();
   await gc.reclaimUnitStorageV1(store,needBytes,{...signal===undefined?{}:{signal}});
   if(free()-start<needBytes){const root=join(store,"u");await image.relocateIdleHomeLanesV1(root,await image.laneImagePortsV1(root,signal),Date.now(),{pressure:true,...signal===undefined?{}:{check:()=>signal.throwIfAborted()},report:line=>process.stderr.write(line+"\n"),language:"both"});}
   return Math.max(0,free()-start);

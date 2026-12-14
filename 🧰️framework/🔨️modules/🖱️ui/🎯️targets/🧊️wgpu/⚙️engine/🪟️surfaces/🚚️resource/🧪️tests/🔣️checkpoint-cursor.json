@@ -1,0 +1,12 @@
+{
+  "window": "window",
+  "surface": "world",
+  "first": {
+    "repeat": "a",
+    "count": 4095
+  },
+  "second": "🦀 café 水",
+  "third": "|tail",
+  "utf8Bytes": 4114,
+  "fnv64": "df7c5a8810eaf251"
+}

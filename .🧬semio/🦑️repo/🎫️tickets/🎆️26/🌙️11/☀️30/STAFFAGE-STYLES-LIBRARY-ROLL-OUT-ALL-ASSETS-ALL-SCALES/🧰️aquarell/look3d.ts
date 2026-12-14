@@ -59,6 +59,7 @@ const colourOf = (swatch: string): string => {
   return entry.light;
 };
 const clone = structuredClone(asset);
+clone.representations[SCALE].geometry = rendition.representations[SCALE].geometry; // the realistic drawing may hold `body` shapes that name realistic solids, which the styled body does not have
 clone.volumes[SCALE] = { ...clone.volumes[SCALE], body: volume.body.map(({ swatch: _swatch, ...solid }: any) => solid), thermal: [], structure: [] };
 
 const query = flags.has("clip") ? { kind: "clip", clip: flags.get("clip")!, timeS: Number(flags.get("t") ?? 0) } : { kind: "pose", pose: flags.get("pose") ?? asset.presentation.defaultPose };
@@ -164,6 +165,15 @@ function silhouette(view: View): { svg: string; wPx: number; hPx: number; deviat
   const two = ext(shapes), rb = ext(real);
   const dev = (a: number[], b: number[]): number => Math.max(Math.abs(a[0]! - b[0]!) / (b[2]! - b[0]!), Math.abs(a[2]! - b[2]!) / (b[2]! - b[0]!), Math.abs(a[1]! - b[1]!) / (b[3]! - b[1]!), Math.abs(a[3]! - b[3]!) / (b[3]! - b[1]!));
   const vs2d = dev(sil, two), vsReal = dev(sil, rb);
+  // Like with like for assets with terrain (terrain is `body` in the 2D drawing, `ground` in the model): once with terrain and water on both sides, once with them left out on both sides (`--terrain` id prefixes of the rendition's terrain shapes).
+  const all = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let t = 0; t < styledSoup.part.length; t++) {
+    if (styledSoup.parts[styledSoup.part[t]!]!.kind !== "solid") continue;
+    for (let c = 0; c < 3; c++) { const v = world(styledSoup, styledSoup.indices[3 * t + c]!); all[0] = Math.min(all[0]!, v[px]!); all[1] = Math.min(all[1]!, v[py]!); all[2] = Math.max(all[2]!, v[px]!); all[3] = Math.max(all[3]!, v[py]!); }
+  }
+  const prefixes = (flags.get("terrain") ?? "").split(",").filter(Boolean);
+  const proper = shapes.filter((e) => !prefixes.some((prefix) => String(e.shape.id).startsWith(prefix)));
+  console.log(`like with like ${view}: site (terrain on both sides) 3D vs 2D rendition ${(dev(all, two) * 100).toFixed(1)} % | 3D vs realistic 2D ${(dev(all, rb) * 100).toFixed(1)} %` + (prefixes.length > 0 && proper.length > 0 ? ` | house (terrain on neither side) 3D vs 2D rendition ${(dev(sil, ext(proper)) * 100).toFixed(1)} %` : ""));
   console.log(`silhouette ${view}: 3D vs 2D rendition edge deviation ${(vs2d * 100).toFixed(1)} % | 3D vs realistic 2D ${(vsReal * 100).toFixed(1)} %${vsReal > style.envelope.tolerance ? " ENVELOPE!" : ""}`);
   const label = `<text x="8" y="${(hPx - 6).toFixed(0)}" font-family="sans-serif" font-size="13" fill="#333">${esc(view)}: 3D vs 2D ${(vs2d * 100).toFixed(1)} % | 3D vs real ${(vsReal * 100).toFixed(1)} %</text>`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${wPx.toFixed(0)}" height="${hPx.toFixed(0)}" viewBox="0 0 ${wPx.toFixed(0)} ${hPx.toFixed(0)}"><rect width="100%" height="100%" fill="${style.paper.light}"/>${fills}${mask}${lines}${label}</svg>`;

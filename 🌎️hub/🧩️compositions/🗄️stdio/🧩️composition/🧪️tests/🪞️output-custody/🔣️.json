@@ -1,0 +1,12 @@
+[
+  {
+    "name": "existing output changes",
+    "previous": "old",
+    "next": "new"
+  },
+  {
+    "name": "existing output unchanged",
+    "previous": "same",
+    "next": "same"
+  }
+]

@@ -1,0 +1,86 @@
+{
+  "cases": [
+    {
+      "operationId": "0",
+      "generation": "0",
+      "index": 0,
+      "bytes": [
+        0,
+        9,
+        10,
+        99,
+        100,
+        255
+      ],
+      "limit": 4096,
+      "accepted": 6,
+      "encodedBytes": 104
+    },
+    {
+      "operationId": "18446744073709551615",
+      "generation": "18446744073709551615",
+      "index": 255,
+      "bytes": {
+        "repeat": 255,
+        "count": 1200
+      },
+      "limit": 4096,
+      "accepted": 992,
+      "encodedBytes": 4094
+    },
+    {
+      "operationId": "42",
+      "generation": "17",
+      "index": 3,
+      "bytes": [
+        1,
+        2
+      ],
+      "limit": 80,
+      "accepted": 0,
+      "encodedBytes": 0
+    }
+  ],
+  "terminals": [
+    {
+      "operationId": "0",
+      "generation": "0",
+      "fragments": 0,
+      "totalBytes": 0,
+      "committedCount": 0,
+      "outcome": "complete",
+      "coverage": "complete",
+      "encodedBytes": 233
+    },
+    {
+      "operationId": "18446744073709551615",
+      "generation": "18446744073709551615",
+      "fragments": 256,
+      "totalBytes": 1024000,
+      "committedCount": 999999,
+      "outcome": "cancelled",
+      "coverage": "unavailable",
+      "encodedBytes": 288
+    }
+  ],
+  "plans": [
+    {
+      "operationId": "18446744073709551615",
+      "generation": "18446744073709551615",
+      "byte": 255,
+      "count": 1200,
+      "pages": [
+        993,
+        207
+      ]
+    }
+  ],
+  "overflow": {
+    "operationId": "18446744073709551615",
+    "generation": "18446744073709551615",
+    "byte": 255,
+    "count": 260000,
+    "coverage": "unavailable",
+    "coveredBytes": 253962
+  }
+}

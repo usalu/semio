@@ -18,7 +18,10 @@ pub trait IgnoreRules {
 #[derive(Debug)]
 enum Token { Literal(char), One, Star, Optional, Any, AnyOne, Class { negate: bool, ranges: Vec<(char, char)> }, Never }
 
-struct Rule { index: usize, negate: bool, directory: bool, anchored: bool, tokens: Vec<Token>, literal: Option<String> }
+/// 🧱️ One compiled rule; `tail` is the literal run the pattern ends with, so a text that does not end like it is refused without running the matcher.
+struct Rule { index: usize, negate: bool, directory: bool, anchored: bool, tokens: Vec<Token>, literal: Option<String>, tail: Vec<char> }
+
+thread_local! { static SCRATCH: RefCell<(Vec<char>, Vec<bool>)> = const { RefCell::new((Vec::new(), Vec::new())) }; }
 
 /// 🧱️ A compiled gitignore text.
 pub struct Ignore {
@@ -30,6 +33,7 @@ pub struct Ignore {
     anchored: Vec<usize>,
     names: RefCell<HashMap<(bool, String), i64>>,
     directories: RefCell<HashMap<String, bool>>,
+    candidates: std::cell::Cell<u64>,
 }
 
 fn posix(name: &str) -> Option<&'static [(char, char)]> {
@@ -130,7 +134,8 @@ fn parse_line(raw: &str, index: usize, insensitive: bool) -> Option<Rule> {
     if line.first() == Some(&'/') { line.remove(0); }
     if line.is_empty() { return None; }
     let (tokens, literal) = translate(&line.iter().collect::<String>());
-    Some(Rule { index, negate, directory, anchored, tokens, literal: literal.map(|text| if insensitive { fold_name(&text) } else { text }) })
+    let tail: Vec<char> = tokens.iter().rev().map_while(|token| if let Token::Literal(value) = token { Some(*value) } else { None }).collect::<Vec<_>>().into_iter().rev().collect();
+    Some(Rule { index, negate, directory, anchored, tokens, literal: literal.map(|text| if insensitive { fold_name(&text) } else { text }), tail })
 }
 
 fn same(left: char, right: char, insensitive: bool) -> bool {
@@ -168,9 +173,16 @@ fn run(tokens: &[Token], text: &[char], insensitive: bool, token: usize, at: usi
 
 impl Rule {
     fn matches(&self, text: &str, insensitive: bool) -> bool {
-        let chars: Vec<char> = text.chars().collect();
-        let mut seen = vec![false; (self.tokens.len() + 1) * (chars.len() + 1)];
-        run(&self.tokens, &chars, insensitive, 0, 0, &mut seen)
+        let mut end = text.chars().rev();
+        if !self.tail.iter().rev().all(|&value| end.next().is_some_and(|found| same(found, value, insensitive))) { return false; }
+        SCRATCH.with(|scratch| {
+            let (chars, seen) = &mut *scratch.borrow_mut();
+            chars.clear();
+            chars.extend(text.chars());
+            seen.clear();
+            seen.resize((self.tokens.len() + 1) * (chars.len() + 1), false);
+            run(&self.tokens, chars, insensitive, 0, 0, seen)
+        })
     }
 }
 
@@ -183,8 +195,14 @@ impl Ignore {
         for (position, rule) in rules.iter().enumerate() {
             if rule.anchored { anchored.push(position); } else if let Some(literal) = &rule.literal { literals.entry(literal.clone()).or_default().push(position); } else { wild.push(position); }
         }
-        Self { digest: sha256_hex(text.as_bytes()), insensitive: case_insensitive, rules, literals, wild, anchored, names: RefCell::default(), directories: RefCell::default() }
+        Self { digest: sha256_hex(text.as_bytes()), insensitive: case_insensitive, rules, literals, wild, anchored, names: RefCell::default(), directories: RefCell::default(), candidates: std::cell::Cell::new(0) }
     }
+
+    /// 🔢️ How many pattern rules were tried against a name or a path so far: the work of the matcher counted in units, so a test can bound the cost without a clock; a name and a directory are decided once each (cached), never once per path below them.
+    pub fn candidates(&self) -> u64 { self.candidates.get() }
+
+    /// 🔢️ How many rules the compiled text holds.
+    pub fn rule_count(&self) -> usize { self.rules.len() }
 
     fn by_name(&self, name: &str, directory: bool) -> i64 {
         let key = (directory, name.to_owned());
@@ -198,7 +216,7 @@ impl Ignore {
         for &position in self.wild.iter().rev() {
             let rule = &self.rules[position];
             if rule.index as i64 <= best { break; }
-            if (directory || !rule.directory) && rule.matches(name, self.insensitive) { best = rule.index as i64; break; }
+            if directory || !rule.directory { self.candidates.set(self.candidates.get() + 1); if rule.matches(name, self.insensitive) { best = rule.index as i64; break; } }
         }
         let mut names = self.names.borrow_mut();
         if names.len() > LIMIT { names.clear(); }
@@ -211,7 +229,7 @@ impl Ignore {
         for &position in self.anchored.iter().rev() {
             let rule = &self.rules[position];
             if rule.index as i64 <= best { break; }
-            if (directory || !rule.directory) && rule.matches(path, self.insensitive) { best = rule.index as i64; break; }
+            if directory || !rule.directory { self.candidates.set(self.candidates.get() + 1); if rule.matches(path, self.insensitive) { best = rule.index as i64; break; } }
         }
         usize::try_from(best).ok().and_then(|index| self.rules.get(index)).is_some_and(|rule| !rule.negate)
     }

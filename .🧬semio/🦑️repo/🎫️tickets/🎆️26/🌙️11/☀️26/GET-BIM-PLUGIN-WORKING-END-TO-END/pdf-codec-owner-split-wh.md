@@ -1,0 +1,7 @@
+# PDF Typed Codec Owner Split: WH
+
+WH stages separate 1.4 and 1.7 version-owned crates, each with its existing typed native factory and typed declaration registration. The artifact still calls the registrations in the original interleaved order and retains the original IDs, schema strings, extension behavior, capability validation and public PDF modules. No target-specific or feature gate removes native or browser behavior.
+
+The language-neutral JSON inventory records both factory IDs, artifact identity, schema, extension and all ten ordered dialect rows. The staged Rust test obtains the actual factories and completed declaration and compares them against the fixture. A separate JavaScript check compared the staged registration call order with that fixture and the native rows with the existing schema-owned PDF artifact definition; both matched. All four canonical snapshot and mutation path dependencies resolve in the live overlay. The Rust test, graph cycle check and native/browser builds have not run.
+
+The PDF workspace and artifact manifest list the new owners. Cargo.lock and the path-dependent workspace lock closure remain pending: no Cargo command was run, as instructed. Before landing or a locked build, use the repository's stage lock operation after the active build permits it; then run the inventory test, native codec/SQLite round trips and browser/WASM coverage. The per-unit memory reduction remains unmeasured. No BIM dependency or live source was edited.

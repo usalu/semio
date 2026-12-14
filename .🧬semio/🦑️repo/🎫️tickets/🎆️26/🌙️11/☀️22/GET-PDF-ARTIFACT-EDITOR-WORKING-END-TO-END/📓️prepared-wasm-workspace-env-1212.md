@@ -1,0 +1,9 @@
+# Prepared Wasm Workspace Environment
+
+At inspection, PID 56765 was the surface wasm-pack parent of Cargo PID 56811. Both exposed the exact df61503adeb5 snapshot root, origin and digest, but no `SEMIO_UNIT_CACHE_WORKSPACE_ROOT`. Cargo launched the sealed unit-cache rustc wrapper. A sampled child exited before its environment could be reread; the parent and Cargo observations do not prove any later per-child transformation.
+
+The active prepared renderer path is `🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/📸️prepared/🟦️.ts` lines 40 and 54–57. It forms its environment with `repositoryCargoSnapshotEnvironmentV1`, opens the compiler lane, and directly calls `buildWasmWebV1` with `lane.environment`. The snapshot helper in `🦑️repo/📚️library/⚡️caching/📦️artifacts/🏗️native-build/🟦️.ts` returns snapshot root, origin and digest only. This route bypasses `buildRepositoryWasmWebV1` in `🏃️process/🕸️wasm/🔣️policy/🟦️.ts`, where the workspace root was added to the separate source snapshot environment. Thus the missing value is already absent at the prepared renderer input boundary; no Cargo sanitizer is needed to explain the observation.
+
+The unit-cache wrapper uses the explicit workspace root or `checkoutRootOfScriptV1` fallback before authenticating a cut. Whether the sealed wrapper’s fallback succeeds or causes misses for specific active units was not established. No process was restarted and no code or build was changed.
+
+The shared retained Cargo snapshot environment now includes the already authenticated workspace root alongside its source root, origin and digest. The exact live grouped cut reproduced the missing field before the change (`20261212T100115716Z-63950-e4xbti`) and returned all fields after (`20261212T100131389Z-64295-fbf6zf`). Existing caller and Wasm authority tests passed 7 tests and 59 assertions (`20261212T100144935Z-64542-v432a7`). The active official owner had already loaded the former code and continues without restart.

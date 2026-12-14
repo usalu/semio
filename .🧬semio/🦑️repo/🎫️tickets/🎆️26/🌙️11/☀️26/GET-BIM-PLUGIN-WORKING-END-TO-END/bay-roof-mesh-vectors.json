@@ -1,0 +1,26 @@
+{
+  "points": 208,
+  "faces": 412,
+  "pointDigest": "7b81c26a0426c4f9e80c994bd14f8d2eb88cb9b55efebc9c0a275360c38e37a6",
+  "faceDigest": "8250a3919936ef6dd963cde5328f9448f18ec1808c9ed6231d85f10a892cac69",
+  "firstPoint": [
+    9.93372437,
+    4.167251543,
+    2.78
+  ],
+  "lastPoint": [
+    9.967020993,
+    4.145635182,
+    2.79
+  ],
+  "firstFace": [
+    1,
+    2,
+    3
+  ],
+  "lastFace": [
+    1,
+    5,
+    4
+  ]
+}

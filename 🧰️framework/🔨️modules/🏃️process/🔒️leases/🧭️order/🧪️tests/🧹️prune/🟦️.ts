@@ -2,14 +2,15 @@ import {expect,test} from "bun:test";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {ownProcessIdentityV1} from "../../../../🔖️identity/🟦️.ts";
 import {testPythonV1} from "../../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import {leaseOrderPolicyV1} from "../../🟦️.ts";
-import {leaseRegistryFolderV1,pruneLeaseRegistryIfDueV1,pruneLeaseRegistryV1} from "../../🗂️registry/🟦️.ts";
+import {leaseRegistryFolderV1,pruneLeaseRegistryIfDueV1,pruneLeaseRegistryV1,trimLeaseViolationsV1} from "../../🗂️registry/🟦️.ts";
 
 /** 🧹️ Registry pruning removes only rows of gone processes and folders of gone lease directories, at most a bounded batch per pass, resuming where the last pass stopped; the survivors equal the independent Python reading of the same rule. */
 const rules={maximumFolders:2,budgetMilliseconds:1000,idleMilliseconds:0};
 const dead=2147483646;
-const row=(pid:number,directory:string,now:number)=>JSON.stringify({version:1,pid,startedAtMs:7,updatedAtMs:now,command:"x",directory,standing:{version:1},holds:[],waits:[]});
+const row=(pid:number,directory:string,now:number)=>JSON.stringify({version:1,pid,startMs:pid===process.pid?ownProcessIdentityV1().startMs:1,startedAtMs:7,updatedAtMs:now,command:"x",directory,standing:{version:1},holds:[],waits:[]});
 function build(){
  const root=mkdtempSync(join(tmpdir(),"prune-")),base=join(root,"world"),now=Date.now()+1000;
  const folders:{name:string;directory:string;exists:boolean;live:boolean;dead:number}[]=[];
@@ -116,4 +117,18 @@ test("the declared policy retires the folder of a vanished temporary lease direc
   pruneLeaseRegistryV1(world.registry,{...policy.registry.prune,maximumFolders:100,budgetMilliseconds:1000},world.now+16*minute);
   for(const row of young)expect(existsSync(row.name),row.directory).toBe(false);
  }finally{rmSync(world.root,{recursive:true,force:true});}
+});
+
+test("violation rows older than the retention are dropped, equal to the independent Python reading, and a torn row goes too",()=>{
+ const python=testPythonV1();if(python===null)throw Error("python is required for the violation oracle");
+ const root=mkdtempSync(join(tmpdir(),"violations-")),now=1_800_000_000_000,retention=86_400_000,ages=[retention*5,retention+1,retention-1,1000,0];
+ try{
+  const path=join(root,"violations.jsonl");
+  writeFileSync(path,ages.map(age=>JSON.stringify({version:1,kind:"hold-and-wait",atMs:now-age})).join("\n")+"\n{torn\n");
+  const reading=Bun.spawnSync([python,"-c","import json,sys\nnow,keep=int(sys.argv[1]),int(sys.argv[2])\nprint(json.dumps([now-int(a) for a in json.loads(sys.argv[3]) if int(a)<keep]))",String(now),String(retention),JSON.stringify(ages)],{stdout:"pipe",stderr:"pipe"});
+  expect(reading.exitCode,reading.stderr.toString()).toBe(0);
+  expect(trimLeaseViolationsV1(root,retention,now)).toBe(3);
+  expect(readFileSync(path,"utf8").split("\n").filter(Boolean).map(line=>JSON.parse(line).atMs)).toEqual(JSON.parse(reading.stdout.toString()));
+  expect(trimLeaseViolationsV1(root,retention,now)).toBe(0);
+ }finally{rmSync(root,{recursive:true,force:true});}
 });

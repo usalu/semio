@@ -1,0 +1,57 @@
+[
+  {
+    "operation": "state",
+    "count": 0,
+    "label": "cargo:preparation:state:0"
+  },
+  {
+    "operation": "presence",
+    "count": 1,
+    "label": "cargo:preparation:presence:1"
+  },
+  {
+    "operation": "list",
+    "count": 2,
+    "label": "cargo:preparation:list:2"
+  },
+  {
+    "operation": "text",
+    "count": 3,
+    "label": "cargo:preparation:text:3"
+  },
+  {
+    "operation": "recipe",
+    "count": 4,
+    "label": "cargo:preparation:recipe:4"
+  },
+  {
+    "operation": "program",
+    "count": 5,
+    "label": "cargo:preparation:program:5"
+  },
+  {
+    "operation": "current",
+    "count": 6,
+    "label": "cargo:preparation:current:6"
+  },
+  {
+    "operation": "settle",
+    "count": 7,
+    "label": "cargo:preparation:settle:7"
+  },
+  {
+    "operation": "capture-program",
+    "count": 8,
+    "label": "cargo:preparation:capture-program:8"
+  },
+  {
+    "operation": "resolve-program",
+    "count": 9,
+    "label": "cargo:preparation:resolve-program:9"
+  },
+  {
+    "operation": "current-input",
+    "count": 10,
+    "label": "cargo:preparation:current-input:10"
+  }
+]

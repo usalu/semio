@@ -7,5 +7,5 @@ label="$1"; plant="$2"; shift 2; O="$K/🗑️generated/volume-cure/$label"; mkd
 if [ "${CATALOG:-}" = 1 ]; then spec=("vegetation/$plant" --catalog-only); else spec=(--file "$K/🗑️generated/volume-cure/cand/$plant.json"); fi
 started=$(date +%s)
 gate=(repo capacity run --memory="${MEMORY:-2200}" --); if [ "${INSIDE:-}" = 1 ]; then gate=(); fi
-(cd "$P" && "${gate[@]}" timeout "${LIMIT:-3400}" "$BUN" r3-validate.ts "${spec[@]}" --volumes "$@") > "$O/$plant.txt" 2> "$O/$plant.err"
+(cd "$P" && ${gate[@]+"${gate[@]}"} timeout "${LIMIT:-3400}" "$BUN" r3-validate.ts "${spec[@]}" --volumes "$@") > "$O/$plant.txt" 2> "$O/$plant.err"
 echo "$plant exit $? seconds $(( $(date +%s) - started )): $(grep -v '^\[capacity\]\|^Run \|^Queued' "$O/$plant.txt" | tail -1 | cut -c1-200)" | tee -a "$O/summary.txt"

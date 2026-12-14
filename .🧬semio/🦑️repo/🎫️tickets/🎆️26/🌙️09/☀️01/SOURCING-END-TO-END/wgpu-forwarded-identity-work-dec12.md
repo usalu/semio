@@ -1,0 +1,5 @@
+# WGPU forwarded identity work
+
+The mounted publication borrowed-authority path called an absent `with_forwarded_identity_work`. Added it beside the existing `MountedIdentityWork` lender. For a forwarded receipt without a lender the helper loans the current turn’s `NativeEncoderWork` to the original authority and a scope guard returns the actual performed work to the turn on completion, error, or dropped future. An identity that does not need a forwarded lender is passed through unchanged. The scoped identity API retains the original forwarded receipt and observer. This is the same lender and settlement pattern already used by the reprojection path.
+
+The existing deferred-redo integration law drives a real forwarded allocation receipt through that reprojection mechanism and checks original work against consumed fuel. It does not directly exercise this helper: the allocation port, original turn and async fixture are private to another test crate, so a direct settled/canceled test would require a substantial new harness. No build or direct helper test was run here; the coordinator owns the queued scoped typecheck.

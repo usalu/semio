@@ -1,0 +1,184 @@
+{
+  "schema": "house-fill-containment-census-v1",
+  "captures": [
+    "\ud83d\uddd1\ufe0fgenerated/acceptance-1796803866284-2d4b3063/Family-House.ifc",
+    "\ud83d\uddd1\ufe0fgenerated/house-content-preview/ifc-flight-without-body.ifc"
+  ],
+  "openings": [
+    {
+      "opening_id": 934,
+      "fill_id": 961,
+      "fill_class": "IfcDoor"
+    },
+    {
+      "opening_id": 970,
+      "fill_id": 996,
+      "fill_class": "IfcWindow"
+    },
+    {
+      "opening_id": 1005,
+      "fill_id": 1016,
+      "fill_class": "IfcWindow"
+    },
+    {
+      "opening_id": 1025,
+      "fill_id": 1036,
+      "fill_class": "IfcWindow"
+    },
+    {
+      "opening_id": 1045,
+      "fill_id": 1056,
+      "fill_class": "IfcWindow"
+    },
+    {
+      "opening_id": 1065,
+      "fill_id": 1076,
+      "fill_class": "IfcWindow"
+    },
+    {
+      "opening_id": 1086,
+      "fill_id": 1103,
+      "fill_class": "IfcWindow"
+    },
+    {
+      "opening_id": 1113,
+      "fill_id": 1124,
+      "fill_class": "IfcWindow"
+    },
+    {
+      "opening_id": 1134,
+      "fill_id": 1145,
+      "fill_class": "IfcWindow"
+    },
+    {
+      "opening_id": 1154,
+      "fill_id": 1171,
+      "fill_class": "IfcDoor"
+    },
+    {
+      "opening_id": 1180,
+      "fill_id": 1201,
+      "fill_class": "IfcWindow"
+    },
+    {
+      "opening_id": 1210,
+      "fill_id": 1231,
+      "fill_class": "IfcDoor"
+    },
+    {
+      "opening_id": 1240,
+      "fill_id": 1257,
+      "fill_class": "IfcWindow"
+    },
+    {
+      "opening_id": 1266,
+      "fill_id": 1285,
+      "fill_class": "IfcWindow"
+    },
+    {
+      "opening_id": 1294,
+      "fill_id": 1313,
+      "fill_class": "IfcWindow"
+    },
+    {
+      "opening_id": 1322,
+      "fill_id": null,
+      "fill_class": null
+    },
+    {
+      "opening_id": 1331,
+      "fill_id": 1354,
+      "fill_class": "IfcWindow"
+    },
+    {
+      "opening_id": 1363,
+      "fill_id": 1374,
+      "fill_class": "IfcDoor"
+    },
+    {
+      "opening_id": 1383,
+      "fill_id": 1404,
+      "fill_class": "IfcDoor"
+    },
+    {
+      "opening_id": 1413,
+      "fill_id": 1428,
+      "fill_class": "IfcDoor"
+    },
+    {
+      "opening_id": 1437,
+      "fill_id": 1448,
+      "fill_class": "IfcWindow"
+    },
+    {
+      "opening_id": 1457,
+      "fill_id": 1468,
+      "fill_class": "IfcDoor"
+    },
+    {
+      "opening_id": 1475,
+      "fill_id": 1486,
+      "fill_class": "IfcWindow"
+    },
+    {
+      "opening_id": 1493,
+      "fill_id": 1504,
+      "fill_class": "IfcWindow"
+    },
+    {
+      "opening_id": 1511,
+      "fill_id": 1522,
+      "fill_class": "IfcWindow"
+    },
+    {
+      "opening_id": 1529,
+      "fill_id": 1540,
+      "fill_class": "IfcWindow"
+    },
+    {
+      "opening_id": 1549,
+      "fill_id": 1560,
+      "fill_class": "IfcDoor"
+    },
+    {
+      "opening_id": 1567,
+      "fill_id": 1578,
+      "fill_class": "IfcWindow"
+    },
+    {
+      "opening_id": 1585,
+      "fill_id": 1596,
+      "fill_class": "IfcWindow"
+    },
+    {
+      "opening_id": 1605,
+      "fill_id": 1616,
+      "fill_class": "IfcWindow"
+    },
+    {
+      "opening_id": 1625,
+      "fill_id": 1640,
+      "fill_class": "IfcWindow"
+    },
+    {
+      "opening_id": 1649,
+      "fill_id": 1660,
+      "fill_class": "IfcWindow"
+    },
+    {
+      "opening_id": 1669,
+      "fill_id": 1680,
+      "fill_class": "IfcWindow"
+    },
+    {
+      "opening_id": 1689,
+      "fill_id": 1700,
+      "fill_class": "IfcWindow"
+    },
+    {
+      "opening_id": 1709,
+      "fill_id": 1720,
+      "fill_class": "IfcDoor"
+    }
+  ]
+}

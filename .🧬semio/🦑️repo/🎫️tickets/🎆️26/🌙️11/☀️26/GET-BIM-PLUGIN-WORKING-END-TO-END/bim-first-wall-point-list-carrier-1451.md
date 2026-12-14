@@ -1,0 +1,17 @@
+# BIM first-wall point list at 14:51 UTC
+
+The exact private stage `zho-house-bcf-first-wall-carrier-entry` has inventory SHA-256 `1c2f64aa758ecab1162417f361574ad928c45bce62428ba8a798c38effbfbd4d`. Guarded inspection checked 108 paths and two guarded modules. The source audit parsed 93 Rust files and found zero unconditional method collisions. Runs `20261212T145100508Z-21889-xzeq3n`, `20261212T145135587Z-22143-w6fg3r` and `20261212T145135600Z-22144-ni28zj`.
+
+## Same-writer first wall
+
+- The writer derives the pre-wall position from the actual final issued storey receipt. It checks every storey has progressed through the bound read, the final cursor has retired, and the final row in the same writer is the receipt's `IFCBUILDINGSTOREY`. The guard has no hard-coded row number. A staged extension to the spatial fixture asserts pending and complete behavior and rejection if the writer tail changes.
+- The private `StagedExport` entry drives the complete source-funded spatial prefix, then accepts the original uncut mesh. The scoped donor builds `IFCCARTESIANPOINTLIST3D` from source-issued indexed points in individually paid steps. At append, the writer verifies the predecessor and stores the assigned row ID in the same turn. Denied initial work leaves the export pending.
+- The raw House JSON puts Attic East at insertion ordinal 27. The snapshot actually stores walls in `RetainedOrderedMap`, which sorts both decoded insertion and the controlled native decode. The guard's ordinal zero identifies Attic East, the first wall in warm ordering.
+- The parallel swept-wall donor now replays point results against the actual row in the bound writer, checking source coordinates and the expected contour index before lending IDs. The lower polyline and closed-profile writer stays separate until the upper donor retains and verifies all four point IDs plus the closing reference. The current lower check also needs at least eight work units plus the caller's source-verification work. [Swept-profile review](zho-polyline-profile-review.md)
+- The staged synthetic point-list donor regression and integrated source regressions have not run. Successful source-issued mesh transfer and point-list commit in one fixture remain open, followed by the face set, placement, representations, wall product and subsequent walls. [Point-list implementation report](ifc-wall-point-list-report.md)
+
+## Runtime route
+
+The actual cold browser and native export dispatch reaches `ModelExportWork::step_original_ifc`, where the writer is currently created with `StagedExport::new_issued`. The separately reviewed graph-free carrier has no production caller. The single eventual mount is cold writer creation after the same-read carrier can produce the full export, deliver its graph and retire cleanly. [Cold export call sites and handoff](cold-ifc-mounted-carrier-entry.md)
+
+The exact native and browser source holds remained live on session `17860`. The Mac had 2.62 GB free against a 14.50 GB build floor and `g1-m15` remains retired. Fleet admission reported zero ready workers, one working, seven silent, ten offline and one absent. The native light path continued with guarded composition, source checks and independent review. No fresh native, hosted/WASM, Stdio, paired BCF or complete cold House acceptance ran. No shared source or peer output was changed. [Previous validated House geometry](bim-west-mesh-and-writer-bootstrap-1444.md)

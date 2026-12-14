@@ -1,0 +1,5 @@
+import {strict as assert} from "node:assert";
+import {Database} from "bun:sqlite";
+import fixture from "./../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🏁️completion/🧪️tests/retained-emitter-pin.json" with {type:"json"};
+import {unanimousPreparedEmitterPinV1} from "./../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🏁️completion/👓️reading/🧩️pin/🟦️.ts";
+const db=new Database(':memory:');for(const row of fixture.cases){const expected=Boolean((db.query('select count(*)>0 and count(value)=count(*) and count(distinct value)=1 as accepted from json_each(?1)').get(JSON.stringify(row.members)) as {accepted:number}).accepted);const pins=row.members.map(name=>name===null?undefined:fixture.pins[name as keyof typeof fixture.pins]),value=unanimousPreparedEmitterPinV1(pins);assert.equal(Boolean(value),expected);assert.deepEqual(value??null,row.expected===null?null:fixture.pins[row.expected as keyof typeof fixture.pins]);}db.close();console.log('Retained emitter pin oracle passed');

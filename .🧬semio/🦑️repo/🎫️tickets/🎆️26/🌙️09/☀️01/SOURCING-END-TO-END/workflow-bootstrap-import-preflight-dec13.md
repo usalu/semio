@@ -1,0 +1,7 @@
+# Workflow bootstrap import preflight
+
+The React owner log identifies the actual cut as `/Users/ueli/.lv/o/3f08/c/4121e15329e5`, with full digest `4121e15329e5ee024e56e38ecfa215bfb137b0f7bdc3cd06d47a239e66b95e34`. Its `🏃️run/🏗️bootstrap/🟦️.ts` and `📦️components/🏃️handoff/🟦️.ts` are byte-identical to their current live counterparts; every relative static import directly named by the bootstrap exists in both locations.
+
+A registered installed Repo `tools exec --light bun` dynamically imported the actual live bootstrap and printed `WORKFLOW_IMPORT_OK`, exiting successfully. This exercises the live TypeScript static linkage, including the component model handoff and its transitive static imports, without invoking the Workflow, building a component, or exercising the separate root command registry. No independent missing module or export was found in that import closure. A manually reconstructed handoff pathname initially had a spelling error; the literal path extracted from the source resolves and the failed manual lookup was not a repository defect.
+
+The handoff still selects release mode and a retained source claim, builds the model facet, nests the component readers, writes the selected descriptor/component/receipt records in owned scratch, and rechecks readers before and after the child. Static import success does not prove that the retained claim, component publication, receipt checks, native executable, or Workflow execution will succeed.

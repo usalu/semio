@@ -12,6 +12,7 @@ import {machinePathV1} from "../../../../../../../../🔨️modules/🏃️proce
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {IMAGE_RECOVERY_VOLUME_ENV_V1,type ImageRecoveryVolumeV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧭️volume/🟦️.ts";
 import resetSchema from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧬️schema/🔣️.json" with {type:"json"};
+import {casVolumeSizingRunV1,sizeCasVolumeV1} from "../../../🗄️cas/🧊️volume/📐️sizing/🟦️.ts";
 import {planNativeShardReliefV1,readNativeShardsV1,relieveNativeShardsV1} from "../🧱️native-shards/🟦️.ts";
 import {nativeShardHoldV1} from "../🧱️native-shards/🔒️hold/🟦️.ts";
 import {freeSpaceSyncV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/🟦️.ts";
@@ -221,6 +222,11 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
     const partition=measureCasPartitionV1(root);
     return (await collectCasV1({root,policy:casPartitionPolicyForV1(CAS_POLICY_V1,partition),role:"recovery",areas:await casHostAreasV1(context.home),partition,signal,dryRun})).freedBytes;
    }};
+   case "cas-volume":return{...base,measure:async()=>0,collect:async({needBytes,signal})=>{
+    if(process.platform!=="darwin"||dryRun)return 0;
+    const outcome=await sizeCasVolumeV1(root,{run:casVolumeSizingRunV1,say:context.report??(()=>undefined),signal:signal??new AbortController().signal},{needFreeBytes:needBytes});
+    return outcome.changed?outcome.availableBytes:0;
+   }};
    case "image-slack":return{...base,measure:async()=>process.platform==="darwin"?describeImageSlackV1(measureImagesV1(context.workspace)).bytes:0,describe:async()=>{const detail=describeImageSlackV1(measureImagesV1(context.workspace));return{root:detail.root,command:detail.command};},collect:async({needBytes,signal})=>{
     if(process.platform!=="darwin"||dryRun)return 0;
     const pressure=context.pressure??context.reclaimPressure;
@@ -256,8 +262,11 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
     if(before===null||before>=targetAvailableBytes)return 0;
     const quietMs=cacheLedgerV1().areas.find(area=>area.id==="source-snapshots")?.collect?.quietMs;
     if(quietMs===undefined)return 0;
-    const {snapshotPruneBackingV1}=await import("../../../📸️snapshot/🟦️.ts");
-    await snapshotPruneBackingV1(await directory(),pressure.path,now(),{targetAvailableBytes,quietMs,availableBytes},{signal});
+    const {snapshotBackingKindV1,snapshotPruneBackingV1}=await import("../../../📸️snapshot/🟦️.ts");
+    const {default:watermark}=await import("../../🧹️disk-watermark/🔣️.json",{with:{type:"json"}}),hosted=watermark.floor.sparseImages.map(image=>({mount:image.mount.replace("{home}",context.home),backing:image.backing.replace("{home}",context.home)}));
+    const base=await directory(),constrained=snapshotBackingKindV1(base,pressure.path,{hosted});
+    await snapshotPruneBackingV1(base,pressure.path,now(),{targetAvailableBytes,quietMs,availableBytes},{signal,hosted});
+    if(constrained!==undefined&&(availableBytes()??before)<targetAvailableBytes){const {pruneCheckoutSnapshotsV1}=await import("../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts");await pruneCheckoutSnapshotsV1({workspace:context.environment.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT??context.workspace,environment:context.environment,retained:3,maximumTotalBytes:Number.MAX_SAFE_INTEGER,minimumFreeBytes:0,quietMs}).catch(()=>[]);}
     return Math.max(0,(availableBytes()??before)-before);
    }};
    }

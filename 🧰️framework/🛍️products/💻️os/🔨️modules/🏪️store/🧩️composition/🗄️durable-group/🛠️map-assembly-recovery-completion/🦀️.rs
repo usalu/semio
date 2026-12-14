@@ -241,10 +241,10 @@ where
             },
             14 => {
                 let (done,receipt)=match self.decision_plan_phase {
-                    0=>{let Some(step)=native.with_effect(grant,self.parent.next_close_binding_residue_work(grant.maximum_copy_bytes)?,|_,effect|self.parent.close_binding_residue(effect)).map_err(error)?.transpose()? else{return Ok(None)};step},
-                    1=>{let Some(step)=native.with_effect(grant,self.drawing.next_close_binding_residue_work(grant.maximum_copy_bytes)?,|_,effect|self.drawing.close_binding_residue(effect)).map_err(error)?.transpose()? else{return Ok(None)};step},
-                    2=>{let Some(step)=native.with_effect(grant,self.value.next_close_binding_residue_work(grant.maximum_copy_bytes)?,|_,effect|self.value.close_binding_residue(effect)).map_err(error)?.transpose()? else{return Ok(None)};step},
-                    3=>{let Some(receipt)=native.with_effect(grant,self.decision_identity.next_close_work(grant.maximum_copy_bytes).map_err(error)?,|_,effect|self.decision_identity.close(effect)).map_err(error)?.transpose().map_err(error)? else{return Ok(None)};(self.decision_identity.ready(),receipt)},
+                    0=>{let Some(step)=native.with_effect(grant,self.parent.next_close_binding_residue_work(grant.maximum_copy_bytes)?,|_,effect|invoked(effect,|effect|self.parent.close_binding_residue(effect))).map_err(error)?.transpose()? else{return Ok(None)};step},
+                    1=>{let Some(step)=native.with_effect(grant,self.drawing.next_close_binding_residue_work(grant.maximum_copy_bytes)?,|_,effect|invoked(effect,|effect|self.drawing.close_binding_residue(effect))).map_err(error)?.transpose()? else{return Ok(None)};step},
+                    2=>{let Some(step)=native.with_effect(grant,self.value.next_close_binding_residue_work(grant.maximum_copy_bytes)?,|_,effect|invoked(effect,|effect|self.value.close_binding_residue(effect))).map_err(error)?.transpose()? else{return Ok(None)};step},
+                    3=>{let Some(receipt)=native.with_effect(grant,self.decision_identity.next_close_work(grant.maximum_copy_bytes).map_err(error)?,|_,effect|invoked(effect,|effect|self.decision_identity.close(effect).map_err(error))).map_err(error)?.transpose()? else{return Ok(None)};(self.decision_identity.ready(),receipt)},
                     _=>{let Some(receipt)=native.with_effect(grant,self.decision_encoding.next_close_work_demand(),|_,effect|self.decision_encoding.close(effect)).map_err(error)?.transpose().map_err(error)? else{return Ok(None)};(self.decision_encoding.terminal_is_empty(),receipt)},
                 };
                 if done{self.decision_plan_phase+=1;if self.decision_plan_phase==5{self.binding_step=15;}}
@@ -312,8 +312,16 @@ fn advance_binding_member<P: Send + Sync + 'static, M>(bound: &DurableStoreBound
     if !retained_clone_grant_admits(grant, demand) { return Ok((false, None)); }
     native.checkpoint().map_err(error)?;
     if demand.capacity_bytes != 0 { native.admit_turn_capacity(grant.maximum_capacity_bytes).map_err(error)?; }
+    let mut run = 1;
     if member.recovery_pack.capacity() == 0 && !bound.recovery_pack.is_empty() { member.recovery_pack = native.allocate_vec(bound.recovery_pack.len()).map_err(error)?; }
-    else if member.recovery_pack.len() < bound.recovery_pack.len() { member.recovery_pack.push(bound.recovery_pack[member.recovery_pack.len()]); }
+    else if member.recovery_pack.len() < bound.recovery_pack.len() { let start = member.recovery_pack.len(); run = (bound.recovery_pack.len() - start).min(grant.maximum_copy_bytes - size_of::<usize>()).clamp(1, 4096); member.recovery_pack.extend_from_slice(&bound.recovery_pack[start..start + run]); }
     else { member.recovery_pack_sha256 = native.copy_text(&bound.recovery_pack_sha256).map_err(error)?; member.post_generation = bound.post_generation; member.post_revision = bound.post_revision; }
-    Ok((false, Some(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, retained_capacity_bytes: demand.capacity_bytes, ..Default::default() })))
+    Ok((false, Some(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes + run - 1, retained_capacity_bytes: demand.capacity_bytes, ..Default::default() })))
+}
+
+/// 🪝️ Runs one native retirement close as the original producer action its owners require.
+fn invoked<T>(effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, call: impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<T, DurableOwnedGroupDecisionError>) -> Result<T, DurableOwnedGroupDecisionError> {
+    let (mut call, mut output) = (Some(call), None);
+    semio_framework_value::retained_clone::with_original_invocation(None, effect, &mut |effect| output = Some(call.take().expect("single original invocation")(effect))).map_err(DurableOwnedGroupDecisionError::Retirement)?;
+    output.expect("original invocation ran")
 }

@@ -1,0 +1,324 @@
+{
+  "snapshot_sha256": "739888a95a3e846ebf2c05f64c93d4daf098527bfcff26eb01f72a4d69c15a7b",
+  "historical_mutated_capture_sha256": "086009f7b431d1599100a2f9360da21428ac8a69122a747503e6777c07043195",
+  "systems": [
+    {
+      "key": "cs-din-276",
+      "source_id": 45,
+      "name": "DIN 276",
+      "source": "https://www.din.de",
+      "edition": "2018-12",
+      "references": [
+        {
+          "id": 46,
+          "code": "300",
+          "title": "Bauwerk - Baukonstruktionen",
+          "parent": 45,
+          "sort": "000000"
+        },
+        {
+          "id": 47,
+          "code": "330",
+          "title": "Außenwände/Vertikale Baukonstruktionen, außen",
+          "parent": 46,
+          "sort": "000001"
+        },
+        {
+          "id": 48,
+          "code": "331",
+          "title": "Tragende Außenwände",
+          "parent": 47,
+          "sort": "000002"
+        },
+        {
+          "id": 49,
+          "code": "332",
+          "title": "Nichttragende Außenwände",
+          "parent": 47,
+          "sort": "000003"
+        },
+        {
+          "id": 50,
+          "code": "333",
+          "title": "Außenstützen",
+          "parent": 47,
+          "sort": "000004"
+        },
+        {
+          "id": 51,
+          "code": "334",
+          "title": "Außentüren und -fenster",
+          "parent": 47,
+          "sort": "000005"
+        },
+        {
+          "id": 52,
+          "code": "337",
+          "title": "Elementierte Außenwände",
+          "parent": 47,
+          "sort": "000006"
+        },
+        {
+          "id": 53,
+          "code": "340",
+          "title": "Innenwände/Vertikale Baukonstruktionen, innen",
+          "parent": 46,
+          "sort": "000007"
+        },
+        {
+          "id": 54,
+          "code": "341",
+          "title": "Tragende Innenwände",
+          "parent": 53,
+          "sort": "000008"
+        },
+        {
+          "id": 55,
+          "code": "342",
+          "title": "Nichttragende Innenwände",
+          "parent": 53,
+          "sort": "000009"
+        },
+        {
+          "id": 56,
+          "code": "343",
+          "title": "Innenstützen",
+          "parent": 53,
+          "sort": "000010"
+        },
+        {
+          "id": 57,
+          "code": "344",
+          "title": "Innentüren und -fenster",
+          "parent": 53,
+          "sort": "000011"
+        },
+        {
+          "id": 58,
+          "code": "350",
+          "title": "Decken/Horizontale Baukonstruktionen",
+          "parent": 46,
+          "sort": "000012"
+        },
+        {
+          "id": 59,
+          "code": "351",
+          "title": "Deckenkonstruktionen",
+          "parent": 58,
+          "sort": "000013"
+        },
+        {
+          "id": 60,
+          "code": "360",
+          "title": "Dächer",
+          "parent": 46,
+          "sort": "000014"
+        },
+        {
+          "id": 61,
+          "code": "361",
+          "title": "Dachkonstruktionen",
+          "parent": 60,
+          "sort": "000015"
+        },
+        {
+          "id": 62,
+          "code": "362",
+          "title": "Dachfenster, Dachöffnungen",
+          "parent": 60,
+          "sort": "000016"
+        },
+        {
+          "id": 63,
+          "code": "363",
+          "title": "Dachbeläge",
+          "parent": 60,
+          "sort": "000017"
+        }
+      ],
+      "association": {
+        "id": 64,
+        "guid": "0wN2JiD1TYXK5ssIUDKNSl",
+        "library": 13,
+        "classification": 45
+      }
+    },
+    {
+      "key": "cs-omniclass-23",
+      "source_id": 65,
+      "name": "OmniClass Table 23 Products",
+      "source": "https://www.csiresources.org/standards/omniclass",
+      "edition": "2012",
+      "references": [
+        {
+          "id": 66,
+          "code": "23-13 00 00",
+          "title": "Structural and Exterior Enclosure Products",
+          "parent": 65,
+          "sort": "000000"
+        },
+        {
+          "id": 67,
+          "code": "23-13 35 00",
+          "title": "Framing Products",
+          "parent": 66,
+          "sort": "000001"
+        },
+        {
+          "id": 68,
+          "code": "23-13 35 11",
+          "title": "Structural Frames",
+          "parent": 67,
+          "sort": "000002"
+        },
+        {
+          "id": 69,
+          "code": "23-13 35 11 13",
+          "title": "Column Slab Frames",
+          "parent": 68,
+          "sort": "000003"
+        },
+        {
+          "id": 70,
+          "code": "23-17 00 00",
+          "title": "Openings, Passages, and Protection Products",
+          "parent": 65,
+          "sort": "000004"
+        },
+        {
+          "id": 71,
+          "code": "23-17 23 00",
+          "title": "Circulation and Escape Products",
+          "parent": 70,
+          "sort": "000005"
+        },
+        {
+          "id": 72,
+          "code": "23-17 23 17",
+          "title": "Stairs",
+          "parent": 71,
+          "sort": "000006"
+        }
+      ],
+      "association": {
+        "id": 73,
+        "guid": "0KHafue$fp__Q4avGQls0I",
+        "library": 13,
+        "classification": 65
+      }
+    },
+    {
+      "key": "cs-uniclass",
+      "source_id": 74,
+      "name": "Uniclass 2015",
+      "source": "https://uniclass.thenbs.com",
+      "edition": "EF v1.16, Pr v1.34",
+      "references": [
+        {
+          "id": 75,
+          "code": "EF_25",
+          "title": "Wall and barrier elements",
+          "parent": 74,
+          "sort": "000000"
+        },
+        {
+          "id": 76,
+          "code": "EF_25_10",
+          "title": "Walls",
+          "parent": 75,
+          "sort": "000001"
+        },
+        {
+          "id": 77,
+          "code": "EF_25_10_25",
+          "title": "External walls",
+          "parent": 76,
+          "sort": "000002"
+        },
+        {
+          "id": 78,
+          "code": "EF_25_10_30",
+          "title": "Free-standing walls",
+          "parent": 76,
+          "sort": "000003"
+        },
+        {
+          "id": 79,
+          "code": "EF_25_10_40",
+          "title": "Internal walls",
+          "parent": 76,
+          "sort": "000004"
+        },
+        {
+          "id": 80,
+          "code": "EF_25_10_60",
+          "title": "Parapet walls",
+          "parent": 76,
+          "sort": "000005"
+        },
+        {
+          "id": 81,
+          "code": "EF_25_30",
+          "title": "Openings",
+          "parent": 75,
+          "sort": "000006"
+        },
+        {
+          "id": 82,
+          "code": "Pr",
+          "title": "Products",
+          "parent": 74,
+          "sort": "000007"
+        },
+        {
+          "id": 83,
+          "code": "Pr_20",
+          "title": "Structure and general products",
+          "parent": 82,
+          "sort": "000008"
+        },
+        {
+          "id": 84,
+          "code": "Pr_20_93",
+          "title": "Unit structure and general products",
+          "parent": 83,
+          "sort": "000009"
+        },
+        {
+          "id": 85,
+          "code": "Pr_20_93_52",
+          "title": "Masonry walling units",
+          "parent": 84,
+          "sort": "000010"
+        },
+        {
+          "id": 86,
+          "code": "Pr_25",
+          "title": "Skin products",
+          "parent": 82,
+          "sort": "000011"
+        },
+        {
+          "id": 87,
+          "code": "Pr_25_71",
+          "title": "Rigid board, panel, sheet and sectional products",
+          "parent": 86,
+          "sort": "000012"
+        },
+        {
+          "id": 88,
+          "code": "Pr_25_93",
+          "title": "Unit skin products",
+          "parent": 86,
+          "sort": "000013"
+        }
+      ],
+      "association": {
+        "id": 89,
+        "guid": "0zZEdH6fydq7R1OPY71Yy9",
+        "library": 13,
+        "classification": 74
+      }
+    }
+  ]
+}

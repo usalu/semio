@@ -123,7 +123,7 @@ async fn more_live_authorities_than_pool_maintenance_hooks_retire_through_one_sh
         assert!(turns <= ARTIFACT_RETIREMENT_EVENT_TURN_BUDGET, "dropped authority retirement took {turns} hook turns: the hook re-requested itself instead of waking on progress");
         let wal = storage.wal().await;
         let writer = loop {
-            match wal.acquire_writer(&core).await {
+            match db_io_core::WalStorage::acquire_writer(&wal, &core).await {
                 Ok(writer) => break writer,
                 Err(DbError::Conflict(_)) => {
                     assert!(std::time::Instant::now() < deadline, "artifact authority retirement did not release its WAL writer");

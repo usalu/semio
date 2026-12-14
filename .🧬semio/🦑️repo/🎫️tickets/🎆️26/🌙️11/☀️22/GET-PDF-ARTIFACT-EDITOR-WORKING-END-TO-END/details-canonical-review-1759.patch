@@ -1,0 +1,73 @@
+--- a/pdf-pane-journey.ts
++++ b/pdf-pane-journey.ts
+@@ -115,34 +115,33 @@
+   }
+ }
+ 
+-/** 🗂️ Sets the title of an untitled document from the Details pane (`setSnapshotValue` on `/info/title`), then sees it in the Object pane and the Text layer and in the saved file. */
++/** 🗂️ Edits an existing title through the Details tree and checks its localized rejection. */
+ async function details(browser: Browser, language: "en" | "de") {
+-  const pane = await session(browser, language === "en" ? "en-US" : "de-DE", "details");
+-  try {
+-    const title = language === "en" ? "Details Title" : "Detailtitel";
+-    const before = await pane.titleValue(language);
+-    await pane.page.locator('[data-window-id="s.stdio.window.snapshot-details"]').click({ position: { x: 8, y: 8 } });
+-    await pane.press("setSnapshotValue");
+-    for (const [key, entry] of Object.entries({ path: "/info/title", value: title })) await (await pane.field("setSnapshotValue", key)).fill(entry);
+-    await pane.submit("setSnapshotValue");
++  const pane = await session(browser, language === "en" ? "en-US" : "de-DE", "details", { width: 1600, height: 600 });
++  try {
++    const root = pane.page.locator('[id="framework.window.sStdioWindowSnapshotDetails"]'), tree = root.locator('[data-slot="tree"]').first();
++    const menu = root.locator('[id$="stdio-snapshot-details-root-add-untyped"][role="button"]');
++    await menu.click();
++    await root.locator('[id$="stdio-snapshot-details-root-add-0"]').click({ timeout: 10000 });
++    const localized = language === "en" ? /This part of the document cannot be edited here\./u : /Dieser Teil des Dokuments kann hier nicht bearbeitet werden\./u;
++    const refused = await pane.noticeWithCode("stdio.snapshot-edit.unsupported-path", localized);
++    verdicts.push({ step: `${language}: a refused Details Add shows a localized announced alert`, pass: refused !== null && refused.role === "alert" && refused.live === "assertive", evidence: { refused, alerts: await pane.alerts(), notices: await pane.notices() } });
++    await pane.setTitle(language, "Initial title");
++    const field = root.locator('input[id$="sd-641361a1ce771173-text"]');
++    for (let i = 0; i < 15 && !(await field.isVisible()); i++) { await tree.evaluate(element => element.scrollBy({ top: 180, behavior: "instant" })); await pane.page.waitForTimeout(500); }
++    await field.waitFor({ state: "visible", timeout: 10000 });
++    const before = await field.inputValue(), title = language === "en" ? "Details Title" : "Detailtitel";
++    await field.fill(title); await field.press("Enter");
+     let shown = "";
+-    for (const deadline = Date.now() + 20_000; !shown.includes(title) && Date.now() < deadline; await pane.page.waitForTimeout(500)) shown = await pane.titleValue(language);
++    for (const deadline = Date.now() + 20000; shown !== title && Date.now() < deadline; await pane.page.waitForTimeout(500)) shown = await pane.titleValue(language);
++    const visible = await field.inputValue() === title;
+     await pane.shot(`${language}-details-1-title`);
+     const layer = await pane.page.getByText(`${language === "en" ? "Title" : "Titel"}: ${title}`, { exact: true }).isVisible();
+     const saved = await pane.save(`${language}-details.pdf`).catch(error => ({ pressed: "failed", path: "", suggested: String(error).slice(0, 120), bytes: new Uint8Array() }));
+     const inFile = titleInFile(pdfText(saved.bytes), title);
+-    verdicts.push({ step: `${language}: the Details pane sets the title of an untitled document`, pass: before === "" && shown.includes(title) && layer && inFile, evidence: { before, shown, layer, inFile, bytes: saved.bytes.byteLength, alerts: await pane.alerts(), faults: pane.faults.slice(0, 8) } });
+-    await pane.press("setSnapshotValue");
+-    if (await (await pane.field("setSnapshotValue", "path")).count() === 0) await pane.press("setSnapshotValue");
+-    for (const [key, entry] of Object.entries({ path: "/info/nonexistent", value: "x" })) await (await pane.field("setSnapshotValue", key)).fill(entry);
+-    await pane.submit("setSnapshotValue");
+-    const refused = await pane.noticeWithCode("stdio.pdf.unknown-field", labels[language].unknownField);
+-    await pane.shot(`${language}-details-2-refused`);
+-    verdicts.push({ step: `${language}: a refused Details-pane value shows the localized unknown-field notice as an announced alert`, pass: refused !== null && refused.role === "alert" && refused.live === "assertive", evidence: { refused, alerts: await pane.alerts(), notices: await pane.notices() } });
+-    consoleVerdict(`${language} details`, pane, /^warning: input #\d+ setSnapshotValue refused: dispatch-failed \(user window=s\.stdio\.window\.snapshot-details\) — stdio\.pdf\.unknown-field$/u);
+-  } finally {
+-    await pane.context.close();
+-  }
++    verdicts.push({ step: `${language}: the visible Details title updates the object, text layer and saved PDF`, pass: before === "Initial title" && visible && shown === title && layer && inFile, evidence: { before, visible, shown, layer, inFile, bytes: saved.bytes.byteLength, faults: pane.faults.slice(0, 8) } });
++    consoleVerdict(`${language} details`, pane, /^warning: input #\d+ insertSnapshotValue refused: dispatch-failed \(user window=s\.stdio\.window\.snapshot-details\) — stdio\.snapshot-edit\.unsupported-path$/u);
++  } finally { await pane.context.close(); }
+ }
+ 
+ /** 📤️ Export Document then Import Document in `language`: the exported archive imports back with the inserted text. */
+--- a/journey-kit.ts
++++ b/journey-kit.ts
+@@ -230,8 +230,11 @@
+   const pageRows = () => page.evaluate(() => [...new Set((document.body.textContent ?? "").match(/(?:Page|Seite) \d+ \/ \d+/gu) ?? [])]);
+   const canvasHash = () => page.evaluate(() => [...document.querySelectorAll("canvas")].map(canvas => { try { const data = canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data; if (data === undefined) return `${canvas.width}x${canvas.height}:gl`; let hash = 0; for (let index = 0; index < data.length; index += 4) hash = (hash * 31 + data[index] + data[index + 1] * 3 + data[index + 2] * 7) | 0; return `${canvas.width}x${canvas.height}:${hash}`; } catch { return `${canvas.width}x${canvas.height}:unreadable`; } }));
+   const insertText = async (value: string, pageNumber = "1") => {
++    const pageField = await field("insert-text", "page");
+     let pressed = await press("insert-text");
+-    if (await page.locator(await fieldSelector("insert-text", "page")).count() === 0) pressed = await press("insert-text");
++    if (pressed === "absent") pressed = await press("insert-text");
++    assert.equal(pressed, "ok", "the Insert Text command row must receive one click");
++    await pageField.waitFor({ state: "visible", timeout: 30_000 });
+     const filled: string[] = [];
+     for (const [key, entry] of Object.entries({ page: pageNumber, x: "72", y: "700", text: value, height: "14" })) {
+       await (await field("insert-text", key)).fill(entry);

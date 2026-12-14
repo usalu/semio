@@ -21,7 +21,7 @@ async fn a_graph_diff_carries_sparse_slots_and_apply_re_derives_the_triple() {
     let outcome = ::semio_os_kernel::ColdMutation::diff(&mutation, &base);
     let diff = outcome.diff();
     assert_eq!(diff.algorithm.as_deref(), Some("bfs"));
-    let applied = protocol::apply_diff_cold(&diff, &base).expect("valid mutation diff");
+    let applied = protocol::apply_diff_cold(diff, &base).expect("valid mutation diff");
     assert_eq!(applied.graph.algorithm, "bfs");
     assert_eq!((applied.notation.clone(), applied.results.clone(), applied.computed.clone()), crate::equation_children(&applied.graph, &applied.geometry));
 }

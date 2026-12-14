@@ -1,0 +1,10 @@
+{
+  "argv": ["dev", "playground", "stdio-pdf-1-7", "react", "prototype", "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],
+  "childLimits": [
+    { "milliseconds": 0, "accepted": false },
+    { "milliseconds": 14400000, "accepted": true },
+    { "milliseconds": 43200000, "accepted": true },
+    { "milliseconds": 86400000, "accepted": true },
+    { "milliseconds": 86400001, "accepted": false }
+  ]
+}

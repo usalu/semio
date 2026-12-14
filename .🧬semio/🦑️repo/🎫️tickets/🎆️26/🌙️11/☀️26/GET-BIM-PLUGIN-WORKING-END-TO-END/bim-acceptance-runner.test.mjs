@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import { Database } from "bun:sqlite";
-import { acceptanceEvidenceV1, argumentsV1, houseExportPhasesV1, ifcOracleArgsV1, provenanceInputsV1, publicationModuleV1, runScenariosV1, scenarioEnvironmentV1, scenariosV1, validateManifestV1, withAcceptanceSourceCutV1 } from "./bim-acceptance-runner.mjs";
+import { acceptanceEvidenceV1, argumentsV1, houseExportPhasesV1, ifcOracleArgsV1, provenanceInputsV1, publicationModuleV1, runScenariosV1, scenarioEnvironmentV1, scenarioOutputV1, scenariosV1, validateManifestV1, verifyBimCompilerArtifactV1, withAcceptanceSourceCutV1 } from "./bim-acceptance-runner.mjs";
 
 const args = ["--source-root", "/capture", "--provenance", "/run/provenance.json", "--component-sha256", "a".repeat(64), "--source", "changed/file.rs"];
 const command = { id: "setActiveExample", kind: "view", args: [{ id: "exampleId", required: true, schema: { kind: "string" } }], semantics: { execution: { interactiveJob: "migrated" } } };
@@ -200,7 +201,7 @@ test("gbXML observe diagnostics are isolated to the selected phase", () => {
   const other = scenarioEnvironmentV1(inherited, "a".repeat(64), options.scenarios[1], false, false, options["--gbxml-diagnostics"]);
   assert.deepEqual(flags.map(key => other[key]), [undefined, undefined, undefined, undefined]);
   const normal = scenarioEnvironmentV1(inherited, "a".repeat(64), options.scenarios[0]);
-  assert.deepEqual(flags.map(key => normal[key]), ["0", undefined, undefined, undefined]);
+  assert.deepEqual(flags.map(key => normal[key]), ["0", undefined, "1", undefined]);
   for (const extra of [
     ["--gbxml-diagnostics", "observe"],
     ["--scenario", "house", "--house-isolated", "svg", "--gbxml-diagnostics", "observe"],
@@ -214,7 +215,7 @@ test("gbXML observe diagnostics are isolated to the selected phase", () => {
 test("observed gbXML flag fixture agrees with SQLite", () => {
   const database = new Database(":memory:");
   try {
-    const oracle = database.query(`SELECT CASE WHEN ?1 = 'house-gbxml' AND NOT ?2 AND ?3 = 'observe' THEN json_array('1','observe','1','1') WHEN ?1 = 'house-gbxml' OR (?1 = 'house' AND ?2) THEN json_array('0',NULL,NULL,NULL) ELSE json_array(NULL,NULL,NULL,NULL) END AS flags`);
+    const oracle = database.query(`SELECT CASE WHEN ?1 = 'house-gbxml' AND NOT ?2 AND ?3 = 'observe' THEN json_array('1','observe','1','1') WHEN ?1 = 'house-gbxml' OR (?1 = 'house' AND ?2) THEN json_array('0',NULL,'1',NULL) ELSE json_array(NULL,NULL,NULL,NULL) END AS flags`);
     const scenarios = new Map([...scenariosV1, ...houseExportPhasesV1].map(scenario => [scenario.name, scenario]));
     const keys = ["BIM_SMOKE_GUEST_DIAGNOSTICS", "BIM_SMOKE_GUEST_CONSOLE", "BIM_SMOKE_GBXML_GUARD", "BIM_SMOKE_GBXML_PROCESS"];
     for (const { scenario, worldFormats, mode, expected } of isolatedSelections.observedDiagnostics) {
@@ -239,4 +240,82 @@ test("publication scopes match the fixture and independent SQLite resolver", asy
   } finally {
     database.close();
   }
+});
+
+test("pins explicit source bytes and refuses unsafe paths", () => {
+  const sha = "a".repeat(64);
+  const option = ["--source-sha256", sha + "=local/source.rs"];
+  const options = argumentsV1([...args, ...option]);
+  assert.equal(options.sourcePins.get("local/source.rs"), sha);
+  assert.deepEqual(options.sources, ["changed/file.rs", "local/source.rs"]);
+  assert.throws(() => argumentsV1([...args, ...option, ...option]));
+  for (const path of ["../out", "/out", "C:/out", "empty//out"]) {
+    assert.throws(() => argumentsV1([...args, "--source-sha256", sha + "=" + path]));
+  }
+});
+
+test("binds the served Wasm to a unique matching compiler artifact", () => {
+  const name = "semio_hub_bim_component";
+  const path = "/output/wasm32-wasip2/prototype/" + name + ".wasm";
+  const sha = "a".repeat(64);
+  const unit = { message: { reason: "compiler-artifact", target: { name }, filenames: [path] }, artifacts: [{ path: 0, sha256: sha, stagedSha256: sha }] };
+  const receipt = { strings: [path], units: [unit] };
+  verifyBimCompilerArtifactV1(receipt, sha);
+  assert.throws(() => verifyBimCompilerArtifactV1(receipt, "b".repeat(64)));
+  assert.throws(() => verifyBimCompilerArtifactV1({ ...receipt, units: [unit, unit] }, sha));
+  const wrongStaged = { ...unit, artifacts: [{ ...unit.artifacts[0], stagedSha256: "b".repeat(64) }] };
+  assert.throws(() => verifyBimCompilerArtifactV1({ ...receipt, units: [wrongStaged] }, sha));
+});
+
+test("House phases own separate outputs even for the same download name", async () => {
+  const parent = new URL("./🗑️generated/", import.meta.url);
+  await mkdir(parent, { recursive: true });
+  const runs = await mkdtemp(new URL("acceptance-output-", parent));
+  try {
+    const phases = houseExportPhasesV1.slice(0, 2);
+    const outputs = await Promise.all(phases.map(phase => scenarioOutputV1(runs, phase)));
+    const file = (output) => resolve(output, "same-name");
+    await Promise.all(outputs.map((output, index) => writeFile(file(output), phases[index].name, { flags: "wx" })));
+    assert.deepEqual(await Promise.all(outputs.map(output => readFile(file(output), "utf8"))), phases.map(phase => phase.name));
+    await assert.rejects(scenarioOutputV1(runs, phases[0]), { code: "EEXIST" });
+  } finally {
+    await rm(runs, { recursive: true, force: true });
+  }
+});
+
+test("keeps testing independent phases when requested and reports every failure", async () => {
+  assert.equal(argumentsV1([...args, "--keep-going"]).keepGoing, true);
+  assert.throws(() => argumentsV1([...args, "--keep-going", "--keep-going"]));
+  const rows = isolatedSelections.failurePolicy;
+  const phases = rows.map(row => houseExportPhasesV1.find(phase => phase.name === row.scenario));
+  const outcomes = new Map(rows.map(row => [row.scenario, row.status]));
+  const visited = [];
+  const failures = await runScenariosV1(async phase => {
+    visited.push(phase.name);
+    if (outcomes.get(phase.name) === "failed") throw new Error(phase.name);
+  }, phases, { keepGoing: true });
+  const database = new Database(":memory:", { strict: true });
+  try {
+    const expected = database.query("SELECT json_extract(value, '$.scenario') AS scenario, json_extract(value, '$.status') AS status FROM json_each(?) ORDER BY key").all(JSON.stringify(rows));
+    assert.deepEqual(visited, expected.map(row => row.scenario));
+    assert.deepEqual(failures.map(({ scenario, error }) => [scenario, error.message]), expected.filter(row => row.status === "failed").map(row => [row.scenario, row.scenario]));
+  } finally { database.close(); }
+});
+
+test("publication changes and cancellation stop a continuing sweep", async () => {
+  const cancelled = new AbortController();
+  const settings = { keepGoing: true, signal: cancelled.signal };
+  let actions = 0;
+  await assert.rejects(runScenariosV1(async () => { actions++; }, scenariosV1, {
+    ...settings,
+    afterScenario: async () => { throw new Error("Publication changed"); },
+  }), /Publication changed/u);
+  assert.equal(actions, 1);
+  actions = 0;
+  await assert.rejects(runScenariosV1(async () => {
+    actions++;
+    cancelled.abort(new Error("Cancelled"));
+    throw new Error("The scenario was interrupted");
+  }, scenariosV1, settings), /Cancelled/u);
+  assert.equal(actions, 1);
 });

@@ -104,7 +104,7 @@ export async function typecheckViaFleetV1(input:Readonly<{root:string;environmen
   if(done.kind==="unavailable")return local(done.reason,done.detail);
   const tail=done.tail??done.lines.join("\n"),result=parseTypecheckTailV1(tail),totals=tail.split("\n").some(line=>match(line.trimEnd(),ROW.passed)!==undefined||match(line.trimEnd(),ROW.failed)!==undefined);
   const cause=unreadableAnswerCauseV1({tail,passed:done.passed,totals,parsed:result===undefined?"invalid":(result.status==="passed")===done.passed?"agrees":"disagrees"});
-  if(result===undefined||cause!==undefined){const named=cause??"schema-invalid";bumpOffloadCountersV1(input.root,{},"unreadable-"+named);return local("unreadable-result",named+" "+done.worker);}
+  if(result===undefined||cause!==undefined){const named=cause??"schema-invalid";bumpOffloadCountersV1(input.root,{},"unreadable-result");return local("unreadable-result",named+" "+done.worker);}
   return {ran:{where:"fleet",worker:done.worker,seconds:done.seconds,reason:"auto",detail:""},result};
  }catch(error){return local("fault",String((error as Error)?.message??error));}
 }

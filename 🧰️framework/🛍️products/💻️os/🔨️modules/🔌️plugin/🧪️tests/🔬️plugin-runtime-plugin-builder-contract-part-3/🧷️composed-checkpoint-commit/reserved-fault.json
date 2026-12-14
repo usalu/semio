@@ -1,0 +1,1 @@
+{"code":"interaction.window-without-selection","message":"selection is unavailable in this window","faultPages":1,"successCompletions":0,"bounds":[{"messageBytes":282,"wireBytes":479,"code":"fixture"},{"messageBytes":283,"wireBytes":480,"code":"fixture"},{"messageBytes":284,"wireBytes":481,"code":"interactive-job.fault-capacity"}],"domainDepth":65}

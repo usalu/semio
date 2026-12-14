@@ -1,0 +1,362 @@
+{
+  "captures": [
+    {
+      "path": "🗑️generated/acceptance-1796803866284-2d4b3063/Family-House.ifc",
+      "sha256": "86eb1eb50f2bc316b46bbb7779b0a4770e77cd947856ef5d0950ad914d1b2025"
+    },
+    {
+      "path": "🗑️generated/house-content-preview/ifc-flight-without-body.ifc",
+      "sha256": "086009f7b431d1599100a2f9360da21428ac8a69122a747503e6777c07043195"
+    }
+  ],
+  "rows": [
+    {
+      "ordinal": 0,
+      "key": "o-b-door",
+      "kind": "Door",
+      "opening": 934,
+      "void": 935,
+      "host": 675,
+      "product": 961,
+      "fill": 962
+    },
+    {
+      "ordinal": 1,
+      "key": "o-b-light-n1",
+      "kind": "Window",
+      "opening": 970,
+      "void": 971,
+      "host": 647,
+      "product": 996,
+      "fill": 997
+    },
+    {
+      "ordinal": 2,
+      "key": "o-b-light-n2",
+      "kind": "Window",
+      "opening": 1005,
+      "void": 1006,
+      "host": 647,
+      "product": 1016,
+      "fill": 1017
+    },
+    {
+      "ordinal": 3,
+      "key": "o-b-light-s1",
+      "kind": "Window",
+      "opening": 1025,
+      "void": 1026,
+      "host": 659,
+      "product": 1036,
+      "fill": 1037
+    },
+    {
+      "ordinal": 4,
+      "key": "o-b-light-s2",
+      "kind": "Window",
+      "opening": 1045,
+      "void": 1046,
+      "host": 659,
+      "product": 1056,
+      "fill": 1057
+    },
+    {
+      "ordinal": 5,
+      "key": "o-b-light-w",
+      "kind": "Window",
+      "opening": 1065,
+      "void": 1066,
+      "host": 685,
+      "product": 1076,
+      "fill": 1077
+    },
+    {
+      "ordinal": 6,
+      "key": "o-g-bay-1",
+      "kind": "Window",
+      "opening": 1086,
+      "void": 1087,
+      "host": 706,
+      "product": 1103,
+      "fill": 1104
+    },
+    {
+      "ordinal": 7,
+      "key": "o-g-bay-2",
+      "kind": "Window",
+      "opening": 1113,
+      "void": 1114,
+      "host": 706,
+      "product": 1124,
+      "fill": 1125
+    },
+    {
+      "ordinal": 8,
+      "key": "o-g-bay-3",
+      "kind": "Window",
+      "opening": 1134,
+      "void": 1135,
+      "host": 706,
+      "product": 1145,
+      "fill": 1146
+    },
+    {
+      "ordinal": 9,
+      "key": "o-g-cellar-door",
+      "kind": "Door",
+      "opening": 1154,
+      "void": 1155,
+      "host": 722,
+      "product": 1171,
+      "fill": 1172
+    },
+    {
+      "ordinal": 10,
+      "key": "o-g-cellar-north",
+      "kind": "Window",
+      "opening": 1180,
+      "void": 1181,
+      "host": 752,
+      "product": 1201,
+      "fill": 1202
+    },
+    {
+      "ordinal": 11,
+      "key": "o-g-entry",
+      "kind": "Door",
+      "opening": 1210,
+      "void": 1211,
+      "host": 762,
+      "product": 1231,
+      "fill": 1232
+    },
+    {
+      "ordinal": 12,
+      "key": "o-g-hall-west",
+      "kind": "Window",
+      "opening": 1240,
+      "void": 1241,
+      "host": 802,
+      "product": 1257,
+      "fill": 1258
+    },
+    {
+      "ordinal": 13,
+      "key": "o-g-kitchen-east",
+      "kind": "Window",
+      "opening": 1266,
+      "void": 1267,
+      "host": 742,
+      "product": 1285,
+      "fill": 1286
+    },
+    {
+      "ordinal": 14,
+      "key": "o-g-kitchen-north",
+      "kind": "Window",
+      "opening": 1294,
+      "void": 1295,
+      "host": 752,
+      "product": 1313,
+      "fill": 1314
+    },
+    {
+      "ordinal": 15,
+      "key": "o-g-kitchen-void",
+      "kind": "Void",
+      "opening": 1322,
+      "void": 1323,
+      "host": 722
+    },
+    {
+      "ordinal": 16,
+      "key": "o-g-living",
+      "kind": "Window",
+      "opening": 1331,
+      "void": 1332,
+      "host": 762,
+      "product": 1354,
+      "fill": 1355
+    },
+    {
+      "ordinal": 17,
+      "key": "o-g-living-door",
+      "kind": "Door",
+      "opening": 1363,
+      "void": 1364,
+      "host": 776,
+      "product": 1374,
+      "fill": 1375
+    },
+    {
+      "ordinal": 18,
+      "key": "o-g-patio",
+      "kind": "Door",
+      "opening": 1383,
+      "void": 1384,
+      "host": 762,
+      "product": 1404,
+      "fill": 1405
+    },
+    {
+      "ordinal": 19,
+      "key": "o-g-wc-door",
+      "kind": "Door",
+      "opening": 1413,
+      "void": 1414,
+      "host": 722,
+      "product": 1428,
+      "fill": 1429
+    },
+    {
+      "ordinal": 20,
+      "key": "o-g-wc-north",
+      "kind": "Window",
+      "opening": 1437,
+      "void": 1438,
+      "host": 752,
+      "product": 1448,
+      "fill": 1449
+    },
+    {
+      "ordinal": 21,
+      "key": "o-u-bath-door",
+      "kind": "Door",
+      "opening": 1457,
+      "void": 1458,
+      "host": 816,
+      "product": 1468,
+      "fill": 1469
+    },
+    {
+      "ordinal": 22,
+      "key": "o-u-bath-north",
+      "kind": "Window",
+      "opening": 1475,
+      "void": 1476,
+      "host": 893,
+      "product": 1486,
+      "fill": 1487
+    },
+    {
+      "ordinal": 23,
+      "key": "o-u-bay-1",
+      "kind": "Window",
+      "opening": 1493,
+      "void": 1494,
+      "host": 847,
+      "product": 1504,
+      "fill": 1505
+    },
+    {
+      "ordinal": 24,
+      "key": "o-u-bay-2",
+      "kind": "Window",
+      "opening": 1511,
+      "void": 1512,
+      "host": 847,
+      "product": 1522,
+      "fill": 1523
+    },
+    {
+      "ordinal": 25,
+      "key": "o-u-bay-3",
+      "kind": "Window",
+      "opening": 1529,
+      "void": 1530,
+      "host": 847,
+      "product": 1540,
+      "fill": 1541
+    },
+    {
+      "ordinal": 26,
+      "key": "o-u-child-door",
+      "kind": "Door",
+      "opening": 1549,
+      "void": 1550,
+      "host": 913,
+      "product": 1560,
+      "fill": 1561
+    },
+    {
+      "ordinal": 27,
+      "key": "o-u-child-east",
+      "kind": "Window",
+      "opening": 1567,
+      "void": 1568,
+      "host": 883,
+      "product": 1578,
+      "fill": 1579
+    },
+    {
+      "ordinal": 28,
+      "key": "o-u-child-north-1",
+      "kind": "Window",
+      "opening": 1585,
+      "void": 1586,
+      "host": 893,
+      "product": 1596,
+      "fill": 1597
+    },
+    {
+      "ordinal": 29,
+      "key": "o-u-child-north-2",
+      "kind": "Window",
+      "opening": 1605,
+      "void": 1606,
+      "host": 893,
+      "product": 1616,
+      "fill": 1617
+    },
+    {
+      "ordinal": 30,
+      "key": "o-u-landing-north",
+      "kind": "Window",
+      "opening": 1625,
+      "void": 1626,
+      "host": 893,
+      "product": 1640,
+      "fill": 1641
+    },
+    {
+      "ordinal": 31,
+      "key": "o-u-landing-south",
+      "kind": "Window",
+      "opening": 1649,
+      "void": 1650,
+      "host": 903,
+      "product": 1660,
+      "fill": 1661
+    },
+    {
+      "ordinal": 32,
+      "key": "o-u-landing-west",
+      "kind": "Window",
+      "opening": 1669,
+      "void": 1670,
+      "host": 923,
+      "product": 1680,
+      "fill": 1681
+    },
+    {
+      "ordinal": 33,
+      "key": "o-u-master",
+      "kind": "Window",
+      "opening": 1689,
+      "void": 1690,
+      "host": 903,
+      "product": 1700,
+      "fill": 1701
+    },
+    {
+      "ordinal": 34,
+      "key": "o-u-master-door",
+      "kind": "Door",
+      "opening": 1709,
+      "void": 1710,
+      "host": 913,
+      "product": 1720,
+      "fill": 1721
+    }
+  ]
+}

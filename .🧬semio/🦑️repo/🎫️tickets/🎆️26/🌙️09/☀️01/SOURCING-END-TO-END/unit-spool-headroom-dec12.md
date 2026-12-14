@@ -1,0 +1,7 @@
+# Shared compiler spool pin headroom audit — 2026-12-12
+
+At approximately 15:22 UTC the native CAS census reported 13,898 pinned objects totaling 11,562,426,302 bytes under the shared unit-spool-d7af401923b88298 holder, zero unreferenced objects, and a 1 GiB effective cap. Fleet status reported scheduler HTTP 401. The spool is for the shared compiler unit-cache root, not an individual retired build.
+
+The actual uploader lock records PID 58947, which was alive with a heartbeat younger than one second; the spool contained 4,323 queued jobs. The uploader is intentionally detached, so the doctor orphan designation does not establish abandonment. The uploader source derives the holder from the root, pins the waiting jobs’ object digests, refreshes the pin, and removes jobs only on successful or terminal settlement or the authored 24-hour age bound. Its current down-client path refills expired jobs and processes them before checking client availability. Its registered sidecar can restart a missing worker. The queue retains local keys against unit-cache sweeping. The internal drop operation only accepts already-retired local keys; no such eligible subset was established here.
+
+Ordinary unreferenced CAS collection has no eligible bytes in this census. Neither a supported immediate inactive-only drain nor proof that these queued units are disposable was found. Do not remove the pin, spool, or live worker on this evidence. No mutation was performed.

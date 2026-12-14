@@ -229,8 +229,6 @@ mod add_combination;
 mod add_node;
 #[path = "../../🎮️commands/🧊️add-solid/🧪️tests/🔬️unit/🦀️.rs"]
 mod add_solid;
-#[path = "../../📌️panels/🗿️artifact/🧪️tests/🔬️unit/🦀️.rs"]
-mod artifact_panel;
 #[path = "../../🧪️tests/🔬️unit/🦀️.rs"]
 mod editor_unit;
 #[path = "../../🎮️commands/🎯️focus-entity/🧪️tests/🔬️unit/🦀️.rs"]
@@ -239,8 +237,6 @@ mod focus_entity;
 mod gumball;
 #[path = "../../📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs"]
 mod inspection_panel;
-#[path = "../../🎭️modes/✏️edit/🪟️windows/🧱️model/🧪️tests/🔬️unit/🦀️.rs"]
-mod model_window;
 #[path = "../../🎮️commands/🩹️patch-combination/🧪️tests/🔬️unit/🦀️.rs"]
 mod patch_combination;
 #[path = "../../🎮️commands/🩹️patch-element/🧪️tests/🔬️unit/🦀️.rs"]

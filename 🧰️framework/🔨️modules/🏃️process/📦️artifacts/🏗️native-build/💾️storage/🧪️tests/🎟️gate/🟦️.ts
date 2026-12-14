@@ -1,11 +1,12 @@
 import{expect}from"bun:test";
-import{mkdtempSync}from"node:fs";
+import{mkdtempSync,rmSync}from"node:fs";
+import{tmpdir}from"node:os";
 import{join}from"node:path";
 import Ajv from"ajv";
 import{defineTestAdapter,type AdapterContext}from"@semio-tech/framework/test/adapter";
 import{runToolSyncV1}from"../../../../../🧰️tools/🏃️run/🟦️.ts";
 import{acquireNativeStorageV1,ordinaryNativeStoragePortV1,requireNativeStorageReservationV1}from"../../🟦️.ts";
-import{createScriptProcessEnvelope,createIssuedResourceControlV1,createRenewableIssuedResourceControlV1,createRequestedIssuedResourceControlV1,withRequestedIssuedResourceControlV1,withScriptProcessEnvelope}from"../../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
+import{createIssuedResourceControlV1,createRenewableIssuedResourceControlV1,createRequestedIssuedResourceControlV1,withRequestedIssuedResourceControlV1}from"../../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 import type{ResourceLeaseControl}from"../../../../../🔒️leases/🎛️control/🟦️.ts";
 import schema from"../../🧬️schema/🎟️gate.json";
 
@@ -40,10 +41,11 @@ function rowsOf(ctx:AdapterContext,expected:"accepted"|"refused"):Relation[]{
 }
 
 async function gate(ctx:AdapterContext,rows:readonly Relation[]):Promise<Record<string,string>>{
- const root=mkdtempSync(join(ctx.workDir,"gate-")),policy={version:1 as const,root,leaseDirectory:join(root,"leases"),capacityBytes:100,maximumWorkspaceBytes:100,maximumArtifactBytes:100};
+ const root=mkdtempSync(join(tmpdir(),"gate-")),policy={version:1 as const,root,leaseDirectory:join(root,"leases"),capacityBytes:100,maximumWorkspaceBytes:100,maximumArtifactBytes:100};
  const port={...ordinaryNativeStoragePortV1(),withOperation:<T>(actual:ResourceLeaseControl,run:(control:ResourceLeaseControl)=>Promise<T>)=>run(actual),withJournal:<T>(actual:ResourceLeaseControl,run:(control:ResourceLeaseControl)=>Promise<T>)=>run(actual),observe:async()=>({root,identity:"gate-fixture",maximumPhysicalBytes:100}),recheck:async()=>{},syncMetadata:async()=>{},retire:async()=>{}};
  const controls=new Map<string,ResourceLeaseControl>(),projection:Record<string,string>={};
- await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"fixture:gate",maximumElapsedMilliseconds:0},{fixture:"gate"},Date.now()),async original=>{
+ try{
+  const original=ctx.invocation;
   const top=createIssuedResourceControlV1(original,"fixture:gate-top",600000),issuer=createRequestedIssuedResourceControlV1(top,500000),narrowed=createRequestedIssuedResourceControlV1(issuer,400000),renewable=createRenewableIssuedResourceControlV1(issuer,{idleMilliseconds:300000,maximumMilliseconds:450000},1),grandchild=createRequestedIssuedResourceControlV1(narrowed,300000),sibling=createRequestedIssuedResourceControlV1(top,400000),unrelated=createIssuedResourceControlV1(original,"fixture:gate-unrelated",350000);
   for(const[name,control]of Object.entries({"top":top,"issuer":issuer,"narrowed-child":narrowed,"renewable-child":renewable,"grandchild":grandchild,"sibling":sibling,"unrelated-original-control":unrelated}))controls.set(name,control);
   await withRequestedIssuedResourceControlV1(issuer,450000,async phase=>{controls.set("retired-child",phase);});
@@ -54,7 +56,7 @@ async function gate(ctx:AdapterContext,rows:readonly Relation[]):Promise<Record<
    try{requireNativeStorageReservationV1(reservation,presented);projection[row.relation]="accepted";}catch(error){expect(String(error),JSON.stringify(row)).toContain(row.failure??"");projection[row.relation]="refused";}
    expect(projection[row.relation],JSON.stringify(row)).toBe(row.expected);
   }
- });
+ }finally{rmSync(root,{recursive:true,force:true});}
  return projection;
 }
 

@@ -1,0 +1,7 @@
+# Retained Browser Implementation Custody
+
+The retained release factory browser facet now requires the actual sealed loader Source selection, not a contemporaneous live-file hash. Both existing Bun and Node captured loaders inject semioCapturedPhysicalSources into the source-closure owner. The new owner check requires that selection root equal the invocation authority codeRoot, requires the browser commands implementation entry, and compares each bounded captured Source digest with a stable no-follow read from the held physical cut. Missing attestation, a changed or missing cut file, a different code root, or an absent entry fails closed. Prototype, ordinary and retained model routes do not execute this gate.
+
+The language-neutral fixture covers the admitted same-cut case, changed cut, wrong code root, missing entry/file and duplicate paths, with AJV and SQLite independently checking the expected cases. Red run 20261212T110811683Z-41545-bf98bs preceded implementation; focused run 20261212T110936433Z-42814-7jmxb9 passed five tests and 45 assertions across selection, browser authority and receipt checks. The comparison fixture exercises the data check; a live sealed loader with a full retained release build was not run. The whole captured parent selection must exist identically in the cut; absence is intentionally refused.
+
+Changed: framework repository library 🏗️build/📥️source/🔏️closure/🟦️.ts and 🧩️cut/{🟦️.ts,🧪️tests/🔣️.json,🧪️tests/🟦️.test.ts}; framework plugin 🏗️build/🧩️driver-stages/🟦️.ts.

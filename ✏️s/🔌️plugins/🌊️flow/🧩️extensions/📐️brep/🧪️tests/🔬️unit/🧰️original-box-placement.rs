@@ -1,4 +1,4 @@
-//! 📐️ Authored placement fixture for retained Box operations.
+/// 📐️ Authored placement fixture for retained Box operations.
 
 fn placed_finish_box(
     registry:&Registry,shape:&Value,origin:[f64;3],angles:[f64;2],mirrored:bool,

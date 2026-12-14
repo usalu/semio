@@ -1,0 +1,7 @@
+# Fleet Setup Wait
+
+Play run `20261212T163127773Z-91199-ihly65` repeatedly logs a scheduler helper wait. The setup install client retries any claim other than granted/full, including `stored`, and also retries after an await response `stored` when no valid install manifest can be restored. Those immediate responses can generate an unbounded high-rate loop until the 1,800,000 ms acquisition deadline, after which it builds locally. The log does not include claim state, key, or owner, so this exact failure mechanism and any remote owner remain unverified for the active run.
+
+The live install client now falls back locally when a stored claim or stored await result has no restorable manifest, and rejects unexpected await states into the same local route. Existing held/timeout/lapsed claim behavior remains. A focused fake server regression failed before repair (`20261212T165520144Z-7575-yf9nd2`) and passed after (`20261212T165532901Z-7724-0tp3bz`, four assertions). The active release uses already captured code and is unaffected by this source edit; no service or release was stopped.
+
+The bounded fallback also handles immediate server timeouts and three immediate lapses; the thresholds are owned by the fleet-fetch schema. The combined focused cases plus the existing real two-machine claim/restore test passed in `20261212T165717694Z-8928-r00mwl` (3 tests, 13 assertions). `SEMIO_FLEET_FETCH=off` selects local setup for a newly launched process; the current captured process cannot adopt an environment change.

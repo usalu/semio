@@ -6,6 +6,7 @@ mod tests {
     use std::sync::Arc;
     use store::{os_store::backbone::MemoryBackbone, os_store::backbone::MemoryBackbonePort};
     use semio_ui_locale::LocalizedLabel;
+    use crate::open_file_space_backbone;
     use semio_ui_declaration::ui::SurfaceKind;
 
     include!("🔌️plugin-registry-and-hot-swap/🦀️.rs");

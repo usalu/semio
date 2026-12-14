@@ -42,8 +42,6 @@
         "platform": {
           "enum": [
             "darwin",
-            "linux",
-            "win32",
             "freebsd"
           ]
         },
@@ -93,9 +91,7 @@
         },
         "platform": {
           "enum": [
-            "darwin",
-            "linux",
-            "win32"
+            "darwin"
           ]
         },
         "wantBytes": {
@@ -172,8 +168,6 @@
         "platform": {
           "enum": [
             "darwin",
-            "linux",
-            "win32",
             "freebsd"
           ]
         },
@@ -224,8 +218,6 @@
         "platform": {
           "enum": [
             "darwin",
-            "linux",
-            "win32",
             "freebsd"
           ]
         },

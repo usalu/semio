@@ -1,0 +1,7 @@
+# Retained Release Factory Plan Projection
+
+The explicit release factory projection uses the same physical manifest, WIT identity, Cargo workspace and cdylib checks as prototype factory planning, while selecting the release profile. The ordinary release plan continues to select the catalog root and ordinary prototype behavior is unchanged. The retained-claim entry point checks the exact active claim and selected plugin subset before and after projection. Its result is plan data only: the existing root preparation claim does not authorize factory declarations or compilation, which requires a separate exact held shard batch and claimant issuance.
+
+Run 20261212T095840239Z-60747-ozwbh2 failed before implementation because the release factory projection did not exist. Focused run 20261212T100144275Z-64519-w0eahy passed 9 tests and 140 assertions, including language-neutral fixture cases, AJV and SQLite oracle, prototype versus root release versus explicit factory release, invalid selection, inactive claim and a changed claim. The claim test uses a seam. The pre-existing actual held Cargo test fails at preparation lease storage under the mandated ticket scratch path before claim issuance; this same failure was reproduced with its original fixture in run 20261212T100006083Z-62530-3auxk1. No path validator was relaxed and no heavy build was started.
+
+Files: 📸️plan/🟦️.ts, 📸️plan/🔏️retained/🟦️.ts, 📸️plan/🧪️tests/🟦️.ts, 📸️plan/🧪️tests/🔣️.json, and 📸️plan/🔏️retained/🧪️tests/factory-projection.json and factory-projection.test.ts.

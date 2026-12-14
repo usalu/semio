@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-ui-wgpu-layout-laws",
+ "family": "tests",
+ "workspace": "🧰️framework/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261213T0000",
+ "origin": "g1-server",
+ "atMs": 1797144853868,
+ "digest": "c2e72a38ae7cc21b",
+ "firstError": {
+  "code": "E0616",
+  "target": "lib:semio_ui_wgpu_layout_laws",
+  "message": "field `grids` of struct `semio_ui_wgpu_layout::flex::FlexTree` is private",
+  "file": "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🧱️layout-stack/🧪️tests/🥣️companion/📦️packages/🦀️rust/../../🔬️flex-unit/../../../../../../🧪️tests/🔬️targets-wgpu-flex-unit/🦀️.rs",
+  "line": 28
+ }
+}

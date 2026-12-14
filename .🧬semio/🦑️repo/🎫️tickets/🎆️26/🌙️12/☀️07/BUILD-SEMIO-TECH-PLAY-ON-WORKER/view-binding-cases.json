@@ -1,0 +1,8 @@
+[
+  {"view": ["window-a", "editor"], "address": ["window-a", "editor"], "bound": true},
+  {"view": ["window-a", "editor"], "address": ["window-b", "editor"], "bound": false},
+  {"view": ["window-a", "editor"], "address": ["window-a", "preview"], "bound": false},
+  {"view": [null, null], "address": ["window-a", "editor"], "bound": false},
+  {"view": ["window-a", null], "address": ["window-a", "editor"], "bound": false},
+  {"view": [null, "editor"], "address": ["window-a", "editor"], "bound": false}
+]

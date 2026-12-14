@@ -1,0 +1,51 @@
+[
+  {
+    "kind": "text-editor",
+    "spine": {
+      "buffer": "old"
+    },
+    "texts": [
+      [
+        "framework.scene.text.buffer",
+        "new"
+      ]
+    ],
+    "expected": {
+      "buffer": "new"
+    }
+  },
+  {
+    "kind": "canvas-2d",
+    "spine": {
+      "layersJson": "[]"
+    },
+    "texts": [
+      [
+        "framework.scene.canvas2d.layers",
+        "[{\"id\":1}]"
+      ],
+      [
+        "framework.scene.canvas2d.overlayLayers",
+        "[{\"id\":2}]"
+      ]
+    ],
+    "expected": {
+      "layersJson": "[{\"id\":1},{\"id\":2}]"
+    }
+  },
+  {
+    "kind": "unknown",
+    "spine": {
+      "value": "intact"
+    },
+    "texts": [
+      [
+        "unknown",
+        "ignored"
+      ]
+    ],
+    "expected": {
+      "value": "intact"
+    }
+  }
+]

@@ -152,9 +152,11 @@ fn durable_owned_group_decision_matches_neutral_canonical_hash_and_bounds() {
     assert!(framed_bytes <= 507_904);
 }
 
-#[test]
-fn durable_group_journal_record_projects_edits_only_after_all_three_bound_outcomes_verify() {
-    let decision = decision();
+#[semio_framework_async_macros::async_test]
+async fn durable_group_journal_record_projects_edits_only_after_all_three_bound_outcomes_verify() {
+    let (mut parent_store, mut drawing_store, mut value_store) = owned_three_stores().await;
+    let bound = bound_three(&parent_store, &drawing_store, &value_store);
+    let decision = bound.decision().clone();
     let canonical_pack = decision.encode_pack();
     let record = DurableOwnedGroupJournalRecordV1::admit_canonical(canonical_pack.clone()).expect("Store derives identity from the complete canonical decision");
     assert!(matches!(DurableOwnedGroupJournalRecordV1::admit(canonical_pack, &"0".repeat(64)), Err(DurableOwnedGroupDecisionError::InvalidHash)));
@@ -173,6 +175,8 @@ fn durable_group_journal_record_projects_edits_only_after_all_three_bound_outcom
         assert_eq!(edit.mutation_meta.len(), 1);
         assert_eq!(edit.mutation_meta[0].group_id.as_deref(), Some(decision.decision_sha256.as_str()));
     }
+    drop(bound);
+    close_demo_artifact_store(&mut value_store); close_demo_artifact_store(&mut drawing_store); close_demo_artifact_store(&mut parent_store);
 }
 
 #[test]
@@ -309,22 +313,22 @@ fn durable_semantic_sources_preserve_original_decision_order_without_value_proje
 #[test]
 fn durable_pack_planning_borrows_original_and_reports_codec_heap_and_cancellation() {
     use semio_framework_value::{NativeEncodeControl, RetainedCloneGrant};
-    let law:serde_json::Value=serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../../📦️prepared/🔗️binding/🧫️fixtures/🔣️.json")).unwrap();let policy=&law["packPlanning"];
+    let law:serde_json::Value=serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../../📦️prepared/🔗️binding/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let policy=&law["packPlanning"];
     let source=decision();let address=&source as *const _ as usize;let expected=source.encode_pack();
     let prefix=(0..semio_os_semio::declared_envelope_prefix_len(<DurableOwnedThreeMemberDecisionV1 as ArtifactDsl>::envelope_id(),semio_os_semio::Component::Pack,1).unwrap()).map(|offset|semio_os_semio::declared_binary_prefix_byte(<DurableOwnedThreeMemberDecisionV1 as ArtifactDsl>::envelope_id(),semio_os_semio::Component::Pack,1,offset).unwrap().unwrap()).collect::<Vec<_>>();assert_eq!(hex_string(&prefix),policy["prefixHex"].as_str().unwrap());
     for cancel in [false,true] {
-        let mut output=planning::DurablePackOutputV1::default();let mut accepted=|_|true;let mut native=NativeEncodeControl::new_retained(&mut accepted);let mut turns=0;
+        let mut output=planning::DurablePackOutputV1::default();let mut turns=0;
         while !output.ready() {
             let demand=output.next_demand().unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth.max(1)};
             for denied in [RetainedCloneGrant{maximum_items:0,..grant},RetainedCloneGrant{maximum_copy_bytes:0,..grant},RetainedCloneGrant{maximum_capacity_bytes:0,..grant},RetainedCloneGrant{maximum_depth:0,..grant},RetainedCloneGrant{maximum_release_bytes:0,..grant}] {
                 if denied.maximum_items!=0&&denied.maximum_copy_bytes>=demand.copy_bytes&&denied.maximum_capacity_bytes>=demand.capacity_bytes&&denied.maximum_depth>=demand.depth&&denied.maximum_release_bytes>=demand.release_bytes{continue;}
-                let (receipt,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||output.advance(&source,<DurableOwnedThreeMemberDecisionV1 as ArtifactDsl>::envelope_id(),DURABLE_OWNED_GROUP_EVENT_MAX_BYTES,denied,&mut native).unwrap());assert_eq!(receipt,Default::default());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
+                let (receipt,heap)=encode_turn(|native|semio_framework_trace::observe_heap_allocations_on_this_thread(||output.advance(&source,<DurableOwnedThreeMemberDecisionV1 as ArtifactDsl>::envelope_id(),DURABLE_OWNED_GROUP_EVENT_MAX_BYTES,denied,native)));let receipt=receipt.unwrap();assert_eq!(receipt,Default::default());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
             }
-            let (receipt,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||output.advance(&source,<DurableOwnedThreeMemberDecisionV1 as ArtifactDsl>::envelope_id(),DURABLE_OWNED_GROUP_EVENT_MAX_BYTES,grant,&mut native).unwrap());assert!(receipt.fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes));assert_eq!(&source as *const _ as usize,address);turns+=1;
+            let (receipt,heap)=encode_turn(|native|semio_framework_trace::observe_heap_allocations_on_this_thread(||output.advance(&source,<DurableOwnedThreeMemberDecisionV1 as ArtifactDsl>::envelope_id(),DURABLE_OWNED_GROUP_EVENT_MAX_BYTES,grant,native)));let receipt=receipt.unwrap();assert!(receipt.fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes));assert_eq!(&source as *const _ as usize,address);turns+=1;
             if cancel&&turns==policy["cancelTurn"].as_u64().unwrap() {let demand=output.next_demand().unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth.max(1)};let mut canceled=|_|false;let mut control=NativeEncodeControl::new_retained(&mut canceled);let(reason,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||output.advance(&source,<DurableOwnedThreeMemberDecisionV1 as ArtifactDsl>::envelope_id(),DURABLE_OWNED_GROUP_EVENT_MAX_BYTES,grant,&mut control).unwrap_err());assert_eq!(reason.kind,semio_framework_value::ValueRefusalKind::Canceled);assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));break;}assert!(turns<policy["maximumTurns"].as_u64().unwrap(),"retained default codec makes progress");
         }
         if !cancel {let demand=output.next_take_demand();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_depth:1,..Default::default()};let(bytes,receipt)=output.take(grant).unwrap();assert!(receipt.fits(grant));assert_eq!(bytes,expected);assert_eq!(DurableOwnedThreeMemberDecisionV1::decode_pack(&bytes).unwrap(),source);}
-        while !output.terminal_is_empty() {let demand=output.next_close_demand().unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth.max(1)};let work=output.next_close_work_demand();let(receipt,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||native.with_effect(grant,work,|_,effect|output.close(effect)).unwrap().unwrap().unwrap());assert!(receipt.fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes));}
+        while !output.terminal_is_empty() {let demand=output.next_close_demand().unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth.max(1)};let work=output.next_close_work_demand();let(receipt,heap)=encode_turn(|native|semio_framework_trace::observe_heap_allocations_on_this_thread(||native.with_effect(grant,work,|_,effect|output.close(effect)).unwrap().unwrap().unwrap()));assert!(receipt.fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes));}
     }
 }
 
@@ -332,7 +336,7 @@ fn durable_pack_planning_borrows_original_and_reports_codec_heap_and_cancellatio
 fn durable_canonical_planning_preserves_source_and_reports_each_physical_turn() {
     use semio_framework_trace::observe_heap_allocations_on_this_thread as observe;
     use semio_framework_value::{NativeEncodeControl, RetainedCloneGrant};
-    let law: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../../📦️prepared/🔗️binding/🧫️fixtures/🔣️.json")).unwrap();
+    let law: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../../📦️prepared/🔗️binding/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     let policy = &law["planningOutput"];
     for source in policy["sources"].as_array().unwrap() {
         let expected = source.as_str().unwrap();
@@ -418,7 +422,7 @@ fn durable_boxed_terminal_retirement_requires_its_exact_release_grant(){
         fn next_release_byte_demand(&self)->Result<usize,ValueError>{Ok(0)}
         fn next_depth_demand(&self)->Result<usize,ValueError>{Ok(0)}
     }
-    let law:serde_json::Value=serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../../📦️prepared/🔗️binding/🧫️fixtures/🔣️.json")).unwrap();
+    let law:serde_json::Value=serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../../📦️prepared/🔗️binding/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     let depth=law["boxedTerminalRetirement"]["depth"].as_u64().unwrap()as usize;
     for row in law["boxedTerminalRetirement"]["cases"].as_array().unwrap(){
         let mut owner:Option<Box<dyn ErasedSnapshotRetirement>>=Some(Box::new(Terminal(true)));
@@ -434,7 +438,7 @@ fn durable_boxed_terminal_retirement_requires_its_exact_release_grant(){
 #[test]
 fn durable_edit_wire_projection_preserves_sequence_without_changing_semantic_seal(){
     use semio_framework_value::{NativeEncodeControl,RetainedCloneGrant};
-    let policy:serde_json::Value=serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../../📦️prepared/🔗️binding/🧫️fixtures/🔣️.json")).unwrap();
+    let policy:serde_json::Value=serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../../📦️prepared/🔗️binding/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     let original=Edit::<bool>{id:"wire-edit".into(),actor:None,line:None,forwards:vec![true],inverse:Default::default(),mutation_meta:Vec::new(),verb:None,sequence_number:policy["editProjection"]["sequenceNumber"].as_i64().unwrap()as i32,started_at:"now".into(),finished_at:None};
     let address=std::ptr::from_ref(&original)as usize;let wire=semio_framework_replication_edit::canonical::EditWireTree::view(&original);assert_eq!(std::ptr::from_ref(wire)as usize,address);let mut values=Vec::new();
     for source in [semio_os_store_testing_prelude::prepared_operation_wire::ArtifactCanonicalTreeSource::view(&original)as &dyn semio_os_store_testing_prelude::ArtifactCanonicalJson,semio_os_store_testing_prelude::prepared_operation_wire::ArtifactCanonicalTreeSource::view(wire)]{
@@ -449,7 +453,7 @@ fn durable_edit_wire_projection_preserves_sequence_without_changing_semantic_sea
 fn durable_binding_plans_before_consumption_and_transfers_one_original_member_per_turn() {
     ::semio_framework_async::poll::resolve_ready(async {
         let (mut parent, mut drawing, mut value) = owned_three_stores().await;
-        let law: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../../📦️prepared/🔗️binding/🧫️fixtures/🔣️.json")).unwrap();
+        let law: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../../📦️prepared/🔗️binding/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
         for row in law["receiptCases"].as_array().unwrap(){let receipt=semio_framework_value::RetainedCloneProgress{copied_items:row["copiedItems"].as_u64().unwrap()as usize,copied_bytes:row["copiedBytes"].as_u64().unwrap()as usize,retained_capacity_bytes:row["retainedCapacityBytes"].as_u64().unwrap()as usize,released_bytes:row["releasedBytes"].as_u64().unwrap()as usize};assert_eq!(receipt!=Default::default(),row["visible"].as_bool().unwrap());}
         assert_eq!(law["durableExecution"]["retirementIssuer"],"captured-original");assert_eq!(law["durableExecution"]["retirementIssuerOwnership"],"moves-with-candidate");assert_eq!(law["durableExecution"]["currentFactorySlotsDuringRetirement"],"empty");
         for row in law["durableExecution"]["cases"].as_array().unwrap() {
@@ -461,7 +465,7 @@ fn durable_binding_plans_before_consumption_and_transfers_one_original_member_pe
                 let grant=copy_grant(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES);
                 for _ in 0..4_000_000 {
                 if prepared.binding_step()!=step{break;}
-                let (result, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| advance_binding!(prepared,&parent, &drawing, &value, grant));
+                let (result, heap) = advance_binding_observed!(prepared,&parent, &drawing, &value, grant);
                 let receipt=match result.unwrap(){Some(receipt)=>receipt,None=>{
 let mut mutation_issuers=[parent.owners.mutation_retirement_factory.take(),drawing.owners.mutation_retirement_factory.take(),value.owners.mutation_retirement_factory.take()];let mut snapshot_issuers=[parent.owners.snapshot_retirement_factory.take(),drawing.owners.snapshot_retirement_factory.take(),value.owners.snapshot_retirement_factory.take()];let mut closed=false;
 for _ in 0..4_000_000{let(result,heap)=receive_turn(|receiving|semio_framework_trace::observe_heap_allocations_on_this_thread(||prepared.retire_originals_step(&mut parent,&mut drawing,&mut value,grant,receiving)));let done=result.expect("blocked original's captured issuers must remain usable for controlled cancellation");let receipt=prepared.retirement_progress;assert!(receipt.fits(grant.retained_grant()));assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes));if done{closed=true;break;}}
@@ -496,7 +500,7 @@ assert!(closed&&prepared.originals_empty());*parent.owners.mutation_retirement_f
                 drawing.cursor.generation = generation;
                 assert_eq!([prepared.parent().original_addresses(), prepared.drawing().original_addresses(), prepared.value().original_addresses()], addresses);
             }
-            if row["id"]=="later-member-metadata-refusal"{let mut refused=false;let mut accepted=0;for _ in 0..1024{let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||advance_binding!(prepared,&parent,&drawing,&value,copy_grant(4096)));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));match result{Err(DurableOwnedGroupDecisionError::InvalidOutcome)=>{refused=true;break;},Ok(Some(receipt))=>{assert!(receipt.fits(copy_grant(4096).retained_grant()));accepted+=1;},other=>panic!("original metadata identity frontier retains exact custody: {other:?}")}}assert!(refused&&accepted>=row["validDependencyCount"].as_u64().unwrap()as usize);assert_eq!([prepared.parent().original_addresses(),prepared.drawing().original_addresses(),prepared.value().original_addresses()],addresses);}
+            if row["id"]=="later-member-metadata-refusal"{let mut refused=false;let mut accepted=0;for _ in 0..1024{let(result,heap)=advance_binding_observed!(prepared,&parent,&drawing,&value,copy_grant(4096));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));match result{Err(DurableOwnedGroupDecisionError::InvalidOutcome)=>{refused=true;break;},Ok(Some(receipt))=>{assert!(receipt.fits(copy_grant(4096).retained_grant()));accepted+=1;},other=>panic!("original metadata identity frontier retains exact custody: {other:?}")}}assert!(refused&&accepted>=row["validDependencyCount"].as_u64().unwrap()as usize);assert_eq!([prepared.parent().original_addresses(),prepared.drawing().original_addresses(),prepared.value().original_addresses()],addresses);}
             if row["id"] == "later-member-encoding-refusal" {
                 assert!(prepared.parent().unbound.is_some());
                 let mut rejected=false;for _ in 0..4_000_000 {match advance_binding!(prepared,&parent,&drawing,&value,copy_grant(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES)){Err(DurableOwnedGroupDecisionError::RecoveryPackTooLarge)=>{rejected=true;break;},Ok(Some(receipt))=>assert!(receipt.fits(copy_grant(DURABLE_OWNED_GROUP_EVENT_MAX_BYTES).retained_grant())),other=>panic!("oversized original retains typed refusal: {other:?}")}}assert!(rejected);
@@ -518,25 +522,26 @@ assert!(closed&&prepared.originals_empty());*parent.owners.mutation_retirement_f
 }
 
 
-/// 🧪️ One mebibyte of octets plans in a few hundred one-item turns, byte-identical to serde: the planner measures and writes whole chunks per item, never one item per output byte.
+/// 🧪️ One mebibyte of octets plans as one padded base64 text field in bulk chunks, byte-identical to the third-party base64 crate: the planner measures and writes whole chunks per item, never one item per output byte, and an octet run costs the JSON item budget nothing.
 #[test]
 fn durable_canonical_planning_pays_a_mebibyte_octet_field_by_chunks_not_by_bytes() {
+    use base64::Engine as _;
     use semio_framework_value::{NativeEncodeControl, RetainedCloneGrant};
     use semio_os_store_canonical_json::{ArtifactCanonicalJson, ArtifactCanonicalJsonNode, ArtifactCanonicalJsonText};
+    use semio_framework_pack_json::ArtifactCanonicalOctetSource;
     struct Octets(Vec<u8>);
     impl ArtifactCanonicalJson for Octets {
         fn canonical_json_node(&self, path: &[usize]) -> Result<ArtifactCanonicalJsonNode<'_>, semio_framework_value::ValueError> {
             match path {
                 [] => Ok(ArtifactCanonicalJsonNode::Object(1)),
-                [0] => Ok(ArtifactCanonicalJsonNode::Array(self.0.len())),
-                [0, index] => self.0.get(*index).map(|byte| ArtifactCanonicalJsonNode::U64(u64::from(*byte))).ok_or_else(|| semio_framework_value::ValueError::invariant("octet index")),
+                [0] => Ok(ArtifactCanonicalJsonNode::Text(ArtifactCanonicalJsonText::Octets(ArtifactCanonicalOctetSource::Slice(&self.0)))),
                 _ => Err(semio_framework_value::ValueError::invariant("octet path")),
             }
         }
         fn canonical_json_key(&self, _: &[usize], _: usize) -> Result<ArtifactCanonicalJsonText<'_>, semio_framework_value::ValueError> { Ok("rgba8".into()) }
     }
     let octets: Vec<u8> = (0..1usize << 20).map(|index| (index.wrapping_mul(2654435761) >> 7) as u8).collect();
-    let expected = serde_json::to_vec(&serde_json::json!({ "rgba8": octets })).unwrap();
+    let expected = serde_json::to_vec(&serde_json::json!({ "rgba8": base64::engine::general_purpose::STANDARD.encode(&octets) })).unwrap();
     let source = Octets(octets);
     let mut output = planning::DurableCanonicalOutputV1::default();
     let mut accepted = |_| true;
@@ -544,7 +549,7 @@ fn durable_canonical_planning_pays_a_mebibyte_octet_field_by_chunks_not_by_bytes
     let mut turns = 0usize;
     while !output.ready() {
         turns += 1;
-        assert!(turns <= 2_000, "a 1 MiB octet field must plan in a few hundred items, not one per byte: {turns} turns");
+        assert!(turns <= 1_000, "a 1 MiB octet field must plan in a few hundred items, not one per byte: {turns} turns");
         let demand = output.next_demand();
         let funded = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes.max(1 << 20), maximum_capacity_bytes: demand.capacity_bytes.max(1 << 24), maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
         let receipt = output.advance(&source, 1 << 24, funded, &mut native).unwrap();
@@ -553,4 +558,36 @@ fn durable_canonical_planning_pays_a_mebibyte_octet_field_by_chunks_not_by_bytes
     let (bytes, _) = output.take(copy_grant(4096).retained_grant()).unwrap();
     assert_eq!(bytes, expected);
     assert!(output.terminal_is_empty());
+}
+
+/// 🧪️ A numeric octet array of more items than the declared JSON budget is refused with the typed budget refusal, never planned one item per byte.
+#[test]
+fn durable_canonical_planning_refuses_a_numeric_octet_array_beyond_the_json_item_budget() {
+    use semio_framework_value::{NativeEncodeControl, RetainedCloneGrant};
+    use semio_os_store_canonical_json::{ArtifactCanonicalJson, ArtifactCanonicalJsonNode, ArtifactCanonicalJsonText};
+    struct Numbers(usize);
+    impl ArtifactCanonicalJson for Numbers {
+        fn canonical_json_node(&self, path: &[usize]) -> Result<ArtifactCanonicalJsonNode<'_>, semio_framework_value::ValueError> {
+            match path {
+                [] => Ok(ArtifactCanonicalJsonNode::Object(1)),
+                [0] => Ok(ArtifactCanonicalJsonNode::Array(self.0)),
+                [0, _] => Ok(ArtifactCanonicalJsonNode::U64(7)),
+                _ => Err(semio_framework_value::ValueError::invariant("octet path")),
+            }
+        }
+        fn canonical_json_key(&self, _: &[usize], _: usize) -> Result<ArtifactCanonicalJsonText<'_>, semio_framework_value::ValueError> { Ok("rgba8".into()) }
+    }
+    let source = Numbers(DURABLE_OWNED_GROUP_JSON_MAX_ITEMS + 1);
+    let mut output = planning::DurableCanonicalOutputV1::default();
+    let mut accepted = |_| true;
+    let mut native = NativeEncodeControl::new_retained(&mut accepted);
+    let mut turns = 0usize;
+    let refusal = loop {
+        turns += 1;
+        assert!(turns <= 1_000, "the budget refusal must arrive in chunked turns: {turns}");
+        let demand = output.next_demand();
+        let funded = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes.max(1 << 20), maximum_capacity_bytes: demand.capacity_bytes.max(1 << 24), maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+        if let Err(error) = output.advance(&source, 1 << 24, funded, &mut native) { break error; }
+    };
+    assert_eq!(refusal.kind, semio_framework_value::ValueRefusalKind::OwnershipLimit);
 }

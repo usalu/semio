@@ -1,0 +1,68 @@
+[
+  [
+    5282,
+    1354,
+    "0YpbcCZr3tuWogEy$K86$e",
+    "Living Room Window",
+    "Semio_Authoring",
+    [
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_DoorWindowGlazingType.SolarHeatGainTransmittance"
+      ]
+    ]
+  ],
+  [
+    5285,
+    1374,
+    "12NCqDk5Iu_4T$NHJTGfuY",
+    "Living Room Door",
+    "Semio_Authoring",
+    [
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_DoorCommon.ThermalTransmittance"
+      ]
+    ]
+  ],
+  [
+    5289,
+    1404,
+    "1SnL_oX9l2lq7E6ob4hpAN",
+    "Patio Door",
+    "Semio_Authoring",
+    [
+      [
+        "FlipHand",
+        "IfcLabel",
+        "true"
+      ],
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_DoorCommon.ThermalTransmittance"
+      ]
+    ]
+  ],
+  [
+    5293,
+    1428,
+    "2zIvMwmWDF0U$X6BMMqBzF",
+    "WC Door",
+    "Semio_Authoring",
+    [
+      [
+        "FlipHand",
+        "IfcLabel",
+        "true"
+      ],
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_DoorCommon.ThermalTransmittance"
+      ]
+    ]
+  ]
+]

@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "firstGeneration": 1,
+  "secondGeneration": 2,
+  "nextGeneration": 3,
+  "kills": [
+    0,
+    1,
+    50,
+    96,
+    200,
+    400
+  ],
+  "cases": [
+    {
+      "id": "first",
+      "mode": "first"
+    },
+    {
+      "id": "rotation",
+      "mode": "rotation"
+    },
+    {
+      "id": "killed",
+      "mode": "killed"
+    },
+    {
+      "id": "cancelled",
+      "mode": "cancelled"
+    },
+    {
+      "id": "keep-rename-fails",
+      "mode": "keep-rename-fails"
+    }
+  ]
+}

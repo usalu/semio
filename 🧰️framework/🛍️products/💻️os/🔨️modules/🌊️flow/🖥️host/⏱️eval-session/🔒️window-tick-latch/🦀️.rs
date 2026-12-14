@@ -44,6 +44,7 @@ impl FlowEvalSession {
             return Ok((false,progress));
         }
         latch.armed = true;
+        latch.fresh = false;
         latch.owed = false;
         Ok((true,progress))
     }
@@ -53,7 +54,7 @@ impl FlowEvalSession {
         if self.preview_cancelled{return false}
         let owed = match self.window_tick_latches.get(&flow_eval_window_key(window_id)) {
             None => true,
-            Some(latch) => latch.unfinished && !latch.armed && latch.in_flight == 0,
+            Some(latch) => (latch.fresh || latch.unfinished) && !latch.armed && latch.in_flight == 0,
         };
         owed
     }
@@ -76,6 +77,7 @@ impl FlowEvalSession {
     pub fn abandon_window_tick(&mut self, window_id: &str,grant:RetainedCloneGrant)->Result<RetainedCloneProgress,ValueError> {
         let latch = self.window_tick_latch_mut(window_id,grant)?;
         latch.unfinished = false;
+        latch.fresh = false;
         latch.owed = false;
         Ok(RetainedCloneProgress{copied_items:1,..Default::default()})
     }
@@ -98,6 +100,7 @@ impl FlowEvalSession {
         latch.in_flight = latch.in_flight.saturating_sub(1);
         if latch.in_flight == 0 && latch.owed && !latch.armed {
             latch.armed = true;
+            latch.fresh = false;
             latch.owed = false;
             return Ok((true,RetainedCloneProgress{copied_items:1,..Default::default()}));
         }
@@ -164,7 +167,7 @@ impl FlowEvalSession{
     /// 📝️ Records a pre-admitted original keyed latch without hashing the text again.
     pub fn note_window_tick_key_outcome(&mut self, key:FlowEvalWindowKey, unfinished: bool,grant:RetainedCloneGrant)->Result<RetainedCloneProgress,ValueError> {
         let admitted=RetainedCloneProgress::default();
-        self.window_tick_key_latch_mut(key,grant)?.unfinished=unfinished;
+        let latch=self.window_tick_key_latch_mut(key,grant)?;latch.unfinished=unfinished;latch.fresh=false;
         Ok(RetainedCloneProgress{copied_items:admitted.copied_items.saturating_add(1),copied_bytes:admitted.copied_bytes,retained_capacity_bytes:admitted.retained_capacity_bytes,released_bytes:admitted.released_bytes})
     }
 }

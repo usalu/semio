@@ -1,0 +1,12 @@
+{
+  "schema": "semio.test.native-document-surface-receipt/v1",
+  "cases": [
+    { "name": "exact-live-render", "enabled": true, "identityAccepted": true, "channelDocument": "doc-a", "guestDocument": "doc-a", "channelInstance": 7, "sessionInstance": 7, "windowLive": true, "freshRender": true, "emit": true },
+    { "name": "disabled", "enabled": false, "identityAccepted": true, "channelDocument": "doc-a", "guestDocument": "doc-a", "channelInstance": 7, "sessionInstance": 7, "windowLive": true, "freshRender": true, "emit": false },
+    { "name": "stale-identity-read", "enabled": true, "identityAccepted": false, "channelDocument": "doc-a", "guestDocument": "doc-a", "channelInstance": 7, "sessionInstance": 7, "windowLive": true, "freshRender": true, "emit": false },
+    { "name": "different-document", "enabled": true, "identityAccepted": true, "channelDocument": "doc-a", "guestDocument": "doc-b", "channelInstance": 7, "sessionInstance": 7, "windowLive": true, "freshRender": true, "emit": false },
+    { "name": "foreign-instance", "enabled": true, "identityAccepted": true, "channelDocument": "doc-a", "guestDocument": "doc-a", "channelInstance": 8, "sessionInstance": 7, "windowLive": true, "freshRender": true, "emit": false },
+    { "name": "retired-window", "enabled": true, "identityAccepted": true, "channelDocument": "doc-a", "guestDocument": "doc-a", "channelInstance": 7, "sessionInstance": 7, "windowLive": false, "freshRender": true, "emit": false },
+    { "name": "render-fault", "enabled": true, "identityAccepted": true, "channelDocument": "doc-a", "guestDocument": "doc-a", "channelInstance": 7, "sessionInstance": 7, "windowLive": true, "freshRender": false, "emit": false }
+  ]
+}

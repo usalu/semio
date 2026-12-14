@@ -13,12 +13,12 @@ test("actual rustc LTO separates unit keys and cold estimates",()=>{
 
 
 test("job release broker uses actual LTO for probes and cache records",async()=>{
- const MiB=1048576;let available=16384*MiB;const broker=await startAdmissionBrokerV1({physicalBytes:16384*MiB,parentMemoryAllowanceBytes:4096*MiB,history:new Map(),available:()=>available,warden:()=>"calm",cancels:()=>[]});broker.registerPass({id:"job:flow",profile:"release",target:"wasm32-unknown-unknown"});
+ const MiB=1048576;let available=6553*MiB;const broker=await startAdmissionBrokerV1({physicalBytes:16384*MiB,totalBytes:16384*MiB,history:new Map(),available:()=>available,warden:()=>"calm",cancels:()=>[]});broker.registerPass({id:"job:flow",profile:"release",target:"wasm32-unknown-unknown"});
  const unit={...requests.requests.valid[0],pass:"job:flow",crate:"semio_os_flow_component",package:"semio-os-flow-component",target:"wasm32-unknown-unknown",crateTypes:["cdylib"],primary:true,emitsLink:true,source:"/nonexistent/flow.rs",manifestDir:"/nonexistent",codegenUnits:16};
  const exchange=(value:object)=>new Promise<any>((accept,reject)=>{const socket=createConnection(broker.endpoint);socket.once("error",reject);socket.once("data",chunk=>{socket.destroy();accept(JSON.parse(String(chunk).split("\n")[0]!));});socket.write(JSON.stringify(value)+"\n");});
  try{
   const off=await exchange({...unit,op:"probe",lto:"off"}),thin=await exchange({...unit,op:"probe",lto:"thin"});expect(off.wait).toBe(false);expect(thin.wait).toBe(true);
-  const other=await exchange({...unit,op:"probe",lto:"other"});expect(other.wait).toBe(true);available=4096*MiB;expect((await exchange({...unit,op:"probe",lto:"off"})).wait).toBe(true);available=16384*MiB;
+  const other=await exchange({...unit,op:"probe",lto:"other"});expect(other.wait).toBe(true);available=4096*MiB;expect((await exchange({...unit,op:"probe",lto:"off"})).wait).toBe(true);available=6553*MiB;
   const cached=await exchange({...unit,op:"cached",lto:"off",cacheKey:"a".repeat(64),provenance:null});expect(cached.admitted).toBe(true);expect(broker.units().at(-1)?.key).toContain("|release+lto-off+cgu-16|");
  }finally{await broker.close();}
 });

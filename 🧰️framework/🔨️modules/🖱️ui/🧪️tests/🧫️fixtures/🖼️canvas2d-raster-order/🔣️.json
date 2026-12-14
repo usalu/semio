@@ -1,0 +1,107 @@
+{
+  "originalAddress": "blake3:75ee4a50d0a8cd2713f4c5293f7fbe20f2224dfa66313ad317ca1cbdeca16983",
+  "layers": [
+    {
+      "id": "before",
+      "segments": [
+        {
+          "kind": "move",
+          "to": [
+            -10,
+            -10
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            10,
+            -10
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            10,
+            10
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            -10,
+            10
+          ]
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "fill": {
+        "color": [
+          1,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "proxy",
+      "kind": "image",
+      "x": -10,
+      "y": -10,
+      "width": 20,
+      "height": 20,
+      "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAABHNCSVQICAgIfAhkiAAAAAFzUkdCAK7OHOkAAAANSURBVAiZY2Bg+P8fAAMCAf/EIAA6AAAAAElFTkSuQmCC"
+    },
+    {
+      "id": "after",
+      "segments": [
+        {
+          "kind": "move",
+          "to": [
+            0,
+            -10
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            10,
+            -10
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            10,
+            10
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            0,
+            10
+          ]
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "fill": {
+        "color": [
+          0,
+          1,
+          0,
+          1
+        ]
+      }
+    }
+  ],
+  "expectedOrder": [
+    "before",
+    "proxy",
+    "after"
+  ]
+}

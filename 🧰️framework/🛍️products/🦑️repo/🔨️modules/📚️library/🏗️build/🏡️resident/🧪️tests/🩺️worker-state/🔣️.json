@@ -1,0 +1,32 @@
+{
+ "hangMilliseconds": 60000,
+ "cpuTimes": [
+  {"text":"00:01.50","milliseconds":1500},
+  {"text":"1:02.25","milliseconds":62250},
+  {"text":"01:02:03","milliseconds":3723000},
+  {"text":"2-00:00:01","milliseconds":172801000},
+  {"text":"abc","milliseconds":null},
+  {"text":"","milliseconds":null}
+ ],
+ "trees": [
+  {"name":"worker with a child","root":100,"table":"  1 0 00:10.00\n 100 1 00:05.00\n 101 100 00:02.50\n 200 1 09:00.00\n","expected":{"alive":true,"cpuMs":7500}},
+  {"name":"worker gone","root":300,"table":"  1 0 00:10.00\n 100 1 00:05.00\n","expected":{"alive":false}},
+  {"name":"unreadable time of a member","root":100,"table":" 100 1 00:05.00\n 101 100 -\n","expected":{"alive":true}}
+ ],
+ "states": [
+  {"name":"grant not given yet","expected":"waiting","en":["host grant","still waited for"],"de":["Host-Zuteilung","abgewartet"],
+   "steps":[{"at":0,"reservation":{"requested":8192,"wait":{"reason":"capacity"}}}]},
+  {"name":"granted, no process data","expected":"unknown","en":["state is not known"],"de":["nicht bekannt"],
+   "steps":[{"at":0,"reservation":{"requested":8192,"granted":6997}}]},
+  {"name":"alive but only one CPU sample","expected":"unknown","en":["state is not known"],"de":["nicht bekannt"],
+   "steps":[{"at":0,"reservation":{"requested":1,"granted":1},"facts":{"pid":9,"phase":"owners","alive":true,"cpuMs":1000}}]},
+  {"name":"computing: CPU grows","expected":"computing","en":["is computing","process 9","phase owners","CPU time grew to 5 s"],"de":["rechnet","Prozess 9","Phase owners","stieg auf 5 s"],
+   "steps":[{"at":0,"reservation":{"requested":1,"granted":1},"facts":{"pid":9,"phase":"owners","alive":true,"cpuMs":1000}},{"at":5000,"reservation":{"requested":1,"granted":1},"facts":{"pid":9,"phase":"owners","alive":true,"cpuMs":5000}}]},
+  {"name":"hanging: alive, CPU still for the bound","expected":"hanging","en":["lives but","stood still at 5 s for 70 s"],"de":["lebt","steht seit 70 s bei 5 s"],
+   "steps":[{"at":0,"reservation":{"requested":1,"granted":1},"facts":{"pid":9,"phase":"owners","alive":true,"cpuMs":5000}},{"at":5000,"reservation":{"requested":1,"granted":1},"facts":{"pid":9,"phase":"owners","alive":true,"cpuMs":5000}},{"at":70000,"reservation":{"requested":1,"granted":1},"facts":{"pid":9,"phase":"owners","alive":true,"cpuMs":5000}}]},
+  {"name":"alive, CPU still but not yet for the bound","expected":"computing","en":["is computing"],"de":["rechnet"],
+   "steps":[{"at":0,"reservation":{"requested":1,"granted":1},"facts":{"pid":9,"phase":"owners","alive":true,"cpuMs":5000}},{"at":30000,"reservation":{"requested":1,"granted":1},"facts":{"pid":9,"phase":"owners","alive":true,"cpuMs":5000}}]},
+  {"name":"dead worker","expected":"dead","en":["is gone","process 9"],"de":["beendet","Prozess 9"],
+   "steps":[{"at":0,"reservation":{"requested":1,"granted":1},"facts":{"pid":9,"phase":"owners","alive":false}}]}
+ ]
+}

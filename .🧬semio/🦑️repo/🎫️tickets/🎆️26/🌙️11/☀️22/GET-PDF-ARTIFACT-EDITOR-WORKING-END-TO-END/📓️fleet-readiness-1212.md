@@ -1,0 +1,7 @@
+# Connected Release Fleet Readiness, December 12
+
+Read-only repo MCP fleet status at approximately 04:01 UTC reported zero idle or ready workers, two working, nine silent, seven offline and one absent. g1-m08 was working at repo-mcp but explicitly refused readiness because its replica had 693,471 queued events and had stalled. g1-m11 was working at repo-mcp without a reported refusal; its availability, native-release capability, authorization, exact source custody and suitability for this build were not established. A working readiness stage alone is not a native input receipt.
+
+The fleet source query reported the scheduler answered HTTP 401; its fleet section was empty. The offload section reported no active fleet builds, 15,463 accumulated fallbacks and infrastructure, queue, source-input and endpoint refusal categories. These are aggregate counters, not a fresh per-unit execution probe. The separate sources read timed out for workers, while a direct workers section returned the counts above; the point-in-time records can change.
+
+No authorized independently available endpoint with published custody for the retained source cut and matching native product was established. Existing connected-release requirements still require the actual managed source snapshot identity and completed native producer/publisher receipts, with verified executable and component bytes; worker visibility alone cannot replace these. Continue the existing native owner as fallback. No worker, replica, source or remote service was modified by this audit.

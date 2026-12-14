@@ -1,0 +1,9 @@
+[
+  {
+    "total": 8388608,
+    "available": 0,
+    "encoded": 262144,
+    "decoded": 196608,
+    "allowanceChunk": 65536
+  }
+]

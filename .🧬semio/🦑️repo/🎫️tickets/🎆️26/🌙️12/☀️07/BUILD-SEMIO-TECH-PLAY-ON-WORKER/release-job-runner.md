@@ -1,0 +1,21 @@
+# Durable Release Job Runner
+
+Run `release-job.py run --state <local-state-directory> --boot-id <boot-identity> -- <repo executable> run <target and options>` from a stable working directory. The caller supplies the true current boot identity. The receipt binds exact argv and working directory; changed identity is refused. The command executes directly, without a shell.
+
+A nonblocking operating-system file lock is held from receipt inspection until the child ends. The runner durably writes a starting receipt before spawn, then a running receipt with the child PID, and one atomic terminal receipt only after observing the child's exit. Only observed exit zero is success. Per-attempt logs are retained. Spawn failure is terminal failure. A terminal result never auto-replays, including an ordinary failure. An unfinished receipt from the same boot is refused even when the previous runner is gone, because its child could have survived. An unfinished receipt from a different boot is eligible for one new attempt under the lock. A crash between child completion and terminal receipt leaves an unfinished receipt; the next boot may rerun because completion could not be proven.
+
+The runner archives and syncs the exact prior receipt before writing a new attempt after a boot change. The archived bytes stay alongside the original attempt log. An existing archive with different bytes stops recovery.
+
+The original seven Python tests passed in repo tool run `20261212T142747762Z-18281-r8c3vs`. The expanded suite passed all 15 tests in `20261212T215225710Z-35790-hfx46u`, including recovery across a simulated boot change and refusal to overwrite a conflicting archive. The real-child fixture uses a Unix symlink. The standard-library Windows locking branch was outside the macOS test run.
+
+## Explicit retry authorization
+
+`release-job.py arm-retry --state <directory> --attempt <exact failed attempt>` acquires the same exclusive lock and only accepts a terminal failed receipt with that exact 32-character attempt. It creates a no-overwrite hard-linked archive `attempt-<attempt>.json` and an armed identity marker, synchronizes the directory where supported, then clears the active receipt. The previous log stays in place. If interrupted before clearing, the same authorization can safely resume. The next run must have the archived argv and working directory; its new receipt is durably written before the armed marker is removed. Ordinary startup still does not retry a recorded failure. The filesystem must support hard links.
+
+Eleven tests passed in run 20261212T144033601Z-25768-tzil31, including exact-attempt refusal, successful and nonterminal rejection, lock contention, command identity, real CLI authorization, and recovery from interrupted authorization. The initial test-first run 20261212T143950523Z-25407-s8vwnu failed before implementation as expected. No service was restarted or stopped.
+
+## Explicit interrupted recovery and spawn port
+
+An operator may explicitly arm a `running` receipt with `arm-retry --state <directory> --attempt <attempt> --boot-id <recorded-boot>` only when the boot and attempt match and both recorded owner and child PIDs are verified dead under the job lock. A `starting` receipt without a recorded child is refused. The archived receipt remains `running`; no failure or success is inferred. POSIX uses a signal-zero existence check, which delivers no signal; Windows uses a process-query handle. A live, inaccessible, invalid or reused PID is treated conservatively as not verified dead. This check covers the recorded PIDs, not unrecorded descendants, whose absence needs independent verification. Ordinary automatic startup still never replays a same-boot unfinished receipt.
+
+The Python `run` function accepts an optional `spawn` factory with the ordinary `Popen` arguments. It must return the actual native root PID and a `wait()` result representing its true exit; the default remains `subprocess.Popen`. The adapter must fail closed when it cannot establish that status. Fifteen tests passed in run 20261212T155033387Z-62159-0e2nkc, including actual CLI recovery against two exited children, live-process and incorrect-boot refusals, default spawning, and an injected backend writing through the scoped log. Windows process querying was not exercised on this Mac.

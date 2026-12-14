@@ -1,0 +1,65 @@
+[
+  {
+    "shape": "Resumable",
+    "decoded": 3,
+    "limit": 3,
+    "work": 4,
+    "output": 4,
+    "micros": 100,
+    "expected": 1
+  },
+  {
+    "shape": "BoundedFirstStep",
+    "decoded": 3,
+    "limit": 3,
+    "work": 4,
+    "output": 4,
+    "micros": 100,
+    "expected": 1
+  },
+  {
+    "shape": "Resumable",
+    "decoded": 4,
+    "limit": 3,
+    "work": 4,
+    "output": 4,
+    "micros": 100,
+    "expected": 0
+  },
+  {
+    "shape": "Resumable",
+    "decoded": 1,
+    "limit": 3,
+    "work": 0,
+    "output": 4,
+    "micros": 100,
+    "expected": 0
+  },
+  {
+    "shape": "BoundedFirstStep",
+    "decoded": 1,
+    "limit": 3,
+    "work": 4,
+    "output": 0,
+    "micros": 100,
+    "expected": 0
+  },
+  {
+    "shape": "Resumable",
+    "decoded": 1,
+    "limit": 3,
+    "work": 4,
+    "output": 4,
+    "micros": 8000,
+    "expected": 0
+  },
+  {
+    "shape": "BoundedFirstStep",
+    "decoded": 1,
+    "limit": 3,
+    "work": 4,
+    "output": 4,
+    "micros": 0,
+    "expected": 0
+  }
+]

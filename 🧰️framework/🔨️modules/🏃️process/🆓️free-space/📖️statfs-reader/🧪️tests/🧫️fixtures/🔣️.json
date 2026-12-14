@@ -1,0 +1,9 @@
+{
+ "version": 1,
+ "cases": [
+  {"name": "a coherent volume", "row": {"bsize": 4096, "blocks": 1000, "bfree": 300, "bavail": 250}, "freeBytes": 1024000, "volumeBytes": 4096000, "usedBytes": 2867200},
+  {"name": "a full volume", "row": {"bsize": 4096, "blocks": 1000, "bfree": 0, "bavail": 0}, "freeBytes": 0, "volumeBytes": 4096000, "usedBytes": 4096000},
+  {"name": "an empty volume", "row": {"bsize": 512, "blocks": 2048, "bfree": 2048, "bavail": 2048}, "freeBytes": 1048576, "volumeBytes": 1048576, "usedBytes": 0},
+  {"name": "a large volume beyond 32 bits", "row": {"bsize": 4096, "blocks": 4294967296, "bfree": 2147483648, "bavail": 2147483648}, "freeBytes": 8796093022208, "volumeBytes": 17592186044416, "usedBytes": 8796093022208}
+ ]
+}

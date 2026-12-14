@@ -1,0 +1,9 @@
+# IFC4 contained and void classification precedence
+
+Private base bim-canonical-1712.json SHA-256 6eb2652fda063f78fa23161bd51c14a4bd911d2e1255c7dd49ba031291109572. Source stage bim-paid-void-element-precedence-1712-delta has manifest SHA-256 6ee7b862254e3f548aa3b76535d4c677d0c89dc3ecced77e6d397b6d4457759f and postimage 8731291283c6a770d03549d3fef0afb5d028d48f8916d5299a9932ee655042cf.
+
+Warm classification constructs its element map by insertion and then extends it with typed keys. In the export stage order, the wall stage publishes an unfilled opening after its walls; the wall-sweep and other contained families publish afterwards. The private pair requires source-authenticated exhausted contained and void scans under the same graph and assignment. It picks void over a wall, later contained families over void, and refuses an impossible simultaneous void and filled-opening match. It retains a typed winner rather than a caller-supplied raw ID.
+
+The existing containment scan traverses containment order, which does not establish warm insertion order for two same-key contained products. This stage therefore refuses that ambiguous case. It does not claim support for all namespace collisions. Other non-contained products and the later type-over-element override are also outside this pair and must be combined before a global omission is emitted.
+
+The independent IfcOpenShell synthetic oracle in generated/ifc4-void-precedence-oracle.py creates actual IFC4 wall, opening, slab and wall type objects and applies the warm insertion recipe. Its wall/void, void/slab, void/type and void-only assertions passed in run 20261213T171609807Z-24867-bzb6x7. Native source extension verification parsed the stage in run 20261213T171618332Z-24913-dr6nlj. No Cargo typecheck, Rust fixture execution, or global classification publication was performed.

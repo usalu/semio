@@ -133,6 +133,10 @@ fn node_graph_window_attaches_the_flow_engine_and_paints_a_non_empty_draw_list()
     assert!(raster.is_some(), "the painted graph is composited into the window's draw list under {key}");
 
     let mut resources = EngineCanvasBuildContext::default();
+    semio_renderer_wgpu_engine_registry::fixtures::with_engine_close_caller(512, |caller, grant| {
+        let prepared = (0..64).any(|_| caller.bare_turn(grant, |cx| resources.prepare_step(cx)).expect("original page birth"));
+        assert!(prepared, "the frame's packet pages are born before staging");
+    });
     let mut turns = 0;
     while !stage_engine_packet_step(&mut resources) {
         turns += 1;
@@ -147,6 +151,12 @@ fn node_graph_window_attaches_the_flow_engine_and_paints_a_non_empty_draw_list()
         assert!(retirement_turns < 262_144, "the transferred engine packet reaches terminal release");
     }
     assert!(packet.terminal_is_empty());
+    semio_renderer_wgpu_engine_registry::fixtures::with_engine_close_caller(512, |caller, grant| {
+        for _ in 0..64 {
+            if resources.terminal_is_empty() { break; }
+            caller.bare_turn(grant, |cx| resources.close_step(cx)).expect("original page release");
+        }
+    });
     assert!(resources.terminal_is_empty());
     drop(packet);
     drop(resources);
@@ -222,7 +232,8 @@ fn pointer_down_on_a_node_emits_the_graph_domain_selection_react_dispatches() {
     let bounds = Rect { x: 0.0, y: 0.0, w: 966.0, h: 836.0 };
     assert!(sync_node_graph_scene(&scene, "law-window", bounds, Theme::default().panel), "attach");
 
-    let (x, y) = node_center_screen(surface_id, "extrude", bounds);
+    let body = entity_screen_rect(surface_id, "node", "extrude");
+    let (x, y) = (bounds.x + (body[0] + body[2] * 0.25) as f32, bounds.y + (body[1] + body[3] * 0.25) as f32);
     let actions = node_graph_pointer_down(surface_id, &scene.controller_id, bounds, x, y, 0, false, false, false, false);
 
     let select = actions.iter().find(|action| action.action == "interactionSelect").expect("pointer-down publishes interactionSelect");
@@ -240,17 +251,18 @@ fn pointer_down_on_a_node_emits_the_graph_domain_selection_react_dispatches() {
     let hover = actions.iter().find(|action| action.action == "interactionHover").expect("pointer-down publishes interactionHover");
     assert_eq!(
         action_fields(hover),
-        vec![("channel".to_owned(), "pointer".to_owned()), ("domainId".to_owned(), "graph".to_owned()), ("targets".to_owned(), r#"[{"granularity":"node","id":"flow-play-document.widget.extrude"}]"#.to_owned()), ("windowId".to_owned(), "law-window".to_owned())],
-        "byte-identical to React's nodeGraphHoverActionArgs(\"extrude\") - a node-body pick carries no channel, so the target stays node-granular"
+        vec![("channel".to_owned(), "pointer".to_owned()), ("domainId".to_owned(), "graph".to_owned()), ("targets".to_owned(), r#"[{"granularity":"handle","id":"flow-play-document.handle.extrude@wire"}]"#.to_owned()), ("windowId".to_owned(), "law-window".to_owned())],
+        "a pick inside the node's input channel row (every point of this two-row node is a row) hovers that channel's handle while the pick still selects the node"
     );
 
-    let (px, py) = input_handle_screen(surface_id, "extrude", "extrude@wire", bounds);
+    let output = entity_screen_rect(surface_id, "handle", "extrude@vector");
+    let (px, py) = (bounds.x + (output[0] + output[2] * 0.5) as f32, bounds.y + (output[1] + output[3] * 0.5) as f32);
     let moved = node_graph_pointer_move(surface_id, &scene.controller_id, bounds, px, py, false, false, false);
     let channel_hover = moved.iter().find(|action| action.action == "interactionHover").expect("pointer-move publishes interactionHover");
     assert_eq!(
         action_fields(channel_hover),
-        vec![("channel".to_owned(), "pointer".to_owned()), ("domainId".to_owned(), "graph".to_owned()), ("targets".to_owned(), r#"[{"granularity":"handle","id":"flow-play-document.handle.extrude@wire"}]"#.to_owned()), ("windowId".to_owned(), "law-window".to_owned())],
-        "byte-identical to React's nodeGraphHoverActionArgs(\"extrude\", \"wire\") - a port pick qualifies the target by channel"
+        vec![("channel".to_owned(), "pointer".to_owned()), ("domainId".to_owned(), "graph".to_owned()), ("targets".to_owned(), r#"[{"granularity":"handle","id":"flow-play-document.handle.extrude@vector"}]"#.to_owned()), ("windowId".to_owned(), "law-window".to_owned())],
+        "byte-identical to React's nodeGraphHoverActionArgs(\"extrude\", \"vector\") - moving onto another port qualifies the target by that channel"
     );
 
     let mut input = InputState::<ActionDescriptor>::default();
@@ -443,20 +455,22 @@ fn graph_viewport_exit_preserves_newer_local_hover() {
     let mut scene = flow_window_scene(surface_id);
     let bounds = Rect { x: 0.0, y: 0.0, w: 966.0, h: 836.0 };
     let mut input = InputState::default();
+    let mut host_id = surface_id.to_owned();
     for (index, step) in case["steps"].as_array().unwrap().iter().enumerate() {
         if let Some(node) = step["localNode"].as_str() {
-            let (x, y) = node_center_screen(surface_id, node, bounds);
-            node_graph_pointer_move_into(surface_id, &scene.controller_id, bounds, x, y, false, false, false, &mut input).unwrap();
+            let (x, y) = node_center_screen(&host_id, node, bounds);
+            node_graph_pointer_move_into(&host_id, &scene.controller_id, bounds, x, y, false, false, false, &mut input).unwrap();
         }
         scene.node_graph.as_mut().unwrap().hover = serde_json::from_value(step["scene"].clone()).unwrap();
         if index == 0 {
-            let _ = paint_scene_into_draw_list(&scene, bounds);
+            host_id = paint_scene_into_draw_list(&scene, bounds).owner.host_id.clone();
+            scene.host_id = host_id.clone();
         } else {
             assert!(sync_node_graph_scene(&scene, "law-window", bounds, Theme::default().panel));
         }
         let live = ENGINE_SURFACES.with(|cell| {
             let registry = cell.borrow();
-            let Some(NodeGraphEngine::Flow(host)) = registry.get(surface_id).unwrap().node_graph.as_ref() else { panic!("fixture uses Flow") };
+            let Some(NodeGraphEngine::Flow(host)) = registry.get(&host_id).unwrap().node_graph.as_ref() else { panic!("fixture uses Flow") };
             flow::dag::hovered_node_id(&host.dag.viewport, &host.dag.graph)
         });
         assert_eq!(live.as_deref(), step["live"].as_str(), "scene update {index}");

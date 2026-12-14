@@ -174,7 +174,7 @@ async fn durable_store_group_journal_commit_flips_one_shared_root_then_adopts_ex
         let read = capture_store_owned_three_snapshot(&parent, &drawing, &value).expect("pending partial staging reads all-old");
         assert_eq!([read.parent.n, read.drawing.n, read.value.n], [Some(0), Some(0), Some(0)]);
     }
-    let decision_bytes = coordinator.decision_pack.as_ref().expect("starting journal retains decision bytes").len();
+    let decision_bytes = DurableOwnedGroupJournalSinkV1::birth_demand(&sink, &"0".repeat(64)).and_then(|quote| quote.physical()).expect("fixture journal quotes its birth").copy_bytes;
     let one_byte = copy_grant(1);
     assert_eq!(receive_turn(|receiving| coordinator.advance(&mut parent, &mut drawing, &mut value, &mut sink, one_byte, receiving)).unwrap(), DurableOwnedThreeStoreCommitAdvanceV1::Blocked);
     assert_eq!(state.lock().unwrap().begins, 0);
@@ -182,7 +182,7 @@ async fn durable_store_group_journal_commit_flips_one_shared_root_then_adopts_ex
     assert_eq!(receive_turn(|receiving| coordinator.advance(&mut parent, &mut drawing, &mut value, &mut sink, insufficient, receiving)).unwrap(), DurableOwnedThreeStoreCommitAdvanceV1::Blocked);
     assert_eq!(state.lock().unwrap().begins, 0);
     let exact = copy_grant(decision_bytes);
-    assert_eq!(receive_turn(|receiving| coordinator.advance(&mut parent, &mut drawing, &mut value, &mut sink, exact, receiving)).unwrap(), DurableOwnedThreeStoreCommitAdvanceV1::Progress(DurableOwnedThreeStoreCommitPhaseV1::Journal));
+    assert!(matches!(receive_turn(|receiving| coordinator.advance(&mut parent, &mut drawing, &mut value, &mut sink, exact, receiving)).unwrap(), DurableOwnedThreeStoreCommitAdvanceV1::DiagnosticProgress(DurableOwnedThreeStoreCommitPhaseV1::Journal, receipt) if receipt.copied_items == 1 && receipt.copied_bytes == decision_bytes));
     assert_eq!(state.lock().unwrap().begins, 1);
     let mut observed_pending = false;
     let mut observed_committed = false;

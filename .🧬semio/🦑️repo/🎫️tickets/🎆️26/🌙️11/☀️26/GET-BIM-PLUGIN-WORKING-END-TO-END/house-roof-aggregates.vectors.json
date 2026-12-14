@@ -1,0 +1,71 @@
+{
+  "schema": "house-roof-aggregates-v1",
+  "captures": [
+    "\ud83d\uddd1\ufe0fgenerated/acceptance-1796803866284-2d4b3063/Family-House.ifc",
+    "\ud83d\uddd1\ufe0fgenerated/house-content-preview/ifc-flight-without-body.ifc"
+  ],
+  "aggregates": [
+    {
+      "id": 4124,
+      "roof": 1959,
+      "name": "Bay Roof",
+      "layers": [
+        {
+          "id": 1965,
+          "name": "Bay Roof",
+          "material_id": 150,
+          "material": "Bitumen Membrane"
+        },
+        {
+          "id": 1971,
+          "name": "Bay Roof",
+          "material_id": 138,
+          "material": "Mineral Wool"
+        },
+        {
+          "id": 1977,
+          "name": "Bay Roof",
+          "material_id": 234,
+          "material": "Spruce Timber"
+        }
+      ]
+    },
+    {
+      "id": 4125,
+      "roof": 1979,
+      "name": "Main Roof",
+      "layers": [
+        {
+          "id": 1985,
+          "name": "Main Roof",
+          "material_id": 222,
+          "material": "Clay Roof Tile"
+        },
+        {
+          "id": 1991,
+          "name": "Main Roof",
+          "material_id": 234,
+          "material": "Spruce Timber"
+        },
+        {
+          "id": 1997,
+          "name": "Main Roof",
+          "material_id": 150,
+          "material": "Bitumen Membrane"
+        },
+        {
+          "id": 2003,
+          "name": "Main Roof",
+          "material_id": 138,
+          "material": "Mineral Wool"
+        },
+        {
+          "id": 2009,
+          "name": "Main Roof",
+          "material_id": 186,
+          "material": "Lime Gypsum Plaster"
+        }
+      ]
+    }
+  ]
+}

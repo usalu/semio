@@ -1,0 +1,324 @@
+{
+ "version": 1,
+ "description": "EN: cases of the blobs a replica cannot read: `rejudge` stores journalled events (every origin publishes `text` at `atMs` relative to the start, the listed origins are retired since `sinceMs`, the blobs of the `reclaim` texts are removed) and lets the replica `c` follow while `advance` moves its clock; `repair` plays real replicas. expect: the shared tree of `who`, the paths stuck with their reason and the paths of its announced wants. DE: Fälle der Blobs, die ein Replikat nicht lesen kann: `rejudge` legt Ereignisse in den Store (jeder Origin veröffentlicht `text` zur Zeit `atMs` relativ zum Start, die genannten Origins sind seit `sinceMs` stillgelegt, die Blobs der Texte in `reclaim` werden entfernt) und lässt das Replikat `c` folgen, während `advance` seine Uhr vorstellt; `repair` spielt echte Replikate. expect: der geteilte Baum von `who`, die hängenden Pfade mit Grund und die Pfade seiner angekündigten Wünsche.",
+ "rejudge": [
+  {
+   "name": "a head whose blob was reclaimed is replaced by the newer put of a retired origin once the want stayed unanswered past the bound",
+   "events": [
+    {
+     "origin": "m02",
+     "path": "x.txt",
+     "text": "old",
+     "atMs": -3000
+    },
+    {
+     "origin": "m11",
+     "path": "x.txt",
+     "text": "new",
+     "atMs": -2000
+    }
+   ],
+   "retired": [
+    {
+     "origin": "m11",
+     "sinceMs": -2500
+    }
+   ],
+   "reclaim": [
+    "old"
+   ],
+   "steps": [
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {},
+     "stuck": {
+      "x.txt": "blob-missing"
+     },
+     "wants": [
+      "x.txt"
+     ]
+    },
+    {
+     "do": "advance",
+     "ms": 599000
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {},
+     "stuck": {
+      "x.txt": "blob-missing"
+     },
+     "wants": [
+      "x.txt"
+     ]
+    },
+    {
+     "do": "advance",
+     "ms": 22000
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "x.txt": "new"
+     },
+     "stuck": {},
+     "wants": []
+    }
+   ]
+  },
+  {
+   "name": "the newest entry without a blob is skipped for the newest one that has it",
+   "events": [
+    {
+     "origin": "m02",
+     "path": "x.txt",
+     "text": "old",
+     "atMs": -4000
+    },
+    {
+     "origin": "m05",
+     "path": "x.txt",
+     "text": "mid",
+     "atMs": -3000
+    },
+    {
+     "origin": "m11",
+     "path": "x.txt",
+     "text": "new",
+     "atMs": -2000
+    }
+   ],
+   "retired": [
+    {
+     "origin": "m05",
+     "sinceMs": -3500
+    },
+    {
+     "origin": "m11",
+     "sinceMs": -2500
+    }
+   ],
+   "reclaim": [
+    "old",
+    "new"
+   ],
+   "steps": [
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {},
+     "stuck": {
+      "x.txt": "blob-missing"
+     },
+     "wants": [
+      "x.txt"
+     ]
+    },
+    {
+     "do": "advance",
+     "ms": 601000
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "x.txt": "mid"
+     },
+     "stuck": {},
+     "wants": []
+    }
+   ]
+  },
+  {
+   "name": "a head whose blob is in the store is kept however long the journals hold newer entries",
+   "events": [
+    {
+     "origin": "m02",
+     "path": "x.txt",
+     "text": "old",
+     "atMs": -3000
+    },
+    {
+     "origin": "m11",
+     "path": "x.txt",
+     "text": "new",
+     "atMs": -2000
+    }
+   ],
+   "retired": [
+    {
+     "origin": "m11",
+     "sinceMs": -2500
+    }
+   ],
+   "reclaim": [],
+   "steps": [
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "x.txt": "old"
+     },
+     "stuck": {},
+     "wants": []
+    },
+    {
+     "do": "advance",
+     "ms": 700000
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "x.txt": "old"
+     },
+     "stuck": {},
+     "wants": []
+    }
+   ]
+  },
+  {
+   "name": "a head without a newer entry stays unappliable and wanted after the bound",
+   "events": [
+    {
+     "origin": "m02",
+     "path": "x.txt",
+     "text": "old",
+     "atMs": -3000
+    }
+   ],
+   "retired": [],
+   "reclaim": [
+    "old"
+   ],
+   "steps": [
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {},
+     "stuck": {
+      "x.txt": "blob-missing"
+     },
+     "wants": [
+      "x.txt"
+     ]
+    },
+    {
+     "do": "advance",
+     "ms": 700000
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {},
+     "stuck": {
+      "x.txt": "blob-missing"
+     },
+     "wants": [
+      "x.txt"
+     ]
+    }
+   ]
+  }
+ ],
+ "repair": [
+  {
+   "name": "a holder of the applied file puts the reclaimed blob back and the wanting replica applies it",
+   "steps": [
+    {
+     "do": "write",
+     "who": "a",
+     "path": "x.txt",
+     "text": "alpha"
+    },
+    {
+     "do": "publish",
+     "who": "a"
+    },
+    {
+     "do": "reclaim",
+     "text": "alpha"
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {},
+     "stuck": {
+      "x.txt": "blob-missing"
+     },
+     "wants": [
+      "x.txt"
+     ]
+    },
+    {
+     "do": "follow",
+     "who": "a"
+    },
+    {
+     "do": "advance",
+     "ms": 31000
+    },
+    {
+     "do": "follow",
+     "who": "c"
+    },
+    {
+     "do": "expect",
+     "who": "c",
+     "tree": {
+      "x.txt": "alpha"
+     },
+     "stuck": {},
+     "wants": []
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+# Signed 0069 Contained Retry
+
+Signed 0069 produced a structured compiler admission tempfail for semio_framework_manifest_arg_schema. The typed classifier recognized it and logged the first retry, but the original failure had already escaped through a tracked resource loan. The parent Original then refused the next admission with OriginalAdmissionClosed and retained the actual compiler tempfail as first cause. The classifier itself was not the failure.
+
+Each artifact production attempt now runs inside the existing contained issued resource owner and passes its descendant control into artifact planning. That owner drains accepted work and returns its exact failure as a value before the outer retry classifier sees it. A recognized temporary admission failure can retry under the still-live parent; Rust diagnostics, foreign failures and cancellation retain their exact failure and are not classified as temporary. The existing bounded pause and budget rules remain in force.
+
+Focused Bun run 20261213T074146748Z-65192-jk6yio passed 10 tests and 117 assertions. A real issued Original, tracked failing operation and structured Cargo tempfail were used to show a second attempt and a still-open parent; separate hard-error and cancellation cases preserve the exact failure. Existing negative classification and budget tests also passed. No compiler was run; a real retained-cut retry is still required to establish full production behavior.

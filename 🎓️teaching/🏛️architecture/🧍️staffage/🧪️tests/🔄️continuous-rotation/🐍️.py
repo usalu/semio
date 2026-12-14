@@ -73,7 +73,7 @@ def two_turns(ctx):
         return {"t": t, "accelerationMS2": digits(speed * speed * FIXTURE["comRadiusM"], 2), "speedMS": digits(speed * FIXTURE["comRadiusM"], 3), "expectedAcceleration": digits(speed * speed * FIXTURE["comRadiusM"], 2)}
 
     return Outcome({
-        "issues": closing_issues(keys, WHEEL["rig"]["bones"][0]["joint"]),
+        "issues": closing_issues(keys, next(bone["joint"] for bone in WHEEL["rig"]["bones"] if bone["id"] == BONE)),
         "cycles": [{"t": t, "plus": digits(f(t + DURATION) - f(t), 6), "plusThree": digits(f(t + 3 * DURATION) - f(t), 6), "minus": digits(f(t - DURATION) - f(t), 6)} for t in TIMES],
         "angles": [{"t": t, "angleDeg": digits(f(t), 6)} for t in [0.37, 0.999, 1.5, 2.37]],
         "seam": [seam(t) for t in [1, 2, 4, 5]],

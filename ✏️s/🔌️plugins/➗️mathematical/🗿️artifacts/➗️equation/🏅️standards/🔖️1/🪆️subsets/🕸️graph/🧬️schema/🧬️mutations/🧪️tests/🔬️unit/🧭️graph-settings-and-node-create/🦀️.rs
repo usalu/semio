@@ -136,7 +136,8 @@ async fn flipping_the_flag_the_other_way_regenerates_the_whole_child_triple() {
     let outcome = <EquationMutation as protocol::ColdMutation<EquationSnapshot>>::diff(&flip, &base);
     assert!(outcome.messages().is_empty(), "flipping to undirected is a real change, not a no-op, got {:?}", outcome.messages());
     let diff = outcome.diff();
-    assert!(diff.notation.is_some() && diff.results.is_some() && diff.computed.is_some(), "a graph-scoped equation mutation regenerates notation/results/computed together");
+    let applied = protocol::apply_diff_cold(diff, &base).expect("valid mutation diff");
+    assert_eq!((applied.notation.clone(), applied.results.clone(), applied.computed.clone()), crate::equation_children(&applied.graph, &applied.geometry), "a graph-scoped equation mutation regenerates notation/results/computed together on apply");
     assert!(diff.equation.is_none(), "change-graph-directed never touches the inline equation slot");
     let semantics = <EquationMutation as protocol::SemanticMutation<EquationSnapshot>>::semantics(&mutation());
     assert_eq!((semantics.verb, semantics.entity, semantics.kind, semantics.record), ("change", "graph", "change-graph-directed", "ChangedGraphDirected"), "the fixture must be bound to change-graph-directed's own descriptor");
@@ -287,7 +288,8 @@ async fn attaching_a_seed_alone_is_not_a_no_op() {
     let seeded = EquationMutation::UpdateGraphAlgorithm(UpdateGraphAlgorithm { new_algorithm: String::new(), new_algorithm_seed: Some("seed-1".into()) });
     let outcome = <EquationMutation as protocol::ColdMutation<EquationSnapshot>>::diff(&seeded, &base);
     assert!(outcome.messages().is_empty(), "changing the seed alone is a real change, not a no-op, got {:?}", outcome.messages());
-    assert!(outcome.diff().notation.is_some() && outcome.diff().results.is_some() && outcome.diff().computed.is_some(), "a graph-scoped equation mutation regenerates notation/results/computed together");
+    let applied = protocol::apply_diff_cold(outcome.diff(), &base).expect("valid mutation diff");
+    assert_eq!((applied.notation.clone(), applied.results.clone(), applied.computed.clone()), crate::equation_children(&applied.graph, &applied.geometry), "a graph-scoped equation mutation regenerates notation/results/computed together on apply");
     let semantics = <EquationMutation as protocol::SemanticMutation<EquationSnapshot>>::semantics(&mutation());
     assert_eq!((semantics.verb, semantics.entity, semantics.kind, semantics.record), ("update", "graph", "update-graph-algorithm", "UpdatedGraphAlgorithm"), "the fixture must be bound to update-graph-algorithm's own descriptor");
 }

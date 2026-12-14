@@ -64,8 +64,9 @@ mod original_tessellation_authority_tests;
 
 #[path="🩺️validation-report/🦀️.rs"]
 mod validation_report;
-pub use semio_framework_3d_brep_engine::{BoxFinish, NativeValidationReport, SolidHealing, SolidPrimitive, SolidPublication};
+pub use semio_framework_3d_brep_engine::{BoxFinish, SolidHealing, SolidPrimitive, SolidPublication};
+pub use semio_framework_3d_brep_engine_session_cursors::NativeValidationReport;
 
 #[path = "🧾️topology-reach/🦀️.rs"]
 mod topology_reach;
-pub use semio_framework_3d_brep_engine::{NativeTopologyReach, ReachedTopology};
+pub use semio_framework_3d_brep_engine_session_cursors::{NativeTopologyReach, ReachedTopology};

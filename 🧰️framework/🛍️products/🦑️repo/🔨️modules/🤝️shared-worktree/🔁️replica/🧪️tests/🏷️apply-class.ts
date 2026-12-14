@@ -4,7 +4,7 @@ import {expect,test} from "bun:test";
 import vectors from "../⚙️engine/🧪️tests/🧫️fixtures/🏷️apply-class.json" with {type:"json"};
 import {applyClassV1,applyOrderV1} from "../🟦️.ts";
 
-test("every vector gets its class",()=>{for(const {path,class:expected} of vectors.cases)expect(applyClassV1(path)).toBe(expected);});
+test("every vector gets its class",()=>{for(const {path,class:expected} of vectors.cases)expect(applyClassV1(path)).toBe((expected) as never);});
 
 test("a source file that arrived last is applied before 100 000 older objects and other files, newest first",()=>{
  const names:string[]=[],ms:number[]=[];

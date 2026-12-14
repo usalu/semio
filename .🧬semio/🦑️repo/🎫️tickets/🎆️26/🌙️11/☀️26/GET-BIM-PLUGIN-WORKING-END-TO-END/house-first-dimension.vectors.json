@@ -1,0 +1,31 @@
+{
+  "schema": "house-first-dimension-v1",
+  "captures": [
+    "\ud83d\uddd1\ufe0fgenerated/acceptance-1796803866284-2d4b3063/Family-House.ifc",
+    "\ud83d\uddd1\ufe0fgenerated/house-content-preview/ifc-flight-without-body.ifc"
+  ],
+  "annotation": {
+    "id": 3434,
+    "class": "IfcAnnotation",
+    "name": "Axis spacing",
+    "lines": [
+      3403,
+      3406,
+      3409,
+      3412,
+      3415,
+      3418,
+      3421
+    ],
+    "texts": [
+      {
+        "id": 3426,
+        "literal": "3.60"
+      },
+      {
+        "id": 3430,
+        "literal": "6.40"
+      }
+    ]
+  }
+}

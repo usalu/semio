@@ -14,7 +14,7 @@ test("the key text of an owner record equals the independent oracle and names no
  const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json")],{encoding:"utf8"});
  expect(run.status,run.stderr).toBe(0);
  const oracle=JSON.parse(run.stdout) as {stem:string;text:string;digest:string}[];
- const rows=fixture.owners.map(owner=>{const text=nodes.ownerRecordKeyTextV1(nodes.projectRecordKeyV1(owner.head,owner.root,owner.json,owner.selectedTargets,owner.selectedInputs));return{stem:present.ownerRecordKeyV1(owner.root),text,digest:createHash("sha256").update(text).digest("hex")};});
+ const rows=fixture.owners.map(owner=>{const text=nodes.ownerRecordKeyTextV1(nodes.projectRecordKeyV1(owner.head,owner.root,owner.json,owner.selectedTargets,owner.selectedInputs));return{stem:present.ownerRecordKeyV1(owner.root,{selectedTargets:owner.selectedTargets,selectedInputs:owner.selectedInputs}),text,digest:createHash("sha256").update(text).digest("hex")};});
  expect(rows).toEqual(oracle);
  for(const row of rows)expect(row.text).not.toMatch(/\/Users\/|\/home\/|[A-Za-z]:\\\\|\/private\//u);
  expect(new Set(rows.map(row=>row.stem)).size).toBe(rows.length);

@@ -24,7 +24,7 @@ function nativeBirthEnvironmentV1(grant: BuildTestGrantV1, base: NodeJS.ProcessE
   let release = (): void => {};
   if (environment.SEMIO_TEST_ARTIFACT_DIR?.trim()) Object.assign(environment, repoTestArtifactEnvironment(root, "build-contract", environment));
   else {
-    const sandbox = testSandboxEnvironmentV1(environment, { route: "build-contract", checkout: root, ...(processTestScratchParentV1(root, grant.scratch) === undefined ? {} : { parent: processTestScratchParentV1(root, grant.scratch)! }) });
+    const sandbox = testSandboxEnvironmentV1(environment, { route: "build-contract", checkout: root, disposeAtTestEnd: false, ...(processTestScratchParentV1(root, grant.scratch) === undefined ? {} : { parent: processTestScratchParentV1(root, grant.scratch)! }) });
     Object.assign(environment, sandbox.environment);
     release = () => sandbox.release();
   }

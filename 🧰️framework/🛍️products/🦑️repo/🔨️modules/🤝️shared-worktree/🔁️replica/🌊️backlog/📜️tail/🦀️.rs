@@ -56,9 +56,10 @@ fn event_path(event: &Value) -> Option<&str> {
     if event["version"].as_f64() != Some(1.0) || !clock(&event["hlc"]) || (!base.is_null() && !digest(base))
         || path.chars().count() > super::limit("maximumPathBytes") || path.contains(['\\', '\0']) || path.split('/').any(str::is_empty) { return None; }
     let valid = match event["operation"].as_str()? {
-        "put" => row.len() == 8 && digest(&event["sha256"]) && event["executable"].is_boolean()
+        "put" => (row.len() == 8 || (row.len() == 9 && event["kind"] == "file") || (row.len() == 10 && event["kind"] == "file" && event["reassert"].is_boolean()))
+            && digest(&event["sha256"]) && event["executable"].is_boolean()
             && event["bytes"].as_f64().is_some_and(|bytes| (0.0..=9_007_199_254_740_991.0).contains(&bytes) && bytes.fract() == 0.0),
-        "delete" => row.len() == 5,
+        "delete" => row.len() == 5 || (row.len() == 7 && match event["kind"].as_str() { Some("file") => event["executable"].is_boolean(), Some("link") => event["target"].as_str().is_some_and(|target| !target.is_empty()), _ => false }),
         "link" => row.len() == 6 && event["target"].as_str().is_some_and(|target| !target.is_empty() && target.chars().count() <= 4096),
         _ => false,
     };

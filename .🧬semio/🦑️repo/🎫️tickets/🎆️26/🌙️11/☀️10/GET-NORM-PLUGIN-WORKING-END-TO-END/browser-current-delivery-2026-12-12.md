@@ -1,0 +1,9 @@
+# Browser Delivery Inspection on 12 December
+
+The managed services norms-standards and norms-standards-snapshot were stopped. No current component activation was established. Prototype and release module directories exist but their presence does not establish current source provenance. The existing 10 December signed replay covered 15 routes against a retained historical cut.
+
+Standards private replay uses serve-play-native.ts and live Play Vite configuration; stage-norm-play-replay.ts requires a held snapshot and current source verdict for each selected module before activation. Play selects the renderer engine facet. Its engine delivery catalog includes Surface, Editor and NodeGraph; only Puzzle is filtered. The prototype wasm-packages root held Surface and Editor but no NodeGraph package at inspection.
+
+The scheduler reported unresolved relative imports in browser materialization. The command source import of ./probe.mjs occurs inside generated remote-entry text: the same function writes probe.mjs and run.mjs together before dispatch. The shard worker clock import occurs inside generated worker text, published under the shard directory alongside the vendor support tree. Neither is a TypeScript source import; changing them to source paths would break the emitted layout. This is evidence of a source-admission scanner false positive, subject to checking the full diagnostics.
+
+The managed focused tests bound to snapshot 9d6f675eb9cc found probe-key passing (one test, four assertions). Clock-binding failed because the generated host operationClockUs lacks Symbol.for("cabiLower"). The host still exposes the function, and the fixture explicitly exercises JCO hybrid fallback without the optional lowering. The test establishes a missing optimization contract, not independently a browser route failure. No runtime source was changed on this evidence.

@@ -82,6 +82,7 @@ impl ToolCancellationIssuer{
   began
  }
  fn begin_original(&mut self,key:&ToolOperationKey,keyed:bool,cx:&mut StepContext<'_>)->Result<Option<ToolCancellationLease>,OriginalTurnFailure>{
+  {let denied=cx.retained_grant();if denied.maximum_items==0||denied.maximum_depth==0{return Ok(None)}}
   if self.closing||!self.ready()||self.pending_close.is_some()||cx.should_yield()||cx.is_cancelled(){return Ok(None)}
   let source=(cx.operation(),cx.generation(),cx.original_source_parent()?.source_identity()?);
   if let Some(pending)=self.pending.as_ref(){if pending.key!=*key||pending.keyed!=keyed{return Ok(None)}if pending.source!=source{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"pending cancellation lease belongs to another original source").into())}}

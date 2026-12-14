@@ -1,7 +1,7 @@
 //! 🧪️ Issued local rules evaluate the received candidate and preserve unknown as incomplete.
 use super::*;
-use semio_plugin::app_testing::OriginalWorkFixture;
-use semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::IfcComplexType;
+use semio_plugin::artifact_app_laws::OriginalWorkFixture;
+use semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::{IfcComplexType, IfcHeader};
 use semio_s_artifact_stdio_ifc_4_mutations::standards::v4::subsets::any::schema::mutations::set_entity_arg::SetEntityArg;
 fn grant() -> RetainedCloneGrant {
     RetainedCloneGrant { maximum_items: 100000, maximum_copy_bytes: 1048576, maximum_capacity_bytes: 1048576, maximum_release_bytes: 1048576, maximum_depth: 256 }
@@ -25,7 +25,7 @@ fn snapshot(raw: &serde_json::Value) -> IfcSnapshot {
         id: row["id"].as_str().unwrap().parse().unwrap(), name: row["name"].as_str().unwrap().into(),
         args: row["args"].as_array().unwrap().iter().map(value).collect(),
         complex: row["complex"].as_array().unwrap().iter().map(|part| IfcComplexType { name: part["name"].as_str().unwrap().into(), args: part["args"].as_array().unwrap().iter().map(value).collect() }).collect(),
-    }).collect(), ..Default::default() }
+    }).collect(), header: IfcHeader { file_schema: vec![IfcValue::Aggregate(vec![IfcValue::String("IFC4X3_ADD2".into())])], ..Default::default() }, ..Default::default() }
 }
 #[test]
 fn local_issued_alias_and_entity_rules_use_actual_overlay_candidate() {
@@ -45,7 +45,7 @@ fn local_issued_alias_and_entity_rules_use_actual_overlay_candidate() {
         for _ in 0..100000 { if caller.work_turn(grant(), 1, |cx| receiver.advance(&overlay, &source, &mutations, cx)).unwrap() { break; } }
         let environment = MachineEnvironment { overlay: Some(&overlay), receiver: Some(&receiver), source: Some(&source), mutations: &mutations };
         let position = overlay.find(source.entities[0].id).unwrap();
-        let mut machine = RetainedMachine::default();
+        let mut machine = RetainedMachine::new(ifc4x3_express_program());
         assert!(caller.work_turn(grant(), 1, |cx| machine.start_local(position, cx)).unwrap());
         let mut complete = false;
         for turn in 0..1000000 {
@@ -74,9 +74,9 @@ fn local_issued_alias_and_entity_rules_use_actual_overlay_candidate() {
         for _ in 0..100000 {
             if machine.terminal_is_empty() && receiver.terminal_is_empty() && overlay.terminal_is_empty() { break; }
             caller.turn(grant(), |cx| cx.with_original_retirement(|cx| {
-                if !machine.terminal_is_empty() { return semio_framework_job::close_original_retained_step(cx, machine.close_demands(4096)?, |loan| machine.close_step(loan)); }
-                if !receiver.terminal_is_empty() { return semio_framework_job::close_original_retained_step(cx, receiver.close_demands(4096)?, |loan| receiver.close_step(loan)); }
-                semio_framework_job::close_original_retained_step(cx, overlay.close_demands(4096)?, |loan| overlay.close_step(loan))
+                if !machine.terminal_is_empty() { return semio_framework_job::close_original_retained_effect_step(cx, machine.close_demands(4096)?, |loan| machine.close_step(loan)); }
+                if !receiver.terminal_is_empty() { return semio_framework_job::close_original_retained_effect_step(cx, receiver.close_demands(4096)?, |loan| receiver.close_step(loan)); }
+                semio_framework_job::close_original_retained_effect_step(cx, overlay.close_demands(4096)?, |loan| overlay.close_step(loan))
             })).unwrap();
         }
         assert!(machine.terminal_is_empty() && receiver.terminal_is_empty() && overlay.terminal_is_empty());
@@ -97,7 +97,7 @@ fn local_identifiers_resolve_attributes_then_schema_scope_and_unbound_names_stay
         for _ in 0..100000 { if caller.work_turn(grant(), 1, |cx| receiver.advance(&overlay, &source, &mutations, cx)).unwrap() { break; } }
         let environment = MachineEnvironment { overlay: Some(&overlay), receiver: Some(&receiver), source: Some(&source), mutations: &mutations };
         let position = overlay.find(source.entities[0].id).unwrap();
-        let mut machine = RetainedMachine::default();
+        let mut machine = RetainedMachine::new(ifc4x3_express_program());
         assert!(caller.work_turn(grant(), 1, |cx| machine.start_local(position, cx)).unwrap());
         let mut complete = false;
         for _ in 0..1000000 { if caller.work_turn(grant(), 1, |cx| machine.advance_local(&environment, cx)).unwrap() { complete = true; break; } }
@@ -108,9 +108,9 @@ fn local_identifiers_resolve_attributes_then_schema_scope_and_unbound_names_stay
         for _ in 0..100000 {
             if machine.terminal_is_empty() && receiver.terminal_is_empty() && overlay.terminal_is_empty() { break; }
             caller.turn(grant(), |cx| cx.with_original_retirement(|cx| {
-                if !machine.terminal_is_empty() { return semio_framework_job::close_original_retained_step(cx, machine.close_demands(4096)?, |loan| machine.close_step(loan)); }
-                if !receiver.terminal_is_empty() { return semio_framework_job::close_original_retained_step(cx, receiver.close_demands(4096)?, |loan| receiver.close_step(loan)); }
-                semio_framework_job::close_original_retained_step(cx, overlay.close_demands(4096)?, |loan| overlay.close_step(loan))
+                if !machine.terminal_is_empty() { return semio_framework_job::close_original_retained_effect_step(cx, machine.close_demands(4096)?, |loan| machine.close_step(loan)); }
+                if !receiver.terminal_is_empty() { return semio_framework_job::close_original_retained_effect_step(cx, receiver.close_demands(4096)?, |loan| receiver.close_step(loan)); }
+                semio_framework_job::close_original_retained_effect_step(cx, overlay.close_demands(4096)?, |loan| overlay.close_step(loan))
             })).unwrap();
         }
         assert!(machine.terminal_is_empty() && receiver.terminal_is_empty() && overlay.terminal_is_empty());

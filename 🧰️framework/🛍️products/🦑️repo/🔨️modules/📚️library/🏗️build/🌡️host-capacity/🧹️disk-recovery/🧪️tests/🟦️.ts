@@ -59,7 +59,7 @@ test("every command the registry names is a command that exists: a cache area th
  for(const item of DISK_WRITERS_V1){
   const named=/--area=([a-z0-9,-]+)/u.exec(item.command)?.[1];
   if(named)for(const id of named.split(","))expect(areas.has(id)).toBe(true);
-  expect(["repo cache gc","repo cache cas gc","repo doctor --fix --only=host","repo fleet collect"].some(command=>item.command.startsWith(command))||["manual","image-reset","store-compaction"].includes(item.collector)).toBe(true);
+  expect(["repo cache gc","repo cache cas gc","repo cache cas volume","repo doctor --fix --only=host","repo fleet collect"].some(command=>item.command.startsWith(command))||["manual","image-reset","store-compaction"].includes(item.collector)).toBe(true);
  }
 });
 

@@ -1,0 +1,27 @@
+# House Beam and Floor Quantities and IFC2X3 Materials
+
+December 13, 2026, 08:36 UTC
+
+## Product progress
+
+- The private House IFC4 fixture now stages the beam quantity group #4754–4759. The source retains exact endpoint elevations and reuses the bounded section and station placement used by the sealed beam plan. The net-volume cursor follows the warm triangle order and signed-volume arithmetic. The fixture checks the quantity rows and contains a bitwise warm-mesh replay test. The Rust test has not run. An independent reference matched the ten cap triangles for the House section, and IfcOpenShell measured the beam solid at 0.023798272000000033 m³, which agrees at the captured IFC precision. [Structural evidence](structural-member-quantity-source.md) · [Triangle reference](beam-earclip-reference.js)
+- The fixture stages the four authored floor slab quantity groups #4760–4791. The paid cursor advances one authored straight or arc edge at a time, retaining gross area, hole deductions, combined perimeter and source thickness. The common geometry area and perimeter functions also now traverse an iterator without allocating an intermediate segment vector. The Shapely oracle matched all four areas and perimeters, including both holes, against both historical exports. The IfcOpenShell profile check verified composite arcs, extrusion depth, and hole orientation. World placement and full tessellation remain unverified. Runs `20261213T083515172Z-64742-22pme4` and `20261213T083524419Z-64766-mpeoc4`. [Portable quantity vectors](house-horizontal-quantity-vectors.json) · [Shapely area and perimeter oracle](verify-house-slab-rings-shapely.py) · [IFC profile oracle](verify-house-horizontal-quantity-vectors.py)
+- The separate IFC2X3 writer now has staged owners for the source-bound prefix and all 13 authored material groups. The inventory fixture advances under one-item work grants or quoted retirement grants, seals each successor before retiring the preceding cohort, and checks replay and the final frontier at #168. The existing independent wall-type fixture remains in the source. Its authored wall type rows still need the same owned production chain before faceted wall geometry and a complete graph handoff. The normal editor route stays on its existing export path.
+
+## Source custody and verification
+
+The [private source index](🗑️generated/bim-canonical-0836.json) has SHA-256 `3ab84be550731d2350a6dc79d1ce7457f6170e23cacd09969d4b3cab0a872f59` and records 99 ordered deltas, 162 changed paths and 428 composed paths. The verifier accepted the chain in run `20261213T083557290Z-64911-0eh6ro`. The current Rust passed syntax parsing. The workspace compile and paid Rust fixture runs remain pending. The coordinator fence on g1-m15 remains active. Both source snapshots remain held and the shared checkout was left untouched. The Cargo lockfile and two OS inference preimages remain divergent.
+
+## Capacity and next checkpoint
+
+The local read-only policy diagnostic measured 6,894 MiB available RAM, 29,854 MiB used swap, 342 MiB admissible build headroom and no active grants. One Cargo job requires 1,664 MiB. The fleet still had zero ready workers, and the normal capacity dispatcher still rejected its missing `hostAvailableOrFreeBytesV1` import. The seven private hard-swap truth cases passed. Run `20261213T083557290Z-64910-elbmpt`. [Mac memory incident and long-term prevention](bim-progress-basement-cold-house-and-development-speed-0755.md)
+
+The next implementation checkpoints are the Bay and Main Roof eave quantities and interleaved roof layers, plus the IFC2X3 wall-type inventory and first faceted wall. Supported runtime verification still requires paid cold House in its normal route, hosted and WASM House with all downloads, same-run IFC GUID to BCF selection, Office, Demo edit and reopen, registered Stdio, and WGPU rendering and reopen. A credible completion date depends on a qualifying compile and runtime route.
+
+## 08:40 UTC checkpoint
+
+The private House IFC4 fixture now advances through Bay Roof projected area #4792–4794. The quantity borrows the paid, bulged eave-offset area before the outline retires, and checks the reference value of 2.268250499 m² with the issued roof occurrence. The next rows are three Bay Roof layer volumes #4795–4803. Their historical values are 0.022679812, 0.453596248 and 0.408236623 m³. These require the warm triangulated volume sequence. The Main Roof projected area follows at #4804–4806. [Roof source evidence](roof-projected-quantity-source.md)
+
+The separate IFC2X3 fixture now drives the owned material inventory through all six authored wall type groups. It retains the full typed inventory and asserts projected graph layer-set IDs #176, #181, #188, #200, #207 and #214, with wall receipts retired before their material and prefix owners. The next production gap is faceted wall geometry. The modern Family House captures are IFC4. The repository has an older seven-wall IFC2X3 test file, which may validate faceted schema shape but cannot supply current Family House row IDs.
+
+The [latest source index](🗑️generated/bim-canonical-0840.json) has SHA-256 `b933be2384600201cb7e834920884ba2ff30ba1e194436538bc2a83f182bbab3` and records 101 ordered deltas, 166 changed paths and 429 composed paths. Source hashing and Rust syntax checks accepted it in run `20261213T084039203Z-66801-zefpnv`. The current Rust still awaits build and fixture execution. The same three live preimages differ, and both base snapshots remain held.

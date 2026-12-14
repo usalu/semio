@@ -1,0 +1,97 @@
+{
+  "schema": "semio.house.sweep-quantity.v1",
+  "origin": "historical IFC4 capture",
+  "runs": [
+    {
+      "product_id": 1733,
+      "sweep_key": "ws-cross-wall",
+      "run": 0,
+      "run_key": "ws-cross-wall",
+      "length": 0.315,
+      "area": 0.002,
+      "volume": 0.00063,
+      "set_id": 4716,
+      "set_guid": "1jnyZHb0qlaIcIFxy4EVre",
+      "relation_id": 4717,
+      "relation_guid": "3pX8B9m8j$5atsYADq0NpF"
+    },
+    {
+      "product_id": 1752,
+      "sweep_key": "ws-cross-wall",
+      "run": 1,
+      "run_key": "ws-cross-wall:run1",
+      "length": 0.95,
+      "area": 0.002,
+      "volume": 0.0019,
+      "set_id": 4721,
+      "set_guid": "0VUdfTk6mwunPF3EOd$Qud",
+      "relation_id": 4722,
+      "relation_guid": "2mW$xzZzOh_KlciSf8SPdT"
+    },
+    {
+      "product_id": 1771,
+      "sweep_key": "ws-cross-wall",
+      "run": 2,
+      "run_key": "ws-cross-wall:run2",
+      "length": 2.75,
+      "area": 0.002,
+      "volume": 0.0055,
+      "set_id": 4726,
+      "set_guid": "1GiY472B3Y_5sZakrafBO7",
+      "relation_id": 4727,
+      "relation_guid": "2go54yZqmqhKRlZDStN$5N"
+    },
+    {
+      "product_id": 1790,
+      "sweep_key": "ws-cross-wall",
+      "run": 3,
+      "run_key": "ws-cross-wall:run3",
+      "length": 2.115,
+      "area": 0.002,
+      "volume": 0.00423,
+      "set_id": 4731,
+      "set_guid": "1yNOSw3fjEaq0vqMApPLp$",
+      "relation_id": 4732,
+      "relation_guid": "1VPl4Dd1NZPqoCsMsp3EDJ"
+    },
+    {
+      "product_id": 1809,
+      "sweep_key": "ws-living-south",
+      "run": 0,
+      "run_key": "ws-living-south",
+      "length": 2.215,
+      "area": 0.002,
+      "volume": 0.00443,
+      "set_id": 4736,
+      "set_guid": "3X87ullwT$WbNLGHqZ5NiF",
+      "relation_id": 4737,
+      "relation_guid": "3NoTDMYZoPomc34f9g8bjy"
+    },
+    {
+      "product_id": 1828,
+      "sweep_key": "ws-living-south",
+      "run": 1,
+      "run_key": "ws-living-south:run1",
+      "length": 4.2,
+      "area": 0.002,
+      "volume": 0.0084,
+      "set_id": 4741,
+      "set_guid": "3IImhLxw9VGJkjyYHYCUG$",
+      "relation_id": 4742,
+      "relation_guid": "0sOXs03tvOwh10o3YiEbS0"
+    },
+    {
+      "product_id": 1847,
+      "sweep_key": "ws-living-south",
+      "run": 2,
+      "run_key": "ws-living-south:run2",
+      "length": 0.615,
+      "area": 0.002,
+      "volume": 0.00123,
+      "set_id": 4746,
+      "set_guid": "0DuV1vzmrCGNnHLsa9PGAa",
+      "relation_id": 4747,
+      "relation_guid": "0ct20d0RMNNqU62his9m4g"
+    }
+  ]
+}

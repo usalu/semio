@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "id": "decimal",
+      "lexeme": "-12.500",
+      "value": -12.5,
+      "accepted": true
+    },
+    {
+      "id": "exponent",
+      "lexeme": "2.5e2",
+      "value": 250,
+      "accepted": true
+    },
+    {
+      "id": "nonfinite",
+      "lexeme": "1e9999",
+      "accepted": false
+    },
+    {
+      "id": "nan",
+      "lexeme": "NaN",
+      "accepted": false
+    },
+    {
+      "id": "malformed",
+      "lexeme": "1x",
+      "accepted": false
+    },
+    {
+      "id": "blank",
+      "lexeme": " ",
+      "accepted": false
+    }
+  ]
+}

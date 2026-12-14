@@ -4,7 +4,7 @@
 use crate::{
     guards::unsafe_links,
     heal::{git_present, normalise_git_config, rebase_requested, unmerged, Tracked},
-    plumbing::{change_of, diff_tree, empty_tree, fold_registers, missing_objects, observe_tree, read_tree, tree_of, update_index, write_tree, Change, Operation, Register},
+    plumbing::{change_of, diff_tree, empty_tree, fold_registers, missing_objects, observe_with, read_tree, tree_of, update_index, write_tree, Change, Operation, Register},
     runner::{text, token, Run, Runner},
     stage_retry_delay, timing, INDEX_BASE, INDEX_PREFIX,
 };
@@ -169,14 +169,14 @@ fn missing_base_trees(runner: &dyn Runner, worktree: &Path, base: &str, cancelle
 }
 
 /// 🧮️ Folds the base tree and the entries in a temporary index; `diagnose` names the missing objects when it fails.
-fn fold_diag(runner: &dyn Runner, worktree: &Path, base_tree: &str, entries: &[Change], diagnose: bool, cancelled: &dyn Fn() -> bool) -> (Option<String>, Vec<String>) {
+fn fold_diag(runner: &dyn Runner, worktree: &Path, base_tree: &str, entries: &[Change], diagnose: bool, observer: Observer, cancelled: &dyn Fn() -> bool) -> (Option<String>, Vec<String>) {
     let directory = worktree.join(".cache").join("f").join("tmp");
     let _ = fs::create_dir_all(&directory);
     let index = directory.join(format!("index-{}", token()));
     let result = (|| {
         if !read_tree(runner, worktree, base_tree, &at_index(&index), cancelled) { return (None, if diagnose { missing_base_trees(runner, worktree, base_tree, cancelled).unwrap_or_default() } else { Vec::new() }); }
         if !update_index(runner, worktree, entries, &Run { index: Some(&index), hash: Some(base_tree.len()), ..Run::default() }, cancelled) { return (None, Vec::new()); }
-        let tree = write_tree(runner, worktree, &at_index(&index), cancelled);
+        let tree = observe_with(observer, runner, worktree, &at_index(&index), cancelled);
         let missing = if tree.is_none() && diagnose { stage_missing(runner, worktree, &index, cancelled).unwrap_or_default() } else { Vec::new() };
         (tree, missing)
     })();
@@ -194,13 +194,10 @@ fn lock_age(worktree: &Path, now: u64) -> Option<u64> {
     Some(now.saturating_sub(modified))
 }
 
-/// 📮️ How a snapshot of the index is observed: `write-tree` of the private copy, or the observed object directory.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Observer { Write, Observe }
+pub use crate::plumbing::Observer;
 
-fn observe_with(observer: Observer, runner: &dyn Runner, worktree: &Path, options: &Run<'_>, cancelled: &dyn Fn() -> bool) -> Option<String> {
-    match observer { Observer::Write => write_tree(runner, worktree, options, cancelled), Observer::Observe => observe_tree(runner, worktree, options, cancelled) }
-}
+/// 📮️ How this machine writes the trees of its stage: the group server writes real objects, every member writes into the observed object directory.
+fn observer_of(host: &dyn Host) -> Observer { if host.server() { Observer::Write } else { Observer::Observe } }
 
 /// 📮️ The state of the stage of one worktree.
 #[derive(Default)]
@@ -308,14 +305,14 @@ impl Stage {
 
     fn fold_all(&self, runner: &dyn Runner, host: &dyn Host, cancelled: &dyn Fn() -> bool) -> Option<String> {
         let base = host.base()?;
-        fold_registers(runner, host.worktree(), &base, &registers_of(host, host.each()), cancelled)
+        fold_registers(runner, host.worktree(), &base, &registers_of(host, host.each()), observer_of(host), cancelled)
     }
 
     fn known_of(&self, runner: &dyn Runner, host: &dyn Host, cancelled: &dyn Fn() -> bool) -> Option<Known> {
         if let Some(cached) = self.with(|state| state.memory.clone()) { return Some(cached); }
         let held = registers_of(host, host.held());
         let Some(base) = held.iter().find(|(path, _)| path == INDEX_BASE).map(|(_, entry)| entry.clone()).filter(|entry| tree_of(entry).is_some()) else { return Some(Known { tree: None, base_hlc: None }) };
-        let tree = fold_registers(runner, host.worktree(), &base, &held, cancelled)?;
+        let tree = fold_registers(runner, host.worktree(), &base, &held, observer_of(host), cancelled)?;
         let value = Known { tree: Some(tree), base_hlc: Some(base.hlc.clone()) };
         self.with(|state| state.memory = Some(value.clone()));
         Some(value)
@@ -379,7 +376,7 @@ impl Stage {
         let _ = runner.run(worktree, &["update-index", "-q", "--refresh", "--ignore-missing"], &at_index(work), cancelled);
         let absent = stage_missing(runner, worktree, work, cancelled);
         if let Some(absent) = absent.as_ref().filter(|absent| !absent.is_empty()) { return Some(Failure { reason: "objects-missing", missing: absent.clone() }); }
-        (absent.is_none() || write_tree(runner, worktree, &at_index(work), cancelled).as_deref() != Some(tree)).then(|| failure("objects-missing"))
+        (absent.is_none() || observe_with(observer_of(host), runner, worktree, &at_index(work), cancelled).as_deref() != Some(tree)).then(|| failure("objects-missing"))
     }
 
     fn adopt_stage(&self, runner: &dyn Runner, host: &dyn Host, tree: &str, local: Option<&str>, cancelled: &dyn Fn() -> bool) -> Option<Failure> {
@@ -434,7 +431,7 @@ impl Stage {
         let Some(known) = self.known_of(runner, host, cancelled) else { self.set_health(host, "waiting", Some("objects-missing"), None, &tree_of(&base).into_iter().collect::<Vec<_>>()); return waiting };
         let Some(known_tree) = known.tree.clone() else { return waiting };
         if self.apply_waiting(host, pending) { return waiting; }
-        let local = if before.is_empty() { None } else { self.snapshot(runner, worktree, before, false, false, Observer::Write, cancelled).ok() };
+        let local = if before.is_empty() { None } else { self.snapshot(runner, worktree, before, false, false, observer_of(host), cancelled).ok() };
         let settled = index_signature(worktree);
         if cancelled() || settled != before { return waiting; }
         if local.as_deref() == Some(known_tree.as_str()) { self.with(|state| { state.signature = Some(settled); state.retry = None; }); self.clear_health(host, &OWNED); return none; }
@@ -453,7 +450,7 @@ impl Stage {
     fn voided_by(&self, runner: &dyn Runner, host: &dyn Host, local: &str, cancelled: &dyn Fn() -> bool) -> Vec<(String, String, String)> {
         let Some(base) = host.base() else { return Vec::new() };
         let registers = registers_of(host, host.each());
-        let folded = fold_registers(runner, host.worktree(), &base, &registers, cancelled);
+        let folded = fold_registers(runner, host.worktree(), &base, &registers, observer_of(host), cancelled);
         let Some(delta) = folded.and_then(|folded| diff_tree(runner, host.worktree(), Some(&folded), local, cancelled)) else { return Vec::new() };
         let changed: BTreeSet<String> = delta.into_iter().map(|change| change.path).collect();
         registers.iter().filter(|(path, entry)| path != INDEX_BASE && entry.hlc > base.hlc && changed.contains(&path[INDEX_PREFIX.len().min(path.len())..])).map(|(path, entry)| (path[INDEX_PREFIX.len()..].to_owned(), entry.hlc.get(21..).unwrap_or("").to_owned(), match &entry.operation { Operation::Delete => "absent".to_owned(), Operation::Link(target) => target.clone(), Operation::Put => String::new() })).collect()
@@ -579,7 +576,7 @@ impl Stage {
         let Some(base) = host.base() else { return unchecked };
         let Some(base_tree) = tree_of(&base) else { return unchecked };
         if host.server() && self.apply_waiting(host, &pending) { return unchecked; }
-        let observer = if host.server() { Observer::Write } else { Observer::Observe };
+        let observer = observer_of(host);
         let later = |reason: &str, missing: &[String], remaining: &BTreeMap<String, Register>| -> Apply {
             let apply = (!host.server() && reason == "objects-missing").then(|| self.apply_retry(host, &base.hlc, remaining, missing));
             self.backoff(host, reason, apply, if reason == "objects-missing" { missing } else { &[] });
@@ -627,7 +624,7 @@ impl Stage {
                 let _ = gone;
                 ok = delta.is_some_and(|delta| update_index(runner, worktree, &delta, &Run { hash: Some(base_tree.len()), ..Run::default() }, cancelled));
             } else {
-                let fold = |diagnose: bool| if recovering { fold_diag(runner, worktree, &base_tree, &ready, diagnose, cancelled) } else { (self.fold_all(runner, host, cancelled), Vec::new()) };
+                let fold = |diagnose: bool| if recovering { fold_diag(runner, worktree, &base_tree, &ready, diagnose, observer, cancelled) } else { (self.fold_all(runner, host, cancelled), Vec::new()) };
                 let mut folded = fold(true);
                 if !folded.1.is_empty() && load() { folded = fold(true); }
                 if recovering && cancelled() { self.mark(worktree, None); return unchecked; }
@@ -668,8 +665,8 @@ impl Stage {
         let skipped = Verify { ok: true, skipped: true, expected: None, actual: None };
         let Some(base) = host.base().filter(|base| tree_of(base).is_some()) else { return skipped };
         if !git_present(runner, host.worktree(), cancelled) { return skipped; }
-        let expected = fold_registers(runner, host.worktree(), &base, &registers_of(host, host.each()), cancelled);
-        let actual = observe_with(if host.server() { Observer::Write } else { Observer::Observe }, runner, host.worktree(), &Run::default(), cancelled);
+        let expected = fold_registers(runner, host.worktree(), &base, &registers_of(host, host.each()), observer_of(host), cancelled);
+        let actual = observe_with(observer_of(host), runner, host.worktree(), &Run::default(), cancelled);
         match (&expected, &actual) { (Some(left), Some(right)) => Verify { ok: left == right, skipped: false, expected, actual }, _ => Verify { ok: false, skipped: false, expected, actual } }
     }
 }

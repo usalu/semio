@@ -1,7 +1,8 @@
 //! 🎟️ The compute pool's one original caller: it owns the paid cancellation root, payload authority and source parent that every job callback borrows, and debits each turn to the supplied recipient.
 use crate::ComputeRetainedRecipient;
 use semio_framework_async::{CancelToken,CancelTokenRetirement};
-use semio_framework_job::{ClockStride,Generation,OperationId,OriginalCallerSourceAdmission,OriginalCallerSourceParent,OriginalRetirementPump,OriginalTurnFailure,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,StepBudget,StepContext,default_now_us};
+use semio_framework_job::{StepContextReturnOrigin,ClockStride,Generation,OperationId,OriginalCallerSourceAdmission,OriginalCallerSourceParent,OriginalRetirementPump,OriginalTurnFailure,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,StepBudget,StepContext,default_now_us};
+use semio_framework_job_native_turn::OriginalJobReturnBirth;
 use semio_framework_job_payload::JobPayloadAuthority;
 use semio_framework_value::{RetainedAllocationEffect,RetainedWorkOutcome,RetainedWorkPoll,ValueError,ValueRefusalKind};
 use std::mem::ManuallyDrop;
@@ -15,7 +16,7 @@ const COMPUTE_RETIREMENT_RESERVE_ITEMS: usize = 256;
 const COMPUTE_RETIREMENT_RESERVE_COPY_BYTES: usize = 65_536;
 static NEXT_COMPUTE_CLOCK_BINDING: AtomicU64 = AtomicU64::new(1);
 
-pub struct ComputeOriginalCaller{parent:ManuallyDrop<Option<OriginalCallerSourceParent>>,sequence:u64,clock_binding:u64,deadline:u64,fuel:u64,stride:ClockStride,stock:RetainedCloneGrant,spent:RetainedCloneProgress,last:RetainedCloneProgress}
+pub struct ComputeOriginalCaller{birth:OriginalJobReturnBirth,parent:ManuallyDrop<Option<OriginalCallerSourceParent>>,sequence:u64,clock_binding:u64,deadline:u64,fuel:u64,stride:ClockStride,stock:RetainedCloneGrant,spent:RetainedCloneProgress,last:RetainedCloneProgress}
 
 fn refused(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,message)}
 fn remaining(stock:RetainedCloneGrant,spent:RetainedCloneProgress)->RetainedCloneGrant{RetainedCloneGrant{maximum_items:stock.maximum_items.saturating_sub(spent.copied_items),maximum_copy_bytes:stock.maximum_copy_bytes.saturating_sub(spent.copied_bytes),maximum_capacity_bytes:stock.maximum_capacity_bytes.saturating_sub(spent.retained_capacity_bytes),maximum_release_bytes:stock.maximum_release_bytes.saturating_sub(spent.released_bytes),..stock}}
@@ -68,7 +69,7 @@ impl ComputeOriginalCaller{
         }
         let Some(parent)=parent else{cancel_birth(admission,authority.take(),cancel.take(),None,stock,deadline);return Ok(None)};
         let receipt=spent;
-        Ok(Some(Self{parent:ManuallyDrop::new(Some(parent)),sequence:0,clock_binding:NEXT_COMPUTE_CLOCK_BINDING.fetch_add(1,Ordering::Relaxed),deadline,fuel:COMPUTE_CALLER_FUEL,stride:ClockStride::new(),stock,spent,last:receipt}))
+        Ok(Some(Self{birth:OriginalJobReturnBirth::new(),parent:ManuallyDrop::new(Some(parent)),sequence:0,clock_binding:NEXT_COMPUTE_CLOCK_BINDING.fetch_add(1,Ordering::Relaxed),deadline,fuel:COMPUTE_CALLER_FUEL,stride:ClockStride::new(),stock,spent,last:receipt}))
     }
 
     /// 🧾️ The cumulative physical receipt of the births and every turn so far.
@@ -79,18 +80,23 @@ impl ComputeOriginalCaller{
 
     pub fn remaining_grant(&self)->RetainedCloneGrant{remaining(self.stock,self.spent)}
 
-    pub fn terminal_is_empty(&self)->bool{self.parent.is_none()}
+    pub fn terminal_is_empty(&self)->bool{self.parent.is_none()&&self.birth.terminal_is_empty()}
 
     pub fn cancel(&self)->Result<&CancelToken,ValueError>{self.parent.as_ref().ok_or_else(||refused("compute caller parent already closed"))?.cancellation()}
 
     /// 🎟️ Lends one genuine context under `grant` and returns the callback's value; the receipt of exactly this turn stays readable through [`Self::receipt`].
     pub fn turn<R>(&mut self,grant:RetainedCloneGrant,run:impl FnOnce(&mut StepContext<'_>)->Result<R,OriginalTurnFailure>)->Result<R,OriginalTurnFailure>{
+        self.turn_serviced(grant,true,run)
+    }
+
+    fn turn_serviced<R>(&mut self,grant:RetainedCloneGrant,service:bool,run:impl FnOnce(&mut StepContext<'_>)->Result<R,OriginalTurnFailure>)->Result<R,OriginalTurnFailure>{
         self.last=Default::default();
         let before=self.spent;let issued=self.fuel;let allowed=narrow(grant,self.remaining_grant());let mut value=None;self.stride.begin(default_now_us());
         let parent=self.parent.as_ref().ok_or_else(||refused("compute caller parent already closed"))?;
         let mut cx=parent.borrow_context(StepBudget::new(self.fuel,self.deadline,self.stock),default_now_us,&mut self.sequence,&mut self.spent)?;
         cx.bind_original_clock_binding(self.clock_binding)?;cx.restore_clock_stride(self.stride);
-        let result=cx.with_retained_loan(allowed,|cx|{value=Some(run(cx)?);Ok(())});
+        let birth=&mut self.birth;
+        let result=cx.with_retained_loan(allowed,|cx|{let serve=|birth:&mut OriginalJobReturnBirth,cx:&mut StepContext<'_>|->Result<(),OriginalTurnFailure>{if service&&cx.return_birth_requested()&&!cx.return_birth_state()?.origin_current{birth.service(cx)?}Ok(())};serve(birth,cx)?;value=Some(run(cx)?);serve(birth,cx)?;Ok(())});
         self.fuel=cx.original_source_fuel_remaining().min(issued);self.stride=cx.clock_stride();drop(cx);
         self.last=delta(self.spent,before);
         result?;value.ok_or_else(||refused("compute caller callback returned no value").into())
@@ -137,6 +143,15 @@ impl ComputeOriginalCaller{
         self.last=Default::default();
         if self.parent.is_none(){return Ok(RetainedCloneStep::Complete(Default::default()))}
         let grant=narrow(recipient.remaining_grant()?,self.remaining_grant());
+        if !self.birth.terminal_is_empty(){
+            if grant.maximum_items==0||grant.maximum_depth==0||self.fuel==0{return Ok(RetainedCloneStep::Progress(Default::default()))}
+            let mut birth=std::mem::take(&mut self.birth);
+            let closed=self.turn_serviced(grant,false,|cx|cx.with_original_retirement(|cx|birth.close_step(cx)));
+            self.birth=birth;
+            let paid=recipient.record_progress(self.last);
+            closed.map_err(|failure|ValueError::literal(ValueRefusalKind::InvariantViolated,"compute caller birth close refused").with_retained_progress(failure.retained_progress()))?;paid?;
+            return Ok(RetainedCloneStep::Progress(self.last))
+        }
         if grant.maximum_items==0||grant.maximum_depth==0||self.fuel==0{return Ok(RetainedCloneStep::Progress(Default::default()))}
         let turn=if self.parent.as_ref().is_some_and(OriginalCallerSourceParent::terminal_is_empty){drop(self.parent.take());RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,..Default::default()})),work:1}}else{match self.parent.as_mut(){Some(parent)=>{let Some((poll,work))=pump(self.fuel,self.deadline,RetainedCloneGrant{maximum_items:grant.maximum_items.min(1),..grant},|effect|parent.close_step(effect))? else{return Ok(RetainedCloneStep::Progress(Default::default()))};match poll{RetainedWorkPoll::Complete(turn)=>RetainedWorkOutcome{result:turn.result.map_err(|failure|ValueError::literal(ValueRefusalKind::InvariantViolated,"compute caller parent close refused").with_retained_progress(failure.retained_progress())),work},RetainedWorkPoll::Pending{..}=>RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work}}},None=>return Err(refused("compute caller parent already closed"))}};
         self.fuel=self.fuel.saturating_sub(u64::try_from(turn.work).unwrap_or(u64::MAX));

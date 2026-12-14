@@ -131,7 +131,8 @@ test("a machine is authorised by its own signature with no token anywhere, and k
  const strangers=await resolveAuthorisedRemoteCacheV1({SEMIO_WORKSPACE_ROOT:other},{root:other,probeMilliseconds:300});expect(strangers.authorised,"a second machine joins by itself, with no step of its own").toBe(true);
  writeFileSync(join(store,"v1","origins","g1-m02","retired.json"),JSON.stringify({version:1,originId:"g1-m02",by:"g1-m01",hlc:"1",wallMs:Date.now(),reason:"gone",retired:true}));
  await Bun.sleep(600);
- const revoked=remoteCacheFetchV1({SEMIO_WORKSPACE_ROOT:other},{root:other});expect((await revoked(url)).status,"a retired origin is refused at once").toBe(401);
+ const revoked=remoteCacheFetchV1({SEMIO_WORKSPACE_ROOT:other},{root:other});expect((await revoked(url)).status,"a retired origin keeps reading the content-addressed cache").toBe(200);
+ const refusedWrite=await revoked(url,{method:"PUT",body:"x"});expect(refusedWrite.status,"but its writes are refused at once").toBe(401);expect((await revoked(url,{method:"PUT",body:"x"})).headers.get("x-semio-refusal"),"and the next one is held back, not sent").toBe("held");expect((await revoked(url)).status,"a refused write never holds back the reads").toBe(200);
  expect((await signed(url)).status,"the others are not affected").toBe(200);
  rmSync(store,{recursive:true,force:true});
  const gone=await refreshFleetCacheFactsV1({root,force:true,probeMilliseconds:300});expect(gone.state).toBe("stale");expect(gone.copy?.facts.generation).toBeGreaterThanOrEqual(1);
@@ -172,7 +173,7 @@ test("a refresh is skipped within the TTL, reports a missing store as absent and
  const facts=fleetCacheFactsPathV1(store);rmSync(facts);
  expect(spawnSync("mkfifo",[facts]).status,"mkfifo").toBe(0);
  const started=performance.now(),stalled=await refreshFleetCacheFactsV1({root,force:true,timeoutMilliseconds:300});
- expect(performance.now()-started).toBeLessThan(2000);expect(stalled.state).toBe("stale");expect(stalled.error).toContain("took longer");expect(stalled.copy?.facts.generation).toBe(1);
+ expect(performance.now()-started).toBeLessThan(2000);expect(stalled.state).toBe("stale");expect(stalled.error).toContain("took-longer-than-ms");expect(stalled.copy?.facts.generation).toBe(1);
  const fresh=directory("worker2");machine(fresh,store);
  expect((await refreshFleetCacheFactsV1({root:fresh,timeoutMilliseconds:300})).state,"a stalled store with nothing known").toBe("absent");
  const opener=Bun.spawn(["sh","-c",`exec 3<>"${facts}"; sleep 0`]);await opener.exited;
@@ -190,7 +191,8 @@ test("the serve command never publishes the facts; it trusts only the registered
  const member=directory("member-root");machine(member,real,"g1-m05");
  const written:string[]=[],controller=new AbortController(),context=(signal:AbortSignal=controller.signal,at:string=root):RemoteCacheCommandContextV1=>({root:at,environment:{SEMIO_FLEET_NETWORK:"10.77.0.0/16"},signal,progress:async()=>{},write:line=>written.push(line),tools:async()=>[]});
  const running=serveRemoteCacheV1(["--host","127.0.0.1","--port","0","--directory",cache,"--language","en"],context());
- for(let wait=0;wait<100&&!written.some(line=>line.startsWith("[remote-cache] listening "));wait++)await Bun.sleep(50);
+ for(let wait=0;wait<600&&!written.some(line=>line.startsWith("[remote-cache] listening "));wait++)await Bun.sleep(50);
+ expect(written.some(line=>line.startsWith("[remote-cache] listening ")),written.join("\n")).toBe(true);
  const url=written.find(line=>line.startsWith("[remote-cache] listening "))!.slice("[remote-cache] listening ".length);
  expect(existsSync(fleetCacheFactsPathV1(real)),"a served cache publishes nothing: only the supervised sidecar does").toBe(false);
  const call=async(headers:Record<string,string>={})=>{const response=await fetch(`${url}/status`,{headers});await response.body?.cancel();return response.status;};
@@ -207,7 +209,7 @@ test("the serve command never publishes the facts; it trusts only the registered
  expect(accepted,"the new keys are accepted once the server has re-read the store (within its 5 s window)").toBe(200);
  expect((await rotateRemoteCacheV1(["--language","en"],{...context(),root:directory("not-joined")})).exitCode,"a directory that is no joined machine").toBe(1);
  controller.abort();expect((await running).exitCode).toBe(0);
-},20000);
+},60000);
 
 const nxModules=process.env.SEMIO_TEST_NX_NODE_MODULES,nxPackage=process.env.SEMIO_TEST_NX_PACKAGE;
 
@@ -353,4 +355,76 @@ test("client counts: every answer of the cache server is counted where it was se
   expect(groups.ac).toEqual({hits:1,misses:2,puts:0,conflicts:0,refused:0});expect(groups.cas).toEqual({hits:0,misses:0,puts:1,conflicts:1,refused:0});expect(groups.nx).toEqual({hits:1,misses:0,puts:0,conflicts:0,refused:1});
   expect(classifyRemoteCacheRequestV1(`${host}/status`,"GET",200)).toBeUndefined();expect(classifyRemoteCacheRequestV1(`${host}/main/ac/x/y`,"GET",200)).toBeUndefined();expect(classifyRemoteCacheRequestV1("not a url","GET",200)).toBeUndefined();
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("a refused request is retried once against the same endpoint after a short delay and counts as refused only when the second answer refuses too",async()=>{
+ const {readRemoteCacheClientGroupsV1,readRemoteCacheRefusalReasonsV1}=await import("../🧮️client-counters/🟦️.ts");
+ const root=mkdtempSync(join(tmpdir(),"cache-client-retry-"));
+ try{
+  const answers:(number|"down")[]=[];let asked=0;const base=(async()=>{asked++;const next=answers.shift()!;if(next==="down")throw new TypeError("connection refused");return new Response("",{status:next});}) as unknown as typeof fetch;
+  const call=remoteCacheFetchV1({SEMIO_WORKSPACE_ROOT:root},{root,base}),url=`http://c.example:6094/main/ac/${"a".repeat(64)}`;
+  answers.push(503,200);expect((await call(url)).status).toBe(200);
+  answers.push("down",200);expect((await call(url)).status).toBe(200);
+  answers.push(503,503);expect((await call(url)).status).toBe(503);
+  answers.push("down","down");await expect(call(url)).rejects.toThrow();
+  answers.push(403);expect((await call(url)).status).toBe(403);
+  answers.push(404);expect((await call(url)).status).toBe(404);
+  expect(asked,"two asks for each retried request, one for the others").toBe(2+2+2+2+1+1);
+  expect(readRemoteCacheClientGroupsV1(root).ac).toEqual({hits:2,misses:1,puts:0,conflicts:0,refused:3});
+  expect(readRemoteCacheRefusalReasonsV1(root)).toMatchObject({busy:1,unreachable:1,forbidden:1,timeout:0});
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("one refusal opens a bounded back-off that the whole machine shares, ends when the credential changes or an answer is accepted, and never holds the other kind of request",async()=>{
+ const root=directory("unauthorized");let asked=0,status=401;const base=(async()=>{asked++;return new Response("",{status});}) as typeof fetch;
+ const host=directory("host");machine(root,host);await syncFleetIdentityV1({root});
+ const environment={SEMIO_WORKSPACE_ROOT:root,SEMIO_REMOTE_CACHE_ENDPOINT:"http://10.0.0.5:6090",SEMIO_REMOTE_CACHE_TOKEN:"first-token-1234567890"};
+ const call=remoteCacheFetchV1(environment,{root,base}),url="http://10.0.0.5:6090/semio/ac/"+"0".repeat(64);
+ seed(root,"http://10.0.0.5:6090");
+ expect((await call(url)).status).toBe(401);
+ const before=asked;
+ for(let at=0;at<50;at++){const held=await call(url);expect(held.status).toBe(401);expect(held.headers.get("x-semio-refusal")).toBe("held");expect(Number(held.headers.get("retry-after"))).toBeGreaterThan(0);}
+ expect(asked,"fifty requests during the hold reach nobody").toBe(before);
+ const other=remoteCacheFetchV1(environment,{root,base});expect((await other(url)).headers.get("x-semio-refusal"),"another client of the machine sees the same hold").toBe("held");expect(asked).toBe(before);
+ const written=JSON.parse(readFileSync(join(root,".cache","f","remote-cache-client","refusal.json"),"utf8")) as {holds:Record<string,{attempts:number;untilMs:number;sinceMs:number;cause:string;stamp:string}>};
+ expect(Object.keys(written.holds),"only reads are held").toEqual(["read"]);expect(written.holds.read!.untilMs-written.holds.read!.sinceMs).toBeLessThanOrEqual(5000);expect(JSON.stringify(written),"no credential value on disk").not.toContain("first-token");
+ status=200;expect((await call(url,{method:"PUT",body:"x"})).status,"a write is a different kind of request").toBe(200);
+ const changed=remoteCacheFetchV1({...environment,SEMIO_REMOTE_CACHE_TOKEN:"second-token-0987654321"},{root,base});status=401;
+ const second=asked;expect((await changed(url)).headers.get("x-semio-refusal"),"a changed credential is asked again").toBeNull();expect(asked).toBe(second+1);
+ const file=join(root,".cache","f","remote-cache-client","refusal.json"),rows=JSON.parse(readFileSync(file,"utf8")) as {version:1;holds:Record<string,{untilMs:number}>};
+ rows.holds.read!.untilMs=Date.now()-1;writeFileSync(file,JSON.stringify(rows));
+ const third=asked;await Bun.sleep(1100);status=200;expect((await changed(url)).status,"an elapsed hold lets the next request through").toBe(200);expect(asked).toBe(third+1);
+ expect(existsSync(file),"an accepted answer clears the hold").toBe(false);
+});
+
+test("the n-th refusal in a row holds longer, never beyond the maximum, and a refusal asks the credential again exactly once",async()=>{
+ const {cacheRefusalHoldMillisecondsV1,createCacheRefusalHoldsV1}=await import("../🚧️refusal/🟦️.ts");
+ const policy={holdBaseMilliseconds:5000,holdMaximumMilliseconds:600000,holdFactor:2,observeMilliseconds:100};
+ expect([1,2,3,4,8,9,12,40].map(attempts=>cacheRefusalHoldMillisecondsV1(attempts,policy))).toEqual([5000,10000,20000,40000,600000,600000,600000,600000]);
+ const root=directory("again");let asked=0;const base=(async()=>{asked++;return new Response("",{status:401});}) as typeof fetch;
+ machine(root,directory("store"));await syncFleetIdentityV1({root});seed(root,"http://10.0.0.5:6090");
+ const call=remoteCacheFetchV1({SEMIO_WORKSPACE_ROOT:root,SEMIO_REMOTE_CACHE_ENDPOINT:"http://10.0.0.5:6090",SEMIO_REMOTE_CACHE_TOKEN:"token-token-token-12"},{root,base}),url="http://10.0.0.5:6090/semio/ac/"+"1".repeat(64);
+ expect((await call(url)).status).toBe(401);expect(asked,"refused, the credential is asked for once more and found unchanged, so no second request is sent").toBe(1);
+ let now=1000;const holds=createCacheRefusalHoldsV1({root:directory("holds"),policy,now:()=>now});
+ const first=holds.refuse("read","a","unknown"),again=holds.refuse("read","a","unknown");expect([first.attempts,again.attempts]).toEqual([1,2]);expect(again.untilMs-now).toBe(10000);
+ expect(holds.refuse("read","b","unknown").attempts,"a refusal with another credential starts over").toBe(1);
+ now+=5000;expect(holds.held("read")).toBeUndefined();
+});
+
+test("a refusal names its cause from what the group store says about this machine alone",async()=>{
+ const {classifyCacheRefusalV1}=await import("../🚧️refusal/🟦️.ts");
+ const store=directory("store"),root=directory("cause");machine(root,store);
+ expect(classifyCacheRefusalV1(root),"no registration of its own yet").toBe("credential");
+ await syncFleetIdentityV1({root});expect(classifyCacheRefusalV1(root)).toBe("unknown");
+ writeFileSync(join(store,"v1","origins","g1-m01","retired.json"),JSON.stringify({version:1,originId:"g1-m01",by:"g1-server",hlc:"1",wallMs:Date.now(),reason:"paused",retired:true}));
+ expect(classifyCacheRefusalV1(root)).toBe("retired");
+});
+
+test("a refused request asks for its credential again once and is repeated only when the credential is another one",async()=>{
+ const root=directory("refresh");machine(root,directory("store"));
+ const url="http://10.0.0.5:6090/semio/ac/"+"2".repeat(64);let asked=0;
+ const base=(async()=>{asked++;return new Response("",{status:existsSync(join(root,".cache","f","identity","registration.json"))?200:401});}) as typeof fetch;
+ const call=remoteCacheFetchV1({SEMIO_WORKSPACE_ROOT:root,SEMIO_REMOTE_CACHE_ENDPOINT:"http://10.0.0.5:6090",SEMIO_REMOTE_CACHE_TOKEN:"token-token-token-12"},{root,base});
+ expect((await call(url)).status,"the identity of the machine was created by the refresh").toBe(200);expect(asked).toBe(2);
+ expect(existsSync(join(root,".cache","f","remote-cache-client","refusal.json")),"nothing is held").toBe(false);
 });

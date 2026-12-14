@@ -1,0 +1,33 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-framework-3d-brep-engine-session-cursors"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Resumable cursors over a live B-Rep engine session - the retention sweep, the preview topology reach and the funded validation report"
+
+[package.metadata.semio]
+role = "framework"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-3d-brep-engine.workspace = true
+semio-framework-3d-brep-native-registry.workspace = true
+semio-framework-3d-brep-representation.workspace = true
+semio-framework-3d-brep-validation.workspace = true
+semio-framework-value.workspace = true
+
+[dev-dependencies]
+semio-framework-3d-testing-support = { path = "../../../../../🧪️tests/🧰️support/📦️packages/🦀️rust" }
+semio-framework-job.workspace = true
+serde_json.workspace = true

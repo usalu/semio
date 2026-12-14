@@ -1,0 +1,30 @@
+[
+  {
+    "prior": 2048,
+    "available": null,
+    "reserve": 2048,
+    "share": 7500,
+    "expected": 2048
+  },
+  {
+    "prior": 2048,
+    "available": 8192,
+    "reserve": 2048,
+    "share": 7500,
+    "expected": 2048
+  },
+  {
+    "prior": 2048,
+    "available": 3000,
+    "reserve": 2048,
+    "share": 7500,
+    "expected": 714
+  },
+  {
+    "prior": 0,
+    "available": 4097,
+    "reserve": 1024,
+    "share": 5000,
+    "expected": 0
+  }
+]

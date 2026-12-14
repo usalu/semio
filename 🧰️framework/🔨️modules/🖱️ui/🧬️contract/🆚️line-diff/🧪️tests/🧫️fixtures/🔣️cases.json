@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "empty",
+      "before": [],
+      "after": [],
+      "expected": "complete"
+    },
+    {
+      "name": "replacement",
+      "before": [
+        "a",
+        "b",
+        "c"
+      ],
+      "after": [
+        "a",
+        "x",
+        "c"
+      ],
+      "expected": "complete"
+    },
+    {
+      "name": "ambiguous-prefix",
+      "before": [
+        "a",
+        "b"
+      ],
+      "after": [
+        "a",
+        "a",
+        "b"
+      ],
+      "expected": "complete"
+    },
+    {
+      "name": "unicode",
+      "before": [
+        "é",
+        "🙂"
+      ],
+      "after": [
+        "🙂",
+        "é"
+      ],
+      "expected": "complete"
+    },
+    {
+      "name": "bitset-refusal",
+      "before": [
+        "a",
+        "b"
+      ],
+      "after": [
+        "c",
+        "d"
+      ],
+      "limits": {
+        "maxCells": 0,
+        "maxBitsetBytes": 0
+      },
+      "expected": "budget-exhausted"
+    },
+    {
+      "name": "work-refusal",
+      "before": [
+        "same"
+      ],
+      "after": [
+        "same"
+      ],
+      "limits": {
+        "maxWork": 0
+      },
+      "expected": "budget-exhausted"
+    },
+    {
+      "name": "byte-refusal",
+      "before": [
+        "é"
+      ],
+      "after": [],
+      "limits": {
+        "maxBytes": 1
+      },
+      "expected": "budget-exhausted"
+    }
+  ],
+  "generated": {
+    "overlap": {
+      "sizes": [
+        2048
+      ],
+      "afterExtraRows": 0,
+      "modulus": 997,
+      "before": {
+        "offset": 0,
+        "step": 1
+      },
+      "after": {
+        "offset": 321,
+        "step": 1
+      }
+    },
+    "boundaries": {
+      "sizes": [
+        31,
+        32,
+        33,
+        63,
+        64,
+        65,
+        127,
+        128,
+        129
+      ],
+      "afterExtraRows": 1,
+      "modulus": 11,
+      "before": {
+        "offset": 0,
+        "step": 7
+      },
+      "after": {
+        "offset": 3,
+        "step": 5
+      }
+    }
+  }
+}

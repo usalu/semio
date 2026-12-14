@@ -5,7 +5,7 @@ use serde_json::Value;
 use std::{fs, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, Ordering}, Arc}, thread::JoinHandle, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
 
 fn temp(label: &str) -> PathBuf {
-    let path = std::env::temp_dir().join(format!("tiers-{label}-{}-{}", std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()));
+    let path = std::env::temp_dir().join(format!("tiers-{label}-{}-{}-{}", std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos(), { static COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0); COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) }));
     fs::create_dir_all(&path).unwrap();
     fs::canonicalize(path).unwrap()
 }
@@ -18,7 +18,7 @@ fn machine(worktree: &Path, store: &Path, origin: &str, key: &str) {
 fn start(worktree: &Path) -> (Arc<AtomicBool>, JoinHandle<Result<Exit, String>>) {
     let (flag, root) = (Arc::new(AtomicBool::new(false)), worktree.to_owned());
     let seen = flag.clone();
-    let handle = std::thread::spawn(move || run(&Options { worktree: root, store: None, handover: false, walk_seconds: Some(3600), exit_after_walk: false }, &|| seen.load(Ordering::Relaxed), &mut |_| {}));
+    let handle = std::thread::spawn(move || run(&Options { worktree: root, store: None, handover: false, walk_seconds: Some(3600), exit_after_walk: false, sealed_only: false }, &|| seen.load(Ordering::Relaxed), &mut |_| {}));
     (flag, handle)
 }
 

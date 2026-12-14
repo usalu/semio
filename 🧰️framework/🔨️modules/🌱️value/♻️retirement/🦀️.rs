@@ -117,91 +117,7 @@ pub fn composite_copy_bytes<T>(components: &[usize]) -> usize {
     if std::mem::needs_drop::<T>() || components.contains(&0) { 0 } else { size_of::<T>() }
 }
 
-/// ❄️ The most bytes one cold close step may quote: one page, the smallest turn any caller funds. The choice between cold and ladder depends on the owner alone, never on a body or grant, so every quote and its step agree; a larger value retires through its ladder.
-pub const COLD_RELEASE_CEILING_BYTES:usize=65_536;
-
-pub enum RetirementStep {
-    Pending(u128),
-    Progress(crate::retained_clone::RetainedCloneProgress,u128),
-    Child(Box<dyn RetirementCursor>),
-    ChildProgress(Box<dyn RetirementCursor>,crate::retained_clone::RetainedCloneProgress,u128),
-    Bytes(usize),
-    ProcessedBytes(usize),
-    Advanced,
-    Failure(crate::OriginalRetirementFailure,u128),
-    Complete(u128),
-    BudgetExhausted,
-}
-
-impl RetirementStep {
-    /// ⏱️ Reads explicit child work or the intrinsic bounded action, never a physical currency.
-    pub fn work(&self)->u128{match self{Self::Pending(work)|Self::Progress(_,work)|Self::ChildProgress(_,_,work)|Self::Failure(_,work)|Self::Complete(work)=>*work,Self::BudgetExhausted=>0,Self::Child(_)|Self::Bytes(_)|Self::ProcessedBytes(_)|Self::Advanced=>1}}
-}
-
-/// 🧳️ Transfers exclusive retirement custody across threads; shared access belongs to an explicit owner gate.
-pub trait RetirementCursor: Send {
-    /// 📥️ Records the actual ordinary child reply in its caller-owned slot before return.
-    fn close_into<'reply>(&mut self,body:usize,_effect:&mut crate::RetainedAllocationEffect<'_>,_reply:semio_framework_value_control_contract::OriginalEffectReply<'reply,RetirementStep,crate::OriginalRetirementFailure>)->Result<semio_framework_value_control_contract::OriginalEffectReplyComplete<'reply,RetirementStep,crate::OriginalRetirementFailure>,crate::ValueError>{Err(crate::ValueError::literal(crate::ValueRefusalKind::UnsupportedOwner,std::any::type_name::<Self>()))}
-    /// 🔁️ Recovers only the existing original invocation without replaying a child.
-    fn recover_close_into<'reply>(&mut self,body:usize,_effect:&mut crate::RetainedAllocationEffect<'_>,_reply:semio_framework_value_control_contract::OriginalEffectReply<'reply,RetirementStep,crate::OriginalRetirementFailure>)->Result<semio_framework_value_control_contract::OriginalEffectReplyComplete<'reply,RetirementStep,crate::OriginalRetirementFailure>,crate::ValueError>{Err(crate::ValueError::literal(crate::ValueRefusalKind::UnsupportedOwner,"retirement owner has no borrowed close recovery"))}
-    /// 🧵️ Lends the same original controller into the actual child reply producer.
-    fn close_original_into<'reply>(&mut self,_original:&mut semio_framework_value_retirement_contract::OriginalRetirementCloseLoan<'_>,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,reply:semio_framework_value_control_contract::OriginalEffectReply<'reply,RetirementStep,crate::OriginalRetirementFailure>)->Result<semio_framework_value_control_contract::OriginalEffectReplyComplete<'reply,RetirementStep,crate::OriginalRetirementFailure>,crate::ValueError>{if self.requires_original_control(){return Err(crate::ValueError::literal(crate::ValueRefusalKind::UnsupportedOwner,"retirement owner has no borrowed original close producer"))}self.close_into(body,effect,reply)}
-    /// 🪡️ Recovers the original-controller child under its unchanged invocation.
-    fn recover_close_original_into<'reply>(&mut self,_original:&mut semio_framework_value_retirement_contract::OriginalRetirementCloseLoan<'_>,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,reply:semio_framework_value_control_contract::OriginalEffectReply<'reply,RetirementStep,crate::OriginalRetirementFailure>)->Result<semio_framework_value_control_contract::OriginalEffectReplyComplete<'reply,RetirementStep,crate::OriginalRetirementFailure>,crate::ValueError>{if self.requires_original_control(){return Err(crate::ValueError::literal(crate::ValueRefusalKind::UnsupportedOwner,"retirement owner has no borrowed original close recovery"))}self.recover_close_into(body,effect,reply)}
-
-    /// 👶️ Selects an owned original birth before any ordinary receiving effect opens.
-    fn requires_original_birth(&self)->bool{false}
-    fn close_original_birth_step(&mut self,_original:&mut semio_framework_value_retirement_contract::OriginalRetirementCloseLoan<'_>,_grant:RetainedCloneGrant)->RetirementStep{RetirementStep::Failure(crate::ValueError::literal(crate::ValueRefusalKind::UnsupportedOwner,"retirement cursor has no selected original birth").into(),0)}
-    /// 🪪️ Reports whether the selected child must retain its original decoder loan.
-    fn requires_original_control(&self)->bool{false}
-    /// 🧷️ Forwards the same original control only when this cursor implements that authority.
-    fn close_step_controlled(&mut self,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,_control:&mut dyn crate::OriginalRetirementControl)->RetirementStep{let _grant=effect.grant();RetirementStep::Failure(crate::ValueError::literal(crate::ValueRefusalKind::UnsupportedOwner,"retirement cursor lacks original controlled closure").into(),0)}
-    /// 🧵️ Forwards the same original decoder loan without creating another authority.
-    fn close_original_step(&mut self,_original:&mut semio_framework_value_retirement_contract::OriginalRetirementCloseLoan<'_>,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>)->RetirementStep{let _grant=effect.grant();RetirementStep::Failure(crate::ValueError::literal(crate::ValueRefusalKind::UnsupportedOwner,"retirement cursor lacks original closure").into(),0)}
-    /// ⛽️ Quotes the selected original closure action before its effects.
-    fn next_computational_work(&self,_body:usize)->Result<u64,crate::ValueError>{Ok(u64::from(!self.terminal_is_empty()))}
-    /// 🎟️ Borrows one original next-action quote without recursively re-querying individual currencies.
-    fn next_demand(&self, maximum_body_bytes: usize) -> Result<crate::RetirementDemand, crate::ValueError> {
-        Ok(crate::RetirementDemand { copy_bytes: self.next_selected_work_byte_demand(maximum_body_bytes)?, capacity_bytes: self.next_birth_bytes(maximum_body_bytes).unwrap_or(0), release_bytes: self.next_close_byte_demand().unwrap_or(0), depth: self.next_depth_demand()? })
-    }
-
-    fn terminal_is_empty(&self) -> bool;
-    /// 🪆️ Admits the next structural cursor slot before a typed owner can return it.
-    fn next_depth_demand(&self) -> Result<usize, crate::ValueError> { Ok(usize::from(!self.terminal_is_empty())) }
-    fn next_close_byte_demand(&self) -> Option<usize> {
-        None
-    }
-    fn next_work_byte_demand(&self)->Result<usize,crate::ValueError> {Ok(0)}
-    /// 🎯️ Quotes payload work for the same event selected by the incoming body grant.
-    fn next_selected_work_byte_demand(&self,_maximum_body_bytes:usize)->Result<usize,crate::ValueError> {self.next_work_byte_demand()}
-    /// 💼️ Declares a separately funded child when a complete inline item exceeds this work grant.
-    fn allows_admitted_narrow_work(&self) -> bool { false }
-    fn next_birth_bytes(&self, _maximum_bytes: usize) -> Option<usize> { None }
-    fn terminal_release_bytes(&self) -> Option<usize> { None }
-}
-
-/// 📦️ A boxed cursor retires exactly as the cursor it owns.
-impl RetirementCursor for Box<dyn RetirementCursor> {
-    fn requires_original_birth(&self)->bool{(**self).requires_original_birth()}
-    fn close_original_birth_step(&mut self,original:&mut semio_framework_value_retirement_contract::OriginalRetirementCloseLoan<'_>,grant:RetainedCloneGrant)->RetirementStep{(**self).close_original_birth_step(original,grant)}
-    fn requires_original_control(&self)->bool{(**self).requires_original_control()}
-    fn close_step_controlled(&mut self,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,control:&mut dyn crate::OriginalRetirementControl)->RetirementStep{(**self).close_step_controlled(body,effect,control)}
-    fn close_original_step(&mut self,original:&mut semio_framework_value_retirement_contract::OriginalRetirementCloseLoan<'_>,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>)->RetirementStep{(**self).close_original_step(original,body,effect)}
-    fn next_computational_work(&self,body:usize)->Result<u64,crate::ValueError>{(**self).next_computational_work(body)}
-    fn next_demand(&self,maximum_body_bytes:usize)->Result<crate::RetirementDemand,crate::ValueError>{(**self).next_demand(maximum_body_bytes)}
-    fn close_into<'reply>(&mut self,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,reply:semio_framework_value_control_contract::OriginalEffectReply<'reply,RetirementStep,crate::OriginalRetirementFailure>)->Result<semio_framework_value_control_contract::OriginalEffectReplyComplete<'reply,RetirementStep,crate::OriginalRetirementFailure>,crate::ValueError>{(**self).close_into(body,effect,reply)}
-    fn recover_close_into<'reply>(&mut self,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,reply:semio_framework_value_control_contract::OriginalEffectReply<'reply,RetirementStep,crate::OriginalRetirementFailure>)->Result<semio_framework_value_control_contract::OriginalEffectReplyComplete<'reply,RetirementStep,crate::OriginalRetirementFailure>,crate::ValueError>{(**self).recover_close_into(body,effect,reply)}
-    fn close_original_into<'reply>(&mut self,original:&mut semio_framework_value_retirement_contract::OriginalRetirementCloseLoan<'_>,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,reply:semio_framework_value_control_contract::OriginalEffectReply<'reply,RetirementStep,crate::OriginalRetirementFailure>)->Result<semio_framework_value_control_contract::OriginalEffectReplyComplete<'reply,RetirementStep,crate::OriginalRetirementFailure>,crate::ValueError>{(**self).close_original_into(original,body,effect,reply)}
-    fn recover_close_original_into<'reply>(&mut self,original:&mut semio_framework_value_retirement_contract::OriginalRetirementCloseLoan<'_>,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,reply:semio_framework_value_control_contract::OriginalEffectReply<'reply,RetirementStep,crate::OriginalRetirementFailure>)->Result<semio_framework_value_control_contract::OriginalEffectReplyComplete<'reply,RetirementStep,crate::OriginalRetirementFailure>,crate::ValueError>{(**self).recover_close_original_into(original,body,effect,reply)}
-    fn terminal_is_empty(&self)->bool{(**self).terminal_is_empty()}
-    fn next_depth_demand(&self)->Result<usize,crate::ValueError>{(**self).next_depth_demand()}
-    fn next_close_byte_demand(&self)->Option<usize>{(**self).next_close_byte_demand()}
-    fn next_work_byte_demand(&self)->Result<usize,crate::ValueError>{(**self).next_work_byte_demand()}
-    fn next_selected_work_byte_demand(&self,maximum_body_bytes:usize)->Result<usize,crate::ValueError>{(**self).next_selected_work_byte_demand(maximum_body_bytes)}
-    fn allows_admitted_narrow_work(&self)->bool{(**self).allows_admitted_narrow_work()}
-    fn next_birth_bytes(&self,maximum_bytes:usize)->Option<usize>{(**self).next_birth_bytes(maximum_bytes)}
-    fn terminal_release_bytes(&self)->Option<usize>{(**self).terminal_release_bytes()}
-}
+pub use semio_framework_value_retirement_frontier::{COLD_RELEASE_CEILING_BYTES,RetirementCursor,RetirementStep};
 
 /// 🎞️ Measures the fixed constructor allocations of a deferred field sequence.
 pub fn sequence_birth_bytes(fields: &[usize]) -> Option<usize> {
@@ -215,10 +131,10 @@ pub const fn deferred_birth_bytes<T: RetireOwned>() -> usize { size_of::<Deferre
 pub fn deferred_birth_bytes_for<T: RetireOwned>(_: &T) -> usize { deferred_birth_bytes::<T>() }
 
 /// 🍃️ Measures the exact scalar retirement scaffold allocation.
-pub const fn leaf_birth_bytes<T: Copy + Send + 'static>() -> usize { size_of::<Leaf<T>>() }
+pub const fn leaf_birth_bytes<T: Send + 'static>() -> usize { size_of::<Leaf<T>>() }
 
 #[doc(hidden)]
-pub struct Leaf<T: Copy + Send + 'static> {
+pub struct Leaf<T: Send + 'static> {
     value: Option<T>,
 }
 
@@ -240,7 +156,7 @@ macro_rules! native_retirement_reply{
 #[doc(hidden)]
 pub use semio_framework_value_control_contract as __control;
 
-impl<T: Copy + Send + 'static> RetirementCursor for Leaf<T> {
+impl<T: Send + 'static> RetirementCursor for Leaf<T> {
     native_retirement_reply!();
 
     fn next_computational_work(&self,_:usize)->Result<u64,crate::ValueError>{Ok(u64::from(self.value.is_some()))}
@@ -258,11 +174,13 @@ impl<T: Copy + Send + 'static> RetirementCursor for Leaf<T> {
 impl<T: Copy + Send + 'static> Leaf<T> {
  /// 🔦️ The scalar the cursor still holds.
  pub fn value(&self)->Option<T>{self.value}
+}
+impl<T: Send + 'static> Leaf<T> {
  pub fn close_step(&mut self,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>)->RetirementStep{if self.value.is_none(){return RetirementStep::Complete(0)}let demand=self.next_demand(0).expect("leaf header demand");if effect.maximum_work_units()==0||effect.grant().maximum_items==0||!crate::retained_clone::retained_clone_grant_admits(effect.grant(),demand){return RetirementStep::BudgetExhausted}let work=match record_retirement_work(effect,1){Ok(work)=>work,Err((error,work))=>return RetirementStep::Failure(error.into(),work)};self.value=None;RetirementStep::Progress(crate::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()},work)}
 }
 
 
-pub fn leaf<T:Copy+Send+'static>(value:T)->Leaf<T>{Leaf{value:Some(value)}}
+pub fn leaf<T:Send+'static>(value:T)->Leaf<T>{const{assert!(!std::mem::needs_drop::<T>(),"a retirement leaf holds plain data without drop glue")}Leaf{value:Some(value)}}
 
 #[macro_export]
 macro_rules! artifact_retire_leaf {
@@ -322,55 +240,79 @@ impl RetirementFieldsEnd{
  fn close_step(&mut self,body:usize,_:&mut crate::RetainedAllocationEffect<'_>)->RetirementStep{RetirementStep::Complete(0)}
 }
 
-/// 🌳️ Concrete field seeds retain every original inline without building a vector of boxes.
+/// 🌳️ Concrete field seeds retain every original inline without building a vector of boxes. Every behaviour lives in the non-generic `pair_*` cores below, so one record shape costs thin forwarders instead of a full copy per field chain.
 #[doc(hidden)]
 pub struct RetirementFieldsPair<L:RetirementCursor,R:RetirementCursor>{left:L,right:R,right_started:bool}
+type PairReply<'reply>=Result<semio_framework_value_control_contract::OriginalEffectReplyComplete<'reply,RetirementStep,crate::OriginalRetirementFailure>,crate::ValueError>;
+type PairEffectReply<'reply>=semio_framework_value_control_contract::OriginalEffectReply<'reply,RetirementStep,crate::OriginalRetirementFailure>;
+type PairLoan<'a>=semio_framework_value_retirement_contract::OriginalRetirementCloseLoan<'a>;
+enum PairInvoke<'a,'b>{Controlled(&'a mut dyn crate::OriginalRetirementControl),Original(&'a mut PairLoan<'b>)}
+fn pair_active<'a>(left:&'a dyn RetirementCursor,right:&'a dyn RetirementCursor,started:bool)->Option<&'a dyn RetirementCursor>{if started{Some(right)}else if left.terminal_is_empty(){None}else{Some(left)}}
+fn pair_empty(right:&dyn RetirementCursor,started:bool)->bool{started&&right.terminal_is_empty()}
+fn pair_next_work(left:&dyn RetirementCursor,right:&dyn RetirementCursor,started:bool,body:usize)->Result<u64,crate::ValueError>{if pair_empty(right,started){return Ok(0)}pair_active(left,right,started).map_or(Ok(1),|child|child.next_computational_work(body))}
+fn pair_next_demand(left:&dyn RetirementCursor,right:&dyn RetirementCursor,started:bool,body:usize)->Result<crate::RetirementDemand,crate::ValueError>{if pair_empty(right,started){return Ok(Default::default())}let Some(child)=pair_active(left,right,started)else{return Ok(crate::retained_close_start_demand(started))};let mut demand=child.next_demand(body)?;demand.depth=demand.depth.checked_add(1).ok_or_else(||crate::ValueError::literal(crate::ValueRefusalKind::DepthLimit,"retirement field depth overflow"))?;Ok(demand)}
+fn pair_reply<'a,'reply>(left:&'a mut (dyn RetirementCursor+'a),right:&'a mut (dyn RetirementCursor+'a),started:&mut bool,original:Option<&mut PairLoan<'_>>,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,reply:PairEffectReply<'reply>,recover:bool)->PairReply<'reply>{
+ if effect.invocation().is_none(){return Err(crate::ValueError::invariant("retirement field requires its original producer invocation"))}
+ if !recover{
+  if pair_empty(&*right,*started){return Ok(reply.complete(Ok(RetirementStep::Complete(0))))}
+  if let Some(run)=pair_cold_run(&mut *left,&mut *right,started,effect){return Ok(match run{Ok((progress,work))=>reply.complete(Ok(RetirementStep::Progress(progress,work))),Err(error)=>reply.complete(Err(error))})}
+  if !*started&&left.terminal_is_empty(){let turn=crate::start_retained_close(started,effect);return Ok(match turn.result{Ok(progress)=>reply.complete(Ok(RetirementStep::Progress(progress,turn.work))),Err(error)=>reply.complete(Err(error.into()))})}
+  if !crate::retained_clone::retained_clone_grant_admits(effect.grant(),pair_next_demand(&*left,&*right,*started,body)?){return Ok(reply.complete(Ok(RetirementStep::BudgetExhausted)))}
+ }
+ let grant=RetainedCloneGrant{maximum_depth:effect.grant().maximum_depth.checked_sub(1).ok_or_else(||crate::ValueError::literal(crate::ValueRefusalKind::DepthLimit,"retirement field child depth absent"))?,..effect.grant()};let maximum=effect.remaining_work_units()?;let mut effect=effect.reborrow(grant,maximum)?;
+ let child=if *started{right}else{left};
+ match original{Some(original)=>if recover{child.recover_close_original_into(original,body,&mut effect,reply)}else{child.close_original_into(original,body,&mut effect,reply)},None=>if recover{child.recover_close_into(body,&mut effect,reply)}else{child.close_into(body,&mut effect,reply)}}
+}
+fn pair_step<'a>(left:&'a mut (dyn RetirementCursor+'a),right:&'a mut (dyn RetirementCursor+'a),started:&mut bool,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,invoke:PairInvoke<'_,'_>)->RetirementStep{
+ if pair_empty(&*right,*started){return RetirementStep::Complete(0)}
+ if let Some(run)=pair_cold_run(&mut *left,&mut *right,started,effect){return match run{Ok((progress,work))=>RetirementStep::Progress(progress,work),Err(error)=>RetirementStep::Failure(error,0)}}
+ let grant=effect.grant();let work=match pair_next_work(&*left,&*right,*started,body){Ok(work)=>work,Err(error)=>return RetirementStep::Failure(error.into(),0)};if effect.maximum_work_units()<work{return RetirementStep::BudgetExhausted}
+ if !*started&&left.terminal_is_empty(){let turn=crate::start_retained_close(started,effect);return match turn.result{Ok(progress)=>RetirementStep::Progress(progress,turn.work),Err(error)=>RetirementStep::Failure(error.into(),turn.work)}}
+ let demand=match pair_next_demand(&*left,&*right,*started,body){Ok(demand)=>demand,Err(error)=>return RetirementStep::Failure(error.into(),0)};if !crate::retained_clone::retained_clone_grant_admits(grant,demand){return RetirementStep::BudgetExhausted}
+ let grant=RetainedCloneGrant{maximum_depth:grant.maximum_depth-1,..grant};let mut nested=effect.nested(grant);
+ let child=if *started{right}else{left};
+ match invoke{PairInvoke::Controlled(control)=>child.close_step_controlled(body,&mut nested,control),PairInvoke::Original(original)=>child.close_original_step(original,body,&mut nested)}
+}
+fn pair_cold_run(left:&mut dyn RetirementCursor,right:&mut dyn RetirementCursor,started:&mut bool,effect:&mut crate::RetainedAllocationEffect<'_>)->Option<Result<(crate::RetainedCloneProgress,u128),crate::OriginalRetirementFailure>>{
+ let origin=effect.grant();let mut total=crate::RetainedCloneProgress::default();let mut work=0u128;let mut ran=false;
+ for _ in 0..record::COLD_RUN_STEPS{
+  if pair_empty(&*right,*started)||effect.remaining_work_units().map_or(true,|left|left==0){break}
+  let mut nested=effect.nested(record::grant_after(origin,total));
+  let turn=if !*started&&left.terminal_is_empty(){let turn=crate::start_retained_close(started,&mut nested);match turn.result{Ok(progress) if progress!=Default::default()=>Some(Ok((progress,turn.work))),Ok(_)=>None,Err(error)=>Some(Err(error.into()))}}else{
+   let grant=nested.grant();let Some(depth)=grant.maximum_depth.checked_sub(1)else{break};let mut child=nested.nested(RetainedCloneGrant{maximum_depth:depth,..grant});
+   if *started{right.retire_cold_run(&mut child)}else{left.retire_cold_run(&mut child)}
+  };
+  match turn{Some(Ok((progress,more)))=>{total=total.saturating_add(progress);work+=more;ran=true}Some(Err(error))=>return Some(Err(error.with_retained_progress(total))),None=>break}
+ }
+ ran.then_some(Ok((total,work)))
+}
+fn pair_birth_step<'a>(left:&'a mut (dyn RetirementCursor+'a),right:&'a mut (dyn RetirementCursor+'a),started:bool,original:&mut PairLoan<'_>,grant:RetainedCloneGrant)->RetirementStep{
+ if !pair_active(&*left,&*right,started).is_some_and(RetirementCursor::requires_original_birth)||grant.maximum_depth==0{return RetirementStep::BudgetExhausted}
+ let child=if started{right}else{left};child.close_original_birth_step(original,RetainedCloneGrant{maximum_depth:grant.maximum_depth-1,..grant})
+}
 impl<L:RetirementCursor,R:RetirementCursor> RetirementFieldsPair<L,R>{
- fn reply_with<'reply>(&mut self,mut original:Option<&mut semio_framework_value_retirement_contract::OriginalRetirementCloseLoan<'_>>,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,reply:semio_framework_value_control_contract::OriginalEffectReply<'reply,RetirementStep,crate::OriginalRetirementFailure>,recover:bool)->Result<semio_framework_value_control_contract::OriginalEffectReplyComplete<'reply,RetirementStep,crate::OriginalRetirementFailure>,crate::ValueError>{
-  if effect.invocation().is_none(){return Err(crate::ValueError::invariant("retirement field requires its original producer invocation"))}
-  if !recover{
-   if self.terminal_is_empty(){return Ok(reply.complete(Ok(RetirementStep::Complete(0))))}
-   if !self.right_started&&self.left.terminal_is_empty(){let turn=crate::start_retained_close(&mut self.right_started,effect);return Ok(match turn.result{Ok(progress)=>reply.complete(Ok(RetirementStep::Progress(progress,turn.work))),Err(error)=>reply.complete(Err(error.into()))})}
-   if !crate::retained_clone::retained_clone_grant_admits(effect.grant(),self.next_demand(body)?){return Ok(reply.complete(Ok(RetirementStep::BudgetExhausted)))}
-  }
-  let grant=RetainedCloneGrant{maximum_depth:effect.grant().maximum_depth.checked_sub(1).ok_or_else(||crate::ValueError::literal(crate::ValueRefusalKind::DepthLimit,"retirement field child depth absent"))?,..effect.grant()};let maximum=effect.remaining_work_units()?;let mut effect=effect.reborrow(grant,maximum)?;
-  let child=if self.right_started{&mut self.right as &mut dyn RetirementCursor}else{&mut self.left as &mut dyn RetirementCursor};
-  match original.as_deref_mut(){Some(original)=>if recover{child.recover_close_original_into(original,body,&mut effect,reply)}else{child.close_original_into(original,body,&mut effect,reply)},None=>if recover{child.recover_close_into(body,&mut effect,reply)}else{child.close_into(body,&mut effect,reply)}}
- }
-
  pub fn new(left:L,right:R)->Self{Self{left,right,right_started:false}}
- fn active(&self)->Option<&dyn RetirementCursor>{if self.right_started{Some(&self.right)}else if self.left.terminal_is_empty(){None}else{Some(&self.left)}}
- fn step_with(&mut self,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,invoke:impl FnOnce(&mut dyn RetirementCursor,&mut crate::RetainedAllocationEffect<'_>)->RetirementStep)->RetirementStep{
-  if self.terminal_is_empty(){return RetirementStep::Complete(0)}
-  let grant=effect.grant();let work=match self.next_computational_work(body){Ok(work)=>work,Err(error)=>return RetirementStep::Failure(error.into(),0)};if effect.maximum_work_units()<work{return RetirementStep::BudgetExhausted}
-  if !self.right_started&&self.left.terminal_is_empty(){let turn=crate::start_retained_close(&mut self.right_started,effect);return match turn.result{Ok(progress)=>RetirementStep::Progress(progress,turn.work),Err(error)=>RetirementStep::Failure(error.into(),turn.work)}}
-  let demand=match self.next_demand(body){Ok(demand)=>demand,Err(error)=>return RetirementStep::Failure(error.into(),0)};if !crate::retained_clone::retained_clone_grant_admits(grant,demand){return RetirementStep::BudgetExhausted}
-  let grant=RetainedCloneGrant{maximum_depth:grant.maximum_depth-1,..grant};let mut child=effect.nested(grant);
-  if self.right_started{invoke(&mut self.right,&mut child)}else{invoke(&mut self.left,&mut child)}
- }
 }
 impl<L:RetirementCursor,R:RetirementCursor> RetirementCursor for RetirementFieldsPair<L,R>{
- fn close_into<'reply>(&mut self,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,reply:semio_framework_value_control_contract::OriginalEffectReply<'reply,RetirementStep,crate::OriginalRetirementFailure>)->Result<semio_framework_value_control_contract::OriginalEffectReplyComplete<'reply,RetirementStep,crate::OriginalRetirementFailure>,crate::ValueError>{self.reply_with(None,body,effect,reply,false)}
- fn recover_close_into<'reply>(&mut self,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,reply:semio_framework_value_control_contract::OriginalEffectReply<'reply,RetirementStep,crate::OriginalRetirementFailure>)->Result<semio_framework_value_control_contract::OriginalEffectReplyComplete<'reply,RetirementStep,crate::OriginalRetirementFailure>,crate::ValueError>{self.reply_with(None,body,effect,reply,true)}
- fn close_original_into<'reply>(&mut self,original:&mut semio_framework_value_retirement_contract::OriginalRetirementCloseLoan<'_>,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,reply:semio_framework_value_control_contract::OriginalEffectReply<'reply,RetirementStep,crate::OriginalRetirementFailure>)->Result<semio_framework_value_control_contract::OriginalEffectReplyComplete<'reply,RetirementStep,crate::OriginalRetirementFailure>,crate::ValueError>{self.reply_with(Some(original),body,effect,reply,false)}
- fn recover_close_original_into<'reply>(&mut self,original:&mut semio_framework_value_retirement_contract::OriginalRetirementCloseLoan<'_>,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,reply:semio_framework_value_control_contract::OriginalEffectReply<'reply,RetirementStep,crate::OriginalRetirementFailure>)->Result<semio_framework_value_control_contract::OriginalEffectReplyComplete<'reply,RetirementStep,crate::OriginalRetirementFailure>,crate::ValueError>{self.reply_with(Some(original),body,effect,reply,true)}
- fn requires_original_birth(&self)->bool{self.active().is_some_and(RetirementCursor::requires_original_birth)}
- fn close_original_birth_step(&mut self,original:&mut semio_framework_value_retirement_contract::OriginalRetirementCloseLoan<'_>,grant:RetainedCloneGrant)->RetirementStep{if !self.requires_original_birth()||grant.maximum_depth==0{return RetirementStep::BudgetExhausted}let child=if self.right_started{&mut self.right as &mut dyn RetirementCursor}else{&mut self.left as &mut dyn RetirementCursor};child.close_original_birth_step(original,RetainedCloneGrant{maximum_depth:grant.maximum_depth-1,..grant})}
- fn requires_original_control(&self)->bool{self.active().is_some_and(RetirementCursor::requires_original_control)}
- fn next_computational_work(&self,body:usize)->Result<u64,crate::ValueError>{if self.terminal_is_empty(){return Ok(0)}self.active().map_or(Ok(1),|child|child.next_computational_work(body))}
- fn next_demand(&self,body:usize)->Result<crate::RetirementDemand,crate::ValueError>{if self.terminal_is_empty(){return Ok(Default::default())}let Some(child)=self.active()else{return Ok(crate::retained_close_start_demand(self.right_started))};let mut demand=child.next_demand(body)?;demand.depth=demand.depth.checked_add(1).ok_or_else(||crate::ValueError::literal(crate::ValueRefusalKind::DepthLimit,"retirement field depth overflow"))?;Ok(demand)}
- 
- fn close_step_controlled(&mut self,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,control:&mut dyn crate::OriginalRetirementControl)->RetirementStep{self.step_with(body,effect,|child,effect|child.close_step_controlled(body,effect,control))}
- fn close_original_step(&mut self,original:&mut semio_framework_value_retirement_contract::OriginalRetirementCloseLoan<'_>,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>)->RetirementStep{self.step_with(body,effect,|child,effect|child.close_original_step(original,body,effect))}
- fn terminal_is_empty(&self)->bool{self.right_started&&self.right.terminal_is_empty()}
+ fn close_into<'reply>(&mut self,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,reply:PairEffectReply<'reply>)->PairReply<'reply>{pair_reply(&mut self.left,&mut self.right,&mut self.right_started,None,body,effect,reply,false)}
+ fn recover_close_into<'reply>(&mut self,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,reply:PairEffectReply<'reply>)->PairReply<'reply>{pair_reply(&mut self.left,&mut self.right,&mut self.right_started,None,body,effect,reply,true)}
+ fn close_original_into<'reply>(&mut self,original:&mut PairLoan<'_>,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,reply:PairEffectReply<'reply>)->PairReply<'reply>{pair_reply(&mut self.left,&mut self.right,&mut self.right_started,Some(original),body,effect,reply,false)}
+ fn recover_close_original_into<'reply>(&mut self,original:&mut PairLoan<'_>,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,reply:PairEffectReply<'reply>)->PairReply<'reply>{pair_reply(&mut self.left,&mut self.right,&mut self.right_started,Some(original),body,effect,reply,true)}
+ fn requires_original_birth(&self)->bool{pair_active(&self.left,&self.right,self.right_started).is_some_and(RetirementCursor::requires_original_birth)}
+ fn close_original_birth_step(&mut self,original:&mut PairLoan<'_>,grant:RetainedCloneGrant)->RetirementStep{pair_birth_step(&mut self.left,&mut self.right,self.right_started,original,grant)}
+ fn requires_original_control(&self)->bool{pair_active(&self.left,&self.right,self.right_started).is_some_and(RetirementCursor::requires_original_control)}
+ fn next_computational_work(&self,body:usize)->Result<u64,crate::ValueError>{pair_next_work(&self.left,&self.right,self.right_started,body)}
+ fn chain_work_ceiling(&self,body:usize)->Result<u64,crate::ValueError>{Ok(self.next_computational_work(body)?.max(if self.terminal_is_empty(){0}else{record::COLD_RUN_STEPS}))}
+ fn retire_cold_run(&mut self,effect:&mut crate::RetainedAllocationEffect<'_>)->Option<Result<(crate::RetainedCloneProgress,u128),crate::OriginalRetirementFailure>>{pair_cold_run(&mut self.left,&mut self.right,&mut self.right_started,effect)}
+ fn next_demand(&self,body:usize)->Result<crate::RetirementDemand,crate::ValueError>{pair_next_demand(&self.left,&self.right,self.right_started,body)}
+ fn close_step_controlled(&mut self,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,control:&mut dyn crate::OriginalRetirementControl)->RetirementStep{pair_step(&mut self.left,&mut self.right,&mut self.right_started,body,effect,PairInvoke::Controlled(control))}
+ fn close_original_step(&mut self,original:&mut PairLoan<'_>,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>)->RetirementStep{pair_step(&mut self.left,&mut self.right,&mut self.right_started,body,effect,PairInvoke::Original(original))}
+ fn terminal_is_empty(&self)->bool{pair_empty(&self.right,self.right_started)}
  fn next_work_byte_demand(&self)->Result<usize,crate::ValueError>{Ok(self.next_demand(0)?.copy_bytes)}
  fn next_birth_bytes(&self,body:usize)->Option<usize>{self.next_demand(body).ok().map(|demand|demand.capacity_bytes)}
  fn next_close_byte_demand(&self)->Option<usize>{self.next_demand(0).ok().map(|demand|demand.release_bytes)}
  fn next_depth_demand(&self)->Result<usize,crate::ValueError>{Ok(self.next_demand(0)?.depth)}
  fn terminal_release_bytes(&self)->Option<usize>{self.terminal_is_empty().then_some(size_of::<Self>())}
-}
-impl<L:RetirementCursor,R:RetirementCursor> RetirementFieldsPair<L,R>{
-
 }
 
 #[macro_export]
@@ -613,6 +555,9 @@ impl<K: RetireOwned + Ord, V: RetireOwned> RetireOwned for std::collections::BTr
     fn retirement_seed(self)->Self::RetirementCursor{
         OrderedMap(ManuallyDrop::new(self),ManuallyDrop::new(None))}
     fn retirement_birth_bytes(&self) -> Option<usize> { Some(size_of::<OrderedMap<K, V>>()) }
+    /// ❄️ An ordered map is cold when every key and value is: its quote is the sum of theirs (the standard node backing is not priced, as in its cursor), so a small map of plain or text entries releases in the one step of the page that holds it.
+    fn retirement_cold_bytes(&self)->Option<usize>{if self.len()>collection::COLD_ELEMENT_SCAN{return None}self.iter().try_fold(0usize,|sum,(key,value)|sum.checked_add(key.retirement_cold_bytes()?)?.checked_add(value.retirement_cold_bytes()?))}
+    fn retirement_cold_release(self)->Result<usize,Self>{if self.retirement_cold_bytes().is_none(){return Err(self)}let mut sum=0usize;for (key,value) in self{sum=sum.saturating_add(match key.retirement_cold_release(){Ok(bytes)=>bytes,Err(_)=>unreachable!("a cold quote covers every key")}).saturating_add(match value.retirement_cold_release(){Ok(bytes)=>bytes,Err(_)=>unreachable!("a cold quote covers every value")})}Ok(sum)}
     fn controlled_retirement_supported()->bool{support::controlled_retirement_supported::<Self>()}fn controlled_retirement_supported_in(path:&RetirementSupport<'_>)->bool{path.supports::<K>()&&path.supports::<V>()}
 }
 impl<T: RetireOwned> RetireOwned for Option<T> {
@@ -762,6 +707,7 @@ pub fn sequence(fields: Vec<Box<dyn RetirementCursor>>) -> Box<dyn RetirementCur
 pub struct Deferred<T:RetireOwned>{original:ManuallyDrop<Option<T>>}
 impl<T:RetireOwned> RetirementCursor for Deferred<T>{
  native_retirement_reply!();
+ fn retire_cold_run(&mut self,effect:&mut crate::RetainedAllocationEffect<'_>)->Option<Result<(crate::RetainedCloneProgress,u128),crate::OriginalRetirementFailure>>{self.cold()?;match self.close_step(0,effect){RetirementStep::Progress(progress,work)=>Some(Ok((progress,work))),RetirementStep::Failure(error,_)=>Some(Err(error)),_=>None}}
     fn next_computational_work(&self,_:usize)->Result<u64,crate::ValueError>{Ok(u64::from(self.original.is_some()))}
     fn next_demand(&self,_:usize)->Result<crate::RetirementDemand,crate::ValueError>{let Some(original)=self.original.as_ref()else{return Ok(Default::default())};if let Some(release_bytes)=self.cold(){return Ok(crate::RetirementDemand{release_bytes,depth:1,..Default::default()})}let mut demand=retirement_cursor_birth_demand(original)?;demand.depth+=1;Ok(demand)}
  
@@ -925,6 +871,12 @@ impl<T: RetireOwned, const N: usize> RetirementCursor for PagedListRetirement<T,
     fn terminal_release_bytes(&self) -> Option<usize> { Some(size_of::<Self>()) }
 }
 impl<T: RetireOwned, const N: usize> PagedListRetirement<T, N> {
+    /// 🛡️ Retires a list of flat no-drop elements page by page (the generalisation of `from_octets`); a list of any other element is handed back unchanged.
+    #[doc(hidden)]
+    pub fn from_plain_pages(owner: crate::list::PagedList<T,N>) -> Result<Self, crate::list::PagedList<T,N>> {
+        if !plain_elements::<T>() { return Err(owner) }
+        Ok(Self { owner: ManuallyDrop::new(owner), released: false, octet_pages: true, pending: ManuallyDrop::new(None), detached: None })
+    }
  fn close_step(&mut self,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>)->RetirementStep{let grant=effect.grant();
         if self.released{return RetirementStep::Complete(0)}if grant.maximum_items==0||effect.maximum_work_units()==0{return RetirementStep::BudgetExhausted}
         if self.detached.is_some(){let demand=match self.next_demand(body){Ok(demand)=>demand,Err(error)=>return RetirementStep::Failure(error.into(),0)};if !crate::retained_clone::retained_clone_grant_admits(grant,demand){return RetirementStep::BudgetExhausted}let work=match record_retirement_work(effect,1){Ok(work)=>work,Err((error,work))=>return RetirementStep::Failure(error.into(),work)};let page=self.detached.take().expect("detached page checked");let released_bytes=self.owner.release_detached_page(page);return RetirementStep::Progress(crate::RetainedCloneProgress{copied_items:1,released_bytes,..Default::default()},work)}if self.pending.is_some(){return retirement_input_step(&mut self.pending,effect)}

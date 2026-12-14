@@ -1,0 +1,10 @@
+{
+ "version": 1,
+ "core": ["version", "dev", "ino", "size", "filesystemBytes", "maximumPhysicalBytes", "mountDirectory"],
+ "receipts": [
+  {"name": "a directory partition receipt of this host", "backend": "directory-partition", "host": true, "valid": true, "receipt": {"version": 1, "platform": "HOST", "dev": 7, "ino": 9, "size": 1048576, "filesystemBytes": 67108864, "maximumPhysicalBytes": 67108864, "mountDirectory": {"dev": "1", "ino": "2", "mode": 16877}}},
+  {"name": "a directory partition receipt of another host", "backend": "directory-partition", "host": true, "valid": false, "receipt": {"version": 1, "platform": "OTHER", "dev": 7, "ino": 9, "size": 1048576, "filesystemBytes": 67108864, "maximumPhysicalBytes": 67108864, "mountDirectory": {"dev": "1", "ino": "2", "mode": 16877}}},
+  {"name": "a receipt without its size", "backend": "directory-partition", "host": false, "valid": false, "receipt": {"version": 1, "platform": "HOST", "dev": 7, "ino": 9, "filesystemBytes": 67108864, "maximumPhysicalBytes": 67108864, "mountDirectory": {"dev": "1", "ino": "2", "mode": 16877}}},
+  {"name": "a mounted image receipt lacking the boot session", "backend": "mounted-image", "host": false, "valid": false, "receipt": {"version": 1, "dev": 7, "ino": 9, "size": 1048576, "filesystemBytes": 67108864, "maximumPhysicalBytes": 67108864, "mountDirectory": {"dev": "1", "ino": "2", "mode": 16877}}}
+ ]
+}

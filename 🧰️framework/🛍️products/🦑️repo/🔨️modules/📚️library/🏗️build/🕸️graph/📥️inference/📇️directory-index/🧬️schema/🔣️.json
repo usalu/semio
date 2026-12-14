@@ -1,0 +1,10 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:build:graph:inference:directory-index:v1",
+  "title": "Directory index of a sealed slice",
+  "description": "EN: One immutable listing of every directory of a slice, built once by one concurrent, cancellable walk and shared by every consumer that used to walk the tree itself. A change feed updates it by reading only the directories that contain a changed path; a gap in the feed rebuilds it by one full walk. DE: Ein unveränderliches Verzeichnisverzeichnis aller Ordner einer Scheibe, einmal durch einen nebenläufigen, abbrechbaren Lauf gebaut und von allen Verbrauchern geteilt, die den Baum bisher selbst durchliefen. Ein Änderungsstrom aktualisiert es, indem nur die Ordner mit geänderten Pfaden gelesen werden; eine Lücke im Strom baut es durch einen vollständigen Lauf neu.",
+  "definitions": {
+    "Policy": { "const": { "concurrency": 32, "progressEvery": 256, "maximumBytesPerDirectory": 500, "kinds": { "directory": "d", "file": "f", "link": "l", "other": "o" } } },
+    "Entry": { "type": "object", "additionalProperties": false, "required": ["n", "k"], "properties": { "n": { "type": "string", "minLength": 1 }, "k": { "enum": ["d", "f", "l", "o"] } } }
+  }
+}

@@ -1,0 +1,13 @@
+# Mounted Scene Binding Contract
+
+The completed scene plan has plain ordered node and asset vectors. The existing viewer projector skips groups, rejects unresolved algorithm nodes and linearly finds each image ID in plan assets. The captured RasterText producer emits exactly one URI for each plan asset in the same index order. A retained index must map each visible output row to its original node and, for image rows, its matched plan asset index. The editor asset/source rows can use plan and captured assets by that same direct index after checking the roster. A frame remains a separate optional JSON row.
+
+The proposed builder binds scene identity, job, plan address, node and asset allocation addresses and lengths, and the RasterText slice address and length. It reserves a bounded row vector and funds one metadata action or comparison byte per turn, retaining a byte cursor while finding each image asset. It validates captured RasterText indices once. Completed callbacks use only direct indexing; no asset-ID scan occurs inside JSON callbacks. Binding a plan by address does not itself protect interior bytes against arbitrary mutation; the enclosing retained scene owner must supply the unchanged plan and assets through serialization.
+
+## Implementation And Verification
+
+The binding owner now implements the proposed interfaces. The sequential RasterText index validation proves the producer's direct index roster, while image matches preserve the existing first-match semantics even with duplicate IDs. Each turn advances one bounded action and reports its metadata work; the row vector participates in derived controlled retirement. The constructor captures both the plan and roster as borrowed source authorities, and callers must hold those originals immutable through use. The neutral row cases passed an independent SQLite JSON query via repo (run 20261212T113620470Z-34486-in0hqo). A Rust test exercises funded group filtering, stale identity and controlled close, but was not run. Rustfmt parsed the source with formatting-only differences. No build was started.
+
+## Boundary Audit
+
+Assets-only mode skips all row reservation, node traversal and image lookup while validating each captured raster roster index in its own funded turn. Explicit cancellation prevents additional work. Both scene owners quote their next action's copy demand rather than always requiring the largest transition. Lane segmentation now hashes toward the conservative maximum-minus-three boundary and continues one paid byte at a time to the next UTF-8 boundary; it performs no unpaid lookahead. Rustfmt parsed the edits with formatting differences; the mounted Cargo check has not completed.

@@ -1,0 +1,7 @@
+# Verified Batch Custody
+
+The authenticated atomic socket decoder issues one complete verified edit with exact actor, document, transaction and mutation identity checks. The command conversion maps its document to the internal parent and retains the original edit identity. The batch previously exposed its admitted row vector publicly for mutation, although the engine rechecks only grouping properties before submission.
+
+CommandBatch now owns a private vector and exposes only a shared slice and its retained capacity. Existing socket security, relay, DB admission, engine and undo consumers continue to borrow the same rows; capacity accounting uses the actual allocation. This prevents safe callers from mutating a verified batch between conversion, policy admission and durable submission. It does not preserve the raw wire bytes, admit cross-document rows, or implement the parent-and-genesis decision.
+
+The existing atomic media replay owner test now compares every verified row against the resulting batch after solely the internal document mapping, then submits and recovers the normal durable group. The accessor has a compile-fail example forbidding mutation. Registered rustfmt parsed all seven changed Rust files but its formatting check failed on formatting differences. Cargo and doctests were not run because workspace dependency installation is blocked; no third-party oracle was run for this ownership-only change.

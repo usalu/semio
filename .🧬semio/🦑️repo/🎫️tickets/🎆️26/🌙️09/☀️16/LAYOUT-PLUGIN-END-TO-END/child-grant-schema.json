@@ -1,0 +1,142 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "authority",
+    "cases"
+  ],
+  "properties": {
+    "authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tenant",
+        "parent",
+        "owner",
+        "slot",
+        "child",
+        "artifact",
+        "generation"
+      ],
+      "properties": {
+        "tenant": {
+          "type": "string",
+          "maxLength": 256,
+          "minLength": 1
+        },
+        "parent": {
+          "type": "string",
+          "maxLength": 256,
+          "minLength": 1
+        },
+        "owner": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "slot": {
+          "type": "string",
+          "maxLength": 256,
+          "minLength": 1
+        },
+        "child": {
+          "type": "string",
+          "maxLength": 256,
+          "minLength": 1
+        },
+        "artifact": {
+          "type": "string",
+          "maxLength": 256,
+          "minLength": 1
+        },
+        "generation": {
+          "type": "string",
+          "maxLength": 256,
+          "minLength": 1
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "request",
+          "live",
+          "issuer",
+          "eligible",
+          "admitted"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "request": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "tenant",
+              "parent",
+              "owner",
+              "slot",
+              "child",
+              "artifact",
+              "generation"
+            ],
+            "properties": {
+              "tenant": {
+                "type": "string",
+                "maxLength": 256,
+                "minLength": 1
+              },
+              "parent": {
+                "type": "string",
+                "maxLength": 256,
+                "minLength": 1
+              },
+              "owner": {
+                "type": "string",
+                "maxLength": 256
+              },
+              "slot": {
+                "type": "string",
+                "maxLength": 256,
+                "minLength": 1
+              },
+              "child": {
+                "type": "string",
+                "maxLength": 256,
+                "minLength": 1
+              },
+              "artifact": {
+                "type": "string",
+                "maxLength": 256,
+                "minLength": 1
+              },
+              "generation": {
+                "type": "string",
+                "maxLength": 256,
+                "minLength": 1
+              }
+            }
+          },
+          "live": {
+            "type": "boolean"
+          },
+          "issuer": {
+            "type": "boolean"
+          },
+          "eligible": {
+            "type": "boolean"
+          },
+          "admitted": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

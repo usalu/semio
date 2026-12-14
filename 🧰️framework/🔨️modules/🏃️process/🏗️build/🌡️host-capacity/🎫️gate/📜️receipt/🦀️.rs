@@ -199,6 +199,16 @@ pub enum ExecuteError {
     Retirement { completion: Option<i32>, source: io::Error },
 }
 
+impl std::fmt::Display for ExecuteError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Child(error) => write!(formatter, "capacity child failed: {error:?}"),
+            Self::Custody(error) => write!(formatter, "capacity custody lost: {error}"),
+            Self::Retirement { completion, source } => write!(formatter, "capacity grant retirement failed after completion {completion:?}: {source}"),
+        }
+    }
+}
+
 /// 📥️ A checked scope either produces its result or observes a physical stop.
 pub enum ScopedOutcome<T> { Completed(T), Stopped(i32) }
 
@@ -595,7 +605,18 @@ struct Runtime<'a> {
     pulse: Mutex<Pulse>,
 }
 
+/// 🕰️ Whether a failed custody check is still a transient ledger or row race: a busy lock, an absent result or a row that is being rewritten (`WouldBlock`) is retried until the custody window has passed, any other error ends custody at once.
+/// @see ./🧪️tests/custody-retry.json
+fn custody_retries(error: Option<&io::Error>, elapsed: Duration, window: Duration) -> bool {
+    error.is_none_or(|error| error.kind() == io::ErrorKind::WouldBlock) && elapsed < window
+}
+
 impl Runtime<'_> {
+    fn holder_context(&self, error: io::Error) -> io::Error {
+        let (id, pid) = (self.receipt.id(), self.receipt.admitted["pid"].as_u64().unwrap_or_default());
+        io::Error::new(error.kind(), format!("capacity grant {id} of holder process {pid}: {error}"))
+    }
+
     fn apply(&self, pulse: &mut Pulse, now: Instant, beat: bool) -> Option<Reservation> {
         if pulse.lost.is_some() || pulse.released { return None; }
         pulse.next = now + self.policy.poll;
@@ -615,9 +636,12 @@ impl Runtime<'_> {
                 pulse.preempted |= checked.preempted;
                 Some(checked.reservation)
             }
-            Ok(None) if now.duration_since(pulse.checked) < self.policy.custody_lost => None,
-            Ok(None) => { pulse.lost = Some(io::ErrorKind::TimedOut.into()); None }
-            Err(error) => { pulse.lost = Some(error); None }
+            outcome => {
+                let error = outcome.err();
+                if custody_retries(error.as_ref(), now.duration_since(pulse.checked), self.policy.custody_lost) { return None; }
+                pulse.lost = Some(self.holder_context(error.unwrap_or_else(|| io::ErrorKind::TimedOut.into())));
+                None
+            }
         }
     }
 }

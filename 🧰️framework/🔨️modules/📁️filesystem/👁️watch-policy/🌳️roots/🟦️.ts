@@ -1,5 +1,5 @@
 import {lstatSync,readdirSync,watch,type FSWatcher} from "node:fs";
-import {join,sep} from "node:path";
+import {dirname,join,sep} from "node:path";
 import {nestedNamesV1,unwatchedSegmentsV1,type WatchConsumerV1} from "../🟦️.ts";
 
 export type WatchEntryV1=Readonly<{name:string;directory:boolean}>;
@@ -47,10 +47,12 @@ export function watchLayoutAcceptsV1(layout:WatchLayoutV1,path:string):boolean{
 const posix=(name:string):string=>name.split(sep).join("/").normalize("NFC");
 const directoryOf=(path:string):boolean=>{try{return lstatSync(path).isDirectory();}catch{return false;}};
 
-/** 👁️ Opens the watches of the plan and reports `(kind, path relative to the root)` like one recursive watch would, minus the excluded trees. A symbolic link is never followed (a link into a build output base would watch that whole tree). A top-level directory that appears later gets its own recursive watch (its event is reported first, so a consumer sweeps it), one that disappears loses it, so a recreated directory is watched again. Any watch error goes to `onError` once; the caller decides whether to stop. */
+const siblingLimit=5000,siblingSlackMilliseconds=1000;
+
+/** 👁️ Opens the watches of the plan and reports `(kind, path relative to the root)` like one recursive watch would, minus the excluded trees. A symbolic link is never followed (a link into a build output base would watch that whole tree). A top-level directory that appears later gets its own recursive watch (its event is reported first, so a consumer sweeps it), one that disappears loses it, so a recreated directory is watched again. A recursive watch of Bun on macOS names only one path of a batch of coalesced events (a rename reports the old name twice, a link made right after a write reports the write), so after every `rename` event the other children of its directory changed since the last such event are reported too (directories above 5,000 entries are left to the scans). Any watch error goes to `onError` once; the caller decides whether to stop. */
 export function openWatchSetV1(options:WatchSetOptionsV1):WatchSetV1{
  const {root,layout,listener,onError}=options,open=options.watchImpl??watch,handles=new Map<string,FSWatcher>(),excluded=new Set(layout.excluded.map(name=>name.normalize("NFC"))),expanded=layout.expanded??{};
- let closed=false,failed=false;
+ let closed=false,failed=false;const started=Date.now();
  const fail=(error:unknown):void=>{if(failed||closed)return;failed=true;onError(error);};
  const attach=(relative:string,recursive:boolean):void=>{
   const key=recursive?`${relative}/**`:relative;
@@ -60,9 +62,23 @@ export function openWatchSetV1(options:WatchSetOptionsV1):WatchSetV1{
    const child=posix(String(name)),path=relative===""?child:`${relative}/${child}`;
    if(relative===""&&!recursive)follow(child);
    listener(String(kind),path);
+   if(String(kind)==="rename")siblings(path);
   });
   handle.on("error",fail);
   handles.set(key,handle);
+ };
+ const quiet=new Map<string,number>();
+ const siblings=(path:string):void=>{
+  const parent=dirname(path),directory=parent==="."?"":parent,since=quiet.get(directory)??started,now=Date.now();
+  quiet.set(directory,now);
+  let names:string[];
+  try{names=readdirSync(join(root,directory));}catch{return;}
+  if(names.length>siblingLimit)return;
+  for(const name of names){
+   const child=directory===""?name.normalize("NFC"):`${directory}/${name.normalize("NFC")}`;
+   if(child===path||!watchLayoutAcceptsV1(layout,child))continue;
+   try{const stat=lstatSync(join(root,child));if(Math.max(stat.ctimeMs,stat.birthtimeMs)>=since-siblingSlackMilliseconds)listener("rename",child);}catch{}
+  }
  };
  const follow=(name:string):void=>{
   if(excluded.has(name)||name in expanded)return;

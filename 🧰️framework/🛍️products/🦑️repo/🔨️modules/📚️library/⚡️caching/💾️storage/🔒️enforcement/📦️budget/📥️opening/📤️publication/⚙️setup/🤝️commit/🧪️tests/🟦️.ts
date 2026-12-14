@@ -11,7 +11,7 @@ type Case=(typeof fixture.cases)[number];
 type Lock={clock:number;exclusive:boolean;sharedOk:number;sharedRefused:number;phases:string[];windows:number[]};
 
 function world(row:Pick<Case,"initial"|"edits"|"prepareMilliseconds"|"commitMilliseconds">,readerEvery=0){
- const lock:Lock={clock:0,exclusive:false,sharedOk:0,sharedRefused:0,phases:[],windows:[]},current:Record<string,string>={...row.initial},prepared:string[][]=[];
+ const lock:Lock={clock:0,exclusive:false,sharedOk:0,sharedRefused:0,phases:[],windows:[]},current:Record<string,string>={...row.initial} as Record<string,string>,prepared:string[][]=[];
  let prepares=0;
  const reader=()=>{if(lock.exclusive)lock.sharedRefused++;else lock.sharedOk++;};
  const ports:SharedCommitPortsV1<string[]>={

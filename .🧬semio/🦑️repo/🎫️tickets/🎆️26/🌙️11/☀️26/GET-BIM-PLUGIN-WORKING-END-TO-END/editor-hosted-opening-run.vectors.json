@@ -1,0 +1,25 @@
+{
+  "snapshot": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🏡️house/📸️snapshot.json",
+  "extent": 35,
+  "filled": 34,
+  "checkpoints": {
+    "0": [
+      934,
+      935,
+      961,
+      962
+    ],
+    "15": [
+      1322,
+      1323,
+      null,
+      null
+    ],
+    "34": [
+      1709,
+      1710,
+      1720,
+      1721
+    ]
+  }
+}

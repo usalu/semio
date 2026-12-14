@@ -22,7 +22,7 @@ path = "🧪️cargo/🖊️dwg-reopen.rs"
 
 [[test]]
 name = "dwg_format"
-path = "../../../../../🧪️tests/🖊️dwg-format/🦀️.rs"
+path = "🧪️cargo/🖊️dwg-format.rs"
 
 [dependencies]
 

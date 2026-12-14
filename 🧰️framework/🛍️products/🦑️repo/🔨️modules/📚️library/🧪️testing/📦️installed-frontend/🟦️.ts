@@ -8,6 +8,7 @@ import { performance } from "node:perf_hooks";
 import { checkResourceLeaseControl, type ResourceLeaseControl } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import { canonicalMcpBinV1, resolveMcpBin } from "../../🚨️policy/🖥️cli/🟦️.ts";
 import installationSchema from "../../../💻️client/🔌️mcp/📥️installation/🧬️schema/🔣️.json" with { type: "json" };
+import installLayout from "../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧬️schema/📍️install-layout.json" with { type: "json" };
 import generationSchema from "../../../💻️client/🔌️mcp/📥️installation/🧬️schema/🧬️generation.json" with { type: "json" };
 import { compileJsonSchemaSubset } from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 
@@ -15,6 +16,7 @@ import releaseSchema from "../../../💻️client/🔌️mcp/🔨️build/📦�
 import {verifyNativeReleaseReceiptV1} from "../../../💻️client/🔌️mcp/📥️installation/✅️verification/🟨️.mjs";
 
 const installation = Object.freeze(installationSchema.$defs.Protocol.const);
+const layout = Object.freeze(installLayout);
 const generation = generationSchema.$defs.Protocol.const;
 const receiptValidator = compileJsonSchemaSubset(installationSchema.$defs.Receipt);
 type Receipt = Readonly<{ version: 1; platform: "darwin" | "linux" | "win32"; digest: string; executable: string; directory: string; source: string; mode: "prototype" | "release" }>;
@@ -103,8 +105,8 @@ export async function captureInstalledFrontendProofV1(root: string, control: Res
   assert.ok(!environment.REPO_MCP_BIN && !environment.REPO_CLI_BIN && !process.env.REPO_MCP_BIN && !process.env.REPO_CLI_BIN, "Canonical frontend profile required without binary overrides");
   const platform = process.platform as Receipt["platform"], home = homedir(), local = environment.LOCALAPPDATA;
   if (platform === "win32") assert.ok(local, "Official LOCALAPPDATA installation root required");
-  const installationRoot = platform === "win32" ? join(local!, ...installation.windowsDirectory) : join(home, ...installation.unixReceiptDirectory);
-  const publicDirectory = platform === "win32" ? join(installationRoot, installation.windowsPublicDirectory) : join(home, ...installation.unixDirectory);
+  const installationRoot = platform === "win32" ? join(local!, ...layout.windowsDirectory) : join(home, ...layout.unixReceiptDirectory);
+  const publicDirectory = platform === "win32" ? join(installationRoot, layout.windowsPublicDirectory) : join(home, ...layout.unixDirectory);
   const publicEntry = join(publicDirectory, platform === "win32" ? "repo.exe" : "repo");
   const selected = await selectedGeneration(installationRoot, publicEntry, platform, control);
   assert.ok(selected, "Active installation generation required");

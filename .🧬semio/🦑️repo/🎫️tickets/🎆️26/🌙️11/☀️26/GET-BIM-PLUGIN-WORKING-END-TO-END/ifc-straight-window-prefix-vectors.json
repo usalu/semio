@@ -1,0 +1,68 @@
+{
+  "schema": "semio.window-prefix.1",
+  "windows": [
+    {
+      "ordinal": 1,
+      "tag": "o-b-light-n1",
+      "product": 996,
+      "fill": 997,
+      "opening": 970,
+      "placement": 975,
+      "definition": 995,
+      "frame": 987,
+      "glazing": 993
+    },
+    {
+      "ordinal": 2,
+      "tag": "o-b-light-n2",
+      "product": 1016,
+      "fill": 1017,
+      "opening": 1005,
+      "placement": 1007,
+      "definition": 1015,
+      "frame": 1011,
+      "glazing": 1013
+    },
+    {
+      "ordinal": 3,
+      "tag": "o-b-light-s1",
+      "product": 1036,
+      "fill": 1037,
+      "opening": 1025,
+      "placement": 1027,
+      "definition": 1035,
+      "frame": 1031,
+      "glazing": 1033
+    },
+    {
+      "ordinal": 4,
+      "tag": "o-b-light-s2",
+      "product": 1056,
+      "fill": 1057,
+      "opening": 1045,
+      "placement": 1047,
+      "definition": 1055,
+      "frame": 1051,
+      "glazing": 1053
+    },
+    {
+      "ordinal": 5,
+      "tag": "o-b-light-w",
+      "product": 1076,
+      "fill": 1077,
+      "opening": 1065,
+      "placement": 1067,
+      "definition": 1075,
+      "frame": 1071,
+      "glazing": 1073
+    }
+  ],
+  "shared": {
+    "datum": 992,
+    "up": 522,
+    "rectangleAxis": 989,
+    "frameDatum": 951,
+    "windowAxis": 974,
+    "glazingDepth": 0.024
+  }
+}

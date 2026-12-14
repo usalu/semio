@@ -1,0 +1,7 @@
+# First resolved space quantity source
+
+The typed rectangular-space proof already establishes the bounded four-face outline, positive height, no same-storey columns, ceilings or curtain walls, and no higher same-building storey. Its ordinal-zero fixture is Roof Space sp-a1; the same-storey opening inventory is empty. The private quantity cursor adds a paid opening-by-host-wall scan and refuses every same-storey wall-hosted opening. This conservative guard proves that no wall opening deduction is needed; it does not support basement, ground, curved or other rooms with openings. It captures one ring point per turn and retains the eight ordered IFC values under the same snapshot and operation scope.
+
+The warm space emitter uses Height, GrossFloorArea, NetFloorArea, GrossVolume, GrossPerimeter, GrossWallArea, NetWallArea and NetCeilingArea. Net floor normally excludes columns, net wall excludes boundary openings, and ceiling finish may include ceiling coverage and slopes. The rectangle proof and opening guard eliminate those additional cases for this specialization. The IFC graph publisher must separately authenticate the issued matching space receipt and ordinal.
+
+[IfcOpenShell geometry oracle](verify-house-first-space-quantity-geometry.py) passed against both retained IFC4 captures. Each returned [2.4, 73.9956, 73.9956, 177.58944, 34.64, 83.136, 83.136, 73.9956] and independently read an extruded rectangle whose area, perimeter, depth and volume agree within 1e-8. These checks cover historical exports; the private cursor has not been compiled or run.

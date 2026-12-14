@@ -10,7 +10,6 @@ import{MEMBER_INDEX_FILE_V1,appendMemberRowsV1,compactMemberIndexV1,encodeMember
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import cases from"./🧫️cases.json"with{type:"json"};
 import {refuseCachingV1} from "../../../../../../../../📖️texts/🟦️.ts";
-import {requireTestToolV1} from "../../../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 Object.assign(globalThis,{refuseCachingV1});
 
 const fs={openSync,fstatSync,readSync,writeSync,closeSync,lstatSync,readFileSync}as never,Protocol=schema.definitions.Protocol.const;
@@ -33,7 +32,7 @@ test("rows are sealed and closed: Ajv accepts the shape, the engine additionally
   expect(admitted!==undefined,row.id).toBe(row.valid);
   if(row.valid)expect(light(parsed)||full(parsed),row.id).toBe(true);
  }
- const python=spawnSync(requireTestToolV1("python"),["-I","-c","import sys,json,hashlib\nfor line in sys.stdin.read().splitlines():\n r=json.loads(line);c=r.pop('c');print(hashlib.sha256(json.dumps(r,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()).hexdigest()[:16]==c)"],{input:cases.rows.filter(row=>row.valid).map(row=>row.line).join("\n"),encoding:"utf8"});
+ const python=spawnSync(["python3","python","py"].find(name=>spawnSync(name,["-I","-c","pass"]).status===0)??"python3",["-I","-c","import sys,json,hashlib\nfor line in sys.stdin.read().splitlines():\n r=json.loads(line);c=r.pop('c');print(hashlib.sha256(json.dumps(r,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()).hexdigest()[:16]==c)"],{input:cases.rows.filter(row=>row.valid).map(row=>row.line).join("\n"),encoding:"utf8"});
  if(python.status===0)expect(python.stdout.trim().split("\n")).toEqual(cases.rows.filter(row=>row.valid).map(()=>"True"));
 });
 
@@ -69,23 +68,23 @@ test("a proof from indexes reads no leaf: it needs only index text, so its cost 
 },60000);
 
 test("write-time recording hashes a published leaf once, repairs a torn index, follows replacements and ignores what it cannot vouch for",()=>{
- const root=mkdtempSync(join(tmpdir(),"mi-")),id="d".repeat(64),group="selections/"+id,groupDirectory=join(root,"inference","selections",id),leaf=join(groupDirectory,"np","1".repeat(24)+".json");
+ const root=mkdtempSync(join(tmpdir(),"mi-")),id="d".repeat(64),group="selections/"+id,groupDirectory=join(root,"inference","selections",id),leaf=join(groupDirectory,"np","1".repeat(24)+"-"+"a".repeat(12)+".json");
  try{
   mkdirSync(join(groupDirectory,"np"),{recursive:true});writeFileSync(leaf,"first");
   expect(recordMemberLeafV1(fs,root,leaf)).toBe(true);
   const read=()=>parseMemberIndexV1(readFileSync(join(groupDirectory,MEMBER_INDEX_FILE_V1),"utf8"),group),stampOf=()=>memberStampOfRowStampV1(["0",...[lstatSync(leaf,{bigint:true})].map(row=>[row.ino,row.mode,row.nlink,row.size,row.mtimeNs,row.ctimeNs].join(":"))].join(":"));
-  expect(read().rows.get("np/"+"1".repeat(24)+".json")!.h).toBe(memberHashV1("first"));
-  expect(lookupMemberV1(read(),"np/"+"1".repeat(24)+".json","inference",5,stampOf())).toBeDefined();
+  expect(read().rows.get("np/"+"1".repeat(24)+"-"+"a".repeat(12)+".json")!.h).toBe(memberHashV1("first"));
+  expect(lookupMemberV1(read(),"np/"+"1".repeat(24)+"-"+"a".repeat(12)+".json","inference",5,stampOf())).toBeDefined();
   writeFileSync(join(groupDirectory,MEMBER_INDEX_FILE_V1),readFileSync(join(groupDirectory,MEMBER_INDEX_FILE_V1),"utf8")+'{"b":1,"c":"torn');
-  const replaced=join(groupDirectory,"np","2".repeat(24)+".json");writeFileSync(replaced,"second");
+  const replaced=join(groupDirectory,"np","2".repeat(24)+"-"+"a".repeat(12)+".json");writeFileSync(replaced,"second");
   expect(recordMemberLeafV1(fs,root,replaced)).toBe(true);
   expect(readFileSync(join(groupDirectory,MEMBER_INDEX_FILE_V1),"utf8").split("\n").filter(Boolean).length).toBe(4);
   const healed=read();expect(healed.rejected).toBe(1);expect(healed.rows.size).toBe(2);
   writeFileSync(leaf,"third!");utimesSync(leaf,new Date(Date.now()+5000),new Date(Date.now()+5000));
   expect(recordMemberLeafV1(fs,root,leaf)).toBe(true);
-  const newest=read(),row=newest.rows.get("np/"+"1".repeat(24)+".json")!;expect(row.h).toBe(memberHashV1("third!"));expect(row.b).toBe(6);
-  expect(proveGroupV1(newest,[{name:row.n,kind:"inference",bytes:6,stamp:row.s},{name:"np/"+"2".repeat(24)+".json",kind:"inference",bytes:6,stamp:newest.rows.get("np/"+"2".repeat(24)+".json")!.s}]).complete).toBe(true);
-  const outside=join(root,"elsewhere","np","3".repeat(24)+".json");mkdirSync(join(root,"elsewhere","np"),{recursive:true});writeFileSync(outside,"outside");
+  const newest=read(),row=newest.rows.get("np/"+"1".repeat(24)+"-"+"a".repeat(12)+".json")!;expect(row.h).toBe(memberHashV1("third!"));expect(row.b).toBe(6);
+  expect(proveGroupV1(newest,[{name:row.n,kind:"inference",bytes:6,stamp:row.s},{name:"np/"+"2".repeat(24)+"-"+"a".repeat(12)+".json",kind:"inference",bytes:6,stamp:newest.rows.get("np/"+"2".repeat(24)+"-"+"a".repeat(12)+".json")!.s}]).complete).toBe(true);
+  const outside=join(root,"elsewhere","np","3".repeat(24)+"-"+"a".repeat(12)+".json");mkdirSync(join(root,"elsewhere","np"),{recursive:true});writeFileSync(outside,"outside");
   expect(recordMemberLeafV1(fs,root,outside)).toBe(false);
   const foreign=join(groupDirectory,"notes.txt");writeFileSync(foreign,"x");expect(recordMemberLeafV1(fs,root,foreign)).toBe(false);
   const compact=compactMemberIndexV1(read(),group,new Map([[row.n,row.s]]));expect(parseMemberIndexV1(compact,group).rows.size).toBe(1);expect(compact.endsWith("\n")).toBe(true);
@@ -93,7 +92,7 @@ test("write-time recording hashes a published leaf once, repairs a torn index, f
 });
 
 test("rows can be appended under any file system port and never rewrite what is there",()=>{
- const root=mkdtempSync(join(tmpdir(),"mi-")),path=join(root,"members.jsonl"),group="contexts/"+"e".repeat(64),row=lightMemberRowV1({n:"np/"+"4".repeat(24)+".json",b:3,h:memberHashV1("abc"),k:"inference",s:"1:3:4"}),full=fullMemberRowV1({n:"ob/"+"5".repeat(64)+".br",b:4,h:memberHashV1("abcd"),k:"observation",s:"2:4:5",x:16,g:null,r:["source:"+"6".repeat(64)],l:[{p:"ob/"+"7".repeat(64)+".br",m:"block"}]});
+ const root=mkdtempSync(join(tmpdir(),"mi-")),path=join(root,"members.jsonl"),group="contexts/"+"e".repeat(64),row=lightMemberRowV1({n:"np/"+"4".repeat(24)+"-"+"a".repeat(12)+".json",b:3,h:memberHashV1("abc"),k:"inference",s:"1:3:4"}),full=fullMemberRowV1({n:"ob/"+"5".repeat(64)+".br",b:4,h:memberHashV1("abcd"),k:"observation",s:"2:4:5",x:16,g:null,r:["source:"+"6".repeat(64)],l:[{p:"ob/"+"7".repeat(64)+".br",m:"block"}]});
  try{
   appendMemberRowsV1(fs,path,group,[row]);const first=readFileSync(path,"utf8");appendMemberRowsV1(fs,path,group,[full]);
   const second=readFileSync(path,"utf8");expect(second.startsWith(first)).toBe(true);expect(second.split("\n").filter(line=>line.includes("semio-member-index")).length).toBe(1);
@@ -108,18 +107,18 @@ test("a group touched within the protected idle time is left alone",()=>{
 });
 
 test("the shared namespace and the generation documents keep indexes of their own, written where their leaves live",()=>{
- const root=mkdtempSync(join(tmpdir(),"mi-")),canonical=join(root,"inference","np","6".repeat(24)+".json"),fragment=join(root,"generations","o","8".repeat(64)+".json.br"),pointer=join(root,"generations","current.json");
+ const root=mkdtempSync(join(tmpdir(),"mi-")),canonical=join(root,"inference","np","6".repeat(24)+"-"+"a".repeat(12)+".json"),fragment=join(root,"generations","o","8".repeat(64)+".json.br"),pointer=join(root,"generations","current.json");
  try{
   mkdirSync(join(root,"inference","np"),{recursive:true});mkdirSync(join(root,"generations","o"),{recursive:true});writeFileSync(canonical,"{}");writeFileSync(fragment,"fragment");writeFileSync(pointer,"{}");
   expect(recordMemberLeafV1(fs,root,canonical)).toBe(true);expect(recordMemberLeafV1(fs,root,fragment)).toBe(true);expect(recordMemberLeafV1(fs,root,pointer)).toBe(false);
-  expect(parseMemberIndexV1(readFileSync(join(root,"inference",MEMBER_INDEX_FILE_V1),"utf8"),"canonical").rows.get("np/"+"6".repeat(24)+".json")!.h).toBe(memberHashV1("{}"));
+  expect(parseMemberIndexV1(readFileSync(join(root,"inference",MEMBER_INDEX_FILE_V1),"utf8"),"canonical").rows.get("np/"+"6".repeat(24)+"-"+"a".repeat(12)+".json")!.h).toBe(memberHashV1("{}"));
   expect(parseMemberIndexV1(readFileSync(join(root,"generations",MEMBER_INDEX_FILE_V1),"utf8"),"generations").rows.get("o/"+"8".repeat(64)+".json.br")!.k).toBe("generation-fragment");
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
 test("the storage publication seals each published leaf into its group index after the commit and before it returns, and never fails the publication",()=>{
  const url=new URL("../../../../../../../../../🏗️build/📥️inputs/💾️storage/🟨️.mjs",import.meta.url),source=readFileSync(url,"utf8"),tree=ts.createSourceFile("storage.mjs",source,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
- expect(source).toContain("reservation.commit();for(const path of paths)recordBuildGraphOptionalMemberV1(scope.store.root,resolve(path));return true;");
+ expect(source.replace(/\s+/gu,"")).toContain("reservation.commit();for(const path of paths)recordBuildGraphOptionalMemberV1(scope.store.root,resolve(path));return true;".replace(/\s+/gu,""));
  const node=tree.statements.find((value):value is ts.FunctionDeclaration=>ts.isFunctionDeclaration(value)&&value.name?.text==="recordBuildGraphOptionalMemberV1");expect(node).toBeDefined();
  const record=new Function("recordMemberLeafV1","openSync","fstatSync","readSync","writeSync","closeSync","lstatSync","readFileSync",ts.transpileModule(node!.getText(tree),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText+";return recordBuildGraphOptionalMemberV1;")(recordMemberLeafV1,openSync,fstatSync,readSync,writeSync,closeSync,lstatSync,readFileSync)as(root:string,path:string)=>void;
  const root=mkdtempSync(join(tmpdir(),"mi-")),id="f".repeat(64),leaf=join(root,"inference","selections",id,"ip","7".repeat(24)+".json");

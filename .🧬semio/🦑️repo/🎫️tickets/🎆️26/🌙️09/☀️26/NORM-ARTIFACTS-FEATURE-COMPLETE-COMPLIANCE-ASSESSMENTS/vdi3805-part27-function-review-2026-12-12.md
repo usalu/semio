@@ -1,0 +1,5 @@
+# Part 27 function declaration review
+
+Read-only comparison against [correction 27-0003](https://www.vdi3805.eu/fileadmin/user_upload/vdi3805/vdi_3805_27_hydr-deckenstrahlheizung_072025b.pdf#page=3) found no blocking source mismatch. Both English and German report explanations name the corrected function, its three ordered parameters and CHARACTER(256) return, and state that domains, calculation and results are not evaluated. The finding is unverified-basis, while the sheet record-schema finding remains unverified.
+
+The normal report path `evaluate` → `evaluate_scoped` → `check_sheet_product` mounts this finding for each admitted product. Its guard selects Part 27 at or after 2025-07 and excludes explicit legacy profile. The language-neutral TSV tests current, later, earlier, other-part and explicit legacy cases; the Rust report test asserts both explanation languages and the remaining unverified record schema. An absent profile also selects the finding under the current guard but has no explicit fixture. Rendering in the mounted UI and execution of the Rust tests were not verified in this source-only review; no builds were run.

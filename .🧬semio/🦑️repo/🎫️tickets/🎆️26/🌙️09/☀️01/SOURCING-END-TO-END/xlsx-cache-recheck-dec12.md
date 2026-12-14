@@ -1,0 +1,5 @@
+# XLSX source and bounded cache recheck — 2026-12-12 17:10 UTC
+
+The direct-work and workbook-formulas manifests and eight previously identified reference-work child files remain physically absent. The old anchor-revision.rs path is absent, but its contract is not missing: commands/🦀️.rs mounts the present 🔖️revision/🦀️.rs as array_anchor_revision, the reference-work root reexports it, and its manifest declares the commands dependency. An absent old pathname is not a regression. The remaining absent paths were not assumed to be missing closure without checking their current mounts.
+
+The repository no-walk cache status reported recorded scratch at zero, Playwright at approximately 600 MB and source snapshots at approximately 911 MB. These are aggregate, previously recorded observations, not proof of stale exact owners or unique recoverable host blocks; Playwright may be needed by the active browser. The prior bounded candidate audit found no qualified inactive exact candidate, and this pass found no new safe targeted cleanup. No cache, process or lease was changed.

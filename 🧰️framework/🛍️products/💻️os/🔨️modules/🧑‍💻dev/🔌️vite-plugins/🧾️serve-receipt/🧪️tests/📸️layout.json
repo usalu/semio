@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "mutation": "secret",
+      "accepted": false
+    },
+    {
+      "mutation": "cut",
+      "accepted": false
+    },
+    {
+      "mutation": "activation",
+      "accepted": false
+    },
+    {
+      "mutation": "hub-origin",
+      "accepted": false
+    },
+    {
+      "mutation": "port",
+      "accepted": false
+    },
+    {
+      "mutation": "unrelated",
+      "accepted": false
+    },
+    {
+      "mutation": "replay",
+      "accepted": false
+    },
+    {
+      "mutation": "redirect",
+      "accepted": false
+    },
+    {
+      "mutation": "oversize",
+      "accepted": false
+    }
+  ]
+}

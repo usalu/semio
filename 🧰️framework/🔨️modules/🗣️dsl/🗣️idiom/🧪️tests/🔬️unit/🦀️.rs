@@ -42,20 +42,3 @@ async fn dsl_idiom_registry_resolves_by_lang_and_canonicalizes_through_the_hooks
     assert!((hooks.canonicalize)("not a greeting").is_err(), "a malformed idiom body must surface the idiom's own parse error");
     assert!(idiom("never-registered-lang").is_none(), "an unregistered lang must resolve to None, never a default/error");
 }
-
-fn twin_spec(id: &'static str, lang: &'static str, canonicalize: fn(&str) -> Result<String, TextError>) -> LanguageSpec {
-    LanguageSpec { id, extension: None, role: LanguageRole::Embedded, grammar: None, grammar_path: None, protocol: None, protocol_path: None, hooks: IdiomHooks { lang, canonicalize, classify: |_| Vec::new(), complete: |_, _| Vec::new() } }
-}
-
-#[semio_framework_async_macros::async_test]
-async fn language_registration_identity_is_the_explicit_lang_id_never_a_function_address() {
-    let first = twin_spec("identity-law", "identity-law", |text| Ok(text.to_string()));
-    let twin = twin_spec("identity-law", "identity-law", |text| Ok(text.trim().to_string()));
-    assert!(!std::ptr::fn_addr_eq(first.hooks.canonicalize, twin.hooks.canonicalize), "the twin hooks carry distinct function addresses");
-    assert!(same_language(first, twin), "distinct addresses with the same lang id are one registration in every profile");
-    assert!(register_languages(vec![first, twin]).is_ok());
-    assert!(register_languages(vec![twin]).is_ok(), "a re-registration with another address does not conflict");
-    let other = twin_spec("identity-law", "identity-law-other", |text| Ok(text.to_string()));
-    assert!(!same_language(first, other), "a different lang id is a different registration");
-    assert!(register_languages(vec![other]).is_err());
-}

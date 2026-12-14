@@ -39,11 +39,11 @@ function developerClient(ctx: AdapterContext) {
 /** 🆘️ The workspace invocations of the root script and the help the registry prints for them. */
 function workspaceHelp(ctx: AdapterContext) {
   const verdicts = committed<readonly Invocation[]>(ctx, INVOCATIONS).map(({ argv, workspace, windowsWorkspace }) => {
-    const [script, ...words] = argv;
+    const [script = "", ...words] = argv;
     const expected = process.platform === "win32" ? windowsWorkspace ?? workspace : workspace;
-    const local = process.platform === "win32" ? script!.replaceAll("\\", "/") : script;
+    const local = process.platform === "win32" ? script.replaceAll("\\", "/") : script;
     assert.equal((local === "📜️script.ts" || local === "./📜️script.ts") && words.length > 0, expected, argv.join(" "));
-    if (workspace) assert.ok(rootCommandHelpV1(rootCommandRegistryV1(), words, { SEMIO_LANGUAGE: "en" }).includes("Usage:"), argv.join(" "));
+    if (workspace) assert.ok(rootCommandHelpV1(rootCommandRegistryV1(), words, { SEMIO_LANGUAGE: "en" })?.includes("Usage:"), argv.join(" "));
     return { argv, workspace: expected };
   });
   const pages = committed<{ readonly vectors: readonly Vector[] }>(ctx, VECTORS).vectors.filter((vector) => vector.workspaceHelp !== undefined).map((vector) => {

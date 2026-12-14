@@ -1,0 +1,21 @@
+{
+  "template": "pt-curtain",
+  "name": "Pset_CurtainWallCommon",
+  "targets": [
+    "CurtainWall"
+  ],
+  "properties": [
+    "IsExternal",
+    "ThermalTransmittance"
+  ],
+  "expected": {
+    "id": 20,
+    "guid": "2di7VrQJCp8ECWSDlIrLKc",
+    "type": "PSET_OCCURRENCEDRIVEN",
+    "applicable": "IfcCurtainWall",
+    "property_refs": [
+      18,
+      19
+    ]
+  }
+}

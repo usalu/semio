@@ -1,0 +1,9 @@
+# Issued House Slab Cap: XX
+
+XX stages a source-bound House-cap path after XT. It incrementally reserves and initializes exactly n−2 triangle rows under the original retained source loan, rather than a fixed small capacity. The existing warm clipper's corner and probe turns run through funded immutable snapshots. Supported triangle-and-unlink turns and the final triangle-only turn use the aggregate-prebudgeted retained-row transaction. An empty-deferred restore is accepted only when the expected count is present and the actual warm clipper reaches its terminal state. Unsupported deferred, repair/fallback or other edit forms remain blocked or refused.
+
+The triangle count and rows are unavailable until that actual terminal state and matching n−2 count. This preserves issued source, ordinal, row-version and clipper-state checks; denied mutation grants leave the rows and state untouched. It does not expose a partial cap.
+
+The staged Rust regression drives the entire House path alongside direct warm `EarClipper::step`, verifies both denied early grants, checks no partial triangle reads, requires terminal completion, and compares all 93 indexed triangles with the warm triangulator and an independently determined sequence. It was not compiled or run. An independent JavaScript walk of the pinned 95-point House ring reached warm Finished in 4,464 turns with 93 triangles [94, i, i+1] for i=0..92 and no deferred, fallback, repair or skip turns. This is a geometry cross-check, not execution of staged Rust.
+
+The n−2 capacity is not proof of simple topology: unexpected operations or incomplete output fail closed. Cap mesh emission, wall faces, volume/bounds, retained IFC publication, full browser/native integration and validation remain outstanding. XX depends on XT/XP/XC and the earlier source-funded slab owners. No Cargo or live-source edits were made.

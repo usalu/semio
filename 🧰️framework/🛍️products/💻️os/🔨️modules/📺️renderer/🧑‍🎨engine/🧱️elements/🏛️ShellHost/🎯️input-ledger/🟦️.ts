@@ -486,6 +486,8 @@ export type GestureSampleLanePortsV1<Sample, Extra> = Readonly<{
   /** 📏️ Samples one live batch may carry before the lane starts a new batch item behind it (bounds one
    * command's wire size; a long stall still loses nothing, it costs one more send). */
   readonly maxBatch?: number;
+  /** 🌊️ What a full live batch does with the next sample: `split` (default) starts one more batch behind it and loses nothing; `newest` keeps the batch at `maxBatch` by dropping its oldest sample, so a stalled receiver sees where the pointer is, not where it was. */
+  readonly overflow?: "split" | "newest";
 }>;
 
 export type GestureSampleLaneV1<Sample, Extra> = {
@@ -497,6 +499,8 @@ export type GestureSampleLaneV1<Sample, Extra> = {
   readonly end: (sample: Sample, extra: Extra) => void;
   /** 🖱️ pointerleave / capture loss: a cancel, never a forged release. No-op outside a gesture. */
   readonly cancel: (sample: Sample | null) => void;
+  /** 🤫️ pointerup the utility declared pointless (its press already did the work and nothing moved): closes the active gesture with NO wire item. No-op outside a gesture. */
+  readonly drop: () => void;
   /** 🖱️ A discrete command that is not a gesture phase (a double-click): runs after every owed item, never beside the one in flight. */
   readonly after: (run: () => void | Promise<unknown>) => void;
   readonly inFlight: () => boolean;
@@ -558,7 +562,10 @@ export function createGestureSampleLaneV1<Sample, Extra>(ports: GestureSampleLan
     },
     offer(sample) {
       const tail = owed[owed.length - 1];
-      if (tail !== undefined && tail.phase === "live" && tail.gestureId === active && tail.samples.length < maxBatch) tail.samples.push(sample);
+      if (tail !== undefined && tail.phase === "live" && tail.gestureId === active && (tail.samples.length < maxBatch || ports.overflow === "newest")) {
+        if (tail.samples.length >= maxBatch) tail.samples.shift();
+        tail.samples.push(sample);
+      }
       else owed.push({ phase: "live", gestureId: active, samples: [sample] });
       pump();
     },
@@ -575,6 +582,9 @@ export function createGestureSampleLaneV1<Sample, Extra>(ports: GestureSampleLan
       active = null;
       owed.push({ phase: "cancel", gestureId, sample });
       pump();
+    },
+    drop() {
+      active = null;
     },
     after(run) {
       owed.push({ phase: "task", run });

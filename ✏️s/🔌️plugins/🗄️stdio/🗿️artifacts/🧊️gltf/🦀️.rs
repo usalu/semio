@@ -50,7 +50,7 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Pl
     executables.extend(
         ["s.stdio.gltf.mutation.change-material-alpha-mode.v1", "s.stdio.gltf.mutation.change-material-double-sided.v1", "s.stdio.gltf.mutation.create-scene.v1"]
             .into_iter()
-            .map(|identity| semio_s_artifact_stdio_contract::ArtifactExecutable::named(identity)),
+            .map(semio_s_artifact_stdio_contract::ArtifactExecutable::named),
     );
     semio_s_artifact_stdio_contract::definition_from_schema_with_executables(ARTIFACT_DEFINITION_SCHEMA, executables)
 }

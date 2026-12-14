@@ -1,0 +1,33 @@
+//! 🧹️ Fem3d play app command — `remove-mesh-size`: removes one local mesh size control by id.
+
+use super::set_mesh_settings::{admitted, refuse, replace_mesh};
+use semio_s_artifact_fem_3d_mutations::standards::v1::subsets::any::schema::mutations::Fem3dMutation;
+use semio_plugin::ArtifactView;
+use semio_plugin::ConfigView;
+use semio_plugin::Emit;
+use semio_plugin::Fault;
+use semio_plugin::NoConfig;
+use semio_plugin::NoConfigMutation;
+use semio_framework_value_derive::FromValue;
+use semio_framework_value_derive::ToValue;
+
+type Fem3dSnapshot = semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::snapshot::Fem3dSnapshot;
+
+//#region 🔖️RemoveMeshSize
+#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[dsl(keyword = "remove-mesh-size")]
+pub struct RemoveMeshSize {
+    pub id: String,
+}
+
+/// 🧹️ Drops the named size control and keeps every other meshing setting.
+pub fn handle(payload: &RemoveMeshSize, doc: &ArtifactView<'_, Fem3dSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<Fem3dMutation, NoConfigMutation>, Fault> {
+    let mut mesh = doc.snapshot.mesh.clone().unwrap_or_default();
+    let at = mesh.sizes.iter().position(|size| size.id == payload.id).ok_or_else(|| refuse("fem3d.mesh-size.missing", format!("the mesh size '{}' does not exist", payload.id), &[("id", payload.id.as_str())]))?;
+    mesh.sizes.remove(at);
+    Ok(replace_mesh(doc, admitted(mesh)?))
+}
+//#endregion 🔖️RemoveMeshSize
+
+//#region 🧪️Tests
+//#endregion 🧪️Tests

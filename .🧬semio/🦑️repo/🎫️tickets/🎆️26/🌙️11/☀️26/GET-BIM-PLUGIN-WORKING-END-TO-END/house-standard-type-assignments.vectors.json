@@ -1,0 +1,285 @@
+{
+  "schema": "house-standard-type-assignments-v1",
+  "captures": [
+    "\ud83d\uddd1\ufe0fgenerated/acceptance-1796803866284-2d4b3063/Family-House.ifc",
+    "\ud83d\uddd1\ufe0fgenerated/house-content-preview/ifc-flight-without-body.ifc"
+  ],
+  "rows": [
+    {
+      "id": 4136,
+      "type_id": 248,
+      "type_class": "IfcWallType",
+      "type_name": "Attic Knee Wall 34",
+      "products": [
+        503,
+        529,
+        553,
+        572
+      ]
+    },
+    {
+      "id": 4137,
+      "type_id": 256,
+      "type_class": "IfcWallType",
+      "type_name": "Basement Bearing Wall 25",
+      "products": [
+        675
+      ]
+    },
+    {
+      "id": 4138,
+      "type_id": 261,
+      "type_class": "IfcWallType",
+      "type_name": "Basement Wall 37",
+      "products": [
+        611,
+        623,
+        635,
+        647,
+        659,
+        685
+      ]
+    },
+    {
+      "id": 4139,
+      "type_id": 272,
+      "type_class": "IfcWallType",
+      "type_name": "Exterior Wall 37",
+      "products": [
+        706,
+        732,
+        742,
+        752,
+        762,
+        802,
+        847,
+        873,
+        883,
+        893,
+        903,
+        923
+      ]
+    },
+    {
+      "id": 4140,
+      "type_id": 280,
+      "type_class": "IfcWallType",
+      "type_name": "Partition 14.5",
+      "products": [
+        792,
+        816,
+        826,
+        863
+      ]
+    },
+    {
+      "id": 4141,
+      "type_id": 287,
+      "type_class": "IfcWallType",
+      "type_name": "Bearing Partition 20.5",
+      "products": [
+        722,
+        776,
+        913
+      ]
+    },
+    {
+      "id": 4142,
+      "type_id": 294,
+      "type_class": "IfcSlabType",
+      "type_name": "Floor Slab 30",
+      "products": [
+        1930,
+        1956
+      ]
+    },
+    {
+      "id": 4143,
+      "type_id": 301,
+      "type_class": "IfcSlabType",
+      "type_name": "Foundation Slab 49",
+      "products": [
+        1904
+      ]
+    },
+    {
+      "id": 4144,
+      "type_id": 308,
+      "type_class": "IfcSlabType",
+      "type_name": "Timber Floor 30",
+      "products": [
+        1881
+      ]
+    },
+    {
+      "id": 4145,
+      "type_id": 315,
+      "type_class": "IfcCoveringType",
+      "type_name": "Acoustic Ceiling 6.3",
+      "products": [
+        2022,
+        2046
+      ]
+    },
+    {
+      "id": 4146,
+      "type_id": 321,
+      "type_class": "IfcCoveringType",
+      "type_name": "Suspended Board Ceiling 1.3",
+      "products": [
+        2036,
+        2053
+      ]
+    },
+    {
+      "id": 4147,
+      "type_id": 326,
+      "type_class": "IfcRoofType",
+      "type_name": "Flat Roof 39",
+      "products": [
+        1959
+      ]
+    },
+    {
+      "id": 4148,
+      "type_id": 333,
+      "type_class": "IfcRoofType",
+      "type_name": "Pitched Roof 34.8",
+      "products": [
+        1979
+      ]
+    },
+    {
+      "id": 4149,
+      "type_id": 343,
+      "type_class": "IfcColumnType",
+      "type_name": "Steel Tube 168",
+      "products": [
+        1864
+      ]
+    },
+    {
+      "id": 4150,
+      "type_id": 350,
+      "type_class": "IfcBeamType",
+      "type_name": "IPE 240",
+      "products": [
+        1872
+      ]
+    },
+    {
+      "id": 4151,
+      "type_id": 363,
+      "type_class": "IfcWindowType",
+      "type_name": "Bay Window",
+      "products": [
+        1103,
+        1124,
+        1145,
+        1504,
+        1522,
+        1540
+      ]
+    },
+    {
+      "id": 4152,
+      "type_id": 376,
+      "type_class": "IfcWindowType",
+      "type_name": "Casement Window",
+      "products": [
+        1257,
+        1285,
+        1313,
+        1578,
+        1596,
+        1616,
+        1640,
+        1660,
+        1680
+      ]
+    },
+    {
+      "id": 4153,
+      "type_id": 389,
+      "type_class": "IfcWindowType",
+      "type_name": "Cellar Window",
+      "products": [
+        996,
+        1016,
+        1036,
+        1056,
+        1076
+      ]
+    },
+    {
+      "id": 4154,
+      "type_id": 402,
+      "type_class": "IfcWindowType",
+      "type_name": "Picture Window",
+      "products": [
+        1354,
+        1700
+      ]
+    },
+    {
+      "id": 4155,
+      "type_id": 415,
+      "type_class": "IfcWindowType",
+      "type_name": "Small Window",
+      "products": [
+        1201,
+        1448,
+        1486
+      ]
+    },
+    {
+      "id": 4156,
+      "type_id": 425,
+      "type_class": "IfcDoorType",
+      "type_name": "Cellar Door",
+      "products": [
+        961
+      ]
+    },
+    {
+      "id": 4157,
+      "type_id": 435,
+      "type_class": "IfcDoorType",
+      "type_name": "Front Door",
+      "products": [
+        1231
+      ]
+    },
+    {
+      "id": 4158,
+      "type_id": 445,
+      "type_class": "IfcDoorType",
+      "type_name": "Interior Door 80",
+      "products": [
+        1428,
+        1468
+      ]
+    },
+    {
+      "id": 4159,
+      "type_id": 455,
+      "type_class": "IfcDoorType",
+      "type_name": "Interior Door 90",
+      "products": [
+        1171,
+        1374,
+        1560,
+        1720
+      ]
+    },
+    {
+      "id": 4160,
+      "type_id": 465,
+      "type_class": "IfcDoorType",
+      "type_name": "Patio Door",
+      "products": [
+        1404
+      ]
+    }
+  ]
+}

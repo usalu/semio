@@ -90,6 +90,11 @@ pub struct XlsxXmlPart {
     pub document: XmlDocument,
 }
 
+impl semio_s_artifact_stdio_contract::kernel::list_delta::Keyed for XlsxXmlPart {
+    type Key = String;
+    fn key(&self) -> String { self.path.clone() }
+}
+
 /// 📄️ Classifies XML-bearing package parts independently from their relationship role.
 pub fn xlsx_part_is_xml(path: &str, content_type: &str) -> bool {
     let lower_path = path.to_ascii_lowercase();

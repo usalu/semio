@@ -5,7 +5,7 @@
 
 use flow::FlowEvalSession;
 use semio_plugin::{ArtifactView, ConfigView, HistoryView, NoConfig};
-use semio_s_artifact_flow_flow::editor::flow::commands::set_contributions::{handle, install, SetContributions};
+use semio_s_artifact_flow_flow::editor::flow::commands::set_contributions::{handle, invalidate, register, SetContributions};
 use semio_s_artifact_flow_flow::FlowSnapshot;
 
 const MANIFEST_ADMISSION_FIXTURE: &str = include_str!("../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/📔️registry/🧪️tests/🧫️fixtures/🔣️manifest-admission.json");
@@ -37,6 +37,9 @@ fn a_pushed_flow_extension_closure_reaches_the_flow_editor_registry_without_a_st
     for operator in &operators {
         assert!(ids.contains(&operator.as_str()), "contributed operator {operator} must be in the flow registry after setContributions; catalogue={ids:?}");
     }
-    assert!(!install(&SetContributions { json, page: 0, page_count: 1 }, &mut session).expect("an unchanged re-push is admitted"), "an unchanged closure keeps the registry generation and owes no re-evaluation");
+    register(&SetContributions { json, page: 0, page_count: 1 }).expect("an unchanged re-push is admitted");
+    let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 64, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 4096 };
+    let invalidated = semio_os_flow_host_core::cold_effect(grant, |effect| invalidate(&mut session, effect)).expect("original fixture turn").expect("original fixture quote admitted").expect("the registry check is admitted");
+    assert_eq!(invalidated, Some(false), "an unchanged closure keeps the registry generation and owes no re-evaluation");
     session.retire_cold();
 }

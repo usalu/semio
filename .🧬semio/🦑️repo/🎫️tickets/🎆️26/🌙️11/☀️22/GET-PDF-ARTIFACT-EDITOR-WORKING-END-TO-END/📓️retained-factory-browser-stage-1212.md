@@ -1,0 +1,7 @@
+# Retained Factory Browser Stage
+
+The explicit release browser facet accepts only a live retained factory claim and its paired descriptor emitter. It retains the authored source cut, borrows the same-cut native transpiler, and runs existing transpile, release core optimization, semantic probe and browser receipt stages. Factory intermediates remain cut-qualified and each is checked against the exact roster. Completion requires each browser stage plus the canonical combined descriptor proof. Support must first be staged using SupportScript.runWithRetainedFactoryClaimV1 with the same claim, invocation and control. No grouped release aggregate or trusted publication is enabled.
+
+The neutral policy fixture uses AJV and SQLite independently. Red run 20261212T105212713Z-24962-21fkc6 preceded implementation. Focused authority/closure run 20261212T105543393Z-28667-l7b648 passed 6 tests and 87 assertions; existing transpile-receipt and factory-layout run 20261212T105559426Z-28963-yd8b25 passed 5 tests and 32 assertions. No heavy transpile or integrated retained tool/control run was performed.
+
+Changed framework plugin files: 🏗️build/🧩️driver-stages/🟦️.ts; 🏗️build/🧩️driver-stages/📸️plan/🧭️authority/🟦️.ts; 🏗️build/🧩️driver-stages/📸️plan/🧭️closure/🟦️.ts; 🏗️build/🧩️driver-stages/📸️plan/🧭️authority/🧪️tests/factory-browser.json and factory-browser.test.ts; 🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts.

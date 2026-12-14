@@ -3,7 +3,7 @@
 //! A performed allocator failure posts zero; cancellation records an effect that never began.
 use super::{NativeDecodeControl,NativeDecodeContinuation,NativeDecodeProgress,NativeDecodeRetirementRecipient};
 use crate::{ValueError,ValueRefusalKind};
-pub(super) fn commit_admission(ledger:&mut Option<semio_framework_value_native_encoding::native_receiving::NativeAllocationLedger>,request:NativeAllocationRequest)->Result<(),ValueError>{ledger.as_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original decode ledger absent"))?.commit(request)}
+pub fn commit_admission(ledger:&mut Option<semio_framework_value_native_encoding::native_receiving::NativeAllocationLedger>,request:NativeAllocationRequest)->Result<(),ValueError>{ledger.as_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original decode ledger absent"))?.commit(request)}
 #[path="📦️slot/🦀️.rs"]
 mod slot;
 pub use crate::{NativeAllocationEvent,NativeAllocationRequest};

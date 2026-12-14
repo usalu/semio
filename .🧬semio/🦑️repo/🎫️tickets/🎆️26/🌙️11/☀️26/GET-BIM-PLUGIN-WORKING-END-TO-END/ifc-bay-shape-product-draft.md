@@ -1,0 +1,7 @@
+# Basement Bay Shape And Product
+
+Private stage `🗑️generated/ifc-curved-wall-shape-draft`, updates SHA-256 `bfa8017e7da51c71f6c3e7c1450c435058747ef443f5d836766b545dc9721113`, based on `house-bcf-bay-axis-circle` and requiring the separate verified axis trim stage `ifc-curved-wall-axis-trim-verified`. Material-verifier successor `🗑️generated/ifc-curved-wall-material-receipt`, updates SHA-256 `531dde402048a443877992e7a5a6a1b6c439b88f8f0a0f3dd0069b848bb452b8`.
+
+The typed source-bound axis receipt is replayed before the shared existing shape/product helpers. The existing material helper resolves the actual original type and retained layer-set receipt. The upper owner must revalidate the curved proof, source coordinates, vertical datums and exact left offset on every turn. Historical IfcOpenShell-backed capture has #608 body SweptSolid #603, #609 axis Curve2D #607, #610 definition (#609,#608), #611 STANDARD wall and #612 usage (#265, AXIS2, NEGATIVE, 0.185). The shared donor test was extended with the #608–610 vectors.
+
+Scratch rustfmt syntax checks passed for the new child, shared test and material successor; the local registered wrapper was unavailable due to the already-reported host sampling export error. No Rust typecheck or runtime test was run. The nested axis verification plus 256-work reserve is source-checked but the mounted turn fuel ceiling is unknown; admission and cancellation/retirement remain to be verified before mounting.

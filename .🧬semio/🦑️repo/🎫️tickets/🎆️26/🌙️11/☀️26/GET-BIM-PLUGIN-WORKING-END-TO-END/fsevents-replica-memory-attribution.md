@@ -1,0 +1,7 @@
+# FSEvents and replica attribution
+
+At the 14:05 process sample, fseventsd PID 29553 had 99.0% CPU and RSS 2,792,176 KiB; the native repo replica PID 17662 had 99.2% CPU and RSS 1,272,400 KiB. These are point-in-time observations, not proof of causal attribution. The replica command is repo replica run --handover --worktree /Users/ueli/Documents/semio. Its accessible lsof output lists the worktree and ancestor directory handles and one kqueue, but identifies no writer or event volume. Unprivileged lsof against fseventsd returned exit 1 and no entries. No elevated access was attempted.
+
+Mount inspection places the worktree on the APFS Data volume and identifies separate mounted tool, dependency, native and staging images under the workspace and ~/.lv; it does not identify which generated events. A one-second iostat sample on its default displayed disks was low; it measures block I/O, not metadata event volume, and cannot identify the writer or prove there was no event burst. No filesystem-wide scan was run.
+
+The capacity sample at 1797170709482 reported 6685 MiB available, 3276 MiB floor, 133 MiB evaluator reachable headroom, pressure normal, swap used 30661 MiB and no grants. The active 2898-MiB Cargo request remained a memory waiter. The sampled processes contribute to host load and RSS but the available evidence does not establish that the replica created the fseventsd backlog or that either process is the unique blocker. No system service or live files were changed.

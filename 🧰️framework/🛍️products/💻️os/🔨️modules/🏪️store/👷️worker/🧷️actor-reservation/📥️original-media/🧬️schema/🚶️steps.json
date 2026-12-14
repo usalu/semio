@@ -1,0 +1,8 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "oneOf": [
+    {"type":"object","additionalProperties":false,"required":["kind","name","mediaType","byteLength"],"properties":{"kind":{"const":"begin"},"name":{"type":"string","minLength":1,"maxLength":255},"mediaType":{"type":"string","maxLength":255,"pattern":"^[a-z0-9][a-z0-9.+-]*/[a-z0-9][a-z0-9.+-]*$"},"byteLength":{"type":"integer","minimum":1,"maximum":536870912}}},
+    {"type":"object","additionalProperties":false,"required":["kind","index","bytes"],"properties":{"kind":{"const":"page"},"index":{"type":"integer","minimum":0,"maximum":131071},"bytes":{"type":"array","minItems":1,"maxItems":4096,"items":{"type":"integer","minimum":0,"maximum":255}}}},
+    {"type":"object","additionalProperties":false,"required":["kind"],"properties":{"kind":{"enum":["complete","cancel"]}}}
+  ]
+}

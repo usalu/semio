@@ -1,0 +1,5 @@
+# TOML Capture Review
+
+Play run `20261213T093149063Z-80371-m4yj5s` failed in graph inference because the resident utility image `13e7cab9f953b38177a4451fd6d8999978d6ef283aa1aa23e8aa3008743adeaf` captured the test dependency module without its `@iarna/toml` resolution. The package was installed and pinned at 2.2.5. Fresh installed captures of the live and snapshot resident host both included that resolution. The earlier capture treated the nested `createRequire` site as lenient and unscanned; sealed tree receipts do not retain package observations, so a later installation need not register as source drift when the unpinned package had been absent.
+
+The test dependency owner now imports the declared TOML parser statically and uses the same internal Cargo metadata functions. Regression `20261213T095145522Z-91917-doctqp` failed before the production edit on the lenient site; `20261213T095212657Z-92143-9ei0ul` passed after it, using esbuild as independent import-edge oracle. Real Cargo package metadata matched the TOML library in `20261213T095235998Z-92339-wfp45n`. The broader sealed package-observation drift issue remains separate and unchanged.

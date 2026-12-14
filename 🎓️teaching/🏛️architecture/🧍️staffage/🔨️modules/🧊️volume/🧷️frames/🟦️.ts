@@ -1,6 +1,6 @@
 /** 🧷️ The data of one evaluated instant that every 3D output of the volume shares: the local placement of every bone, the placements of the glyph nodes (force arrows, moment arcs, centre of mass) and the paint of every look.
  *
- * One source of truth: `modelOf` (the neutral model, whose poses and animation channels are built from these frames) and the axonometric depiction (a drawing of the same instant) both call {@link frameDataOf}; nothing about glyph placement or sizes is computed twice.
+ * One source of truth: `modelOf` (the neutral model, whose poses and animation tracks are built from these frames) and the axonometric depiction (a drawing of the same instant) both call {@link frameDataOf}; nothing about glyph placement or sizes is computed twice.
  * Bone placements come from the evaluated bone frames, analytic values from the solved thermal field and structural result, colours from the shared looks.
  *
  * @see ../🟦️.ts — `modelOf`

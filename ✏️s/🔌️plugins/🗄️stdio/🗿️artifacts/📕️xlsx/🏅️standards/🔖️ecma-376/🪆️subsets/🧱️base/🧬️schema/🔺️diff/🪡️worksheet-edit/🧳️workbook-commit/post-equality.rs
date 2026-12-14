@@ -62,6 +62,11 @@ impl WorkbookPostEquality {
         self.owner.as_ref().ok_or_else(changed)?.advance_quote(left,right,body,maximum)
     }
 
+    /// 📦 Quotes the retained items of the next real equality cursor turn.
+    pub fn advance_item_demand(&self,left:RetainedCloneRef<'_,XmlNode>,right:RetainedCloneRef<'_,XmlNode>,body:usize,maximum:u64)->Result<usize,ValueError>{
+        self.owner.as_ref().ok_or_else(changed)?.advance_item_demand(left,right,body,maximum)
+    }
+
     /// ⏭ Runs or exactly recovers the resident XML equality reply.
     pub fn advance_into<'r>(&mut self,left:RetainedCloneRef<'_,XmlNode>,right:RetainedCloneRef<'_,XmlNode>,body:usize,maximum:u64,effect:&mut RetainedAllocationEffect<'_>,reply:Reply<'r,RetainedCloneStep>,recover:bool)->Result<Done<'r,RetainedCloneStep>,ValueError>{
         self.owner.as_mut().ok_or_else(changed)?.advance_into(left,right,body,maximum,effect,reply,recover)

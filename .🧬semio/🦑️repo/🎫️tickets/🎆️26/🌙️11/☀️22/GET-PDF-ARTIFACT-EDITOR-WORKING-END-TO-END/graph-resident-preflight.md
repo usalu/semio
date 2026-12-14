@@ -1,0 +1,7 @@
+# Graph Resident Preflight
+
+Managed run `20261213T014211866Z-43644-58ck2h` observed a code change during host startup, waited for the current-code service among two implementations, and selected graph `440cffa5563d`. Its worker repeatedly failed to find `rustSourceFileCeilingV1` in a `semio-source:` module. The log does not independently identify the worker’s exact loaded cut.
+
+The invocation planner can follow a verified host successor; live host changes can also be deferred to the settled service while edits settle. A sealed door digest skips the latter settling, and the current sealed equivalence rule rejects different digests. The documented `--graph-policy` selects graph freshness and `--workers` controls action workers; neither names a graph host or code cut. The parent reported that the established guarded prepare path verified and retired idle mixed resident PID 41248. This audit performed no process mutations.
+
+The following retry reported `Strict inherited partition admission required` on its first launchd attempt and then redialed. The sealed trampoline checks an inherited token against the receiving door entry and digest, partition group digest, and all required kernel entries; the message does not reveal which check failed. The separate install bootstrap intentionally clears its own partition inheritance when starting a different implementation, but that does not authorize weakening the managed request’s admission.

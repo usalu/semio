@@ -252,7 +252,7 @@ describe("🌊️ the model of a flowing asset carries the developed flow of its
     const ahead = document.solids.filter((s) => s.tags?.includes(FLOW_TAG)).flatMap((s) => (s.kind === "loft" ? s.sections.map((section) => section.at[2]!) : []));
     expect(Math.min(...ahead)).toBeLessThan(body.maxX);
     expect(Math.max(...ahead)).toBeGreaterThan(body.minX);
-    expect(document.animations[0]!.channels.filter((channel) => "node" in channel.target && channel.target.node.startsWith("flow"))).toEqual([]);
+    expect(document.animations[0]!.tracks.filter((track) => "node" in track.target && track.target.node.startsWith("flow"))).toEqual([]);
   });
 
   it("builds no flow where the caller animates it itself, and stops developing when cancelled", { timeout: 300_000 }, async () => {

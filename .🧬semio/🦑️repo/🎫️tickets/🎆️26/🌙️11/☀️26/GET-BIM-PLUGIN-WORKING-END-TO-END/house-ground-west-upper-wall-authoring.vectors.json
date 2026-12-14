@@ -1,0 +1,58 @@
+[
+  [
+    5198,
+    802,
+    "1K2gOaW5WNjCVjBBqifXan",
+    "Ground West",
+    "Semio_Authoring",
+    [
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_WallCommon.ThermalTransmittance"
+      ]
+    ]
+  ],
+  [
+    5201,
+    816,
+    "2a7rzBL_G96YKF72rUxKSl",
+    "Bathroom South",
+    "Semio_Authoring",
+    [
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_WallCommon.ThermalTransmittance"
+      ]
+    ]
+  ],
+  [
+    5204,
+    826,
+    "1aAXvNVnC7OX8iSQMQF7yr",
+    "Bathroom East",
+    "Semio_Authoring",
+    [
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_WallCommon.ThermalTransmittance"
+      ]
+    ]
+  ],
+  [
+    5207,
+    847,
+    "2T1ZpTQppPaEM5wE4LXcBg",
+    "Upper Bay",
+    "Semio_Authoring",
+    [
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_WallCommon.ThermalTransmittance"
+      ]
+    ]
+  ]
+]

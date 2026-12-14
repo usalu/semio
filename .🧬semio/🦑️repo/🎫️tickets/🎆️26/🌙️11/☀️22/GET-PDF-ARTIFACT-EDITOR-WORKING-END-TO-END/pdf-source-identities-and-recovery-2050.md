@@ -1,0 +1,11 @@
+# PDF Source receipt identity and recovery
+
+13 December 2026, 20:50 UTC.
+
+The Source acceptance journey now joins the visible clean textarea to the accepted and presented lane by owning surface, record ID, record key, UTF-8 byte count and checksum. The live renderer's paged surface view passes its store surface through `surfaceHostIdentityV1` to `TextEditor`, which publishes it as `data-surface-id`. The accessibility shell publishes the same record's ID and key. This trace confirms the owning-surface comparison is valid and strengthens it with record identity. The driver rechecks those DOM identities after hashing and allows a newly accepted lane to identify the current record on revisit. Source controls, lane and editor share one completion deadline so a missing receipt cannot add another full wait after the controls appear.
+
+The lane contract test rejected a foreign surface, wrong record, wrong size and wrong checksum in `20261213T204932671Z-95788-xvb9xs`. The textarea test checked the neutral UTF-8 digest against a BigInt implementation and rejected dirty, detached, changed and replaced records in `20261213T204932690Z-95787-e0tbuv`. These are proof-harness tests. The browser has yet to exercise this candidate.
+
+All 30 exact native stage preimages still match in `20261213T205024039Z-97506-yspope`. Nine of the existing base blobs were absent from the stage's base folder. Their manifest hashes matched the current shared bytes, so the independent local archive at `🗑️generated/rc2051.zip` retained them together with the other bases, all 30 staged paths and 11 acceptance harness inputs. Run `20261213T205042456Z-98146-2i1kvl` reopened the archive and verified all 57 content-addressed blobs. Archive SHA-256 `321221be9306991d8976d3a163a50db345306d5886eb6646e4746bbd4a3dfa3f`. The stage and shared source files were read only while Cargo continued.
+
+The Wasm capture and its exact browser waiter remained live. Cargo progressed into the stdio artifact graph. The three standard launch schemas still omit the PDF variant. The repo-owned test-file route for the actual admission test dry-ran successfully in `20261213T204623228Z-89145-6e24z4`. Its live policy is still missing, and this dry run is evidence of command routing only. The fleet probe reported no ready workers, so native execution remains in use.

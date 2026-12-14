@@ -101,6 +101,69 @@ pub(super) fn load_pack_granted(registry: &mut WindowConfigOwnerRegistry, pack: 
     outcome
 }
 
+/// 💾️ Saves one camera snapshot through the actual original mounted publication on the registry's own birthing fixture caller: admit, Store batch, native Store turns to Published, acknowledge and paid close.
+pub(super) async fn save_camera(registry: &mut WindowConfigOwnerRegistry, window_id: &str, camera: RetainedLoadCameraConfig) {
+    use store::os_store::one_item::ArtifactStoreOneItemGrant;
+    use store::os_store::one_item_publication::ArtifactStoreOneItemAdvance;
+    use semio_framework_value::{RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, ValueError};
+    let kind = RetainedLoadOwnerA::WINDOW_KIND_ID;
+    drop(registry.fixture_partition_authority(kind, window_id).await.expect("materialize the camera partition"));
+    let authority = registry.owners.get_mut(kind).expect("registered camera owner").capture(window_id).await.expect("capture the camera authority");
+    let preparation = semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().preparation;
+    let mutation = WindowConfigMutation::of::<RetainedLoadOwnerA>(window_id, RetainedLoadCameraConfigMutation::Snapshot { config: Box::new(camera) });
+    let mut publication = registry.fixture_run(|registry, cx| {
+        let grant = cx.retained_grant().restricted_by(preparation);
+        let (turn, work) = cx.with_original_effect(grant, |_, effect| registry.local_actor_id().0.admit_clone(effect))?.expect("the original actor clone receives its paid effect");
+        cx.consume_work(work);
+        let (actor, progress) = turn.result.map_err(|error| semio_framework_job::OriginalTurnFailure::from(error))?;
+        cx.consume_retained(progress)?;
+        let mut actor = Some(semio_framework_value::retirement::controlled::ControlledRetirement::new(actor).map_err(|(error, _)| error)?);
+        let mut mutations = vec![mutation];
+        let (publication, progress) = registry.admit_begin(semio_framework_job::OperationId(41), &mut actor, &mut mutations, &authority, grant)?.expect("the camera publication is admitted");
+        cx.consume_retained(progress)?;
+        Ok(publication)
+    }).expect("admit the camera publication");
+    registry.fixture_run(|registry, cx| {
+        let grant = cx.retained_grant().restricted_by(preparation);
+        let ownership = registry.admit_store_batch(publication.as_mut(), grant).unwrap_or_else(|fault| panic!("camera Store batch refused: {fault:?}")).expect("the camera Store constructor is funded");
+        cx.consume_retained(ownership)?;
+        Ok(())
+    }).expect("admit the camera Store batch");
+    let mut published = false;
+    for _ in 0..4_096 {
+        let step = registry.fixture_run(|registry, cx| {
+            let retained = cx.retained_grant();
+            let body = retained.restricted_by(preparation);
+            let turn_ceiling = cx.original_turn_ceiling().0;
+            let mut scope = None;
+            let mut advance = None;
+            if !cx.with_native_receiving(&mut scope, |receiving, _| { advance = Some(registry.advance(publication.as_mut(), body.maximum_copy_bytes, ArtifactStoreOneItemGrant::from_retained(body), turn_ceiling, receiving)); Ok(()) })? { return Ok(false); }
+            let advance = advance.expect("native Store step ran").expect("the camera publication advances");
+            let ownership = match &advance { ArtifactStoreOneItemAdvance::PreparationProgress(_, ownership) | ArtifactStoreOneItemAdvance::Published(_, ownership) => *ownership, _ => Default::default() };
+            cx.consume_receiving_retained(retained, ownership)?;
+            Ok(matches!(advance, ArtifactStoreOneItemAdvance::Published(_, _)))
+        }).expect("camera native Store turn");
+        if step { published = true; break; }
+    }
+    assert!(published, "the camera publication reaches the Store");
+    assert!(publication.acknowledge());
+    publication.begin_close();
+    for _ in 0..4_096 {
+        if publication.terminal_is_empty() { break; }
+        registry.fixture_run(|_, cx| cx.with_original_retirement(|cx| {
+            let copy = cx.retained_grant().maximum_copy_bytes;
+            let demand = publication.retirement_demands(copy)?;
+            semio_framework_job::close_original_effect_step(cx, demand, |effect| match publication.close_step(copy, effect) {
+                RetainedWorkPoll::Complete(turn) => { let step = turn.result.unwrap_or_else(|error| panic!("camera publication close failed: {error:?}")); RetainedWorkPoll::Complete(RetainedWorkOutcome { result: Ok::<_, ValueError>(RetainedCloneStep::Progress(step.progress())), work: turn.work }) }
+                RetainedWorkPoll::Pending { work } => RetainedWorkPoll::Pending { work },
+            })?;
+            Ok(())
+        })).expect("camera publication close turn");
+    }
+    assert!(publication.terminal_is_empty());
+    crate::window_mutation_tests::tests::close_with(authority, || { let demand = registry.maintenance_retirements_demands(4096).unwrap(); let grant = quoted(demand, 4096); let mut wallet = semio_framework_value::AuthoringWallet::new(grant, 64); wallet.run(grant, 64, |effect| registry.maintenance_retirements_step(effect)).unwrap().unwrap().output.unwrap(); });
+}
+
 pub(super) fn load_pack(registry: &mut WindowConfigOwnerRegistry, pack: WindowConfigPack) -> Result<(), String> {
     load_pack_observing(registry, pack, |_| {})
 }
@@ -166,9 +229,7 @@ fn window_config_paged_registry_opened_actor_owns_new_and_hydrated_partitions_be
             let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(fixture["identityMaximumCapacityBytes"].as_u64().unwrap() as usize, &mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("explicit original window fixture identity authority");
         let mut source = WindowConfigOwnerRegistry::new(protocol::ActorId(history_actor.clone().into()));
         source.register::<RetainedLoadOwnerA>().unwrap();
-        let source_owner = source.owners.get_mut(RetainedLoadOwnerA::WINDOW_KIND_ID).unwrap();
-        drop(source_owner.capture("actor-window").await.unwrap());
-        source_owner.dispatch(&history_actor, WindowConfigMutation::of::<RetainedLoadOwnerA>("actor-window", RetainedLoadCameraConfigMutation::Snapshot { config: Box::new(camera.clone()) }), &mut identity).await.unwrap();
+        save_camera(&mut source, "actor-window", camera.clone()).await;
         let pack = source.packs().await.unwrap().pop().unwrap();
         let (stored_pack, history) = pack_bytes(&pack);
         assert!(!history.is_empty());
@@ -177,7 +238,7 @@ fn window_config_paged_registry_opened_actor_owns_new_and_hydrated_partitions_be
         let mut reopened = WindowConfigOwnerRegistry::new(protocol::ActorId(opened_actor.clone().into()));
         reopened.register::<RetainedLoadOwnerA>().unwrap();
         let refused = reopened.owners.get_mut(RetainedLoadOwnerA::WINDOW_KIND_ID).unwrap().dispatch(&history_actor, WindowConfigMutation::of::<RetainedLoadOwnerA>("foreign-actor-window", RetainedLoadCameraConfigMutation::Snapshot { config: Box::new(camera.clone()) }), &mut identity).await.unwrap_err();
-        assert_eq!(refused.code.0, "window-config.actor");
+        assert_eq!(refused.code.0, "window-config.owned-operation");
         assert!(reopened.snapshot(RetainedLoadOwnerA::WINDOW_KIND_ID, "foreign-actor-window").is_none());
         let mut candidate_actor = None;
         load_pack_observing(&mut reopened, pack, |load| { candidate_actor = load.candidate_actor_for_test::<RetainedLoadOwnerA>(); }).expect("the hydrated partition publishes");
@@ -185,9 +246,7 @@ fn window_config_paged_registry_opened_actor_owns_new_and_hydrated_partitions_be
         assert_eq!(reopened.snapshot(RetainedLoadOwnerA::WINDOW_KIND_ID, "actor-window").unwrap().get::<RetainedLoadOwnerA>(), Some(&camera));
         let restored = reopened.packs().await.unwrap().pop().unwrap();
         assert_eq!(pack_bytes(&restored), (stored_pack, history));
-        let owner = reopened.owners.get_mut(RetainedLoadOwnerA::WINDOW_KIND_ID).unwrap();
-        drop(owner.capture("fresh-actor-window").await.unwrap());
-        owner.dispatch(&opened_actor, WindowConfigMutation::of::<RetainedLoadOwnerA>("fresh-actor-window", RetainedLoadCameraConfigMutation::Snapshot { config: Box::new(camera.clone()) }), &mut identity).await.expect("a new partition is owned by the opened actor");
+        save_camera(&mut reopened, "fresh-actor-window", camera.clone()).await;
         close_retained_load_registry(&mut reopened);
 
         let mut empty = WindowConfigOwnerRegistry::new(protocol::ActorId(opened_actor.clone().into()));
@@ -245,8 +304,7 @@ fn window_config_paged_registry_retained_pack_load_round_trips_a_saved_camera_wi
         let mut source = WindowConfigOwnerRegistry::new(protocol::ActorId("camera-actor".to_owned().into()));
         register_retained_load_owners(&mut source);
         drop(source.fixture_partition_authority(kind.as_str(), &window_id).await.expect("materialize camera partition"));
-        let owner = source.owners.get_mut(kind.as_str()).expect("registered camera owner");
-        owner.dispatch("camera-actor", WindowConfigMutation::of::<RetainedLoadOwnerA>(window_id.clone(), RetainedLoadCameraConfigMutation::Snapshot { config: Box::new(camera.clone()) }), &mut identity).await.expect("save camera");
+        save_camera(&mut source, &window_id, camera.clone()).await;
         assert_eq!(source.snapshot(&kind, &window_id).expect("saved camera snapshot").get::<RetainedLoadOwnerA>(), Some(&camera));
         let saved = source.packs().await.expect("saved camera packs");
         assert!(!pack_bytes(&saved[0]).1.is_empty(), "the saved camera carries its history");
@@ -274,8 +332,7 @@ fn window_config_paged_registry_retained_pack_load_refuses_exhausted_turn_bounds
         let mut source = WindowConfigOwnerRegistry::new(protocol::ActorId("camera-actor".to_owned().into()));
         register_retained_load_owners(&mut source);
         drop(source.fixture_partition_authority(RetainedLoadOwnerA::WINDOW_KIND_ID, "left").await.expect("materialize camera partition"));
-        let owner = source.owners.get_mut(RetainedLoadOwnerA::WINDOW_KIND_ID).expect("registered camera owner");
-        owner.dispatch("camera-actor", WindowConfigMutation::of::<RetainedLoadOwnerA>("left", RetainedLoadCameraConfigMutation::Snapshot { config: Box::new(camera) }), &mut identity).await.expect("save camera");
+        save_camera(&mut source, "left", camera).await;
         let saved = source.packs().await.expect("saved camera packs").remove(0);
         close_retained_load_registry(&mut source);
 
@@ -324,8 +381,7 @@ fn window_config_paged_registry_retained_pack_load_reloads_a_coordinate_valued_w
         let mut source = WindowConfigOwnerRegistry::new(protocol::ActorId("coordinate-actor".to_owned().into()));
         register_retained_load_owners(&mut source);
         drop(source.fixture_partition_authority(RetainedLoadOwnerA::WINDOW_KIND_ID, "left").await.expect("materialize coordinate partition"));
-        let owner = source.owners.get_mut(RetainedLoadOwnerA::WINDOW_KIND_ID).expect("registered coordinate owner");
-        owner.dispatch("coordinate-actor", WindowConfigMutation::of::<RetainedLoadOwnerA>("left", RetainedLoadCameraConfigMutation::Snapshot { config: Box::new(camera.clone()) }), &mut identity).await.expect("save the coordinate-valued state");
+        save_camera(&mut source, "left", camera.clone()).await;
         let saved = source.packs().await.expect("coordinate packs");
         let saved_bytes = keyed_packs(&saved);
         close_retained_load_registry(&mut source);

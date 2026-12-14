@@ -1,0 +1,5 @@
+# Checkpoint Strict Value Derives — 13 December 2026
+
+The 61bb component owner reported three derive errors in `⚛️reactor/📸️checkpoint/🦀️.rs`: `InstanceCheckpoint`, `TaskRestart`, and `CheckpointPack` each declared strict serde fields without the matching first-party value annotation. Those derive errors caused the subsequent missing `ToValue` and `FromValue` errors at checkpoint encoding and restore. All three now explicitly use `#[value(deny_unknown_fields)]` alongside the existing serde attribute. Field names, representation and strict policy remain the same.
+
+The ticket-local source contract check failed before the patch and passed afterward. The existing independent Ajv schema law initially failed because it used the 2020 Ajv class for its declared draft-07 schema; its test now uses the matching Ajv entry and passes all five existing neutral fixture cases, including missing and unknown fields. Scoped limits passed for both changed files. No Rust build was run, so final compilation and first-party codec execution remain for the managed owner.

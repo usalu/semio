@@ -34,9 +34,10 @@ export type CacheRunnerPortsV1=Readonly<{
  mountPoints?():Promise<readonly string[]>;
  platform?:NodeJS.Platform;
  images?:CacheImagesV1;
- delegate?(owner:string,areaId:string,dryRun:boolean,language:CacheLanguageV1,context?:Readonly<{machine:MachinePlanV1|null;selected:boolean;reclaimBytes?:number}>):Promise<string|undefined>;
+ delegate?(owner:string,areaId:string,dryRun:boolean,language:CacheLanguageV1,context?:Readonly<{machine:MachinePlanV1|null;selected:boolean;reclaimBytes?:number;signal?:AbortSignal}>):Promise<string|undefined>;
  inodeFacts?(target:InodePressureV1):number|null;
  inodeBoundary?(target:InodePressureV1,base:string,unit:string):InodeBoundaryV1;
+ charges?():readonly Readonly<{partition:string;receipt:number;policy:number}>[];
 }>;
 
 /** 👓️ What the collector asks of the image a path lives in: `run` executes one short step under the shared lease of that image (a path outside every image runs the step as it is). */
@@ -245,6 +246,13 @@ async function measureCollectionFleetV1(directory:string,id:string,record:CacheS
  }catch{ports.signal.throwIfAborted();return UNMEASURED_FLEET;}
 }
 
+/** 📐️ Whether an elastic partition's image has a size its rule admits (between its minimum and its maximum): such an image grew under pressure and stays that size, because only a size outside the range or an oversize birth recreates it, so the status never calls it a recreate pending. Pure; the TypeScript and Rust status share the range of the budget policy.
+ * @see ../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts repositoryPartitionRegrowDueV1 */
+export function elasticImageSizeAdmittedV1(partition:string,envelopeBytes:number|null,elastic:Readonly<Record<string,Readonly<{minimumBytes:number;maximumBytes:number}>>>=budgetPolicy.elastic):boolean{
+ const rule=elastic[partition];
+ return rule!==undefined&&envelopeBytes!==null&&envelopeBytes>=rule.minimumBytes&&envelopeBytes<=rule.maximumBytes;
+}
+
 /** 📈️ Reads the ledger's status from the disk and, by default, without walking any tree and without taking any lease (it must never wait behind a writer of an image): partitions come from native filesystem measurements of their mounted image, every other size from the size ledger that collections and deep status write, existence from one lstat or readdir. `deep` walks everything under the shared lease of each image, with progress and cancellation, then records what it measured. */
 export async function reportCacheLedgerV1(workspace:string,ledger:CacheLedgerV1,given:CacheRunnerPortsV1,partitions:CachePartitionBudgetsV1=budgetPolicy.partitions,only?:ReadonlySet<string>,options:Readonly<{deep:boolean;measureFleetForCollection?:boolean}>={deep:false}):Promise<CacheReportV1>{
  const{images:_images,...quick}=given,ports:CacheRunnerPortsV1=options.deep?given:quick;
@@ -271,7 +279,8 @@ export async function reportCacheLedgerV1(workspace:string,ledger:CacheLedgerV1,
   const directory=cacheAreaDirectoryV1(workspace,ledger,area,partitions)!,budgetBytes=cacheAreaBudgetBytesV1(ledger,area,partitions);
   if(area.kind==="partition"){
    const state=await(ahead.get(area.id)??partitionStateV1(directory,ports,deep));states.set(area.partition!,state);
-   rows.push({id:area.id,kind:"partition",directory,state:state.state,usedBytes:state.usedBytes,budgetBytes,capacityBytes:state.capacityBytes,partial:state.partial,owner:area.managed!.owner,source:state.usedBytes===null?"unknown":state.walked?"walked":"statfs",recordedAtMs:null,envelopeBytes:await readImageEnvelopeV1(directory,ports.images),declaredBytes:partitions[area.partition!]!.capacityBytes,recreate:area.recreate==="derived",...hostBlocksV1(directory,state)});
+   const envelope=await readImageEnvelopeV1(directory,ports.images);
+   rows.push({id:area.id,kind:"partition",directory,state:state.state,usedBytes:state.usedBytes,budgetBytes,capacityBytes:state.capacityBytes,partial:state.partial,owner:area.managed!.owner,source:state.usedBytes===null?"unknown":state.walked?"walked":"statfs",recordedAtMs:null,envelopeBytes:envelope,declaredBytes:partitions[area.partition!]!.capacityBytes,recreate:area.recreate==="derived"&&!elasticImageSizeAdmittedV1(area.partition!,envelope),...hostBlocksV1(directory,state)});
   }else{
    const size=area.managed!.owner==="fleet"&&options.measureFleetForCollection?await measureCollectionFleetV1(directory,area.id,sizes.records[area.id],ports):await sized(area.id,[directory],area.id);
    if(area.managed!.owner==="fleet"&&size.present)count(area.root,size);
@@ -340,8 +349,15 @@ async function unlinkPath(path:string):Promise<void>{
  try{await unlink(path);}
  catch(error){
   const code=(error as NodeJS.ErrnoException).code;if(code==="ENOENT")return;
-  if(code!=="EPERM"&&code!=="EACCES"&&code!=="EBUSY")throw error;
-  await chmod(path,0o666).catch(()=>{});await unlink(path);
+  if(process.platform!=="win32"||(code!=="EPERM"&&code!=="EACCES"&&code!=="EBUSY"))throw error;
+  const info=await lstat(path).catch(failure=>{
+   if((failure as NodeJS.ErrnoException).code==="ENOENT")return undefined;
+   throw failure;
+  });
+  if(info===undefined)return;
+  if(!info.isFile())throw error;
+  if((info.mode&0o200)===0)await chmod(path,(info.mode&0o777)|0o200).catch(()=>{});
+  await unlink(path);
  }
 }
 
@@ -399,7 +415,7 @@ export function machineUsesV1(report:CacheReportV1,collection?:Readonly<{usedByt
 /** 📤️ One line of collector output, already localized. */
 export type CacheOutputV1=Readonly<{write(line:string):void;language:CacheLanguageV1}>;
 /** 🧮️ What a collection did or would do. */
-export type CacheCollectionV1=Readonly<{dryRun:boolean;plans:readonly CacheTargetPlanV1[];removed:readonly CacheRemovalV1[];kept:number;failed:readonly Readonly<{target:string;name:string;message:string}>[];freedBytes:number;delegated:readonly Readonly<{owner:string;text:string}>[];machine:MachinePlanV1|null;fleetStatePartial:boolean;sizeUpdates:Readonly<Record<string,CacheSizeRecordV1|null>>}>;
+export type CacheCollectionV1=Readonly<{dryRun:boolean;plans:readonly CacheTargetPlanV1[];removed:readonly CacheRemovalV1[];kept:number;failed:readonly Readonly<{target:string;name:string;message:string}>[];freedBytes:number;delegated:readonly Readonly<{owner:string;text:string}>[];machine:MachinePlanV1|null;fleetStatePartial:boolean;sizeUpdates:Readonly<Record<string,CacheSizeRecordV1|null>>;seconds:Readonly<Record<string,number>>}>;
 
 type Resolved=Readonly<{target:CacheTargetV1;base:string;prefix:string[];unusedAgeMs:number|null;loose?:boolean;custody?:"quiet"|"sqlite"|"lease"|"pid";guard?:"snapshot"|"mounts";units?:RegExp;release?:()=>void}>;
 
@@ -447,14 +463,18 @@ async function observe(base:string,names:readonly string[],id:string,custody:"qu
 }
 
 /** 🧹️ Plans and, unless asked to only plan, performs the collection: it scans every selected target, takes the area's exclusive lease without waiting, re-checks each unit right before removing it, and never touches a held or recently used one. */
-export async function collectCacheV1(workspace:string,ledger:CacheLedgerV1,request:Readonly<{dryRun:boolean;only?:ReadonlySet<string>;reclaimBytes?:number;reclaimFiles?:number;inodePressure?:InodePressureV1;machine?:Readonly<{totalBytes:number;source:MachineSourceV1;policy?:MachinePolicyV1}>}>,ports:CacheRunnerPortsV1,output:CacheOutputV1,partitions:CachePartitionBudgetsV1=budgetPolicy.partitions):Promise<CacheCollectionV1>{
+export async function collectCacheV1(workspace:string,ledger:CacheLedgerV1,request:Readonly<{dryRun:boolean;only?:ReadonlySet<string>;except?:ReadonlySet<string>;reclaimBytes?:number;reclaimFiles?:number;inodePressure?:InodePressureV1;machine?:Readonly<{totalBytes:number;source:MachineSourceV1;policy?:MachinePolicyV1}>}>,ports:CacheRunnerPortsV1,output:CacheOutputV1,partitions:CachePartitionBudgetsV1=budgetPolicy.partitions):Promise<CacheCollectionV1>{
  if(request.inodePressure!==undefined){ports.signal.throwIfAborted();if(request.dryRun||request.reclaimBytes!==undefined||request.only?.size!==1||!request.only.has(INODE_PRESSURE_V1.owner)||(ports.inodeFacts??inodePressureFactsV1)(request.inodePressure)===null)throw refuseBuildV1("failed","cache-gc.inode-pressure-volume-or-scope-unavailable");}
- const text=(key:string,variables:Readonly<Record<string,string|number>>={})=>cacheTextV1(output.language,key,variables),selected=(id:string)=>request.only===undefined||request.only.has(id),resolved:Resolved[]=[],delegated:{owner:string;text:string}[]=[],deferred:{slot:number;owner:string;id:string}[]=[],notes:string[]=[],now=ports.now();
+ const text=(key:string,variables:Readonly<Record<string,string|number>>={})=>cacheTextV1(output.language,key,variables),selected=(id:string)=>request.except?.has(id)!==true&&(request.only===undefined||request.only.has(id)),resolved:Resolved[]=[],delegated:{owner:string;text:string}[]=[],failed:{target:string;name:string;message:string}[]=[],deferred:{slot:number;owner:string;id:string;partition?:string}[]=[],refused=new Map<string,string>(),seconds:Record<string,number>={},notes:string[]=[],now=ports.now();
  try{
-  for(const area of ledger.areas){
+  for(const row of ports.charges?.()??[]){const line=text("gc.charge.refused",{partition:row.partition,receipt:row.receipt,policy:row.policy});refused.set(row.partition,line);output.write(line);}
+   for(const area of ledger.areas){
    if(!selected(area.id)&&!(area.partition!==undefined&&selected(area.partition)))continue;
+    if(request.except?.has(area.id))continue;
+    if(area.partition!==undefined&&refused.has(area.partition)&&(area.collect||area.managed&&area.kind!=="partition"&&area.kind!=="control")){failed.push({target:area.id,name:area.managed?.owner??area.id,message:refused.get(area.partition)!});continue;}
+    const began=Date.now();
    if(area.managed&&area.kind!=="partition"&&area.kind!=="control"){
-    deferred.push({slot:notes.length,owner:area.managed.owner,id:area.id});notes.push("");
+    deferred.push({slot:notes.length,owner:area.managed.owner,id:area.id,...area.partition===undefined?{}:{partition:area.partition}});seconds[area.id]=(Date.now()-began)/1000;notes.push("");
     continue;
    }
    if(!area.collect)continue;
@@ -472,6 +492,7 @@ export async function collectCacheV1(workspace:string,ledger:CacheLedgerV1,reque
    }
    resolved.push({target:{id:area.id,kind:"area",budgetBytes:cacheAreaBudgetBytesV1(ledger,area,partitions),unusedAgeMs:area.collect.unusedAgeMs,quietMs:area.collect.quietMs,...heldBy?{heldBy}:{},...area.collect.pressure==="pinned"?{pinned:true as const}:{},units},base,prefix:[],unusedAgeMs:area.collect.unusedAgeMs,loose:area.kind==="tree"||area.kind==="control",custody:area.collect.custody,...area.collect.guard?{guard:area.collect.guard}:{},...matcher?{units:matcher}:{},...lease?{release:()=>lease.release()}:{}});
    if(heldBy)notes.push(text("gc.held",{path:area.id,holder:heldBy}));
+    seconds[area.id]=(Date.now()-began)/1000;
   }
   if(request.only===undefined||request.only.has("retired"))for(const retirement of ledger.retirements){
    const base=join(cacheRootDirectoryV1(workspace,ledger,retirement.root),...retirement.directory.split("/"));let names:string[];
@@ -523,10 +544,12 @@ export async function collectCacheV1(workspace:string,ledger:CacheLedgerV1,reque
   }
   await ports.images?.settle();
   for(const row of deferred){
-   const answer=ports.delegate?await ports.delegate(row.owner,row.id,request.dryRun,output.language,{machine,selected:request.only!==undefined,reclaimBytes:request.reclaimBytes??0}):undefined;
+   let answer:string|undefined;const began=Date.now(),first=row.partition===undefined?undefined:refused.get(row.partition);
+    if(first!==undefined){failed.push({target:row.id,name:row.owner,message:first});notes[row.slot]="";continue;}
+   try{answer=ports.delegate?await ports.delegate(row.owner,row.id,request.dryRun,output.language,{machine,selected:request.only!==undefined,reclaimBytes:request.reclaimBytes??0,signal:ports.signal}):undefined;}catch(error){if(ports.signal.aborted)throw error;const message=String((error as Error).message??error);failed.push({target:row.id,name:row.owner,message});if(row.partition!==undefined&&/\binvalid caching\.storage\./u.test(message))refused.set(row.partition,message);}finally{seconds[row.id]=(seconds[row.id]??0)+(Date.now()-began)/1000;}
    if(answer!==undefined){delegated.push({owner:row.owner,text:answer});notes[row.slot]=text("gc.owner",{owner:row.owner,text:answer});}else notes[row.slot]=text("gc.managed",{id:row.id,owner:row.owner});
   }
-  const normalPlans=planCacheCollectionV1(targets,now,request.reclaimBytes??0,request.reclaimFiles??0),plans=request.inodePressure===undefined?normalPlans:inodePressurePlansV1(targets,normalPlans,now),removed:CacheRemovalV1[]=[],failed:{target:string;name:string;message:string}[]=[],gone=new Map<string,number>(),goneNames=new Set<string>();let kept=0,freed=0;
+  const normalPlans=planCacheCollectionV1(targets,now,request.reclaimBytes??0,request.reclaimFiles??0),plans=request.inodePressure===undefined?normalPlans:inodePressurePlansV1(targets,normalPlans,now),removed:CacheRemovalV1[]=[],gone=new Map<string,number>(),goneNames=new Set<string>();let kept=0,freed=0;
   output.write(text("gc.start",{count:plans.length,mode:text(request.dryRun?"gc.mode.plan":"gc.mode.apply")}));
   for(const note of notes)output.write(note);
   for(const[index,plan]of plans.entries()){
@@ -556,6 +579,7 @@ export async function collectCacheV1(workspace:string,ledger:CacheLedgerV1,reque
    if(hiddenCount)output.write(text("gc.more",{id:plan.id,count:hiddenCount,bytes:formatCacheBytesV1(hiddenBytes)}));
    if(!request.dryRun&&row.target.kind==="retired"&&plan.removals.length===row.target.units.length&&!failed.some(item=>item.target===plan.id)){const reader=cacheImageReaderOfV1(ports.images,row.base);await reader.run(()=>rmdir(row.base).catch(()=>{}));}
   }
+  for(const[id,value]of Object.entries(seconds))output.write(text("gc.seconds",{id,seconds:value.toFixed(1)}));
   output.write(text(request.dryRun?"gc.summary.plan":"gc.summary.apply",{count:removed.length,bytes:formatCacheBytesV1(freed),kept}));
   const at=ports.now(),record=(bytes:number)=>({usedBytes:Math.max(0,bytes),partial:false,atMs:at});
   for(const[index,plan]of plans.entries()){
@@ -565,6 +589,6 @@ export async function collectCacheV1(workspace:string,ledger:CacheLedgerV1,reque
    else for(const unit of row.target.units)updates["undeclared:"+row.target.id.slice(0,row.target.id.indexOf(":"))+":"+unit.name]=goneNames.has(plan.id+"/"+unit.name)?null:record(unit.bytes);
   }
   if(!request.dryRun)await recordCacheSizesV1(workspace,ledger,updates);
-  return Object.freeze({dryRun:request.dryRun,plans,removed,kept,failed,freedBytes:freed,delegated,machine,fleetStatePartial,sizeUpdates:Object.freeze(updates)});
+  return Object.freeze({dryRun:request.dryRun,plans,removed,kept,failed,freedBytes:freed,delegated,machine,fleetStatePartial,sizeUpdates:Object.freeze(updates),seconds:Object.freeze(seconds)});
  }finally{for(const row of resolved)try{row.release?.();}catch{}}
 }

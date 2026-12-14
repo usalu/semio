@@ -1,0 +1,14 @@
+{
+  "template": "pt-column",
+  "property": "FireRating",
+  "kind": "Text",
+  "values": [
+    "R 30",
+    "R 60",
+    "R 90",
+    "R 120"
+  ],
+  "expected_id": 15,
+  "expected_entity": "IFCPROPERTYENUMERATION",
+  "expected_value_type": "IFCLABEL"
+}

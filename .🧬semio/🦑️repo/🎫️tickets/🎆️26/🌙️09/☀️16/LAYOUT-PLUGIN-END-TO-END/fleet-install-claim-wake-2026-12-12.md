@@ -1,0 +1,7 @@
+# Fleet Install Claim Wake — 2026-12-12
+
+The install acquisition treated every claim response except granted or full as a wait and retried after every stored wake even if no valid install manifest could be restored. An immediate stored response therefore produced an unbounded claim/wait loop and repeated progress messages before the local installer could start.
+
+Install claims now admit only the declared HTTP/state pairs. A stored response attempts the actual manifest restore and falls back locally if it cannot be restored; malformed or failed claim and await replies also fall back. Repeated lapses are bounded by the existing work-claim policy, early timeout replies fail open, long-poll duration respects the remaining deadline, and wait events use the existing notice interval. A granted claim retains heartbeat and release custody even if its response arrives at the wait deadline; cancellation after either async response is rechecked and releases a newly granted claim.
+
+A neutral JSON claim-reply corpus is schema validated and checked with SQLite. The real fleet-install suite passed 45 tests and 474 assertions under repo-managed Bun with a 30-second per-test timeout in run 20261212T070416193Z-67747-yrvwu8. This includes the real two-machine claim/restore path, stale repair, cancellation, and new fake-fetch failure and deadline cases. An earlier run at the default five-second limit timed out in an existing Python tarfile test under load; the same test passed with the explicit limit. The signed parent run has not yet been rerun with the promoted source.

@@ -1,0 +1,7 @@
+# IFC4 House issued slab arc test
+
+`ifc4-house-slab-arc-test` extends the upper source-backed proof fixture with a curved foundation edge. It asserts reservation denial preserves the pending vertex, a different ordinal fails, original endpoints and bulge match House, and the arc center and radius match the independently inspected House profile. It prepares and compares all three real coefficients with the existing warm writer, cancels the caller and expects subsequent publication to fail, then retires the arc coefficients, frame, vertex and ring through original retirement turns.
+
+The schema4 successor preimage is `0c64220f6e6f52a9b02eb640ed83786bc1754c63bcd12d3a63e2880795bc7929`, postimage `14ba4c4db6a7df7872e8442fa3f3c8f2e190101f1644abb8726b8088ad718fb3`, updates SHA-256 `ad200ef8b31ae899cbe7fba60b0de41b0a5e539cec7cb80ec71806145c38b3e4`, inventory SHA-256 `2f30d3418979ec2f4fd82a35a2af6cebb9ca725f493d31934d9738107fa54bb2`. It requires the separately staged original proof fixture, fixture dependencies, reviewed edge loan, and `ifc-slab-arc-owner`. The latter isolates the exact experimental horizontal owner from zce; updates SHA-256 `7e00fa6f0c91d0262e9e6e855da434a671158774e8457bfda7a566e21e383dfe`.
+
+The staged Rust test passed controlled tree-sitter parsing. No Rust compiler or test ran, so actual cancellation and registry-issuer retirement are unverified and may need correction. Wrong ordinal is a mismatched-proof test, not a separately issued foreign proof or mutable source revision test. This stage does not claim an IFC row or mounted export.

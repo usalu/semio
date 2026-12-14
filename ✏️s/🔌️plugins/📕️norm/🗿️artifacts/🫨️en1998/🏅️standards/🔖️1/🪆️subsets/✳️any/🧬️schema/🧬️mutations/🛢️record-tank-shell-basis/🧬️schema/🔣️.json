@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1998/mutation/record-tank-shell-basis/schema.json",
+  "title": "RecordTankShellBasis",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "assessmentId",
+    "tankId",
+    "scope",
+    "heightM"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "recordTankShellBasis"
+    },
+    "assessmentId": {
+      "type": "string",
+      "minLength": 1,
+      "x-semio-ui": {
+        "label": {
+          "en": "Assessment",
+          "de": "Bewertung"
+        },
+        "role": "value"
+      }
+    },
+    "tankId": {
+      "type": "string",
+      "minLength": 1,
+      "x-semio-ui": {
+        "label": {
+          "en": "Tank",
+          "de": "Tank"
+        },
+        "role": "value"
+      }
+    },
+    "scope": {
+      "enum": [
+        "unconfirmed",
+        "cylindrical-steel"
+      ],
+      "x-semio-ui": {
+        "label": {
+          "en": "Tank scope",
+          "de": "Tankanwendungsbereich"
+        },
+        "role": "value"
+      }
+    },
+    "heightM": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "x-semio-ui": {
+        "label": {
+          "en": "Wall height",
+          "de": "Wandhöhe"
+        },
+        "role": "value"
+      }
+    }
+  }
+}

@@ -33,6 +33,24 @@ struct FakeJournalCommit {
 }
 
 impl DurableOwnedGroupJournalSinkV1 for FakeJournalSink {
+    fn close_demand(&self, _pin: &dyn std::any::Any) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> { Ok(semio_framework_value::RetirementDemand { depth: 1, ..Default::default() }) }
+    fn close_work(&self, _pin: &dyn std::any::Any) -> Result<u64, semio_framework_value::ValueError> { Ok(1) }
+    fn close_retained(&mut self, _pin: &dyn std::any::Any, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<semio_framework_value::RetainedCloneProgress, semio_framework_value::ValueError> { Ok(if effect.performed(1)? { semio_framework_value::RetainedCloneProgress { copied_items: 1, ..Default::default() } } else { Default::default() }) }
+    fn close_is_empty(&self) -> bool { true }
+    fn birth_demand(&self, decision_sha256: &str) -> Result<semio_os_store_durable_group_wire::lifted_durable_group::DurableJournalBirthDemandV1, semio_framework_value::ValueError> {
+        Ok(semio_os_store_durable_group_wire::lifted_durable_group::DurableJournalBirthDemandV1 { header_copy_bytes: size_of::<FakeJournalCommit>() + size_of::<Option<Vec<u8>>>() + size_of::<Option<Box<dyn DurableOwnedGroupJournalCommitV1>>>(), digest_bytes: decision_sha256.len(), journal_box_bytes: size_of::<FakeJournalCommit>(), cancellation_bytes: 0, depth: 1 })
+    }
+    fn birth_work(&self) -> Result<u64, semio_framework_value::ValueError> { Ok(3) }
+    fn begin_commit_retained(&mut self, decision_pack: &mut Option<Vec<u8>>, decision_sha256: &str, output: &mut Option<Box<dyn DurableOwnedGroupJournalCommitV1>>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<semio_framework_value::RetainedCloneProgress, semio_framework_value::ValueError> {
+        if decision_pack.is_none() || output.is_some() || effect.actual().is_some() { return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "journal birth lost its original empty slots")); }
+        let demand = self.birth_demand(decision_sha256)?;
+        let physical = demand.physical()?;
+        if !demand.admits(effect.grant())? || !effect.performed(self.birth_work()?)? { return Ok(Default::default()); }
+        *effect.actual() = Some(physical.capacity_bytes);
+        let owner = self.begin_commit(decision_pack.take().expect("funded original journal Pack"), decision_sha256.to_owned());
+        *output = Some(owner);
+        Ok(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: physical.copy_bytes, retained_capacity_bytes: physical.capacity_bytes, ..Default::default() })
+    }
     fn begin_commit(&mut self, decision_pack: Vec<u8>, decision_sha256: String) -> Box<dyn DurableOwnedGroupJournalCommitV1> {
         let decision = DurableOwnedThreeMemberDecisionV1::decode_canonical_pack(&decision_pack).expect("fake journal independently admits the canonical decision");
         assert_eq!(decision.decision_sha256, decision_sha256);
@@ -79,9 +97,27 @@ impl DurableOwnedGroupJournalCommitV1 for FakeJournalCommit {
         self.state.as_ref().unwrap().lock().unwrap().cancelled = true;
     }
 
+    fn cancel_demand(&self) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> { Ok(semio_framework_value::RetirementDemand { depth: 1, ..Default::default() }) }
+    fn cancel_work(&self) -> Result<u64, semio_framework_value::ValueError> { Ok(1) }
+    fn cancel_retained(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<semio_framework_value::RetainedCloneProgress, semio_framework_value::ValueError> {
+        if effect.grant().maximum_items == 0 || effect.grant().maximum_depth == 0 || !effect.performed(1)? { return Ok(Default::default()); }
+        self.cancel();
+        Ok(semio_framework_value::RetainedCloneProgress { copied_items: 1, ..Default::default() })
+    }
+
     fn begin_close(&mut self) {
         self.state.as_ref().unwrap().lock().unwrap().close_count += 1;
         self.close_started = true;
+    }
+
+    fn begin_close_demand(&self) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> { Ok(semio_framework_value::RetirementDemand { copy_bytes: size_of_val(&self.close_started), depth: 1, ..Default::default() }) }
+    fn begin_close_work(&self) -> Result<u64, semio_framework_value::ValueError> { Ok(1) }
+    fn begin_close_retained(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<semio_framework_value::RetainedCloneProgress, semio_framework_value::ValueError> {
+        if self.close_started { return Ok(Default::default()); }
+        let demand = self.begin_close_demand()?;
+        if !semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(), demand) || !effect.performed(1)? { return Ok(Default::default()); }
+        self.begin_close();
+        Ok(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })
     }
 
     fn retirement_demands(&self, _body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
@@ -112,11 +148,12 @@ fn next_copy_byte_demand(&self) -> Result<usize, semio_framework_value::ValueErr
     })(); semio_framework_value::RetirementPollExit::settle(effect, result) }
 
     fn terminal_is_empty(&self) -> bool { self.close_started && self.decision_sha256.capacity() == 0 && self.anchor_sha256.capacity() == 0 && self.state.is_none() }
+    fn native_header_release(&self) -> Option<semio_framework_value::RetirementHeaderRelease> { self.terminal_is_empty().then(|| unsafe { semio_framework_value::RetirementHeaderRelease::native(self, 0, 0) }) }
 
 }
 
 fn observe_close_journal(receiving: &mut semio_os_store_testing_prelude::FixtureStoreReceiving, owner: &mut Option<Box<dyn DurableOwnedGroupJournalCommitV1>>, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> (semio_framework_value::retained_clone::RetainedCloneStep, usize, usize) {
-    receiving.receive(|control| control.with_effect(grant, u64::MAX, |_, effect| semio_framework_trace_memory_testing::observe_backing(|| close_journal_owner(owner, effect).unwrap())).ok().flatten()).unwrap_or((semio_framework_value::retained_clone::RetainedCloneStep::Progress(Default::default()), 0, 0))
+    receiving.receive_with_work(|control| control.with_effect(grant, u64::MAX, |_, effect| semio_framework_trace_memory_testing::observe_backing(|| close_journal_owner(owner, effect).unwrap())).ok().flatten()).unwrap_or((semio_framework_value::retained_clone::RetainedCloneStep::Progress(Default::default()), 0, 0))
 }
 
 #[test]

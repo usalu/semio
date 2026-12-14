@@ -1,0 +1,66 @@
+[
+  {
+    "ordinal": 8,
+    "tag": "sp-u1",
+    "product": 3314,
+    "boundary": "{\"Bounded\":{\"seed\":{\"x\":3.0,\"y\":3.0}}}",
+    "finishes": [
+      "m-oak",
+      "m-paint",
+      "m-paint"
+    ],
+    "conditions": "{\"occupancy\":\"Circulation\",\"occupancy_density\":0.02,\"heating_setpoint\":18.0,\"ventilation_rate\":0.2,\"lighting_power_density\":4.0,\"equipment_power_density\":1.0,\"schedule\":\"Residential night\"}",
+    "derived": "Pset_SpaceThermalRequirements.SpaceTemperatureMin,Pset_SpaceThermalRequirements.SpaceTemperatureWinterMin,Pset_SpaceThermalRequirements.AirConditioning,Pset_SpaceThermalRequirements.MechanicalVentilationRate",
+    "cooled": false,
+    "first": 5485,
+    "last": 5492
+  },
+  {
+    "ordinal": 9,
+    "tag": "sp-u2",
+    "product": 3326,
+    "boundary": "{\"Bounded\":{\"seed\":{\"x\":0.9,\"y\":6.5}}}",
+    "finishes": [
+      "m-ceramic",
+      "m-ceramic",
+      "m-paint"
+    ],
+    "conditions": "{\"occupancy\":\"Sanitary\",\"occupancy_density\":0.02,\"heating_setpoint\":24.0,\"ventilation_rate\":0.5,\"lighting_power_density\":5.0,\"equipment_power_density\":2.0,\"schedule\":\"Residential night\"}",
+    "derived": "Pset_SpaceThermalRequirements.SpaceTemperatureMin,Pset_SpaceThermalRequirements.SpaceTemperatureWinterMin,Pset_SpaceThermalRequirements.AirConditioning,Pset_SpaceThermalRequirements.MechanicalVentilationRate",
+    "cooled": false,
+    "first": 5493,
+    "last": 5500
+  },
+  {
+    "ordinal": 10,
+    "tag": "sp-u3",
+    "product": 3338,
+    "boundary": "{\"Bounded\":{\"seed\":{\"x\":7.0,\"y\":2.0}}}",
+    "finishes": [
+      "m-oak",
+      "m-paint",
+      "m-paint"
+    ],
+    "conditions": "{\"occupancy\":\"Sleeping\",\"occupancy_density\":0.03,\"heating_setpoint\":18.0,\"cooling_setpoint\":26.0,\"ventilation_rate\":0.3,\"lighting_power_density\":4.0,\"equipment_power_density\":2.0,\"schedule\":\"Residential night\"}",
+    "derived": "Pset_SpaceThermalRequirements.SpaceTemperatureMin,Pset_SpaceThermalRequirements.SpaceTemperatureWinterMin,Pset_SpaceThermalRequirements.SpaceTemperatureMax,Pset_SpaceThermalRequirements.SpaceTemperatureSummerMax,Pset_SpaceThermalRequirements.AirConditioning,Pset_SpaceThermalRequirements.MechanicalVentilationRate",
+    "cooled": true,
+    "first": 5501,
+    "last": 5508
+  },
+  {
+    "ordinal": 11,
+    "tag": "sp-u4",
+    "product": 3350,
+    "boundary": "{\"Bounded\":{\"seed\":{\"x\":7.0,\"y\":6.5}}}",
+    "finishes": [
+      "m-oak",
+      "m-paint",
+      "m-paint"
+    ],
+    "conditions": "{\"occupancy\":\"Sleeping\",\"occupancy_density\":0.03,\"heating_setpoint\":20.0,\"cooling_setpoint\":26.0,\"ventilation_rate\":0.3,\"lighting_power_density\":4.0,\"equipment_power_density\":2.0,\"schedule\":\"Residential night\"}",
+    "derived": "Pset_SpaceThermalRequirements.SpaceTemperatureMin,Pset_SpaceThermalRequirements.SpaceTemperatureWinterMin,Pset_SpaceThermalRequirements.SpaceTemperatureMax,Pset_SpaceThermalRequirements.SpaceTemperatureSummerMax,Pset_SpaceThermalRequirements.AirConditioning,Pset_SpaceThermalRequirements.MechanicalVentilationRate",
+    "cooled": true,
+    "first": 5509,
+    "last": 5516
+  }
+]

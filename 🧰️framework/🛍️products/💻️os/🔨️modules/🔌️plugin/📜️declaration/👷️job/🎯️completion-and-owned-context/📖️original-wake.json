@@ -1,0 +1,14 @@
+[
+  {
+    "order": "before-arm",
+    "parked": false
+  },
+  {
+    "order": "after-arm",
+    "parked": true
+  },
+  {
+    "order": "other-then-after-arm",
+    "parked": true
+  }
+]

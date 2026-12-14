@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/os/plugin/factory-creation-target/v1",
+  "title": "Authored factory creation target",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["app", "artifact", "schema"],
+  "properties": {
+    "app": {"type":"string","minLength":1,"maxLength":256,"pattern":"^\\S(?:.*\\S)?$"},
+    "artifact": {"type":"string","minLength":1,"maxLength":256,"pattern":"^\\S(?:.*\\S)?$"},
+    "schema": {"type":"string","minLength":1,"maxLength":256,"pattern":"^\\S(?:.*\\S)?$"}
+  }
+}

@@ -8,13 +8,18 @@ import{join}from"node:path";
 import{tmpdir}from"node:os";
 import{requireTestToolV1}from"../../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import{readCheckoutSnapshotTableV1,captureCheckoutSnapshotV1,verifyCheckoutSnapshotV1}from"../../🟦️.ts";
-import{snapshotCargoResultV1,settleSnapshotCargoLocksV1,snapshotLockRootsV1,stagedCargoLockEnsurerV1,strictSnapshotLockSettlerV1,scopedSnapshotLockRootsV1,type SnapshotLockEnsureV1}from"../🟦️.ts";
+import{snapshotCargoHomeDiagnosticV1,snapshotCargoResultV1,settleSnapshotCargoLocksV1,snapshotLockRootsV1,stagedCargoLockEnsurerV1,strictSnapshotLockSettlerV1,scopedSnapshotLockRootsV1,type SnapshotLockEnsureV1}from"../🟦️.ts";
 import fixture from"./🔣️.json"with{type:"json"};
 import scoped from"./scoped.json"with{type:"json"};
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 
 const sha=(text:string)=>createHash("sha256").update(text).digest("hex");
 const manifestText="[package]\nname=\"a\"\nversion=\"2.0.0\"\n",staleLock="# lock for 1.0.0\n",currentLock="# lock for "+sha(manifestText)+"\n";
+
+test("failed snapshot settlement identifies the child's offline Cargo home and working directory",()=>{
+ expect(snapshotCargoHomeDiagnosticV1("/stage",{CARGO_NET_OFFLINE:"true"})).toContain('CARGO_HOME=null, cwd="/stage", CARGO_NET_OFFLINE="true"');
+ expect(snapshotCargoHomeDiagnosticV1("C:\\stage",{CARGO_HOME:"C:\\managed home",CARGO_NET_OFFLINE:"true"})).toContain('CARGO_HOME="C:\\\\managed home", cwd="C:\\\\stage"');
+});
 
 test("snapshot Cargo result keeps child signals and preserves abort and missing executable refusals",()=>{
  const live=new AbortController(),failure=Object.assign(new Error("terminated"),{signal:"SIGKILL"});

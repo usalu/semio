@@ -64,8 +64,8 @@ export type FileKind = "glb" | "fbx" | "model" | "zip";
 /** 🗺️ One file of the set of an asset: what it holds (`subject`, `item`), at which `scale` (`null` for the files that hold every authored scale) in which `view` (`"all"` for the files that hold all seven), its kind and name. */
 export type PlannedFile = { readonly subject: "pose" | "clip" | "asset"; readonly item: Slug | "all"; readonly scale: number | null; readonly view: View | "all"; readonly kind: FileKind; readonly name: string };
 
-/** 🗺️ The file set of an asset in bundle order: per pose a GLB then its JSON, per clip its JSON then an FBX per scale and view, last the ZIP. `scales` restricts the FBX files to those authored scales (default all; an unavailable scale is refused by name) and `views` the FBX views (default all seven); the GLB, JSON and ZIP files always hold every authored scale. */
-export function plannedFiles(asset: Asset, options: StyleOptions & { readonly scales?: readonly number[]; readonly views?: readonly View[] }): readonly PlannedFile[] {
+/** 🗺️ The file set of an asset in bundle order: per pose a GLB then its JSON, per clip its JSON then an FBX per scale and view, last the ZIP. `scales` restricts the FBX files to those authored scales (default all; an unavailable scale is refused by name) and `views` the FBX views (default all seven); `clips` and `poses` restrict the files to those clips and poses (default all; the ZIP of a restricted run holds the files that exist), the GLB, JSON and ZIP files always hold every authored scale. */
+export function plannedFiles(asset: Asset, options: StyleOptions & { readonly scales?: readonly number[]; readonly views?: readonly View[]; readonly clips?: readonly Slug[]; readonly poses?: readonly Slug[] }): readonly PlannedFile[] {
   const authored = authoredScales(asset.volumes);
   if (authored.length === 0) throw new ModelRequestError("model-no-authored-scale", asset.id);
   const scales = options.scales === undefined ? authored : options.scales.map((scale) => authoredAt(asset.volumes, scale, asset.id).denominator);
@@ -78,11 +78,11 @@ export function plannedFiles(asset: Asset, options: StyleOptions & { readonly sc
     return true;
   };
   const out: PlannedFile[] = [];
-  for (const pose of asset.poses.filter((p) => p.key !== true)) {
+  for (const pose of asset.poses.filter((p) => p.key !== true && (options.poses === undefined || options.poses.includes(p.id)))) {
     out.push({ subject: "pose", item: pose.id, scale: null, view: "all", kind: "glb", name: glbName(asset.id, pose.id, style) });
     out.push({ subject: "pose", item: pose.id, scale: null, view: "all", kind: "model", name: modelName(asset.id, "pose", pose.id, style) });
   }
-  for (const clip of asset.clips) {
+  for (const clip of asset.clips.filter((c) => options.clips === undefined || options.clips.includes(c.id))) {
     out.push({ subject: "clip", item: clip.id, scale: null, view: "all", kind: "model", name: modelName(asset.id, "clip", clip.id, style) });
     for (const scale of scales) for (const view of VIEWS.filter((v) => views.includes(v) && modelled(scale, v))) out.push({ subject: "clip", item: clip.id, scale, view, kind: "fbx", name: fbxName(asset.id, clip.id, scale, view, style) });
   }

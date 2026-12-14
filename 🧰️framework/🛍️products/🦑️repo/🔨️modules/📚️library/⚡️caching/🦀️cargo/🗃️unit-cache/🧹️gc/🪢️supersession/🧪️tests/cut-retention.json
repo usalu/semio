@@ -1,0 +1,49 @@
+[
+  {
+    "name": "valid",
+    "age": 100000000,
+    "valid": true,
+    "maximumKeys": 10,
+    "remaining": [
+      "dependency",
+      "root"
+    ]
+  },
+  {
+    "name": "expired",
+    "age": 172800000,
+    "valid": true,
+    "maximumKeys": 10,
+    "remaining": []
+  },
+  {
+    "name": "invalid",
+    "age": 100000000,
+    "valid": false,
+    "maximumKeys": 10,
+    "remaining": []
+  },
+  {
+    "name": "budget",
+    "age": 100000000,
+    "valid": true,
+    "maximumKeys": 0,
+    "remaining": []
+  },
+  {
+    "name": "claimed-after-expiry",
+    "age": 172800000,
+    "valid": true,
+    "maximumKeys": 10,
+    "claimed": true,
+    "remaining": []
+  },
+  {
+    "name": "oversized-receipt",
+    "age": 100000000,
+    "valid": true,
+    "maximumKeys": 10,
+    "oversized": true,
+    "remaining": []
+  }
+]

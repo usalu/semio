@@ -116,7 +116,7 @@ fn the_node_census_advances_as_a_chain_walks_and_never_calls_a_recomputed_node_s
 #[cfg(not(target_arch = "wasm32"))]
 fn a_coalesced_tick_parks_a_whole_wave_and_paints_every_member_computing() {
     let mut host = host_with_two_extension_siblings();
-    let remaining = host.evaluate_cold_step(flow_eval_tick_budget(None),&|_|true).unwrap();
+    let remaining = host.evaluate_cold_step(EvalStepBudget::dispatches(FLOW_EVAL_TICK_STEP_BUDGET),&|_|true).unwrap();
     settle_baseline(&mut host);
     let parked: Vec<&str> = host.pending_extension_evals.iter().map(|pending| pending.neuron_id.as_str()).collect();
     assert_eq!(parked, ["left", "right"], "both ready contributed nodes park on the SAME hop");

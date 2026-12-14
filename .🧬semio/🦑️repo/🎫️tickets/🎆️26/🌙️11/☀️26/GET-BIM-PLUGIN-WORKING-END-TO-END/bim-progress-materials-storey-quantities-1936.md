@@ -1,0 +1,11 @@
+# IFC4 Material Relationships and Storey Quantities
+
+The private source package `bim-build-1933` connects the typed material producers through material publication and the four storey quantity groups. Package inventory SHA-256 `46a6e1f0e6c663f65717fe452a31ae5a6a50c36f814543b4aece4cdb11ac6b80`. The syntax and baseline checks passed in `20261213T193201172Z-60756-bva545`. Rust type checking and funded execution remain outstanding. The staged paths have not been activated at the normal editor publication entry point.
+
+The material ledger accepts retained, borrowed and paid indexed proof inputs. The mounted continuation captures railing materials from six issued products and uses paid sweep loans without building a replacement proof array. Its funded fixture asserts 77 captured proofs and material relationship rows 4169 through 4226. The retained exports agree on all 58 material relationships. [Material audit](house-material-seeds-research.md)
+
+The following storey quantity continuation retains both the authenticated storey inventory and the final quantity receipt. Its funded fixture checks 16 rows, 4227 through 4242, across the four authored storeys. IfcOpenShell confirmed both retained exports in `20261213T193201163Z-60757-2n3d28`. [Storey quantity vectors](house-storey-quantities.vectors.json)
+
+An independent ordered oracle matched both retained exports for 30 wall, 34 filled opening and seven sweep quantity relationships and their scalar values in `20261213T193620634Z-62243-4kfhdn`. The opening source adapter borrows the exact archived quantity proof and containment occurrence, leaving the authored void to the paid omission scan. The source-only storey authoring successor separately consumes the final Dimension receipt and retains authored level receipts for derived wall publication. Those successors remain unmounted. [Wall, opening and sweep quantity vectors](house-wall-opening-sweep-quantities.vectors.json)
+
+The existing one-job native retry was alive and still waiting for its full memory reservation at 19:35 UTC. A new read-only fleet probe reached the configured endpoint and received Unauthorized. The package was composed privately from exact source baselines while preserving the coordinator’s local replica retirement fence. Fresh browser, native and registered Stdio acceptance and IFC2X3 completion remain open.

@@ -1,0 +1,4 @@
+{
+ "floor": 4096, "held": 1000, "other": 1000, "reserved": 1000, "wanted": 4000, "minimum": 1500,
+ "cases": [{"name": "partial", "spare": 1000, "pressure": "normal"}, {"name": "insufficient", "spare": 400, "pressure": "normal"}, {"name": "full", "spare": 3000, "pressure": "normal"}, {"name": "critical", "spare": 1000, "pressure": "critical"}]
+}

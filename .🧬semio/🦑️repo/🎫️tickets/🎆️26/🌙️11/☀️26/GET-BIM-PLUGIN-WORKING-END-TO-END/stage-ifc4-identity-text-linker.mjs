@@ -1,0 +1,13 @@
+import {createHash} from "node:crypto";import {mkdir,readFile,writeFile} from "node:fs/promises";import {join} from "node:path";
+const g=join(import.meta.dir,"🗑️generated"),stage="hosted-stdio-ifc4-identity-text-link-delta";
+const editor="✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🦀️.rs";
+const manifest="✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml";
+const live="99575249c8063c1326003b3b7fa7065c4674631d2870fce1d8d4f0aadb330844",old="81cbf1afea81872ea9f8f23d2ca816c7917f804fbd45fa4985794c32fc693e0c";
+const hash=x=>createHash("sha256").update(x).digest("hex");if(hash(await readFile(editor))!==live)throw Error("editor live changed");
+let s=await readFile(join(g,"house-bcf-all-openings-64-roof-space-scoped-product-fixture","objects",old),"utf8");if(hash(s)!==old)throw Error("editor object changed");
+let donor=await readFile(join(g,"ifc4-issued-text-linker-donor.rs"),"utf8");donor=donor.slice(donor.indexOf("\n")+1);
+const anchor="/// 🧵️ The mounted model export.";if(s.split(anchor).length!==2)throw Error("editor anchor");s=s.replace(anchor,donor+"\n"+anchor);
+let m=await readFile(manifest,"utf8"),mh=hash(m);const a="[dependencies]\n";if(m.split(a).length!==2||m.includes("semio-s-artifact-stdio-ifc-4-model"))throw Error("manifest anchor");
+m=m.replace(a,a+'semio-s-artifact-stdio-ifc-4-model = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust" }\n');
+const d=join(g,stage);await mkdir(join(d,"objects"),{recursive:true});let sh=hash(s),nh=hash(m);await writeFile(join(d,"objects",sh),s);await writeFile(join(d,"objects",nh),m);await writeFile(join(d,"objects",mh),await readFile(manifest));
+let u=JSON.stringify([[editor,live,old,sh],[manifest,mh,mh,nh]]);await writeFile(join(d,"updates.json"),u);await writeFile(join(d,"preimages.json"),JSON.stringify([[manifest,mh]]));console.log(JSON.stringify({stage,manifest:hash(u),editor:sh,cargo:nh,cargoPreimage:mh}));

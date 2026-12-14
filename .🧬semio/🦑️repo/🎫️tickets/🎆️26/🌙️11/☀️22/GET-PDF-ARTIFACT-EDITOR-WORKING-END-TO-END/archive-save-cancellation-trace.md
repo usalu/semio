@@ -1,0 +1,7 @@
+# Archive Save Cancellation Trace
+
+The recorded English archive-import Save returned `cancelled` from the producer after 55 polls and about 9.8 seconds, with zero progress, descriptor, or bytes. The browser recorded `producer-cancelled`, not `caller-cancelled`, and no owner failure marks. The renderer maps a false return from the segmented download to `natural-file.export-owner-retired`; that message alone does not establish a retired owner. Earlier English Save and re-open checks passed the independent PDF oracle. The previous R5 failure was intermittent: R6 passed the archive scenario.
+
+In the current instance staging implementation, cancellation can follow a cancelled context or lease during rejected worker admission, or a mounted worker `JobOutcomeView::Cancelled`. The browser trace does not distinguish these paths or expose the cancel-token source. No root cause or corrective behavior is established, and changing owner checks or retrying would be speculative. The retained preview serves a previously qualified product, so live source changes require a newly qualified build to validate against it.
+
+A focused reproduction should capture the operation lease and mounted-session cancellation origin in the actual active product, including whether worker admission was rejected, without changing document state or weakening authority checks. Preserve the active preview and data while doing so.

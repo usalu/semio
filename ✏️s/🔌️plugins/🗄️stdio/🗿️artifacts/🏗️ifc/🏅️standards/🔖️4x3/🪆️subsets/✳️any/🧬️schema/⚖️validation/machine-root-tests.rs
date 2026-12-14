@@ -1,6 +1,6 @@
 //! 🪟 Prepared original source queries retain writable aliases without lending canonical fields.
 use super::*;
-use semio_plugin::app_testing::OriginalWorkFixture;
+use semio_plugin::artifact_app_laws::OriginalWorkFixture;
 #[path = "machine-root-fixtures.rs"]
 mod fixtures;
 use fixtures::*;
@@ -82,7 +82,7 @@ fn query(machine: &mut RetainedMachine, expression: &'static ExpressExpression, 
 }
 fn query_bound(machine: &mut RetainedMachine, expression: &'static ExpressExpression, bindings: &'static [(&'static str,u64)], env: &MachineEnvironment<'_>, caller: &mut OriginalWorkFixture) -> Result<(), OriginalTurnFailure> {
     loop {
-        if caller.work_turn(grant(), 1, |cx| measured(cx, |cx| machine.test_prepared_query(expression, bindings, env, cx)))? {
+        if caller.work_turn(grant(), 1, |cx| measured(cx, |cx| test_prepared_query(&mut *machine,expression, bindings, env, cx)))? {
             break;
         }
     }
@@ -96,18 +96,17 @@ fn query_bound(machine: &mut RetainedMachine, expression: &'static ExpressExpres
 fn close(machine: &mut RetainedMachine, receiver: &mut PopulationReceiver, overlay: &mut PopulationOverlay, caller: &mut OriginalWorkFixture) {
     machine.begin_close();
     while !machine.terminal_is_empty() {
-        caller.turn(grant(), |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_step(cx, machine.close_demands(4096)?, |loan| machine.close_step(loan))))).unwrap();
+        caller.turn(grant(), |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_effect_step(cx, machine.close_demands(4096)?, |loan| machine.close_step(loan))))).unwrap();
     }
     assert!(machine.result_scalar(&MachineEnvironment::empty()).is_err());
     receiver.begin_close();
     while !receiver.terminal_is_empty() {
-        caller.turn(grant(), |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_step(cx, receiver.close_demands(4096)?, |loan| receiver.close_step(loan))))).unwrap();
+        caller.turn(grant(), |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_effect_step(cx, receiver.close_demands(4096)?, |loan| receiver.close_step(loan))))).unwrap();
     }
     overlay.begin_close();
     while !overlay.terminal_is_empty() {
-        caller.turn(grant(), |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_step(cx, overlay.close_demands(4096)?, |loan| overlay.close_step(loan))))).unwrap();
+        caller.turn(grant(), |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_effect_step(cx, overlay.close_demands(4096)?, |loan| overlay.close_step(loan))))).unwrap();
     }
-    caller.finish();
 }
 fn values(machine: &RetainedMachine, handle: Handle, env: &MachineEnvironment<'_>) -> Vec<f64> {
     let Raw::Aggregate { mut cursor, .. } = machine.raw(handle, env).unwrap() else { panic!("expected aggregate") };
@@ -160,7 +159,7 @@ fn native_prepared_arithmetic_reuses_all_shared_issued_cases_without_source_writ
         let mut caller = OriginalWorkFixture::with_identity(semio_framework_job::OperationId(947), semio_framework_job::Generation(index as u64 + 1));
         let (mut overlay, mut receiver) = prepare(&source, &mut caller);
         let env = MachineEnvironment { source: Some(&source), overlay: Some(&overlay), receiver: Some(&receiver), mutations: &[] };
-        let mut machine = RetainedMachine::default();
+        let mut machine = RetainedMachine::new(ifc4x3_express_program());
         query(&mut machine, expression, &env, &mut caller).unwrap();
         check(&mut machine, &env, &data["functions"][index]["expected"]);
         query(&mut machine, &CANONICAL, &env, &mut caller).unwrap();
@@ -217,7 +216,7 @@ fn native_prepared_memo_dependency_stamps_and_compound_results_match_shared_root
 }
 #[test]
 fn native_prepared_active_derived_cycle_retains_exact_failure_and_original_source() {
-    static SELF_DIM:ExpressExpression=ExpressExpression{kind:ExpressExpressionKind::Attribute,name:Some("DIM"),operands:&[ExpressExpression{kind:ExpressExpressionKind::Identifier,name:Some("SELF"),..EMPTY}],..EMPTY};
+    const SELF_DIM:ExpressExpression=ExpressExpression{kind:ExpressExpressionKind::Attribute,name:Some("DIM"),operands:&[ExpressExpression{kind:ExpressExpressionKind::Identifier,name:Some("SELF"),..EMPTY}],..EMPTY};
     static QUERY_DIM:ExpressExpression=ExpressExpression{kind:ExpressExpressionKind::Attribute,name:Some("DIM"),operands:&[ExpressExpression{kind:ExpressExpressionKind::Identifier,name:Some("E4"),..EMPTY}],..EMPTY};
     let cyclic:&'static ExpressProgram=Box::leak(Box::new(ExpressProgram{derived:&[ExpressRule{owner:"IFCDIRECTION",label:"DIM",expression:&SELF_DIM}],..*ifc4x3_express_program()}));
     let source=crate::io::parse_ifc4x3_step(include_str!("🧪️vector/source.ifc")).unwrap();
@@ -241,8 +240,8 @@ fn native_prepared_every_negative_root_prefix_cancels_stationary_and_pays_close(
         let(mut overlay,mut receiver)=prepare(&source,&mut caller);
         let env=MachineEnvironment{source:Some(&source),overlay:Some(&overlay),receiver:Some(&receiver),mutations:&[]};
         let other=MachineEnvironment{source:Some(&foreign),..env};
-        let mut machine=RetainedMachine::default();
-        assert!(caller.work_turn(grant(),1,|cx|measured(cx,|cx|machine.test_prepared_query(&ARITHMETIC[1],BINDINGS,&env,cx))).unwrap());
+        let mut machine=RetainedMachine::new(ifc4x3_express_program());
+        assert!(caller.work_turn(grant(),1,|cx|measured(cx,|cx|test_prepared_query(&mut machine,&ARITHMETIC[1],BINDINGS,&env,cx))).unwrap());
         let mut finished=false;
         for _ in 0..cut {
             if machine.environment.is_some(){caller.work_turn(grant(),1,|cx|{let before=cx.retained_progress();assert!(measured(cx,|cx|machine.advance(&other,cx)).is_err());assert_eq!(before,cx.retained_progress());Ok(())}).unwrap();}

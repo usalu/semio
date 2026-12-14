@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "embedded-exceeds-source-budget",
+      "source": "const DATA: &str = include_str!(\"data.txt\");\n",
+      "other": "x",
+      "repeat": 300,
+      "limit": 100,
+      "accepted": true,
+      "files": 2
+    },
+    {
+      "id": "authored-exceeds-source-budget",
+      "source": "pub const VALUE: u8 = 1;\n",
+      "other": " ",
+      "repeat": 120,
+      "limit": 100,
+      "accepted": false,
+      "files": 0
+    },
+    {
+      "id": "embedded-then-authored-one-identity",
+      "source": "const DATA: &str = include_str!(\"both.rs\");\ninclude!(\"both.rs\");\n",
+      "other": "pub const VALUE: u8 = 1;\n",
+      "repeat": 1,
+      "limit": 100,
+      "accepted": true,
+      "files": 2
+    },
+    {
+      "id": "embedded-then-authored-over-limit",
+      "source": "const DATA: &str = include_str!(\"both.rs\");\ninclude!(\"both.rs\");\n",
+      "other": "pub const VALUE: u8 = 1;\n",
+      "repeat": 1,
+      "limit": 80,
+      "accepted": false,
+      "files": 0
+    }
+  ]
+}

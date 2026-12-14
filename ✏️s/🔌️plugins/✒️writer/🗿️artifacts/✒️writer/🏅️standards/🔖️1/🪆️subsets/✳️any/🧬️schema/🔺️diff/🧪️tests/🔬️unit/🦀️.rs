@@ -5,9 +5,13 @@ fn jack_snapshot() -> WriterSnapshot {
     crate::writer_snapshot_with_text("writer.document", "jack", "jack", "writer://jack", "MATCH (a:Piece)-[r:Connection]->(b:Piece)\nWHERE a.name = \"core\"\nRETURN a.name, b.name")
 }
 
+fn snapshot_diff(snapshot: &WriterSnapshot) -> WriterDiff {
+    WriterDiff { schema: Some(snapshot.schema.clone()), id: Some(snapshot.id.clone()), language_id: Some(snapshot.language_id.clone()), uri: Some(snapshot.uri.clone()), ..diff_set_text(&crate::writer_text(snapshot), &snapshot.id, &snapshot.language_id) }
+}
+
 #[semio_framework_async_macros::async_test]
 async fn writer_diff_print_parse_round_trips() {
-    let diffs = vec![diff_set_text("hello", "jack", "jack"), diff_set_snapshot(&jack_snapshot()), WriterDiff::default()];
+    let diffs = vec![diff_set_text("hello", "jack", "jack"), snapshot_diff(&jack_snapshot()), WriterDiff::default()];
     for diff in diffs {
         let printed = diff.print_diff();
         assert!(!printed.contains('\n'), "print_diff must be one line: {printed:?}");
@@ -18,7 +22,7 @@ async fn writer_diff_print_parse_round_trips() {
 
 #[semio_framework_async_macros::async_test]
 async fn writer_diff_encode_decode_round_trips_and_matches_text() {
-    let diffs = vec![diff_set_text("hello", "jack", "jack"), diff_set_snapshot(&jack_snapshot()), WriterDiff::default()];
+    let diffs = vec![diff_set_text("hello", "jack", "jack"), snapshot_diff(&jack_snapshot()), WriterDiff::default()];
     for diff in diffs {
         let bytes = diff.encode_diff().expect("encode_diff");
         let decoded = WriterDiff::decode_diff(&bytes).expect("decode_diff");

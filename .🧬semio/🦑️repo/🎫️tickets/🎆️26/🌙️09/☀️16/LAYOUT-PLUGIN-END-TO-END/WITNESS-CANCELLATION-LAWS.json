@@ -1,0 +1,60 @@
+[
+  {
+    "steps": [
+      "reserve",
+      "cancel"
+    ],
+    "retained": false,
+    "control": false
+  },
+  {
+    "steps": [
+      "reserve",
+      "dispatch",
+      "cancel"
+    ],
+    "retained": true,
+    "control": false
+  },
+  {
+    "steps": [
+      "reserve",
+      "dispatch",
+      "cancel",
+      "start"
+    ],
+    "retained": true,
+    "control": true
+  },
+  {
+    "steps": [
+      "reserve",
+      "dispatch",
+      "start",
+      "fault"
+    ],
+    "retained": true,
+    "control": true
+  },
+  {
+    "steps": [
+      "reserve",
+      "dispatch",
+      "timeout",
+      "start"
+    ],
+    "retained": true,
+    "control": true
+  },
+  {
+    "steps": [
+      "reserve",
+      "dispatch",
+      "start",
+      "cancel",
+      "settled"
+    ],
+    "retained": false,
+    "control": false
+  }
+]

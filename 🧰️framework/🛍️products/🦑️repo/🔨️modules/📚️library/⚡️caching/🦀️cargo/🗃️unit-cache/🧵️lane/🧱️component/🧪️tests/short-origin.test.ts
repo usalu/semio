@@ -1,0 +1,12 @@
+import {test,expect} from "bun:test";
+import Ajv from "ajv";
+import {Database} from "bun:sqlite";
+import rows from "./short-origin.json" with {type:"json"};
+import {planPoolAcquireV1} from "../../🏊️pool/🟦️.ts";
+import {cargoCompilerOutputPathsV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📏️paths/🟦️.ts";
+
+test("pooled lanes never reuse a different or unknown physical source origin",()=>{const schema={type:"array",items:{type:"object",additionalProperties:false,required:["name","lane","request","kind"],properties:{name:{type:"string"},lane:{type:["string","null"]},request:{type:["string","null"]},kind:{enum:["warm","new"]}}}};expect(new Ajv({strict:true,allowUnionTypes:true}).validate(schema,rows)).toBe(true);const db=new Database(":memory:");try{for(const row of rows){const lane={id:"p123456",claimed:false,lastUsedMs:1,workspace:"w",crateKey:"c",bytes:1,...row.lane===null?{}:{origin:row.lane}},request={workspace:"w",crateKey:"c",...row.request===null?{}:{origin:row.request}},choice=planPoolAcquireV1([lane],request,{maximumLanes:1,maximumLiveLanes:8,quotaBytes:100});const independent=(db.query("select case when ? is ? then ? else ? end as kind").get(row.lane,row.request,"warm","new") as {kind:string}).kind;expect(choice.kind,row.name).toBe(independent);expect(choice.kind).toBe(row.kind);}}finally{db.close();}});
+
+test("the observed long Cargo unit fits a short top-level lane",()=>{const unit={packageName:"semio-s-artifact-stdio-contract-editing-artifact-tree-view",crateName:"semio_s_artifact_stdio_contract_editing_artifact_tree_view",profile:"prototype",platform:"wasm32-wasip2"},base="/Users/ueli/Documents/semio/.cache/b/r/m/u/l/p705a54",nested=base+"/o/2a6d013f97feb68c/b";const short=Math.max(...cargoCompilerOutputPathsV1(base,unit).map(x=>x.length)),long=Math.max(...cargoCompilerOutputPathsV1(nested,unit).map(x=>x.length));expect(short).toBeLessThanOrEqual(256);expect(long).toBeGreaterThan(256);});
+
+test("same-source LRU remains reusable and a live twin waits",()=>{const lane={id:"p123456",claimed:false,lastUsedMs:1,workspace:"w",crateKey:"a",bytes:1,origin:"same"},bounds={maximumLanes:1,maximumLiveLanes:8,quotaBytes:100};expect(planPoolAcquireV1([lane],{workspace:"w",crateKey:"b",origin:"same"},bounds)).toEqual({kind:"lru",id:lane.id});expect(planPoolAcquireV1([{...lane,claimed:true,owner:"owner"}],{workspace:"w",crateKey:"a",origin:"same",owner:"owner"},bounds)).toEqual({kind:"busy",id:lane.id});});

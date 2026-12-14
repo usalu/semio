@@ -85,5 +85,7 @@ replication = { path = "../../../../../../../../../../🔨️modules/📡️repl
 semio-plugin = { path = "../../../../../../../🔌️plugin/📦️packages/🦀️rust", optional = true }
 
 [dev-dependencies]
+replication = { path = "../../../../../../../../../../🔨️modules/📡️replication/📦️packages/🦀️rust", package = "semio-framework-replication" }
+semio-plugin = { path = "../../../../../../../🔌️plugin/📦️packages/🦀️rust" }
 semio-framework-job = { workspace = true, features = ["testkit"] }
 semio-os-kernel = { path = "../../../../../../../../📦️packages/🦀️rust", features = ["mutation-testing"] }

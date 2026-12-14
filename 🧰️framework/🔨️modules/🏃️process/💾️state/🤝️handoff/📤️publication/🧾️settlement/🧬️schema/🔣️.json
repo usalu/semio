@@ -1,0 +1,105 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/framework/process/state/handoff/settlement.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "allocation",
+    "dataAllocation",
+    "receipt",
+    "outerIntent",
+    "outerBinding",
+    "dataBinding",
+    "markers",
+    "source"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "allocation": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "dataAllocation": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "receipt": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "outerIntent": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "outerBinding": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "dataBinding": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "markers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intent",
+        "charge",
+        "acceptance",
+        "nativeReceipt",
+        "data"
+      ],
+      "properties": {
+        "intent": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "charge": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "acceptance": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "nativeReceipt": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "data": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sha256",
+        "byteLength"
+      ],
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "byteLength": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1074790400
+        }
+      }
+    }
+  }
+}

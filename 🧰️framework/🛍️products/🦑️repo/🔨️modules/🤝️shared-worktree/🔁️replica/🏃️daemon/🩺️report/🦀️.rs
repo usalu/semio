@@ -24,8 +24,8 @@ pub fn code_digest() -> String {
 pub struct ManifestDigest { terms: HashMap<String, (&'static str, String, [u8; 32], u64)>, round: u64 }
 
 impl ManifestDigest {
-    /// 🧮️ The digest and the number of the shared files of `replica` now.
-    pub fn of(&mut self, replica: &Replica) -> (String, u64) {
+    /// 🧮️ The digest, the number of the shared files of `replica` now and the number it must hold (`expected`): the files plus every live shared row of the fleet head that the register lacks and did not absorb (a deletion at the version of the head, a loose object a pack holds, a path this machine does not share), so a gap shows at a glance as `expected - files`.
+    pub fn of(&mut self, replica: &Replica) -> (String, u64, u64) {
         self.round += 1;
         let (mut digest, mut count) = ([0u8; 32], 0u64);
         for (path, known) in &replica.files {
@@ -37,7 +37,8 @@ impl ManifestDigest {
         }
         let round = self.round;
         self.terms.retain(|_, held| held.3 == round);
-        (hex_lower(&digest), count)
+        let gap = replica.missing_shared_rows();
+        (hex_lower(&digest), count, count + gap)
     }
 }
 

@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-ui-runtime-reconcile-cursor",
+ "family": "tests",
+ "workspace": "🧰️framework/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261213T0000",
+ "origin": "g1-server",
+ "atMs": 1797144854003,
+ "digest": "ec4fad157f368644",
+ "firstError": {
+  "code": "E0599",
+  "target": "lib:semio_ui_runtime_reconcile_cursor",
+  "message": "no variant, associated function, or constant named `DocumentAssembly` found for enum `semio_ui_runtime_reconcile_primitives::SurfaceReconcileFault` in the current scope",
+  "file": "🔨️modules/🖱️ui/🧠️runtime/⏭️cursor/📦️packages/🦀️rust/../../../🧪️tests/🔬️cursor-unit/🦀️.rs",
+  "line": 102
+ }
+}

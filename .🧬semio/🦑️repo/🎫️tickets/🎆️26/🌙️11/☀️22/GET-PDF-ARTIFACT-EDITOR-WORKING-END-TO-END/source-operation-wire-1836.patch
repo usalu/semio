@@ -1,0 +1,8 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📬️publication/📥️lifted/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📬️publication/📥️lifted/🦀️.rs
+@@ -1,4 +1,5 @@
+ //! 🧵️ The retained one-item operation wire: the installed canonical codec vocabulary, text sources and member-owned batch retirement the publication protocol builds on.
++pub use semio_os_store_canonical_json::batch_digest;
+ #[path="📝️text/🦀️.rs"]
+ pub mod lifted_text;
+ #[path="📦️owned/🦀️.rs"]

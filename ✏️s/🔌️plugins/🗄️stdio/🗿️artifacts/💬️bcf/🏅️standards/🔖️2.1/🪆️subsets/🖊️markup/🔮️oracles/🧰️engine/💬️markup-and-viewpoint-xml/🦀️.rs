@@ -3,7 +3,7 @@
 use super::*;
 
 //#region 🔖️MarkupXml
-struct ViewpointRefRaw {
+pub(super) struct ViewpointRefRaw {
     pub(super) guid: String,
     pub(super) viewpoint_file: Option<String>,
     pub(super) snapshot_file: Option<String>,

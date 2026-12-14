@@ -1,0 +1,170 @@
+[
+  {
+    "reachable": false,
+    "sync": false,
+    "retired": null,
+    "latched": false,
+    "working": false
+  },
+  {
+    "reachable": false,
+    "sync": false,
+    "retired": null,
+    "latched": true,
+    "working": false
+  },
+  {
+    "reachable": false,
+    "sync": false,
+    "retired": false,
+    "latched": false,
+    "working": false
+  },
+  {
+    "reachable": false,
+    "sync": false,
+    "retired": false,
+    "latched": true,
+    "working": false
+  },
+  {
+    "reachable": false,
+    "sync": false,
+    "retired": true,
+    "latched": false,
+    "working": false
+  },
+  {
+    "reachable": false,
+    "sync": false,
+    "retired": true,
+    "latched": true,
+    "working": false
+  },
+  {
+    "reachable": false,
+    "sync": true,
+    "retired": null,
+    "latched": false,
+    "working": false
+  },
+  {
+    "reachable": false,
+    "sync": true,
+    "retired": null,
+    "latched": true,
+    "working": false
+  },
+  {
+    "reachable": false,
+    "sync": true,
+    "retired": false,
+    "latched": false,
+    "working": false
+  },
+  {
+    "reachable": false,
+    "sync": true,
+    "retired": false,
+    "latched": true,
+    "working": false
+  },
+  {
+    "reachable": false,
+    "sync": true,
+    "retired": true,
+    "latched": false,
+    "working": false
+  },
+  {
+    "reachable": false,
+    "sync": true,
+    "retired": true,
+    "latched": true,
+    "working": false
+  },
+  {
+    "reachable": true,
+    "sync": false,
+    "retired": null,
+    "latched": false,
+    "working": false
+  },
+  {
+    "reachable": true,
+    "sync": false,
+    "retired": null,
+    "latched": true,
+    "working": false
+  },
+  {
+    "reachable": true,
+    "sync": false,
+    "retired": false,
+    "latched": false,
+    "working": false
+  },
+  {
+    "reachable": true,
+    "sync": false,
+    "retired": false,
+    "latched": true,
+    "working": false
+  },
+  {
+    "reachable": true,
+    "sync": false,
+    "retired": true,
+    "latched": false,
+    "working": false
+  },
+  {
+    "reachable": true,
+    "sync": false,
+    "retired": true,
+    "latched": true,
+    "working": false
+  },
+  {
+    "reachable": true,
+    "sync": true,
+    "retired": null,
+    "latched": false,
+    "working": false
+  },
+  {
+    "reachable": true,
+    "sync": true,
+    "retired": null,
+    "latched": true,
+    "working": false
+  },
+  {
+    "reachable": true,
+    "sync": true,
+    "retired": false,
+    "latched": false,
+    "working": true
+  },
+  {
+    "reachable": true,
+    "sync": true,
+    "retired": false,
+    "latched": true,
+    "working": false
+  },
+  {
+    "reachable": true,
+    "sync": true,
+    "retired": true,
+    "latched": false,
+    "working": false
+  },
+  {
+    "reachable": true,
+    "sync": true,
+    "retired": true,
+    "latched": true,
+    "working": false
+  }
+]

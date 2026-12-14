@@ -1,0 +1,59 @@
+[
+  {
+    "id": "neither",
+    "value": {},
+    "valid": true
+  },
+  {
+    "id": "both",
+    "value": {
+      "x": 1,
+      "y": 2
+    },
+    "valid": true
+  },
+  {
+    "id": "x-only",
+    "value": {
+      "x": 1
+    },
+    "valid": false
+  },
+  {
+    "id": "y-only",
+    "value": {
+      "y": 2
+    },
+    "valid": false
+  },
+  {
+    "id": "schema-valid",
+    "value": {
+      "mode": "a",
+      "token": "b"
+    },
+    "valid": true
+  },
+  {
+    "id": "schema-missing",
+    "value": {
+      "mode": "a"
+    },
+    "valid": false
+  },
+  {
+    "id": "schema-invalid",
+    "value": {
+      "mode": "a",
+      "token": ""
+    },
+    "valid": false
+  },
+  {
+    "id": "irrelevant",
+    "value": {
+      "token": ""
+    },
+    "valid": true
+  }
+]

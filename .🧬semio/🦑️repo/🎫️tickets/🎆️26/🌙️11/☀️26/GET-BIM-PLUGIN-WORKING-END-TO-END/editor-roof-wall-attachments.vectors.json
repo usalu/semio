@@ -1,0 +1,27 @@
+{
+  "property_set": "Semio_WallAttach",
+  "property_names": [
+    "TopKind",
+    "TopTarget",
+    "TopOffset",
+    "TopHeight",
+    "BaseSlab",
+    "BaseOffset",
+    "Height",
+    "BaseLevel"
+  ],
+  "attachments": [
+    {
+      "id": 514,
+      "wall": "w-a-east"
+    },
+    {
+      "id": 540,
+      "wall": "w-a-north-1-0"
+    },
+    {
+      "id": 564,
+      "wall": "w-a-south"
+    }
+  ]
+}

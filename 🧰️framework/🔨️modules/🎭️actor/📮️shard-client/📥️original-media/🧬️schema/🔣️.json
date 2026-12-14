@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["loan", "owner", "seq", "kind", "extent", "phase", "result", "pageIndex"],
+  "properties": {
+    "loan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operationId", "generation", "instanceId", "documentId", "baseRevision"],
+      "properties": {
+        "operationId": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+        "generation": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+        "instanceId": {"type": "integer", "minimum": 0, "maximum": 4294967295},
+        "documentId": {"type": "string", "minLength": 1, "maxLength": 256},
+        "baseRevision": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "owner": {"type": "string", "pattern": "^(0|[1-9][0-9]*)$"},
+    "seq": {"type": "string", "pattern": "^(0|[1-9][0-9]*)$"},
+    "kind": {"type": "integer", "minimum": 1, "maximum": 255},
+    "extent": {"type": "integer", "minimum": 0, "maximum": 536870912},
+    "phase": {"enum": ["begin", "page", "complete", "cancel"]},
+    "result": {"enum": ["retry", "pending", "accepted", "stale", "refused"]},
+    "pageIndex": {"type": ["integer", "null"], "minimum": 0, "maximum": 131071}
+  }
+}

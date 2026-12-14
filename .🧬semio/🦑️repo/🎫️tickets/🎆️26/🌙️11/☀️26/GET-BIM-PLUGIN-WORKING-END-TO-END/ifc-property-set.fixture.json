@@ -1,0 +1,22 @@
+{
+  "template": "pt-column",
+  "name": "Pset_ColumnCommon",
+  "targets": [
+    "Column",
+    "ColumnType"
+  ],
+  "properties": [
+    "LoadBearing",
+    "FireRating"
+  ],
+  "expected": {
+    "id": 17,
+    "guid": "2S$Ebu3i4WhW8vnlyG9rh2",
+    "type": "PSET_TYPEDRIVENOVERRIDE",
+    "applicable": "IfcColumn,IfcColumnType",
+    "property_refs": [
+      14,
+      16
+    ]
+  }
+}

@@ -414,9 +414,9 @@ export async function runRuntimeBuildInvocationV1(root:string,args:readonly stri
   const child=JSON.stringify(selected)===JSON.stringify(caller.selection)
     ?scriptInvocationEnvironment(invocation,base)
     :await projectOwnedBuildChildEnvironmentV1(root,args,invocation,phaseControl,undefined,base);
-  const [command, arguments_] = publicRepoCommandV1(root, args, child);
+  const [command, arguments_, own] = publicRepoCommandV1(root, args, child);
   await withIssuedResourceOperationV1(phaseControl, () => runOwnedCommand(command, arguments_, root, "repo", 0, {
-    env: child, control: phaseControl, deadline: phaseControl, signal: phaseControl.signal,
+    env: own, control: phaseControl, deadline: phaseControl, signal: phaseControl.signal,
     outputStyle: "stream-without-prefixes", output: { maximumBytes: 1048576, maximumLines: 8192, stream: true },
   }));
   requireIssuedResourceControlInvocationV1(phaseControl,invocation);

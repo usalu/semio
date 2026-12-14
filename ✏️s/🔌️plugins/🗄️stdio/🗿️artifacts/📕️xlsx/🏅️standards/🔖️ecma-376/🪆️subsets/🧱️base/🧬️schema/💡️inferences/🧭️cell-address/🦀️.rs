@@ -1,6 +1,6 @@
 //! 🧭️ Namespace-aware, lineage-bound addresses for authoritative SpreadsheetML cells.
 
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::{CanonicalPartPathCursor, column_letter};
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::{CanonicalPartPathCursor, attribute_value, column_letter};
 #[cfg(test)]
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::element_matches;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::expanded_element_name;
@@ -541,7 +541,8 @@ fn workbook_path(snapshot: &XlsxSnapshot) -> Result<String, String> {
     cursor.target(&snapshot.opc).map(|target| resolve_relationship_target("", target)).ok_or_else(|| "missing workbook relationship".into())
 }
 
-fn worksheet_path(snapshot: &XlsxSnapshot, sheet_name: &str) -> Result<String, String> {
+/// 🗺️ Resolves the canonical editable worksheet part without hashing its contents.
+pub fn xlsx_worksheet_part_path(snapshot: &XlsxSnapshot, sheet_name: &str) -> Result<String, String> {
     let workbook_path = workbook_path(snapshot)?;
     let workbook = worksheet_xml_part(snapshot, &workbook_path).ok_or_else(|| format!("missing workbook part {workbook_path}"))?;
     let root = workbook.document.root.as_ref().ok_or_else(|| format!("workbook part {workbook_path} has no root"))?;
@@ -998,7 +999,7 @@ pub fn xlsx_cell_target_revision(snapshot: &XlsxSnapshot, sheet_name: &str, row:
 }
 
 fn worksheet_cell_location<'a>(snapshot: &'a XlsxSnapshot, sheet_name: &str, row: u32, column: u32) -> Result<(String, &'a XmlNode, Vec<usize>), String> {
-    let part_path = worksheet_path(snapshot, sheet_name)?;
+    let part_path = xlsx_worksheet_part_path(snapshot, sheet_name)?;
     let part = snapshot.xml_part(&part_path).ok_or_else(|| format!("missing worksheet part {part_path}"))?;
     let root = part.document.root.as_ref().ok_or_else(|| format!("worksheet part {part_path} has no root"))?;
     let node_path = cell_path(root, row, column)?;
@@ -1017,16 +1018,42 @@ pub fn xlsx_cell_address(snapshot: &XlsxSnapshot, sheet_name: &str, row: u32, co
     cell_address_in(snapshot, &part_path, root, node_path)
 }
 
-/// 🪟️ Resolves revisions for occupied cells in zero-based viewport ranges, in one worksheet traversal.
-pub fn xlsx_visible_cell_revisions(
+/// 🧷️ The editable address revision and workbook-local style reference of a stored cell.
+pub struct XlsxVisibleCell {
+    pub revision: String,
+    pub style_index: Result<usize, String>,
+}
+
+/// 🧷️ Mints visible revisions only against the exact selected worksheet source.
+pub struct XlsxVisibleCellCollector<'a> {
+    snapshot: &'a XlsxSnapshot,
+    view: MaterializedRevisionView<'a>,
+}
+impl<'a> XlsxVisibleCellCollector<'a> {
+    pub fn new(snapshot: &'a XlsxSnapshot, worksheet: &XlsxWorksheetAddress, prepared: &semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::PreparedWorksheet<'_>) -> Result<Self, String> {
+        let (part_path, root) = prepared.source();
+        let actual = snapshot.xml_part(&worksheet.part_path).and_then(|part| part.document.root.as_ref()).ok_or_else(|| format!("worksheet part {} has no root", worksheet.part_path))?;
+        if part_path != worksheet.part_path || !std::ptr::eq(root, actual) { return Err("worksheet part identity mismatch".into()); }
+        Ok(Self { snapshot, view: MaterializedRevisionView::new(actual) })
+    }
+    pub fn cell(&self, path: [usize; 3]) -> Result<XlsxVisibleCell, String> {
+        let (node, scope) = scoped_node_at_path_in(&self.view, &path)?;
+        let revision = address_revision_in(self.snapshot, &self.view, &path)?;
+        let style_index = attribute_value(node, &scope, &[""], "s").and_then(|index| index.unwrap_or("0").parse().map_err(|_| "invalid style index".into()));
+        Ok(XlsxVisibleCell { revision, style_index })
+    }
+}
+
+/// 🪟️ Resolves occupied cell metadata for zero-based viewport ranges in one worksheet traversal.
+pub fn xlsx_visible_cells(
     snapshot: &XlsxSnapshot,
     worksheet: &XlsxWorksheetAddress,
     rows: Range<usize>,
     columns: Range<usize>,
-) -> Result<BTreeMap<(u32, u32), String>, String> {
-    let mut revisions = BTreeMap::new();
+) -> Result<BTreeMap<(u32, u32), XlsxVisibleCell>, String> {
+    let mut visible = BTreeMap::new();
     if rows.is_empty() || columns.is_empty() {
-        return Ok(revisions);
+        return Ok(visible);
     }
     let part = snapshot.xml_part(&worksheet.part_path).ok_or_else(|| format!("missing worksheet part {}", worksheet.part_path))?;
     let root = part.document.root.as_ref().ok_or_else(|| format!("worksheet part {} has no root", worksheet.part_path))?;
@@ -1046,12 +1073,15 @@ pub fn xlsx_visible_cell_revisions(
             if !columns.contains(&(cell.position as usize)) {
                 continue;
             }
-            if let Entry::Vacant(entry) = revisions.entry((row.position, cell.position)) {
-                entry.insert(address_revision_in(snapshot, &view, &[path[0], row.index, cell.index])?);
+            if let Entry::Vacant(entry) = visible.entry((row.position, cell.position)) {
+                let revision = address_revision_in(snapshot, &view, &[path[0], row.index, cell.index])?;
+                let style_index = attribute_value(cell.node, &cell.scope, &[""], "s")
+                    .and_then(|index| index.unwrap_or("0").parse().map_err(|_| "invalid style index".into()));
+                entry.insert(XlsxVisibleCell { revision, style_index });
             }
         }
     }
-    Ok(revisions)
+    Ok(visible)
 }
 
 pub fn xlsx_cell_address_at_path(snapshot: &XlsxSnapshot, part_path: &str, node_path: Vec<usize>) -> Result<XlsxCellAddress, String> {

@@ -1,0 +1,7 @@
+# Ordered BCF comment candidates
+
+The private sequence zcf through zcm stages Topic close, first comment selection and GUID header, comment Date, Author and Comment fields, a shared date-normalization cursor, comment close, and a compact successor seed. The seed retains the completed close and original graph authority until paid retirement completes; the reused bytewise selector then finds the least authored (date, ID) strictly greater than the prior comment. It avoids a sorted comment Vec and recursive retained owner types. The selector emits no comment for an empty source or after the last matching comment.
+
+The staged House regression exercises two comments, no comments, denial and the final no-successor case. Python zipfile independently confirmed the historical first comment in 20261212T094500441Z-47173-s1si3w and the second comment and following Viewpoints boundary in 20261212T095037049Z-51646-6cykep. The staged Rust tests remain uncompiled and unrun; the historical checks validate expected bytes, not cursor execution. Tie-order, source custody, charged seed transfer and exact composition require review and managed validation. Viewpoint generation, complete archive publication and mounted integration remain open.
+
+The latest zcm IFC postimage is 740cb68bf3056ceb3c75107aa1a4f1484850f0cfead9d48a5e73382692ada59a and test postimage 2610d619c1e468240635b4e2d925ae245267bcfd4dcf38070ba308e0841dea9a. Each private stage records its own exact predecessor and postimage in updates.json.

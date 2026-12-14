@@ -1,0 +1,24 @@
+[
+  {
+    "actions": [
+      "commit",
+      "commit",
+      "drop"
+    ],
+    "outcomes": [
+      "presented",
+      "presented",
+      "presented"
+    ],
+    "wakeups": 1
+  },
+  {
+    "actions": [
+      "drop"
+    ],
+    "outcomes": [
+      "retry"
+    ],
+    "wakeups": 1
+  }
+]

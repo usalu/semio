@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "kind": "straight",
+      "opening": "o-b-light-n1",
+      "ordinal": 1,
+      "wall": "w-b-north",
+      "wallOrdinal": 7,
+      "openingId": 970,
+      "voidId": 971,
+      "wallId": 647
+    },
+    {
+      "kind": "curved",
+      "opening": "o-g-bay-1",
+      "ordinal": 6,
+      "wall": "w-g-bay",
+      "wallOrdinal": 11,
+      "openingId": 1086,
+      "voidId": 1087,
+      "wallId": 706
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "profile": "prototype",
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "profile": "release",
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "profile": "prototype",
+      "mutation": "foreign-roster",
+      "accepted": false
+    },
+    {
+      "profile": "release",
+      "mutation": "foreign-profile",
+      "accepted": false
+    },
+    {
+      "profile": "prototype",
+      "mutation": "source-component",
+      "accepted": false
+    },
+    {
+      "profile": "prototype",
+      "mutation": "instance-component",
+      "accepted": false
+    },
+    {
+      "profile": "prototype",
+      "mutation": "shared-byte",
+      "accepted": false
+    },
+    {
+      "profile": "prototype",
+      "mutation": "equal-extra-extensions",
+      "accepted": false
+    },
+    {
+      "profile": "prototype",
+      "mutation": "cancelled",
+      "accepted": false
+    }
+  ]
+}

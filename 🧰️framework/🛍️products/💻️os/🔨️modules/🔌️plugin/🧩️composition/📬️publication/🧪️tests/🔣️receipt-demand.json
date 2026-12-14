@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "retain": false,
+      "queueHasRoom": false,
+      "commit": true,
+      "queued": false
+    },
+    {
+      "retain": false,
+      "queueHasRoom": true,
+      "commit": true,
+      "queued": false
+    },
+    {
+      "retain": true,
+      "queueHasRoom": false,
+      "commit": false,
+      "queued": false
+    },
+    {
+      "retain": true,
+      "queueHasRoom": true,
+      "commit": true,
+      "queued": true
+    }
+  ]
+}

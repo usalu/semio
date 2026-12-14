@@ -13,9 +13,9 @@ fn diff_absorb_prefers_incoming_camera_and_preserves_other_rows() {
     let oracle: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🔺️diff/🧲️absorb/🔣️.json")).unwrap();
     let base = Generation2dSnapshotRead::new(empty_generation2d_snapshot());
     let (mut sum, _) = camera_diff(&oracle, "firstCamera");
-    MutationDiff::absorb(&mut sum, Generation2dDiff { selected_generation: Some(Generation2dSelectionChange { id: None }), ..Default::default() });
+    protocol::ColdMutationDiff::absorb(&mut sum, Generation2dDiff { selected_generation: Some(Generation2dSelectionChange { id: None }), ..Default::default() });
     let (incoming_diff, incoming) = camera_diff(&oracle, "incomingCamera");
-    MutationDiff::absorb(&mut sum, incoming_diff);
+    protocol::ColdMutationDiff::absorb(&mut sum, incoming_diff);
     let sum = Generation2dDiffRead::new(sum);
     assert_eq!(sum.camera.as_ref(), Some(&incoming));
     assert_eq!(sum.selected_generation, Some(Generation2dSelectionChange { id: None }));
@@ -43,7 +43,7 @@ fn diff_apply_updates_widget_rows_and_inverts() {
     assert_eq!(widget_id(&next.host_snapshot.widgets[1]), "fresh");
     let replaced = next.host_snapshot.widgets.iter().find(|widget| widget_id(widget) == existing_id.as_str()).expect("replaced");
     assert_eq!(replaced, &Widget::InputNote { id: existing_id, text: "replaced".into() });
-    let inverse = Generation2dDiffRead::new(DiffAlgebra::inverse(&*diff, &*snapshot));
+    let inverse = Generation2dDiffRead::new(protocol::ColdDiffAlgebra::inverse(&*diff, &*snapshot));
     let restored = Generation2dSnapshotRead::new(protocol::apply_diff_cold(&*inverse, &next).expect("inverse applies"));
     assert_eq!(*restored, *snapshot);
 }
@@ -57,13 +57,13 @@ fn absorb_cancels_add_then_remove_and_turns_remove_then_add_into_replace() {
     let added = Generation2dDiff { widgets: Some(Generation2dWidgetsDelta { inserted: vec![Generation2dWidgetInsertion { index: tail, row: note.clone() }], ..Default::default() }), ..Default::default() };
     let removed = Generation2dDiff { widgets: Some(Generation2dWidgetsDelta { removed: vec![Generation2dWidgetRemoval { id: "note".into(), index: tail }], ..Default::default() }), ..Default::default() };
     let mut cancelled = added.clone();
-    MutationDiff::absorb(&mut cancelled, removed);
+    protocol::ColdMutationDiff::absorb(&mut cancelled, removed);
     assert_eq!(cancelled.widgets, None);
     let existing = widget_id(&base.host_snapshot.widgets[0]).to_string();
     let drop_existing = Generation2dDiff { widgets: Some(Generation2dWidgetsDelta { removed: vec![Generation2dWidgetRemoval { id: existing.clone(), index: 0 }], ..Default::default() }), ..Default::default() };
     let bring_back = Generation2dDiff { widgets: Some(Generation2dWidgetsDelta { inserted: vec![Generation2dWidgetInsertion { index: 0, row: Widget::InputNote { id: existing.clone(), text: "again".into() } }], ..Default::default() }), ..Default::default() };
     let mut replaced = drop_existing.clone();
-    MutationDiff::absorb(&mut replaced, bring_back.clone());
+    protocol::ColdMutationDiff::absorb(&mut replaced, bring_back.clone());
     let sequential = Generation2dSnapshotRead::new(protocol::apply_diff_cold(&bring_back, &Generation2dSnapshotRead::new(protocol::apply_diff_cold(&drop_existing, &base).expect("drop applies"))).expect("bring back applies"));
     let absorbed = Generation2dSnapshotRead::new(protocol::apply_diff_cold(&replaced, &base).expect("absorbed applies"));
     assert_eq!(*absorbed, *sequential);
@@ -100,11 +100,11 @@ fn positional_widget_delta_moves_sums_and_inverts_at_middle_rows() {
     let moved = Generation2dSnapshotRead::new(protocol::apply_diff_cold(&*relocate, &inserted).expect("valid relocation"));
     assert_eq!(widget_id(&moved.host_snapshot.widgets[0]), widget_id(&inserted.host_snapshot.widgets[length]));
     let mut sum = Generation2dDiff { widgets: Some(Generation2dWidgetsDelta::insertion(1, note())), ..Default::default() };
-    MutationDiff::absorb(&mut sum, Generation2dDiff { widgets: Some(Generation2dWidgetsDelta::relocation(&inserted.host_snapshot.widgets, length, 0)), ..Default::default() });
+    protocol::ColdMutationDiff::absorb(&mut sum, Generation2dDiff { widgets: Some(Generation2dWidgetsDelta::relocation(&inserted.host_snapshot.widgets, length, 0)), ..Default::default() });
     let sum = Generation2dDiffRead::new(sum);
     let summed = Generation2dSnapshotRead::new(protocol::apply_diff_cold(&*sum, &base).expect("valid sum"));
     assert_eq!(summed.host_snapshot.widgets, moved.host_snapshot.widgets);
-    let inverse = Generation2dDiffRead::new(DiffAlgebra::inverse(&*sum, &base));
+    let inverse = Generation2dDiffRead::new(protocol::ColdDiffAlgebra::inverse(&*sum, &base));
     let restored = Generation2dSnapshotRead::new(protocol::apply_diff_cold(&*inverse, &moved).expect("valid inverse"));
     assert_eq!(restored.host_snapshot.widgets, base.host_snapshot.widgets);
 }

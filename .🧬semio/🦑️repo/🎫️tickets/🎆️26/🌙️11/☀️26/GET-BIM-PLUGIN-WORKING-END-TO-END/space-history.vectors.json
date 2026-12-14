@@ -1,0 +1,122 @@
+{
+  "captures": [
+    {
+      "path": "🗑️generated/acceptance-1796803866284-2d4b3063/Family-House.ifc",
+      "sha256": "86eb1eb50f2bc316b46bbb7779b0a4770e77cd947856ef5d0950ad914d1b2025"
+    },
+    {
+      "path": "🗑️generated/house-content-preview/ifc-flight-without-body.ifc",
+      "sha256": "086009f7b431d1599100a2f9360da21428ac8a69122a747503e6777c07043195"
+    }
+  ],
+  "spaces": [
+    [
+      2328,
+      "2.01",
+      "Roof Space",
+      null
+    ],
+    [
+      2335,
+      "B.01",
+      "Cellar Stair",
+      null
+    ],
+    [
+      3243,
+      "B.02",
+      "Hobby and Storage",
+      null
+    ],
+    [
+      3251,
+      "0.01",
+      "Hall",
+      [
+        "m-ceramic",
+        "m-paint",
+        "m-paint"
+      ]
+    ],
+    [
+      3263,
+      "0.02",
+      "WC",
+      [
+        "m-ceramic",
+        "m-ceramic",
+        "m-paint"
+      ]
+    ],
+    [
+      3276,
+      "0.03",
+      "Cellar Stair Room",
+      [
+        "m-ceramic",
+        "m-paint",
+        "m-paint"
+      ]
+    ],
+    [
+      3289,
+      "0.04",
+      "Living Room",
+      [
+        "m-oak",
+        "m-paint",
+        "m-paint"
+      ]
+    ],
+    [
+      3302,
+      "0.05",
+      "Kitchen and Dining",
+      [
+        "m-ceramic",
+        "m-paint",
+        "m-paint"
+      ]
+    ],
+    [
+      3314,
+      "1.01",
+      "Landing",
+      [
+        "m-oak",
+        "m-paint",
+        "m-paint"
+      ]
+    ],
+    [
+      3326,
+      "1.02",
+      "Bathroom",
+      [
+        "m-ceramic",
+        "m-ceramic",
+        "m-paint"
+      ]
+    ],
+    [
+      3338,
+      "1.03",
+      "Master Bedroom",
+      [
+        "m-oak",
+        "m-paint",
+        "m-paint"
+      ]
+    ],
+    [
+      3350,
+      "1.04",
+      "Child Room",
+      [
+        "m-oak",
+        "m-paint",
+        "m-paint"
+      ]
+    ]
+  ]
+}

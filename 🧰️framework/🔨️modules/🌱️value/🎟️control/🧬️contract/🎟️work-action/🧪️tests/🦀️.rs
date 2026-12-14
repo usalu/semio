@@ -106,3 +106,20 @@ fn resident_receiving_committed_proof_keeps_only_its_original_source(){
  }
 }
 
+
+#[test]
+fn work_debt_finishes_every_quote_at_fuel_one_and_charges_the_same_work_at_every_fuel(){
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("work-debt.json")).unwrap();assert_eq!(fixture["maximumAtomicWorkQuote"].as_u64().unwrap(),MAXIMUM_ATOMIC_WORK_QUOTE);
+ for row in fixture["cases"].as_array().unwrap(){
+  let fuel=row["fuel"].as_u64().unwrap();let cancel=row["cancelAfterTurn"].as_u64();let mut queue:std::collections::VecDeque<u64>=row["quotes"].as_array().unwrap().iter().map(|q|q.as_u64().unwrap()).collect();
+  let close_after=row["closeAfterLastAction"].as_bool().unwrap_or(false);let mut debt=WorkDebt::default();let (mut turns,mut charged,mut run,mut peak)=(0u64,0u64,0u64,0u64);
+  while !queue.is_empty()||(debt.owed()!=0&&!close_after){
+   if cancel==Some(turns){queue.clear();debt.cancel();break}
+   turns+=1;let (mut left,paid)=debt.settle(fuel);let mut spent=paid;
+   while let Some(&quote)=queue.front(){if !debt.funded(left,spent,quote){break}debt.charge(left,quote);left=left.saturating_sub(quote);spent+=quote;charged+=quote;run+=1;peak=peak.max(debt.owed());queue.pop_front();}
+   assert!(spent>0,"{} stalled",row["name"]);
+  }
+  let settled=debt.cancel();assert_eq!(settled,row["settledOnClose"].as_u64().unwrap_or(0),"{}",row["name"]);assert_eq!(debt.owed(),0);assert!(peak<MAXIMUM_ATOMIC_WORK_QUOTE);
+  assert_eq!((turns,charged,run,peak),(row["turns"].as_u64().unwrap(),row["charged"].as_u64().unwrap(),row["actionsRun"].as_u64().unwrap(),row["maximumDebt"].as_u64().unwrap()),"{}",row["name"]);
+ }
+}

@@ -14,7 +14,7 @@ export default {
     mode: "test",
     environment: "node",
     include: ["../../🧪️tests/*/🟦️.ts"],
-    exclude: ["../../🧪️tests/🎚️config/🟦️.ts", "**/node_modules/**"],
+    exclude: ["../../🧪️tests/{🎚️config,🧳️deferred-payload,🚫️browser-externalized}/🟦️.ts", "**/node_modules/**"],
     passWithNoTests: false,
   },
 };

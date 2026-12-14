@@ -113,6 +113,19 @@ test("graceful stop notifies the owner and retains the booking until explicit re
   await closed;
 });
 
+test("an invalid frame after receipt revokes the reservation and ends the live worker, so no holder outlives its owner",async()=>{
+  const {worker, done} = setup({megabytes:800,floor:512});
+  worker.stdout.write('{"id":"growth-test1","megabytes":512}\n');
+  const held=await done;
+  if(!held.granted)throw Error("Expected held growth");
+  const revoked=once(held.revoked,"abort"),closed=once(worker,"close");
+  worker.stdout.write('{"id":"other-id1","stop":"preempted"}\n');
+  await revoked;
+  await closed;
+  expect(worker.stdin.writableEnded).toBe(true);
+  expect(worker.exitCode).toBe(0);
+});
+
 test("unexpected process exit after receipt revokes the reservation", async () => {
   const {worker, done} = setup({megabytes:800,floor:512});
   worker.stdout.write('{"id":"growth-test1","megabytes":512}\n');
@@ -210,12 +223,12 @@ test("only the schema-authored contract mismatch exit is a typed refusal",async(
  const db=new Database(":memory:");
  for(const row of contractExit.cases){const code=row.exit,reason=row.reason,oracle=db.query("select case when ? = ? then ? else null end as reason").get(code,growthProtocol.const.contractMismatchExit,"contract-mismatch") as {reason:string|null};expect(reason).toBe(oracle.reason);
   const {worker,done,diagnostic}=setup({megabytes:800,floor:512});worker.stderr.write("ready\n");while(!diagnostic.length)await new Promise(resolve=>setImmediate(resolve));worker.finish(code);
-  if(reason)expect(await done).toEqual({granted:false,reason});else await expect(done).rejects.toThrow("exited");
+  if(reason)expect(await done as unknown).toEqual({granted:false,reason});else await expect(done).rejects.toThrow("exited");
  }db.close();
 });
 
 test("the native mismatch exit precedes physical ledger checks and booking",()=>{
- const source=readFileSync("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🦀️.rs","utf8");
+ const source=readFileSync(new URL("../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🦀️.rs",import.meta.url),"utf8");
  const start=source.indexOf("fn run_capacity_worker("),end=source.indexOf("pub(super) fn dispatch(",start),worker=source.slice(start,end),check=worker.indexOf("if host.is_none()&&!graph&&checkout::definitive_mismatch(root)"),ret=worker.indexOf("return Ok(semio_framework_capacity_ledger::growth_protocol::contract_mismatch_exit())",check),ledger=worker.indexOf("LedgerTransaction::recognizes"),admit=worker.indexOf("admission::growth::serve");
  expect(start).toBeGreaterThan(-1);expect(check).toBeGreaterThan(-1);expect(ret).toBeGreaterThan(check);expect(ledger).toBeGreaterThan(ret);expect(admit).toBeGreaterThan(ledger);expect(worker).toContain(".map(|code|if code==semio_framework_capacity_ledger::growth_protocol::contract_mismatch_exit(){2}else{code})");
 });

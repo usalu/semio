@@ -160,7 +160,7 @@ fn completed_math_answer_is_visible_in_the_next_preview_host() {
         maximum_release_bytes: 512 << 20, maximum_depth: 4096,
     };
     let mut caller = OriginalJobFixtureCaller::admit(OperationId(707), Generation(9), stock, fixed_clock, 1500, 65_536);
-    let (before, _) = flow_host_with_session(Default::default(), &session, stock).ok().unwrap();
+    let (before, _) = caller.turn(stock, |cx| Ok(flow_host_with_session(Default::default(), &session, stock, cx))).unwrap().ok().unwrap();
     assert!(!before.neural_cache.contains(address.node_hash));
     before.retire_cold().ok().unwrap();
     session.arm_window_tick(address.window_id, stock).unwrap();
@@ -181,7 +181,7 @@ fn completed_math_answer_is_visible_in_the_next_preview_host() {
     assert!(session.neural_cache_ref().contains(address.node_hash));
     assert!(!session.has_evaluation_progress(address.node_hash));
 
-    let (next, _) = flow_host_with_session(Default::default(), &session, stock).ok().unwrap();
+    let (next, _) = caller.turn(stock, |cx| Ok(flow_host_with_session(Default::default(), &session, stock, cx))).unwrap().ok().unwrap();
     let vector = next.neural_cache.inspect_original(address.node_hash, |dictionary| {
         let value = dictionary.to_value();
         let vector = value.get("vectorOut").unwrap();

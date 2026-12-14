@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "owner": "🧩️app/🎛️artifact-app-trait/🦀️.rs",
+      "expected": "app has no bounded one-shot reducer"
+    },
+    {
+      "owner": "🪟️surface/✏️artifact-editor-trait/🦀️.rs",
+      "expected": "editor has no bounded one-shot reducer"
+    },
+    {
+      "owner": "🪟️surface/🖊️editor-app/🦀️.rs",
+      "expected": "E::bounded_one_shot_reduce(input)"
+    }
+  ]
+}

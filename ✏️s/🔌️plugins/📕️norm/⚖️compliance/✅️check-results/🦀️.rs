@@ -85,6 +85,7 @@ fn ratio(demand: f64, capacity: f64) -> f64 {
 #[derive(Clone, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue)]
 #[cfg_attr(any(test, feature = "compliance-testing"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "compliance-testing"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
 pub struct LocalizedCopy {
     pub en: String,
     pub de: String,
@@ -108,6 +109,7 @@ impl LocalizedCopy {
 #[derive(Clone, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue)]
 #[cfg_attr(any(test, feature = "compliance-testing"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "compliance-testing"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
 pub struct SubjectRef {
     pub entity_id: String,
     pub path: String,
@@ -143,6 +145,7 @@ pub const MAX_REMEDY_WRITES: usize = 64;
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
 #[cfg_attr(any(test, feature = "compliance-testing"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "compliance-testing"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
 pub struct Remedy {
     pub target: SubjectRef,
     pub current: Quantity,
@@ -207,6 +210,7 @@ impl Remedy {
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
 #[cfg_attr(any(test, feature = "compliance-testing"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "compliance-testing"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
 pub struct Station {
     pub at: Vec<f64>,
     pub utilization: f64,
@@ -253,6 +257,7 @@ impl Station {
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
 #[cfg_attr(any(test, feature = "compliance-testing"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "compliance-testing"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
 pub struct CheckResult {
     pub id: String,
     pub part: String,
@@ -586,6 +591,7 @@ impl std::error::Error for MissingRemedy {}
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
 #[cfg_attr(any(test, feature = "compliance-testing"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "compliance-testing"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
 pub struct PartVerdict {
     pub part: String,
     pub pass: u32,
@@ -602,6 +608,7 @@ pub struct PartVerdict {
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
 #[cfg_attr(any(test, feature = "compliance-testing"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "compliance-testing"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
 pub struct CheckReportSummary {
     pub total: u32,
     pub pass: u32,
@@ -636,6 +643,7 @@ impl Default for CheckReportSummary {
 #[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue)]
 #[cfg_attr(any(test, feature = "compliance-testing"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "compliance-testing"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
 pub struct CheckReport {
     pub summary: CheckReportSummary,
     pub checks: Vec<CheckResult>,

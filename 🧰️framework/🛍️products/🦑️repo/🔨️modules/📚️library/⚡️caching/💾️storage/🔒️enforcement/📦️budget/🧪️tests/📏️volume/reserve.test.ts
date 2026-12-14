@@ -11,7 +11,7 @@ test("Rust growth preserves the scaled host floor",()=>{
   const reserve=repositoryRustGrowthReserveV1(row.totalGiB*GiB);
   expect(reserve,row.name).toBe(row.reserveGiB*GiB);expect(reserve,row.name).toBe(expected.reserve);
   const facts={needBytes:row.needMiB*MiB,running:0,imageBytes:25*GiB,hostFreeBytes:row.freeGiB*GiB,hostReserveBytes:reserve!,alignBytes:MiB,initialBytes:64*MiB};
-  expect(storageGrowDecisionV1(facts).kind,row.name).toBe(row.kind);
+  expect(storageGrowDecisionV1(facts).kind,row.name).toBe((row.kind) as never);
   expect(storageGrowDecisionV1({...facts,running:1}).kind,row.name).toBe("busy");
  }expect(repositoryRustGrowthReserveV1(0)).toBeUndefined();expect(repositoryRustGrowthReserveV1(NaN)).toBeUndefined();}finally{db.close();}
 });

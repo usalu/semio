@@ -20,7 +20,7 @@ const held=fixture.grants.reduce((sum,grant)=>sum+grant.megabytes,0);
 const host=withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.totalMegabytes-fixture.unmanagedMegabytes-held,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:0},ledger);
 const request=(id:string,megabytes:number)=>({operation:"command",minimumJobs:1,cpuPerJob:1,id,priority:"batch" as const,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0});
 const play=(row:(typeof fixture.cases)[number],used:typeof classic):Answer=>{
- const waited=row.headWaitedSeconds*1000,queue:HostWaiterV1[]=[{request:request("head","headMegabytes" in row?row.headMegabytes:fixture.headMegabytes),arrivedAtMs:now-waited,pid:1,startMs:1},...fixture.stream.map((megabytes,at)=>({request:request(`later${at}xxxxxx`,megabytes),arrivedAtMs:now-waited+(1+at)*1000,pid:1,startMs:1}))];
+ const waited=row.headWaitedSeconds*1000,queue:HostWaiterV1[]=[{request:request("head",(row as {headMegabytes?:number}).headMegabytes??fixture.headMegabytes),arrivedAtMs:now-waited,pid:1,startMs:1},...fixture.stream.map((megabytes,at)=>({request:request(`later${at}xxxxxx`,megabytes),arrivedAtMs:now-waited+(1+at)*1000,pid:1,startMs:1}))];
  const admitted=evaluateHostCapacityV1(used,host,ledger,queue,now).decisions.filter(decision=>decision.verdict==="admit");
  return {ahead:fixture.stream.flatMap((_,at)=>admitted.some(decision=>decision.id===`later${at}xxxxxx`)?[at]:[]),head:admitted.some(decision=>decision.id==="head")};
 };
@@ -39,7 +39,7 @@ test("every scene equals the independent Python oracle with and without the pers
 
 const native=process.env.SEMIO_NATIVE_CAPACITY_EVALUATOR;
 test.skipIf(!native)("the native evaluator decides every vector like the TypeScript one",()=>{
- const rows=fixture.cases.map(row=>{const waited=row.headWaitedSeconds*1000;return {name:row.name,policy:withPersistent,host,ledger,waiters:[{request:request("head","headMegabytes" in row?row.headMegabytes:fixture.headMegabytes),arrivedAtMs:now-waited,pid:1,startMs:1},...fixture.stream.map((megabytes,at)=>({request:request(`later${at}xxxxxx`,megabytes),arrivedAtMs:now-waited+(1+at)*1000,pid:1,startMs:1}))],now};});
+ const rows=fixture.cases.map(row=>{const waited=row.headWaitedSeconds*1000;return {name:row.name,policy:withPersistent,host,ledger,waiters:[{request:request("head",(row as {headMegabytes?:number}).headMegabytes??fixture.headMegabytes),arrivedAtMs:now-waited,pid:1,startMs:1},...fixture.stream.map((megabytes,at)=>({request:request(`later${at}xxxxxx`,megabytes),arrivedAtMs:now-waited+(1+at)*1000,pid:1,startMs:1}))],now};});
  const done=Bun.spawnSync([native!],{stdin:Buffer.from(JSON.stringify(rows)),stdout:"pipe",stderr:"pipe"});
  expect(done.exitCode,done.stderr.toString()).toBe(0);
  const answers=JSON.parse(done.stdout.toString()) as {decisions:{id:string;verdict:string}[]}[];

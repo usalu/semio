@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineOwnedBuildConfigFactory, uiMinifyBuildPlugin, uiReactBuildPlugin, uiTailwindBuildPlugins, type OwnedBuildPlugin } from "../../../../../../🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/📦️packages/🟦️typescript/🛠️build-tooling/🟦️.ts";
+import { defineOwnedBuildConfigFactory, uiMinifyBuildPlugin, uiNoBrowserExternalBuildPlugin, uiReactBuildPlugin, uiTailwindBuildPlugins, type OwnedBuildPlugin } from "../../../../../../🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/📦️packages/🟦️typescript/🛠️build-tooling/🟦️.ts";
 import { playgroundStaticSiteBuildOptions, semioViteBuild } from "../../../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🟦️.ts";
 import { semioEmojiIndexHtmlVitePlugin, semioHostHtmlVitePlugin, type SemioHostHtmlSpec } from "../../../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🌐️site-html/🟦️.ts";
 import { semioReferencedAssetsVitePlugin } from "../../../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🗃️assets/🟦️.ts";
@@ -152,7 +152,7 @@ export default defineOwnedBuildConfigFactory(({ command, mode }) => ({
   root: siteRoot,
   base: "/",
   publicDir: false,
-  worker: { format: "es" as const, plugins: () => [staffageBrowserCastVitePlugin(), ...(command === "build" && readBuildMode(mode) === "release" ? [uiMinifyBuildPlugin(staffageDataModule)] : [])] },
+  worker: { format: "es" as const, plugins: () => [staffageBrowserCastVitePlugin(), ...(command === "build" && readBuildMode(mode) === "release" ? [uiNoBrowserExternalBuildPlugin(), uiMinifyBuildPlugin(staffageDataModule)] : [])] },
   cacheDir: viteCacheDirectory(repoRoot, { ...process.env, SEMIO_BUILD_MODE: readBuildMode(mode) }),
   plugins: [
     staffageBrowserCastVitePlugin(),
@@ -165,7 +165,7 @@ export default defineOwnedBuildConfigFactory(({ command, mode }) => ({
     ...uiTailwindBuildPlugins(),
     uiReactBuildPlugin(),
     staffageReleaseDocumentVitePlugin(),
-    ...(command === "build" && readBuildMode(mode) === "release" ? [uiMinifyBuildPlugin(staffageDataModule)] : []),
+    ...(command === "build" && readBuildMode(mode) === "release" ? [uiNoBrowserExternalBuildPlugin(), uiMinifyBuildPlugin(staffageDataModule)] : []),
   ],
   build: (() => {
     const built = semioViteBuild(undefined, buildModePolicy(readBuildMode(mode)));

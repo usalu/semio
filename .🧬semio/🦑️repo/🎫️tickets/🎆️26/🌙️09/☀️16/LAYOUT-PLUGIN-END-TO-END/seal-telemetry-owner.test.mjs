@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+const db=new DatabaseSync(":memory:");db.exec("CREATE TABLE observations (kind TEXT, advances INTEGER, bytes INTEGER)");db.exec("INSERT INTO observations VALUES ('semantic',2,9),('semantic',3,11),('identity',1,7)");
+assert.deepEqual({...db.prepare("SELECT sum(advances) AS advances,sum(bytes) AS bytes FROM observations WHERE kind = ?").get("semantic")},{advances:5,bytes:20});
+const base="🧰️framework/🛍️products/💻️os/🔨️modules/";
+const owner=readFileSync(base+"🏪️store/🧵️canonical-edit/🧳️source/🦀️.rs","utf8");
+const law=readFileSync(base+"🔌️plugin/🧪️testing/🧪️artifact-app-laws/🦀️.rs","utf8");
+const dispatch=readFileSync(base+"🔌️plugin/🧪️testing/🧪️artifact-app-laws/🎟️fixture-dispatch-steps-and-document-loading/🦀️.rs","utf8");
+for(const name of ["take_seal_traversal_costs","take_seal_windows","SealTraversalCost"])assert.ok(owner.includes(name),name);
+assert.match(law,/store::one_item_publication::native_source::\{take_seal_traversal_costs, take_seal_windows, SealTraversalCost\}/);
+assert.match(dispatch,/handle_command\(address,&mut original_args,&mut original_fault,active_mode,false,&mut original_meta,identity,cx\)/);
+console.log("SQLite cost aggregation and owner/fixture source checks passed");
+assert.ok(law.includes("seal_windows_drain_actual_owner_observations"));

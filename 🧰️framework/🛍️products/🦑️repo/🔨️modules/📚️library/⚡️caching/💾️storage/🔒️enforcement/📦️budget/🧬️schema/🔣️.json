@@ -32,6 +32,7 @@
         "graph",
         "dependencies",
         "products",
+        "state",
         "diagnostics",
         "nx",
         "leases"
@@ -50,6 +51,9 @@
           "$ref": "#/$defs/partition"
         },
         "products": {
+          "$ref": "#/$defs/partition"
+        },
+        "state": {
           "$ref": "#/$defs/partition"
         },
         "diagnostics": {

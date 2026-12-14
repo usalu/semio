@@ -1,0 +1,11 @@
+# Retained Grouped Module Assembly
+
+The retained browser group reader holds every release factory browser artifact and byte receipt, the same-cut support vendor and the already verified live model group. It verifies the complete browser byte receipt, exact component and source receipt bytes, release transpile observations and optimized core facts, and each browser descriptor against the model. The model group recheck independently verifies the merged descriptor against the retained canonical root.
+
+The private Hub staging owner holds this group with the retained font and Preview2 shim, checks the support vendor against the shim receipt, merges the model descriptor pairs, generates the per-factory bridge, and stages payloads and canonical manifest as SHA-256 blobs with BLAKE3. It rechecks the group, shim, staged bytes and manifest before and after the callback. Its root must be a physical canonical directory strictly under the Hub data root. No trusted catalog publication or loader route is enabled.
+
+The neutral policy fixture uses AJV and SQLite independently; retained transpile evidence is checked with the existing schema, observation and core validators. Focused run 20261212T110353252Z-37374-kbn7b0 passed six tests and 43 assertions, including physical blob tamper and forged model view rejection. Red runs 20261212T105811068Z-31380-so690d and 20261212T105956445Z-33300-yuov8p preceded the reader and canonical encoder. No real release browser build or integrated retained group was run; live authority nesting, actual generated artifacts and capacity remain to be verified in the official managed route.
+
+Changed: framework plugin 🌐️browser-bundle/🏗️materialization/👓️retained-factory/🟦️.ts and 🧪️tests/{🔣️.json,🟦️.test.ts}; Hub provenance 🗃️bootstrap-bundle/🧩️grouped-module/{🟦️.ts,📤️staging/🟦️.ts,🧪️tests/🟦️.test.ts}.
+
+The held group lease, rather than only its parent control, now governs payload reads and CAS verification. Final focused rerun 20261212T110509206Z-38467-f0twol passed six tests and 43 assertions. The native transpiler is from the held cut; TS materialization currently executes from the process implementation and records its digest. The eventual caller must run that implementation from the selected cut or establish equivalent implementation custody before treating the whole pipeline as same-cut.

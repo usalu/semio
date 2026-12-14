@@ -1,0 +1,5 @@
+# Paged PNG Batch
+
+The paged PNG encoder now runs up to min(body, 256) existing byte transitions in one original effect, with each nested effect restricted to the remaining item, copy, capacity and release grant. Work is still paid by the source lookup, byte generation and each retained append; CRC and Adler transitions remain per-byte. The batch stops at backing reservation, completion, grant/work refusal or its bound. Failures carry already completed physical progress. No shared append primitive was changed, and the URI owner independently batches its own phase.
+
+The new Rust test expects fewer than 2,000 turns for a 64 by 32 patterned image, verifies real batched progress and compares the decoded pixels using the third-party PNG decoder; a second tests one-item grants and cancellation/retirement. The language-neutral dimensions and pattern are recorded in paged-png-batch-cases.json. Rustfmt parsed the implementation and test but reported formatting differences. Native Rust tests were not run while capacity admission is constrained.

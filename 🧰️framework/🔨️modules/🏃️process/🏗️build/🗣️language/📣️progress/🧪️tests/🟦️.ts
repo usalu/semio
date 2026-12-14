@@ -137,7 +137,7 @@ type BoundaryRow = Readonly<{ name: string; kind: "cargo-lock" | "error" | "stri
 
 for (const row of corpus.boundary as unknown as readonly BoundaryRow[]) {
   test(`boundary: ${row.name}`, () => {
-    const thrown = row.kind === "cargo-lock" ? new CargoLockRefusedV1("en", null, { en: "Short resolver refusal", de: "Kurze Resolver-Ablehnung" }, { version: 1, status: 101, stderr: "original resolver output", stdout: "", truncated: false }) : row.kind === "refusal" ? refuseProcessV1("refused", row.message as "source.read-bytes-exceeded", row.values) : row.kind === "error" ? new Error(row.message) : row.message;
+    const thrown = row.kind === "cargo-lock" ? new CargoLockRefusedV1("en", null, { en: "Short resolver refusal", de: "Kurze Resolver-Ablehnung" }, { version: 1, status: 101, signal: null, stderr: "original resolver output", stdout: "", truncated: false }) : row.kind === "refusal" ? refuseProcessV1("refused", row.message as "source.read-bytes-exceeded", row.values) : row.kind === "error" ? new Error(row.message) : row.message;
     for (const language of ["en", "de"] as const) {
       const lines: string[] = [];
       let status = -1;

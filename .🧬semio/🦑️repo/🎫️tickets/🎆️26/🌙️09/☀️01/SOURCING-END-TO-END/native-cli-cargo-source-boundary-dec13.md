@@ -1,0 +1,7 @@
+# Native CLI Cargo Source Boundary
+
+The managed native build reached its final CLI crate and exited 1 after reporting two absent APIs. The Cargo command's installed source-admission hook referenced `limits::boundary::admit` and the package resolver's `package_manifest::manifests`. The real limits boundary module already existed with the right verdict and admission API. Its owner mounted it publicly in the command crate and the existing Python-backed boundary suite passed four tests and 107 assertions.
+
+The replica conflict store recorded the package-manifest module's live predecessor as `3bc9e11b6b18d9a6a2fb5ec384dfd13e3785d171841f4ab211852d9ab2865040`. That matched the live bytes. The authenticated retrieved source is `a654a1e09dd4cc96cc163b660c7fa48b0e49fdfc58fa1c51491653ae6889b6f6`. The diff restores the manifest lookup and its explicitly excluded nested-workspace discovery using the existing ownership index. The repository-relative output check, owner ambiguity rules and separate strict profile workspace lookup remain part of that authenticated implementation.
+
+The restored file matches the authenticated digest and passes scoped source limits. The neutral four-row package selection law covers index lookup, fallback to explicitly declared nested packages, request order, ambiguity and unknown or missing sources. Independent Python TOML parsing and SQLite selection agree with the neutral outputs, and the structural check verifies the restored Rust API shape. The managed Rust compile, installation and live routing still need results.

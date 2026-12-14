@@ -1,0 +1,47 @@
+[
+  {
+    "name": "reproduced pressure",
+    "pressure": "warn",
+    "tree": 6983,
+    "limit": 6553,
+    "available": 2800,
+    "reserve": 2048,
+    "expected": true
+  },
+  {
+    "name": "warning but funded",
+    "pressure": "warn",
+    "tree": 6000,
+    "limit": 6553,
+    "available": 2800,
+    "reserve": 2048,
+    "expected": false
+  },
+  {
+    "name": "warning but ample room",
+    "pressure": "warn",
+    "tree": 6983,
+    "limit": 6553,
+    "available": 5000,
+    "reserve": 2048,
+    "expected": false
+  },
+  {
+    "name": "normal but large",
+    "pressure": "normal",
+    "tree": 6983,
+    "limit": 6553,
+    "available": 2800,
+    "reserve": 2048,
+    "expected": false
+  },
+  {
+    "name": "unknown room",
+    "pressure": "warn",
+    "tree": 6983,
+    "limit": 6553,
+    "available": null,
+    "reserve": 2048,
+    "expected": false
+  }
+]

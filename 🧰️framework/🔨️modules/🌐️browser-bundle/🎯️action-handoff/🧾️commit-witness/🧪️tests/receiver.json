@@ -1,0 +1,6 @@
+[
+ {"events":["reserve","started","fragment","terminal"],"outcome":"complete"},
+ {"events":["reserve","cancel"],"outcome":"refused"},
+ {"events":["reserve","started","disconnect"],"outcome":"refused"},
+ {"events":["reserve","foreign","replay","cancel"],"outcome":"refused"}
+]

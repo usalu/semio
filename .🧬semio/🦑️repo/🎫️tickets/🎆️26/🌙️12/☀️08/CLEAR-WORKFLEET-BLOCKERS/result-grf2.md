@@ -1,0 +1,22 @@
+# GRF2: follow-ups of GRF (2026-12-13)
+
+L = `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph`
+
+## Done
+1. Playground component scan cache (`L/📥️inference/🎮️playground-targets/🟨️.mjs`): the Cargo-manifest scan moved out of `playgroundPreparationTargets` into `playgroundComponentScanV1`, run through `memoizedObservedAsyncComputationV1` keyed by `playgroundCatalogDigestV1` (sha256 of workspace root, config files, catalog contributions; 4 digests kept). A hit validates the recorded rows against the live tree, replays them into the asking observation (the same primitive `sharedSetupV1` uses), returns fresh copies of the maps, and still reports one heartbeat. A moved manifest rescans. `playgroundComponentScanCountsV1` exposes computed/reused.
+   Test `L/📥️inference/🧪️tests/🎮️playground-scan-share/🟦️.ts` (5): computed once then reused; replayed rows equal the first scan's rows and equal the rows of an independent uncached scan (different digest, same manifests); copies are not shared; a rewritten manifest rescans and the new answer is served; a hit heartbeats once.
+2. Owner-record superset rule (new `L/📥️inference/📦️project-nodes/🧩️owner-cover/🟨️.mjs`, `.d.mts`): each stored `np/<stem>.json` gets a `<stem>.selection.json` naming its selected targets/inputs (written once after the owner is inferred). Before an owner is inferred, `coverOwnerRecordV1` looks for a record of the same owner whose targets are a strict superset and whose inputs are the same set, requires the stored digest to equal the digest of the very key the wide selection asks (same head, root, declaration, inputs), projects `targets` to the asked ones (refuses a failed record or a missing target), and imports it under the narrow key via `importProjectRecordV1`. The record's observation rows travel along, so the normal lookup revalidates them against the tree. Wired in `📦️project-nodes/🟨️.mjs` (cover before `observeProjectInferenceV1`, sidecar after). Failure of the cover is a miss.
+   Test `🧩️owner-cover/🧪️tests/🟦️.ts` (5) + CPython oracle `🐍️.py`: hit with projected value and carried rows; chaining; no answer when inputs, head or declaration differ (imports stay empty); no answer for a failed record, missing target, equal or whole selection; covering stems equal the Python model on 80 seeded directories.
+3. Sibling re-seed between owner waves (new `L/📥️load/🔄️sibling-reseed/🟦️.ts`, schema limits 15 s interval, 256 owners and 8 files per look): the directory listing is the index (name, size, mtime ledger; consumed files never reopened; own scope, foreign format, oversize skipped; partial segments before whole memos), and a large memo is consumed in slices through one resumable cursor, so a 159 MB memo costs a slice per look. Wired in `📥️load/🟦️.ts`: `reseed.look()` at the start of every owner run (throttled; first look one interval after creation because the start seed just read everything), `close()` in `finally` of the discovery.
+   Test `🔄️sibling-reseed/🧪️tests/🟦️.ts` (4): a memo and a segment published later are picked up and nothing is read twice; 5 owners at 2 per look consume as 2,2,1,0,0 and equal the CPython model; own/foreign/damaged/known are never seeded; interval throttle and abort.
+4. Owner discovery through the heavy-owner farm: skipped. `discoverThrough` in `📥️load/🟦️.ts` already asks the owner pool (`pool.discover`) when `pool.ready()` and the heavy child for heavy owners; the remaining serialization (551 owners one after the other) lives in `closeBuildOwnerAdmissionV1` round concurrency, which is a different change and was not analysed here.
+
+## Verified by
+- bun tests via `repo test-file`: playground-scan-share 5/0, owner-cover 5/0, sibling-reseed 4/0, shared-setup, owner-key-text, present, sibling-seed, segments, root-rebase all green.
+- `repo typecheck` of load, sibling-reseed, owner-cover and project-nodes: 0 errors.
+- No cargo run.
+
+## Not done / notes
+- `🔭️look-job` test fails on `withTakeLookScopeV1(...,signal))`: another lane changed that call to `{reask:true}`; not caused by this change.
+- Effect on inference time is unmeasured (needs install and a real `show projects`). The projection assumes the per-target answer of an owner does not depend on which other targets were selected; the fallback is inference as before when the record is a failure or lacks a target.
+- The scan cache is process-wide (4 digests) and not released by `releaseInferenceMemoryV1`.

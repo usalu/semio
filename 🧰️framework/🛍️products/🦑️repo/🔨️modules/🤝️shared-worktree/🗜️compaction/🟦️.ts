@@ -19,7 +19,7 @@ export const compactionDefaultsV1:CompactionSettingsV1=Object.freeze({automatic:
 export type SnapshotRefV1=Readonly<{origin:string;hlc:string;file:string;bytes:number;mtimeMs:number;cursors:Readonly<Record<string,FleetCursorV1>>}>;
 
 /** 🪄️ Why an origin does not hold the retirement back: `stale` (silent longer than `staleHours`), `off` (synchronisation off), `retired` (left the fleet) or `unattested` (never attested; its first start folds from the snapshot). */
-export type BlockerV1="stale"|"off"|"retired"|"unattested";
+export type BlockerV1="stale"|"off"|"retired"|"unattested"|"behind";
 
 /** 🪬️ The segments of one origin that may go: `limit` is the first segment that stays, `holder` the origin whose attested cursor set it (null when the snapshot or the head did). */
 export type OriginPlanV1=Readonly<{segments:readonly number[];bytes:number;limit:number;holder:string|null}>;
@@ -147,9 +147,21 @@ export async function readHoldersV1(storeRoot:string,now:number,staleMillisecond
  return {holders,ignored};
 }
 
-/** 🍯️ Decides which journal segments may be removed: a segment of an origin goes when it lies wholly below the snapshot's cursor for that origin, below the head segment, below every holder's attested cursor for that origin, and is at least `safetyMilliseconds` old; the removable segments are always a prefix of the origin's journal. Reads only; nothing is removed. */
-export async function planRetirementV1(storeRoot:string,snapshot:Pick<SnapshotRefV1,"file"|"hlc"|"cursors">,options:Readonly<{now:number;safetyMilliseconds:number;staleMilliseconds:number;signal?:AbortSignal}>):Promise<RetirementPlanV1>{
- const {holders,ignored}=await readHoldersV1(storeRoot,options.now,options.staleMilliseconds,options.signal),origins:Record<string,OriginPlanV1>={};
+/** 🧗️ The origins whose attestation declares the capability `snapshot-resume` (new code sets it); an attestation that is missing, unreadable or without it does not count. */
+export async function readResumersV1(storeRoot:string):Promise<ReadonlySet<string>>{
+ const found=new Set<string>();
+ for(const origin of await listOriginsV1(storeRoot)){
+  try{const value=JSON.parse(await readFile(join(storePathsV1(storeRoot).origins,origin,"attest.json"),"utf8")) as {capabilities?:unknown};if(Array.isArray(value.capabilities)&&value.capabilities.includes("snapshot-resume"))found.add(origin);}catch{}
+ }
+ return found;
+}
+
+/** 🍯️ Decides which journal segments may be removed (a holder that attests `snapshot-resume` and is `behindEvents` or more events behind the heads is ignored with the typed reason `behind`, as a replica of that distance resumes from the snapshot; a holder without the capability keeps the old floor): a segment of an origin goes when it lies wholly below the snapshot's cursor for that origin, below the head segment, below every holder's attested cursor for that origin, and is at least `safetyMilliseconds` old; the removable segments are always a prefix of the origin's journal. Reads only; nothing is removed. */
+export async function planRetirementV1(storeRoot:string,snapshot:Pick<SnapshotRefV1,"file"|"hlc"|"cursors">,options:Readonly<{now:number;safetyMilliseconds:number;staleMilliseconds:number;behindEvents?:number;signal?:AbortSignal}>):Promise<RetirementPlanV1>{
+ const read=await readHoldersV1(storeRoot,options.now,options.staleMilliseconds,options.signal),origins:Record<string,OriginPlanV1>={},ignored:Record<string,BlockerV1>={...read.ignored},holders:Record<string,Readonly<Record<string,FleetCursorV1>>>={};
+ const heads=new Map<string,FleetHeadV1|undefined>(),resumers=options.behindEvents===undefined?new Set<string>():await readResumersV1(storeRoot);
+ if(options.behindEvents!==undefined)for(const origin of await listOriginsV1(storeRoot))heads.set(origin,await readHeadV1(storeRoot,origin));
+ for(const [holder,cursors] of Object.entries(read.holders)){if(options.behindEvents!==undefined&&resumers.has(holder)&&estimateEventsBehindV1(cursors,heads,holder)>=options.behindEvents)ignored[holder]="behind";else holders[holder]=cursors;}
  let segments=0,bytes=0;
  for(const origin of await listOriginsV1(storeRoot)){
   cancelled(options.signal);
@@ -221,14 +233,29 @@ async function restoreTrash(storeRoot:string,names?:readonly string[]):Promise<n
 /** 🪆️ Puts back every blob a reclaim that died had set aside in `v1/trash`; the compaction lock must be held. Returns how many were put back. */
 export async function recoverTrashV1(storeRoot:string):Promise<number>{return restoreTrash(storeRoot);}
 
+/** 🧺️ The blobs the attestations of the origins still name (`queue.blobs`: puts that worker queued and has not applied yet), so a reclaim never strands a head a worker has yet to apply; every attestation counts, or only those not older than `staleMilliseconds` when it is given. Missing, unreadable and malformed attestations name nothing (twin of `attested_blobs` of the Rust compaction).
+ * @see ../🩺️attest/🧬️schema/🔣️.json `Attestation.queue` */
+export async function attestedBlobsV1(storeRoot:string,now:number,staleMilliseconds?:number):Promise<ReadonlySet<string>>{
+ const found=new Set<string>();
+ for(const origin of await listOriginsV1(storeRoot)){
+  let value:{originId?:unknown;wallMs?:unknown;queue?:{blobs?:unknown}};
+  try{value=JSON.parse(await readFile(join(storePathsV1(storeRoot).origins,origin,"attest.json"),"utf8")) as typeof value;}catch{continue;}
+  if(typeof value!=="object"||value===null||value.originId!==origin)continue;
+  if(staleMilliseconds!==undefined&&typeof value.wallMs==="number"&&now-value.wallMs>staleMilliseconds)continue;
+  if(Array.isArray(value.queue?.blobs))for(const sha of value.queue.blobs)if(typeof sha==="string"&&/^[0-9a-f]{64}$/u.test(sha))found.add(sha);
+ }
+ return found;
+}
+
 /** 🛷️ Reclaims blobs that nothing refers to: a blob goes when no entry of the snapshot, no retrievable record of a conflict ledger, no delete batch of the last 24 h (the trash, see `🧯️delete-breaker/🗑️ledger`) and no event after the snapshot's cursors (a put, or a delete naming it as its `base`) names it and it is at least `safetyMilliseconds` old. A blob is first renamed into `v1/trash`; then the events appended meanwhile are read again, and the blob is put back if it is named now or if its modification time changed since the scan (the publisher of a blob that already exists touches it before it appends its event, see `storeBlobV1`), and deleted only otherwise, so a publish that raced with the reclaim never ends with an event whose blob is gone. A segment the reading needs having vanished (another compaction passed this snapshot) puts everything back and stops. Without `apply` it only measures. The compaction lock must be held. Hooks for tests: `referenced` (hashes the caller already collected from the snapshot), `scanned` (after a candidate was measured), `between` (after a batch was set aside, with its hashes). */
-export async function reclaimBlobsV1(storeRoot:string,snapshot:SnapshotRefV1,options:Readonly<{now:number;safetyMilliseconds:number;apply:boolean;signal?:AbortSignal;progress?:(done:number,total:number,blobs:number,bytes:number)=>void;batch?:number;referenced?:Set<string>;scanned?:(sha256:string)=>Promise<void>;between?:(held:readonly string[])=>Promise<void>}>):Promise<ReclaimResultV1>{
+export async function reclaimBlobsV1(storeRoot:string,snapshot:SnapshotRefV1,options:Readonly<{now:number;safetyMilliseconds:number;staleMilliseconds?:number;apply:boolean;signal?:AbortSignal;progress?:(done:number,total:number,blobs:number,bytes:number)=>void;batch?:number;referenced?:Set<string>;scanned?:(sha256:string)=>Promise<void>;between?:(held:readonly string[])=>Promise<void>}>):Promise<ReclaimResultV1>{
  const {blobs:directory}=storePathsV1(storeRoot),trash=trashDirectory(storeRoot),limit=options.now-options.safetyMilliseconds,referenced=options.referenced??new Set<string>(),seen:Record<string,FleetCursorV1>={...snapshot.cursors},batchSize=options.batch??2048,token=randomBytes(6).toString("hex");
  let scanned=0,blobs=0,bytes=0,pending=0,pendingBytes=0,restored=0,aborted=false;
  const result=():ReclaimResultV1=>({scanned,blobs,bytes,pending,pendingBytes,restored,aborted});
  if(options.apply){await ensureStoreDirectoryV1(storeRoot,trash);restored+=await restoreTrash(storeRoot);}
  if(options.referenced===undefined)await scanSnapshotV1(snapshot.file,snapshot.hlc,sha=>{referenced.add(sha);});
  for(const sha of await conflictHashesV1(storeRoot))referenced.add(sha);
+ for(const sha of await attestedBlobsV1(storeRoot,options.now,options.staleMilliseconds))referenced.add(sha);
  await trashHashesV1(storeRoot,options.now,sha=>{referenced.add(sha);});
  const refresh=async():Promise<boolean>=>{
   for(const origin of await listOriginsV1(storeRoot)){
@@ -347,7 +374,7 @@ export async function storeReportV1(storeRoot:string,settings:CompactionSettings
  const newest=(await listSnapshotsV1(storeRoot))[0],plan=newest===undefined?undefined:await planRetirementV1(storeRoot,newest,{now,safetyMilliseconds:settings.safetyHours*hourMilliseconds,staleMilliseconds:settings.staleHours*hourMilliseconds,signal}),record=await readCompactionRecordV1(storeRoot);
  let blobs:StoreReportV1["reclaimable"]["blobs"]=null;
  if(deep&&newest!==undefined){
-  try{const measured=await reclaimBlobsV1(storeRoot,newest,{now,safetyMilliseconds:settings.safetyHours*hourMilliseconds,apply:false,signal});blobs=measured.aborted?null:{count:measured.blobs,bytes:measured.bytes,pending:measured.pending,pendingBytes:measured.pendingBytes};}
+  try{const measured=await reclaimBlobsV1(storeRoot,newest,{now,safetyMilliseconds:settings.safetyHours*hourMilliseconds,staleMilliseconds:settings.staleHours*hourMilliseconds,apply:false,signal});blobs=measured.aborted?null:{count:measured.blobs,bytes:measured.bytes,pending:measured.pending,pendingBytes:measured.pendingBytes};}
   catch(error){if(signal?.aborted===true)throw error;}
  }
  return {journal:{origins,segments,bytes},snapshot:newest===undefined?null:{origin:newest.origin,hlc:newest.hlc,ageSeconds:Math.max(0,Math.floor((now-newest.mtimeMs)/1000)),bytes:newest.bytes},reclaimable:{segments:plan?.segments??0,bytes:plan?.bytes??0,blobs},last:record===undefined?null:{wallMs:record.wallMs,blobs:record.blobs.removed,blobBytes:record.blobs.bytes,pending:record.blobs.pending,pendingBytes:record.blobs.pendingBytes}};

@@ -3,7 +3,7 @@
 //! @see ../🧩️shard/🟦️.ts
 
 use semio_framework_io_ordered_json::Json;
-use semio_framework_native_image_attach::{attach as attach_image, attempt_of};
+use semio_framework_native_image_attach::{attach as attach_image, attempt_of, program};
 use semio_framework_native_image_grow::{at, Control, ImageLease, Leased, Row};
 use std::{collections::BTreeMap, fs, io::Write, path::{Path, PathBuf}, sync::LazyLock, time::Duration};
 
@@ -95,8 +95,8 @@ pub fn append_grown(directory: &Path, id: &str, capacity_bytes: i64, at_ms: u64)
 }
 
 fn cap_bytes(platform: &str, rule: &Json) -> i64 {
-    let key = match platform { "darwin" => "darwin", "linux" => "linux", "win32" | "windows" => "windows", _ => return 0 };
-    let declared = int(at(&SHARD, &["maximumImageBytes", key]));
+    if platform != "darwin" { return 0; }
+    let declared = int(at(&SHARD, &["maximumImageBytes", "darwin"]));
     let own = rule.get("maximumImageBytes").and_then(Json::as_f64).map_or(declared, |limit| declared.min(limit as i64));
     volume_bytes(rule).map_or(own, |total| own.min(volume_scaled(&["volume", "imageMaximum"], total)))
 }
@@ -115,9 +115,9 @@ fn want_bytes(rule: &Json, need: i64) -> i64 {
     shard("minimumImageBytes").max((raw + align() - 1).div_euclid(align()) * align())
 }
 
-/// 🧭️ How a platform stretches an image: `online`, `detached` or `unsupported`.
+/// 🧭️ How a platform stretches an image: `detached` (macOS) or `unsupported`.
 pub fn mode(platform: &str) -> &'static str {
-    match at(&GROWTH, &["modes", if platform == "win32" { "windows" } else { platform }]).as_str() { Some("online") => "online", Some("detached") => "detached", _ => "unsupported" }
+    match at(&GROWTH, &["modes", platform]).as_str() { Some("detached") => "detached", _ => "unsupported" }
 }
 
 /// 📊️ The numbers that decide the growth of one image.
@@ -133,7 +133,13 @@ pub fn plan(platform: &str, rule: &Json, facts: &Facts) -> Plan {
     let mode = mode(platform);
     let no = |action: &'static str, reason: &'static str, target: i64| Plan { action, mode, reason, target_bytes: target, delta_bytes: target - facts.capacity_bytes };
     if mode == "unsupported" { return no("refused", "unsupported", facts.capacity_bytes); }
-    let cap = align_down(cap_bytes(platform, rule));
+    let base = align_down(cap_bytes(platform, rule));
+    let platform_cap = align_down(volume_bytes(rule).map_or(cap_bytes(platform, &Json::obj()), |total| cap_bytes(platform, &Json::obj().with("volumeBytes", Json::Int(total)))));
+    let hosted = at(&SHARD, &["volume", "hostGrowth"]);
+    let extra = int(at(hosted, &["maximumBytes"])).min(int(at(hosted, &["minimumBytes"])).max(facts.host_free_bytes * int(at(hosted, &["shareBasisPoints"])) / 10000));
+    let cap = if facts.capacity_bytes >= platform_cap && facts.capacity_bytes >= base {
+        base.max(align_down(int(at(hosted, &["imageMaximumBytes"])).min(volume_bytes(rule).map_or(i64::MAX, |total| volume_scaled(&["volume", "imageMaximum"], total))).min(rule.get("maximumImageBytes").and_then(Json::as_f64).map_or(i64::MAX, |limit| limit as i64)).min(facts.capacity_bytes + extra)))
+    } else { base };
     if facts.capacity_bytes >= cap { return no("none", "at-cap", facts.capacity_bytes); }
     let peak = facts.used_bytes.max(facts.measured_bytes.unwrap_or(0));
     if peak * 100 < facts.capacity_bytes * growth("growAtPercent") { return no("none", "below-threshold", facts.capacity_bytes); }
@@ -245,7 +251,7 @@ impl Darwin<'_> {
             control.check()?;
             let lifecycle = at(&SHARD, &["lifecycle", "darwin"]);
             let arguments = fill(at(lifecycle, &["detachArguments"]), &[("mountPoint", mount.clone())]);
-            let error = match call(self.run, at(lifecycle, &["detachProgram"]).as_str().unwrap_or(""), &arguments) { Ok(_) => return Ok(()), Err(error) => error };
+            let error = match call(self.run, &program(at(lifecycle, &["detachProgram"]).as_str().unwrap_or("")), &arguments) { Ok(_) => return Ok(()), Err(error) => error };
             control.check()?;
             if !detach_busy(&error) { return Err(error); }
             if !mounted(&layout.mount_point) { return Ok(()); }
@@ -271,7 +277,7 @@ impl Darwin<'_> {
             if error == "cancelled" || detach_busy(&error) { return Err(error); }
             let lifecycle = at(&SHARD, &["lifecycle", "darwin"]);
             let arguments = fill(at(lifecycle, &["forceDetachArguments"]), &[("mountPoint", layout.mount_point.to_string_lossy().into_owned())]);
-            call(self.run, at(lifecycle, &["detachProgram"]).as_str().unwrap_or(""), &arguments).map_err(|_| error)?;
+            call(self.run, &program(at(lifecycle, &["detachProgram"]).as_str().unwrap_or("")), &arguments).map_err(|_| error)?;
         }
         if mounted(&layout.mount_point) { return Err(format!("Shard {} is still mounted at {}", layout.id, layout.mount_point.display())); }
         Ok(())
@@ -303,7 +309,7 @@ impl World for Darwin<'_> {
         let lifecycle = at(&SHARD, &["lifecycle", "darwin"]);
         let stretched = (|| {
             let arguments = fill(at(lifecycle, &["resizeArguments"]), &[("megabytes", (capacity_bytes / 1048576).to_string()), ("image", layout.image.to_string_lossy().into_owned())]);
-            call(self.run, at(lifecycle, &["resizeProgram"]).as_str().unwrap_or(""), &arguments)?;
+            call(self.run, &program(at(lifecycle, &["resizeProgram"]).as_str().unwrap_or("")), &arguments)?;
             let receipt = Json::obj().with("version", Json::Int(1)).with("id", Json::str(layout.id.as_str())).with("key", layout.key.as_deref().map_or(Json::Null, Json::str)).with("capacityBytes", Json::Int(capacity_bytes));
             fs::write(&layout.receipt, format!("{}\n", receipt.compact())).map_err(|error| error.to_string())
         })();

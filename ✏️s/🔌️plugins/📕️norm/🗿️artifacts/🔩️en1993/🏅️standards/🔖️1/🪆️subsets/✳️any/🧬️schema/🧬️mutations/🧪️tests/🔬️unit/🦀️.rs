@@ -460,7 +460,7 @@ fn case_editor_dispatch_and_operation_codecs_round_trip() {
 
     let before = base();
     let entry = design_case::entry::<En1993Cases>("C93-01").expect("catalogue entry");
-    let case = design_case::seed::<En1993Cases>(&entry, "case-test");
+    let case = semio_s_artifact_norm_en1993_model::CaseRow::from(&design_case::seed::<En1993Cases>(&entry, "case-test"));
     let key = case.numbers[0].id.clone();
     let insert = NormEdit::InsertItem { path: "cases".into(), index: 0, value: Some(case.to_value()) };
     let inserted = crate::resolve(&before, &insert).expect("resolve insert").remove(0);

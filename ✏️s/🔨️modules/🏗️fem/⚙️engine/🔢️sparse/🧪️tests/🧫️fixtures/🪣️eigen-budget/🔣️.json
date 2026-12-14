@@ -1,0 +1,120 @@
+{
+ "scalarBytes": 8,
+ "indexBytes": 4,
+ "factorEntryBytes": 16,
+ "blockMatrices": 5,
+ "matrixCopies": 3,
+ "limitBytes": 673946012,
+ "cases": [
+  {
+   "order": 950,
+   "modes": 3,
+   "entries": 15200,
+   "factorEntries": 114000,
+   "blockColumns": 11,
+   "blockCeiling": 64,
+   "bytes": 4814612,
+   "admitted": true
+  },
+  {
+   "order": 21000,
+   "modes": 3,
+   "entries": 294000,
+   "factorEntries": 5250000,
+   "blockColumns": 11,
+   "blockCeiling": 64,
+   "bytes": 148596012,
+   "admitted": true
+  },
+  {
+   "order": 21000,
+   "modes": 3,
+   "entries": 294000,
+   "factorEntries": 105000000,
+   "blockColumns": 11,
+   "blockCeiling": 64,
+   "bytes": 1744596012,
+   "admitted": false
+  },
+  {
+   "order": 78956,
+   "modes": 8,
+   "entries": 1105384,
+   "factorEntries": 7895600,
+   "blockColumns": 16,
+   "blockCeiling": 64,
+   "bytes": 369198268,
+   "admitted": true
+  },
+  {
+   "order": 78956,
+   "modes": 8,
+   "entries": 1105384,
+   "factorEntries": 47373600,
+   "blockColumns": 16,
+   "blockCeiling": 64,
+   "bytes": 1000846268,
+   "admitted": false
+  },
+  {
+   "order": 500000,
+   "modes": 3,
+   "entries": 7000000,
+   "factorEntries": 50000000,
+   "blockColumns": 11,
+   "blockCeiling": 64,
+   "bytes": 2338000012,
+   "admitted": false
+  },
+  {
+   "order": 10,
+   "modes": 10,
+   "entries": 100,
+   "factorEntries": 55,
+   "blockColumns": 10,
+   "blockCeiling": 10,
+   "bytes": 8612,
+   "admitted": true
+  },
+  {
+   "order": 10,
+   "modes": 11,
+   "entries": 100,
+   "factorEntries": 55,
+   "blockColumns": 10,
+   "blockCeiling": 10,
+   "bytes": 8612,
+   "admitted": true
+  },
+  {
+   "order": 1,
+   "modes": 1,
+   "entries": 1,
+   "factorEntries": 0,
+   "blockColumns": 1,
+   "blockCeiling": 1,
+   "bytes": 100,
+   "admitted": true
+  },
+  {
+   "order": 200000,
+   "modes": 40,
+   "entries": 2800000,
+   "factorEntries": 0,
+   "blockColumns": 80,
+   "blockCeiling": 192,
+   "bytes": 1639200012,
+   "admitted": false
+  },
+  {
+   "order": 30,
+   "modes": 3,
+   "entries": 400,
+   "factorEntries": 400,
+   "blockColumns": 11,
+   "blockCeiling": 30,
+   "bytes": 57172,
+   "admitted": true
+  }
+ ]
+}

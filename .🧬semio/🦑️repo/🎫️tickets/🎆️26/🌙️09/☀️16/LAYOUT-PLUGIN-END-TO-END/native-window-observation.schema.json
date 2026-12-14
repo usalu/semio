@@ -1,0 +1,57 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "pid",
+    "stateScopeId",
+    "spaceId",
+    "documentId",
+    "windowId",
+    "editWitness",
+    "screenshotSha256",
+    "accessibilitySha256"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "pid": {
+      "type": "integer",
+      "minimum": 2
+    },
+    "stateScopeId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "spaceId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "documentId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "windowId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "editWitness": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "screenshotSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "accessibilitySha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

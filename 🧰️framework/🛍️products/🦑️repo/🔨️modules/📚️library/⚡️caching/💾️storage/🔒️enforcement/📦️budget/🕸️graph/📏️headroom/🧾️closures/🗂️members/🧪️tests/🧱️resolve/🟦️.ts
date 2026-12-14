@@ -29,13 +29,13 @@ const indexText=(group:string,rows:readonly object[])=>[encodeMemberHeaderV1(gro
 
 const SESSION_CREDIT_V1=16764800;
 const readSessionV1=(worker:string,cwd:string,packets:readonly string[]):string[]=>{
- const input=packets.map(packet=>JSON.stringify({version:1,maximumReplyBytes:SESSION_CREDIT_V1})+"\n"+packet+"\n").join("")+"null\n",run=spawnSync(process.versions.bun?"node":process.execPath,["--max-old-space-size="+P.heapMiB,"--input-type=module","-e","const module=await import(process.argv[1]);await module.runCapturedBuildSourceV1();",pathToFileURL(worker).href],{input,cwd,encoding:"utf8",maxBuffer:P.maximumResultBytes});
+ const input=packets.map(packet=>JSON.stringify({version:1,maximumReplyBytes:SESSION_CREDIT_V1})+"\n"+packet+"\n").join("")+"null\n",run=spawnSync(process.versions.bun?"node":process.execPath,["--max-old-space-size="+P.heapMiB,"--experimental-transform-types","--no-warnings","--input-type=module","-e","const module=await import(process.argv[1]);await module.runCapturedBuildSourceV1();",pathToFileURL(worker).href],{input,cwd,encoding:"utf8",maxBuffer:P.maximumResultBytes});
  if(run.status!==0)throw Error(run.stderr);
  return run.stdout.split("\n").filter(Boolean);
 };
 
 test("a group is proven from its index and stamps alone: hashes come from the index, references and links from full rows, and no leaf is left for the child to read",()=>{
- const group="selections/"+a,leaves:Leaf[]=[{name:"np/"+"1".repeat(24)+".json",kind:"inference",bytes:100,ino:10,mtime:500},{name:"ob/"+d+".br",kind:"observation",bytes:50,ino:11,mtime:501}];
+ const group="selections/"+a,leaves:Leaf[]=[{name:"np/"+"1".repeat(24)+"-"+"a".repeat(12)+".json",kind:"inference",bytes:100,ino:10,mtime:500},{name:"ob/"+d+".br",kind:"observation",bytes:50,ino:11,mtime:501}];
  const rows=[fullMemberRowV1({n:leaves[0]!.name,b:100,h:hash("np"),k:"inference",s:memberStamp(10,100,500),x:300,g:null,r:[source("c")],l:[{p:"ob/"+d+".br",m:"block"}]}),fullMemberRowV1({n:leaves[1]!.name,b:50,h:hash("ob"),k:"observation",s:memberStamp(11,50,501),x:90,g:null,r:[],l:[]})];
  const state=build(),proof=proofOf(),indexRow={path:join(root,"inference",group,"members.jsonl"),stamp:stamp7(1,1,1),kind:"member-index",bytes:900,allocatedBytes:4096,modified:0}as any,text=indexText(group,rows);
  state.texts.set(indexRow.path,text);proof.rows.set(indexRow.path,indexRow);
@@ -48,14 +48,14 @@ test("a group is proven from its index and stamps alone: hashes come from the in
 });
 
 test("a block link to a missing observation keeps every inventory, a link that may not be missing refuses the proof",()=>{
- const group="contexts/"+b,leaf:Leaf={name:"np/"+"2".repeat(24)+".json",kind:"inference",bytes:10,ino:20,mtime:600};
+ const group="contexts/"+b,leaf:Leaf={name:"np/"+"2".repeat(24)+"-"+"a".repeat(12)+".json",kind:"inference",bytes:10,ino:20,mtime:600};
  const make=(link:{p:string;m?:"block"})=>{const state=build(),proof=proofOf(),index={path:join(root,"inference",group,"members.jsonl"),stamp:stamp7(2,2,2),kind:"member-index",bytes:500,allocatedBytes:4096,modified:0}as any,row=rowOf(group,leaf);state.texts.set(index.path,indexText(group,[fullMemberRowV1({n:leaf.name,b:10,h:hash("x"),k:"inference",s:memberStamp(20,10,600),x:20,g:null,r:[],l:[link]})]));proof.rows.set(index.path,index);proof.rows.set(row.path,row);return{state,proof};};
  const tolerated=make({p:"np/ob/"+d+".br",m:"block"});tolerated.state.run(tolerated.proof);expect(tolerated.proof.retainAll).toBe(true);expect(tolerated.state.missing).toEqual([join(root,"inference",group,"np","ob",d+".br")]);
  const refused=make({p:"mr/pk-1-"+"e".repeat(16)+".idx"});expect(()=>refused.state.run(refused.proof)).toThrow("Complete retained closure publication required");try{refused.state.run(refused.proof);}catch(error){expect((error as Error).name).toBe("IncompleteClosureRefusalV1");expect((error as{path:string}).path).toBe(join(root,"inference",group,"mr","pk-1-"+"e".repeat(16)+".idx"));}
 });
 
 test("a leaf the index cannot vouch for, a stale stamp, a light row, a missing or oversized index each leave the group unproven and every inventory retained",()=>{
- const group="selections/"+c,fresh:Leaf={name:"np/"+"3".repeat(24)+".json",kind:"inference",bytes:10,ino:30,mtime:700},other:Leaf={name:"ip/"+"4".repeat(24)+".json",kind:"precision",bytes:20,ino:31,mtime:701};
+ const group="selections/"+c,fresh:Leaf={name:"np/"+"3".repeat(24)+"-"+"a".repeat(12)+".json",kind:"inference",bytes:10,ino:30,mtime:700},other:Leaf={name:"ip/"+"4".repeat(24)+".json",kind:"precision",bytes:20,ino:31,mtime:701};
  const trial=(text:string|undefined,indexBytes=100)=>{const state=build(),proof=proofOf(),rows=[rowOf(group,fresh),rowOf(group,other)];for(const row of rows)proof.rows.set(row.path,row);if(text!==undefined){const index={path:join(root,"inference",group,"members.jsonl"),stamp:stamp7(3,3,3),kind:"member-index",bytes:indexBytes,allocatedBytes:4096,modified:0}as any;state.texts.set(index.path,text);proof.rows.set(index.path,index);}state.run(proof);return{proof,rows};};
  const light=lightMemberRowV1({n:fresh.name,b:10,h:hash("l"),k:"inference",s:memberStamp(30,10,700)}),full=fullMemberRowV1({n:other.name,b:20,h:hash("f"),k:"precision",s:memberStamp(31,20,701),x:40,g:null,r:[],l:[]}),stale=fullMemberRowV1({n:other.name,b:20,h:hash("f"),k:"precision",s:memberStamp(31,20,999),x:40,g:null,r:[],l:[]});
  const missing=trial(undefined);expect(missing.rows.map(row=>row.hash)).toEqual([undefined,undefined]);expect(missing.proof.retainAll).toBe(true);expect(missing.proof.unproven).toBe(2);
@@ -93,7 +93,7 @@ test("inventories are vouched by their content-addressed name and retirement-pin
 });
 
 test("a prepared retirement member keeps its planned hash when the index cannot vouch for it",()=>{
- const group="selections/"+d,leaf:Leaf={name:"np/"+"5".repeat(24)+".json",kind:"inference",bytes:10,ino:50,mtime:900},state=build(),proof=proofOf(),row=rowOf(group,leaf);row.expectedHash=hash("planned");proof.rows.set(row.path,row);
+ const group="selections/"+d,leaf:Leaf={name:"np/"+"5".repeat(24)+"-"+"a".repeat(12)+".json",kind:"inference",bytes:10,ino:50,mtime:900},state=build(),proof=proofOf(),row=rowOf(group,leaf);row.expectedHash=hash("planned");proof.rows.set(row.path,row);
  state.run(proof);expect(row.hash).toBe(hash("planned"));expect(row.trusted).toBe(true);expect(proof.retainAll).toBe(true);
 });
 
@@ -111,7 +111,7 @@ test("a group indexed through the real read child is proven by the closure resol
  const image=mkdtempSync(join(tmpdir(),"mr-")),id="9".repeat(64),group="selections/"+id,directory=join(image,"inference",group),observation=Buffer.from("[]"),key=hash(observation),closure=hash("closure"),body=JSON.stringify({value:"SEMIO_SOURCE_CLOSURE_"+closure}),header=JSON.stringify({authorityObservations:[],blocks:[key],digest:hash("d"),observations:[],resultSha256:hash(body)});
  try{
   mkdirSync(join(directory,"np","ob"),{recursive:true});
-  const leaf=join(directory,"np","1".repeat(24)+".json"),block=join(directory,"np","ob",key+".br");
+  const leaf=join(directory,"np","1".repeat(24)+"-"+"a".repeat(12)+".json"),block=join(directory,"np","ob",key+".br");
   writeFileSync(leaf,brotliCompressSync(Buffer.from(header+"\n"+body)));writeFileSync(block,brotliCompressSync(observation));
   const worker=fileURLToPath(new URL("../../../👷️closure-read-worker/🟨️.mjs",import.meta.url)),report=await indexBuildGraphMembersV1(image,{lease:async()=>({release(){}}),read:async(requests,accept)=>{const lines=readSessionV1(worker,image,requests.map(request=>JSON.stringify({files:[request],imageRoot:image,remainingBytes:P.maximumProofBytes,root:process.cwd()})));requests.forEach((request,at)=>accept(request,JSON.parse(lines[at]!)));}},{cancelled:()=>false,progress:()=>{}});
   expect(report).toMatchObject({indexed:2,refused:0,busy:0});

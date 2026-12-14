@@ -12,8 +12,9 @@ import {CARGO_PROVENANCE_RECEIPT_MAX_BYTES_V1} from "../../../../../../../🔨�
 import {repositoryCargoCompilerInputsV1} from "../../../🏃️process/🦀️cargo/📥️dependencies/🟦️.ts";
 import type {CargoDependencyNetworkV1} from "../../../🏃️process/🦀️cargo/📥️dependencies/📋️contract/🟦️.ts";
 import { requestedCompilerAdmissionControlV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
-import { readFileSync, realpathSync, statfsSync } from "node:fs";
-import {isArtifactCompilerFullV1,retryArtifactCompilerFullV1} from "./💽️recovery/🟦️.ts";
+import {readFileSync,realpathSync} from "node:fs";
+import {nativeStatfsSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+import {isArtifactCompilerFullV1,retryArtifactCompilerFullV1,retryArtifactCompilerTempfailV1} from "./💽️recovery/🟦️.ts";
 import {collectAfterOutOfSpaceV1,reportLaneFullV1,unitCacheRootV1} from "../../🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts";
 import {LANE_OWNER_VARIABLE_V1,parseLaneOwnerV1} from "../../🦀️cargo/🗃️unit-cache/🧵️lane/🔐️ownership/🟦️.ts";
 import {checkResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -141,9 +142,9 @@ export async function withRepositoryCargoArtifactPlanV1<T>(manifest: string, arg
 export async function buildRepositoryCargoArtifacts(manifest: string, args: string[], root: string, options: RepositoryCargoArtifactOptionsV1): Promise<void> {
   return withScriptInvocationCapacityReadyV1(options.invocation,async()=>{
    const authority=readNativeCallerAuthorityV1(options.invocation.capabilities),environment=scriptInvocationEnvironment(options.invocation,{...(options.environment??process.env),SEMIO_BUILD_MODE:authority.original.buildMode}),language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],environment).language;
-   return retryArtifactCompilerFullV1(()=>withRepositoryCargoArtifactPlanV1(manifest,args,root,options,"produce",plan=>plan.produce()),{
+   return retryArtifactCompilerFullV1(()=>retryArtifactCompilerTempfailV1(()=>withRepositoryCargoArtifactPlanV1(manifest,args,root,options,"produce",plan=>plan.produce()),{check:()=>checkResourceLeaseControl(options.control),signal:options.control.signal}),{
     check:()=>checkResourceLeaseControl(options.control),
-    recover:()=>withRepositoryCompilerStoreV1(root,authority.original.buildMode,options.control,environment,async store=>{const cache=unitCacheRootV1(store.root),volume=statfsSync(cache);await collectAfterOutOfSpaceV1({root:cache,capacityBytes:Number(volume.blocks)*volume.bsize,language,report:line=>process.stderr.write(line+"\n")});})
+    recover:()=>withRepositoryCompilerStoreV1(root,authority.original.buildMode,options.control,environment,async store=>{const cache=unitCacheRootV1(store.root),volume=nativeStatfsSyncV1(cache);await collectAfterOutOfSpaceV1({root:cache,capacityBytes:Number(volume.blocks)*volume.bsize,language,report:line=>process.stderr.write(line+"\n")});})
    });
   });
 }

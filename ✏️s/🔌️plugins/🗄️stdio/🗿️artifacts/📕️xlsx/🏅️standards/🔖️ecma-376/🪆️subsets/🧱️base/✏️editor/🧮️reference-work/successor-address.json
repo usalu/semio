@@ -1,0 +1,24 @@
+[
+  {
+    "partPath": "xl/worksheets/sheet1.xml",
+    "namespaceUri": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+    "nodePath": [
+      3,
+      2,
+      1
+    ],
+    "hash": "0000000000000001",
+    "revision": "0000000000000001"
+  },
+  {
+    "partPath": "xl/worksheets/ü.xml",
+    "namespaceUri": "http://purl.oclc.org/ooxml/spreadsheetml/main",
+    "nodePath": [
+      0,
+      0,
+      0
+    ],
+    "hash": "fedcba9876543210",
+    "revision": "fedcba9876543210"
+  }
+]

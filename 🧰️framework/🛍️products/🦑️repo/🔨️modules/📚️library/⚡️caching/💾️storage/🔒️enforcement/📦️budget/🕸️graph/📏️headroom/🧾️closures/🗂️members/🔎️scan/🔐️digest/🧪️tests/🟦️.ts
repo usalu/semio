@@ -40,9 +40,9 @@ test.skipIf(!worker)("physical digest, absence, stale identity and refusal agree
                 expect(request({path:row.path,stamp})).toBe(true);
                 const result=await read(row.path,stamp);
                 expect(validate(result),JSON.stringify(validate.errors)).toBe(true);
-                expect(result.status,row.name).toBe(row.status);
+                expect(result.status,row.name).toBe((row.status) as never);
                 if(result.status==="hashed"){
-                    expect(result.digest).toBe(row.digest);
+                    expect(result.digest).toBe((row.digest) as never);
                     expect(result.digest).toBe(createHash("sha256").update(row.payload!).digest("hex"));
                 }
             }

@@ -1,0 +1,60 @@
+[
+  {
+    "id": 15,
+    "name": "Pset_MaterialCommon",
+    "properties": [
+      [
+        "MassDensity",
+        "IfcMassDensityMeasure",
+        800
+      ]
+    ]
+  },
+  {
+    "id": 18,
+    "name": "Pset_MaterialThermal",
+    "properties": [
+      [
+        "ThermalConductivity",
+        "IfcThermalConductivityMeasure",
+        0.14
+      ],
+      [
+        "SpecificHeatCapacity",
+        "IfcSpecificHeatCapacityMeasure",
+        1000
+      ]
+    ]
+  },
+  {
+    "id": 24,
+    "name": "Semio_Authoring",
+    "properties": [
+      [
+        "Id",
+        "IfcLabel",
+        "m-brick"
+      ],
+      [
+        "Category",
+        "IfcLabel",
+        "Masonry"
+      ],
+      [
+        "Red",
+        "IfcReal",
+        0.7
+      ],
+      [
+        "Green",
+        "IfcReal",
+        0.35
+      ],
+      [
+        "Blue",
+        "IfcReal",
+        0.25
+      ]
+    ]
+  }
+]

@@ -1,0 +1,314 @@
+{
+  "bundle": {
+    "schemaVersion": 5,
+    "profiles": [
+      {
+        "id": "fixture",
+        "selectedClosure": [
+          {
+            "pluginId": "example",
+            "packageId": "semio:example",
+            "version": "1.0.0"
+          },
+          {
+            "pluginId": "fixture-editor",
+            "packageId": "semio:fixture-editor",
+            "version": "1.2.3"
+          }
+        ],
+        "selectedClosureSha256": "cb5e71e8dbd48e81a86d513205b8c3c58052ed4d1349f8a4e399021058755793",
+        "openTargets": [
+          {
+            "package": {
+              "pluginId": "fixture-editor",
+              "packageId": "semio:fixture-editor",
+              "version": "1.2.3"
+            },
+            "target": {
+              "artifactKind": "s.fixture.document",
+              "artifactSchema": "fixture.document@1",
+              "packSchemaHash": "1111111111111111111111111111111111111111111111111111111111111111",
+              "surfaceId": "s.fixture.document@1/*#editor",
+              "appId": "s.fixture.document@1/*#editor",
+              "windowKindId": "fixture-main",
+              "role": "editor",
+              "rendererTarget": "wasm",
+              "parentDialect": {
+                "artifactKind": "s.fixture.document",
+                "standard": "1",
+                "subset": "*"
+              },
+              "grant": {
+                "read": true,
+                "write": true,
+                "observe": true
+              }
+            }
+          }
+        ],
+        "generationId": "1111111111111111111111111111111111111111111111111111111111111111"
+      }
+    ],
+    "packages": [
+      {
+        "pluginId": "example",
+        "packageId": "semio:example",
+        "version": "1.0.0",
+        "role": "plugin",
+        "dependencies": [],
+        "executionProtocol": {
+          "appChannelVersion": 1
+        },
+        "groupOwnerSha256": "eeacb8935e83ab536580d25a93d90e59dd53a69dee9833abcdcec32a59c61128",
+        "group": {
+          "version": 1,
+          "sourceCutDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "pluginId": "example",
+          "packageId": "semio:example",
+          "descriptor": {
+            "path": "packages/example/descriptor.semio",
+            "byteLength": 100,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "codecOwner": "editors",
+          "factories": [
+            {
+              "component": "editors",
+              "package": "editors-component",
+              "apps": [
+                "example#editor"
+              ],
+              "componentFile": {
+                "path": "packages/example/editors/component.wasm",
+                "byteLength": 8,
+                "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+                "blake3": "8888888888888888888888888888888888888888888888888888888888888888"
+              },
+              "descriptorFile": {
+                "path": "packages/example/editors/descriptor.semio",
+                "byteLength": 100,
+                "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+              },
+              "receipt": {
+                "schema": "semio.plugin.component-receipt/v1",
+                "pluginId": "example",
+                "packageId": "semio:example",
+                "profile": "release",
+                "target": "wasm32-wasip2",
+                "wasmSha256": "6666666666666666666666666666666666666666666666666666666666666666",
+                "wasmBytes": 8,
+                "semanticDescriptorSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                "toolchain": "rustc 1.99.0-nightly (9f36de775bc636c8e88c31a173c2bcb6995956a0)",
+                "sourceTreeDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "provenanceSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+              },
+              "browserActor": {
+                "kind": "closed-browser-actor",
+                "schema": "semio.os.closed-browser-actor.v1",
+                "codegenPolicy": "semio.os.browser-jco-1.39.0-jspi.v1",
+                "path": "packages/example/editors/actor.mjs",
+                "byteLength": 10,
+                "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+                "sourceComponentSha256": "6666666666666666666666666666666666666666666666666666666666666666",
+                "sourceDescriptorByteSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                "policySha256": "4444444444444444444444444444444444444444444444444444444444444444",
+                "importInterfaces": []
+              }
+            },
+            {
+              "component": "viewers",
+              "package": "viewers-component",
+              "apps": [
+                "example#viewer"
+              ],
+              "componentFile": {
+                "path": "packages/example/viewers/component.wasm",
+                "byteLength": 8,
+                "sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+                "blake3": "8888888888888888888888888888888888888888888888888888888888888888"
+              },
+              "descriptorFile": {
+                "path": "packages/example/viewers/descriptor.semio",
+                "byteLength": 100,
+                "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+              },
+              "receipt": {
+                "schema": "semio.plugin.component-receipt/v1",
+                "pluginId": "example",
+                "packageId": "semio:example",
+                "profile": "release",
+                "target": "wasm32-wasip2",
+                "wasmSha256": "7777777777777777777777777777777777777777777777777777777777777777",
+                "wasmBytes": 8,
+                "semanticDescriptorSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                "toolchain": "rustc 1.99.0-nightly (9f36de775bc636c8e88c31a173c2bcb6995956a0)",
+                "sourceTreeDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "provenanceSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+              },
+              "browserActor": {
+                "kind": "closed-browser-actor",
+                "schema": "semio.os.closed-browser-actor.v1",
+                "codegenPolicy": "semio.os.browser-jco-1.39.0-jspi.v1",
+                "path": "packages/example/viewers/actor.mjs",
+                "byteLength": 10,
+                "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+                "sourceComponentSha256": "7777777777777777777777777777777777777777777777777777777777777777",
+                "sourceDescriptorByteSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                "policySha256": "4444444444444444444444444444444444444444444444444444444444444444",
+                "importInterfaces": []
+              }
+            }
+          ]
+        },
+        "pluginModule": {
+          "path": "packages/example/module.json",
+          "byteLength": 8,
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "blake3": "2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "nativeCodecs": [],
+        "openTargets": [],
+        "groupEvidenceSha256": "cb042e71a048a0fcd9d995afb69d3ad73960925a516a16e5a661dda0b719eeb6",
+        "releaseWitness": {"path": "packages/example/release-witness.json", "byteLength": 100, "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"}
+      },
+      {
+        "pluginId": "fixture-editor",
+        "packageId": "semio:fixture-editor",
+        "version": "1.2.3",
+        "role": "plugin",
+        "executionProtocol": {
+          "appChannelVersion": 25
+        },
+        "dependencies": [],
+        "component": {
+          "path": "components/editor.wasm",
+          "byteLength": 8,
+          "sha256": "24eaf3439a60c96764c4f2c92a0a81b52bd4fe5d5b91f090184a0f6486b1bf29",
+          "blake3": "48d3a2e8a9b0cde6293ba7f68824a97d069d096f44335a9e86aee55238dcdcb8"
+        },
+        "pluginModule": {
+          "path": "plugin-module-fixture-editor.json",
+          "byteLength": 1,
+          "sha256": "5151515151515151515151515151515151515151515151515151515151515151",
+          "blake3": "6161616161616161616161616161616161616161616161616161616161616161"
+        },
+        "descriptor": {
+          "path": "descriptors/editor.descriptor.semio",
+          "byteLength": 1,
+          "sha256": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a"
+        },
+        "receipt": {
+          "schema": "semio.plugin.component-receipt/v1",
+          "pluginId": "fixture-editor",
+          "packageId": "semio:fixture-editor",
+          "profile": "release",
+          "target": "wasm32-wasip2",
+          "wasmSha256": "24eaf3439a60c96764c4f2c92a0a81b52bd4fe5d5b91f090184a0f6486b1bf29",
+          "wasmBytes": 8,
+          "semanticDescriptorSha256": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a",
+          "toolchain": "rustc 1.99.0-nightly (9f36de775bc636c8e88c31a173c2bcb6995956a0)",
+          "sourceTreeDigest": "3333333333333333333333333333333333333333333333333333333333333333",
+          "provenanceSha256": "4444444444444444444444444444444444444444444444444444444444444444"
+        },
+        "browserActor": {
+          "kind": "closed-browser-actor",
+          "schema": "semio.os.closed-browser-actor.v1",
+          "codegenPolicy": "semio.os.browser-jco-1.39.0-jspi.v1",
+          "path": "browser/closed-actor.mjs",
+          "byteLength": 3,
+          "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+          "sourceComponentSha256": "24eaf3439a60c96764c4f2c92a0a81b52bd4fe5d5b91f090184a0f6486b1bf29",
+          "sourceDescriptorByteSha256": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a",
+          "policySha256": "4141414141414141414141414141414141414141414141414141414141414141",
+          "importInterfaces": [
+            "semio:framework/host-async@1.0.0",
+            "semio:framework/pure@1.0.0"
+          ]
+        },
+        "nativeCodecs": [
+          {
+            "artifactKind": "s.fixture.document",
+            "artifactSchema": "fixture.document@1",
+            "packSchemaHash": "1111111111111111111111111111111111111111111111111111111111111111"
+          }
+        ],
+        "openTargets": [
+          {
+            "artifactKind": "s.fixture.document",
+            "artifactSchema": "fixture.document@1",
+            "packSchemaHash": "1111111111111111111111111111111111111111111111111111111111111111",
+            "surfaceId": "s.fixture.document@1/*#editor",
+            "appId": "s.fixture.document@1/*#editor",
+            "windowKindId": "fixture-main",
+            "role": "editor",
+            "rendererTarget": "wasm",
+            "parentDialect": {
+              "artifactKind": "s.fixture.document",
+              "standard": "1",
+              "subset": "*"
+            },
+            "grant": {
+              "read": true,
+              "write": true,
+              "observe": true
+            }
+          },
+          {
+            "artifactKind": "s.fixture.document",
+            "artifactSchema": "fixture.document@1",
+            "packSchemaHash": "1111111111111111111111111111111111111111111111111111111111111111",
+            "surfaceId": "s.fixture.document@1/*#viewer",
+            "appId": "s.fixture.document@1/*#viewer",
+            "windowKindId": "fixture-main",
+            "role": "viewer",
+            "rendererTarget": "wasm",
+            "parentDialect": {
+              "artifactKind": "s.fixture.document",
+              "standard": "1",
+              "subset": "*"
+            },
+            "grant": {
+              "read": true,
+              "write": false,
+              "observe": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "cases": [
+    {
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "mutation": "version",
+      "accepted": false
+    },
+    {
+      "mutation": "missing-group-proof",
+      "accepted": false
+    },
+    {
+      "mutation": "group-tamper",
+      "accepted": false
+    },
+    {
+      "mutation": "duplicate-package",
+      "accepted": false
+    },
+    {
+      "mutation": "bad-closure",
+      "accepted": false
+    },
+    {
+      "mutation": "bad-target",
+      "accepted": false
+    },
+    {
+      "mutation": "extra",
+      "accepted": false
+    }
+  ]
+}

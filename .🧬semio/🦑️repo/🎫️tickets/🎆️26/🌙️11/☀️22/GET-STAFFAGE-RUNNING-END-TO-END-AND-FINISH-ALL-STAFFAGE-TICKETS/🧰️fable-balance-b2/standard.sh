@@ -1,0 +1,4 @@
+#!/bin/zsh
+# 🏅️ Brings people to the proven standard of lane REFIT-D on the catalog file of this moment, one after the other inside one capacity grant of 1200 MB: standard.sh <id>… writes per person `🗑️generated/fable-balance-b2/<id>-poses.txt` (`measure.ts --poses` of the silhouette guard, every non-key pose at every authored scale) and `<id>-exact.txt` (unrounded shares of the distance limit, `exact.ts`), then runs that lane's `prove.sh` (gate, scan, guard, validate, sweep, check CLI, matrix), whose proof lands in its `🗑️generated/D/proof/<id>.txt`.
+K="${0:A:h}"; G="${K:h}/🗑️generated/fable-balance-b2"; mkdir -p "$G"
+cd /Users/ueli/Documents/semio && repo capacity run --memory=1200 --language=en -- zsh "$K/standard-inner.sh" "$G" "$@" 2>&1 | grep -v '^\[capacity\]\|^Run \|^Queued\|^Waiting\|^\[tools\]'

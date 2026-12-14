@@ -1,0 +1,48 @@
+[
+  {
+    "name": "parent",
+    "documents": [
+      "parent"
+    ],
+    "actor": "actor",
+    "tool": "draw#original-media",
+    "accepted": true
+  },
+  {
+    "name": "single-child",
+    "documents": [
+      "child"
+    ],
+    "actor": "actor",
+    "tool": "draw#original-media",
+    "accepted": false
+  },
+  {
+    "name": "mixed-parent-child",
+    "documents": [
+      "parent",
+      "child"
+    ],
+    "actor": "actor",
+    "tool": "draw#original-media",
+    "accepted": false
+  },
+  {
+    "name": "foreign-actor",
+    "documents": [
+      "parent"
+    ],
+    "actor": "other",
+    "tool": "draw#original-media",
+    "accepted": false
+  },
+  {
+    "name": "foreign-tool",
+    "documents": [
+      "parent"
+    ],
+    "actor": "actor",
+    "tool": "draw#other",
+    "accepted": false
+  }
+]

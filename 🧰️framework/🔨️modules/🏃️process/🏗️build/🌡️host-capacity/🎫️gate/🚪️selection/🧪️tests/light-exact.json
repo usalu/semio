@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {"name":"exact small tool query", "memory":512, "pressure":"normal", "admit":true},
+    {"name":"critical pressure blocks light lane", "memory":512, "pressure":"critical", "admit":false},
+    {"name":"quiet physical owner with sufficient room", "memory":512, "pressure":"normal", "held":1024, "admit":true}
+  ],
+  "exactCases": [
+    {"reason":"light-lane", "minimumJobs":1, "jobs":1, "memory":512, "wanted":512, "accept":true},
+    {"reason":"light-lane", "minimumJobs":1, "jobs":1, "memory":511, "wanted":512, "accept":false},
+    {"reason":"light-lane", "minimumJobs":1, "jobs":1, "memory":513, "wanted":512, "accept":false},
+    {"reason":"light-lane", "minimumJobs":1, "jobs":2, "memory":512, "wanted":512, "accept":false},
+    {"reason":"invented", "minimumJobs":1, "jobs":1, "memory":512, "wanted":512, "accept":false}
+  ]
+}

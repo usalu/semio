@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Line Diff Limits V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "maxLines",
+    "maxBytes",
+    "maxCells",
+    "maxWork",
+    "synchronousCodeUnits",
+    "synchronousCells",
+    "maxBitsetBytes"
+  ],
+  "properties": {
+    "maxLines": {
+      "type": "integer",
+      "const": 2048
+    },
+    "maxBytes": {
+      "type": "integer",
+      "const": 262144
+    },
+    "maxCells": {
+      "type": "integer",
+      "const": 200000
+    },
+    "maxWork": {
+      "type": "integer",
+      "const": 2000000
+    },
+    "synchronousCodeUnits": {
+      "type": "integer",
+      "const": 512
+    },
+    "synchronousCells": {
+      "type": "integer",
+      "const": 4096
+    },
+    "maxBitsetBytes": {
+      "type": "integer",
+      "const": 2097152
+    }
+  }
+}

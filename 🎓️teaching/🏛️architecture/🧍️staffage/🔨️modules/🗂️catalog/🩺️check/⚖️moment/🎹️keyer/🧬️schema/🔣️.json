@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio.staffage/v2/sway-keyer",
+  "title": "Centre-of-mass sway keyer",
+  "description": "The request and the report of the sway keyer: it keys the sideways channel of the root joint (`dz`), the hip, knee and foot angles of every leg and the foot roll of every key of a clip so that the lateral place of the centre of mass is the stance target taken from the declared contact spans.",
+  "$defs": {
+    "SwayKeyerOptions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "limitM": { "type": "number", "exclusiveMinimum": 0, "default": 0.06, "description": "Travel of the sideways channel of the root joint, metres either way." },
+        "reach": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "default": 1, "description": "Share of the stance foot's lateral place that the zero-moment point travels to." },
+        "stepHalfWidthM": { "type": "number", "exclusiveMinimum": 0, "default": 0.07, "description": "Largest lateral place of a foot: wider feet are drawn in to it." },
+        "feet": { "type": "array", "items": { "type": "string" }, "description": "Foot bones; default: the bones of the contact anchors of the clip." },
+        "clip": { "type": "string", "description": "Only this clip; default: every clip with contacts." }
+      }
+    },
+    "SwayKeyedKey": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["clip", "t", "targetM", "dzM", "comZM", "footZM", "missM"],
+      "properties": {
+        "clip": { "type": "string" },
+        "t": { "type": "number" },
+        "targetM": { "type": "number", "description": "Lateral place the centre of mass must have so that the zero-moment point stands over the stance target." },
+        "dzM": { "type": "number", "description": "Keyed sway of the root joint." },
+        "comZM": { "type": "number", "description": "Lateral place of the centre of mass after keying." },
+        "footZM": { "type": "array", "items": { "type": "number" }, "description": "Lateral places of the feet after keying." },
+        "missM": { "type": "number", "description": "Largest distance, in metres, by which a foot misses its place relative to the pelvis after the leg solve (0 when the leg reaches)." }
+      }
+    },
+    "SwayKeyerReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asset", "keys"],
+      "properties": {
+        "asset": { "type": "string" },
+        "keys": { "type": "array", "items": { "$ref": "#/$defs/SwayKeyedKey" } }
+      }
+    }
+  }
+}

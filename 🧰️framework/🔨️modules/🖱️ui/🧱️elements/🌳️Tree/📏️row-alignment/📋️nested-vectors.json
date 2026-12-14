@@ -1,0 +1,40 @@
+{
+  "initial": {
+    "level": 2,
+    "isLastAtLevel": [
+      true,
+      false
+    ],
+    "showLines": false,
+    "isTree": true,
+    "indentMultiplier": 3,
+    "direction": "up"
+  },
+  "expected": [
+    {
+      "level": 3,
+      "isLastAtLevel": [
+        true,
+        false,
+        true
+      ],
+      "showLines": false,
+      "isTree": true,
+      "indentMultiplier": 3,
+      "direction": "up"
+    },
+    {
+      "level": 4,
+      "isLastAtLevel": [
+        true,
+        false,
+        true,
+        false
+      ],
+      "showLines": false,
+      "isTree": true,
+      "indentMultiplier": 3,
+      "direction": "up"
+    }
+  ]
+}

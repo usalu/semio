@@ -10,3 +10,12 @@ test("a seeded owner memo holds its global rows under the root of the running lo
   expect(found["owner-a"]![1]).toEqual(rows[1]);
   expect((found["owner-b"]![0] as {path:string}).path).toBe(path);
 });
+
+test("a seeded owner memo reads the rows of other snapshot lanes under the lane of the running load and leaves its own rows",()=>{
+  const lane="/u/s/repo",other="/u/s/repo-3",rows=[{kind:"lstat",path:other,fact:"directory"},{kind:"file",path:other+"/a.ts",fact:"d"},{kind:"file",path:lane+"/b.ts",fact:"e"}];
+  selectedAdmissionFactsV1.seed("scope-lanes","owner-a",{ok:1},rows,lane,[other]);
+  selectedAdmissionFactsV1.seed("scope-lanes","owner-b",{ok:2},rows,lane);
+  const found=Object.fromEntries(selectedAdmissionFactsV1.entries("scope-lanes").map(entry=>[entry.suffix,entry.rows.map(row=>(row as {path:string}).path)]));
+  expect(found["owner-a"]).toEqual([lane,lane+"/a.ts",lane+"/b.ts"]);
+  expect(found["owner-b"]).toEqual([other,other+"/a.ts",lane+"/b.ts"]);
+});

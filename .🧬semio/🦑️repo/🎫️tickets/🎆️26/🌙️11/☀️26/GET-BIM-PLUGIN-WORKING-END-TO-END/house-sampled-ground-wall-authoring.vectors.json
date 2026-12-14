@@ -1,0 +1,58 @@
+[
+  [
+    5182,
+    732,
+    "2Om0FhnVheVP6vGQqQQIsI",
+    "Ground East South",
+    "Semio_Authoring",
+    [
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_WallCommon.ThermalTransmittance"
+      ]
+    ]
+  ],
+  [
+    5185,
+    742,
+    "1Ty$jNlV04p7g6ycpFaTyn",
+    "Ground East North",
+    "Semio_Authoring",
+    [
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_WallCommon.ThermalTransmittance"
+      ]
+    ]
+  ],
+  [
+    5188,
+    752,
+    "0npLZSf8aAMtGrSuBWOGGu",
+    "Ground North",
+    "Semio_Authoring",
+    [
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_WallCommon.ThermalTransmittance"
+      ]
+    ]
+  ],
+  [
+    5191,
+    776,
+    "08FvBHsSQ9VO79fAJHFYte",
+    "Ground Spine",
+    "Semio_Authoring",
+    [
+      [
+        "DerivedRows",
+        "IfcLabel",
+        "Pset_WallCommon.ThermalTransmittance"
+      ]
+    ]
+  ]
+]

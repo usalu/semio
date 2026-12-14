@@ -1,0 +1,424 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Complete Hub collaboration verdicts in one locale",
+  "oneOf": [
+    {
+      "type": "array",
+      "minItems": 13,
+      "maxItems": 13,
+      "items": {
+        "type": "object",
+        "required": [
+          "step",
+          "pass",
+          "evidence"
+        ],
+        "properties": {
+          "step": {
+            "enum": [
+              "en: hub: two different users sign in through the shell's hub form",
+              "en: hub: user1 creates and shares a space; user2 opens it, both see the studio",
+              "en: hub: user1 creates a sourcing curation document and user2 opens the same one",
+              "en: hub: both browsers execute the sourcing module from the trusted generation",
+              "en: presence: each user's roster lists the other user, accessibly named in the language",
+              "en: presence: user1's hover and selection of a Pool row mark that row for user2, localized, and not for user1",
+              "en: presence: user2's Grid marks the object user1 selected",
+              "en: presence: user2's selection and hover mark the row for user1",
+              "en: sync: user1's curation edit appears for user2 through the hub",
+              "en: sync: user2's curation edit appears for user1 and both documents converge",
+              "en: link: a 5 s link cut neither freezes the shell nor loses an edit typed during it, and both resync",
+              "en: presence: user1 leaves and user2's roster and marks clear",
+              "en: sync: a fresh session reopens the document after both original sessions disconnect"
+            ]
+          },
+          "pass": {
+            "const": true
+          },
+          "evidence": {
+            "type": "object"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "en: hub: two different users sign in through the shell's hub form"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "en: hub: user1 creates and shares a space; user2 opens it, both see the studio"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "en: hub: user1 creates a sourcing curation document and user2 opens the same one"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "en: hub: both browsers execute the sourcing module from the trusted generation"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "en: presence: each user's roster lists the other user, accessibly named in the language"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "en: presence: user1's hover and selection of a Pool row mark that row for user2, localized, and not for user1"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "en: presence: user2's Grid marks the object user1 selected"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "en: presence: user2's selection and hover mark the row for user1"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "en: sync: user1's curation edit appears for user2 through the hub"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "en: sync: user2's curation edit appears for user1 and both documents converge"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "en: link: a 5 s link cut neither freezes the shell nor loses an edit typed during it, and both resync"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "en: presence: user1 leaves and user2's roster and marks clear"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "en: sync: a fresh session reopens the document after both original sessions disconnect"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "array",
+      "minItems": 13,
+      "maxItems": 13,
+      "items": {
+        "type": "object",
+        "required": [
+          "step",
+          "pass",
+          "evidence"
+        ],
+        "properties": {
+          "step": {
+            "enum": [
+              "de: hub: two different users sign in through the shell's hub form",
+              "de: hub: user1 creates and shares a space; user2 opens it, both see the studio",
+              "de: hub: user1 creates a sourcing curation document and user2 opens the same one",
+              "de: hub: both browsers execute the sourcing module from the trusted generation",
+              "de: presence: each user's roster lists the other user, accessibly named in the language",
+              "de: presence: user1's hover and selection of a Pool row mark that row for user2, localized, and not for user1",
+              "de: presence: user2's Grid marks the object user1 selected",
+              "de: presence: user2's selection and hover mark the row for user1",
+              "de: sync: user1's curation edit appears for user2 through the hub",
+              "de: sync: user2's curation edit appears for user1 and both documents converge",
+              "de: link: a 5 s link cut neither freezes the shell nor loses an edit typed during it, and both resync",
+              "de: presence: user1 leaves and user2's roster and marks clear",
+              "de: sync: a fresh session reopens the document after both original sessions disconnect"
+            ]
+          },
+          "pass": {
+            "const": true
+          },
+          "evidence": {
+            "type": "object"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "de: hub: two different users sign in through the shell's hub form"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "de: hub: user1 creates and shares a space; user2 opens it, both see the studio"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "de: hub: user1 creates a sourcing curation document and user2 opens the same one"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "de: hub: both browsers execute the sourcing module from the trusted generation"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "de: presence: each user's roster lists the other user, accessibly named in the language"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "de: presence: user1's hover and selection of a Pool row mark that row for user2, localized, and not for user1"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "de: presence: user2's Grid marks the object user1 selected"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "de: presence: user2's selection and hover mark the row for user1"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "de: sync: user1's curation edit appears for user2 through the hub"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "de: sync: user2's curation edit appears for user1 and both documents converge"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "de: link: a 5 s link cut neither freezes the shell nor loses an edit typed during it, and both resync"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "de: presence: user1 leaves and user2's roster and marks clear"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "const": "de: sync: a fresh session reopens the document after both original sessions disconnect"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

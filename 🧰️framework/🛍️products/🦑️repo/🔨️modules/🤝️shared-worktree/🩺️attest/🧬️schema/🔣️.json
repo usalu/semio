@@ -12,6 +12,7 @@
   "Oid": {"type": "string", "pattern": "^[0-9a-f]{40}(?:[0-9a-f]{24})?$"},
   "Platform": {"type": "string", "pattern": "^[a-z0-9]{3,16}$"},
   "Count": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+  "Judged": {"type": "object", "additionalProperties": false, "required": ["missing", "extra", "digest"], "description": "EN: how far the manifest stands from the plain fold of the journals because of the verdicts of this replica: live shared paths its held, refused, quarantined or stale-put verdicts keep out (missing) or keep in (extra), and the xor of their path hashes; manifestRows + missing - extra and manifestDigest xor digest are equal on every replica at equal cursors. DE: wie weit das Manifest wegen der Urteile dieses Replikats vom reinen Fold der Journale abweicht: lebende geteilte Pfade, die seine Halte-, Ablehnungs-, Quarantäne- oder Stale-Put-Urteile draußen halten (missing) oder drinnen halten (extra), und das Xor ihrer Pfad-Hashes; manifestRows + missing - extra und manifestDigest xor digest sind bei gleichen Cursorn auf jedem Replikat gleich.", "properties": {"missing": {"$ref": "#/definitions/Count"}, "extra": {"$ref": "#/definitions/Count"}, "digest": {"type": "string", "pattern": "^[0-9a-f]{16}$"}}},
   "Position": {
    "type": "object",
    "additionalProperties": false,
@@ -148,6 +149,26 @@
    "publishMs":{"p50":null,"p95":null},"applyMs":{"p50":null,"p95":null},"samples":{"publish":0,"apply":0},
    "tiers":{"hot":{"passes":0,"lastMs":null,"dutyPercent":null},"sweep":{"passes":0,"lastMs":null,"dutyPercent":null},"file":{"passes":0,"lastMs":null,"dutyPercent":null},"walk":{"passes":0,"lastMs":null,"dutyPercent":null},"view":{"passes":0,"lastMs":null,"dutyPercent":null}}
   }},
+  "Activity": {
+    "description": "EN: the record `origins/<origin>/activity.json`, written by the thread of the duties of a daemon next to its attestation but NOT inside it (the attestation is a closed record that older daemons read as absent when it carries an unknown field): the loop `stage` the daemon is in (a lap of the loop or a named step inside it, such as `refresh` or `apply`) and `sinceMs` it entered it, `progressMs` when `done` last changed, `done` of `total` queued paths since the daemon started at `startedMs`, and the `turnMs` and per-stage milliseconds (`stages`) of the last loop turn; all times are of the machine itself, as is `wallMs` of the record, so a healer compares them with each other and never with its own clock. The record keeps coming while a loop turn runs, so a stage that stands still with no progress names the hang. DE: der Datensatz `origins/<origin>/activity.json`, vom Pflichten-Thread eines Daemons neben seiner Attestierung, aber NICHT in ihr geschrieben (die Attestierung ist ein geschlossener Datensatz, den ältere Daemons bei einem unbekannten Feld als fehlend lesen): die Schleifenstufe `stage` des Daemons (eine Runde der Schleife oder ein benannter Schritt darin, etwa `refresh` oder `apply`) und seit wann (`sinceMs`), `progressMs` der letzten Änderung von `done`, `done` von `total` eingereihten Pfaden seit dem Start um `startedMs` sowie `turnMs` und Millisekunden je Stufe (`stages`) des letzten Schleifendurchlaufs; alle Zeiten stammen vom Rechner selbst, ebenso `wallMs` des Datensatzes, ein Heiler vergleicht sie also untereinander und nie mit seiner eigenen Uhr. Der Datensatz kommt auch während eines Durchlaufs, eine stehende Stufe ohne Fortschritt benennt also den Hänger.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["done", "originId", "progressMs", "sinceMs", "stage", "stages", "startedMs", "total", "turnMs", "version", "wallMs"],
+    "properties": {
+      "version": {"const": 1},
+      "originId": {"$ref": "#/definitions/OriginId"},
+      "wallMs": {"$ref": "#/definitions/Count"},
+      "stage": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$"},
+      "sinceMs": {"$ref": "#/definitions/Count"},
+      "progressMs": {"$ref": "#/definitions/Count"},
+      "startedMs": {"$ref": "#/definitions/Count"},
+      "done": {"$ref": "#/definitions/Count"},
+      "total": {"$ref": "#/definitions/Count"},
+      "turnMs": {"$ref": "#/definitions/Count"},
+      "stages": {"type": "object", "maxProperties": 16, "additionalProperties": {"$ref": "#/definitions/Count"}},
+      "absorb": {"type": "object", "additionalProperties": false, "required": ["examined", "left", "settled"], "properties": {"examined": {"$ref": "#/definitions/Count"}, "settled": {"$ref": "#/definitions/Count"}, "left": {"$ref": "#/definitions/Count"}}}
+    }
+  },
   "Attestation": {
    "type": "object",
    "additionalProperties": false,
@@ -162,10 +183,23 @@
     "sync": {"type": "boolean"},
     "code": {"$ref": "#/definitions/Sha256"},
     "daemonDigest": {"$ref": "#/definitions/Sha256"},
+    "capabilities": {"type": "array", "items": {"type": "string"}},
     "snapshot": {"$ref": "#/definitions/Sha256"},
     "eventSource": {"$ref": "#/definitions/EventSource"},
+    "localGit": {"$ref": "#/definitions/LocalGit"},
+    "publishCode": {"$ref": "#/definitions/Count"},
     "cursors": {"type": "object", "additionalProperties": {"$ref": "#/definitions/Position"}},
     "files": {"$ref": "#/definitions/Count"},
+    "expected": {"$ref": "#/definitions/Count"},
+    "manifestRows": {"$ref": "#/definitions/Count"},
+    "manifestDigest": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+    "manifestFinding": {"type": "string", "minLength": 1},
+    "manifestHeads": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+    "manifestBasis": {"enum": ["none", "save", "journal"]},
+    "manifestExplained": {"type": "object", "additionalProperties": {"$ref": "#/definitions/Count"}},
+    "manifestJudged": {"$ref": "#/definitions/Judged"},
+    "publishGround": {"enum": ["ok", "unsealed", "basis", "register"], "description": "EN: why this replica publishes or does not (`PublishGroundCase` of the tiers schema): `ok` it publishes; `unsealed` the native binary that runs is not a sealed one of the store, so it only receives; `basis` the manifest is not proven by the journals (basis none or save); `register` the live register disagrees with the manifest corrected by `manifestJudged` beyond the bound. DE: warum diese Replik veröffentlicht oder nicht (`PublishGroundCase` des Tiers-Schemas): `ok` sie veröffentlicht; `unsealed` die laufende native Binärdatei ist keine versiegelte des Stores, sie empfängt nur; `basis` das Manifest ist nicht durch die Journale belegt; `register` das lebende Register weicht vom mit `manifestJudged` berichtigten Manifest über die Grenze ab."},
+    "unappliable": {"type": "object", "additionalProperties": false, "required": ["count", "examples"], "properties": {"count": {"$ref": "#/definitions/Count"}, "examples": {"type": "array", "maxItems": 5, "items": {"type": "object", "additionalProperties": false, "required": ["path", "reason"], "properties": {"path": {"type": "string"}, "reason": {"type": "string"}}}}}},
     "manifest": {"$ref": "#/definitions/Sha256"},
     "head": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/GitHead"}]},
     "indexTree": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Oid"}]},
@@ -176,7 +210,8 @@
      "type": "object",
      "additionalProperties": false,
      "required": ["incoming"],
-     "properties": {"incoming": {"$ref": "#/definitions/Count"}}
+     "description": "EN: `blobs` are the hashes of the puts this origin has queued and not applied yet (the unappliable ones first, then by path), at most `maxItems`; the compaction of the store keeps every blob an attestation that is not older than the stale limit still names, so a reclaim never strands a head that a worker has yet to apply. DE: `blobs` sind die Hashes der Puts, die dieser Origin eingereiht und noch nicht angewendet hat (zuerst die nicht anwendbaren, dann nach Pfad), höchstens `maxItems`; die Verdichtung des Stores behält jeden Blob, den eine Bescheinigung nennt, die nicht älter als die Stale-Grenze ist, damit eine Freigabe nie einen Stand strandet, den ein Worker noch anwenden muss.",
+     "properties": {"incoming": {"$ref": "#/definitions/Count"}, "blobs": {"type": "array", "maxItems": 4096, "uniqueItems": true, "items": {"$ref": "#/definitions/Sha256"}}}
     },
     "checkpoints": {"$ref": "#/definitions/Checkpoints"},
     "pending": {
@@ -203,6 +238,20 @@
     }
    }
   },
+  "RestartDirective": {
+   "description": "EN: one order to the daemon of one origin to exit to its supervisor, which respawns it from the code of the worktree. The file `restart.json` of the origin directory holds at most one; the daemon reads only this file (never the whole store), runs a nonce once (it records the handled nonce in the worktree before it exits) and ignores the same nonce afterwards. DE: Ein Auftrag an den Daemon eines Ursprungs, sich zu seinem Supervisor zu beenden, der ihn aus dem Code des Arbeitsverzeichnisses neu startet. Die Datei `restart.json` im Ursprungsverzeichnis enthält höchstens einen; der Daemon liest nur diese Datei (nie den ganzen Store), führt eine Nonce einmal aus (er hält die behandelte Nonce im Arbeitsverzeichnis fest, bevor er sich beendet) und ignoriert dieselbe Nonce danach.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["by", "nonce", "originId", "reason", "version", "wallMs"],
+   "properties": {
+    "version": {"const": 1},
+    "originId": {"$ref": "#/definitions/OriginId"},
+    "by": {"$ref": "#/definitions/OriginId"},
+    "nonce": {"type": "string", "pattern": "^[0-9a-f]{16,64}$"},
+    "wallMs": {"$ref": "#/definitions/Count"},
+    "reason": {"type": "string", "maxLength": 500}
+   }
+  },
   "Retirement": {
    "type": "object",
    "additionalProperties": false,
@@ -214,10 +263,45 @@
     "hlc": {"$ref": "#/definitions/Hlc"},
     "wallMs": {"$ref": "#/definitions/Count"},
     "reason": {"type": "string", "maxLength": 500},
-    "retired": {"type": "boolean"}
+    "retired": {"type": "boolean"},
+    "autoLift": {"type": "boolean", "description": "EN: on a record in force: the fleet lifts the retirement by itself when the origin has drained its queue on code with the older-copy check (`RetirementPolicy` of the tiers schema); absent or false: it stays until `retire --undo`. A daemon from before this field does not know it and its closed reader treats the record as absent, so that daemon keeps following and applying instead of parking (`retired: true` of that code parks it for good, which made the lift condition unreachable); the receivers of this schema refuse its puts all the same. DE: bei einem gültigen Eintrag: die Flotte hebt die Stilllegung selbst auf, wenn der Origin seine Warteschlange auf Code mit Älteres-Exemplar-Prüfung abgebaut hat (`RetirementPolicy` des Tiers-Schemas); fehlend oder false: sie bleibt bis `retire --undo`. Ein Daemon vor diesem Feld kennt es nicht und sein geschlossener Leser behandelt den Eintrag als nicht vorhanden, sodass er weiter folgt und anwendet statt stehen zu bleiben (`retired: true` dieses Codes hält ihn dauerhaft an, wodurch die Aufhebungsbedingung unerreichbar war); die Empfänger dieses Schemas weisen seine Puts trotzdem ab."},
+    "probation": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": ["untilMs"],
+     "properties": {"untilMs": {"$ref": "#/definitions/Count"}},
+     "description": "EN: on an undone record: the origin is on probation until `untilMs`; every receiver refuses a put of it that differs from the head of its path and re-retires it (`ProbationPutCase` of the tiers schema). DE: bei einem aufgehobenen Eintrag: der Origin steht bis `untilMs` unter Bewährung; jeder Empfänger weist ein Put von ihm ab, das vom Kopf seines Pfads abweicht, und legt ihn erneut still (`ProbationPutCase` des Tiers-Schemas)."
+    }
    }
   },
-  "Field": {"enum": ["code", "manifest", "head.commit", "indexTree", "view.digest", "guards.pins", "guards.infoExclude", "guards.caseIgnore", "guards.caseMismatch", "guards.trackedIgnored", "guards.trackedRefused", "guards.modeMismatch"]},
+  "RetirementAudit": {
+   "description": "EN: one row of the audit log `origins/<origin>/retired.audit.jsonl` that sits next to the latest record `retired.json`: every write of a retirement record appends one row before the record is replaced, so the history of who retired, armed, lifted or put an origin on probation survives the next write. `kind` is `retire` (in force without `autoLift`), `arm` (in force with `autoLift`), `lift` (undone, no probation) or `probation` (undone with a probation); `record` is the record as written (`by` who, `reason` why, `hlc`), `atMs` the wall clock of the writer and `code` the digest of the code of the writing machine (the code of a daemon that lifts by itself, the code of the tool of a person). DE: eine Zeile des Prüfprotokolls `origins/<origin>/retired.audit.jsonl` neben dem neuesten Eintrag `retired.json`: jedes Schreiben eines Stilllegungseintrags hängt vor dem Ersetzen eine Zeile an, damit die Geschichte, wer stillgelegt, scharf geschaltet, aufgehoben oder auf Bewährung gesetzt hat, das nächste Schreiben überlebt.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["atMs", "code", "kind", "record", "version"],
+   "properties": {
+    "version": {"const": 1},
+    "kind": {"enum": ["retire", "arm", "lift", "probation"]},
+    "atMs": {"$ref": "#/definitions/Count"},
+    "code": {"$ref": "#/definitions/Sha256"},
+    "record": {"$ref": "#/definitions/Retirement"}
+   }
+  },
+  "RetirementAuditCase": {
+   "description": "EN: what kind of row a retirement record writes to the audit log (`RetirementAudit`).",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["kind", "name", "record"],
+   "properties": {"name": {"type": "string"}, "record": {"$ref": "#/definitions/Retirement"}, "kind": {"enum": ["retire", "arm", "lift", "probation"]}}
+  },
+  "Field": {"enum": ["code", "manifest", "manifestDigest", "head.commit", "indexTree", "view.digest", "guards.pins", "guards.infoExclude", "guards.caseIgnore", "guards.caseMismatch", "guards.trackedIgnored", "guards.trackedRefused", "guards.modeMismatch"]},
+  "LocalGit": {
+   "description": "EN: what the local Git of the replica says about who writes into the worktree: how many entries `git status --porcelain` lists (null while the view is not current or not observed) and the newest entries of the HEAD reflog (old and new commit, unix time, message; no identity), newest last, so the next incident of a stale write names the local writer. DE: Was das lokale Git des Replikats darüber sagt, wer in den Arbeitsbaum schreibt: wie viele Einträge `git status --porcelain` listet (null, solange die Sicht nicht aktuell oder nicht beobachtet ist) und die neuesten Einträge des HEAD-Reflogs (alter und neuer Commit, Unixzeit, Nachricht; ohne Identität), der neueste zuletzt.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["porcelain", "reflog"],
+   "properties": {"porcelain": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Count"}]}, "reflog": {"type": "array", "maxItems": 8, "items": {"type": "string", "maxLength": 240}}}
+  },
   "EventSource": {
    "description": "EN: what the canary probe of the replica knows of its file event source: live, dead (probes of a changing tree stay unanswered) or unknown, since when and how many probes in a row were missed. DE: Was die Kanarienvogel-Sonde des Replikats über seine Dateiereignisquelle weiß: live, dead (Sonden eines sich ändernden Baums bleiben unbeantwortet) oder unknown, seit wann und wie viele Sonden in Folge ausblieben.",
    "type": "object",
@@ -231,7 +315,7 @@
    "required": ["detail", "kind", "originId"],
    "properties": {
     "originId": {"$ref": "#/definitions/OriginId"},
-    "kind": {"enum": ["git-version", "volume", "over-budget", "symlinks", "code-fallback", "guards-unknown", "blobs", "no-checkpoints", "git-broken", "stage", "never-attested", "view", "disk-short", "apply-stalled", "storagekit-wedged"]},
+    "kind": {"enum": ["git-version", "volume", "over-budget", "symlinks", "code-fallback", "guards-unknown", "blobs", "no-checkpoints", "git-broken", "stage", "never-attested", "view", "disk-short", "apply-stalled", "storagekit-wedged", "manifest-heads", "manifest-unproven"]},
     "detail": {"type": "string", "minLength": 1}
    }
   },
@@ -256,7 +340,9 @@
     "verdict": {"$ref": "#/definitions/Verdict"},
     "differs": {"type": "array", "items": {"$ref": "#/definitions/Field"}},
     "basis": {"const": "checkpoint"},
-    "checkpointSeconds": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Count"}]}
+    "checkpointSeconds": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Count"}]},
+    "manifestBasis": {"enum": ["none", "save", "journal"]},
+    "unproven": {"const": true}
    }
   },
   "Difference": {
@@ -446,10 +532,17 @@
     }}
    }
   },
+  "ReflogCase": {
+   "description": "EN: the newest `limit` lines of a HEAD reflog as entries `<old12> <new12> <unix time> <message>` (no identity, at most 240 characters); a line that cannot be read is skipped. DE: Die neuesten `limit` Zeilen eines HEAD-Reflogs als Einträge `<alt12> <neu12> <Unixzeit> <Nachricht>` (ohne Identität, höchstens 240 Zeichen); eine nicht lesbare Zeile wird übersprungen.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["expect", "limit", "name", "text"],
+   "properties": {"name": {"type": "string"}, "text": {"type": "string"}, "limit": {"type": "integer", "minimum": 1}, "expect": {"type": "array", "items": {"type": "string"}}}
+  },
   "Fixture": {
    "type": "object",
    "additionalProperties": false,
-   "required": ["agreements", "bucketing", "code", "digests", "gitComparisons", "verdicts", "version", "views"],
+   "required": ["agreements", "bucketing", "code", "digests", "gitComparisons", "reflogs", "retirementAudits", "verdicts", "version", "views"],
    "properties": {
     "version": {"const": 1},
     "bucketing": {"$ref": "#/definitions/Bucketing"},
@@ -458,6 +551,8 @@
     "digests": {"type": "array", "items": {"$ref": "#/definitions/DigestCase"}},
     "code": {"type": "array", "items": {"$ref": "#/definitions/CodeCase"}},
     "views": {"type": "array", "items": {"$ref": "#/definitions/ViewCase"}},
+    "reflogs": {"type": "array", "items": {"$ref": "#/definitions/ReflogCase"}},
+    "retirementAudits": {"type": "array", "items": {"$ref": "#/definitions/RetirementAuditCase"}},
     "verdicts": {"type": "array", "items": {"$ref": "#/definitions/VerdictCase"}}
   }
   }

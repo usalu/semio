@@ -1,0 +1,5 @@
+# House Wall Storey Cursor
+
+The isolated zgw-wall-storey-lookup stage adds a resumable lookup over the authored wall storey key and source-owned indexed storey levels. Each funded turn compares at most one key byte or advances one search transition. Its typed cursor retains the issuing source and wall ordinal and lends the published level only while the same read, lease, revision, original parent, operation and generation remain valid. Missing keys are refused and unpublished levels stay pending. The scalar cursor is funded as part of its enclosing owner.
+
+The House issued roof-profile test exercises the pending receipt, a wrong-wall rejection, and the published elevation and top elevation against the existing warm House storey computation. This test has not been run. The stage does not yet connect the cursor to wall-grid adoption, fund its enclosing owner, or emit IFC rows. No Cargo or syntax check was run. The zgv-based updates manifest SHA-256 is c370397ca44a6ddcccbebcaaacaf83b233c9c0530f31a58523ccf813a685b1c5.

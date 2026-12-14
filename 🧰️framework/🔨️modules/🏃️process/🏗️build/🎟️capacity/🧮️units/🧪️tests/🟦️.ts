@@ -10,6 +10,7 @@ declareBuildTestEnvelopeV1({owner:"test:compiler-units",maximumElapsedMillisecon
 import {testPythonV1}from"../../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import type{ScriptInvocation}from"../../../../🧭️routing/📥️invocation/🟦️.ts";
 import {acquireCompilerCapacityLeaseV1,readCompilerCapacityRequestV1,scriptCompilerAdmissionControlV1}from"../../🟦️.ts";
+import type {HostProbeV1}from"../../../🌡️host-capacity/📡️sampling/🟦️.ts";
 import orderPolicy from"../../../../🔒️leases/🧭️order/🔣️policy.json";
 import {fixedCompilerCapacityRequestV1,compileUnitMegabytesV1,compileUnitsForHostV1,compileUnitsRequestV1,describeCompileUnitsV1,planCompileUnitsV1,readCompileUnitsHostV1,requireGrantedCompileUnitsV1,type CompileUnitsHostV1}from"../🟦️.ts";
 import schema from"../🧬️schema/🔣️.json";

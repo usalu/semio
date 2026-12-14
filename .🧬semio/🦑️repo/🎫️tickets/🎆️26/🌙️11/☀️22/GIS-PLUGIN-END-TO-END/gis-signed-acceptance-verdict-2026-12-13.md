@@ -1,0 +1,9 @@
+# Signed GIS acceptance verdict
+
+The standard retained signed supervisor now runs a required full browser stage with both Map and Terrain archive imports explicitly enabled. It announces the exact Hub log it owns and emits its signed acceptance marker after every required browser stage passes. The focused routing tests exercise all combinations of unset, enabled, and disabled environment flags. [Signed archive routing](signed-archive-routing.md)
+
+The relauncher preserves the real supervisor exit code, writes an atomic status receipt for its own uniquely named log, and releases the temporary source holder after its own Hub reports compiler activity or readiness. The holder uses the registered Node route under the existing capacity admission. The retry loop and detached resume use that exact attempt’s logs and status. An observed Hub readiness followed by a failed archive check now returns the supervisor failure. The detached resume takes the exact `supervisor-log` path announced by the relauncher.
+
+The first focused verdict test failed in `20261213T005906461Z-94972-cc2f8v` before the classifier existed. Run `20261213T010355883Z-97291-5okttf` passed four tests and the Bash syntax checks. The integration test ran the real shell drivers with simulated repo children, propagated status 42 after Hub readiness, and exercised successful exit, detached resume, and retry-loop behavior. It did not start an actual signed build.
+
+The original managed signed attempt `20261212T210257255Z-80959-pq66yo` remained live, and its Hub port still refused connections. The same original source digest was renewed in `20261213T010242944Z-96528-mytxz1` before releasing its older holder. The latest GIS Inspector source cut `5bbff0948c1a` is held independently. The application-owned MCP executable and the graph service were left running. No ready fleet worker or current signed archive execution was confirmed.

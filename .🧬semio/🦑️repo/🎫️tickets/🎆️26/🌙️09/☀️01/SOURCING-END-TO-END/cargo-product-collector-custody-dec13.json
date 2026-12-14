@@ -1,0 +1,15 @@
+{
+  "productKey": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "held": {
+    "held": 1,
+    "removed": [],
+    "present": true
+  },
+  "released": {
+    "held": 0,
+    "removed": [
+      "qaaaaaa"
+    ],
+    "present": false
+  }
+}

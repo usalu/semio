@@ -1,0 +1,35 @@
+#[cfg(test)]
+mod provider_custody {
+    use crate::bim_codec::start_ifc2x3_plain_stream;
+    use crate::part21::{
+        Part21Document, Part21FrozenDocument, Part21Instance, Part21OwnedDocumentCursor, Part21PlainCheck,
+    };
+    use std::mem::size_of;
+
+    #[test]
+    fn inline_frame_layout() {
+        println!(
+            "validator={} source_slot={} check_slot={} cursor_slot={}",
+            size_of::<Part21PlainCheck>(),
+            size_of::<Option<Part21FrozenDocument>>(),
+            size_of::<Option<Part21PlainCheck>>(),
+            size_of::<Option<Part21OwnedDocumentCursor>>(),
+        );
+    }
+
+    #[test]
+    #[ignore = "run alone in a process with no composed provider"]
+    fn absent_provider_keeps_original_graph() {
+        let document = Part21Document {
+            instances: vec![Part21Instance { id: 9, entities: Vec::new() }],
+            ..Default::default()
+        };
+        let original = document.instances.as_ptr();
+        let mut source = Some(Part21FrozenDocument::new(document));
+        let result = start_ifc2x3_plain_stream(&mut source);
+        assert!(matches!(result, Err(message) if message.contains("no IFC2X3 provider")));
+        let retained = source.as_ref().expect("uncomposed provider consumed the source").document();
+        assert_eq!(retained.instances.as_ptr(), original);
+        assert_eq!(retained.instances[0].id, 9);
+    }
+}

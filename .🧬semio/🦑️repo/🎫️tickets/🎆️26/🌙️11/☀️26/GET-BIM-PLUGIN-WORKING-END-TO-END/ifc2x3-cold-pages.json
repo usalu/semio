@@ -1,0 +1,32 @@
+[
+  {
+    "format": "ifc2x3",
+    "queue": true,
+    "ready": true,
+    "route": "segmented"
+  },
+  {
+    "format": "ifc2x3",
+    "queue": false,
+    "ready": true,
+    "route": "ordinary"
+  },
+  {
+    "format": "ifc2x3",
+    "queue": true,
+    "ready": false,
+    "route": "render-required"
+  },
+  {
+    "format": "ifc4",
+    "queue": true,
+    "ready": true,
+    "route": "segmented"
+  },
+  {
+    "format": "bcf",
+    "queue": true,
+    "ready": false,
+    "route": "render-required"
+  }
+]

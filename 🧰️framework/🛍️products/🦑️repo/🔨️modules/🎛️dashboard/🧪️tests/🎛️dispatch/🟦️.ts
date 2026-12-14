@@ -275,7 +275,7 @@ async function t11(ctx: AdapterContext) {
 
 async function tp1(ctx: AdapterContext) {
   repo = ctx.repoRoot;
- expect(new Ajv({strict:true}).validate(proofsSchema,proofs)).toBe(true);const root=join(repo,proofs.sourceRoot),source=readModuleTreeSource(join(root,proofs.testRoot)),db=new Database(":memory:");
+ expect(new Ajv2020({strict:true}).validate(proofsSchema,proofs)).toBe(true);const root=join(repo,proofs.sourceRoot),source=readModuleTreeSource(join(root,proofs.testRoot)),db=new Database(":memory:");
  try{for(const feature of proofs.features){const text=readFileSync(join(root,feature.path),"utf8"),scenarios=[...text.matchAll(/^\s*Scenario:\s*(.+?)\s*$/gm)].map(match=>match[1]);expect(scenarios).toEqual(feature.cases.map(row=>row.scenario));
  const names=(db.query("SELECT json_extract(value,'$.scenario') scenario FROM json_each(?1)").all(JSON.stringify(feature.cases))as{scenario:string}[]).map(row=>row.scenario);expect(names).toEqual(scenarios);
  for(const row of feature.cases)for(const name of row.tests){expect(source,new Error(name).message).toMatch(new RegExp("#\\[test\\]\\s*fn\\s+"+name+"\\s*\\("));expect((db.query("SELECT instr(?1,?2)>0 present").get(source,"fn "+name+"(")as{present:number}).present).toBe(1);}
@@ -286,7 +286,7 @@ async function tp1(ctx: AdapterContext) {
 
 async function tp2(ctx: AdapterContext) {
   repo = ctx.repoRoot;
- expect(new Ajv({strict:true}).validate(proofsSchema,proofs)).toBe(true);const db=new Database(":memory:");try{for(const file of proofs.silentSources){const source=readFileSync(join(repo,proofs.sourceRoot,file),"utf8");for(const token of proofs.forbidden){expect(source,file+":"+token).not.toContain(token);expect((db.query("SELECT instr(?1,?2) found").get(source,token)as{found:number}).found).toBe(0);}}}finally{db.close();}
+ expect(new Ajv2020({strict:true}).validate(proofsSchema,proofs)).toBe(true);const db=new Database(":memory:");try{for(const file of proofs.silentSources){const source=readFileSync(join(repo,proofs.sourceRoot,file),"utf8");for(const token of proofs.forbidden){expect(source,file+":"+token).not.toContain(token);expect((db.query("SELECT instr(?1,?2) found").get(source,token)as{found:number}).found).toBe(0);}}}finally{db.close();}
 
   return { sources: proofs.silentSources, forbidden: proofs.forbidden };
 }

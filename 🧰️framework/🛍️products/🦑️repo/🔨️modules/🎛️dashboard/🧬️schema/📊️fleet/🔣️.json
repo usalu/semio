@@ -155,7 +155,16 @@
             "cache.remote.nx.hit",
             "cache.remote.nx.miss",
             "cache.remote.nx.put",
-            "cache.remote.refused"
+            "cache.remote.refused",
+            "cache.refused.unauthorized",
+            "cache.refused.forbidden",
+            "cache.refused.throttled",
+            "cache.refused.busy",
+            "cache.refused.full",
+            "cache.refused.gateway",
+            "cache.refused.timeout",
+            "cache.refused.unreachable",
+            "cache.refused.other"
           ]
         },
         {
@@ -213,6 +222,24 @@
             "exec.decline.no-idle-machine",
             "exec.decline.queue-timeout",
             "exec.decline.incomplete-inputs",
+            "exec.decline.no-endpoint",
+            "exec.decline.no-credential",
+            "exec.decline.inputs-too-large",
+            "exec.decline.unreadable-input",
+            "exec.decline.no-compatible-worker",
+            "exec.decline.toolchain-missing",
+            "exec.decline.path-dependent-output",
+            "exec.decline.remote-failed-local-redo",
+            "exec.decline.crate-type",
+            "exec.decline.source-kind",
+            "exec.decline.final-wait",
+            "exec.decline.beyond-host-local",
+            "exec.decline.deadline",
+            "exec.decline.silent",
+            "exec.decline.requeue",
+            "exec.decline.operation-lost",
+            "exec.decline.breaker-open",
+            "exec.decline.unreadable-result",
             "exec.decline.other"
           ]
         },

@@ -1,0 +1,7 @@
+# Workflow encoder API audit — 2026-12-13
+
+The ticket encoder called `PackTransportContext::try_new(...).map_err(|e| e.to_string())`. Its actual failure type is `TransportContextRefusal<InspectionPolicy>`, which owns the refused admission and policy and does not implement Display. This is a definite source-level compile error. The encoder now matches the two exported `TransportContextRefusalCause` variants and formats the contained admission or value error, retaining the actual failure information.
+
+The pack package explicitly names its Rust library `pack`, so the original `pack::` paths are correct. A source comparison found the checked Workflow validator, run-generation and archive read, document parser, member-identity, and store-close signatures consistent with the ticket calls. The qualification harness still requires an owned completed bilingual History receipt, held source identity, a separately qualified canonical encoder and unchanged host policy. Static inspection cannot establish a full transitive compile or mounted Workflow.
+
+The scoped `repo limits` check passed. The focused registered Bun encoder suite passed 4 tests and 30 assertions; it tests schema/topology, declared paths, Puzzle genesis and Kit declaration, rather than Rust compilation. An initial test invocation without `./` was refused by the tool’s path guard; the corrected invocation passed. No Cargo build or encoder execution was started.

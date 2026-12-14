@@ -1,0 +1,113 @@
+{
+  "maximumAtomicWorkQuote": 256,
+  "cases": [
+    {
+      "name": "fuel-1-one-quote-3",
+      "fuel": 1,
+      "quotes": [
+        3
+      ],
+      "cancelAfterTurn": null,
+      "turns": 3,
+      "charged": 3,
+      "actionsRun": 1,
+      "maximumDebt": 2
+    },
+    {
+      "name": "fuel-1000-same-quotes",
+      "fuel": 1000,
+      "quotes": [
+        3,
+        7,
+        7
+      ],
+      "cancelAfterTurn": null,
+      "turns": 1,
+      "charged": 17,
+      "actionsRun": 3,
+      "maximumDebt": 0
+    },
+    {
+      "name": "fuel-1-same-quotes",
+      "fuel": 1,
+      "quotes": [
+        3,
+        7,
+        7
+      ],
+      "cancelAfterTurn": null,
+      "turns": 17,
+      "charged": 17,
+      "actionsRun": 3,
+      "maximumDebt": 6
+    },
+    {
+      "name": "spent-turn-stops-before-the-action",
+      "fuel": 1,
+      "quotes": [
+        1,
+        3
+      ],
+      "cancelAfterTurn": null,
+      "turns": 4,
+      "charged": 4,
+      "actionsRun": 2,
+      "maximumDebt": 2
+    },
+    {
+      "name": "partial-spend-defers-the-overdraft",
+      "fuel": 5,
+      "quotes": [
+        3,
+        7
+      ],
+      "cancelAfterTurn": null,
+      "turns": 3,
+      "charged": 10,
+      "actionsRun": 2,
+      "maximumDebt": 2
+    },
+    {
+      "name": "debt-paid-before-new-work",
+      "fuel": 1,
+      "quotes": [
+        7,
+        7
+      ],
+      "cancelAfterTurn": null,
+      "turns": 14,
+      "charged": 14,
+      "actionsRun": 2,
+      "maximumDebt": 6
+    },
+    {
+      "name": "cancel-during-debt",
+      "fuel": 1,
+      "quotes": [
+        7,
+        7
+      ],
+      "cancelAfterTurn": 3,
+      "turns": 3,
+      "charged": 7,
+      "actionsRun": 1,
+      "maximumDebt": 6
+    },
+    {
+      "name": "last-loan-ends-in-debt",
+      "fuel": 1,
+      "quotes": [
+        3,
+        7,
+        7
+      ],
+      "cancelAfterTurn": null,
+      "closeAfterLastAction": true,
+      "settledOnClose": 6,
+      "turns": 11,
+      "charged": 17,
+      "actionsRun": 3,
+      "maximumDebt": 6
+    }
+  ]
+}

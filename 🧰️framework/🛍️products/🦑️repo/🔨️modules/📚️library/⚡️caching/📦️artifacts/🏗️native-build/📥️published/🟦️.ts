@@ -1,7 +1,7 @@
 import{machinePathV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {createHash} from "node:crypto";
 import {lstat,readFile,readdir,open} from "node:fs/promises";
-import {join,relative,resolve,dirname,basename,isAbsolute,sep} from "node:path";
+import {join,relative,resolve,dirname,basename,isAbsolute,sep,delimiter} from "node:path";
 import {realpathSync} from "node:fs";
 import {checkoutSnapshotBaseV1,holdCheckoutSnapshotV1,requireCheckoutSnapshotRootV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import type {ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -11,11 +11,14 @@ import {withResourceLeases,checkResourceLeaseControl} from "../../../../../../..
 import {runOwnedCommand,OwnedCommandFailure} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import {machOSignatureDefectV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔏️signature/🟦️.ts";
 import {publishedCargoArtifactDirectoryV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/📤️published/🟦️.ts";
+import {retireArtifactDirectoriesV1,stageExecutableDigestV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/📤️publication/🟦️.ts";
 import {requireNativeStoragePathV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import type {ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {PublishedArtifactAbsentV1,requireIssuedResourceControlInvocationV1,withRequestedIssuedResourceControlV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {withRepositoryCompilerStoreV1} from "../../../💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts";
 import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
+
+const publishedRepoOwnerV1="🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml";
 
 export interface PublishedCargoExecutableReceiptV1 {version:1;name:string;digest:string;bytes:number;permissions:number}
 
@@ -27,7 +30,22 @@ async function requirePublishedCargoArtifactPresentV1(root:string,directory:stri
 /** 🧭️ Computes an owner only from a physically contained source manifest. */
 function publishedCargoSourceOwnerV1(sourceRoot:string,manifest:string):string{const root=resolve(sourceRoot),path=resolve(manifest),tail=relative(root,path);if(!tail||isAbsolute(tail)||tail.split(sep)[0]===".."||relative(realpathSync(root),realpathSync(path))!==tail)throw Error("Physically contained Cargo source manifest required");return tail.split(sep).join("/");}
 
-/** 🔐️ Holds exact published executable and actual fixed compiler image custody through the entire consumer callback. */
+/** 🔏️ Hashes one executable in bounded cancellable reads and refuses bytes that grow or shrink while read. */
+async function publishedExecutableDigestV1(path:string,size:number,control:ResourceLeaseControl):Promise<string>{
+ const file=await open(path,"r"),hash=createHash("sha256"),buffer=Buffer.alloc(65536);let bytes=0;
+ try{for(;;){checkResourceLeaseControl(control);const row=await file.read(buffer,0,buffer.length,null);if(!row.bytesRead)break;bytes+=row.bytesRead;if(bytes>size)throw Error("Published Cargo executable changed while acquiring");hash.update(buffer.subarray(0,row.bytesRead));if(bytes%4194304===0){await control.publish({resource:"cargo:published-reader",mode:"shared",elapsedMs:0});await control.yieldContinuation();}}if(bytes!==size)throw Error("Published Cargo executable changed while acquiring");return hash.digest("hex");}
+ finally{await file.close();}
+}
+
+/** 🪝️ Binds the held executable of the `repo` owner for nested commands: `SEMIO_REPO_BINARY` names it and its directory leads `PATH` (case variants and equivalent aliases merged on Windows); every other owner or name keeps the environment unchanged. */
+export function publishedCargoExecutionEnvironmentV1(manifest:string,name:string,root:string,artifact:string,environment:Readonly<Record<string,string|undefined>>):Readonly<Record<string,string|undefined>>{
+ const base=resolve(root),windows=process.platform==="win32",same=(left:string,right:string)=>windows?left.toLowerCase()===right.toLowerCase():left===right;
+ if(relative(base,resolve(base,manifest)).split(sep).join("/")!==publishedRepoOwnerV1||name.replace(/\.exe$/u,"")!=="repo")return environment;
+ const directory=dirname(artifact),kept=Object.entries(environment).filter(([key])=>!same(key,"PATH")&&!same(key,"SEMIO_REPO_BINARY")),path=Object.entries(environment).filter(([key])=>same(key,"PATH")).flatMap(([,value])=>(value??"").split(delimiter)).filter(entry=>entry&&!same(resolve(base,entry),resolve(directory)));
+ return Object.fromEntries([...kept,["PATH",[directory,...path].join(delimiter)],["SEMIO_REPO_BINARY",artifact]]);
+}
+
+/** 🔐️ Verifies the exact published executable under its publisher's shared lease, pins its bytes into an immutable digest directory, releases the publisher, and holds that digest directory with the actual fixed compiler image custody through the entire consumer callback, so a long consumer never blocks the next publication of the same destination (a publisher that holds its target recipe while it waits for the destination would otherwise close a lock cycle with a consumer that builds). */
 export async function withRepositoryPublishedCargoExecutableV1<T>(manifest:string,name:string,workspace:string,mode:"prototype"|"release",invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,body:(artifact:{path:string;receipt:PublishedCargoExecutableReceiptV1;environment:Readonly<Record<string,string|undefined>>},control:ResourceLeaseControl)=>Promise<T>,options:Readonly<{sourceRoot?:string}>={}):Promise<T>{
  if(!/^[A-Za-z0-9_-]+(?:\.exe)?$/u.test(name)||/[\u0000-\u0020]/u.test(name))throw Error("Closed published Cargo executable name required");requireIssuedResourceControlInvocationV1(phaseControl,invocation);const root=resolve(workspace),source=resolve(root,manifest);
  let owner:string;
@@ -44,12 +62,28 @@ export async function withRepositoryPublishedCargoExecutableV1<T>(manifest:strin
  }
  return withRepositoryCompilerStoreV1(root,mode,phaseControl,scriptInvocationEnvironment(invocation,process.env),async (store,control)=>{
   const directory=requireNativeStoragePathV1(store.root,publishedCargoArtifactDirectoryV1(store.root,source,mode)),leases=machinePathV1(root,".cache/b/l/m/data");
-  return withResourceLeases({directory:leases,control,signal:control.signal,resources:[{resource:"artifact:"+directory,mode:"shared"}]},()=>withRequestedIssuedResourceControlV1(control,0,async control=>{
+  const pinned=await withResourceLeases({directory:leases,control,signal:control.signal,resources:[{resource:"artifact:"+directory,mode:"shared"}]},()=>withRequestedIssuedResourceControlV1(control,0,async control=>{
    await store.storage.recheck();await requirePublishedCargoArtifactPresentV1(store.root,directory,join(directory,".semio-artifact.json"));for(let parent=directory;;parent=dirname(parent)){const facts=await lstat(requireNativeStoragePathV1(store.root,parent));if(!facts.isDirectory()||facts.isSymbolicLink())throw Error("Published Cargo artifact physical ancestry refused");if(parent===store.root)break;}const markerPath=requireNativeStoragePathV1(store.root,join(directory,".semio-artifact.json")),markerFacts=await lstat(markerPath);if(!markerFacts.isFile()||markerFacts.isSymbolicLink()||markerFacts.nlink!==1||markerFacts.size>1048576)throw Error("Physical Cargo artifact publication marker required");const marker=JSON.parse(await readFile(markerPath,"utf8"));if(!marker||Object.keys(marker).sort().join(",")!=="files,owner,version"||marker.version!==1||marker.owner!==owner||!Array.isArray(marker.files)||marker.files.length<1||marker.files.length>4096||new Set(marker.files).size!==marker.files.length||!marker.files.every((file:unknown)=>typeof file==="string"&&file.length<=200&&!/^(?:\/|[A-Za-z]:)/u.test(file)&&!/[\\:\u0000-\u001f]/u.test(file)&&file.split("/").every(part=>part&&part!=="."&&part!==".."))||!marker.files.includes(name))throw Error("Exact Cargo artifact publication ownership required");
    const observed:string[]=[],walk=async(path:string):Promise<void>=>{checkResourceLeaseControl(control);const facts=await lstat(requireNativeStoragePathV1(store.root,path));if(facts.isSymbolicLink()||!facts.isDirectory()&&(!facts.isFile()||facts.nlink!==1))throw Error("Published Cargo artifact physical tree refused");if(facts.isDirectory()){for(const row of await readdir(path))await walk(join(path,row));}else{observed.push(relative(directory,path).replaceAll("\\","/"));if(observed.length>4097)throw Error("Published Cargo artifact inventory capacity exceeded");}};await walk(directory);if(JSON.stringify(observed.sort())!==JSON.stringify([...marker.files,".semio-artifact.json"].sort()))throw Error("Published Cargo artifact inventory changed");
-   const executable=requireNativeStoragePathV1(store.root,join(directory,name)),before=await lstat(executable);if(!before.isFile()||before.nlink!==1||before.size<1||before.size>store.storage.allocation.bytes||process.platform!=="win32"&&(before.mode&0o111)===0)throw Error("Exact runnable published Cargo artifact required");const defect=await machOSignatureDefectV1(executable);if(defect)throw new PublishedArtifactAbsentV1("Published Cargo executable cannot run, it is republished: "+defect);const digest=async()=>{const file=await open(executable,"r"),hash=createHash("sha256"),buffer=Buffer.alloc(65536);let bytes=0;try{for(;;){checkResourceLeaseControl(control);const row=await file.read(buffer,0,buffer.length,null);if(!row.bytesRead)break;bytes+=row.bytesRead;if(bytes>before.size)throw Error("Published Cargo executable changed while acquiring");hash.update(buffer.subarray(0,row.bytesRead));if(bytes%4194304===0){await control.publish({resource:"cargo:published-reader",mode:"shared",elapsedMs:0});await control.yieldContinuation();}}if(bytes!==before.size)throw Error("Published Cargo executable changed while acquiring");return hash.digest("hex");}finally{await file.close();}};
-   const receipt:PublishedCargoExecutableReceiptV1={version:1,name,digest:await digest(),bytes:before.size,permissions:before.mode&0o777},after=await lstat(executable);if(before.ino!==after.ino||before.dev!==after.dev||before.size!==after.size||before.mtimeMs!==after.mtimeMs||before.ctimeMs!==after.ctimeMs||before.mode!==after.mode)throw refuseCachingV1("failed","artifacts.published-cargo-executable-identity-changed");await store.storage.recheck();const result=await body({path:executable,receipt,environment:store.environment},control);checkResourceLeaseControl(control);await store.storage.recheck();const settled=await lstat(executable);if(!settled.isFile()||settled.isSymbolicLink()||settled.nlink!==1||settled.ino!==before.ino||settled.dev!==before.dev||settled.mode!==before.mode||settled.size!==before.size||await digest()!==receipt.digest)throw refuseCachingV1("failed","artifacts.published-cargo-executable-changed-during-consumption");return result;
+   const executable=requireNativeStoragePathV1(store.root,join(directory,name)),before=await lstat(executable);if(!before.isFile()||before.nlink!==1||before.size<1||before.size>store.storage.allocation.bytes||process.platform!=="win32"&&(before.mode&0o111)===0)throw Error("Exact runnable published Cargo artifact required");const defect=await machOSignatureDefectV1(executable);if(defect)throw new PublishedArtifactAbsentV1("Published Cargo executable cannot run, it is republished: "+defect);const digest=()=>publishedExecutableDigestV1(executable,before.size,control);
+   const receipt:PublishedCargoExecutableReceiptV1={version:1,name,digest:await digest(),bytes:before.size,permissions:before.mode&0o777},after=await lstat(executable);if(before.ino!==after.ino||before.dev!==after.dev||before.size!==after.size||before.mtimeMs!==after.mtimeMs||before.ctimeMs!==after.ctimeMs||before.mode!==after.mode)throw refuseCachingV1("failed","artifacts.published-cargo-executable-identity-changed");await store.storage.recheck();
+   const pinDirectory=requireNativeStoragePathV1(store.root,join(store.root,"pinned",createHash("sha256").update(source).digest("hex").slice(0,20),mode,receipt.digest)),pinnedExecutable=join(pinDirectory,name);
+   await stageExecutableDigestV1(pinDirectory,"published-execution:"+owner,executable,receipt.digest,{control,signal:control.signal,leaseDirectory:leases});
+   if(await publishedExecutableDigestV1(pinnedExecutable,receipt.bytes,control)!==receipt.digest)throw refuseCachingV1("failed","artifacts.published-cargo-executable-changed-during-consumption");
+   const siblings=(await readdir(dirname(pinDirectory))).map(row=>join(dirname(pinDirectory),row)).filter(row=>row!==pinDirectory);
+   await retireArtifactDirectoriesV1(siblings,{leaseDirectory:leases,signal:control.signal,control});
+   return {receipt,pinDirectory,pinnedExecutable};
   }));
+ const {receipt,pinDirectory,pinnedExecutable}=pinned;
+ return withResourceLeases({directory:leases,control,signal:control.signal,resources:[{resource:"artifact:"+pinDirectory,mode:"shared"}]},()=>withRequestedIssuedResourceControlV1(control,0,async control=>{
+  await store.storage.recheck();
+  const before=await lstat(requireNativeStoragePathV1(store.root,pinnedExecutable)).catch(error=>{if((error as NodeJS.ErrnoException).code==="ENOENT")throw new PublishedArtifactAbsentV1("Pinned published Cargo executable absent: "+pinDirectory,{cause:error});throw error;});
+  if(!before.isFile()||before.isSymbolicLink()||before.nlink!==1||before.size!==receipt.bytes||await publishedExecutableDigestV1(pinnedExecutable,before.size,control)!==receipt.digest)throw new PublishedArtifactAbsentV1("Pinned published Cargo executable changed: "+pinDirectory);
+  const result=await body({path:pinnedExecutable,receipt,environment:publishedCargoExecutionEnvironmentV1(source,name,root,pinnedExecutable,store.environment)},control);
+  checkResourceLeaseControl(control);await store.storage.recheck();
+  const settled=await lstat(pinnedExecutable);if(!settled.isFile()||settled.isSymbolicLink()||settled.nlink!==1||settled.ino!==before.ino||settled.dev!==before.dev||settled.mode!==before.mode||settled.size!==before.size||await publishedExecutableDigestV1(pinnedExecutable,before.size,control)!==receipt.digest)throw refuseCachingV1("failed","artifacts.published-cargo-executable-changed-during-consumption");
+  return result;
+ }));
  });
 }
 

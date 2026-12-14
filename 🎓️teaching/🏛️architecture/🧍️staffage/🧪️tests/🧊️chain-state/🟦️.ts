@@ -75,7 +75,7 @@ const canopyWidth = () => {
   for (const pose of person.poses)
     for (const view of ["front", "plan"] as const) {
       const state = evaluate(person, { kind: "pose", pose: pose.id }, select(50));
-      const canopy = state.shapes[view].filter((shape) => shape.shape.solid?.kind === "revolved" && shape.shape.solid.axisBone === "umbrella");
+      const canopy = state.shapes[view].filter((shape) => shape.shape.id.startsWith("canopy-"));
       const extent = extentOf(canopy, true);
       if (extent === undefined) continue;
       const lateral = view === "front" ? extent.maxX - extent.minX : extent.maxY - extent.minY;

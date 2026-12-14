@@ -48,6 +48,12 @@ export function exampleCollectionInputs(root) {
   return [`!${root}/${names}/**/*`, `!${root}/**/!(${WORKSPACE_OWNERSHIP.collections.moduleMember})/${names}/**/*`];
 }
 
+/** 🤝️ Locates the records of the owners, shared by every selection: the key of a record names the selection facts it answers.
+ * @see ../../../📥️inputs/💾️storage/🧪️tests/🤝️owner-records */
+export function ownerRecordDirectory(workspaceRoot) {
+  return repositoryBuildGraphWriterDirectoryV1(workspaceRoot, "inference", true);
+}
+
 /** 🗂️ Locates immutable build inference source facts. */
 export function workspaceDataDirectory(workspaceRoot) {
   return repositoryBuildGraphWriterDirectoryV1(workspaceRoot,"inference");

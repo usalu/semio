@@ -1,9 +1,9 @@
-//! 🧷️ The pack gate of a replica: a pack the fleet does not hold, that the consolidator did not authorise, stays on its machine (never scanned, never published, its deletion never published); the same rules as the TypeScript gate, checked against the shared membership cases.
+//! 🧷️ The pack gate of a replica (and, in `loose`, the drain of loose objects a kept pack holds): a pack the fleet does not hold, that the consolidator did not authorise, stays on its machine (never scanned, never published, its deletion never published); the same rules as the TypeScript gate, checked against the shared membership cases.
 //! @see ./🟦️.ts
 //! @see ./🧪️tests/🦀️.rs
 
 use serde_json::Value;
-use std::{fs, path::Path};
+use std::{fs, io, path::Path};
 
 /// 🧷️ The directory of packs below the worktree root, with the trailing slash.
 pub const PACK_DIRECTORY: &str = ".git/objects/pack/";
@@ -50,6 +50,26 @@ pub fn retire_allowed(path: &str, authorisation: &Authorisation) -> bool {
     pack_parts(path).is_some_and(|(stem, _)| authorisation.retire.contains(&stem))
 }
 
+#[path = "🪨️loose/🦀️.rs"]
+pub mod loose;
+#[path = "🧾️objectsum/🦀️.rs"]
+pub mod objectsum;
+
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;
+
+/// 📇️ The object ids of a git pack index (version 2, 20 byte ids) in its sorted order.
+pub fn idx_names(path: &Path) -> io::Result<Vec<[u8; 20]>> {
+    use std::io::Read;
+    let mut reader = io::BufReader::new(fs::File::open(path)?);
+    let mut head = [0u8; 8];
+    reader.read_exact(&mut head)?;
+    if head != [0xff, b't', b'O', b'c', 0, 0, 0, 2] { return Err(io::ErrorKind::InvalidData.into()); }
+    let mut fanout = [0u8; 1024];
+    reader.read_exact(&mut fanout)?;
+    let count = u32::from_be_bytes([fanout[1020], fanout[1021], fanout[1022], fanout[1023]]) as usize;
+    let mut names = Vec::with_capacity(count);
+    for _ in 0..count { let mut id = [0u8; 20]; reader.read_exact(&mut id)?; names.push(id); }
+    Ok(names)
+}

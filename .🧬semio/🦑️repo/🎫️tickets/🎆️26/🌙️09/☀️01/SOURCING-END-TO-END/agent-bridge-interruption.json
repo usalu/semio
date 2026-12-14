@@ -1,0 +1,111 @@
+{
+  "reason": "connection lost",
+  "rows": [
+    {
+      "kind": "toolCall",
+      "id": "a",
+      "toolName": "one",
+      "args": "{}",
+      "state": "running",
+      "summary": null,
+      "atMs": 1
+    },
+    {
+      "kind": "toolCall",
+      "id": "b",
+      "toolName": "two",
+      "args": "{}",
+      "state": "cancelling",
+      "summary": null,
+      "atMs": 2
+    },
+    {
+      "kind": "toolCall",
+      "id": "c",
+      "toolName": "three",
+      "args": "{}",
+      "state": "ok",
+      "summary": "done",
+      "atMs": 3
+    },
+    {
+      "kind": "agentMessage",
+      "id": "d",
+      "text": "partial",
+      "state": "streaming",
+      "inReplyTo": null,
+      "atMs": 4
+    },
+    {
+      "kind": "agentMessage",
+      "id": "e",
+      "text": "done",
+      "state": "complete",
+      "inReplyTo": null,
+      "atMs": 5
+    },
+    {
+      "kind": "approval",
+      "id": "f",
+      "summary": "approve",
+      "state": "pending",
+      "decision": null,
+      "withdrawal": null,
+      "atMs": 6
+    }
+  ],
+  "expected": [
+    {
+      "kind": "toolCall",
+      "id": "a",
+      "toolName": "one",
+      "args": "{}",
+      "state": "failed",
+      "summary": "connection lost",
+      "atMs": 1
+    },
+    {
+      "kind": "toolCall",
+      "id": "b",
+      "toolName": "two",
+      "args": "{}",
+      "state": "failed",
+      "summary": "connection lost",
+      "atMs": 2
+    },
+    {
+      "kind": "toolCall",
+      "id": "c",
+      "toolName": "three",
+      "args": "{}",
+      "state": "ok",
+      "summary": "done",
+      "atMs": 3
+    },
+    {
+      "kind": "agentMessage",
+      "id": "d",
+      "text": "partial",
+      "state": "complete",
+      "inReplyTo": null,
+      "atMs": 4
+    },
+    {
+      "kind": "agentMessage",
+      "id": "e",
+      "text": "done",
+      "state": "complete",
+      "inReplyTo": null,
+      "atMs": 5
+    },
+    {
+      "kind": "approval",
+      "id": "f",
+      "summary": "approve",
+      "state": "pending",
+      "decision": null,
+      "withdrawal": null,
+      "atMs": 6
+    }
+  ]
+}

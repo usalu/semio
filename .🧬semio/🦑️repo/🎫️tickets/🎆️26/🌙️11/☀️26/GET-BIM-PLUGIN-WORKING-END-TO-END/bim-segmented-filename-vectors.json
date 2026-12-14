@@ -1,0 +1,60 @@
+{
+  "metadata_bytes": 4096,
+  "cases": [
+    {
+      "id": "mixed",
+      "name": "-Frauenfeld__ Süd--",
+      "suffix": ".ifc",
+      "stem": "Frauenfeld-Süd",
+      "mime": "application/x-step"
+    },
+    {
+      "id": "active separator across yield",
+      "repeat": "a",
+      "count": 63,
+      "tail": " _ B",
+      "suffix": ".gbxml",
+      "stem": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-B",
+      "mime": "application/xml"
+    },
+    {
+      "id": "fallback",
+      "name": " - ",
+      "suffix": ".gbxml",
+      "stem": "model",
+      "mime": "application/xml"
+    },
+    {
+      "id": "IFC cap",
+      "repeat": "a",
+      "count": 4074,
+      "suffix": ".ifc",
+      "mime": "application/x-step"
+    },
+    {
+      "id": "host rejects the old suffix-only gbXML cap",
+      "repeat": "a",
+      "count": 4092,
+      "suffix": ".gbxml",
+      "fits": false,
+      "mime": "application/xml"
+    },
+    {
+      "id": "UTF8 length",
+      "repeat": "ü",
+      "count": 15,
+      "tail": " b",
+      "limit": 53,
+      "suffix": ".ifc",
+      "fits": false,
+      "mime": "application/x-step"
+    },
+    {
+      "id": "gbXML combined cap",
+      "repeat": "a",
+      "count": 4075,
+      "suffix": ".gbxml",
+      "mime": "application/xml"
+    }
+  ]
+}

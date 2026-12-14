@@ -175,11 +175,7 @@ export function surfaceSwitchBusyTextV1(locale: string): string {
 /** ⏳️ What the host's quiesce pass answers: whether the predecessor went quiet, and how much work was
  * still outstanding when the pass gave up. `settled === false` REFUSES the switch — a switch over a
  * busy instance is exactly the mid-chain tear-down this unit exists to prevent. */
-export type SessionAppSwitchQuiesceV1 = {
-  readonly settled: boolean;
-  readonly pending: number;
-  readonly canSeal?: () => boolean;
-};
+export type SessionAppSwitchQuiesceV1 = { readonly settled: boolean; readonly pending: number };
 
 /** ⏳️ The two kinds of guest-bound work a switch has to outlive. A typed operation is admitted on the
  * guest's first reactor turn and finishes turns later (`OperationCompleted`); an extension invocation
@@ -276,7 +272,7 @@ export async function quiesceSessionWorkV1(
 /** 🔭️ Every ordered step of one switch, as a typed diagnostic rather than free-text logging — the
  * fixture asserts this exact vocabulary, and the shell prints it, so the browser console and the law
  * read the same word for the same step. */
-export type SessionAppSwitchStepV1 = "quiesce" | "seal" | "unseal" | "create" | "create-failed" | "retire-started" | "retire" | "retire-failed" | "publish" | "seed" | "refresh";
+export type SessionAppSwitchStepV1 = "quiesce" | "seal" | "unseal" | "create" | "create-failed" | "retire-started" | "retire" | "retire-failed" | "publish" | "seed" | "refresh" | "in-place";
 
 /** 🚦️ How a switch request ended.
  * - `switched` — a predecessor was quiesced, sealed, retired, and the successor is mounted.
@@ -305,6 +301,10 @@ export type SessionAppSwitchPortsV1<TApp, TViewState> = {
   readonly seal: (session: SessionAppSwitchSessionV1<TApp, TViewState>) => void;
   readonly unseal: (session: SessionAppSwitchSessionV1<TApp, TViewState>) => void;
   readonly createInstance: (pluginId: string, app: TApp) => Promise<number>;
+  /** 🔁️ Whether the guest swaps this app's role projection on the live instance (declared co-resident roles), so no instance is created. */
+  readonly inPlace?: (session: SessionAppSwitchSessionV1<TApp, TViewState>, app: TApp) => boolean;
+  /** 🔁️ The single bounded command; transactional, so a throw leaves the session exactly as it was. */
+  readonly switchInPlace?: (session: SessionAppSwitchSessionV1<TApp, TViewState>, app: TApp) => Promise<void>;
   readonly retire: (session: SessionAppSwitchSessionV1<TApp, TViewState>) => Promise<void>;
   readonly defaultViewState: (app: TApp) => TViewState;
   readonly publish: (session: SessionAppSwitchSessionV1<TApp, TViewState>) => void;
@@ -367,16 +367,25 @@ export async function runSessionAppSwitchV1<TApp, TViewState>(
     await ports.refresh(republished);
     return { status: "republished", session: republished, pending: 0 };
   }
+  const inPlace = current !== null && ports.inPlace?.(current, app) === true && ports.switchInPlace !== undefined;
   if (current !== null) {
-    for (;;) {
-      const quiet = await ports.quiesce(current);
-      trace("quiesce", `${quiet.settled ? "settled" : "pending"}:${quiet.pending}`);
-      if (!quiet.settled) return { status: "draining", session: current, pending: quiet.pending };
-      if (quiet.canSeal?.() === false) continue;
-      ports.seal(current);
-      trace("seal", `${current.pluginId}#${current.instanceId}`);
-      break;
+    const quiet = await ports.quiesce(current);
+    trace("quiesce", `${quiet.settled ? "settled" : "pending"}:${quiet.pending}`);
+    if (!quiet.settled) return { status: "draining", session: current, pending: quiet.pending };
+    if (inPlace) {
+      await ports.switchInPlace!(current, app);
+      trace("in-place", `${current.pluginId}#${current.instanceId}:${ports.appId(app)}`);
+      const rolled: SessionAppSwitchSessionV1<TApp, TViewState> = { ...current, app, viewState: request.viewState ?? ports.defaultViewState(app) };
+      trace("publish", ports.appId(app));
+      ports.publish(rolled);
+      trace("seed", ports.appId(app));
+      ports.seedLayout(app);
+      trace("refresh", ports.appId(app));
+      await ports.refresh(rolled);
+      return { status: "switched", session: rolled, pending: 0 };
     }
+    trace("seal", `${current.pluginId}#${current.instanceId}`);
+    ports.seal(current);
   }
   let instanceId: number;
   try {

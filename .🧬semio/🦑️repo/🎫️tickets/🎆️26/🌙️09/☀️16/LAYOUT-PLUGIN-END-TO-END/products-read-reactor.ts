@@ -1,0 +1,7 @@
+import{createIssuedResourceControlV1,requireIssuedScriptInvocationV1,type ScriptInvocation}from"../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import{readNativeCallerAuthorityV1}from"../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+import{withExistingRepositoryStrictCommandLeasesV1}from"../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
+import{inspectExistingRepositoryProductsChargeV1}from"../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
+
+/** 🔎️ Borrows an issued original to inspect the existing Products charge without changing it. */
+export async function runProductsReadReactorV1(invocation:ScriptInvocation){requireIssuedScriptInvocationV1(invocation);const workspace=readNativeCallerAuthorityV1(invocation.capabilities).repositoryRoot,control=createIssuedResourceControlV1(invocation,"ticket:products-read",30000);return withExistingRepositoryStrictCommandLeasesV1(workspace,invocation,control,async()=>{const result=await inspectExistingRepositoryProductsChargeV1(workspace,invocation,control);if(!result)throw Error("Original existing Products reader unavailable");return result;});}

@@ -2,59 +2,170 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/framework/process/artifacts/native-build/storage/backends/component.json",
   "definitions": {
-    "Platform": {"enum": ["darwin", "linux", "win32"]},
+    "Platform": {
+      "enum": [
+        "darwin",
+        "linux",
+        "win32"
+      ]
+    },
     "Capability": {
-      "enum": ["kernel-quota", "mounted-volume", "volume-events", "declared-envelope", "unprivileged", "atomic-exchange"]
+      "enum": [
+        "kernel-quota",
+        "mounted-volume",
+        "volume-events",
+        "declared-envelope",
+        "unprivileged",
+        "atomic-exchange"
+      ]
     },
     "Backend": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "platforms", "capabilities", "backingFilename", "dispatch", "modules"],
+      "required": [
+        "id",
+        "platforms",
+        "capabilities",
+        "backingFilename",
+        "dispatch",
+        "modules"
+      ],
       "properties": {
-        "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]{1,31}$"},
-        "platforms": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/definitions/Platform"}},
-        "capabilities": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/definitions/Capability"}},
-        "backingFilename": {"type": "string", "pattern": "^[a-z][a-z0-9.]{1,31}$"},
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,31}$"
+        },
+        "platforms": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/definitions/Platform"
+          }
+        },
+        "capabilities": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/definitions/Capability"
+          }
+        },
+        "backingFilename": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9.]{1,31}$"
+        },
         "dispatch": {
           "type": "object",
           "additionalProperties": false,
-          "propertyNames": {"$ref": "#/definitions/Platform"},
-          "patternProperties": {"^(darwin|linux|win32)$": {"$ref": "#/definitions/Platform"}}
+          "propertyNames": {
+            "$ref": "#/definitions/Platform"
+          },
+          "patternProperties": {
+            "^(darwin|linux|win32)$": {
+              "$ref": "#/definitions/Platform"
+            }
+          }
         },
-        "modules": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1, "maxLength": 128}}
+        "modules": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
       }
     },
     "Selection": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "platform": {"$ref": "#/definitions/Platform"},
-        "backend": {"type": "string"},
-        "require": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/definitions/Capability"}},
-        "prefer": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/definitions/Capability"}}
+        "platform": {
+          "$ref": "#/definitions/Platform"
+        },
+        "backend": {
+          "type": "string"
+        },
+        "require": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/definitions/Capability"
+          }
+        },
+        "prefer": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/definitions/Capability"
+          }
+        }
       }
     },
     "Protocol": {
       "const": {
         "version": 1,
-        "environment": {"backend": "SEMIO_NATIVE_STORAGE_BACKEND", "require": "SEMIO_NATIVE_STORAGE_REQUIRE", "prefer": "SEMIO_NATIVE_STORAGE_PREFER"},
-        "preferred": ["kernel-quota"],
+        "environment": {
+          "backend": "SEMIO_NATIVE_STORAGE_BACKEND",
+          "require": "SEMIO_NATIVE_STORAGE_REQUIRE",
+          "prefer": "SEMIO_NATIVE_STORAGE_PREFER"
+        },
+        "preferred": [
+          "kernel-quota"
+        ],
         "backends": [
           {
             "id": "mounted-image",
-            "platforms": ["darwin"],
-            "capabilities": ["kernel-quota", "mounted-volume", "volume-events"],
+            "platforms": [
+              "darwin"
+            ],
+            "capabilities": [
+              "kernel-quota",
+              "mounted-volume",
+              "volume-events"
+            ],
             "backingFilename": "fixed.dmg",
-            "dispatch": {"darwin": "darwin"},
-            "modules": ["🍎️image", "🧹️cleanup/🎛️command", "📤️publication/📚️witness/🍎️events", "🔌️backends/🍎️mounted-image"]
+            "dispatch": {
+              "darwin": "darwin"
+            },
+            "modules": [
+              "🍎️image",
+              "🧹️cleanup/🎛️command",
+              "📤️publication/🎛️owner/🌅️initial",
+              "📤️publication/📚️witness/🍎️events",
+              "🔌️backends/🍎️mounted-image"
+            ]
           },
           {
             "id": "directory-partition",
-            "platforms": ["darwin", "linux", "win32"],
-            "capabilities": ["declared-envelope", "unprivileged", "atomic-exchange"],
+            "platforms": [
+              "darwin",
+              "linux",
+              "win32"
+            ],
+            "capabilities": [
+              "declared-envelope",
+              "unprivileged",
+              "atomic-exchange"
+            ],
             "backingFilename": "fixed.dir",
-            "dispatch": {"darwin": "linux", "linux": "linux", "win32": "win32"},
-            "modules": ["📁️directory", "📁️image", "🧱️fixed", "📤️publication/🧱️fixed", "🪟️conditional-retirement", "🔌️backends/📁️directory-partition"]
+            "dispatch": {
+              "darwin": "linux",
+              "linux": "linux",
+              "win32": "win32"
+            },
+            "modules": [
+              "📁️directory",
+              "📁️image",
+              "🧱️fixed",
+              "📤️publication/🧱️fixed",
+              "📤️publication/🎛️owner/⚓️envelope",
+              "📤️publication/🎛️owner/🧾️metadata",
+              "🪟️conditional-retirement",
+              "🔌️backends/📁️directory-partition"
+            ]
           }
         ],
         "refusals": {
@@ -62,6 +173,52 @@
           "unavailable": "Declared native storage backend unavailable on this host",
           "unsatisfied": "No declared native storage backend satisfies the requirements",
           "unbound": "Native storage backend adapter is unbound"
+        }
+      }
+    },
+    "PublicationReceipt": {
+      "description": "EN: The core every backend publication receipt (`image.json`) carries, whatever else it adds: the schema version, the identity of the backing (device, inode, size), the declared envelope of the volume and the mount directory component. The backend that owns the directory validates the rest. DE: Der Kern, den jeder Veröffentlichungsbeleg (`image.json`) eines Backends trägt, was auch immer es sonst hinzufügt: Schemaversion, Identität der Sicherung (Gerät, Inode, Grösse), die deklarierte Hülle des Volumens und die Mount-Verzeichnis-Komponente. Das Backend, dem das Verzeichnis gehört, prüft den Rest.",
+      "type": "object",
+      "required": [
+        "version",
+        "dev",
+        "ino",
+        "size",
+        "filesystemBytes",
+        "maximumPhysicalBytes",
+        "mountDirectory"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "dev": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "ino": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "filesystemBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "maximumPhysicalBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "mountDirectory": {
+          "type": "object"
         }
       }
     }

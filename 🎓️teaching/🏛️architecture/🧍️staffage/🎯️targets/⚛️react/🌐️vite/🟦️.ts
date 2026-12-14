@@ -1,8 +1,9 @@
 // #region 🔌️Adapters
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFile, rename, rm, writeFile } from "node:fs/promises";
 import { deflateSync } from "node:zlib";
-import { dirname, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import type { OwnedBuildPlugin } from "../../../../../../🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/📦️packages/🟦️typescript/🛠️build-tooling/🟦️.ts";
 // #endregion 🔌️Adapters
 import type { Issue } from "../../../🔨️modules/🗂️catalog/🟦️.ts";
@@ -39,6 +40,12 @@ export const STAFFAGE_RENDITION_QUERY = "?staffage-rendition";
 
 /** 🧱️ The id prefix of the virtual modules the plugin serves; a release build leaves chunks made only of them unminified. */
 export const STAFFAGE_MODULE_PREFIXES = ["\0staffage-asset:", "\0staffage-rendition:"] as const;
+
+/** 🚧️ The file a release build lays into its output folder before the chunks are written and removes after the last payload is swapped in: a folder that still holds it, or a marker, or a temporary file, is not a finished release. */
+export const STAFFAGE_UNFINISHED_MARK = ".staffage-unfinished";
+
+/** 🔁️ The suffix of the temporary name next to a chunk file under which the swapped text is written before it is renamed over the chunk. */
+export const STAFFAGE_SWAP_SUFFIX = ".staffage-swap";
 
 const PREFIX = "\0staffage-asset:";
 const RENDITION_PREFIX = "\0staffage-rendition:";
@@ -96,7 +103,7 @@ function servedModule(payload: StaffageAssetPayload, verdict: { readonly issues:
   return JSON.stringify(served);
 }
 
-/** 🏷️ The literal a deferred module exports in place of its payload: Rollup keeps about six copies of every string literal it parses, so a release build hands it this short marker and {@link staffageAssetVitePlugin} swaps the payload in once the chunks are rendered. */
+/** 🏷️ The literal a deferred module exports in place of its payload: Rollup keeps about six copies of every string literal it parses and holds every chunk text until it is written, so a release build hands it this short marker and {@link staffageAssetVitePlugin} swaps the payload into each written file, one after the other. A build that writes nothing swaps the payload into the bundle instead. */
 const DEFERRED = /"STAFFAGE_DEFERRED:([0-9a-f]{64})"/gu;
 
 /** 📦️ The options of {@link staffageAssetVitePlugin}: those of the findings service, and `deferred` to keep payloads out of Rollup's module graph. */
@@ -133,6 +140,13 @@ export function staffageAssetVitePlugin(release = false, options: StaffageAssetO
     }
   };
   const pending = new Map<string, () => string>();
+  const swaps: { dir: string; names: string[] }[] = [];
+  let writes = true;
+  const payloadOf = (hash: string): string => {
+    const payload = pending.get(hash);
+    if (payload === undefined) throw new Error(`Unknown staffage payload marker ${hash}`);
+    return payload();
+  };
   const files = new Map<string, string>();
   const revisions = new Map<string, string>();
   return {
@@ -140,6 +154,7 @@ export function staffageAssetVitePlugin(release = false, options: StaffageAssetO
     enforce: "pre",
     configResolved(config) {
       root = config.root;
+      writes = config.build.write !== false;
     },
     configureServer(server) {
       if (server.httpServer === null) return;
@@ -221,10 +236,36 @@ export function staffageAssetVitePlugin(release = false, options: StaffageAssetO
     },
     generateBundle: {
       order: "post",
-      handler(_options, bundle) {
-        for (const chunk of Object.values(bundle)) {
-          if (chunk.type !== "chunk" || chunk.code === undefined || !chunk.code.includes("STAFFAGE_DEFERRED:")) continue;
-          chunk.code = chunk.code.replace(DEFERRED, (_marker, hash: string) => pending.get(hash)!());
+      handler(options, bundle) {
+        const marked = Object.values(bundle).filter((chunk) => chunk.type === "chunk" && chunk.code !== undefined && chunk.code.includes("STAFFAGE_DEFERRED:"));
+        if (!writes) {
+          for (const chunk of marked) chunk.code = chunk.code!.replace(DEFERRED, (_marker, hash: string) => payloadOf(hash));
+          pending.clear();
+          return;
+        }
+        if (!marked.length) return;
+        const dir = resolve(root, options.dir ?? "dist");
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(join(dir, STAFFAGE_UNFINISHED_MARK), "");
+        swaps.push({ dir, names: marked.map((chunk) => chunk.fileName) });
+      },
+    },
+    writeBundle: {
+      async handler() {
+        for (const { dir, names } of swaps.splice(0)) {
+          for (const name of names) {
+            const file = join(dir, name);
+            const temporary = file + STAFFAGE_SWAP_SUFFIX;
+            const code = (await readFile(file, "utf8")).replace(DEFERRED, (_marker, hash: string) => payloadOf(hash));
+            try {
+              await writeFile(temporary, code);
+              await rename(temporary, file);
+            } catch (error) {
+              await rm(temporary, { force: true });
+              throw error;
+            }
+          }
+          await rm(join(dir, STAFFAGE_UNFINISHED_MARK), { force: true });
         }
         pending.clear();
       },

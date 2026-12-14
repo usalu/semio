@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "name": "exact",
+      "budget": "8",
+      "vector": "4",
+      "target": "4",
+      "ok": true
+    },
+    {
+      "name": "vector-over",
+      "budget": "8",
+      "vector": "9",
+      "target": "0",
+      "ok": false
+    },
+    {
+      "name": "target-over",
+      "budget": "8",
+      "vector": "4",
+      "target": "5",
+      "ok": false
+    },
+    {
+      "name": "u64-overflow",
+      "budget": "18446744073709551615",
+      "vector": "18446744073709551615",
+      "target": "1",
+      "ok": false
+    }
+  ],
+  "steps": [
+    "retain-target",
+    "refuse-overcapacity",
+    "retire-target",
+    "replay-exact",
+    "accept-exact"
+  ]
+}

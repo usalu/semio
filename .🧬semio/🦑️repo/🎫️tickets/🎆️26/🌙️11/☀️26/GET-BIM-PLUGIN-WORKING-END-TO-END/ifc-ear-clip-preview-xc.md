@@ -1,0 +1,7 @@
+# Ear-Clipping Mutation Preview: XC
+
+XC adds an allocation-free, revision-tagged preview of one turn of the existing warm `EarClipper`. It copies the scalar clipper state, runs the same `step` against an immutable read view, and records at most two ordered edits: unlink, deferred append/pop, triangle append or triangle replacement. The preview does not invoke writes on the supplied storage. It returns an error if its deferred view is inconsistent or the existing two-edit bound is exceeded. A caller can check the clipper state and supplied revision and advance the scalar state after applying a plan.
+
+The staged regression runs convex, concave and collinear rings side-by-side through normal warm steps and preview/edit application, checking every state, link, deferred row and output triangle at every turn; it asserts all five edit forms occur. Another regression supplies an inconsistent deferred snapshot. Neither Rust test was compiled or run.
+
+The revision is caller-supplied and is not source authority. This constituent does not provide the immutable view, pay for its indexed reads, reserve backing, atomically commit the edits, or bind them to the XA issued slab owner. The next owner must supply a source-bound funded snapshot and an atomic retained-effect transaction, recheck source and revision, budget all edits and retirement, apply them in order, and advance only after successful publication. No unfunded ledger write or triangle result was introduced. XC builds on WV's triangulation source; no Cargo or live-source mutation was performed.

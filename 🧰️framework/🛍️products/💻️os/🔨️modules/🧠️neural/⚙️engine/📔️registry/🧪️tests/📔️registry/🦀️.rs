@@ -24,16 +24,13 @@ fn nested_original_system_observations_preserve_child_and_aggregate_receipts() {
     let fault=std::panic::catch_unwind(||observe_ownership(||observe_ownership(||panic!("original observation fault"))));
     assert!(fault.is_err());assert_eq!(observe_ownership(||()).1,0);
 }
-fn registry_grant(owner:&RegistryRetirement,copy:usize)->Result<RetainedCloneGrant,ValueError> {
-    let copy=copy.max(owner.next_copy_byte_demand()?);
-    Ok(RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:owner.next_capacity_byte_demand(copy)?,maximum_release_bytes:owner.next_release_byte_demand()?,maximum_depth:owner.next_depth_demand()?})
-}
+fn registry_grant(owner:&RegistryRetirement,copy:usize)->Result<RetainedCloneGrant,ValueError> {owner.exact_grant(copy)}
 fn drain_registry(caller:&mut EffectCaller,owner:&mut RegistryRetirement,copy:usize,maximum_turns:usize)->usize {
     let mut released=0;
     for turn in 0..maximum_turns {
         if owner.terminal_is_empty(){return released;}
         let grant=registry_grant(owner,copy).unwrap();let (step,born,freed)=observe_ownership(||rclose(caller,owner,grant).unwrap());assert!(step.progress().fits(grant));assert_eq!((step.progress().retained_capacity_bytes,step.progress().released_bytes),(born,freed));released+=freed;
-        assert!(step.progress().copied_items!=0||matches!(step,RetainedCloneStep::Complete(_)),"original registry grant stalled on turn {turn}");
+        assert!(step.progress().copied_items!=0||matches!(step,RetainedCloneStep::Complete(_)),"original registry grant stalled on turn {turn} under copy {copy}: {grant:?}, step {step:?}");
     }
     panic!("original registry did not close");
 }

@@ -1,8 +1,12 @@
 {
   "title": "Repair Semio S Artifact Stdio Docx Test Oracle Wasm Build",
   "emoji": "🩹",
-  "status": "open",
+  "status": "closed",
   "description": "`semio-s-artifact-stdio-docx-test-oracle` (✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/🔮️oracles/📦️packages/🦀️rust/Cargo.toml) no longer compiles its wasm check at revision OPS1c-20261208T120747-79edd9: type `DPath` is private (../../././././../🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🔮️oracles/./🔁️forward-inverse-and-routing/🦀️.rs:11). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --lib --target wasm32-wasip2 --message-format=json --manifest-path ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/🔮️oracles/📦️packages/🦀️rust/Cargo.toml --jobs 1 -p semio-s-artifact-stdio-docx-test-oracle`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=wasm` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "summary": "Verified on 2026-12-13 (CLEAR-WORKFLEET-BLOCKERS lane WSM): wasm32-wasip2 check rc=0 without changes (fixed earlier).",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2832"
+  },
   "goal": "🎯runningframework",
   "interactions": [
     {
@@ -13,6 +17,44 @@
       "client": "claude-code",
       "checkpoint": "96fec9c850d0d210312614264010405969261df9",
       "prompt": "`semio-s-artifact-stdio-docx-test-oracle` (✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/🔮️oracles/📦️packages/🦀️rust/Cargo.toml) no longer compiles its wasm check at revision OPS1c-20261208T120747-79edd9: type `DPath` is private (../../././././../🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🔮️oracles/./🔁️forward-inverse-and-routing/🦀️.rs:11). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --lib --target wasm32-wasip2 --message-format=json --manifest-path ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/🔮️oracles/📦️packages/🦀️rust/Cargo.toml --jobs 1 -p semio-s-artifact-stdio-docx-test-oracle`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=wasm` reports it ok; the fleet job closes this ticket once it compiles again."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-13 14:34:37",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "31ba7e90684320522afaee3ec225964d62e76ccf",
+      "summary": "Verified fixed on 2026-12-13 by the CLEAR-WORKFLEET-BLOCKERS wave: `repo cargo check --tests` for this crate is green (lane BRK, see 26/12/08/CLEAR-WORKFLEET-BLOCKERS/result-brk.md).",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/CLEAR-WORKFLEET-BLOCKERS/result-brk.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-13 14:34:46",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "31ba7e90684320522afaee3ec225964d62e76ccf",
+      "prompt": "Reopened by the CLEAR-WORKFLEET-BLOCKERS coordinator: closed on a native `check --tests` only; this ticket is about the wasm32 build, which was not verified.",
+      "llm": "opus-5-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-13 14:44:01",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "31ba7e90684320522afaee3ec225964d62e76ccf",
+      "summary": "Verified on 2026-12-13 (CLEAR-WORKFLEET-BLOCKERS lane WSM): wasm32-wasip2 check rc=0 without changes (fixed earlier).",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/CLEAR-WORKFLEET-BLOCKERS/result-wsm.md"
+        }
+      ]
     }
   ]
 }

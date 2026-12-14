@@ -234,7 +234,7 @@ export async function wrapRustcV1(argv:readonly string[],environment:Environment
   let slot=held;held=undefined;
   if(slot===undefined&&settings.slots>0&&unit.source.endsWith(".rs")){
    const stop=new AbortController(),signals=alone?(["SIGINT","SIGTERM"] as const).map(name=>{const handler=()=>stop.abort(Error(name));process.once(name,handler);return[name,handler] as const;}):[];
-   try{const admission=await awaitCompileAdmissionV1({root:settings.root,slots:settings.slots,crate,since:started,environment,facts:alone?undefined:admitFactsV1(args,environment,cwd),alone,hold,...recheck?{recheck}:{},signal:stop.signal,report:text=>{process.stderr.write(text+"\n");},event:(waited,reason)=>event("slot-wait",null,0,waited,reason),count:reason=>countFallbackV1(settings.root,reason)});if(admission.served)return{status:0,stdout:"",stderr:"",served:true};slot=admission.slot;}
+   try{const admission=await awaitCompileAdmissionV1({root:settings.root,slots:settings.slots,crate,since:started,environment,facts:alone?undefined:admitFactsV1(args,environment,cwd),alone,hold,...recheck?{recheck}:{},signal:stop.signal,report:text=>{process.stderr.write(text+"\n");},event:(waited,reason)=>event("slot-wait",null,0,waited,reason),count:reason=>countFallbackV1(settings.root,reason)});if(admission.served)return{status:0,stdout:"",stderr:"",served:true};if(admission.tempfail)return{status:PARENT_MEMORY_EXIT_V1,stdout:"",stderr:""};slot=admission.slot;}
    catch(error){const name=(error as Error).message;if(alone&&(name==="SIGINT"||name==="SIGTERM"))return{status:name==="SIGINT"?130:143,stdout:"",stderr:""};throw error;}
    finally{for(const[name,handler] of signals)process.off(name,handler);}
   }

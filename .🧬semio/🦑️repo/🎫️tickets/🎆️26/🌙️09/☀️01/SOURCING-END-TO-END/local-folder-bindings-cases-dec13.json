@@ -1,0 +1,34 @@
+[
+  {
+    "input": {},
+    "valid": false
+  },
+  {
+    "input": {
+      "bindings": []
+    },
+    "valid": true
+  },
+  {
+    "input": {
+      "bindings": null
+    },
+    "valid": false
+  },
+  {
+    "input": {
+      "bindings": [
+        {
+          "documentId": "doc",
+          "pluginId": "p",
+          "appId": "a",
+          "folder": {
+            "kind": "path",
+            "path": "/data"
+          }
+        }
+      ]
+    },
+    "valid": true
+  }
+]

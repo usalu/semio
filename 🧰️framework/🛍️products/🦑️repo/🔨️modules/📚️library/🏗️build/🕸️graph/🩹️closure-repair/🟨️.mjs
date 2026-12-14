@@ -11,7 +11,7 @@ export const CLOSURE_NAMESPACES_V1=Object.freeze({SOURCE_CLOSURE:"build-input-cl
 export const CLOSURE_POLICY_V1=Object.freeze({maximumLeafBytes:16777216,concurrency:8,fragments:"f",maximumMissing:4096});
 
 const recordsOf=async(root)=>{
- const folders=[join(root,"derived-nodes","n")],base=join(root,"inference","selections");
+ const folders=[join(root,"derived-nodes","n"),join(root,"inference","np")],base=join(root,"inference","selections");
  for(const id of await readdir(base).catch(()=>[]))folders.push(join(base,id,"np"));
  return folders;
 };

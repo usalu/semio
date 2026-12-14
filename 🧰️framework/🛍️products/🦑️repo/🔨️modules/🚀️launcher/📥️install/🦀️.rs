@@ -3,7 +3,7 @@
 #![cfg_attr(windows, feature(windows_by_handle, windows_process_extensions_raw_attribute))]
 
 use std::ffi::OsString;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 #[cfg(windows)]
@@ -18,6 +18,41 @@ const LAUNCHER: &str = env!("SEMIO_SEED_LAUNCHER_VERSION");
 const BUN: &str = env!("SEMIO_SEED_RUNTIME");
 const ENTRY: &str = env!("SEMIO_SEED_BUILD");
 const WORKSPACE: &str = env!("SEMIO_SEED_WORKSPACE");
+const CACHE_ENVIRONMENT: &str = "SEMIO_RUNTIME_CACHE";
+const CACHE_USER: [&str; 2] = ["semio", "runtimes"];
+const RECEIPT: &str = ".toolchain.json";
+
+/// 🛟️ The user cache directory of the operating system, as the registry declares it for the runtime store (`cache.user` below it): `%LOCALAPPDATA%` on Windows, `~/Library/Caches` on macOS, `$XDG_CACHE_HOME` or `~/.cache` elsewhere. See [registry](../🗂️registry/🔣️.json).
+fn user_cache() -> Option<PathBuf> {
+    let variable = |name: &str| std::env::var_os(name).filter(|value| !value.is_empty()).map(PathBuf::from);
+    let base = if cfg!(windows) { variable("LOCALAPPDATA")? }
+        else if cfg!(target_os = "macos") { variable("HOME")?.join("Library").join("Caches") }
+        else { variable("XDG_CACHE_HOME").or_else(|| variable("HOME").map(|home| home.join(".cache")))? };
+    Some(CACHE_USER.iter().fold(base, |path, part| path.join(part)))
+}
+
+/// 🛟️ The runtime of the seed's own digest in the user runtime cache (`<store>/<name>/<digest>/<executable>`), when its receipt names that digest: the copy a checkout-internal runtime (inside a cache disk image that a reboot detached) can be replaced by.
+fn cached_runtime(seeded: &Path) -> Option<PathBuf> {
+    let digest = seeded.parent()?;
+    let (name, label, executable) = (digest.parent()?.file_name()?, digest.file_name()?, seeded.file_name()?);
+    let store = std::env::var_os(CACHE_ENVIRONMENT).filter(|value| !value.is_empty()).map(PathBuf::from).or_else(user_cache)?;
+    let directory = store.join(name).join(label);
+    let receipt = std::fs::read_to_string(directory.join(RECEIPT)).ok()?;
+    let candidate = directory.join(executable);
+    (receipt.contains(label.to_str()?) && candidate.is_file()).then_some(candidate)
+}
+
+/// 🔒️ Whether `path` lies below a folder macOS guards with user consent (Documents, Desktop, Downloads): exec-ing a binary from there as a background job blocks in the kernel until a consent prompt nobody sees is answered.
+fn protected(path: &Path) -> bool {
+    cfg!(target_os = "macos") && std::env::var_os("HOME").map(PathBuf::from).is_some_and(|home| ["Documents", "Desktop", "Downloads"].iter().any(|name| path.starts_with(home.join(name))))
+}
+
+/// 🛟️ The runtime this start runs: the cached runtime of the seed's digest when the seeded one lies below a consent-guarded folder or is missing (an unmounted cache image), else the one the seed was built for.
+fn runtime() -> PathBuf {
+    let seeded = PathBuf::from(BUN);
+    if seeded.is_file() && !protected(&seeded) { return seeded; }
+    cached_runtime(&seeded).unwrap_or(seeded)
+}
 
 /// 🧭️ Where the standalone seed sends the arguments: [launcher README](../README.md), vectors in `🧪️tests/🔣️.json`.
 #[derive(Debug, PartialEq, Eq)]
@@ -79,7 +114,8 @@ fn main() {
         std::process::exit(0);
     }
     if let Some(code) = announce(&planned, verb) { std::process::exit(code); }
-    let mut command = Command::new(BUN);
+    let bun = runtime();
+    let mut command = Command::new(&bun);
     if binding.is_none() && args.len() == 1 && args[0] == "--semio-seed-probe" {
         command.arg("--version");
     } else {
@@ -106,7 +142,7 @@ fn main() {
         }
         let current = std::env::current_exe().expect("Repository bootstrap command path");
         let path = std::env::var_os("PATH").unwrap_or_default();
-        let runtime = Path::new(BUN).parent().unwrap();
+        let runtime = bun.parent().unwrap();
         let bootstrap = current.parent().filter(|dir| binding.is_none() && *dir != runtime);
         let inherited = std::env::split_paths(&path).filter(|dir| dir != runtime && Some(dir.as_path()) != bootstrap);
         let directories = std::iter::once(runtime).chain(bootstrap).map(Path::to_path_buf).chain(inherited);

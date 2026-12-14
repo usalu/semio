@@ -1,0 +1,12 @@
+[
+ {"requested":true,"abandoned":false,"group":false,"committed":false,"owner":false,"terminal":"complete","fallback":true},
+ {"requested":true,"abandoned":false,"group":false,"committed":false,"owner":false,"terminal":"cancelled","fallback":true},
+ {"requested":true,"abandoned":false,"group":false,"committed":false,"owner":false,"terminal":"fault","fallback":true},
+ {"requested":false,"abandoned":false,"group":false,"committed":false,"owner":false,"terminal":"complete","fallback":false},
+ {"requested":true,"abandoned":true,"group":false,"committed":false,"owner":false,"terminal":"complete","fallback":false},
+ {"requested":true,"abandoned":false,"group":true,"committed":false,"owner":false,"terminal":"complete","fallback":false},
+ {"requested":true,"abandoned":false,"group":true,"committed":false,"owner":false,"terminal":"cancelled","fallback":true},
+ {"requested":true,"abandoned":false,"group":true,"committed":false,"owner":false,"terminal":"fault","fallback":true},
+ {"requested":true,"abandoned":false,"group":false,"committed":true,"owner":true,"terminal":"complete","fallback":false},
+ {"requested":true,"abandoned":false,"group":false,"committed":false,"owner":false,"terminal":"none","fallback":false}
+]

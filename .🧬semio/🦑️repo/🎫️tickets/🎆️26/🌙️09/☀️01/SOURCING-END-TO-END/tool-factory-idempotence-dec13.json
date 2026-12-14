@@ -1,0 +1,44 @@
+[
+  {
+    "name": "identical retry",
+    "stored": 64,
+    "requested": 64,
+    "keys": [
+      "one"
+    ],
+    "result": "accepted",
+    "count": 1
+  },
+  {
+    "name": "changed bound",
+    "stored": 64,
+    "requested": 63,
+    "keys": [
+      "one"
+    ],
+    "result": "duplicate",
+    "count": 1
+  },
+  {
+    "name": "changed bound with new sibling",
+    "stored": 64,
+    "requested": 63,
+    "keys": [
+      "new",
+      "one"
+    ],
+    "result": "duplicate",
+    "count": 1
+  },
+  {
+    "name": "equal bound with new sibling",
+    "stored": 64,
+    "requested": 64,
+    "keys": [
+      "new",
+      "one"
+    ],
+    "result": "accepted",
+    "count": 2
+  }
+]

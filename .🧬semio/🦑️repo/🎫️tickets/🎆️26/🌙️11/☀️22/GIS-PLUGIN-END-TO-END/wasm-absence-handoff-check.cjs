@@ -1,0 +1,25 @@
+const fs=require('node:fs');
+const path=require('node:path');
+const assert=require('node:assert/strict');
+const {stripTypeScriptTypes}=require('node:module');
+const text=fs.readFileSync('🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🎟️admission/🟦️.ts','utf8');
+const segment=text.slice(text.indexOf('function cargoSourceWithinV1('),text.indexOf('/** 🔒️ Resolves the selected Cargo workspace lock'));
+const code=stripTypeScriptTypes(segment,{mode:'transform'}).replace(/^export /gm,'');
+const authored={path:'/cut/pkg/Cargo.toml',kind:'file',digest:'b'.repeat(64),bytes:5},selected=Object.freeze({cargoWorkspace:'/cut',probes:Object.freeze([{path:'/cut/pkg/missing',kind:'absent'},{path:'/cut/pkg/lib.rs',kind:'file',digest:'a'.repeat(64),bytes:1},authored])});
+const parent={name:'consumer'},writer={name:'writer',parent},writerRetired={value:false},records=new WeakMap([[selected,{cwd:'/cut/pkg',manifest:'/cut/pkg/Cargo.toml',control:writer,roots:['/cut'],authored:[authored]}]]),seen=[];
+const requireRefinement=(base,phase)=>{if(base!==phase&&phase.parent!==base)throw Error('wrong control');};
+const read=async(rows,rootFor,control)=>{rows=[...rows];seen.push({rows,root:rootFor(rows[0].path),control});};
+const check=control=>{if(control===writer&&writerRetired.value)throw Error('retired');};
+const retain=(map,rows)=>{for(const row of rows)map.set(row.path,row);};
+const capture=new Function('relative','resolve','sep','isAbsolute','dirname','admittedSelectionsV1','checkResourceLeaseControl','requireIssuedResourceControlRefinementV1','recheckCargoSourceDiscoveryV1','retainCargoSourceDiscoveryProbesV1',code+';return captureAdmittedCargoAbsenceRecheckV1;')(path.relative,path.resolve,path.sep,path.isAbsolute,path.dirname,records,check,requireRefinement,read,retain);
+(async()=>{
+ assert.throws(()=>capture(selected,'/live/pkg','/cut/pkg/Cargo.toml',writer,parent));
+ assert.throws(()=>capture(selected,'/cut/pkg','/live/pkg/Cargo.toml',writer,parent));
+ assert.throws(()=>capture({...selected},'/cut/pkg','/cut/pkg/Cargo.toml',writer,parent));
+ const recheck=capture(selected,'/cut/pkg','/cut/pkg/Cargo.toml',writer,parent);
+ writerRetired.value=true;
+ await recheck(parent);
+ assert.equal(seen.length,1);assert.equal(seen[0].root,'/cut');assert.equal(seen[0].control,parent);assert.deepEqual(seen[0].rows,[selected.probes[0],authored]);
+ assert.throws(()=>recheck({name:'foreign'}));
+ console.log('source-cut absence handoff checks passed');
+})().catch(error=>{console.error(error);process.exitCode=1;});

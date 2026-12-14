@@ -1,7 +1,7 @@
 //! 🛂️ The path policy of the shared worktree: why a path is never shared, the allow-list of the root `.git`, local-only paths and the path budget; twins of `refusePathV1`, `linkRefusalV1`, `gitSharedV1`, `localOnlyPathV1` and `sharedV1`.
 //! @see ../🧬️schema/🔣️.json
 
-use crate::{ignore::IgnoreRules, normalize::nfc};
+use crate::{ignore::IgnoreRules, normalize::{is_nfc, nfc}};
 use serde_json::Value;
 use std::sync::LazyLock;
 
@@ -37,7 +37,7 @@ fn reserved_name(name: &str) -> bool {
 
 /// 🛂️ Names why a worktree-relative path is never shared; `None` means the path is acceptable. Case collisions are decided by the scanner.
 pub fn refuse_path(path: &str) -> Option<Refusal> {
-    if nfc(path) != path { return Some(Refusal::NotNfc); }
+    if !is_nfc(path) { return Some(Refusal::NotNfc); }
     if units(path) > PATH_LIMIT_UNITS { return Some(Refusal::TooLong); }
     if path.split('/').any(|part| units(part) > 85 && part.len() > 255) { return Some(Refusal::ComponentTooLong); }
     if path.chars().any(illegal) { return Some(Refusal::IllegalCharacter); }
@@ -47,7 +47,7 @@ pub fn refuse_path(path: &str) -> Option<Refusal> {
 }
 
 pub(crate) fn refuse_leaf(path: &str, name: &str) -> Option<Refusal> {
-    if nfc(name) != name { Some(Refusal::NotNfc) }
+    if !is_nfc(name) { Some(Refusal::NotNfc) }
     else if units(path) > PATH_LIMIT_UNITS { Some(Refusal::TooLong) }
     else if name.len() > 255 { Some(Refusal::ComponentTooLong) }
     else if name.chars().any(illegal) { Some(Refusal::IllegalCharacter) }
@@ -94,17 +94,17 @@ pub fn git_private(path: &str) -> bool { (path == ".git" || path.starts_with(".g
 
 static POLICY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(include_str!("../🧬️schema/🔣️.json")).expect("boundary schema")["definitions"]["LocalOnlyPolicy"]["const"].clone());
 
-fn plain_name(name: &str) -> String { nfc(name).replace('\u{fe0f}', "") }
+fn plain_name(name: &str) -> std::borrow::Cow<'_, str> { if is_nfc(name) && !name.contains('\u{fe0f}') { std::borrow::Cow::Borrowed(name) } else { std::borrow::Cow::Owned(nfc(name).replace('\u{fe0f}', "")) } }
 
 static LOCAL: LazyLock<(Vec<String>, Vec<String>)> = LazyLock::new(|| {
     let strings = |key: &str| POLICY[key].as_array().expect("policy list").iter().filter_map(|value| value.as_str()).map(str::to_owned).collect::<Vec<_>>();
-    (strings("rooted"), strings("names").iter().map(|name| plain_name(name)).collect())
+    (strings("rooted"), strings("names").iter().map(|name| plain_name(name).into_owned()).collect())
 });
 
 /// 🏠️ Tells whether a worktree-relative path is local-only: a component equals a local-only name after NFC and without emoji variation selectors, or the path is or lies below a rooted local path.
 pub fn local_only_path(path: &str) -> bool {
     let (rooted, names) = &*LOCAL;
-    rooted.iter().any(|root| path == root || path.strip_prefix(root.as_str()).is_some_and(|rest| rest.starts_with('/'))) || path.split('/').any(|part| names.contains(&plain_name(part)))
+    rooted.iter().any(|root| path == root || path.strip_prefix(root.as_str()).is_some_and(|rest| rest.starts_with('/'))) || path.split('/').any(|part| { let plain = plain_name(part); names.iter().any(|name| name.as_str() == plain) })
 }
 
 /// 🗣️ A language of the refusal line; no language is assumed.

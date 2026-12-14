@@ -9,7 +9,7 @@ import {shareBuiltArtifactsV1} from "../../../../../📚️library/⚡️caching
 import {GREEN_GENERATION_POLICY_V1 as P,greenReceiptsV1} from "../../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts";
 import {GREEN_CONTRACTS_V1} from "../../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🟦️.ts";
 import {dirname} from "node:path";
-import {adoptGreenRepoReleaseV1,greenInstalledV1,publishGreenRepoReleaseV1} from "../🟦️.ts";
+import {adoptGreenRepoReleaseV1,greenInstalledV1,publishGreenRepoReleaseV1,recordGreenContractsV1} from "../🟦️.ts";
 
 /** 🟢️ Contract: an install publishes its generation; another machine installs it instead of compiling; a payload that fails its digest or smoke leaves the build output untouched and falls back to the local compile; the installed newest green generation is `current`.
  * @see ../🟦️.ts */
@@ -26,12 +26,12 @@ const machine=(store:string)=>{
  writeFileSync(join(root,".cache","f","machine.json"),JSON.stringify({version:1,originId:"g1-m01",groupId:"g1",storeRoot:store,key:"k"}));
  mkdirSync(join(store,"v1","origins","g1-m01"),{recursive:true});cpSync(join(template,".cache","f","identity","registration.json"),join(store,"v1","origins","g1-m01","fleet-auth.json"));
  const base=join(root,"out");mkdirSync(base,{recursive:true});
- return {root,base,binary:join(base,"repo"),home:directory("home"),context:fleetFetchContextV1({},root,{storeRoot:store,remote:undefined})};
+ return {root,base,binary:join(base,"repo"),home:directory("home"),publication:{owner:"green-adoption-test",leaseDirectory:join(root,".cache","f","leases")},context:fleetFetchContextV1({},root,{storeRoot:store,remote:undefined})};
 };
 const mirror=(from:string)=>{const to=directory("store-mirror");cpSync(from,to,{recursive:true});return to;};
 const host={platform:"darwin",arch:"arm64"},environment={SEMIO_LANGUAGE:"en"},closure="a".repeat(64),generation="d".repeat(64);
 const sha=(text:string|Buffer)=>createHash("sha256").update(text).digest("hex");
-const build=(m:ReturnType<typeof machine>,body:string,source=closure)=>async()=>{writeFileSync(m.binary,Buffer.concat([Buffer.from(`#!/bin/sh\n# ${body}\nexit 0\n`),...contractBytes]));chmodSync(m.binary,0o755);writeFileSync(join(m.base,"release-source.json"),JSON.stringify({version:1,source,toolchainIdentity:"f".repeat(64),binary:{name:"repo"}})+"\n");};
+const build=(m:ReturnType<typeof machine>,body:string,source=closure)=>async()=>{writeFileSync(m.binary,Buffer.concat([Buffer.from(`#!/bin/sh\n# ${body}\nexit 0\n`),...contractBytes]));chmodSync(m.binary,0o755);writeFileSync(join(m.base,"release-source.json"),JSON.stringify({version:1,source,toolchainIdentity:"f".repeat(64),binary:{name:"repo"}})+"\n");await recordGreenContractsV1({root:m.root,binary:m.binary});};
 const publish=async(m:ReturnType<typeof machine>,body:string,source=closure,nowMs=Date.now())=>{
  await shareBuiltArtifactsV1({kind:"native-repo",name:P.name,sourceClosure:source,identity:"toolchain-1",base:m.base,artifacts:["repo","release-source.json"],executables:["repo"],context:m.context,host,say:()=>{},environment},build(m,body,source));
  const lines:string[]=[],result=await publishGreenRepoReleaseV1({binary:m.binary,context:m.context,generation,environment,host,say:line=>lines.push(line),nowMs});
@@ -45,13 +45,13 @@ test("an install publishes its generation, a second machine installs it instead 
  const receipt=greenReceiptsV1(storeOne,"darwin-arm64")[0]!;
  expect([receipt.sourceClosure,receipt.binary.sha256,receipt.smoke,receipt.publisher,receipt.toolchain]).toEqual([closure,sha(readFileSync(one.binary)),{help:true,toolDispatch:true},"g1-m01","f".repeat(64)]);
  const two=machine(mirror(storeOne)),said:string[]=[];
- const adopted=await adoptGreenRepoReleaseV1({binary:two.binary,context:two.context,home:two.home,environment,host,say:line=>said.push(line),smoke:()=>true});
+ const adopted=await adoptGreenRepoReleaseV1({binary:two.binary,publication:two.publication,context:two.context,home:two.home,environment,host,say:line=>said.push(line),smoke:()=>true});
  expect(adopted.state,said.join("\n")).toBe("adopted");
  expect(readFileSync(two.binary).equals(readFileSync(one.binary))).toBe(true);
  expect(readFileSync(join(two.base,"release-source.json"),"utf8")).toBe(readFileSync(join(one.base,"release-source.json"),"utf8"));
  expect(existsSync(join(two.base,"built-artifacts.json"))).toBe(true);
  expect(said.some(line=>line.includes("installing the green generation"))).toBe(true);
- const again=await adoptGreenRepoReleaseV1({binary:two.binary,context:two.context,home:two.home,environment,host,say:()=>{},smoke:()=>{throw Error("a payload that is already here is not smoked again");}});
+ const again=await adoptGreenRepoReleaseV1({binary:two.binary,publication:two.publication,context:two.context,home:two.home,environment,host,say:()=>{},smoke:()=>{throw Error("a payload that is already here is not smoked again");}});
  expect(again.state).toBe("adopted");
 });
 
@@ -72,10 +72,10 @@ test("the installed newest green generation is current; an older installed one i
  const worker=machine(store);
  install(worker.home,receipts[0]!.binary.sha256);
  expect(greenInstalledV1(worker.home,{},"darwin")).toEqual({generation,binary:receipts[0]!.binary.sha256});
- const current=await adoptGreenRepoReleaseV1({binary:worker.binary,context:worker.context,home:worker.home,environment,host,say:()=>{},smoke:()=>true});
+ const current=await adoptGreenRepoReleaseV1({binary:worker.binary,publication:worker.publication,context:worker.context,home:worker.home,environment,host,say:()=>{},smoke:()=>true});
  expect([current.state,current.receipt?.binary.sha256]).toEqual(["current",receipts[0]!.binary.sha256]);
  const old=machine(store);install(old.home,receipts[1]!.binary.sha256);
- const replaced=await adoptGreenRepoReleaseV1({binary:old.binary,context:old.context,home:old.home,environment,host,say:()=>{},smoke:()=>true});
+ const replaced=await adoptGreenRepoReleaseV1({binary:old.binary,publication:old.publication,context:old.context,home:old.home,environment,host,say:()=>{},smoke:()=>true});
  expect([replaced.state,replaced.receipt?.binary.sha256]).toEqual(["adopted",receipts[0]!.binary.sha256]);
  expect(greenInstalledV1(directory("none"),{},"darwin")).toBeUndefined();
 });
@@ -83,13 +83,13 @@ test("the installed newest green generation is current; an older installed one i
 test("a payload that fails its smoke, and a store without any receipt, leave the build output untouched and send the caller to compile",async()=>{
  const store=directory("store"),one=machine(store);await publish(one,"first");
  const two=machine(mirror(store));writeFileSync(two.binary,"previous local build");
- const said:string[]=[],smoked=await adoptGreenRepoReleaseV1({binary:two.binary,context:two.context,home:two.home,environment,host,say:line=>said.push(line),smoke:()=>false});
+ const said:string[]=[],smoked=await adoptGreenRepoReleaseV1({binary:two.binary,publication:two.publication,context:two.context,home:two.home,environment,host,say:line=>said.push(line),smoke:()=>false});
  expect([smoked.state,smoked.reason]).toEqual(["build","unrestorable"]);
  expect(readFileSync(two.binary,"utf8")).toBe("previous local build");
  expect(said.some(line=>line.includes("rejected")&&line.includes("smoke failed"))).toBe(true);
- const empty=machine(directory("empty-store")),none=await adoptGreenRepoReleaseV1({binary:empty.binary,context:empty.context,home:empty.home,environment,host,say:()=>{}});
+ const empty=machine(directory("empty-store")),none=await adoptGreenRepoReleaseV1({binary:empty.binary,publication:empty.publication,context:empty.context,home:empty.home,environment,host,say:()=>{}});
  expect([none.state,none.reason]).toEqual(["build","none"]);
- const noStore=await adoptGreenRepoReleaseV1({binary:empty.binary,context:fleetFetchContextV1({},empty.root,{storeRoot:undefined,remote:undefined}),home:empty.home,environment,host,say:()=>{}});
+ const noStore=await adoptGreenRepoReleaseV1({binary:empty.binary,publication:empty.publication,context:fleetFetchContextV1({},empty.root,{storeRoot:undefined,remote:undefined}),home:empty.home,environment,host,say:()=>{}});
  expect([noStore.state,noStore.reason]).toEqual(["build","no fleet store"]);
 });
 
@@ -102,7 +102,7 @@ test("a receipt whose payload record is gone is skipped for an older one that st
  const {builtArtifactsInputsV1}=await import("../../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🏗️built-artifacts/🟦️.ts");
  const key=setupKeyPartsV1(`built:native-repo:${P.name}`,builtArtifactsInputsV1(newest!),"host",["repo","release-source.json","built-artifacts.json"],setupClassV1("host",host)!).key;
  rmSync(join(setup,key+".json"));
- const said:string[]=[],result=await adoptGreenRepoReleaseV1({binary:two.binary,context:two.context,home:two.home,environment,host,say:line=>said.push(line),smoke:()=>true});
+ const said:string[]=[],result=await adoptGreenRepoReleaseV1({binary:two.binary,publication:two.publication,context:two.context,home:two.home,environment,host,say:line=>said.push(line),smoke:()=>true});
  expect(result.state,said.join("\n")).toBe("adopted");
  expect(readFileSync(two.binary,"latin1")).toContain("older");
 });
@@ -119,15 +119,16 @@ test("the receipt carries the contract digests of the files the binary embeds, a
  const other=machine(directory("store-other"));
  const lines:string[]=[];
  await shareBuiltArtifactsV1({kind:"native-repo",name:P.name,sourceClosure:"9".repeat(64),identity:"toolchain-1",base:other.base,artifacts:["repo","release-source.json"],executables:["repo"],context:other.context,host,say:()=>{},environment},async()=>{writeFileSync(other.binary,"#!/bin/sh\nexit 0\n");writeFileSync(join(other.base,"release-source.json"),JSON.stringify({toolchainIdentity:"f".repeat(64)})+"\n");});
+ expect(await recordGreenContractsV1({root:other.root,binary:other.binary})).toBe(false);
  const result=await publishGreenRepoReleaseV1({binary:other.binary,context:other.context,generation,environment,host,say:line=>lines.push(line)});
- expect([result.published,result.reason]).toEqual([false,"the contract files of the checkout are not the ones the binary embeds"]);
+ expect([result.published,result.reason]).toEqual([false,"the build left no contract record of its source cut for this binary"]);
 });
 
 test("a generation built against other contract files than the checkout holds is never adopted: the caller compiles",async()=>{
  const store=directory("store"),one=machine(store);await publish(one,"first");
  const worker=machine(mirror(store)),path=join(worker.root,...GREEN_CONTRACTS_V1[0]!.path.split("/"));
  writeFileSync(path,readFileSync(path,"utf8").replace(/"type"\s*:\s*"object"/u,'"type":"object","x-behaviour":true'));
- const said:string[]=[],result=await adoptGreenRepoReleaseV1({binary:worker.binary,context:worker.context,home:worker.home,environment,host,say:line=>said.push(line),smoke:()=>true});
+ const said:string[]=[],result=await adoptGreenRepoReleaseV1({binary:worker.binary,publication:worker.publication,context:worker.context,home:worker.home,environment,host,say:line=>said.push(line),smoke:()=>true});
  expect([result.state,result.reason]).toEqual(["build","incompatible"]);
  expect(existsSync(worker.binary)).toBe(false);
 });
@@ -138,12 +139,12 @@ test("a stale installed generation is replaced by a newer compatible one and nev
  const receipts=greenReceiptsV1(store,"darwin-arm64"),newest=receipts[0]!,oldest=receipts[1]!;
  const install=(home:string,binary:string)=>{const root=join(home,".local","share","semio","repo");mkdirSync(join(root,"g",generation),{recursive:true});writeFileSync(join(root,"current.json"),JSON.stringify({generation,mode:"release",source:"x",version:1}));writeFileSync(join(root,"g",generation,"pair.json"),JSON.stringify({frontend:binary,platform:"darwin",release:"e".repeat(64),version:1}));};
  const stale=machine(mirror(store));install(stale.home,oldest.binary.sha256);
- const said:string[]=[],healed=await adoptGreenRepoReleaseV1({binary:stale.binary,context:stale.context,home:stale.home,environment,host,say:line=>said.push(line),smoke:()=>true,stale:true});
+ const said:string[]=[],healed=await adoptGreenRepoReleaseV1({binary:stale.binary,publication:stale.publication,context:stale.context,home:stale.home,environment,host,say:line=>said.push(line),smoke:()=>true,stale:true});
  expect([healed.state,healed.receipt?.binary.sha256]).toEqual(["adopted",newest.binary.sha256]);
  expect(said[0]).toContain("stale for this checkout");
  const top=machine(mirror(store));install(top.home,newest.binary.sha256);
- const nothing=await adoptGreenRepoReleaseV1({binary:top.binary,context:top.context,home:top.home,environment,host,say:()=>{},smoke:()=>true,stale:true});
+ const nothing=await adoptGreenRepoReleaseV1({binary:top.binary,publication:top.publication,context:top.context,home:top.home,environment,host,say:()=>{},smoke:()=>true,stale:true});
  expect([nothing.state,nothing.reason]).toEqual(["build","noNewer"]);
- const same=await adoptGreenRepoReleaseV1({binary:top.binary,context:top.context,home:top.home,environment,host,say:()=>{},smoke:()=>true});
+ const same=await adoptGreenRepoReleaseV1({binary:top.binary,publication:top.publication,context:top.context,home:top.home,environment,host,say:()=>{},smoke:()=>true});
  expect(same.state).toBe("current");
 });

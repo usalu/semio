@@ -1,0 +1,7 @@
+# Reborrowed XML Escape Cursor
+
+The `🗑️generated/zbd-xml-escape` delta adds a fixed-state, per-character XML text/attribute escape cursor to the native XML writer and shares its escaping mapping with the existing ordinary writer. It reborrows the original string per turn, handles BCF leaf control filtering, preserves UTF-8 bytes and pending output until commit, and rejects a different pointer or length. It holds no allocated XML or borrowed reference. The caller must enforce original graph/operation/source authority and pay each prepare, filtered-character advance and commit; pointer and length are only a drift check, not a capability or lifetime proof.
+
+Four neutral TSV vectors cover the real shipped House issue title and description plus text/attribute escaping, UTF-8 and control normalization. Python ElementTree independently parsed all four vectors in run 20261212T090259507Z-3837-jr23tt. Python zipfile additionally checked that the first two vectors equal fields from actual historical House markup in run 20261212T090354810Z-4842-zj0m2l. The staged Rust test compares the cursor to the shared ordinary writer and these vectors, but was not compiled or run. Historical markup does not prove exact-current acceptance.
+
+This generic cursor does not yet produce BCF markup order, resolve selected IFC GUIDs, hold a graph, allocate paid output pages or mount a command. The BCF graph integration base is zbo-bcf-version.

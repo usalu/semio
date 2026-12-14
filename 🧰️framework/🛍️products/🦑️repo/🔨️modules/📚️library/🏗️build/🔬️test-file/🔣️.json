@@ -3,7 +3,7 @@
   "home": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🔣️.json",
   "runners": [
     {"id": "bun-test", "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"], "environments": ["node"], "imports": ["\\{[^}]*\\b(test|it|describe)\\b[^}]*\\}\\s*from\\s*[\"']bun:test[\"']", "\\{[^}]*\\b(test|it|describe)\\b[^}]*\\}\\s*from\\s*[\"'][^\"']*/🧪️test/🟦️\\.ts[\"']", "import\\s*\\*\\s*as\\s+\\w+\\s*from\\s*[\"']bun:test[\"']"], "markers": ["bun:test", "🧪️test/🟦️.ts"]},
-    {"id": "vitest", "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"], "environments": ["node", "dom", "browser"], "imports": ["\\{[^}]*\\b(test|it|describe)\\b[^}]*\\}\\s*from\\s*[\"']vitest[\"']"], "markers": ["vitest"]},
+    {"id":"vitest","extensions":[".ts",".tsx",".mts",".js",".mjs"],"environments":["node","dom","browser"],"imports":["\\{[^}]*\\b(test|it|describe)\\b[^}]*\\}\\s*from\\s*[\"']vitest[\"']","\\{[^}]*\\b(test|it|describe)\\b[^}]*\\}\\s*from\\s*[\"'][^\"']*/🧪️tests/🗿️artifact-runner/🟦️\\.ts[\"']"],"markers":["vitest","🧪️tests/🗿️artifact-runner/🟦️.ts"]},
     {"id": "cargo-test", "extensions": [".rs"], "environments": ["native"], "imports": [], "needs": {"managed": ["rust"]}},
     {"id": "go-test", "extensions": [".go"], "environments": ["native"], "imports": [], "needs": {"managed": ["go"]}},
     {"id": "repo-case", "extensions": [".feature"], "environments": ["native"], "imports": []},
@@ -225,6 +225,7 @@
   "defaultBuildMode": "prototype",
   "elapsedSlackMs": 120000,
   "capacityWaitMs": 900000,
+  "pool": {"concurrency": 4, "maximumConcurrency": 32, "graceMs": 30000, "tickMs": 250, "variables": {"jobs": "SEMIO_TEST_FILE_JOBS", "progress": "SEMIO_TEST_FILE_PROGRESS"}},
   "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"],
   "pythonHints": ["python", "🐍️"],
   "oracle": {

@@ -1,0 +1,358 @@
+[
+  {
+    "product": 2169,
+    "type": "IfcSanitaryTerminal",
+    "tag": "cmp-basin",
+    "key": "cmp-basin:Qto_ComponentBaseQuantities",
+    "set_id": 4900,
+    "set_guid": "3M9wBs4hP4ToaAmVA3qvyB",
+    "relation_id": 4901,
+    "relation_guid": "2pn77Hir_xeNpI09MY1RWc",
+    "measures": [
+      {
+        "row": 4897,
+        "name": "GrossVolume",
+        "value": 0.04455
+      },
+      {
+        "row": 4898,
+        "name": "NetVolume",
+        "value": 0.04455
+      },
+      {
+        "row": 4899,
+        "name": "GrossFootprintArea",
+        "value": 0.2475
+      }
+    ]
+  },
+  {
+    "product": 2182,
+    "type": "IfcFurniture",
+    "tag": "cmp-bed-child",
+    "key": "cmp-bed-child:Qto_ComponentBaseQuantities",
+    "set_id": 4905,
+    "set_guid": "32isxCrKGGMiZl4jCmvm7m",
+    "relation_id": 4906,
+    "relation_guid": "1Z7Y46kN9OC0pwuuJvoMCA",
+    "measures": [
+      {
+        "row": 4902,
+        "name": "GrossVolume",
+        "value": 0.80082
+      },
+      {
+        "row": 4903,
+        "name": "NetVolume",
+        "value": 0.80082
+      },
+      {
+        "row": 4904,
+        "name": "GrossFootprintArea",
+        "value": 1.71
+      }
+    ]
+  },
+  {
+    "product": 2194,
+    "type": "IfcFurniture",
+    "tag": "cmp-bed-master",
+    "key": "cmp-bed-master:Qto_ComponentBaseQuantities",
+    "set_id": 4910,
+    "set_guid": "3t55HbkK9awHxKAxD7yekA",
+    "relation_id": 4911,
+    "relation_guid": "04BggZ5FGaaXTuun2HMCAB",
+    "measures": [
+      {
+        "row": 4907,
+        "name": "GrossVolume",
+        "value": 1.71616
+      },
+      {
+        "row": 4908,
+        "name": "NetVolume",
+        "value": 1.71616
+      },
+      {
+        "row": 4909,
+        "name": "GrossFootprintArea",
+        "value": 3.6
+      }
+    ]
+  },
+  {
+    "product": 2207,
+    "type": "IfcFurniture",
+    "tag": "cmp-chair-1",
+    "key": "cmp-chair-1:Qto_ComponentBaseQuantities",
+    "set_id": 4915,
+    "set_guid": "3yzSMZoTomXqGVx9ynl8Nj",
+    "relation_id": 4916,
+    "relation_guid": "1j9FNQbGu8kR5_06IOYSbX",
+    "measures": [
+      {
+        "row": 4912,
+        "name": "GrossVolume",
+        "value": 0.018952
+      },
+      {
+        "row": 4913,
+        "name": "NetVolume",
+        "value": 0.018952
+      },
+      {
+        "row": 4914,
+        "name": "GrossFootprintArea",
+        "value": 0.2025
+      }
+    ]
+  },
+  {
+    "product": 2218,
+    "type": "IfcFurniture",
+    "tag": "cmp-chair-2",
+    "key": "cmp-chair-2:Qto_ComponentBaseQuantities",
+    "set_id": 4920,
+    "set_guid": "2q1WjheWF6IQ5$tkXSCW_O",
+    "relation_id": 4921,
+    "relation_guid": "3NMqQDOiVy3xsXa$AJi22d",
+    "measures": [
+      {
+        "row": 4917,
+        "name": "GrossVolume",
+        "value": 0.018824
+      },
+      {
+        "row": 4918,
+        "name": "NetVolume",
+        "value": 0.018824
+      },
+      {
+        "row": 4919,
+        "name": "GrossFootprintArea",
+        "value": 0.2025
+      }
+    ]
+  },
+  {
+    "product": 2226,
+    "type": "IfcFurniture",
+    "tag": "cmp-chair-3",
+    "key": "cmp-chair-3:Qto_ComponentBaseQuantities",
+    "set_id": 4925,
+    "set_guid": "3c2YBdw3Ax22my1bulsSJo",
+    "relation_id": 4926,
+    "relation_guid": "1Z8_Qlj$TcqhEV9RtapZyL",
+    "measures": [
+      {
+        "row": 4922,
+        "name": "GrossVolume",
+        "value": 0.018952
+      },
+      {
+        "row": 4923,
+        "name": "NetVolume",
+        "value": 0.018952
+      },
+      {
+        "row": 4924,
+        "name": "GrossFootprintArea",
+        "value": 0.2025
+      }
+    ]
+  },
+  {
+    "product": 2237,
+    "type": "IfcFurniture",
+    "tag": "cmp-chair-4",
+    "key": "cmp-chair-4:Qto_ComponentBaseQuantities",
+    "set_id": 4930,
+    "set_guid": "2$F9ZbXQAo$XZ239G0HjFa",
+    "relation_id": 4931,
+    "relation_guid": "2ztm0LiYnuN1tt0ih7h$l4",
+    "measures": [
+      {
+        "row": 4927,
+        "name": "GrossVolume",
+        "value": 0.018824
+      },
+      {
+        "row": 4928,
+        "name": "NetVolume",
+        "value": 0.018824
+      },
+      {
+        "row": 4929,
+        "name": "GrossFootprintArea",
+        "value": 0.2025
+      }
+    ]
+  },
+  {
+    "product": 2250,
+    "type": "IfcBuildingElementProxy",
+    "tag": "cmp-kitchen-unit",
+    "key": "cmp-kitchen-unit:Qto_ComponentBaseQuantities",
+    "set_id": 4935,
+    "set_guid": "0QD2DkE19_PuHFdjdpDmXE",
+    "relation_id": 4936,
+    "relation_guid": "3gBrVGRkmP1qRhM1tiut4i",
+    "measures": [
+      {
+        "row": 4932,
+        "name": "GrossVolume",
+        "value": 1.00968
+      },
+      {
+        "row": 4933,
+        "name": "NetVolume",
+        "value": 1.00968
+      },
+      {
+        "row": 4934,
+        "name": "GrossFootprintArea",
+        "value": 1.302
+      }
+    ]
+  },
+  {
+    "product": 2266,
+    "type": "IfcLightFixture",
+    "tag": "cmp-lamp-1",
+    "key": "cmp-lamp-1:Qto_ComponentBaseQuantities",
+    "set_id": 4940,
+    "set_guid": "1jpohT1we1Rnj1d50WrmDf",
+    "relation_id": 4941,
+    "relation_guid": "1klCWJQNIB5iNQ2PxU1Qyg",
+    "measures": [
+      {
+        "row": 4937,
+        "name": "GrossVolume",
+        "value": 0.028872
+      },
+      {
+        "row": 4938,
+        "name": "NetVolume",
+        "value": 0.028872
+      },
+      {
+        "row": 4939,
+        "name": "GrossFootprintArea",
+        "value": 0.16
+      }
+    ]
+  },
+  {
+    "product": 2274,
+    "type": "IfcLightFixture",
+    "tag": "cmp-lamp-2",
+    "key": "cmp-lamp-2:Qto_ComponentBaseQuantities",
+    "set_id": 4945,
+    "set_guid": "2W9yYo3eQXxleqr2TvRBtu",
+    "relation_id": 4946,
+    "relation_guid": "0WrzjcXqw_zLCyfniBELCw",
+    "measures": [
+      {
+        "row": 4942,
+        "name": "GrossVolume",
+        "value": 0.0289008
+      },
+      {
+        "row": 4943,
+        "name": "NetVolume",
+        "value": 0.0289008
+      },
+      {
+        "row": 4944,
+        "name": "GrossFootprintArea",
+        "value": 0.16
+      }
+    ]
+  },
+  {
+    "product": 2290,
+    "type": "IfcFurniture",
+    "tag": "cmp-table-dining",
+    "key": "cmp-table-dining:Qto_ComponentBaseQuantities",
+    "set_id": 4950,
+    "set_guid": "1MlPYd7wc1jxhHZSQa8QTu",
+    "relation_id": 4951,
+    "relation_guid": "32zF85ljDdXeHLUabNfF2T",
+    "measures": [
+      {
+        "row": 4947,
+        "name": "GrossVolume",
+        "value": 0.058824
+      },
+      {
+        "row": 4948,
+        "name": "NetVolume",
+        "value": 0.058824
+      },
+      {
+        "row": 4949,
+        "name": "GrossFootprintArea",
+        "value": 1.62
+      }
+    ]
+  },
+  {
+    "product": 2307,
+    "type": "IfcSanitaryTerminal",
+    "tag": "cmp-wc",
+    "key": "cmp-wc:Qto_ComponentBaseQuantities",
+    "set_id": 4955,
+    "set_guid": "3UxDF26Uun6qiQYqoswhAr",
+    "relation_id": 4956,
+    "relation_guid": "0Eua8QNnPTpwpC3axYZQM_",
+    "measures": [
+      {
+        "row": 4952,
+        "name": "GrossVolume",
+        "value": 0.13376
+      },
+      {
+        "row": 4953,
+        "name": "NetVolume",
+        "value": 0.13376
+      },
+      {
+        "row": 4954,
+        "name": "GrossFootprintArea",
+        "value": 0.2584
+      }
+    ]
+  },
+  {
+    "product": 2315,
+    "type": "IfcCableCarrierSegment",
+    "tag": "mep-tray-living",
+    "key": "mep-tray-living:Qto_CableCarrierSegmentBaseQuantities",
+    "set_id": 4961,
+    "set_guid": "3sBDmO0YHmuPsV_xdqFtPH",
+    "relation_id": 4962,
+    "relation_guid": "0yZ3_xU$wDAxXNudYEqetW",
+    "measures": [
+      {
+        "row": 4957,
+        "name": "Length",
+        "value": 2.5
+      },
+      {
+        "row": 4958,
+        "name": "CrossSectionArea",
+        "value": 0.005
+      },
+      {
+        "row": 4959,
+        "name": "GrossVolume",
+        "value": 0.0125
+      },
+      {
+        "row": 4960,
+        "name": "NetVolume",
+        "value": 0.0125
+      }
+    ]
+  }
+]

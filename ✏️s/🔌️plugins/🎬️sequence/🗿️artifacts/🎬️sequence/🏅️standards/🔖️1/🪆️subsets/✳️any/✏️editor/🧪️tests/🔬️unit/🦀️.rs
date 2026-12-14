@@ -59,7 +59,7 @@ pub mod context {
             return;
         }
         let member = create_semio_member(&child_id, &dialect, &content.encode_pack(), protocol::ActorId(protocol::LOCAL_ACTOR_ID.into())).await.expect("Sequence child member");
-        app.register_child("content", child_id, dialect, member).await.expect("register Sequence content child");
+        app.register_child("content", child_id, dialect, member, &mut semio_plugin::artifact_app_laws::fixture_identity()).await.expect("register Sequence content child");
     }
 
     /// 🧪️ An app instance carrying the real `AppActionRegistry` (identical to
@@ -108,7 +108,7 @@ pub mod context {
     /// is the sibling precedent). Cold-owned because it mints fresh step dictionaries nothing else owns.
     pub async fn live_host_snapshot(app: &SequenceApp) -> neural_engine::ColdOwner<SequenceHostSnapshot> {
         use semio_s_artifact_stdio_semio_flow::schema::snapshot::SemioFlowSnapshot;
-        use store::SpaceMember;
+        use store::{ReferenceSpaceMember, SpaceMember};
         let snapshot = app.snapshot().expect("Sequence parent projection");
         let child_id = snapshot.content.child_id.clone();
         let bytes = app.child_store("content", &child_id).await.expect("Sequence content child").document_pack_bytes().await.expect("Sequence content child pack");
@@ -125,12 +125,12 @@ pub mod context {
     fn window_meta(window_kind_id: &str) -> semio_plugin::ActionMeta {
         let window = semio_plugin::ViewWindowInstance { id: format!("{window_kind_id}#1"), window_kind_id: window_kind_id.into() };
         semio_plugin::ActionMeta {
-            view_state: Some(ViewModel {
+            view_state: Some(std::sync::Arc::new(ViewModel {
                 window_id: Some(window.id.clone()),
                 active_window_kind_id: Some(window.window_kind_id.clone()),
                 window_instances: vec![window],
                 ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
-            }),
+            })),
             ..meta("local")
         }
     }
@@ -187,7 +187,7 @@ pub mod context {
         let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "interactionSelect", Some(semio_plugin::dsl_value!({ "domainId": SEQUENCE_INTERACTION_STEPS, "targets": targets, "merge": "replace" })), &meta("test"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)
             .await
             .expect("interactionSelect");
-        semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted).await.expect("interactionSelect admission settles");
+        semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("interactionSelect admission settles");
     }
 }
 
@@ -274,7 +274,7 @@ async fn two_instances_converge_disjoint_edits_via_backbone() {
     let positions = |snapshot: &SequenceHostSnapshot| snapshot.steps.iter().map(|step| (step.id.clone(), step.x)).collect::<Vec<_>>();
     assert_eq!(positions(&*live_host_snapshot(&instance_a).await), positions(&*live_host_snapshot(&instance_b).await), "both instances must converge on the same snapshot");
     let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut instance_a.0, "commitCheckpoint", None, &meta("actor-a"), &mut semio_plugin::artifact_app_laws::fixture_identity(), instance_a.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("a commits a checkpoint");
-    semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut instance_a.0, admitted).await.expect("a's checkpoint commit settles");
+    semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut instance_a.0, admitted, instance_a.1.cx()).await.expect("a's checkpoint commit settles");
     settle_registered_typed_operation(&mut instance_a.0, receiver, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), instance_a.1.cx()).await.expect("a's checkpoint publication settles");
     instance_b.0.tick_backbone(&mut semio_plugin::artifact_app_laws::fixture_identity(), instance_b.1.cx()).await.expect("b folds a's checkpoint");
     assert_eq!(positions(&*live_host_snapshot(&instance_a).await), positions(&*live_host_snapshot(&instance_b).await), "a replicated checkpoint keeps both instances converged");
@@ -336,7 +336,7 @@ async fn context_menu_stays_within_nine_rows_and_ends_with_destructive_delete() 
 //#region 🔖️PortTests
 #[semio_framework_async_macros::async_test]
 async fn sequence_io_declares_steps_in_and_document_ports() {
-    let ports = SequencePlayApp::io().expect("io").all_ports().await;
+    let ports = <SequencePlayApp as semio_plugin::ArtifactEditor>::io().expect("io").all_ports().await;
     assert!(ports.iter().any(|port| port.id == "artifact:in"));
     assert!(ports.iter().any(|port| port.id == "artifact:out"));
     assert!(ports.iter().any(|port| port.id == "steps:in"));
@@ -557,10 +557,10 @@ async fn build_path_includes_control_bodies() {
 #[semio_framework_async_macros::async_test]
 async fn rebuild_dag_preserves_selection() {
     let mut host = neural_engine::ColdOwner::new(SequenceHost::default());
-    host.dag.set_selection(&["step-1".into()]);
+    host.dag.graph.set_selection(&["step-1".into()]);
     host.snapshot.steps.push(SequenceStep { id: "step-3".into(), kind: "wait.delay".into(), params: StepParams::new().insert("ms", NeuralValue::Atom(Atom::Decimal(10.0))), x: 560.0, y: 0.0, slot: None, collapsed: false });
     host.rebuild_dag();
-    assert!(host.dag.selected_node_ids().contains(&"step-1".to_string()));
+    assert!(host.dag.graph.selected_node_ids().contains(&"step-1".to_string()));
 }
 
 #[semio_framework_async_macros::async_test]
@@ -805,11 +805,11 @@ async fn step_to_dag_node_shows_collapsed_indicator_for_collapsed_control_step()
 #[semio_framework_async_macros::async_test]
 async fn set_ghost_step_and_clear_ghost_step_toggle_dag_ghost_node() {
     let mut host = neural_engine::ColdOwner::new(SequenceHost::default());
-    assert!(host.dag.ghost_node().is_none());
+    assert!(host.dag.pointer.ghost_node().is_none());
     host.set_ghost_step("math.add", 10.0, 20.0);
-    assert!(host.dag.ghost_node().is_some());
+    assert!(host.dag.pointer.ghost_node().is_some());
     host.clear_ghost_step();
-    assert!(host.dag.ghost_node().is_none());
+    assert!(host.dag.pointer.ghost_node().is_none());
 }
 
 

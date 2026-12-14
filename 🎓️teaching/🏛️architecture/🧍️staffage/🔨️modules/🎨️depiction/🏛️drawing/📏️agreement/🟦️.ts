@@ -3,7 +3,7 @@
  * A drawing with a `section` names a cut plane (a floor plan 1.0 m above its finished floor, a section across the body). Its shapes with `cut: true` are the walls, slabs and roofs that plane passes through. The body of the same scale is the physical truth: the plane slices the solids of
  * `volumes[scale].body` (posed at the query, the default pose) into loops. The rule is one-sided as the design states it: every point on the boundary of a cut shape lies within {@link CUT_AGREEMENT_TOLERANCE_MM} paper millimetres of the cut of the volume (inside it, or no farther from its outline than the tolerance);
  * a drawing with a cut plane that cuts the volume but marks nothing as cut disagrees as well. A drawing without a section names no plane and has nothing to compare: the cut terrain block an elevation shows at its edge is no disagreement. The measure also reports how far the volume cut reaches beyond the drawn cut (`uncoveredMm`) for the author, which is information and not a rule: the volume may cut furniture the drawing leaves out.
- * Drawn in forward coordinates, before a reverse drawing is mirrored.
+ * Drawn in forward coordinates, before a reverse drawing is mirrored. A turned section (`section.angleDeg`) is measured in its turned view: the frames of the turned twin of the drawing pose the body, which is cut at the forward position of the plane in that frame and projected to its front elevation.
  *
  * @see ../🟦️.ts — the drawing plan
  * @see ../../../🗂️catalog/🧊️volumes/🌓️silhouette/🟦️.ts — `worldSolids`, `cutLoops`
@@ -13,7 +13,8 @@ import type { ArchitecturalDrawing, Asset, Slug, Text } from "../../../../🧬�
 import { PLANAR_VIEWPOINTS } from "../../../../🧬️schema/🟦️.ts";
 import { evaluateDrawing } from "../../../🧮️evaluation/🟦️.ts";
 import { CUT, cutLoops, project, worldSolids, type Point, type World } from "../../../🗂️catalog/🧊️volumes/🌓️silhouette/🟦️.ts";
-import { drawingsOf, planOf } from "../🟦️.ts";
+import { drawingsOf, planOf, turnOf, type DrawingPlan } from "../🟦️.ts";
+import type { EvaluatedState } from "../../../🔗️contracts/🟦️.ts";
 import { pickRepresentation } from "../../../🖨️representation/🧭️pick/🟦️.ts";
 
 /** 📏️ How far in paper millimetres a drawn cut may lie from the cut of the volume. */
@@ -34,7 +35,8 @@ export type CutAgreement = {
   readonly reason: Text | null;
 };
 
-type Loop = readonly Point[];
+/** 🔁️ One closed loop of a cut. */
+export type Loop = readonly Point[];
 
 const distanceToSegment = (p: Point, a: Point, b: Point): number => {
   const dx = b.x - a.x;
@@ -81,6 +83,20 @@ function samples(loops: readonly Loop[], stepM: number): Point[] {
 
 const base = (asset: Asset, drawing: ArchitecturalDrawing, denominator: number): Pick<CutAgreement, "asset" | "drawing" | "denominator" | "toleranceMm"> => ({ asset: asset.id, drawing: drawing.id, denominator, toleranceMm: CUT_AGREEMENT_TOLERANCE_MM });
 
+function cutOf(asset: Asset, plan: DrawingPlan, state: EvaluatedState, scale: number): readonly (readonly Loop[])[] {
+  const turn = turnOf(plan.drawing);
+  const view = plan.viewpoint;
+  const worlds: readonly World[] = worldSolids(turn === undefined ? asset : plan.asset, state.bones, scale, "body");
+  return worlds.map((solid) => cutLoops(solid, CUT[view].axis, turn === undefined ? plan.drawing.section!.plane : turn.plane).map((loop) => loop.map((q) => project(view, q[0]!, q[1]!, q[2]!)))).filter((loops) => loops.length > 0);
+}
+
+/** 🔪️ The cut of the body of the scale by the section plane of drawing `drawingId`, as the agreement rule measures it: one group of loops per solid the plane crosses, in the metres of the forward view of the drawing (the turned view for a turned section), paper up; empty for a drawing without a section or a scale without an authored volume. Throws as `planOf` does. */
+export function volumeCut(asset: Asset, denominator: number, drawingId: Slug, query?: Parameters<typeof evaluateDrawing>[1]): readonly (readonly Loop[])[] {
+  const plan = planOf(asset, denominator, drawingId);
+  if (plan.drawing.section === undefined) return [];
+  return cutOf(asset, plan, evaluateDrawing(plan.asset, query ?? { kind: "pose", pose: plan.asset.presentation.defaultPose }, { kind: "scale", scale: { denominator } }), plan.denominator);
+}
+
 /** 📏️ Measures the agreement of the cut of drawing `drawingId` with the volume of its scale at a query (default: the default pose); throws as `planOf` does. */
 export function measureCutAgreement(asset: Asset, denominator: number, drawingId: Slug, query?: Parameters<typeof evaluateDrawing>[1]): CutAgreement {
   const plan = planOf(asset, denominator, drawingId);
@@ -94,9 +110,7 @@ export function measureCutAgreement(asset: Asset, denominator: number, drawingId
   const picked = pickRepresentation(asset, denominator);
   const volume = (asset.volumes as Readonly<Record<string, { readonly status: string }>>)[String(picked.kind === "authored" ? picked.denominator : denominator)];
   if (volume?.status !== "authored") return { ...base(asset, drawing, denominator), plane: section.plane, ...emptiness, outsideMm: Infinity, agrees: false, reason: { en: `Drawing "${drawing.id}" cuts at ${section.plane} m but 1:${denominator} has no authored volume to compare with.`, de: `Zeichnung "${drawing.id}" schneidet bei ${section.plane} m, aber 1:${denominator} hat kein erarbeitetes Volumen zum Vergleich.` } };
-  const view = drawing.viewpoint;
-  const worlds: readonly World[] = worldSolids(asset, state.bones, picked.kind === "authored" ? picked.denominator : denominator, "body");
-  const groups = worlds.map((solid) => cutLoops(solid, CUT[view].axis, section.plane).map((loop) => loop.map((q) => project(view, q[0]!, q[1]!, q[2]!)))).filter((loops) => loops.length > 0);
+  const groups = cutOf(asset, plan, state, picked.kind === "authored" ? picked.denominator : denominator);
   const volumeLoops = groups.reduce((sum, loops) => sum + loops.length, 0);
   const mm = denominator / 1000;
   const drawn = cuts.map((cut) => cut.rings);

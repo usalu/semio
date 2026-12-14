@@ -1,0 +1,7 @@
+# Paged String Receipt and Native Registration
+
+Private successor `house-ifc4-paged-string-handoff-receipt-delta` manifest `c2e99d0717412a014e408ac2b5414fc7bdbc197a584a77b8cee7dba832a5e46c` binds the destination slot, moves paged text into it, returns pending and incrementally compares each output byte to the live leased source before acknowledgement. It checks slot identity, source lease and revision, rejects changed output and advances under original work and retained-item charges. The fixture injects denial after transfer and retries over strings spanning several pages. The output slot must remain under exclusive caller custody during verification. Rustfmt parsed the source; fixture and typecheck are unrun.
+
+IFC4 `io::register` registers dialect `s.stdio.ifc` standard `4` subset `*` using `store::bare_artifact_codec::<IfcSnapshot,IfcMutation>`, and separately registers the raw IFC composer. The normal synchronous exchange route calls `decode_ifc4_document`, which validates framing and parses a Part21Document; `from_part21_document` clones its graph into IfcSnapshot. The registered SQLite capability invokes `ArtifactSqliteSnapshot::from_sqlite_database` and `reconstruction::read`. None consumes the private paged reader or a typed BIM snapshot through original source ownership. The wide semantic representation, native resumable decode, and registration operation remain outstanding.
+
+No Cargo or live source changes.

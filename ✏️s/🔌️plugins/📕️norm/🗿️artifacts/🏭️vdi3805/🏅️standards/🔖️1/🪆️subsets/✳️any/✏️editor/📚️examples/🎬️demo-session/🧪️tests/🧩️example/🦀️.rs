@@ -4,10 +4,10 @@ async fn primary_asset_is_a_replayable_command_session() {
     assert!(text.len() > 64);
     assert!(text.starts_with("semio norm.vdi3805.cmd v1\n"));
     assert!(text.contains("\nsteps=[\n"));
-    assert!(text.contains("\nexampleId=demo\n"));
+    assert!(text.contains("\nexampleId=blatt-3\n"));
     let steps: Vec<&str> = text.lines().skip_while(|line| *line != "steps=[").skip(1).take_while(|line| *line != "]").map(str::trim).collect();
     assert!(steps.len() >= 2);
-    assert_eq!(steps[0], "setActiveExample exampleId=demo");
+    assert_eq!(steps[0], "setActiveExample exampleId=blatt-3");
     for step in steps {
         let verb = step.split_whitespace().next().expect("verb");
         assert!(["setActiveExample", "evaluateUnits"].contains(&verb), "unknown verb {verb}");

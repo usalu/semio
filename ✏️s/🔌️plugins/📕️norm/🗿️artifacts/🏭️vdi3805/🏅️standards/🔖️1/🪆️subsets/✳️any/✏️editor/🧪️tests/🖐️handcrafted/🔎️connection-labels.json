@@ -1,0 +1,35 @@
+{
+  "cases": [
+    {
+      "code": "flange",
+      "en": "Flanged",
+      "de": "Flansch"
+    },
+    {
+      "code": "thread",
+      "en": "Threaded",
+      "de": "Gewinde"
+    },
+    {
+      "code": "weld",
+      "en": "Welded",
+      "de": "Schweißanschluss"
+    },
+    {
+      "code": "press",
+      "en": "Press fit",
+      "de": "Pressverbindung"
+    },
+    {
+      "code": "unlisted-coupling",
+      "en": "unlisted-coupling",
+      "de": "unlisted-coupling"
+    },
+    {
+      "code": "",
+      "en": "–",
+      "de": "–"
+    }
+  ],
+  "preserveOpaqueCode": "PN16"
+}

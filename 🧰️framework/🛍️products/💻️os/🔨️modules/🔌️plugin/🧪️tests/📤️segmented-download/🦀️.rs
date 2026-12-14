@@ -101,6 +101,7 @@ fn segmented_output_original_full_grant_physical_retirement() {
             let (step, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| semio_framework_value_clone_source_testing::drive::drive(grant, owner.next_computational_work(grant.maximum_copy_bytes).unwrap(), |effect| owner.step(grant.maximum_copy_bytes, effect)).result.unwrap());
             assert!(step.progress().fits(grant));
             assert_eq!((step.progress().retained_capacity_bytes, step.progress().released_bytes), (heap.requested_bytes, heap.released_bytes));
+            eprintln!("DIAG copy {copy} grant {grant:?} step {step:?} terminal {}", owner.terminal_is_empty());
             if matches!(step, RetainedCloneStep::Complete(_)) { break; }
         }
         assert!(owner.terminal_is_empty());

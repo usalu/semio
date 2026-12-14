@@ -35,7 +35,11 @@ export function sharedCatalogV1(workspaceRoot: string, registry: import("../../�
 /** 🦀️ Lists every workspace Cargo manifest through taxonomy-respecting discovery. */
 export function walkCargoToml(workspaceRoot: string): string[];
 /** 🧠️ Discovers the same complete canonical manifest scope through the caller's bounded continuation. */
-export function walkCargoTomlControlledV1(workspaceRoot: string, control: Readonly<{check():void;advance(phase:string):Promise<void>}>): Promise<string[]>;
+/** 📇️ Whether the manifest scope enters a directory or lists a file of that name and path. */
+export function manifestScopeDescendsV1(path: string, name: string): boolean;
+/** 📇️ The manifests of the scope read from a shared directory index. */
+export function walkCargoTomlIndexedV1(index: import("../📇️directory-index/🟨️.mjs").DirectoryIndexV1): string[];
+export function walkCargoTomlControlledV1(workspaceRoot: string, control: Readonly<{check():void;advance(phase:string):Promise<void>}>, index?: import("../📇️directory-index/🟨️.mjs").DirectoryIndexV1): Promise<string[]>;
 /** 🔌️ The coordinates of the sibling members this member is wired with. */
 export type OwnerDiscoveryRegistryV1=Readonly<Record<"coordinates"|"scriptInputs"|"bootstrap"|"nativeManifests"|"componentTargets"|"sourceAnalyses"|"playgroundTargets"|"targetPolicy"|"projectAssembly",Readonly<Record<string,unknown>>>>;
 /** 🔌️ Binds this component's dependencies from the revision registry once its needs are wired. */

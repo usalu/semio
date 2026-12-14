@@ -1,6 +1,6 @@
 //! 🧪️ The retained overlay observes real original coordinates without constructing a candidate graph.
 use super::overlay::*;
-use semio_plugin::app_testing::OriginalWorkFixture;
+use semio_plugin::artifact_app_laws::OriginalWorkFixture;
 use semio_framework_value::retained_clone::RetainedCloneGrant;
 
 #[test]
@@ -56,7 +56,7 @@ fn source_owned_overlay_replaces_original_slots_and_resolves_forward_insertions(
             if overlay.terminal_is_empty() {
                 break;
             }
-            caller.turn(grant, |cx| cx.with_original_retirement(|cx| semio_framework_job::close_original_retained_step(cx, overlay.close_demands(4096)?, |loan| overlay.close_step(loan)))).unwrap();
+            caller.turn(grant, |cx| cx.with_original_retirement(|cx| semio_framework_job::close_original_retained_effect_step(cx, overlay.close_demands(4096)?, |loan| overlay.close_step(loan)))).unwrap();
         }
         assert!(overlay.terminal_is_empty());
         caller.finish();

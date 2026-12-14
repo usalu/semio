@@ -1,0 +1,7 @@
+# House Swept Carrier Inputs
+
+The isolated zhu-swept-carrier-inputs stage retains the source-issued roof-wall contour and its completed empty opening inventory inside the same OriginalIfcExportCarrier that owns the IFC writer. It prepares four source-indexed Part21 point donors and copies the original placement, outline and extrusion depth into that carrier. Input turns check the smaller of the live turn fuel and original-total fuel before advancing. The carrier's close selector and controlled retirement return the point donors, datums, contour and opening index before the writer.
+
+The staged House north-wall fixture exercises denied transfer, a zero-work turn, one-item point preparation, the historical 3.650129672 depth and carrier retirement under selected quotes. It has not been run or compiled. This stage does not append point, polyline, profile, placement or extrusion rows: the first wall's #514 predecessor is not yet a sealed receipt, so advancing the next wall's graph would be out of order. Consequently no atomic curve-work quote is executed here; the later graph step must quote and compare its full work with both live fuel limits before proceeding.
+
+The stage is a strict zhq source successor with small carrier hooks and a distinct IFC child module. It depends on the separately staged roof contour and point-donor interfaces and needs the concurrent face-set carrier hooks composed. Its updates manifest SHA-256 is 975bf49eb72220df61029fa1ed9f167d51bcfddd81426f5baa55456b34281f38.

@@ -1,0 +1,5 @@
+# GIS runtime inventory
+
+Read-only checks around 03:36 found connection refusal on loopback ports 6040, 6083, 6140, and 6183; no standalone GIS route was verified. The active retained supervisor had a `dev hub` child aimed at port 63615, which also refused connections at the time of the probe. No service or compiler was started by this check.
+
+The browser prototype module `modules/🌍️gis` contains its descriptor, transpiled JavaScript and core Wasm. Its receipt names source tree `c5a81aaccd8a` and component Wasm `f7120dd559b2`. The existing gis2d and gis3d activation receipts both name artifact `0186b959dc29`, with source-content hashes `7bff63957260` and `75013effc097` respectively. The native gis2d component receipt names source tree `4a2701d0d183` and Wasm `125c04c15010`; it is not the browser module receipt. The Darwin descriptor-emitter executable and its compilation receipt exist, but this inventory does not establish their freshness against the selected current source cut. These stored artifacts and receipts do not prove any live route serves the staged browser product.

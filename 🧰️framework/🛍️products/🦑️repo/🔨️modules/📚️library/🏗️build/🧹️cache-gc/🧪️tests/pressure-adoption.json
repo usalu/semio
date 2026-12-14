@@ -1,0 +1,1 @@
+[{"name":"ordinary","args":["gc"],"adopt":true},{"name":"bytes","args":["gc","--reclaim=1GiB"],"adopt":false},{"name":"inodes","args":["gc","--resource=inodes","--reclaim=100"],"adopt":false},{"name":"preview","args":["gc","--reclaim=1GiB","--dry-run"],"adopt":false}]

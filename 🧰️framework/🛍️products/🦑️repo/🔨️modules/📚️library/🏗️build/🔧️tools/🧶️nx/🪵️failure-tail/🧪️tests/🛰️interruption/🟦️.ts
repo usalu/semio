@@ -20,7 +20,7 @@ test("the exit status of a signal is named by its signal, every other status is 
 test("the names of the failed tasks survive any output a task prints after the footer, across chunks, colour codes and both streams",()=>{
  for(const row of fixture.floods){
   const tail=createNxFailureTailV1(4096);
-  for(const push of row.pushes)for(let at=0;at<("times" in push?push.times:1);at++)tail.push(push.text,push.channel as "stdout"|"stderr");
+  for(const push of row.pushes)for(let at=0;at<("times" in push?push.times??1:1);at++)tail.push(push.text,push.channel as "stdout"|"stderr");
   const summary=nxFailureSummaryOfTailV1(tail.text());
   expect(summary===undefined?null:{failed:summary.failed.map(task=>task.task),notRun:[...summary.notRun]},row.id).toEqual(row.expect);
  }

@@ -1,0 +1,13 @@
+{
+  "capture": "🗑️generated/acceptance-1796801740893-f9e2d047/Office-Building.ifc",
+  "source_sha256": "e1c64dc3eed87ad6e509586a9c1066e4ee912e1e153053900e0405e2aea3fb05",
+  "capture_sha256": "609072a42d56577d8961b4866094908695eba4147cfa88dba790e99121c38650",
+  "opening_count": 41,
+  "opening_ordinal": 7,
+  "opening": "o-0-entry",
+  "curtain_ordinal": 1,
+  "host": "cu-0-south",
+  "filler": "cu-0-south:filler16",
+  "width": 1.5,
+  "height": 2.4
+}

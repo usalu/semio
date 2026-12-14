@@ -23,7 +23,7 @@ fn text(value: &Value) -> Option<String> { value.as_str().map(str::to_owned) }
 fn the_upgrade_rule_gives_the_verdict_of_every_row_of_the_fixture() {
     let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     for row in fixture["upgrade"].as_array().unwrap() {
-        let records: Vec<Record> = row["records"].as_array().unwrap().iter().map(|record| Record { target: record["target"].as_str().unwrap().to_owned(), sha256: record["sha256"].as_str().unwrap().to_owned(), bytes: 1, source_digest: text(&record["sourceDigest"]), generation: None, published_ms: record["publishedAtMs"].as_u64().unwrap(), publisher: "g1-m01".to_owned(), directory: PathBuf::new() }).filter(|record| record.target == row["target"].as_str().unwrap()).collect();
+        let records: Vec<Record> = row["records"].as_array().unwrap().iter().map(|record| Record { target: record["target"].as_str().unwrap().to_owned(), sha256: record["sha256"].as_str().unwrap().to_owned(), bytes: 1, source_digest: text(&record["sourceDigest"]), generation: None, published_ms: record["publishedAtMs"].as_u64().unwrap(), publisher: record["publisher"].as_str().unwrap_or("g1-m01").to_owned(), directory: PathBuf::new() }).filter(|record| record.target == row["target"].as_str().unwrap()).collect();
         let installed = Installed { sha256: text(&row["installed"]["sha256"]), mtime_ms: row["installed"]["mtimeMs"].as_u64(), source_digest: text(&row["installed"]["sourceDigest"]) };
         let expected = match (row["expect"]["action"].as_str().unwrap(), text(&row["expect"]["sha256"])) { ("none", _) => Upgrade::Absent, ("current", _) => Upgrade::Current, (_, Some(sha)) => Upgrade::Stage(sha), _ => panic!("a stage row names its sha256") };
         assert_eq!(upgrade(&records, &installed, row["nowMs"].as_u64().unwrap()), expected, "{}", row["name"]);
@@ -69,11 +69,12 @@ fn a_worker_stages_the_newest_binary_of_its_target_and_records_the_source_digest
     assert!(old.duration_since(UNIX_EPOCH).unwrap().as_millis() as u64 > 5000, "the staged old binary is newer than the publication: a copy of a human is never replaced");
     assert_eq!(upgrade_from_store(&entry, &store, TARGET, 6000, &|_| Ok(None)), Ok(None));
     let now = old.duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
-    publish(&store, TARGET, &program(&scratch, "repo", "newer binary"), Some(&source), None, "g1-m01", now + 10_000).unwrap();
-    let staged = upgrade_from_store(&entry, &store, TARGET, now + 20_000, &|_| Ok(Some(source.clone()))).unwrap();
+    let next = "f".repeat(64);
+    publish(&store, TARGET, &program(&scratch, "repo", "newer binary"), Some(&next), None, "g1-m01", now + 10_000).unwrap();
+    let staged = upgrade_from_store(&entry, &store, TARGET, now + 20_000, &|_| Ok(Some(next.clone()))).unwrap();
     assert!(staged.is_some());
     assert_eq!(fs::read_to_string(binary(&entry)).unwrap(), "newer binary");
-    assert_eq!(installed_digest(&entry), Some(source));
+    assert_eq!(installed_digest(&entry), Some(next));
     assert_eq!(upgrade_from_store(&entry, &store, TARGET, now + 30_000, &|_| Ok(None)), Ok(None));
 }
 
@@ -136,4 +137,34 @@ fn a_damaged_or_missing_entry_of_an_existing_record_is_written_again_and_a_recor
     fs::remove_dir_all(&entry).unwrap();
     assert!(publish_bootstrap(&store, &records(&store, &machine)[0]).unwrap_err().contains("differs from its record"));
     assert!(!entry.exists());
+}
+
+#[test]
+fn a_source_digest_that_names_one_binary_of_a_target_names_no_other_of_it() {
+    let (store, scratch) = (temp("store"), temp("source"));
+    let (machine, digest) = (super::super::target(), "c".repeat(64));
+    assert_eq!(publish(&store, &machine, &program(&scratch, "repo", "first build"), Some(&digest), Some(&"1".repeat(64)), "g1-server", 1000), Ok(true));
+    let refused = publish(&store, &machine, &program(&scratch, "repo", "second build"), Some(&digest), Some(&"2".repeat(64)), "g1-server", 2000).unwrap_err();
+    assert!(refused.contains("already names"), "{refused}");
+    assert!(publish(&store, &machine, &program(&scratch, "repo", "third build"), Some(&digest), None, "g1-m02", 3000).unwrap_err().contains("already names"));
+    assert_eq!(records(&store, &machine).len(), 1);
+    assert_eq!(fs::read_to_string(super::super::offered(&store, &digest).unwrap()).unwrap(), "first build");
+    assert_eq!(publish(&store, &machine, &program(&scratch, "repo", "first build"), Some(&digest), None, "g1-server", 4000), Ok(false));
+    assert_eq!(publish(&store, &machine, &program(&scratch, "repo", "fourth build"), Some(&"d".repeat(64)), None, "g1-server", 6000), Ok(true));
+}
+
+#[test]
+fn a_sealed_entry_is_never_overwritten_with_other_content() {
+    let (store, scratch) = (temp("store"), temp("source"));
+    let (machine, digest) = (super::super::target(), "e".repeat(64));
+    publish(&store, &machine, &program(&scratch, "repo", "sealed content"), Some(&digest), None, "g1-server", 1000).unwrap();
+    let mut other = records(&store, &machine)[0].clone();
+    let payload = program(&scratch, "payload", "other content");
+    other.directory = scratch.clone();
+    fs::rename(&payload, scratch.join(binary_name())).unwrap();
+    other.sha256 = sha256_hex(b"other content");
+    let refused = publish_bootstrap(&store, &other).unwrap_err();
+    assert!(refused.contains("sealed"), "{refused}");
+    assert_eq!(fs::read_to_string(super::super::offered(&store, &digest).unwrap()).unwrap(), "sealed content");
+    assert_eq!(code::verify(&bootstrap_entry(&store, &digest)), None);
 }

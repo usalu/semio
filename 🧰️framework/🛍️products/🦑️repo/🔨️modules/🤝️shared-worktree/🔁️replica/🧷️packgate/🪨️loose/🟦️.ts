@@ -55,6 +55,16 @@ export function looseVerdictV1(facts:LooseVerdictFactsV1,policy:LooseDrainPolicy
  return facts.ageMilliseconds<policy.minimumAgeMilliseconds?"young":"drain";
 }
 
+/** 🛡️ What the publish walk knows of one file it is about to put. Schema: `../🧬️schema/🔣️.json#/definitions/LoosePublishFacts`. */
+export type LoosePublishFactsV1=Readonly<{path:string;held:boolean}>;
+/** 🛡️ The verdict on one file before it is published. Schema: `../🧬️schema/🔣️.json#/definitions/LoosePublishVerdict`. */
+export type LoosePublishVerdictV1="not-object"|"held"|"publish";
+/** 🛡️ Whether a loose object file is published: never when a kept pack of this machine contains it (`held`), because the pack carries it and a loose copy of it is the echo of a restart or a repack; a new object (no pack contains it) goes out; every other path is not an object and the walk decides as for any file. */
+export function loosePublishVerdictV1(facts:LoosePublishFactsV1):LoosePublishVerdictV1{
+ if(looseObjectIdV1(facts.path)===undefined)return "not-object";
+ return facts.held?"held":"publish";
+}
+
 type Table=NonNullable<Awaited<ReturnType<typeof readPackNamesV1>>>;
 /** 🗃️ The index tables of witness packs, kept across loads while the index file is unchanged. */
 export type LooseWitnessCacheV1=Map<string,Readonly<{stamp:string;table:Table}>>;

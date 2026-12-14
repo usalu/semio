@@ -18,15 +18,15 @@ async fn sequence_carrier_contracts_match_the_json_oracle() {
         let fixture = neural_engine::ColdOwner::new(semio_framework_pack_json::from_json_str::<SequenceHostSnapshot>(&row["fixture"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("owned fixture decoder"));
         assert_eq!(oracle(&semio_framework_pack_json::to_json_string(&*fixture)), oracle(&row["fixture"].to_string()));
         let snapshot = neural_engine::ColdOwner::new(SequenceSnapshot::from_host_snapshot(fixture.into_inner()));
-        let payload = export::md::v_commonmark::any::SequenceIntoMd::serialize(&snapshot, &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty()).await.expect("markdown export").value;
+        let payload = semio_framework_test_original_snapshot_owners::with_encoding(|owner| semio_framework_async::poll::resolve_ready(export::md::v_commonmark::any::SequenceIntoMd::serialize(&snapshot, &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty(), &mut semio_os_kernel::io::io_mechanism::IoRunControl::encoding(owner.native(), semio_framework_test_original_snapshot_owners::original_grant())))).expect("markdown export").value;
         let IoPayload::Binary(bytes) = &payload else { panic!("binary markdown snapshot") };
         let md = <MdSnapshot as pack::snapshot::ArtifactPack>::decode_pack(bytes).expect("markdown snapshot codec");
         let [MdBlock::CodeBlock { info: Some(info), literal }] = md.blocks.as_slice() else { panic!("one JSON code block") };
         assert_eq!(info, "json");
         assert_eq!(oracle(literal), oracle(&row["fixture"].to_string()));
-        let restored = neural_engine::ColdOwner::new(import::md::v_commonmark::any::MdIntoSequence::deserialize(&payload).await.expect("markdown import").value);
+        let restored = neural_engine::ColdOwner::new(semio_framework_test_original_snapshot_owners::with_decoding(|owner| semio_framework_async::poll::resolve_ready(import::md::v_commonmark::any::MdIntoSequence::deserialize(&payload, &mut semio_os_kernel::io::io_mechanism::IoRunControl::decoding(owner.native(), semio_framework_test_original_snapshot_owners::original_grant())))).expect("markdown import").value);
         assert_eq!(neural_engine::ColdOwner::new(restored.to_host_snapshot()), neural_engine::ColdOwner::new(snapshot.to_host_snapshot()));
-        let csv_payload = export::csv::v_rfc4180::any::SequenceIntoCsv::serialize(&snapshot, &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty()).await.expect("csv export").value;
+        let csv_payload = semio_framework_test_original_snapshot_owners::with_encoding(|owner| semio_framework_async::poll::resolve_ready(export::csv::v_rfc4180::any::SequenceIntoCsv::serialize(&snapshot, &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty(), &mut semio_os_kernel::io::io_mechanism::IoRunControl::encoding(owner.native(), semio_framework_test_original_snapshot_owners::original_grant())))).expect("csv export").value;
         let IoPayload::Binary(bytes) = &csv_payload else { panic!("binary csv snapshot") };
         let csv = <CsvSnapshot as pack::snapshot::ArtifactPack>::decode_pack(bytes).expect("csv snapshot codec");
         assert!(csv.has_header, "raw CSV carrier decoding applies its default header metadata");

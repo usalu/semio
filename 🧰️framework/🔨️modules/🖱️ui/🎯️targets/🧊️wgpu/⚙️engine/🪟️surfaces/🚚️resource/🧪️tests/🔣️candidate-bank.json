@@ -1,0 +1,180 @@
+{
+  "cases": [
+    {
+      "id": "ordered",
+      "events": [
+        "page1",
+        "page2",
+        "finish"
+      ],
+      "accepted": [
+        true,
+        true,
+        true
+      ],
+      "pages": 2,
+      "published": true
+    },
+    {
+      "id": "out-of-order",
+      "events": [
+        "page2",
+        "page1",
+        "finish"
+      ],
+      "accepted": [
+        false,
+        true,
+        false
+      ],
+      "pages": 1,
+      "published": false
+    },
+    {
+      "id": "duplicate",
+      "events": [
+        "page1",
+        "page1",
+        "page2",
+        "finish"
+      ],
+      "accepted": [
+        true,
+        false,
+        true,
+        true
+      ],
+      "pages": 2,
+      "published": true
+    },
+    {
+      "id": "stale",
+      "events": [
+        "stale1",
+        "page1",
+        "page2",
+        "finish"
+      ],
+      "accepted": [
+        false,
+        true,
+        true,
+        true
+      ],
+      "pages": 2,
+      "published": true
+    },
+    {
+      "id": "cancel",
+      "events": [
+        "page1",
+        "cancel",
+        "page2",
+        "finish"
+      ],
+      "accepted": [
+        true,
+        true,
+        false,
+        false
+      ],
+      "pages": 1,
+      "published": false
+    }
+  ],
+  "transfer": [
+    {
+      "name": "incomplete",
+      "complete": false,
+      "current": true,
+      "vacant": true,
+      "funded": true,
+      "accepted": false
+    },
+    {
+      "name": "stale",
+      "complete": true,
+      "current": false,
+      "vacant": true,
+      "funded": true,
+      "accepted": false
+    },
+    {
+      "name": "occupied",
+      "complete": true,
+      "current": true,
+      "vacant": false,
+      "funded": true,
+      "accepted": false
+    },
+    {
+      "name": "denied",
+      "complete": true,
+      "current": true,
+      "vacant": true,
+      "funded": false,
+      "accepted": false
+    },
+    {
+      "name": "move",
+      "complete": true,
+      "current": true,
+      "vacant": true,
+      "funded": true,
+      "accepted": true
+    }
+  ],
+  "lane": {
+    "segments": 2,
+    "extent": 9,
+    "ordered": [
+      {
+        "ordinal": 0,
+        "bytes": 4
+      },
+      {
+        "ordinal": 1,
+        "bytes": 5
+      }
+    ],
+    "refusals": [
+      "stale-frontier",
+      "wrong-ordinal",
+      "wrong-resource",
+      "underfunded",
+      "cancelled",
+      "incomplete-extent"
+    ],
+    "fnv64": "4dab4ee87e45fdfd",
+    "content": [
+      "abcd",
+      "éghi"
+    ],
+    "indexOffsets": [
+      0,
+      1,
+      3,
+      4,
+      5,
+      8,
+      9
+    ]
+  },
+  "manifestAuthority": {
+    "source": "window",
+    "surface": "world",
+    "first": "abcd",
+    "second": "éghi",
+    "ordinalSequence": [
+      0,
+      1
+    ],
+    "refuse": [
+      "unfinished-manifest",
+      "foreign-window-generation",
+      "wrong-ordinal",
+      "wrong-resource",
+      "underfunded"
+    ]
+  }
+}

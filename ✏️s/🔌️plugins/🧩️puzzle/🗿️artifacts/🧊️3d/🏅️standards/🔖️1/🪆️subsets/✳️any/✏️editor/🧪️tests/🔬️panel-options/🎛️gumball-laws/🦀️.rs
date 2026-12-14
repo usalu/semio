@@ -134,17 +134,6 @@ fn german(entry: &semio_framework::kernel::HistoryEntry) -> String {
     entry.label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::De).to_string()
 }
 
-/// 🌱️ An empty scene with one fresh object, the object selected and the Transform utility active.
-async fn gumball_app() -> (Puzzle3dApp, String) {
-    let mut app = app().await;
-    dispatch(&mut app, "setActiveExample", Some(&json!({ "exampleId": "" })), None).await.expect("empty");
-    dispatch(&mut app, "addObjectKind", Some(&json!({ "objectKind": "Object" })), None).await.expect("add object");
-    let object_id = first_object_id(&app);
-    dispatch(&mut app, SET_ACTIVE_UTILITY_ACTION_ID, Some(&json!({ "utilityId": semio_s_artifact_puzzle_3d_editor_transform::UTILITY_ID })), Some(semio_s_artifact_puzzle_3d_editor_config::WINDOW_KIND_ID)).await.expect("transform");
-    select_id(&mut app, PUZZLE3D_GRANULARITY_OBJECT, &object_id).await.expect("interactionSelect");
-    (app, object_id)
-}
-
 /// 🛠️ One gumball drag — the ONE pose delta both hosts dispatch on release — is ONE tool transaction: one
 /// edit, one history row stamped with the transform tool's `TransactionRef`, whose op is the parametric
 /// `drag-selection` over the gesture's literal ids and offset, labelled from the leaf in English and German.

@@ -1,0 +1,7 @@
+# Runtime Window View Binding
+
+Held encoder `encoder-qualified-dec13e` crossed the Actor wire errors. Native Cargo then reported four E0599 errors in `semio-plugin-runtime-ops`, for missing SurfaceContexts cache handback and ViewModel projection binding. Its supervisor refused the unsuccessful exit and produced no qualified executable.
+
+The ViewModel now checks the projected window instance, projected kind, and the same first matching live roster entry used by the prior `for_window_instance` projection. The armed action continues to reject stale, panel and differently bound views. A mounted language-neutral fixture covers an exact match, sibling of the same kind, mismatched kind, stale roster, a panel, and an inconsistent duplicate roster entry. All seven rows agree with the independent SQLite query. The companion SurfaceContexts change preserves a single digest-bound cache slot, applies the custody predicate, and integrates displacement with paid retirement. Both source repairs were in place when the next managed React owner was admitted. No native Rust test has yet run for these two changes.
+
+The ViewModel source limits check reported no findings. The actual Repo test-file dry run resolves the mounted law to `semio-framework-manifest-view-model --lib` through its authored Cargo manifest; this confirms target registration. The live React owner is proceeding through source admission.

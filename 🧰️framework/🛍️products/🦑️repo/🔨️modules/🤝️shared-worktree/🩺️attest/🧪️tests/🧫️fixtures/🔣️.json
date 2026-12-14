@@ -22543,5 +22543,77 @@
    "limit": 8,
    "expect": []
   }
+ ],
+ "retirementAudits": [
+  {
+   "name": "a retirement in force without autoLift",
+   "record": {
+    "version": 1,
+    "originId": "m03",
+    "by": "g1-server",
+    "hlc": "0000001700000-000000-g1-server",
+    "wallMs": 1700000,
+    "reason": "stale-base-write",
+    "retired": true
+   },
+   "kind": "retire"
+  },
+  {
+   "name": "a retirement in force with autoLift is armed",
+   "record": {
+    "version": 1,
+    "originId": "m03",
+    "by": "g1-server",
+    "hlc": "0000001700000-000000-g1-server",
+    "wallMs": 1700000,
+    "reason": "",
+    "retired": true,
+    "autoLift": true
+   },
+   "kind": "arm"
+  },
+  {
+   "name": "autoLift false is no arming",
+   "record": {
+    "version": 1,
+    "originId": "m03",
+    "by": "g1-server",
+    "hlc": "0000001700000-000000-g1-server",
+    "wallMs": 1700000,
+    "reason": "",
+    "retired": true,
+    "autoLift": false
+   },
+   "kind": "retire"
+  },
+  {
+   "name": "an undone record without probation is a lift",
+   "record": {
+    "version": 1,
+    "originId": "m03",
+    "by": "g1-server",
+    "hlc": "0000001700000-000000-g1-server",
+    "wallMs": 1700000,
+    "reason": "",
+    "retired": false
+   },
+   "kind": "lift"
+  },
+  {
+   "name": "an undone record with probation is a probation",
+   "record": {
+    "version": 1,
+    "originId": "m03",
+    "by": "g1-server",
+    "hlc": "0000001700000-000000-g1-server",
+    "wallMs": 1700000,
+    "reason": "",
+    "retired": false,
+    "probation": {
+     "untilMs": 5400000
+    }
+   },
+   "kind": "probation"
+  }
  ]
 }

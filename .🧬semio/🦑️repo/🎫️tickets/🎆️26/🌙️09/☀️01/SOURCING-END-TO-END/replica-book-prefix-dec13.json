@@ -1,0 +1,8 @@
+[
+  {"path":".git/objects/pack/c.idx","prefix":".git/objects/pack/","matches":true},
+  {"path":".git/objects/packaged.idx","prefix":".git/objects/pack/","matches":false},
+  {"path":".git/objects","prefix":".git/objects/","matches":false},
+  {"path":"café/𐐷.txt","prefix":"café/𐐷","matches":true},
+  {"path":"café/𐐷.txt","prefix":"café/","matches":false},
+  {"path":"ordinary.txt","prefix":"","matches":true}
+]

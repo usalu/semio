@@ -389,13 +389,16 @@
             "waitingFleet": "[component-jobs] {pass} waits for a fleet slot ({running} fleet job(s) run here, {slots} worker slot(s) fit a final right now; {reason})",
             "waitingLocal": "[component-jobs] {pass} waits for a local slot: it needs {peak} MB here, {free} MB are free above the {floor} MB floor ({lreason}); no fleet slot ({reason})",
             "waitingEither": "[component-jobs] {pass} waits for a fleet slot or a local slot: no worker slot is free ({reason}) and a local job needs {peak} MB, {free} MB are free above the {floor} MB floor ({lreason})",
+            "waitingGrant": "[component-jobs] {pass} waits for room in the parent grant, not for a worker: a worker slot would take its final, but only {free} MB of the grant are left for its {footprint} MB local footprint ({reason})",
+            "requeued": "[component-jobs] {pass} could not place its final on a worker and is requeued for a local slot",
             "reasons": {
               "fleet-fits": "a worker slot is free and the small local footprint fits",
               "fleet-none": "the fleet does not answer",
               "fleet-busy": "every worker slot that fits a final is taken",
               "fleet-cap": "the authored cap of fleet jobs is reached",
               "fleet-pressure": "memory pressure is critical, so not even a fleet job starts",
-              "fleet-memory": "the free memory above the floor does not carry another fleet job"
+              "fleet-memory": "the free memory above the floor does not carry another fleet job",
+              "fleet-grant": "the parent grant has no room left for the small local footprint"
             }
           }
         },
@@ -443,13 +446,16 @@
             "waitingFleet": "[component-jobs] {pass} wartet auf einen Flotten-Platz ({running} Flotten-Job(s) laufen hier, {slots} Worker-Platz/Plätze tragen gerade ein Endstück; {reason})",
             "waitingLocal": "[component-jobs] {pass} wartet auf einen lokalen Platz: es braucht hier {peak} MB, über der Untergrenze von {floor} MB sind {free} MB frei ({lreason}); kein Flotten-Platz ({reason})",
             "waitingEither": "[component-jobs] {pass} wartet auf einen Flotten-Platz oder einen lokalen Platz: kein Worker-Platz ist frei ({reason}), und ein lokaler Job braucht {peak} MB, über der Untergrenze von {floor} MB sind {free} MB frei ({lreason})",
+            "waitingGrant": "[component-jobs] {pass} wartet auf Platz in der übergeordneten Zuteilung, nicht auf einen Worker: ein Worker-Platz würde sein Endstück tragen, aber nur {free} MB der Zuteilung sind für seinen lokalen Anteil von {footprint} MB übrig ({reason})",
+            "requeued": "[component-jobs] {pass} konnte sein Endstück nicht auf einem Worker platzieren und wird für einen lokalen Platz neu eingereiht",
             "reasons": {
               "fleet-fits": "ein Worker-Platz ist frei und der kleine lokale Anteil passt",
               "fleet-none": "die Flotte antwortet nicht",
               "fleet-busy": "jeder Worker-Platz, der ein Endstück trägt, ist belegt",
               "fleet-cap": "die festgelegte Obergrenze für Flotten-Jobs ist erreicht",
               "fleet-pressure": "der Speicherdruck ist kritisch, daher startet nicht einmal ein Flotten-Job",
-              "fleet-memory": "der freie Speicher über der Untergrenze trägt keinen weiteren Flotten-Job"
+              "fleet-memory": "der freie Speicher über der Untergrenze trägt keinen weiteren Flotten-Job",
+              "fleet-grant": "die übergeordnete Zuteilung hat keinen Platz mehr für den kleinen lokalen Anteil"
             }
           }
         }
@@ -462,7 +468,8 @@
         "fleet-busy",
         "fleet-cap",
         "fleet-pressure",
-        "fleet-memory"
+        "fleet-memory",
+        "fleet-grant"
       ]
     },
     "FleetJobAdmitHost": {

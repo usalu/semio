@@ -1,5 +1,6 @@
 import {createHash} from "node:crypto";
-import {existsSync,readdirSync,statSync,statfsSync,unlinkSync} from "node:fs";
+import {existsSync,readdirSync,statSync,unlinkSync} from "node:fs";
+import {nativeStatfsSyncV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {join,resolve} from "node:path";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
@@ -53,7 +54,7 @@ export function readNativeShardsV1(workspace:string,policy=NATIVE_SHARDS_POLICY_
   const path=join(root,id,...policy.child.split("/"));
   try{
    if(statSync(path).dev===parent)continue;
-   const space=statfsSync(path),files=readdirSync(path).flatMap(name=>{try{const status=statSync(join(path,name));return status.isFile()?[{name,bytes:status.size}]:[];}catch{return[];}});
+   const space=nativeStatfsSyncV1(path),files=readdirSync(path).flatMap(name=>{try{const status=statSync(join(path,name));return status.isFile()?[{name,bytes:status.size}]:[];}catch{return[];}});
    facts.push({id,path,totalBytes:Number(space.blocks)*Number(space.bsize),freeBytes:Number(space.bavail)*Number(space.bsize),files});
   }catch{continue;}
  }

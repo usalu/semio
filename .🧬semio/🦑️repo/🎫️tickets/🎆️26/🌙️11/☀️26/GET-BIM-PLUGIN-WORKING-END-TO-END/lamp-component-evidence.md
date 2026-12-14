@@ -1,0 +1,11 @@
+# Lamp component frontier
+
+The successor to Kitchen Casework is ordinal 8, cmp-lamp-1, in source family fam-lamp (Lighting). The free-standing component has position (5.5, 2.5), elevation 2.6, yaw zero and no overrides. The next lamp has position (8, 2.5), elevation 2.6 and drop override 0.7 m.
+
+The family has cord, drop, shade and shade_height parameters; two ordered visible cuboid solids describe the cord and shade. The existing paid expression scheduler and multibody weld support these authored inputs.
+
+The retained IFC witnesses agree on #2254–2258 for family labels, authoring set and IFCLIGHTFIXTURETYPE; #2259–2266 contain the first mesh, shape, placement and IFCLIGHTFIXTURE occurrence. The second mesh is #2267–2268. The independent source-driven verify-lamp-components.mjs checks both ordered point and face lists against both retained IFC captures: each mesh has 16 points and 24 faces. Its SHA-256 is d449f4911ea81f1f23f088024df91bbe4c6744ebe4394f5bc57efea1f074d045. Independent GUID and full-row calculations matched #2257 and #2258 in both captures.
+
+The private lighting-family-frontier-delta stages source-authenticated paid family transition and type output from the exact c2a44852cf74f43db98041918b720ea52d223a1fe376e939377e325286d92961 inventory. Its updates.json SHA-256 is cf7db77047a54305cea7f534f2b48d06a6b9f910d43f412e3ea8b6575daa1580. Rustfmt parsed the candidate; no Rust build or execution was performed.
+
+The successor private cut a1a5dd4e24bb3fb8525cd025e9e03d5e6a916c79b192df8b4f1947c1092c6137 is extended in three successive offline deltas: lamp-occurrence-delta (updates SHA-256 2b8d525b046289a78ae949856b3dfac5f793511aaf691ec27c9e1ee361a4af87), lamp-reuse-delta (8d70635d0501d261e3169da8876aff961ee7fd0a8d739b82e15689e7f2938691), and lamp-drop-delta (abe846ead6773d7b36f3573e8f30d9e86d4b2a17ba38e232c222bf3f2ee8ef23). The first produces source-bound light occurrence #2266; the second scans original overrides and seals the shared family use for the next component; the third emits the second lamp drop property, set and relation #2275–2277. The separate lamp-occurrence-reuse-fixture-splice.rs records the expected two-component continuation. Rustfmt parsed the staged source; no Rust build or fixture execution was performed.

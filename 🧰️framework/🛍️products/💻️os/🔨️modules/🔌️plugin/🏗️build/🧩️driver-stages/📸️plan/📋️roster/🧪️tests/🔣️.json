@@ -1,0 +1,174 @@
+[
+  {
+    "name": "singletons",
+    "full": [
+      "a",
+      "b"
+    ],
+    "groups": [
+      {
+        "plugin": "a",
+        "members": [
+          "a"
+        ]
+      },
+      {
+        "plugin": "b",
+        "members": [
+          "b"
+        ]
+      }
+    ],
+    "expected": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "name": "group with explicit primary",
+    "full": [
+      "shell",
+      "pdf",
+      "b"
+    ],
+    "groups": [
+      {
+        "plugin": "pdf",
+        "members": [
+          "shell",
+          "pdf"
+        ],
+        "primary": "pdf"
+      },
+      {
+        "plugin": "b",
+        "members": [
+          "b"
+        ]
+      }
+    ],
+    "expected": [
+      "pdf",
+      "b"
+    ]
+  },
+  {
+    "name": "interleaved groups",
+    "full": [
+      "shell",
+      "b",
+      "pdf"
+    ],
+    "groups": [
+      {
+        "plugin": "pdf",
+        "members": [
+          "shell",
+          "pdf"
+        ],
+        "primary": "pdf"
+      },
+      {
+        "plugin": "b",
+        "members": [
+          "b"
+        ]
+      }
+    ],
+    "expected": [
+      "pdf",
+      "b"
+    ]
+  },
+  {
+    "name": "extra member",
+    "full": [
+      "a"
+    ],
+    "groups": [
+      {
+        "plugin": "a",
+        "members": [
+          "a",
+          "b"
+        ]
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "missing member",
+    "full": [
+      "a",
+      "b"
+    ],
+    "groups": [
+      {
+        "plugin": "a",
+        "members": [
+          "a"
+        ]
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "overlap",
+    "full": [
+      "a",
+      "b"
+    ],
+    "groups": [
+      {
+        "plugin": "a",
+        "members": [
+          "a"
+        ]
+      },
+      {
+        "plugin": "b",
+        "members": [
+          "a",
+          "b"
+        ]
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "bad primary",
+    "full": [
+      "a",
+      "b"
+    ],
+    "groups": [
+      {
+        "plugin": "a",
+        "members": [
+          "a",
+          "b"
+        ],
+        "primary": "c"
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "duplicate member",
+    "full": [
+      "a",
+      "b"
+    ],
+    "groups": [
+      {
+        "plugin": "a",
+        "members": [
+          "a",
+          "a",
+          "b"
+        ]
+      }
+    ],
+    "expected": null
+  }
+]

@@ -15,6 +15,7 @@ Output on stdout: JSON `{ "svgs": {key: [minX, minY, maxX, maxY] | null}, "patte
 import json
 import os
 import re
+import sys
 import tempfile
 import xml.etree.ElementTree as ET
 from fractions import Fraction
@@ -24,7 +25,10 @@ from scipy.spatial.distance import directed_hausdorff
 from shapely.geometry import MultiPoint, Point, Polygon
 from svgelements import Path
 
-from semio_repo_test import Adapter, Outcome
+try:
+    from semio_repo_test import Adapter, Outcome
+except ImportError:
+    Adapter = Outcome = None
 
 LAYERS = {"staffage-fill", "staffage-field", "staffage-body", "staffage-detail", "staffage-texture", "staffage-glazing"}
 
@@ -120,7 +124,7 @@ def run_job(job):
         with open(local[path], "w", encoding="utf-8") as handle:
             handle.write(text)
     for item in job.get("records", []) + job.get("matrices", []):
-        item["path"] = local[item["path"]]
+        item["path"] = local.get(item["path"], item["path"])
     return {
         "svgs": {item["key"]: svg_box(item["svg"], item.get("ids")) for item in job.get("svgs", [])},
         "patterns": {item["key"]: svg_patterns(item["svg"]) for item in job.get("patterns", [])},
@@ -144,3 +148,12 @@ def adapter() -> Adapter:
     for name in IDS:
         builder = builder.oracle(name, answer)
     return builder
+
+
+def main():
+    with open(sys.argv[1], encoding="utf-8") as handle:
+        print(json.dumps(run_job(json.load(handle))))
+
+
+if __name__ == "__main__":
+    main()

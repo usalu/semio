@@ -1,0 +1,7 @@
+# Frozen Native Installer Source Boundary Scan
+
+For cut 499c0c332d61, the cut’s own readRustSourceClosureV1 and rustSourceCountsV1 were applied to explicitly pathed library roots in 835 manifests under repository product modules and framework modules, with macOS arm64 cfg and no selected features. Of 827 resolved roots, only semio-framework-replica-engine exceeded 262,144 authored bytes: 321,705 bytes in 13 files, 4,487 active lines, plus 31,161 embedded bytes in 7 files. The real installer refused earlier at 288,380 bytes while reading that same closure (unit 155/543). No other resolved root exceeded 262,144 bytes, 32 files, or 4,000 active lines.
+
+Five roots could not be counted by this direct static call: semio-framework-repo-mcp, semio-framework-repo-fleet-worker-report, semio-framework-repo-launcher-workspaces and semio-framework-repo-cli require generated-input compiler observation; semio-framework-value-derive-resources requires an explicit generated-input observer. These refusals do not establish that their inputs are missing or oversized.
+
+The scan includes crates outside the selected graph, omits binary and build-script targets, does not reproduce Cargo feature/target cfg and does not apply package-specific effective boundary overrides. It is not a proof of all remaining 543 units. Exact source admission remains authoritative. Scan run 20261213T033513844Z-81944-f9ah5o; unresolved and line census 20261213T033534576Z-82256-0bqkpk. No production source changed or build launched.

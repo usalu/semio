@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "pluginId": "example",
+  "packageId": "semio:example",
+  "mode": "prototype",
+  "shards": [
+    {"package": "example-first-component", "manifest": "first/Cargo.toml", "component": "first", "apps": ["one", "two"]},
+    {"package": "example-second-component", "manifest": "second/Cargo.toml", "component": "second", "apps": ["three"]}
+  ]
+}

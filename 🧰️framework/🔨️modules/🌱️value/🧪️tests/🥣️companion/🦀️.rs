@@ -39,9 +39,6 @@ pub mod effect;
 pub(crate) use semio_framework_value::retained_clone::*;
 pub(crate) use semio_framework_value_clone_source::RetainedCloneClose;
 
-#[path = "../../♻️retirement/🧪️tests/🔬️unit/🦀️.rs"]
-mod original_retirement_integration_tests;
-
 #[path = "../../⚠️refusal/🧪️tests/🦀️.rs"]
 mod refusal_tests;
 

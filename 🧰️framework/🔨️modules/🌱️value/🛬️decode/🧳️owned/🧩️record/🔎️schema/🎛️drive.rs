@@ -104,12 +104,13 @@ impl<I:NativeValueSource+?Sized> NativeRecordMatcher<I>{
  }
  fn advance_funded_metadata(&mut self,control:&mut NativeDecodeControl<'_>,operation:NativeSchemaKeyMetadata,demand:RetirementDemand)->Result<RetainedCloneProgress,ValueError>{
   control.with_original_work_and_construction(|work,physical|{
+   let (mut original,mut original_work,mut receipt,mut claim,mut original_proof,mut marker)=(None,None,None,None,None,None);
+   let r=(||{
    let mut quote=None;
    let admitted=work.prepare(NATIVE_SCHEMA_METADATA_WORK,&mut quote);
    if quote.is_some(){work.cancel(&mut quote)?;}
    if admitted?!=Some(true){return Ok(Default::default())}
    let mut total=RetainedCloneProgress::default();
-   let(mut original,mut original_work,mut receipt,mut claim,mut original_proof,mut marker)=(None,None,None,None,None,None);
    if work.prepare(1,&mut original_work)?!=Some(true){return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"schema acknowledgement action lacks original Work"))}
    physical.begin(demand,&mut original,work)?;physical.quote(original.as_mut().ok_or_else(invalid)?)?;let grant=physical.recover_grant(original.as_mut().ok_or_else(invalid)?)?.ok_or_else(invalid)??;
    let progress={let mut scope=work.performed_scope(original_work,&mut receipt,&mut claim)?;let mut effect=scope.construction_effect(physical,original.as_mut().ok_or_else(invalid)?,1)?;let binding=semio_framework_value_native_decoding::NativeReceivingConstructionBinding::from_effect(&effect)?;let mut result=None;drop(self.key_metadata_into(operation,binding,&mut effect,OriginalEffectReply::borrow(&mut result)?)?);result.take().ok_or_else(invalid)??.progress()};
@@ -133,6 +134,7 @@ impl<I:NativeValueSource+?Sized> NativeRecordMatcher<I>{
    physical.finish_accepted(&mut payout)?;work.finish(&mut proof,&mut action)?;
    if completion.is_some(){return Err(ValueError::invariant("schema acknowledgement completion remains"))}
    total.copied_items=total.copied_items.min(1);Ok(total)
+   })();if let Err(e)=&r{eprintln!("TFXERR {e:?}")}std::mem::forget((original,original_work,receipt,claim,original_proof,marker));r
   })
  }
  /// ⏳️ Reports only a begun original key or acknowledgement action that remains unresolved.

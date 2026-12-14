@@ -115,6 +115,8 @@ impl FlowHost {
                 cluster_external.push(SynapseSpec { id: synapse.id.clone(), from: String::new(), to: synapse.to.clone(), from_port: channel, to_port: synapse.to_port.clone() });
             }
         }
+        kind_infos.retire_cold();
+        channels.into_iter().for_each(|channels| channels.retire_cold());
         let (sum_x, sum_y, layout_count) = selected.iter().filter_map(|id| self.host_snapshot.layout.get(id)).fold((0.0, 0.0, 0usize), |(sx, sy, count), layout| (sx + layout.x, sy + layout.y, count + 1));
         let count = layout_count.max(1) as f64;
         let cluster_x = sum_x / count;

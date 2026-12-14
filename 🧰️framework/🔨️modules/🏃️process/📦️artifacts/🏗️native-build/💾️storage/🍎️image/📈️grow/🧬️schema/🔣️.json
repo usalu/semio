@@ -8,7 +8,7 @@
         "version": 1,
         "progressSteps": 4,
         "platform": "darwin",
-        "resizeProgram": "/usr/bin/hdiutil",
+        "resizeProgram": "disk-image-utility",
         "resizeVerb": "resize",
         "resizeSizeFlag": "-size",
         "resizeUnit": "m",

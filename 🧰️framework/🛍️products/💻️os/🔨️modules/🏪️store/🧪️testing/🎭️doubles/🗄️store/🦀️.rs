@@ -127,7 +127,7 @@ where
         let demand = store.close_owned_demands(grant.maximum_copy_bytes).expect("current independent Store close frontier");
         let turn = RetainedCloneGrant { maximum_copy_bytes: demand.copy_bytes.max(grant.maximum_copy_bytes), maximum_capacity_bytes: demand.capacity_bytes.max(grant.maximum_capacity_bytes), maximum_release_bytes: demand.release_bytes.max(grant.maximum_release_bytes), maximum_depth: demand.depth.max(grant.maximum_depth), ..grant };
         last = store.close_owned_step_cold(turn).expect("test store closes under its exact owner grant");
-        assert!(last.progress().fits(turn));
+        assert!(last.progress().fits(turn),"test store close spent {:?} above its turn grant {turn:?} at frontier {demand:?} phase {}",last.progress(),store.close_owned_phase_witness());
         stalled = if last.progress() == RetainedCloneProgress::default() { stalled + 1 } else { 0 };
         assert!(stalled < 4096 || std::thread::panicking(), "test store close stalled on a fully funded turn; frontier {demand:?} phase {} displaced {} outstanding reads {} returned reads {}", store.close_owned_phase_witness(), store.close_displaced_witness(), store.owners.outstanding_snapshot_read_count(), store.owners.returned_snapshot_read_count());
         if matches!(last, RetainedCloneStep::Complete(_)) { assert!(store.close_owned_terminal_is_empty()); return; }
@@ -555,7 +555,10 @@ impl MemberStoreProducer<DemoSnapshot,DemoMutation> for crate::DemoMemberStorePr
     }
 
     fn member_store_owners(&self,grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<(DocumentStoreOwners<DemoSnapshot, DemoMutation>, semio_framework_value::retained_clone::RetainedCloneProgress), semio_os_store_engine_owners::DocumentStoreOwnersAdmissionError<DemoSnapshot, DemoMutation>> {
-        fixture_authoring_member_owners::<DemoMutation>(grant)
+        fixture_authoring_member_owners::<DemoMutation>(grant).map(|(mut owners, progress)| {
+            owners.operation_wire = owners.operation_wire.with_original_binary_receiving();
+            (owners, progress)
+        })
     }
 }
 

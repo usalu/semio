@@ -1,0 +1,18 @@
+{
+  "typeId": 2199,
+  "meshSize": [
+    42,
+    72
+  ],
+  "products": [
+    [
+      2226,
+      "Dining Chair 3"
+    ],
+    [
+      2237,
+      "Dining Chair 4"
+    ]
+  ],
+  "overrideRelation": 2229
+}

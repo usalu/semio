@@ -1,6 +1,8 @@
 import {test, expect} from "bun:test";
 import vectors from "./diagnostics.json" with {type:"json"};
 import {BoundedDiagnosticsV1} from "../🟦️.ts";
+import {nativeBuildDiagnosticLinesV1} from "../📣️diagnostics/🟦️.ts";
+import tempfailVectors from "../🎟️admission/🧪️tests/⌛️deadlines/tempfail.json" with {type:"json"};
 
 test("Cargo JSON compiler errors retain their attribution", () => {
   for (const vector of vectors) {
@@ -45,9 +47,17 @@ test("error selection stays bounded and does not repeat the tail", () => {
   const rows = diagnostics.finish(true, null);
   expect(rows).toContain("error[E1000]: oversized");
   expect(rows).toContain("error[E2000]: later");
-  expect(rows.length).toBeLessThanOrEqual(81);
+  expect(rows.length).toBe(40 + 40 + nativeBuildDiagnosticLinesV1("diagnosticsHidden", {count: diagnostics.suppressed, path: ""}).length);
   const overlap = new BoundedDiagnosticsV1(null, () => {}, 0, 40);
   overlap.line("error[E3000]: overlap");
   overlap.line("  --> overlap.rs:1:1");
   expect(overlap.finish(true, null).filter(line => line.includes("E3000"))).toHaveLength(1);
+});
+
+test("a run that failed only on tempfail units says so, a real compiler error and a warden cancellation win", () => {
+  for (const row of tempfailVectors.reasons) for (const live of [0, 10]) {
+    const diagnostics = new BoundedDiagnosticsV1(null, () => {}, live, 5);
+    for (const line of row.lines) diagnostics.line(line);
+    expect(diagnostics.failureReason ?? null, row.name).toBe(row.expected);
+  }
 });

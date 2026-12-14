@@ -1,0 +1,239 @@
+{
+  "cases": [
+    {
+      "id": "same-cut-exact",
+      "expectedCut": "1111111111111111111111111111111111111111111111111111111111111111",
+      "expected": {
+        "version": 1,
+        "sourceCutDigest": "1111111111111111111111111111111111111111111111111111111111111111",
+        "pluginId": "fixture",
+        "packageId": "semio:fixture",
+        "packageVersion": "0.1.0",
+        "component": {
+          "path": "packages/fixture/component.wasm",
+          "byteLength": 32,
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "descriptor": {
+          "path": "packages/fixture/descriptor.semio",
+          "byteLength": 16,
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+        },
+        "componentReceiptSha256": "4444444444444444444444444444444444444444444444444444444444444444",
+        "compilerPacketSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "emitterPacketSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "actorProducerSha256": null
+      },
+      "witness": {
+        "version": 1,
+        "sourceCutDigest": "1111111111111111111111111111111111111111111111111111111111111111",
+        "pluginId": "fixture",
+        "packageId": "semio:fixture",
+        "packageVersion": "0.1.0",
+        "component": {
+          "path": "packages/fixture/component.wasm",
+          "byteLength": 32,
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "descriptor": {
+          "path": "packages/fixture/descriptor.semio",
+          "byteLength": 16,
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+        },
+        "componentReceiptSha256": "4444444444444444444444444444444444444444444444444444444444444444",
+        "compilerPacketSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "emitterPacketSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "actorProducerSha256": null
+      },
+      "accepted": true
+    },
+    {
+      "id": "cross-cut",
+      "expectedCut": "2222222222222222222222222222222222222222222222222222222222222222",
+      "expected": {
+        "version": 1,
+        "sourceCutDigest": "1111111111111111111111111111111111111111111111111111111111111111",
+        "pluginId": "fixture",
+        "packageId": "semio:fixture",
+        "packageVersion": "0.1.0",
+        "component": {
+          "path": "packages/fixture/component.wasm",
+          "byteLength": 32,
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "descriptor": {
+          "path": "packages/fixture/descriptor.semio",
+          "byteLength": 16,
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+        },
+        "componentReceiptSha256": "4444444444444444444444444444444444444444444444444444444444444444",
+        "compilerPacketSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "emitterPacketSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "actorProducerSha256": null
+      },
+      "witness": {
+        "version": 1,
+        "sourceCutDigest": "1111111111111111111111111111111111111111111111111111111111111111",
+        "pluginId": "fixture",
+        "packageId": "semio:fixture",
+        "packageVersion": "0.1.0",
+        "component": {
+          "path": "packages/fixture/component.wasm",
+          "byteLength": 32,
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "descriptor": {
+          "path": "packages/fixture/descriptor.semio",
+          "byteLength": 16,
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+        },
+        "componentReceiptSha256": "4444444444444444444444444444444444444444444444444444444444444444",
+        "compilerPacketSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "emitterPacketSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "actorProducerSha256": null
+      },
+      "accepted": false
+    },
+    {
+      "id": "substituted-component",
+      "expectedCut": "1111111111111111111111111111111111111111111111111111111111111111",
+      "expected": {
+        "version": 1,
+        "sourceCutDigest": "1111111111111111111111111111111111111111111111111111111111111111",
+        "pluginId": "fixture",
+        "packageId": "semio:fixture",
+        "packageVersion": "0.1.0",
+        "component": {
+          "path": "packages/fixture/component.wasm",
+          "byteLength": 32,
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "descriptor": {
+          "path": "packages/fixture/descriptor.semio",
+          "byteLength": 16,
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+        },
+        "componentReceiptSha256": "4444444444444444444444444444444444444444444444444444444444444444",
+        "compilerPacketSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "emitterPacketSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "actorProducerSha256": null
+      },
+      "witness": {
+        "version": 1,
+        "sourceCutDigest": "1111111111111111111111111111111111111111111111111111111111111111",
+        "pluginId": "fixture",
+        "packageId": "semio:fixture",
+        "packageVersion": "0.1.0",
+        "component": {
+          "path": "packages/fixture/component.wasm",
+          "byteLength": 32,
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+        },
+        "descriptor": {
+          "path": "packages/fixture/descriptor.semio",
+          "byteLength": 16,
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+        },
+        "componentReceiptSha256": "4444444444444444444444444444444444444444444444444444444444444444",
+        "compilerPacketSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "emitterPacketSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "actorProducerSha256": null
+      },
+      "accepted": false
+    },
+    {
+      "id": "foreign-package",
+      "expectedCut": "1111111111111111111111111111111111111111111111111111111111111111",
+      "expected": {
+        "version": 1,
+        "sourceCutDigest": "1111111111111111111111111111111111111111111111111111111111111111",
+        "pluginId": "fixture",
+        "packageId": "semio:fixture",
+        "packageVersion": "0.1.0",
+        "component": {
+          "path": "packages/fixture/component.wasm",
+          "byteLength": 32,
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "descriptor": {
+          "path": "packages/fixture/descriptor.semio",
+          "byteLength": 16,
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+        },
+        "componentReceiptSha256": "4444444444444444444444444444444444444444444444444444444444444444",
+        "compilerPacketSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "emitterPacketSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "actorProducerSha256": null
+      },
+      "witness": {
+        "version": 1,
+        "sourceCutDigest": "1111111111111111111111111111111111111111111111111111111111111111",
+        "pluginId": "fixture",
+        "packageId": "semio:other",
+        "packageVersion": "0.1.0",
+        "component": {
+          "path": "packages/fixture/component.wasm",
+          "byteLength": 32,
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "descriptor": {
+          "path": "packages/fixture/descriptor.semio",
+          "byteLength": 16,
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+        },
+        "componentReceiptSha256": "4444444444444444444444444444444444444444444444444444444444444444",
+        "compilerPacketSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "emitterPacketSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "actorProducerSha256": null
+      },
+      "accepted": false
+    },
+    {
+      "id": "wrong-emitter",
+      "expectedCut": "1111111111111111111111111111111111111111111111111111111111111111",
+      "expected": {
+        "version": 1,
+        "sourceCutDigest": "1111111111111111111111111111111111111111111111111111111111111111",
+        "pluginId": "fixture",
+        "packageId": "semio:fixture",
+        "packageVersion": "0.1.0",
+        "component": {
+          "path": "packages/fixture/component.wasm",
+          "byteLength": 32,
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "descriptor": {
+          "path": "packages/fixture/descriptor.semio",
+          "byteLength": 16,
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+        },
+        "componentReceiptSha256": "4444444444444444444444444444444444444444444444444444444444444444",
+        "compilerPacketSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "emitterPacketSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "actorProducerSha256": null
+      },
+      "witness": {
+        "version": 1,
+        "sourceCutDigest": "1111111111111111111111111111111111111111111111111111111111111111",
+        "pluginId": "fixture",
+        "packageId": "semio:fixture",
+        "packageVersion": "0.1.0",
+        "component": {
+          "path": "packages/fixture/component.wasm",
+          "byteLength": 32,
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "descriptor": {
+          "path": "packages/fixture/descriptor.semio",
+          "byteLength": 16,
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+        },
+        "componentReceiptSha256": "4444444444444444444444444444444444444444444444444444444444444444",
+        "compilerPacketSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "emitterPacketSha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "actorProducerSha256": null
+      },
+      "accepted": false
+    }
+  ]
+}

@@ -78,21 +78,44 @@ export function nativeStorageEventV1(state:NativeStorageStateV1,event:NativeStor
  requireNativeStorageFundingStateV1(allocations);if(!Number.isSafeInteger(state.sequence+1))throw Error("Native storage sequence overflow");return{version:1,sequence:state.sequence+1,allocations};
 }
 
+/** 🚚️ Moves every child directory of one journal event with `move`; the journal names a directory only relative to the image root, so the bytes of a journal never name the machine that wrote them.
+ * @see ./🧬️schema/🔣️.json */
+function relocateJournalEvent(event:unknown,move:(directory:string)=>string):unknown{
+ if(!event||typeof event!=="object")return event;
+ const shifted=(allocation:unknown):unknown=>{const row=allocation as {child?:{directory?:unknown}}|null;return row&&typeof row==="object"&&row.child&&typeof row.child==="object"&&typeof row.child.directory==="string"?{...row,child:{...row.child,directory:move(row.child.directory)}}:allocation;};
+ const row=event as {allocation?:unknown;state?:{allocations?:unknown}};
+ if("allocation"in row)return{...row,allocation:shifted(row.allocation)};
+ if(row.state&&typeof row.state==="object"&&Array.isArray(row.state.allocations))return{...row,state:{...row.state,allocations:row.state.allocations.map(shifted)}};
+ return event;
+}
+const journalSlashes=(path:string)=>path.replaceAll("\\","/");
+/** 🚚️ Writes one journal line (with its newline) of an event whose directories sit under `root`: they are written relative to it, so the line is byte-identical at every root.
+ * @see ./🧪️tests/🚚️journal-relocation/🟦️.ts */
+export function encodeNativeStorageJournalLineV1(event:unknown,root:string):string{
+ const base=journalSlashes(root).replace(/\/+$/u,"");
+ return JSON.stringify(relocateJournalEvent(event,directory=>{const at=journalSlashes(directory);if(!at.startsWith(base+"/"))throw Error("Native journal directory under the image root required");return at.slice(base.length+1);}))+"\n";
+}
+/** 🚚️ Reads one journal line (without its newline) and gives its directories back under `root`; an absolute or escaping directory is refused, never rebased. */
+export function parseNativeStorageJournalLineV1(line:string,root:string):unknown{
+ const base=journalSlashes(root).replace(/\/+$/u,"");
+ return relocateJournalEvent(JSON.parse(line),directory=>{if(!directory||directory.includes("\\")||directory.startsWith("/")||/^[A-Za-z]:/u.test(directory)||directory.split("/").some(part=>part===".."||part===""||part==="."))throw Error("Relative Native journal directory required");return base+"/"+directory;});
+}
+
 const journalProjectionRequestContract=compileJsonSchemaSubset(schema.definitions.JournalProjectionRequest,schema);
 
 /** 💭️ Projects closed journal DATA without storage, allocation or cleanup authority. */
 export interface NativeStorageJournalProjectionV1{project(value:unknown,check:()=>void):NativeStorageStateV1}
 
-interface NativeStorageJournalProjectionRequestV1{readonly version:1;readonly text:string;readonly capacityBytes:number}
+interface NativeStorageJournalProjectionRequestV1{readonly version:1;readonly text:string;readonly root:string;readonly capacityBytes:number}
 
 function captureJournalProjectionRequest(value:unknown):NativeStorageJournalProjectionRequestV1{
- if(!value||typeof value!=="object"||Array.isArray(value)||types.isProxy(value)||Object.getPrototypeOf(value)!==Object.prototype&&Object.getPrototypeOf(value)!==null)throw Error("Plain journal projection DATA required");const keys=Reflect.ownKeys(value),fields=["version","text","capacityBytes"];if(keys.length!==fields.length||keys.some(key=>typeof key!=="string"||!fields.includes(key)))throw Error("Closed journal projection fields required");const captured:Record<string,unknown>={};for(const key of fields){const field=Object.getOwnPropertyDescriptor(value,key);if(!field||!("value"in field)||!field.enumerable)throw Error("Own primitive journal projection fields required");captured[key]=field.value;}if(captured.version!==1||typeof captured.capacityBytes!=="number"||!Number.isSafeInteger(captured.capacityBytes)||captured.capacityBytes<1||typeof captured.text!=="string"||captured.text.length>schema.definitions.ImageProtocol.const.journalMaximumBytes||journalProjectionRequestContract.validate(captured).length)throw Error("Closed bounded journal projection request required");return Object.freeze(captured)as unknown as NativeStorageJournalProjectionRequestV1;
+ if(!value||typeof value!=="object"||Array.isArray(value)||types.isProxy(value)||Object.getPrototypeOf(value)!==Object.prototype&&Object.getPrototypeOf(value)!==null)throw Error("Plain journal projection DATA required");const keys=Reflect.ownKeys(value),fields=["version","text","root","capacityBytes"];if(keys.length!==fields.length||keys.some(key=>typeof key!=="string"||!fields.includes(key)))throw Error("Closed journal projection fields required");const captured:Record<string,unknown>={};for(const key of fields){const field=Object.getOwnPropertyDescriptor(value,key);if(!field||!("value"in field)||!field.enumerable)throw Error("Own primitive journal projection fields required");captured[key]=field.value;}if(captured.version!==1||typeof captured.capacityBytes!=="number"||!Number.isSafeInteger(captured.capacityBytes)||captured.capacityBytes<1||typeof captured.text!=="string"||typeof captured.root!=="string"||captured.text.length>schema.definitions.ImageProtocol.const.journalMaximumBytes||journalProjectionRequestContract.validate(captured).length)throw Error("Closed bounded journal projection request required");return Object.freeze(captured)as unknown as NativeStorageJournalProjectionRequestV1;
 }
 
 /** 🧠️ Reuses exact immutable event projections only when every historical charge prefix fits. */
 export function createNativeStorageJournalProjectionV1():NativeStorageJournalProjectionV1{
  const limits=Object.freeze({...schema.definitions.ImageProtocol.const}),entries=new Map<string,Readonly<{state:NativeStorageStateV1;maximumChargedBytes:number}>>();if(limits.journalMaximumBytes!==schema.definitions.CleanupProtocol.const.journalMaximumBytes||!Number.isSafeInteger(limits.journalProjectionCacheEntries)||limits.journalProjectionCacheEntries<1)throw Error("Aligned finite physical journal projection bound required");const remember=(text:string,entry:Readonly<{state:NativeStorageStateV1;maximumChargedBytes:number}>)=>{entries.delete(text);while(entries.size>=limits.journalProjectionCacheEntries)entries.delete(entries.keys().next().value!);entries.set(text,entry);};return Object.freeze({project(value:unknown,check:()=>void):NativeStorageStateV1{
- const{text,capacityBytes}=captureJournalProjectionRequest(value);if(typeof check!=="function")throw Error("Synchronous journal check required");check();if(Buffer.byteLength(text)>limits.journalMaximumBytes)throw refuseNativeBuildV1("invalid","storage.bounded-journal-projection-bytes-required");if(text&&!text.endsWith("\n"))throw refuseNativeBuildV1("failed","storage.incomplete-native-cleanup-journal-retained");const previous=entries.get(text);if(previous&&capacityBytes>=previous.maximumChargedBytes){check();remember(text,previous);return previous.state;}
- let state=nativeStorageStateV1(),maximumChargedBytes=0,number=0;for(const line of text?text.slice(0,-1).split("\n"):[]){check();number++;if(!line)throw refuseNativeBuildV1("invalid","storage.unknown-native-cleanup-journal-bytes-retained");try{state=nativeStorageEventV1(state,JSON.parse(line),capacityBytes);}catch(error){throw Error(`Native storage journal line ${number} refused: ${(error as Error).message}; line: ${line.slice(0,400)}`,{cause:error});}maximumChargedBytes=Math.max(maximumChargedBytes,nativeStorageUsedBytesV1(state));}const result=snapshotNativeStorageStateV1(state);check();remember(text,Object.freeze({state:result,maximumChargedBytes}));return result;
+ const{text,root,capacityBytes}=captureJournalProjectionRequest(value),key=root+"\0"+text;if(typeof check!=="function")throw Error("Synchronous journal check required");check();if(Buffer.byteLength(text)>limits.journalMaximumBytes)throw refuseNativeBuildV1("invalid","storage.bounded-journal-projection-bytes-required");if(text&&!text.endsWith("\n"))throw refuseNativeBuildV1("failed","storage.incomplete-native-cleanup-journal-retained");const previous=entries.get(key);if(previous&&capacityBytes>=previous.maximumChargedBytes){check();remember(key,previous);return previous.state;}
+ let state=nativeStorageStateV1(),maximumChargedBytes=0,number=0;for(const line of text?text.slice(0,-1).split("\n"):[]){check();number++;if(!line)throw refuseNativeBuildV1("invalid","storage.unknown-native-cleanup-journal-bytes-retained");try{state=nativeStorageEventV1(state,parseNativeStorageJournalLineV1(line,root),capacityBytes);}catch(error){throw Error(`Native storage journal line ${number} refused: ${(error as Error).message}; line: ${line.slice(0,400)}`,{cause:error});}maximumChargedBytes=Math.max(maximumChargedBytes,nativeStorageUsedBytesV1(state));}const result=snapshotNativeStorageStateV1(state);check();remember(key,Object.freeze({state:result,maximumChargedBytes}));return result;
  }});
 }

@@ -107,6 +107,11 @@ export async function readRemoteCacheReferencesV1(path:string,kind:"ac"|"cas"|"n
  let bytes;try{bytes=await readFile(path);}catch{return [];}
  if(kind==="nx"){try{const row=JSON.parse(new TextDecoder().decode(bytes)) as {hash?:unknown};return typeof row.hash==="string"&&META.test(row.hash)?[row.hash]:[];}catch{return [];}}
  let parsed;try{parsed=parse(bytes);}catch{return [];}
+ return expandRemoteCacheReferencesV1(path,parsed,readTree);
+}
+
+/** 🌳️ The digests an action result names, with the file digests inside each of its output Trees (the part of {@link readRemoteCacheReferencesV1} after the read, so a caller that parsed the result already needs no second read of it). */
+export async function expandRemoteCacheReferencesV1(path:string,parsed:Readonly<{references:readonly {hash:string}[];trees:readonly RemoteCacheDigestV1[]}>,readTree?:(tree:RemoteCacheDigestV1)=>Promise<Uint8Array|undefined>):Promise<readonly string[]>{
  const refs=new Set([...parsed.references,...parsed.trees].map(row=>row.hash)),namespace=dirname(dirname(dirname(path)));
  for(const tree of parsed.trees){
   try{

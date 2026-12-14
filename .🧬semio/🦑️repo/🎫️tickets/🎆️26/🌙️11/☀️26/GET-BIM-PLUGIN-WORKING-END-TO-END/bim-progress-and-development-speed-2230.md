@@ -1,0 +1,30 @@
+# BIM progress, fleet capacity, and development speed
+
+December 12, 2026 at 2:30 p.m. Pacific.
+
+## Progress and next checkpoints
+
+- The private source-funded House IFC candidate includes the wall and opening sections, the seven wall sweep runs, the column and beam, the attic slab through its material-layer usage #1882, and the basement placement #1885. Two retained House IFC captures independently passed the IfcOpenShell checks for the attic and basement. The checker rejected a reversed basement arc and the wrong attic datum sign. See [the slab checkpoint](./bim-attic-slab-basement-placement-2224.md).
+- The next exact candidate, `house-bcf-basement-slab-source-profile` (`b4577cd280f42d8cdd2c001241a7e7ab33c31e07779c748fd8ab037de3a71672`), adds a source-derived six-edge contour with the authored start point and winding, exposes the polyline donor for reuse, and extends the paid composite donor to accept a segment slice. Guarded inspection verified 200 paths in run `20261212T222957315Z-84662-yzbeoa`. The collision audit parsed 185 Rust files and found zero unconditional method collisions in `20261212T222957302Z-84661-q2fv0l`. No Rust compile or candidate runtime fixture ran.
+- The immediate source checkpoint is the ordered basement outline and profile through #1900, followed by extrusion, occurrence, and material-layer usage through #1905, later slab contours and relationships, production mounting, and paid cold export. Then run one fresh acceptance sweep on the exact candidate. It covers hosted/WASM House and all six downloads, Office, edited Demo persistence/camera/archive, same-run IFC GUID selection from BCF, registered Stdio, native WGPU House navigation and 3D reopen, and the full cold House.
+- There is no reliable completion time. The fleet currently has zero ready workers, and source implementation still has open sections. The next measurable finish point is the guarded basement contour and then a Rust compile receipt tied to an exact candidate on an admitted worker.
+
+## Incident, coordinator, and resource use
+
+- The original memory incident came from recursive UI-contract generation relaunching Cargo. Cancellation recorded 388 descendants and the process tree reached about 23.5 GiB. Producer re-entry refusal and a dominant-subtree pressure guard passed focused checks. The rebuilt launcher and cross-platform process containment still need deployment or verification. [Memory incident and regression evidence](./codex-fleet-memory-incident.md)
+- At 22:29 UTC the fleet query retry reported zero ready, one working, ten silent, seven offline, and one absent. This Mac has ten logical CPUs and 16 GiB physical memory. The native swap reading was 29,165.81 MiB used. The live repo capacity query failed on the missing `hostAvailableOrFreeBytesV1` export. The coordinator's retirement marker for this checkout, `g1-m15`, is still present. A delayed or missing heartbeat cannot clear that marker. No live source was overwritten, the local daemon was not restarted, and exact staged work and historical artifacts remain retained. [Convergence evidence](./coordinator-acceptance-development-evidence.md)
+- Terra High is working on the next source section and Terra Low completed the independent acceptance and coordinator audit. The main thread is composing and checking source with lightweight local tools. Heavy workloads are withheld while the host and fleet lack verified admission. The historical native and browser cuts are held for comparison.
+
+## Long-term improvements
+
+1. Give generators a declared producer graph with cycle rejection before process spawn and one in-flight execution per source digest. Make generated outputs immutable and publish them only after the producer exits successfully. This eliminates the recursion pattern and duplicate compiler work.
+2. Enforce per-platform process-tree ownership, aggregate memory reservations, disk floors, and swap-rate admission. Preserve an interactive reserve and revoke the offending grant when danger persists. Exclude generated churn from replica watchers and retain process-attributed incident receipts. Test the live launcher and supervisor on macOS, Linux, and Windows.
+3. Make the scheduler admit remote work only when source, toolchain, cache, and worker readiness receipts agree. Keep source and artifact holds until each acceptance run has a durable receipt. Give recovered workers a coordinator-authorized snapshot handoff with digest verification before they can publish.
+4. Record one immutable acceptance packet per cut with exact source inventory, fixture identities, compiler receipt, registered binaries, and output GUID checks. Share native and browser fixtures and run cheap independent geometry and schema checks before allocating a compiler. Keep those checks explicit about whether they exercised a historical artifact or the current candidate.
+5. Keep paid IFC work bounded in small resumable operations and test it under the mounted work and heap grants. Cache stable, source-keyed lookups and profile geometry once, then reuse their verified receipts through native, Stdio, and WASM export.
+
+## 2:35 p.m. Pacific update
+
+The next guarded candidate `house-bcf-basement-slab-closed-profile` (`031cca59581b60854f532b95c60576b4a1c88a6f1ca79ef47d24c3e4a9379e89`) wires the authored contour through the original point scan, reuses the issued 2D arc axis, and sends the straight and trimmed segments in cyclic order to the shared composite/profile donor. The source fixture expects #1899 and #1900, exercises grant denial and replay, and retires the staged state.
+
+Guarded inspection verified 203 paths in `20261212T223428164Z-87969-gs4xhy`. The audit parsed 188 Rust files with zero unconditional method collisions in `20261212T223428179Z-87970-41vqsb`. Six relevant Rust files passed a separate syntax parse in `20261212T223457199Z-88406-lqvcih`. Independent source review found no one-item replay stall in the checked paths. The native compiler and fixture have yet to run. The next source step is the basement extrusion, occurrence, and material-layer usage through #1905.

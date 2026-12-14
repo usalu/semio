@@ -1,0 +1,11 @@
+{
+  "ordinal": 0,
+  "tag": "dim-g-grids",
+  "product": 3434,
+  "style": "as-plan",
+  "angle": 0,
+  "offset": 6,
+  "anchors": "[{\"Grid\":{\"grid\":\"g-a\"}},{\"Grid\":{\"grid\":\"g-b\"}},{\"Grid\":{\"grid\":\"g-c\"}}]",
+  "first": 5556,
+  "last": 5563
+}

@@ -1,13 +1,12 @@
 //! 📊️ Windowed per-worksheet spreadsheet grids with revision-bound occupied and vacant cells.
 
-use crate::editor::xlsx::standards::v_ecma_376::subsets::base::render_xlsx_cell_value;
-use crate::editor::xlsx::standards::v_ecma_376::subsets::base::xlsx_editor_labels;
+use crate::editor::xlsx::standards::v_ecma_376::subsets::base::{number_format, render_xlsx_cell_presentation, render_xlsx_cell_value, xlsx_editor_labels};
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::column_letter;
-use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::xlsx_visible_cell_revisions;
+use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::XlsxVisibleCellCollector;
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address::xlsx_worksheet_address;
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address::XLSX_MAX_COLUMN;
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address::XLSX_MAX_ROW;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSheet;
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::{prepare_selected_worksheet, PreparedWorksheet};
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot;
 use crate::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::{CELLS_DOMAIN, CELL_GRANULARITY};
 use crate::editor::xlsx::standards::v_ecma_376::subsets::base::modes::edit::ARRAY_FORMULA_TOOL_ID;
@@ -58,9 +57,8 @@ pub fn with_cell_commands(builder: EditorBuilder) -> EditorBuilder {
 const GRID_ROW_MARGIN: u32 = 50;
 const GRID_COLUMN_MARGIN: u32 = 10;
 
-fn grid_extent(sheet: &XlsxSheet) -> (usize, usize) {
-    let max_row = sheet.cells.iter().map(|cell| cell.row).max().unwrap_or(0);
-    let max_column = sheet.cells.iter().map(|cell| cell.col).max().unwrap_or(0);
+fn grid_extent(sheet: &PreparedWorksheet<'_>) -> (usize, usize) {
+    let (max_row, max_column) = sheet.used_extent();
     let rows = max_row.saturating_add(GRID_ROW_MARGIN).min(XLSX_MAX_ROW);
     let columns = max_column.saturating_add(GRID_COLUMN_MARGIN).min(XLSX_MAX_COLUMN) as usize + 1;
     (rows as usize, columns)
@@ -88,8 +86,7 @@ fn cell_arguments(sheet_name: &str, row: u32, column: u32, revision: &str, local
 
 fn render_sheet_grid(
     document: &XlsxSnapshot,
-    sheet: &XlsxSheet,
-    shared_strings: &[String],
+    sheet: &PreparedWorksheet<'_>,
     sheet_ordinal: usize,
     sheet_id: &str,
     locale: Locale,
@@ -98,6 +95,7 @@ fn render_sheet_grid(
     publication_revision: semio_plugin::UiPublicationRevision,
 ) -> semio_plugin::UiAssemblyResult<BuiltNode> {
     let worksheet = xlsx_worksheet_address(document, &sheet.name).map_err(|error| PluginAssemblyError::new("xlsx.worksheet-address", error))?;
+    let collector = XlsxVisibleCellCollector::new(document, &worksheet, sheet).map_err(|error| PluginAssemblyError::new("xlsx.worksheet-address", error))?;
     let array_anchors: BTreeMap<_, _> = crate::editor::xlsx::standards::v_ecma_376::subsets::base::xlsx_array_groups_in_part(document, &worksheet.part_path)
         .map_err(|error| PluginAssemblyError::new("xlsx.array-groups", error))?.into_iter().filter(|group| !group.is_single())
         .map(|group| ((group.first_row, group.first_col), crate::editor::xlsx::standards::v_ecma_376::subsets::base::xlsx_array_range(&group))).collect();
@@ -116,25 +114,32 @@ fn render_sheet_grid(
         None,
         row_total,
         |rows, columns| {
-            let cells: BTreeMap<_, _> = sheet.cells.iter()
-                .filter(|cell| rows.contains(&(cell.row as usize - 1)) && columns.contains(&(cell.col as usize)))
-                .map(|cell| ((cell.row, cell.col), cell)).collect();
-            let revisions = xlsx_visible_cell_revisions(document, &worksheet, rows, columns)
-                .map_err(|error| PluginAssemblyError::new("xlsx.cell-address", error))?;
-            Ok((cells, revisions))
+            let mut visible = BTreeMap::new();
+            let mut address_error = None;
+            sheet.visit_window(rows, columns, |cell, path| {
+                if address_error.is_none() { match collector.cell(path) {
+                    Ok(address) => { visible.insert((cell.row, cell.col), (cell, address)); }
+                    Err(error) => address_error = Some(error),
+                }}
+            }).map_err(|error| PluginAssemblyError::new("xlsx.projection", error.to_string()))?;
+            if let Some(error) = address_error { return Err(PluginAssemblyError::new("xlsx.cell-address", error)); }
+            let formats = (!visible.is_empty()).then(|| number_format::prepare_number_formats(document).ok()).flatten();
+            Ok((visible, formats))
         },
-        |row_ordinal, columns, (cells, revisions)| {
+        |row_ordinal, columns, (visible, formats)| {
             let row = row_ordinal as u32 + 1;
             let mut projected = Vec::with_capacity(columns.len());
             let mut cell_ids = Vec::with_capacity(columns.len());
             for column_ordinal in columns.clone() {
                 let column = column_ordinal as u32;
-                let (value, revision) = match cells.get(&(row, column)) {
-                    Some(cell) => {
-                        let revision = revisions.get(&(row, column)).ok_or_else(|| PluginAssemblyError::new("xlsx.cell-address", "visible occupied cell has no revision"))?;
-                        (render_xlsx_cell_value(&cell.value, shared_strings, Some(locale)), revision.as_str())
+                let cell = visible.get(&(row, column));
+                let (value, revision, format) = match cell {
+                    Some((cell, address)) => {
+                        let format = formats.as_ref().zip(address.style_index.as_ref().ok())
+                            .and_then(|(formats, index)| formats.get(*index).ok());
+                        (render_xlsx_cell_value(&cell.value, &sheet.shared_strings, Some(locale)), address.revision.as_str(), format)
                     }
-                    None => (String::new(), worksheet.revision.as_str()),
+                    None => (String::new(), worksheet.revision.as_str(), None),
                 };
                 let label = format!("{}{}", column_letter(column), row);
                 cell_ids.push(format!("{sheet_id}!{label}"));
@@ -143,7 +148,20 @@ fn render_sheet_grid(
                     Some(range) => (SET_ARRAY_FORMULA, match locale { Locale::En => format!("{label} array formula {range}"), Locale::De => format!("{label} Matrixformel {range}") }),
                     None => (SET_CELL, label),
                 };
-                projected.push(WindowedEditableTableCell::new(value, label, action, cell_arguments(&sheet.name, row, column, revision, locale, range)?).publication_revision(publication_revision));
+                let presentation = cell.and_then(|(cell, _)| render_xlsx_cell_presentation(&cell.value, &sheet.shared_strings, format, Some(locale)))
+                    .filter(|presentation| presentation != &value)
+                    .map(|presentation| {
+                        if presentation.len() > UiText::default().capacity() {
+                            UiText::clipped(&presentation).as_str().to_owned()
+                        } else {
+                            presentation
+                        }
+                    });
+                let mut projected_cell = WindowedEditableTableCell::new(value, label, action, cell_arguments(&sheet.name, row, column, revision, locale, range)?).publication_revision(publication_revision);
+                if let Some(presentation) = presentation {
+                    projected_cell = projected_cell.presentation(presentation);
+                }
+                projected.push(projected_cell);
             }
             editable_table_window_row_picking(&format!("xlsx-sheet-{sheet_ordinal}-row-{row}"), controller_id, locale, columns.start, projected, Vec::new(), None, &cell_ids)
         },
@@ -193,12 +211,11 @@ pub fn worksheet_interaction_scope(verb: semio_plugin::InteractionVerb, domains:
 }
 
 pub fn render_indexed(document: &XlsxSnapshot, locale: Locale, windows: &TreeWindows<'_>, controller_id: &str, publication_revision: semio_plugin::UiPublicationRevision, index: &[(String, String)], selected: Option<usize>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_selected_worksheet;
     let ordinal = selected.filter(|ordinal| *ordinal < index.len()).unwrap_or(0);
     match index.get(ordinal) {
         Some((id, _)) => {
-            let (sheet, strings) = project_selected_worksheet(document, id).map_err(|error| PluginAssemblyError::new("xlsx.projection", error.to_string()))?;
-            render_sheet_grid(document, &sheet, &strings, ordinal, id, locale, windows, controller_id, publication_revision)
+            let sheet = prepare_selected_worksheet(document, id).map_err(|error| PluginAssemblyError::new("xlsx.projection", error.to_string()))?;
+            render_sheet_grid(document, &sheet, ordinal, id, locale, windows, controller_id, publication_revision)
         }
         None => semio_plugin::built_text_node(semio_ui_locale::Label::data(xlsx_editor_labels(locale).sheets.as_str())).map_err(|_| PluginAssemblyError::new("xlsx.empty", "empty worksheet label exceeds the UI bound")),
     }

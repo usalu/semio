@@ -1,0 +1,5 @@
+# Browser Factory Descriptor Identity
+
+Replay `20261212T172634681Z-2285-yvgbfj` failed after all three PDF components were staged because group publication compared retained model JSON bytes with browser JSON bytes. All three receipt-matched model/browser pairs have byte-identical packed descriptors and independently parsed equal JSON values. The model JSON uses authored field order; browser materialization decodes the canonical pack and emits its key order.
+
+The publication now requires exact model/browser packed bytes and applies the existing strict semantic descriptor-pair verifier to browser JSON and the retained pack. The retained model reader already validates the model JSON against the same pack. Neutral test vectors cover reordered JSON, changed descriptor identity, and changed packed bytes; the regression failed before implementation and passed in run `20261212T202549495Z-14568-b80033`. The real three pairs were independently checked with Python's JSON parser. This does not claim that a new replay or browser journey has run.

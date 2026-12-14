@@ -1,0 +1,30 @@
+[
+ {
+  "name": "one scheduled job",
+  "jobs": "1",
+  "scheduler": true,
+  "slots": 1,
+  "handoff": true
+ },
+ {
+  "name": "multiple jobs",
+  "jobs": "2",
+  "scheduler": true,
+  "slots": 1,
+  "handoff": false
+ },
+ {
+  "name": "unverified scheduler",
+  "jobs": "1",
+  "scheduler": false,
+  "slots": 1,
+  "handoff": false
+ },
+ {
+  "name": "multiple slots",
+  "jobs": "1",
+  "scheduler": true,
+  "slots": 2,
+  "handoff": false
+ }
+]

@@ -163,7 +163,7 @@ describe("cli journeys", () => {
     if (route.kind!=="light") return;
     expect(route.args).toEqual(vector.argv);
     const parsed=remoteRunArgumentsV1(route.args.slice(1));
-    expect(parsed.target).toEqual({kind:"worker",name:oracle.values.on});
+    expect(parsed.target).toEqual({kind:"worker",name:oracle.values.on!});
     expect(parsed.arguments.paths).toEqual(oracle.positionals.slice(1));
     expect(parsed.target).toEqual({kind:"worker",name:vector.origin});
     const resolved=resolveRemoteOperationV1(remoteOperationTableV1(),parsed.id,parsed.arguments);

@@ -30,6 +30,8 @@ Y_ROOF_SLAB = 6.50
 Y_ROOF_INS = 6.70
 Y_ROOF = 6.75
 Y_PARAPET = 7.85
+COPING_T = 0.02
+Y_NOSE_RAIL = 7.92
 Y_FENCE = 10.75
 Y_ANNEX_ROOF = 3.40
 Y_ANNEX_PARAPET = 3.70
@@ -264,6 +266,37 @@ def volume(e):
     return n * a * t
 
 
+def untwisted(pts):
+    """🌀 One rotation per station of a round pipe, [x, y, z, w]: the section stands across the centre line (central difference, as the loft does on its own) and its x axis is carried from station to station without turning about the pipe, so that no stretch of the tube is wrung to a waist where the centre line passes the bone axis."""
+    out, x = [], None
+    for k in range(len(pts)):
+        a, b = pts[max(k - 1, 0)], pts[min(k + 1, len(pts) - 1)]
+        L = math.dist(a, b)
+        t = [(b[i] - a[i]) / L for i in range(3)]
+        if x is None:
+            x = [1 - t[0] * t[0], -t[1] * t[0], -t[2] * t[0]]
+            if math.hypot(*x) < 1e-6:
+                x = [-t[0] * t[2], -t[1] * t[2], 1 - t[2] * t[2]]
+        d = sum(x[i] * t[i] for i in range(3))
+        x = [x[i] - d * t[i] for i in range(3)]
+        L = math.hypot(*x)
+        x = [v / L for v in x]
+        y = [t[1] * x[2] - t[2] * x[1], t[2] * x[0] - t[0] * x[2], t[0] * x[1] - t[1] * x[0]]
+        m = [[x[0], y[0], t[0]], [x[1], y[1], t[1]], [x[2], y[2], t[2]]]
+        tr = m[0][0] + m[1][1] + m[2][2]
+        if tr > 0:
+            q = [m[2][1] - m[1][2], m[0][2] - m[2][0], m[1][0] - m[0][1], 1 + tr]
+        elif m[0][0] > m[1][1] and m[0][0] > m[2][2]:
+            q = [1 + m[0][0] - m[1][1] - m[2][2], m[0][1] + m[1][0], m[0][2] + m[2][0], m[2][1] - m[1][2]]
+        elif m[1][1] > m[2][2]:
+            q = [m[0][1] + m[1][0], 1 + m[1][1] - m[0][0] - m[2][2], m[1][2] + m[2][1], m[0][2] - m[2][0]]
+        else:
+            q = [m[0][2] + m[2][0], m[1][2] + m[2][1], 1 + m[2][2] - m[0][0] - m[1][1], m[1][0] - m[0][1]]
+        L = math.sqrt(sum(v * v for v in q))
+        out.append([round(v / L + 0.0, 6) for v in q])
+    return out
+
+
 def solid(e):
     """The volume solid of an element in the frame of its bone."""
     ox, oy, oz, ang = BONES[e.bone]
@@ -289,7 +322,8 @@ def solid(e):
         hs = [P2([(y - oy, z - oz) for z, y in h]) for h in e.holes]
     else:
         loc = (lambda x, y, z: [R(-(y - oy)), R(x - ox), R(z - oz)]) if ang == -90 else (lambda x, y, z: [R(x - ox), R(y - oy), R(z - oz)])
-        s.update(kind="loft", sections=[{"at": loc(*p), "rx": e.r, "ry": e.r} for p in e.pts], capStart=True, capEnd=True)
+        at = [loc(*p) for p in e.pts]
+        s.update(kind="loft", sections=[{"at": a, "rx": e.r, "ry": e.r, "rotation": q} for a, q in zip(at, untwisted(at))], capStart=True, capEnd=True)
         hs = []
     if hs:
         s["holes"] = hs
@@ -592,10 +626,11 @@ def build(sc):
         if mid:
             els.append(vp("stairwell-guard", rect(7.3, well[1][0], STAIR_Z[0] - 0.02, STAIR_Z[0]), u0, u0 + 1.0, "glass", 0.3, role="glazing", sheet=True, **H))
     if mid:
-        els.append(vp("us-coping", US, Y_PARAPET, Y_PARAPET + 0.02, "aluminium", 0.9, holes=[roof]))
+        for nm, q in (("north", rect(0.0, WALL, -HALF, HALF)), ("west", [(WALL, -HALF), US[1], (xn(-zi), -zi), (WALL, -zi)]), ("east", [(WALL, zi), (xn(zi), zi), US[2], (WALL, HALF)])):
+            els.append(vp(f"us-coping-{nm}", q, Y_PARAPET, Y_PARAPET + COPING_T, "aluminium", 0.9))
         ax0, ax1 = ANNEX_X0, X_ANNEX1
         cop = [(ax0, HALF), (ax0 + WALL, HALF), (ax0 + WALL, ANNEX_Z - WALL), (ax1 - WALL, ANNEX_Z - WALL), (ax1 - WALL, HALF), (ax1, HALF), (ax1, ANNEX_Z), (ax0, ANNEX_Z)]
-        els.append(vp("annex-coping", cop, Y_ANNEX_PARAPET, Y_ANNEX_PARAPET + 0.02, "aluminium", 0.9))
+        els.append(vp("annex-coping", cop, Y_ANNEX_PARAPET, Y_ANNEX_PARAPET + COPING_T, "aluminium", 0.9))
     # glass front of the upper storey and the loggia
     panels = [(-zi, -4.84), (-4.84, -2.48), (-2.48, -0.125), (0.125, 2.48), (2.48, 4.84), (4.84, zi)]
     for k, (za, zb) in enumerate(panels):
@@ -608,7 +643,7 @@ def build(sc):
         els.append(vp(f"us-nose-parapet-{lname}", q, Y_US_CEIL, Y_ROOF, mat, tone, th=None if tl is False else ("wall-south", tl), fac=True))
     fac.append(dict(id="us-nose-parapet", p0=(xn(-zi), -zi), p1=(xn(zi), zi), y0=Y_US_CEIL, y1=Y_ROOF, ops=[], region="wall-south", nout=(SIN, K * SIN)))
     q = [(xn(-zi) - 0.07 / SIN, -zi), (xn(zi) - 0.07 / SIN, zi), (xn(zi) - 0.09 / SIN, zi), (xn(-zi) - 0.09 / SIN, -zi)]
-    els.append(vp("roof-railing-glass", q, Y_ROOF, Y_PARAPET, "glass", 0.4, role="glazing"))
+    els.append(vp("roof-railing-glass", q, Y_ROOF, Y_NOSE_RAIL if mid else Y_PARAPET, "glass", 0.4, role="glazing"))
     fac.append(dict(id="us-nose-floor-edge", p0=(xn(-zi), -zi), p1=(xn(zi), zi), y0=Y_SOFFIT, y1=Y_US, ops=[], region="soffit", nout=(SIN, K * SIN)))
     for nm, za, zb in (("west", -zi, -0.125), ("east", 0.125, zi)):
         q = [(xn(za) - 0.07 / SIN, za), (xn(zb) - 0.07 / SIN, zb), (xn(zb) - 0.09 / SIN, zb), (xn(za) - 0.09 / SIN, za)]
@@ -772,8 +807,8 @@ class Sheet:
         for i, a in enumerate(boxes):
             if a is None:
                 continue
-            for b in boxes[i + 1:]:
-                if b is None:
+            for j, b in enumerate(boxes[i + 1:], i + 1):
+                if b is None or ordered[j][2]["bone"] != ordered[i][2]["bone"]:
                     continue
                 for k in (0, 2):
                     m = 2 - k
@@ -793,23 +828,41 @@ def box2(a0, a1, b0, b1):
     return [(a0, b0), (a1, b0), (a1, b1), (a0, b1)]
 
 
-def strip(pts, r):
-    """Outline of a polyline widened to the radius r (a rectangle where the projection is a point or a straight run)."""
-    hs, vs = [p[0] for p in pts], [p[1] for p in pts]
-    if max(hs) - min(hs) < 1e-6 or max(vs) - min(vs) < 1e-6:
-        return box2(min(hs) - (r if max(hs) - min(hs) < 1e-6 else 0), max(hs) + (r if max(hs) - min(hs) < 1e-6 else 0), min(vs) - (r if max(vs) - min(vs) < 1e-6 else 0), max(vs) + (r if max(vs) - min(vs) < 1e-6 else 0))
-    q = [pts[0]]
-    for p in pts[1:]:
-        if math.dist(p, q[-1]) > 1e-6:
-            q.append(p)
-    left, right = [], []
+def tube(pts, r, a, b, d, n=8):
+    """🧪 Outline of a round pipe of radius r seen along the world axis d on the paper axes (a, b): the centre line widened to r, each end closed by the half ellipse of its end face (flat where the pipe ends in the paper plane, a half circle where it runs towards the viewer), a pipe that only runs towards the viewer a circle."""
+    def bulge(i):
+        p, q = pts[max(i - 1, 0)], pts[min(i + 1, len(pts) - 1)]
+        return r * abs(q[d] - p[d]) / (math.dist(p, q) or 1.0)
+
+    q = []
+    for i, p in enumerate(pts):
+        if q and math.hypot(p[a] - q[-1][0], p[b] - q[-1][1]) < 1e-6:
+            q[-1] = (q[-1][0], q[-1][1], max(q[-1][2], bulge(i)))
+        else:
+            q.append((p[a], p[b], bulge(i)))
+    if len(q) == 1:
+        return circle(q[0][0], q[0][1], r, 12)
+    far = max(q, key=lambda p: math.hypot(p[0] - q[0][0], p[1] - q[0][1]))
+    l = math.hypot(far[0] - q[0][0], far[1] - q[0][1])
+    u = ((far[0] - q[0][0]) / l, (far[1] - q[0][1]) / l)
+    cap = lambda c, t, nn, bg: [(c[0] + nn[0] * r * math.cos(math.pi * k / n) + t[0] * bg * math.sin(math.pi * k / n), c[1] + nn[1] * r * math.cos(math.pi * k / n) + t[1] * bg * math.sin(math.pi * k / n)) for k in range(1, n)] if bg > 1e-6 else []
+    if all(abs((p[0] - q[0][0]) * u[1] - (p[1] - q[0][1]) * u[0]) < 1e-6 for p in q):
+        s = [(p[0] - q[0][0]) * u[0] + (p[1] - q[0][1]) * u[1] for p in q]
+        lo, hi = min(s), max(s)
+        blo, bhi = max(p[2] for p, v in zip(q, s) if v < lo + 1e-6), max(p[2] for p, v in zip(q, s) if v > hi - 1e-6)
+        at = lambda v, w: (q[0][0] + u[0] * v - u[1] * w, q[0][1] + u[1] * v + u[0] * w)
+        nn = (u[1], -u[0])
+        return [at(lo, -r), at(hi, -r)] + cap(at(hi, 0), u, nn, bhi) + [at(hi, r), at(lo, r)] + cap(at(lo, 0), (-u[0], -u[1]), (-nn[0], -nn[1]), blo)
+    left, right, tan = [], [], []
     for i, p in enumerate(q):
-        a, b = q[max(i - 1, 0)], q[min(i + 1, len(q) - 1)]
-        d = math.dist(a, b)
-        nx, ny = -(b[1] - a[1]) / d, (b[0] - a[0]) / d
-        left.append((p[0] + nx * r, p[1] + ny * r))
-        right.append((p[0] - nx * r, p[1] - ny * r))
-    return left + right[::-1]
+        g, h = q[max(i - 1, 0)], q[min(i + 1, len(q) - 1)]
+        l = math.hypot(h[0] - g[0], h[1] - g[1])
+        t = ((h[0] - g[0]) / l, (h[1] - g[1]) / l)
+        tan.append(t)
+        left.append((p[0] - t[1] * r, p[1] + t[0] * r))
+        right.append((p[0] + t[1] * r, p[1] - t[0] * r))
+    t0, t1 = tan[0], tan[-1]
+    return left + cap(q[-1], t1, (-t1[1], t1[0]), q[-1][2]) + right[::-1] + cap(q[0], (-t0[0], -t0[1]), (t0[1], -t0[0]), q[0][2])
 
 
 def proj(e, view):
@@ -827,14 +880,7 @@ def proj(e, view):
         if view == "F":
             return [e.poly] + e.holes
         return [box2(e.x0, e.x1, b[2], b[3])] if view == "E" else [box2(e.x0, e.x1, b[4], b[5])]
-    if view == "E":
-        return [strip([(p[0], p[1]) for p in e.pts], e.r)]
-    if view == "F":
-        return [strip([(p[2], p[1]) for p in e.pts], e.r)]
-    pts = [(p[0], p[2]) for p in e.pts]
-    if max(math.dist(pts[0], p) for p in pts) < 1e-6:
-        return [circle(pts[0][0], pts[0][1], e.r, 12)]
-    return [strip(pts, e.r)]
+    return [tube(e.pts, e.r, *{"E": (0, 1, 2), "F": (2, 1, 0), "P": (0, 2, 1)}[view])]
 
 
 def clip_poly(poly, axis, c, keep):
@@ -932,7 +978,7 @@ def view_shape(sh, e, rings, key, sc, drawing=False):
     kw = dict(region=e.th[0] if e.th else None, material=e.mat, bone=e.bone if e.bone in ("swing-seat", "sliding-door") else "site")
     if e.kind == "pipe" and sc == 500 and 2 * e.r < 0.2:
         k = {"E": (0, 1), "F": (2, 1), "P": (0, 2)}[sh.view]
-        sh.line(e.id, [(p[k[0]], p[k[1]]) for p in e.pts], key, "detail", **kw)
+        sh.line(e.id, [(p[k[0]], p[k[1]]) for p in e.pts], key, "texture" if e.role == "texture" else "detail", **kw)
     elif e.role == "texture":
         for r in rings[:1]:
             sh.add(e.id, [r + [r[0]]], key, "texture", 0.6, False, False, **kw)
@@ -940,6 +986,14 @@ def view_shape(sh, e, rings, key, sc, drawing=False):
         sh.add(e.id, rings, key, "glazing", e.tone, **kw)
     else:
         sh.add(e.id, rings, key, "body" if e.role in ("body", "ground") else e.role, min(0.97, e.tone + (0.12 if drawing else 0.0)), **kw)
+
+
+THROUGH = {"us-west": 26.8, "us-west-inner": 26.8}
+
+
+def through(f):
+    """🕳️ The openings of a facade that one sees through to the sky: the last unglazed pair of the west bridge wall looks across the loggia and out of the open nose, so the wall is drawn with holes there, as its solid is."""
+    return [o for o in f["ops"] if o[4] == "open" and abs(o[0] - THROUGH.get(f["id"], math.inf)) < 1e-6]
 
 
 def near(b, view, facing):
@@ -956,16 +1010,17 @@ def facade_shapes(sh, f, view, facing, sc):
     h0, h1 = f["p0"][k], f["p1"][k]
     key = max(near((f["p0"][0], f["p0"][0], 0, 0, f["p0"][1], f["p0"][1]), view, facing), near((f["p1"][0], f["p1"][0], 0, 0, f["p1"][1], f["p1"][1]), view, facing))
     region = None if f.get("glass") else f["region"]
+    holes = [box2(min(f["edge"].pt(o[0], 0.0)[k], f["edge"].pt(o[1], 0.0)[k]), max(f["edge"].pt(o[0], 0.0)[k], f["edge"].pt(o[1], 0.0)[k]), o[2], o[3]) for o in through(f)]
     if abs(h1 - h0) < 0.02:
         hb = f["p0"][k] - f["nout"][k] * WALL
         sh.add(f["id"], [box2(min(h0, hb), max(h0, hb), f["y0"], f["y1"])], key - WALL, "body", 0.92, region=region, material="render")
         return
     if not f.get("glass"):
-        sh.add(f["id"], [box2(min(h0, h1), max(h0, h1), f["y0"], f["y1"])], key - (0.0 if facing_ > 0.05 else WALL), "body", 0.92, region=region, material="render")
+        sh.add(f["id"], [box2(min(h0, h1), max(h0, h1), f["y0"], f["y1"])] + holes, key - (0.0 if facing_ > 0.05 else WALL), "body", 0.92, region=region, material="render")
     if facing_ <= 0.05:
         return
     e = f["edge"]
-    for a, b, ya, yb, kind in f["ops"]:
+    for a, b, ya, yb, kind in [o for o in f["ops"] if o not in through(f)]:
         ha, hb = e.pt(a, 0.0)[k], e.pt(b, 0.0)[k]
         box = [box2(min(ha, hb), max(ha, hb), ya, yb)]
         if kind in ("win", "gdoor", "slide"):

@@ -1,0 +1,45 @@
+{
+ "scope": {"kind": "selection", "identity": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+ "ownerPaths": [
+  {"path": "np/0123456789abcdef01234567-aaaaaaaaaaaa.json", "owner": true},
+  {"path": "np/0123456789abcdef01234567-aaaaaaaaaaaa.json.12.3.tmp", "owner": true},
+  {"path": "np/0123456789abcdef01234567-aaaaaaaaaaaa.json.records/mxlab574-26875-f8cc65b1413b2e57.pack", "owner": true},
+  {"path": "np/0123456789abcdef01234567-aaaaaaaaaaaa.json.records/mxlab574-26875-f8cc65b1413b2e57.idx.0123abcd.tmp", "owner": true},
+  {"path": "np/ob/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.br", "owner": true},
+  {"path": "np/ob/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.br.12.3.tmp", "owner": true},
+  {"path": "rr/0123456789abcdef01234567.json", "owner": false},
+  {"path": "ip/0123456789abcdef01234567.json", "owner": false},
+  {"path": "mr/mxlab574-26875-f8cc65b1413b2e57.pack", "owner": false},
+  {"path": "np/0123456789abcdef01234567.receipt.json", "owner": false},
+  {"path": "np/short.json", "owner": false},
+  {"path": "np/0123456789abcdef01234567.json", "owner": false},
+  {"path": "np/0123456789abcdef01234567-aaaa.json", "owner": false},
+  {"path": "np/0123456789abcdef01234567-aaaaaaaaaaaaa.json", "owner": false},
+  {"path": "np/0123456789abcdef01234567-AAAAAAAAAAAA.json", "owner": false},
+  {"path": "np/0123456789abcdef01234567-bbbbbbbbbbbb.json", "owner": true},
+  {"path": "np/../rr/0123456789abcdef01234567.json", "owner": false},
+  {"path": "np/0123456789abcdef01234567-aaaaaaaaaaaa.json/extra", "owner": false},
+  {"path": "selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/np/0123456789abcdef01234567-aaaaaaaaaaaa.json", "owner": false},
+  {"path": "", "owner": false}
+ ],
+ "admission": [
+  {"path": "np/0123456789abcdef01234567-aaaaaaaaaaaa.json", "admitted": true},
+  {"path": "np/ob/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.br", "admitted": true},
+  {"path": "selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/np/0123456789abcdef01234567-aaaaaaaaaaaa.json", "admitted": true},
+  {"path": "selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/rr/0123456789abcdef01234567.json", "admitted": true},
+  {"path": "selections/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/np/0123456789abcdef01234567-aaaaaaaaaaaa.json", "admitted": false},
+  {"path": "rr/0123456789abcdef01234567.json", "admitted": false},
+  {"path": "ip/0123456789abcdef01234567.json", "admitted": false},
+  {"path": "mr/mxlab574-26875-f8cc65b1413b2e57.pack", "admitted": false},
+  {"path": "inference/test-cases.json", "admitted": false},
+  {"path": "contexts/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/np/0123456789abcdef01234567-aaaaaaaaaaaa.json", "admitted": false}
+ ],
+ "directories": [
+  {"name": "selection live, owner records", "selection": "aaaa", "dataset": null, "shared": true, "expect": "inference"},
+  {"name": "selection live, everything else", "selection": "aaaa", "dataset": null, "shared": false, "expect": "inference/selections/aaaa"},
+  {"name": "dataset live, owner records", "selection": null, "dataset": "cccc", "shared": true, "expect": "inference"},
+  {"name": "dataset live, everything else", "selection": null, "dataset": "cccc", "shared": false, "expect": "inference/contexts/cccc"},
+  {"name": "no scope", "selection": null, "dataset": null, "shared": true, "expect": "inference"},
+  {"name": "no scope plain", "selection": null, "dataset": null, "shared": false, "expect": "inference"}
+ ]
+}

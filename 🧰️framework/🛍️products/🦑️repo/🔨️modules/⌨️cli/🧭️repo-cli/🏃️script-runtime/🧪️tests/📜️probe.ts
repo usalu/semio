@@ -9,3 +9,4 @@ console.log(JSON.stringify({
  path: process.env.PATH ?? process.env.Path,
 }));
 if (process.argv.includes("--exit")) process.exit(27);
+export {};

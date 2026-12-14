@@ -1,0 +1,71 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts
+@@ -32,6 +32,7 @@
+  readonly step?:(name:string)=>void|Promise<void>;
+  readonly pid?:number;
+  readonly stage?:boolean;
++ readonly verifyPackages?:boolean;
+  /** 🔏️ The promotion serves a command that runs only an implementation sealed from the current live tree: it never joins a promotion in flight and never takes a snapshot that is not fresh against the live tree as served; it waits for the lock and promotes again when the tree drifted meanwhile. */
+  readonly current?:boolean;
+ }
+@@ -339,17 +340,17 @@
+  await step("start");signal.throwIfAborted();
+  await step("read-current");let current=usable();
+  await step("drift-check");let drift=fresh(current);
+- if(current&&drift?.fresh)return result("fresh",current);
++ if(!dependencies.verifyPackages&&current&&drift?.fresh)return result("fresh",current);
+  const holds=(record:SealedBlockedV1)=>record.transient?false:record.tree?sealedTreeDriftV1(workspace,record.tree).fresh:now()-record.atMs<policy.blockedRetryMilliseconds,known=readSealedBlockedV1(entry);
+- if(known&&holds(known))return refusedOrBehind(known.rows,0,"blocked",current);
++ if(!dependencies.verifyPackages&&known&&holds(known))return refusedOrBehind(known.rows,0,"blocked",current);
+  let captures=0;const seen=current?.pointer.digest;
+- const served=()=>{const value=usable();return value!==undefined&&value.pointer.digest!==seen&&(dependencies.current!==true||fresh(value)?.fresh===true);};
+- const outcome=await withPromotionLockV1<SealedResolutionV1>(entry,{policy,signal,sleep,now,step,served,waiting:(pid,seconds)=>{if(seconds===0||seconds%10===0)say("waiting",{pid:pid??0,seconds,limit:Math.round(policy.lock.leaderMaximumMilliseconds/1000)});},satisfied:()=>{if(dependencies.current===true||current===undefined||now()-current.pointer.promotedAtMs>=policy.promotion.agedMilliseconds)return false;say("joined",{digest:shortDigest(current.pointer.digest),pid:holderPidV1(entry)??0});return true;}},async()=>{
++ const served=()=>{if(dependencies.verifyPackages)return false;const value=usable();return value!==undefined&&value.pointer.digest!==seen&&(dependencies.current!==true||fresh(value)?.fresh===true);};
++ const outcome=await withPromotionLockV1<SealedResolutionV1>(entry,{policy,signal,sleep,now,step,served,waiting:(pid,seconds)=>{if(seconds===0||seconds%10===0)say("waiting",{pid:pid??0,seconds,limit:Math.round(policy.lock.leaderMaximumMilliseconds/1000)});},satisfied:()=>{if(dependencies.verifyPackages||dependencies.current===true||current===undefined||now()-current.pointer.promotedAtMs>=policy.promotion.agedMilliseconds)return false;say("joined",{digest:shortDigest(current.pointer.digest),pid:holderPidV1(entry)??0});return true;}},async()=>{
+   await step("reread");
+   current=usable();drift=fresh(current);
+-  if(current&&drift?.fresh)return result("served",current);
++  if(!dependencies.verifyPackages&&current&&drift?.fresh)return result("served",current);
+   const blockedNow=readSealedBlockedV1(entry);
+-  if(blockedNow&&holds(blockedNow))return refusedOrBehind(blockedNow.rows,captures,"blocked",current);
++  if(!dependencies.verifyPackages&&blockedNow&&holds(blockedNow))return refusedOrBehind(blockedNow.rows,captures,"blocked",current);
+   const started=now();say("promoting",{entry:sealedRelativeV1(workspace,entry.entry).split("/").slice(-2).join("/")});
+   const block=async(rows:readonly SealedRowV1[],tree:SealedTreeV1|null,transient=false)=>{const record:SealedBlockedV1={version:1,entry:entry.entry,atMs:now(),rows:rows.slice(0,policy.maximumBlockedRows).map(row=>compactBlockedRowV1(row,policy)),tree,transient};if(!sealedBlockedOfV1(record))throw Error(sealedTextV1(sealedLanguagesV1(environment,policy),"blockedRecordInvalid",{},policy));writeSealedFileV1(entry.blocked,JSON.stringify(record));return refusedOrBehind(rows,captures,"blocked",current);};
+   await step("capture");
+@@ -371,6 +372,7 @@
+   }
+   if(!stable||!candidate){const files=moving.slice(0,policy.shownBlockedRows).join(", ")||"-";if(!current)return block([{path:moving[0]??"(capture)",line:0,column:0,message:"the tree kept changing while it was captured"}],null);say("unstable",{files,digest:shortDigest(current.pointer.digest)});return result("unstable",current,[],captures);}
+   const same=current?.pointer.digest===digest,receiptOfDigest=readSealedReceiptV1(entry,digest),stored=receiptOfDigest!==undefined&&existsSync(entry.loader(receiptOfDigest.loader))&&snapshotIntactV1(entry.snapshot(digest),digest);
++  if(dependencies.stage&&dependencies.verifyPackages&&same&&current)return result("fresh",current,[],captures);
+   let loaderText=dependencies.loader??"";
+   let syntaxMilliseconds=receiptOfDigest?.validation.syntaxMilliseconds??0,syntaxFiles=receiptOfDigest?.validation.syntaxFiles??0,loadMilliseconds:number|null=receiptOfDigest?.validation.loadMilliseconds??null;
+   if(!same&&!stored){
+@@ -403,7 +405,7 @@
+  await step("unlock");
+  if(outcome)return outcome;
+  const settled=usable();
+- if(settled&&(fresh(settled)?.fresh||settled.pointer.digest!==seen&&dependencies.current!==true))return result("served",settled);
++ if(!dependencies.verifyPackages&&settled&&(fresh(settled)?.fresh||settled.pointer.digest!==seen&&dependencies.current!==true))return result("served",settled);
+  if(settled)return result("busy",settled);
+  throw Object.assign(Error(sealedTextV1(languages,"none",{rows:"-",variable:policy.modeVariable},policy)),{code:"SEMIO_IMPLEMENTATION_NONE",rows:[]});
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🟦️.ts
+@@ -4,7 +4,7 @@
+ import{nxAuthorizerMemoBaseV1,nxAuthorizerMemoFileV1,readNxAuthorizerMemoV1}from"../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧊️memo/🟦️.ts";
+ import{buildSourceClosureStreamLoaderV1}from"../../📥️source/🔏️closure/🟦️.ts";
+ import closureSchema from"../../📥️source/🔏️closure/🧬️schema/🔣️.json"with{type:"json"};
+-import{sealedEntryOfV1,sealedLanguagesV1,sealedPolicyV1,sealedTextV1}from"../🟦️.ts";
++import{implementationModeV1,sealedEntryOfV1,sealedLanguagesV1,sealedPolicyV1,sealedTextV1}from"../🟦️.ts";
+ import{commitStagedSealedV1,discardStagedSealedV1,resolveSealedImplementationV1,type SealedCandidateV1,type SealedResolutionV1}from"../📤️promotion/🟦️.ts";
+ 
+ /** 🪟️ The roots of an isolated capture: the owner-held source is only read and the staged images go to a private store, which must be another directory and only ever receives staged candidates (never a shared pointer), else the capture is refused.
+@@ -34,7 +34,7 @@
+   const stored=await readNxAuthorizerMemoV1(memo);
+   return{snapshot:Object.freeze({version:1 as const,root:workspace,entry,files:Object.freeze(files)}),...(stored?{structure:{directories:stored.directories,observations:stored.observations}}:{})};
+  };
+- return resolveSealedImplementationV1(workspace,store,{capture,loader:buildSourceClosureStreamLoaderV1,environment,...(signal?{signal}:{}),...(options.stage?{stage:true}:{}),...(options.current?{current:true}:{}),...(generationStartedMs!==undefined?{generation:true,generationStartedMs}:{}),write});
++ return resolveSealedImplementationV1(workspace,store,{capture,loader:buildSourceClosureStreamLoaderV1,environment,...(signal?{signal}:{}),...(options.stage?{stage:true,...(implementationModeV1(environment)==="promote"?{verifyPackages:true}:{})}:{}),...(options.current?{current:true}:{}),...(generationStartedMs!==undefined?{generation:true,generationStartedMs}:{}),write});
+ }
+ 
+ /** 🧪️ Moves the pointer of a candidate that {@link promoteLiveTreeV1} staged (`stage`), after the suites passed against it; `moved` when a peer promoted meanwhile. */

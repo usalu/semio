@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "normal",
+      "events": [
+        "close"
+      ],
+      "terminal": "close",
+      "release": true
+    },
+    {
+      "id": "timeout-term-close",
+      "events": [
+        "timeout",
+        "term",
+        "close"
+      ],
+      "terminal": "timeout",
+      "release": true
+    },
+    {
+      "id": "timeout-escalate-close",
+      "events": [
+        "timeout",
+        "term",
+        "kill",
+        "close"
+      ],
+      "terminal": "timeout",
+      "release": true
+    },
+    {
+      "id": "timeout-kill-only",
+      "events": [
+        "timeout",
+        "term",
+        "kill"
+      ],
+      "terminal": "pending",
+      "release": false
+    },
+    {
+      "id": "cancel-close",
+      "events": [
+        "cancel",
+        "term",
+        "close"
+      ],
+      "terminal": "cancel",
+      "release": true
+    }
+  ]
+}

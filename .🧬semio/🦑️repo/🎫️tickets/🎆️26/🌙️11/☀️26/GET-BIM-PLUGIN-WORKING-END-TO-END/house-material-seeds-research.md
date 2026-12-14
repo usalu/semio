@@ -1,0 +1,3 @@
+# House Material Seeds
+
+Both retained IFC4 captures are compared by verify-house-material-association-frontier.py with vectors in house-material-association-frontier.vectors.json. After the tray type #4168, material associations occupy #4169–4226. The private seed owner captures bootstrap layered inputs, two frame material inputs and the source-derived wall roster using the same-graph writer. It is not a completeness certificate for all 77 material inputs; sweep, horizontal, roof and circulation bindings and their source event coverage remain required. Source syntax and overlay preimages passed against canonical 1918. Rust type checking, funding and runtime execution remain outstanding.

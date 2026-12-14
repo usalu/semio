@@ -1,0 +1,7 @@
+# PDF WASI Component Retry
+
+All three native Source tests passed in `20261213T203110936Z-54779-qrpaic`. See [native verdict](pdf-native-source-verdict-2036.md). The first staged WASI capture then stopped before compilation. The repository Cargo ingress rejected the explicit `--profile prototype` argument because the outer prototype configuration owns profile selection. Its refusal is visible in `20261213T202927710Z-51322-2szaeh`.
+
+Removed the extra profile flag from the capture command. It now submits `repo stage cargo <stage> --store=isolated --configuration=prototype -- build --manifest-path 🌎️hub/Cargo.toml -p semio-hub-stdio-pdf-1-7-editors-component --lib --target wasm32-wasip2 --message-format=json-render-diagnostics`. No source-stage file changed. The capture still requires the exact native test run, the selected editor's Cargo artifact and the successful inner build record. Artifact selection checks the WASI target and exact package without assuming which output profile directory the ingress uses.
+
+The replacement capture run is `20261213T203656785Z-67773-eiqbgl`. It accepted the three native verdicts and requested the Wasm build. The replacement browser watcher `20261213T203701661Z-67823-crq25p` waits for that exact capture using fresh editor, browser evidence and data destinations. The old capture failed before producing a build proof. Existing previews and shared source were preserved. Fresh WASI compilation, browser verification and the standard shared launch are pending.

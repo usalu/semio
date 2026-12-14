@@ -70,4 +70,4 @@ test("refusals before the network never reach it and refusals after it always re
  }
 });
 
-test("the real host retains the issued caller principal",()=>{const root=workspace,principal={version:1,buildMode:"prototype",repositoryRoot:root,codeRoot:root,artifactDirectory:root,command:{kind:"native-owner-command",manifest:"fixture",workingDirectory:".",program:"node",arguments:[]},transport:{maximumBytes:1,maximumLines:1},network:{offline:false},child:{maximumElapsedMilliseconds:1}};expect(NX_PACKAGE_SOURCE_HOST_V1.authority({capabilities:principal} as never).original).toBe(principal);});
+test("the real host retains the issued caller principal",()=>{const root=workspace,principal={version:1,buildMode:"prototype",repositoryRoot:root,codeRoot:root,artifactDirectory:root,command:{kind:"native-owner-command",manifest:"fixture",workingDirectory:".",program:"node",arguments:[]},transport:{maximumBytes:1,maximumLines:1},network:{offline:false},child:{maximumElapsedMilliseconds:1}};expect(NX_PACKAGE_SOURCE_HOST_V1.authority({capabilities:principal} as never).original).toBe((principal) as never);});

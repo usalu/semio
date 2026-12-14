@@ -1,0 +1,17 @@
+{
+  "cases": [
+    {
+      "scenario": "success",
+      "events": [
+        "capture",
+        "carry"
+      ]
+    },
+    {
+      "scenario": "capture-undefined",
+      "events": [
+        "capture"
+      ]
+    }
+  ]
+}

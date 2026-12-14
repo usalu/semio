@@ -1,0 +1,1 @@
+{"valid":[{"bits":[0,0,1],"alphabet":256,"symbols":[1]},{"bits":[1,0,0,0,1,0,0,0,0,0,0],"alphabet":256,"symbols":[0,2]},{"bits":[0,1,1,1,1,1,1,1,1,1],"alphabet":256,"symbols":[255]},{"bits":[1,0,1,1,0,0,0,0,0,0,0],"alphabet":256,"symbols":[1]}],"invalid":[{"bits":[0,0,1],"alphabet":1,"reason":"symbol"},{"bits":[1,0,0],"alphabet":256,"reason":"truncated"}]}

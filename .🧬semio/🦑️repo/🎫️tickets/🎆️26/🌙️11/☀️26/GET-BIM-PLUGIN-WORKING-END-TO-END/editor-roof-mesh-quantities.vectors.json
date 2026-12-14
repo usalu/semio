@@ -1,0 +1,35 @@
+{
+  "quantity_set": "Qto_WallBaseQuantities",
+  "names": [
+    "Length",
+    "Width",
+    "Height",
+    "GrossFootprintArea",
+    "GrossSideArea",
+    "NetSideArea",
+    "GrossVolume",
+    "NetVolume"
+  ],
+  "values": [
+    8,
+    0.34,
+    6.451167051,
+    2.72,
+    40.405186893,
+    40.405186893,
+    13.735469961,
+    13.735469961
+  ],
+  "walls": [
+    {
+      "attachment": 514,
+      "id": 503,
+      "tag": "w-a-east"
+    },
+    {
+      "attachment": 583,
+      "id": 572,
+      "tag": "w-a-west-1-0"
+    }
+  ]
+}

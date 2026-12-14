@@ -1,0 +1,7 @@
+# Protocol-preserving headroom handoff
+
+The replacement build reported running-broker-protocol-differs-from-selected-compiler: the added direct field changed the canonical admission wire digest while the retained selected scheduler still declared 85301744de4f. The direct wire field and its producer/consumer path were removed. The admission schema and selected Cargo manifest are byte-identical to retained cut 83646668d272; the existing selected-manifest test now passes. No protocol identity check was bypassed.
+
+The wrapper now uses an existing valid wait:true headroom response to proceed to the actual scheduler without holding a compile slot only for the native scheduler-chain marker with a two-command chain, one cache slot and SEMIO_COMPILER_PARALLELISM=1. The broker still decides admission and enforces warden, swap, cancellation and final-link requirements. Unknown brokers and multi-job, multi-slot or unverified chains retain the previous bounded preflight behavior. The optimization is intentionally inactive if the actual cache lane has more than one slot.
+
+The language-neutral fixture under unit-cache/🧪️tests/⌛️headroom-first/🔣️.json is compared with SQLite. Protocol, headroom and admission tests first exposed the digest mismatch and missing handoff; after the repair 33 tests and 96 assertions passed. The previous PROBE-ADMISSION-1212.md describes the superseded direct field and is historical, not the current protocol. No build was started by this repair.

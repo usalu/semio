@@ -1,0 +1,51 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/inference/number-format/schema.json",
+  "title": "XLSX resolved cell number format",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "styleIndex",
+    "formatId",
+    "formatCode",
+    "baseStyleIndex",
+    "applyNumberFormat",
+    "dateSystem"
+  ],
+  "properties": {
+    "styleIndex": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "formatId": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "formatCode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "baseStyleIndex": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "applyNumberFormat": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "dateSystem": {
+      "enum": [
+        "1900",
+        "1904",
+        null
+      ]
+    }
+  }
+}

@@ -1,0 +1,5 @@
+# House Analytical Walls
+
+Both retained IFC4 captures are compared by verify-house-analytical-walls.py and recorded in house-analytical-walls.vectors.json. Thirty wall members follow the four analytical slabs; the three curved bays each have 130 vertices. The private owner retains every source and typed member for later group membership, and requires caller-funded matching wall shape, storey lookup, world placement, and optional roof elevation proofs. In particular the first four attic walls need actual scoped roof grids. Source syntax and overlay preimages passed against canonical 1840. Rust type checking, funding and runtime execution remain outstanding.
+
+The per-wall private inputs owner funds the matching storey lookup and world placement; for the four attic ordinals it reproduces the paid sampled-to-restricted-to-elevation-grid path using the completed Main Roof underside and exact roof ordinal already available from the roof owner's main_geometry and main_prefix. It exposes typed inputs per ordinal and explicitly retires each grid. Source syntax and overlay preimages passed against canonical 1846. Rust type, funding and runtime checks remain outstanding.

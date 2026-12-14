@@ -1,0 +1,7 @@
+[
+  {"op": "loft", "scale": "100", "solid": "shoe-l"},
+  {"op": "loft", "scale": "100", "solid": "shoe-r"},
+  {"op": "loft", "scale": "100", "solid": "shoe-toe-l"},
+  {"op": "loft", "scale": "100", "solid": "shoe-toe-r"},
+  {"op": "note", "scale": "100", "key": "silhouette", "en": "Both shoes and their toe boxes are drawn where their solids are: the lofts carry the offset their solids state.", "de": "Beide Schuhe und ihre Zehenkappen sind dort gezeichnet, wo ihre Körper sind: die Lofts tragen den Versatz, den ihre Körper nennen."}
+]

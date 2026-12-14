@@ -8,7 +8,7 @@ import {ECHO_REVERT_POLICY_V1,EVENT_DAEMON_POLICY_V1,echoRevertVerdictV1,eventDa
 
 test("the echo-revert verdict plays every vector and the window is the declared policy",()=>{
  expect(ECHO_REVERT_POLICY_V1).toEqual(schema.definitions.EchoRevertPolicy.const);
- for(const row of fixture.echoReverts)expect(echoRevertVerdictV1(row.record,row.sha256,row.nowMs,row.windowSeconds,row.held),row.name).toBe(row.verdict);
+ for(const row of fixture.echoReverts)expect(echoRevertVerdictV1(row.record,row.sha256,row.nowMs,row.windowSeconds,row.held),row.name).toBe((row.verdict) as never);
 });
 
 test("the event daemon policy is the declared one and its generation steps play every vector",()=>{

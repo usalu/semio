@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { Quaternion, QuaternionKeyframeTrack, VectorKeyframeTrack, Vector3 } from "three";
 import { evaluate } from "@teaching/staffage";
-import type { Channel, ModelDocument } from "../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
+import type { ModelDocument, TimedTrack as Channel } from "../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import { poseModel, validateModel } from "../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import { prepareModel } from "../../🔨️modules/🧊️spatial/🏭️prepare/🟦️.ts";
 import { clipDurationS, readTrack, restQuery, timelineLengthS, windowEndS, type TrackInput } from "../../🔨️modules/🧪️playground/🎞️timeline/🟦️.ts";

@@ -1,0 +1,7 @@
+# Renderer overlay preimage and observer audit
+
+Read-only comparison in repo run `20261213T200515481Z-87993-2s54et` found all ten manifest entries matched: nine existing file SHA-256 values and the expected absence of the new virtual helper. All four recorded patch SHA-256 values matched. This is a point-in-time comparison; the replica can change later.
+
+In `🗑️generated/source-acceptance/journey.ts`, the first qualifying completion must follow initial Source activation and match the opened instance and observed Source window. The qualifying presentation must follow the resume activation, match the same surface, record, declared byte count, checksum and segment count, and follow completion. Completion is intentionally allowed during the interrupted first attempt. On revisit, a new presentation must follow the revisit, and it may match the earlier validated completion. `sameLane` requires stable identity and checksum/length/segments across the two presentations. The receiver checks the complete reassembled bytes and declared hash; this does not independently establish PDF-source semantics.
+
+The preliminary browser wait checks only presentation timestamp and probe token before the full receipt check. An unrelated mark may satisfy that wait before the correct mark arrives and produce a false-negative verdict. The later identity match prevents that alone from being a false positive. No browser, wrapper mutation, or candidate update was performed.

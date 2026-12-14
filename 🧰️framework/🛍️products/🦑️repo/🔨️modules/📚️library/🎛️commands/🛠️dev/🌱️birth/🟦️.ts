@@ -4,7 +4,7 @@ import { validateJsonSchemaSubset } from "../../../../../../../🔨️modules/�
 import { MCP_BINARY_TARGET, MCP_STDIO_BUILD_MODE_V1, mcpStagingTargetV1 } from "../../../../../../💻️os/🔨️modules/🌉️mcp/📦️binary/🎯️staging/🟦️.ts";
 import { readBuildMode, type BuildMode } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import stagingSchema from "../../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🏗️staging/🧬️schema/🔣️.json" with { type: "json" };
-import { rootDevPlaygroundRequestV1 } from "./📨️playground-request/🟦️.ts";
+import { rootDevPlaygroundPreparedChildV1, rootDevPlaygroundRequestV1 } from "./📨️playground-request/🟦️.ts";
 import { refuseDevV1 } from "../📖️texts/🟦️.ts";
 
 const protocol = schema.$defs.Protocol.const;
@@ -44,6 +44,15 @@ export async function rootDevMcpFreshCapabilitiesV1(root: string, argv: readonly
   return Object.freeze({ ...original, launches: Object.freeze([...launches.values()]) });
 }
 
+/** 🎟️ Declares only the exact retained CAD child derived from its issued parent request. */
+export function rootDevPlaygroundChildCapabilitiesV1(capabilities:NativeBuildCallerCapabilitiesV1,argv:readonly string[]):NativeBuildCallerCapabilitiesV1{
+ const child=rootDevPlaygroundPreparedChildV1(argv);
+ if(!child)return capabilities;
+ const original=JSON.stringify(["repo",...argv]);
+ if(JSON.stringify(capabilities.arguments)!==original||!capabilities.launches.some(launch=>JSON.stringify(launch)===original))throw Error("Exact original playground launch required");
+ return Object.freeze({...capabilities,launches:Object.freeze([...capabilities.launches,Object.freeze(["repo",...child])])});
+}
+
 /** 🌱️ Declares exactly the root playground request as Native caller DATA without planning a build graph. */
 export async function rootDevPlaygroundFreshCapabilitiesV1(root: string, argv: readonly string[], environment: NodeJS.ProcessEnv): Promise<Readonly<Record<string, unknown>> | null> {
   const request = rootDevPlaygroundRequestV1(argv);
@@ -56,7 +65,7 @@ export async function rootDevPlaygroundFreshCapabilitiesV1(root: string, argv: r
     import("../../../🏗️build/🧭️invocation/🟦️.ts"),
   ]);
   const { tool } = parseBuildInvocationV1([], environment);
-  const capabilities = createNativeBuildCallerCapabilitiesV1(root, argv, tool, { ...environment, SEMIO_BUILD_MODE: request.profile });
+  const capabilities = rootDevPlaygroundChildCapabilitiesV1(createNativeBuildCallerCapabilitiesV1(root, argv, tool, { ...environment, SEMIO_BUILD_MODE: request.profile }), argv);
   const { generatedScanPortsV1 } = await import("../📡️scan-feed/🟦️.ts");
   const ports = generatedScanPortsV1(root);
   let generated: readonly (readonly string[])[];

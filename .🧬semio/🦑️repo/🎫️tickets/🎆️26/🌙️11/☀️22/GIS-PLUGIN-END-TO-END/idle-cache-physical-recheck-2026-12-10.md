@@ -1,0 +1,11 @@
+# Idle Cache Physical Recheck
+
+Read-only inventory; no collection, compaction, detachment, manual deletion, or process change. The parent reported 24.91 GiB free with the signed Hub active.
+
+The shallow Rust lane directory .cache/b/r/m/u/l contained exactly q16a1ea at inspection. The owner lease status confirms that lane and the Rust fixed image are held by the signed Hub, so neither is an independent idle candidate. Other compiler image registries do not by themselves prove released host blocks. The owner idle-lane dry-run implementation reports metadata candidates without invoking the removal-time custody recheck; a would-remove row alone is not proof of safe collection or physical return.
+
+Direct stat of fixed image backing files reported allocated host bytes: Rust 28,163,665,920; dependencies 22,718,345,216; products 11,608,121,344; graph 2,209,882,112. These figures are all occupied backing blocks, not reclaimable estimates. The owner’s prior graph/dependencies/products estimates and failed image compactions do not demonstrate presently returnable blocks; the active Rust fixed image is expressly held. Absence of an image holder in one snapshot would not grant exclusive custody or show that an online trim succeeds.
+
+The current non-deep repo cache status reports graph-inference recorded 2,555,478,016 bytes, over its 2,147,483,648 budget, but that measurement is dated 1795769237691 and it names an area rather than idle, unclaimed entries; it cannot establish a current safe reclaimable quantity or released APFS blocks. The 645 top-level generated ticket files have no individual file above 21 MiB allocated, so that bounded inventory did not yield a meaningful single-file space source. Other nested files and other caches were not scanned.
+
+No concrete independent candidate was proven both idle/custody-safe and materially reclaimable as host blocks. Continue the existing owner-controlled reclaim and monitor the true free-space floor; do not infer safety from old area sizes, delete source snapshots, or manually remove image contents. A targeted owner dry-run with per-entry custody and physical block evidence would be needed to identify a specific candidate, but no such completed low-I/O plan was established here.

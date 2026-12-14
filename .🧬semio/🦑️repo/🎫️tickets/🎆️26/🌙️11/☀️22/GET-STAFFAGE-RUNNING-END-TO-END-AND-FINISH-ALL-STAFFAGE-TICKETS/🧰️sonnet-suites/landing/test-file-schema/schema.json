@@ -1,0 +1,1524 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/build/test-file/v1",
+  "title": "Test file: run one or more test files exactly as their suite runner would, without reading the project graph",
+  "definitions": {
+    "Table": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "root",
+        "table",
+        "owner",
+        "route",
+        "project",
+        "launchers"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "root": {
+          "type": "string",
+          "minLength": 1
+        },
+        "table": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "route": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "project": {
+          "type": "string",
+          "pattern": "^(?:@[a-z0-9-]+/[a-z0-9-]+|[a-z0-9][a-z0-9-]*)$"
+        },
+        "launchers": {
+          "type": "boolean"
+        }
+      }
+    },
+    "RunnerIdentifier": {
+      "enum": [
+        "bun-test",
+        "vitest",
+        "cargo-test",
+        "go-test",
+        "repo-case",
+        "python"
+      ]
+    },
+    "Environment": {
+      "enum": [
+        "node",
+        "dom",
+        "browser",
+        "native"
+      ]
+    },
+    "DeclaredNeeds": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "managed": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          }
+        },
+        "system": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          }
+        },
+        "conditions": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          }
+        }
+      }
+    },
+    "Runner": {
+      "description": "One runner a test file can be declared under: the extensions it takes, the environments it can run in, the patterns of the import statements that make a source a test of it and the needs every file under it has.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "extensions",
+        "environments",
+        "imports"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/RunnerIdentifier"
+        },
+        "extensions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^\\.[a-z]+$"
+          }
+        },
+        "environments": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/definitions/Environment"
+          }
+        },
+        "imports": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "markers": {
+          "description": "Literal texts of which a source holds at least one before an import pattern can match it: a speed-up that never changes what matches.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "needs": {
+          "$ref": "#/definitions/DeclaredNeeds"
+        }
+      }
+    },
+    "Rule": {
+      "description": "One rule of the declaration. A test file is declared by exactly one rule, derived from its path and four facts that need no table row: the runner its source imports (`imports`: `none` for a source that imports no test API), who owns it (`owners`: `table` a suite table routes it, `config` a declared Vitest config includes it, `nobody`), what the source of an unowned Vitest file needs (`sources`) and its place in the tree (`under`, `outside`). A condition a rule leaves out holds always. The environment `config` is the environment of the owning Vitest config. A new test file needs no edit anywhere: it matches the rule its facts say.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "runner",
+        "environment",
+        "extensions"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "runner": {
+          "$ref": "#/definitions/RunnerIdentifier"
+        },
+        "environment": {
+          "enum": [
+            "node",
+            "dom",
+            "browser",
+            "native",
+            "config"
+          ]
+        },
+        "extensions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^\\.[a-z]+$"
+          }
+        },
+        "imports": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "bun-test",
+              "vitest",
+              "none"
+            ]
+          }
+        },
+        "owners": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "table",
+              "config",
+              "nobody"
+            ]
+          }
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "browser",
+              "dom",
+              "api",
+              "plain"
+            ]
+          }
+        },
+        "under": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "outside": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "needs": {
+          "$ref": "#/definitions/DeclaredNeeds"
+        }
+      }
+    },
+    "Exception": {
+      "description": "A test file that deviates from its rule: the environment it runs in instead (H191, decided by evidence on workers: an unowned Vitest file whose source says `dom` that runs under Bun, or one the source misses that needs a DOM). It names an existing file and its environment differs from the rule's.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "environment"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "environment": {
+          "$ref": "#/definitions/Environment"
+        }
+      }
+    },
+    "Sources": {
+      "description": "What the source of an unowned Vitest file says about the DOM it needs: a file is `browser` when a pattern of `browser` matches its text, else `dom` when a pattern of `dom` matches or the `globals` pattern matches its code (comments and string text removed, `typeof` guards matching `guard` removed), else `api` when a pattern of `api` matches its code (Vitest-only API that Bun's `vitest` shim does not run: `vi.mock` with an `importOriginal` factory, `vi.importActual`, `vi.hoisted` and the like), else `plain`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "browser",
+        "dom",
+        "api",
+        "globals",
+        "guard"
+      ],
+      "properties": {
+        "browser": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "dom": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "api": {
+          "type": "string",
+          "minLength": 1
+        },
+        "globals": {
+          "type": "string",
+          "minLength": 1
+        },
+        "guard": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "Need": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "managed": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          }
+        },
+        "system": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          }
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          }
+        }
+      }
+    },
+    "Unmet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "managed",
+            "system",
+            "condition"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "Policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "home",
+        "tables",
+        "runners",
+        "rules",
+        "exceptions",
+        "sources",
+        "discovery",
+        "native",
+        "plain",
+        "vitest",
+        "providers",
+        "result",
+        "prerequisites",
+        "needs",
+        "launcherScript",
+        "strip",
+        "scrub",
+        "childScrub",
+        "environment",
+        "defaultBuildMode",
+        "elapsedSlackMs",
+        "capacityWaitMs",
+        "pool",
+        "extensions",
+        "pythonHints",
+        "oracle",
+        "limits",
+        "affected"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "home": {
+          "type": "string",
+          "minLength": 1
+        },
+        "runners": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/Runner"
+          }
+        },
+        "rules": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/Rule"
+          }
+        },
+        "exceptions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Exception"
+          }
+        },
+        "sources": {
+          "$ref": "#/definitions/Sources"
+        },
+        "discovery": {
+          "description": "Where the law that every test file is declared looks: the top-level trees of the checkout it walks and the directory names it never enters.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "roots",
+            "skip"
+          ],
+          "properties": {
+            "roots": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "skip": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "native": {
+          "description": "How a Rust or Go test file runs: the budget and the arguments of `repo cargo` that every cargo selection starts with, and where the manifests of a crate are looked for around a test file.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "budgetMs",
+            "go",
+            "cargo"
+          ],
+          "properties": {
+            "budgetMs": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 3600000
+            },
+            "go": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "manifest"
+              ],
+              "properties": {
+                "manifest": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z.]+$"
+                }
+              }
+            },
+            "cargo": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "manifest",
+                "manifestLocations",
+                "arguments",
+                "uncompiled",
+                "maximumFundedMs"
+              ],
+              "properties": {
+                "maximumFundedMs": {
+                  "description": "Maximum funding for a Cargo test execution and the idle window of its compile-only preparation: every Cargo compiler-artifact event renews it, up to four times this value in total.",
+                  "type": "integer",
+                  "minimum": 1800000,
+                  "maximum": 7200000
+                },
+                "manifest": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z.]+$"
+                },
+                "manifestLocations": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "arguments": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "uncompiled": {
+                  "description": "Rust test files no crate of any manifest compiles, declared one by one (dead tests until an owner wires or deletes them). Routing refuses them, and each row must still be refused as having no manifest around it, so a row goes stale the moment the file gains a crate.",
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tables": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/Table"
+          }
+        },
+        "plain": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "owner",
+            "route",
+            "project",
+            "budgetMs",
+            "typecheck"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "owner": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "route": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "project": {
+              "type": "string",
+              "pattern": "^@[a-z0-9-]+/[a-z0-9-]+$"
+            },
+            "budgetMs": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 3600000
+            },
+            "typecheck": {
+              "const": "none"
+            }
+          }
+        },
+        "vitest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "owner",
+            "route",
+            "budgetMs",
+            "projectFile",
+            "projectLocations",
+            "declaration"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "owner": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "route": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "budgetMs": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 3600000
+            },
+            "projectFile": {
+              "type": "string",
+              "pattern": "^[^/\\\\]+\\.json$"
+            },
+            "declaration": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9]*$"
+            },
+            "projectLocations": {
+              "type": "array",
+              "uniqueItems": true,
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^(?:\\.|[^/\\\\.][^\\\\]*)$"
+              }
+            },
+            "foreignProjects": {
+              "description": "🧭️ Checkout-relative project directories whose declared Vitest configurations may own files outside their own tree, tried after the projects found above a file (a config that lists files of sibling module trees).",
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^/\\\\.][^\\\\]*$"
+              }
+            }
+          }
+        },
+        "providers": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "root",
+              "provider"
+            ],
+            "properties": {
+              "root": {
+                "type": "string",
+                "minLength": 1
+              },
+              "provider": {
+                "enum": [
+                  "cargo-preparation-storage"
+                ]
+              }
+            }
+          }
+        },
+        "prerequisites": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "testTargetPattern"
+          ],
+          "properties": {
+            "testTargetPattern": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "result": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "variable"
+          ],
+          "properties": {
+            "variable": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9_]*$"
+            }
+          }
+        },
+        "needs": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "system",
+            "conditions",
+            "sources",
+            "files"
+          ],
+          "properties": {
+            "system": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "arguments"
+                ],
+                "properties": {
+                  "arguments": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "platforms": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "darwin",
+                        "linux",
+                        "win32"
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "conditions": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind"
+                ],
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "case-sensitive-file-system",
+                      "volume-headroom",
+                      "memory-headroom",
+                      "source-roots",
+                      "tracked-checkout"
+                    ]
+                  },
+                  "checkoutOnly": {
+                    "description": "Whether only the live checkout can meet the condition (a land overlay cannot): a test file whose needs are unmet only through such conditions is not refused in an overlay but runs on the live tree right after the landing is applied.",
+                    "type": "boolean"
+                  },
+                  "platforms": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "darwin",
+                        "linux",
+                        "win32"
+                      ]
+                    }
+                  },
+                  "reference": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "file",
+                      "pointer"
+                    ],
+                    "properties": {
+                      "file": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "pointer": {
+                        "type": "string",
+                        "pattern": "^(/[A-Za-z0-9_-]+)+$"
+                      }
+                    }
+                  },
+                  "extraGibibytes": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "megabytes": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "floorMegabytes": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            },
+            "sources": {
+              "description": "Managed tools a test file needs because its source says so: a source whose text matches `pattern` needs every tool of `managed`, provisioned through the repository tool setup before the file runs (a file that launches Chromium needs the pinned browser, wherever it lives).",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "pattern",
+                  "managed"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]*$"
+                  },
+                  "pattern": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "managed": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]*$"
+                    }
+                  }
+                }
+              }
+            },
+            "files": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Need"
+              }
+            }
+          }
+        },
+        "launcherScript": {
+          "type": "string",
+          "minLength": 1
+        },
+        "strip": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]*$"
+          }
+        },
+        "childScrub": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]*$"
+          }
+        },
+        "scrub": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]*$"
+          }
+        },
+        "environment": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "defaultBuildMode": {
+          "enum": [
+            "prototype",
+            "release"
+          ]
+        },
+        "elapsedSlackMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3600000
+        },
+        "capacityWaitMs": {
+          "description": "How long a local run of one file waits for its capacity grant before the file is reported not run (capacity); the wait is its own bound and never part of the running budget of the file.",
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 21600000
+        },
+        "pool": {
+          "description": "How `repo test-file` runs several files: a bounded pool of child runs, one per file, each admitted by the host capacity gate on its own; the default width, its ceiling, the grace a file gets beyond its budget before its process tree is ended, the poll of the watchdog and the environment variables that carry the width override and the progress file of the running test.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["concurrency", "maximumConcurrency", "graceMs", "tickMs", "variables"],
+          "properties": {
+            "concurrency": {"type": "integer", "minimum": 1, "maximum": 256},
+            "maximumConcurrency": {"type": "integer", "minimum": 1, "maximum": 256},
+            "graceMs": {"type": "integer", "minimum": 1, "maximum": 3600000},
+            "tickMs": {"type": "integer", "minimum": 1, "maximum": 60000},
+            "variables": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["jobs", "progress"],
+              "properties": {
+                "jobs": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$"},
+                "progress": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$"}
+              }
+            }
+          }
+        },
+        "extensions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^\\.[a-z]+$"
+          }
+        },
+        "pythonHints": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "oracle": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "owner",
+            "route",
+            "budgetMs",
+            "extensions",
+            "command",
+            "usage",
+            "environment",
+            "runner"
+          ],
+          "properties": {
+            "runner": {
+              "$ref": "#/definitions/RunnerIdentifier"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "owner": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "route": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "budgetMs": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 3600000
+            },
+            "extensions": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^\\.[a-z]+$"
+              }
+            },
+            "command": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "usage": {
+              "type": "string",
+              "minLength": 1
+            },
+            "environment": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "affected": {
+          "$ref": "#/definitions/Affected"
+        },
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "tailCharacters",
+            "errorCharacters",
+            "maximumFiles"
+          ],
+          "properties": {
+            "tailCharacters": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "errorCharacters": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            },
+            "maximumFiles": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            }
+          }
+        }
+      }
+    },
+    "Affected": {
+      "description": "EN: Where `repo test-file --affected` reads the import graph and how far a change spreads: a module imported (within `maximumDepth` steps) by more than `wideImporters` other modules selects the declared suites that own it instead of its importers, and a call never selects more than `maximumTests` files. DE: Wo `repo test-file --affected` den Importgraphen liest und wie weit sich eine Änderung ausbreitet: Ein Modul, das (innerhalb von `maximumDepth` Schritten) von mehr als `wideImporters` anderen Modulen importiert wird, wählt statt seiner Importeure die deklarierten Suiten, die es besitzen, und ein Aufruf wählt nie mehr als `maximumTests` Dateien.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "directTestPatterns",
+        "scanRoots",
+        "skipDirectories",
+        "sourceExtensions",
+        "testDirectory",
+        "fixtureDirectory",
+        "entryName",
+        "indexFile",
+        "vitestImportPatterns",
+        "maximumDepth",
+        "wideImporters",
+        "maximumTests"
+      ],
+      "properties": {
+        "directTestPatterns": {
+          "description": "Checkout-relative file patterns that select changed tests directly through the declared runner.",
+          "type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}
+        },
+        "scanRoots": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "skipDirectories": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "sourceExtensions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^\\.[a-z]+$"
+          }
+        },
+        "testDirectory": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fixtureDirectory": {
+          "type": "string",
+          "minLength": 1
+        },
+        "entryName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "indexFile": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9.-]*\\.json$"
+        },
+        "vitestImportPatterns": {
+          "description": "EN: Regular expressions that mark a source below a test folder as a Vitest candidate; a candidate is a test only when a declared Vitest config selects it. DE: Reguläre Ausdrücke, die eine Quelle unterhalb eines Testordners als Vitest-Kandidat kennzeichnen; ein Kandidat ist nur dann ein Test, wenn eine deklarierte Vitest-Konfiguration ihn wählt.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "maximumDepth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "wideImporters": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "maximumTests": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        }
+      }
+    },
+    "Route": {
+      "type": "object",
+      "additionalProperties": false,
+      "if": {"properties": {"mode": {"const": "case"}}},
+      "then": {"required": ["caseTarget"], "properties": {"runner": {"const": "repo-case"}, "environment": {"const": "native"}, "table": {"type": "null"}}},
+      "else": {"not": {"required": ["caseTarget"]}},
+      "required": [
+        "file",
+        "mode",
+        "runner",
+        "environment",
+        "table",
+        "suite",
+        "owner",
+        "typecheck",
+        "budgetMs",
+        "python",
+        "launcher",
+        "runsOnHost"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "runner": {
+          "$ref": "#/definitions/RunnerIdentifier"
+        },
+        "environment": {
+          "$ref": "#/definitions/Environment"
+        },
+        "selection": {
+          "description": "What a native runner executes: the program and its arguments, the crate and target of a cargo selection or the package directory of a Go selection.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "program",
+            "arguments"
+          ],
+          "properties": {
+            "program": {
+              "enum": [
+                "repo",
+                "go"
+              ]
+            },
+            "arguments": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "crate": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "enum": [
+                "test",
+                "lib"
+              ]
+            },
+            "target": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "manifest": {
+              "type": "string",
+              "minLength": 1
+            },
+            "directory": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "mode": {
+          "enum": [
+            "suite",
+            "plain",
+            "oracle",
+            "vitest",
+            "cargo",
+            "case",
+            "go"
+          ]
+        },
+        "table": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "suite": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "typecheck": {
+          "enum": [
+            "none",
+            "strict",
+            "strict-indexed"
+          ]
+        },
+        "budgetMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "preparationMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 14400000
+        },
+        "python": {
+          "type": "boolean"
+        },
+        "launcher": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "runsOnHost": {
+          "type": "boolean"
+        },
+        "vitestRoot": {
+          "type": "string",
+          "minLength": 1
+        },
+        "caseTarget": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["project", "arguments"],
+          "properties": {
+            "project": {"type": "string", "minLength": 1},
+            "arguments": {
+              "type": "array", "minItems": 6, "maxItems": 6,
+              "items": [
+                {"const": "./🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/📜️script.ts"}, {"const": "cases"},
+                {"type": "string", "minLength": 1}, {"enum": ["quick", "long"]}, {"const": "--case"}, {"type": "string", "minLength": 1}
+              ]
+            }
+          }
+        },
+        "vitestConfig": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "Plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "files"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Route"
+          }
+        }
+      }
+    },
+    "ProvisionalCargoReceipt": {
+      "description": "A content-addressed provisional Cargo observation for this local test; compiler input coverage is not asserted.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "token", "sha256", "name"],
+      "properties": {
+        "version": {"const": 1},
+        "token": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+        "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "name": {"type": "string", "pattern": "^cargo-provisional-[a-f0-9]{32}-[a-f0-9]{12}\\.json$"}
+      }
+    },
+    "NativeEvidence": {
+      "description": "Source identity and actual process platform for a successful local native Cargo test.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "platform", "arch", "snapshotDigest", "source"],
+      "properties": {
+        "version": {"const": 1},
+        "platform": {"type": "string", "minLength": 1},
+        "arch": {"type": "string", "minLength": 1},
+        "snapshotDigest": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"},
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["version", "algorithm", "digest", "files"],
+          "properties": {
+            "version": {"const": 1},
+            "algorithm": {"const": "sha256-path-content-v1"},
+            "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "files": {"type": "integer", "minimum": 1}
+          }
+        }
+      }
+    },
+    "Row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "mode",
+        "table",
+        "suite",
+        "status",
+        "seconds"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mode": {
+          "enum": [
+            "suite",
+            "plain",
+            "oracle",
+            "vitest",
+            "cargo",
+            "case",
+            "go"
+          ]
+        },
+        "table": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "suite": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "passed",
+            "failed",
+            "skipped",
+            "not-run"
+          ]
+        },
+        "seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "pass": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fail": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "error": {
+          "type": "string"
+        },
+        "tail": {
+          "type": "string"
+        },
+        "ranOn": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ranHere": {
+          "type": "string",
+          "minLength": 1
+        },
+        "unverified": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/Unmet"
+          }
+        },
+        "runningMs": {
+          "description": "The time the child of the file ran, from the moment its capacity grant was held.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "budgetMs": {
+          "description": "The running budget the file was given; the file used runningMs of it.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "waitedMs": {
+          "description": "The time the file waited for its capacity grant, which never counts against its budget.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "notRun": {
+          "description": "Why a not-run row was not run although nothing failed: no capacity grant within the bound.",
+          "enum": [
+            "capacity"
+          ]
+        },
+        "schedulerWaitedMs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Time awaiting scheduler admission or a shared job, outside the running budget."
+        },
+        "shared": {
+          "type": "boolean",
+          "description": "The result was shared by the scheduler; test counts were not transported."
+        },
+        "nativeEvidence": {
+          "$ref": "#/definitions/NativeEvidence"
+        },
+        "provisionalCargoReceipt": {
+          "$ref": "#/definitions/ProvisionalCargoReceipt"
+        }
+      }
+    },
+    "Counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "passed",
+        "failed",
+        "skipped",
+        "notRun"
+      ],
+      "properties": {
+        "passed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "notRun": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "status",
+        "seconds",
+        "bail",
+        "counts",
+        "files"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "status": {
+          "enum": [
+            "passed",
+            "failed",
+            "incomplete"
+          ]
+        },
+        "seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "bail": {
+          "type": "boolean"
+        },
+        "counts": {
+          "$ref": "#/definitions/Counts"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Row"
+          }
+        }
+      }
+    },
+    "Corpus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "arguments",
+        "routes"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "arguments": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

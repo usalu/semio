@@ -8,9 +8,9 @@ use crate::VcsSnapshot;
 //#region 🔖️Summary
 /// 📊️ Scalar summary of the tags/notes free-form fields.
 #[derive(Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue)]
-#[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[value(rename_all = "camelCase")]
-#[cfg_attr(test, serde(rename_all = "camelCase"))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
 pub struct VcsSummary {
     pub tag_count: u32,
     pub notes_word_count: u32,

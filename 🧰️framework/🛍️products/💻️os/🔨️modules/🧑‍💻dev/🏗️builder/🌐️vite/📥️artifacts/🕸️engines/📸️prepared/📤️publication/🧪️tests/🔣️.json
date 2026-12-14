@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "cases": [
+    {"id":"surface", "files":{"framework_surface.js":"surface js", "framework_surface_bg.wasm":"surface wasm"}},
+    {"id":"editor", "files":{"framework_editor.js":"editor js", "framework_editor_bg.wasm":"editor wasm"}}
+  ]
+}

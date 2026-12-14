@@ -145,7 +145,7 @@ impl store::os_store::owned_schema_decode::ArtifactEnvelopeFieldDecoder<Generati
         self.authority.as_ref().map_or(Ok(0), |authority| authority.next_close_depth_demand().map(|depth| depth + 1))
     }
 
-    fn close_step(&mut self, effect: &mut store::RetainedAllocationEffect<'_>) -> store::os_store::owned_schema_decode::ArtifactEnvelopeClosePoll {
+    fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> store::os_store::owned_schema_decode::ArtifactEnvelopeClosePoll {
         let result = (|| -> Result<store::RetainedCloneStep, store::os_store::owned_schema_decode::OwnedSchemaDecodeDiagnostic> {
         let grant = effect.grant();
         let Some(authority) = self.authority.as_mut() else { return Ok(store::RetainedCloneStep::Complete(Default::default())) };
@@ -314,7 +314,7 @@ impl store::os_store::owned_schema_decode::ArtifactEnvelopeSnapshotFieldAuthorit
         Ok(usize::from(!self.terminal))
     }
 
-    fn close_step(&mut self, effect: &mut store::RetainedAllocationEffect<'_>) -> store::os_store::owned_schema_decode::ArtifactEnvelopeClosePoll {
+    fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> store::os_store::owned_schema_decode::ArtifactEnvelopeClosePoll {
         let result = (|| -> Result<store::RetainedCloneStep, store::os_store::owned_schema_decode::OwnedSchemaDecodeDiagnostic> {
         let grant = effect.grant();
         if self.terminal {

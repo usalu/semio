@@ -6,7 +6,7 @@ import{createRequire}from"node:module";
 import corpus from"../🧫️fixtures/📂️descriptors.json";
 import schema from"../../🧬️schema/📂️descriptors.json";
 import{PhysicalLockErrorV1}from"../../🟦️.ts";
-import{retainPhysicalDescriptorV1}from"../../🟦️.ts";
+import{retainPhysicalDescriptorV1,type PhysicalDescriptorPortsV1}from"../../🟦️.ts";
 
 function descriptorFailuresCloseOnce(){
  const require=createRequire(import.meta.url),source=new URL("../../🟦️.ts",import.meta.url);
@@ -16,7 +16,7 @@ function descriptorFailuresCloseOnce(){
   const ts=require("typescript"),tree=ts.createSourceFile(source.pathname,readFileSync(source,"utf8"),ts.ScriptTarget.Latest,true),events:{kind:string;fd:number}[]=[],held:{fd:number;path:string;dev:number;ino:number}[]=[],fault=(phase:string)=>{if(row.failure===phase)throw Error("fault:"+phase);},stat={dev:1,ino:2,size:4,nlink:1,mtimeMs:3,ctimeMs:4,isFile:()=>row.failure!=="identity",isSymbolicLink:()=>false};let stats=0;
   if(row.failure==="retain")Object.defineProperty(held,"push",{value:()=>{fault("retain");}});
   const parameters={openSync:()=>{fault("open");events.push({kind:"open",fd:17});return 17;},closeSync:(fd:number)=>events.push({kind:"close",fd}),constants:{O_RDONLY:1,O_RDWR:2,O_NOFOLLOW:4},fstatSync:()=>{fault(stats++===0?"before":"after");return row.failure==="mutated"&&stats>1?{...stat,ino:3}:stat;},lstatSync:()=>{fault("named");return stat;},PhysicalLockErrorV1};
-  const implementation=(path:string,rows:typeof held)=>retainPhysicalDescriptorV1(path,rows,parameters);let error:string|null=null;
+  const implementation=(path:string,rows:typeof held)=>retainPhysicalDescriptorV1(path,rows,parameters as unknown as PhysicalDescriptorPortsV1);let error:string|null=null;
   try{implementation("fixture:descriptor",held);}catch(cause){error=(cause as Error).message;}
   const actual={opened:events.filter(event=>event.kind==="open").length,closed:events.filter(event=>event.kind==="close").length,retained:held.length,error,digest:null};expect(actual,row.owner+":"+row.failure).toEqual(row.expected);projection.push({id:row.owner+":"+row.failure,opened:actual.opened,closed:actual.closed,retained:actual.retained});
   expect(events.every(event=>event.fd===17)).toBe(true);expect(actual.closed+actual.retained).toBe(actual.opened);

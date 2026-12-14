@@ -37,7 +37,7 @@ fn session_begin_close_preserves_original_text_fault_and_latch_backing() {
         session.painted_eval_json=text.clone();session.converged_eval_json=text.clone();
         session.extension_evaluate_fault=Some(ExtensionEvaluateFault{extension_id:text.clone(),capability:text.clone(),code:text.clone(),message:text.clone()});
         let latches=row["latches"].as_u64().unwrap() as usize;
-        for key in 0..latches { session.window_tick_latches.insert(key as u64,FlowEvalWindowTickLatch{armed:true,in_flight:key as u32,owed:true,unfinished:true}); }
+        for key in 0..latches { session.window_tick_latches.insert(key as u64,FlowEvalWindowTickLatch{armed:true,in_flight:key as u32,owed:true,unfinished:true,fresh:false}); }
         let painted=session.painted_eval_json.as_ptr();let converged=session.converged_eval_json.as_ptr();let fault=session.extension_evaluate_fault.as_ref().unwrap().message.as_ptr();
         let (_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||session.begin_close());
         let original=session.painted_eval_json.as_ptr()==painted&&session.converged_eval_json.as_ptr()==converged&&session.extension_evaluate_fault.as_ref().is_some_and(|value|value.message.as_ptr()==fault)&&session.window_tick_latches.len()==latches;
@@ -200,7 +200,7 @@ fn original_session_latch_birth_is_admitted_before_original_tick_mutations(){
 fn original_preview_cancel_preserves_sources_and_resets_one_actual_latch_per_turn(){
     use semio_framework_trace::observe_heap_allocations_on_this_thread as observe;
     for copy in [1,3,64]{
-        let (mut session,source)=observe(||{let mut session=FlowEvalSession::new();session.pending_tessellate_by_hash.insert(7,"actual-handle".repeat(257));session.tessellate_handle_by_hash.insert(7,"原🌊".repeat(4097));session.eval_progress_by_hash.insert(7,PreviewEvalProgress{units_done:9,..Default::default()});for key in 0..65{session.window_tick_latches.insert(key,FlowEvalWindowTickLatch{armed:true,owed:true,in_flight:1,unfinished:true});}session});
+        let (mut session,source)=observe(||{let mut session=FlowEvalSession::new();session.pending_tessellate_by_hash.insert(7,"actual-handle".repeat(257));session.tessellate_handle_by_hash.insert(7,"原🌊".repeat(4097));session.eval_progress_by_hash.insert(7,PreviewEvalProgress{units_done:9,..Default::default()});for key in 0..65{session.window_tick_latches.insert(key,FlowEvalWindowTickLatch{armed:true,owed:true,in_flight:1,unfinished:true,fresh:false});}session});
         let pointer=session.tessellate_handle_by_hash.get(&7).unwrap().as_ptr();
         let grant=RetainedCloneGrant{maximum_items:1,maximum_depth:1,..Default::default()};
         let (refused,heap)=observe(||session.cancel_preview_evaluation("",RetainedCloneGrant{maximum_items:0,..grant}));assert!(refused.is_err());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert!(!session.preview_cancelled);

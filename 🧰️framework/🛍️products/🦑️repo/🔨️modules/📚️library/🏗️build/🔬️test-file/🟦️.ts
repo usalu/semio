@@ -10,7 +10,7 @@ import {expandProcessTestSuiteV1,processTestSuiteToolsV1,readProcessTestTableV1,
 import {createRequire} from "node:module";
 import {isRepoErrorV1,type RepoErrorV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {refuseTestFileV1,testFileTextV1,type TestFileLanguageV1} from "./📖️texts/🟦️.ts";
-import type {TestFileVitestOwnerV1} from "./🧪️vitest/🟦️.ts";
+import type {TestFileVitestOwnerV1} from "./🧪️vitest/📍️declarations/🟦️.ts";
 import {testFileCodeV1,testFileCargoSelectionV1,testFileCargoTargetManifestsV1,testFileDeclarationProblemsV1,testFileDeclaredByPathV1,testFileDeclaredOrRefuseV1,testFileFactsV1,testFileGoSelectionV1,type TestFileCargoIndexV1,type TestFileCargoSelectionV1,type TestFileEnvironmentV1,type TestFileRunnerIdV1,type TestFileSelectionV1} from "./🧭️runner/🟦️.ts";
 
 /** 📐️ The closed policy of `repo test-file`: the suite tables it routes through, what it strips from and scrubs out of the environment, and its limits.

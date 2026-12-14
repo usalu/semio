@@ -1,0 +1,9 @@
+{
+  "$schema":"http://json-schema.org/draft-07/schema#",
+  "type":"array","minItems":1,
+  "items":{"type":"object","additionalProperties":false,"required":["name","steps","workerHeld","windowState","applications"],"properties":{
+    "name":{"type":"string","minLength":1},
+    "steps":{"type":"array","items":{"enum":["retain","lost","foreign","receive","apply-ok","apply-partial","duplicate","settle","unpaid"]},"minItems":1},
+    "workerHeld":{"type":"boolean"},"windowState":{"enum":["empty","received","applied","ambiguous"]},"applications":{"type":"integer","minimum":0,"maximum":1}
+  }}
+}

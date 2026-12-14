@@ -1,0 +1,13 @@
+{
+  "template": "pt-roof",
+  "property": "FireRating",
+  "kind": "Text",
+  "values": [
+    "RF1",
+    "RF2",
+    "RF3"
+  ],
+  "expected_id": 29,
+  "expected_entity": "IFCPROPERTYENUMERATION",
+  "expected_value_type": "IFCLABEL"
+}

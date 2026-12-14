@@ -1,0 +1,5 @@
+# Puzzle and Draw Serializer Preflight
+
+Active Play run `20261213T060001572Z-67811-nphws8` captured `5f8e573072d0aa7ce54718e982d531bcf582f154ee505f9f828d94e068c3ae5b`; its component generation is `wTHrIXf`. The active source lane and live tree both contain Puzzle owned serializer SHA `8e52f3751dfb2842f7734fad24224f48304474c9aedb2b9f9f47dec69c77a12e`, with `JSON_FACTORY { demand, admit }`. The only difference from the older server publication `f0a4c6578e26e1394304fda0579281c6524850195d2c65624ee39c925e66ba61` is removal of obsolete `id`. The actual serializer contract in both lane and live is SHA `011108d49b6dd8058b60e86101170b83a7ddd6be4a4ef259d752e63e079e5774` and defines the demand/admit pair.
+
+Draw owned serializer SHA `5e01af2b87b6ffa312e63228bb8776fd5080192e600d979106562ab65639523d` matches lane, live and server segment 1463; all seven factories retain distinct demand/admit pairs with no stale `id`. Puzzle guest-IO helper is also byte-identical across lane/live (`5063f54fdd20805e9e12768f43a5dbc6d3efd299c02e404a432446576140ecce`) and uses the canonical `runNativeCargoTestsV1`. These are bounded source checks only, not a new compile. No source was changed.

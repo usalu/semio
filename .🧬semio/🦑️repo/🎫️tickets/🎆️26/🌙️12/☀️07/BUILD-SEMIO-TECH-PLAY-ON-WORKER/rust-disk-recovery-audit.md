@@ -1,0 +1,7 @@
+# Rust Disk Recovery Audit
+
+The Rust sparse backing observed in this audit was 103,079,256,064 logical bytes and 34,598,625,280 allocated bytes. The observed `cargo`, `components`, `u/sealed`, and every immediate `u/l` lane have the same filesystem device as the mounted home image; this bounded inventory found no separately mounted lane image. On macOS, the declared 32 GiB UNMAP limit prevents relying on deletion inside that oversized image to return physical host blocks.
+
+The configured shard policy supports separate lane, sealed, Cargo and component images. Its preserving relayout requires a whole-partition exclusive lease, shard ledger custody, and available host headroom; it refuses a busy partition. It does not by itself prove that blocks in an oversized home image return to the host. Whole retirement/rebirth can recover that backing but is guarded by the image journal and exact leases and is not justified while legitimate release and prototype reservations must be preserved.
+
+The existing idle-lane collector checks live markers, restart holds, claims, compiler use and custody, but under host pressure its relief order can include retained idle lanes after unretained lanes. Consequently it should not be assumed to preserve the two known reservations, and any blocks removed from lanes currently resident on the home filesystem need not return to the host. Existing separate shard images, if actually present and independently reclaimable, are a different case; this audit did not establish any. No state was changed and no cleanup was run.

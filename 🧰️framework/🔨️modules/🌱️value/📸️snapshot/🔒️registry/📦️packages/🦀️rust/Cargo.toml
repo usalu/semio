@@ -1,0 +1,34 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-framework-value-snapshot-read-registry"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+
+[package.metadata.semio]
+role = "framework"
+id = "value-snapshot-read-registry"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-value = { path = "../../../../📦️packages/🦀️rust" }
+semio-framework-value-native-owned = { path = "../../../../🛬️decode/🧳️owned/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-framework-value-clone-source-testing = { path = "../../../../🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
+semio-framework-job = { path = "../../../../../🧵️job/📦️packages/🦀️rust", features = ["testkit"] }
+semio-framework-trace = { path = "../../../../../⏱️trace/📦️packages/🦀️rust" }
+serde_json = "1.0.140"
+
+semio-framework-value = { path="../../../../📦️packages/🦀️rust", features=["testkit"] }
+semio-framework-value-testing-presence-retirement = { path = "../../../../🧪️testing/👥️presence-retirement/📦️packages/🦀️rust" }

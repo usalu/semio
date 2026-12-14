@@ -14,7 +14,7 @@ type Item={megabytes:number;expectedSeconds?:number};
 type Case={name:string;spareMegabytes:number;headWaitedSeconds:number;headMegabytes:number;stream:Item[]};
 const python=testPythonV1()??Bun.which("python3")??"python3",oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url));
 const expected=(()=>{const done=Bun.spawnSync([python,"-I",oracle]);if(done.exitCode!==0)throw Error(new TextDecoder().decode(done.stderr));return JSON.parse(new TextDecoder().decode(done.stdout)) as {cases:{ahead:number[];head:boolean}[];observed:{allowance:{ahead:number[];head:boolean};classic:{ahead:number[];head:boolean}}[]};})();
-const wait=shipped.hostCapacity.wait,now=1_000_000_000,cases=fixture.cases as Case[];
+const wait={...shipped.hostCapacity.wait,backfillAllowanceMilliseconds:600000,backfillFreezeMilliseconds:900000},now=1_000_000_000,cases=fixture.cases as Case[];
 const withAllowance=readHostCapacityPolicyV1({...pinned.hostCapacity,wait:{...pinned.hostCapacity.wait,backfillAllowanceMilliseconds:wait.backfillAllowanceMilliseconds,backfillAssumedMilliseconds:wait.backfillAssumedMilliseconds,backfillFreezeMilliseconds:wait.backfillFreezeMilliseconds}});
 const classic=readHostCapacityPolicyV1(pinned.hostCapacity);
 
@@ -37,7 +37,7 @@ const play=(row:Case,used=withAllowance)=>{
  return {evaluation,answer:{ahead:row.stream.flatMap((_,at)=>admitted.some(decision=>decision.id===`later${at}xxxxxx`)?[at]:[]),head:admitted.some(decision=>decision.id==="head")}};
 };
 
-test("the shipped policy carries the vector's allowance numbers",()=>{
+test("the policy of the vectors carries the allowance numbers (the shipped policy replaced the allowance by the backfill horizon)",()=>{
  expect({marginBasisPoints:wait.backfillMarginBasisPoints,allowanceMilliseconds:wait.backfillAllowanceMilliseconds,assumedMilliseconds:wait.backfillAssumedMilliseconds,freezeMilliseconds:wait.backfillFreezeMilliseconds,bypassMilliseconds:wait.bypassMilliseconds,headOfLineMilliseconds:pinned.hostCapacity.wait.headOfLineMilliseconds}).toEqual(fixture.policy);
 });
 

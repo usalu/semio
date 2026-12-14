@@ -19,7 +19,7 @@ test.each(fixture.cases)("$name",row=>{
  const grant={id:"reclaimxxxxxx",operation:extra.operation??"run",jobs:1,cpu:1,reservedMegabytes:fixture.reservedMegabytes,admittedAtMs:now-3_600_000,observedMegabytes:row.observedMegabytes,pid:10,startMs:1,bootAtMs:0,
   ...row.lowAgeMilliseconds===null?{}:{lowSinceMs:now-row.lowAgeMilliseconds},...row.childlessAgeMilliseconds===null?{}:{childlessSinceMs:now-row.childlessAgeMilliseconds},
   ...extra.retainReservation===true?{retainReservation:true}:{},...extra.lentAgeMilliseconds===undefined?{}:{lentSinceMs:now-extra.lentAgeMilliseconds}} as unknown as HostGrantV1;
- expect(reclaimHostGrantV1(policy,grant,now,row.alive)??null).toBe(row.expected);
+ expect(reclaimHostGrantV1(policy,grant,now,row.alive)??null as unknown).toBe(row.expected);
 });
 
 test("the shipped policy is the policy of the cases",()=>{

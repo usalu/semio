@@ -1,0 +1,15 @@
+{
+  "page": 4096,
+  "reserve": [
+    "deny-capacity",
+    "reserve",
+    "deny-copy",
+    "initialize",
+    "transfer"
+  ],
+  "cancel": [
+    "reserve",
+    "deny-release",
+    "release"
+  ]
+}

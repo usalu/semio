@@ -1,0 +1,5 @@
+# Green Signed Fixture Restore
+
+The fixture used the live checkout as its signer and verifier root while placing payloads in a scratch store. The live origin is retired, so fleetInstallRestoreV1 correctly excludes its cache-write key. The resulting signed payload exists but cannot authorize restore. The fixture now creates a per-store scratch root, copies only the green contract inputs, generates and publishes an isolated test origin through syncFleetIdentityV1, and exercises the real signed pack and registry verification. Production trust guards are unchanged and the live fleet identity is not enrolled or modified by the fixture.
+
+The original five tests passed in 20261213T064058541Z-18567-gkmlo6. The expanded run 20261213T064201106Z-19207-1r3t13 passed eight tests and 34 assertions, including identical unmarked output gaining publication ownership, a failed smoke preserving existing output, and a scratch origin retired after signing being refused before adoption. The latter reproduces the previous failure without weakening the verifier.

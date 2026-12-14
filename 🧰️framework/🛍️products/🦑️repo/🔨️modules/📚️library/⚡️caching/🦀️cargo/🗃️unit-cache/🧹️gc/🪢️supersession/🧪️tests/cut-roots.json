@@ -1,0 +1,14 @@
+[
+  {
+    "root": "a",
+    "expected": [
+      "a",
+      "b",
+      "c"
+    ]
+  },
+  {
+    "root": "x",
+    "expected": []
+  }
+]

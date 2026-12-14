@@ -401,8 +401,14 @@ export type PathCommand = { readonly op: "M" | "L"; readonly x: number; readonly
 /** 🖌️ A stroke: sRGB `#rrggbb`, width in paper millimetres, optional dash pattern in millimetres. */
 export type Stroke = { readonly color: string; readonly widthMm: number; readonly dashMm?: readonly number[]; readonly opacity?: number; readonly cap?: "butt" | "round" | "square"; readonly join?: "miter" | "round" | "bevel" };
 
-/** 🪣️ A fill: sRGB colour, opacity, or a hatch pattern id for colour-independent reading. */
-export type Fill = { readonly color: string; readonly opacity?: number; readonly pattern?: "compression" | "tension" | "hot" | "cold" | "vapour" };
+/** ⚫️ A dot screen: filled discs of `radiusMm` on the lattice `origin + i·spacingMm·u + j·spacingMm·n` with `u = (cos θ, −sin θ)`, `n = (sin θ, cos θ)` for `θ = angleDeg` (paper millimetres, y down), whole integers `i`, `j`. The fill paints only these discs, clipped by the path like any pattern, so a lawn of millions of dots is one path of its lattice cells and one screen. */
+export type Screen = { readonly spacingMm: number; readonly angleDeg: number; readonly radiusMm: number; readonly origin: { readonly x: number; readonly y: number } };
+
+/** 🧱️ How many lattice cells a side of the tile of a dot {@link Screen} spans in every writer: a tile of one cell is a pixel or two on a screen and rasterisers snap such tiles to whole pixels (MuPDF drew 12 % too much ink at 500 dpi), a block keeps every dot a true vector disc inside a tile large enough to be rasterised once with its own antialiasing. The path of an item follows cell boundaries, so a block never cuts a dot. */
+export const SCREEN_BLOCK = 8;
+
+/** 🪣️ A fill: sRGB colour, opacity, and either a hatch pattern id for colour-independent reading or a dot {@link Screen} in that colour. */
+export type Fill = { readonly color: string; readonly opacity?: number; readonly pattern?: "compression" | "tension" | "hot" | "cold" | "vapour"; readonly screen?: Screen };
 
 /** 🧾️ The physical value carried by a drawn item, for inspection and accessible tables. */
 export type ItemValue = { readonly quantity: string; readonly value: number; readonly unit: string; readonly label: Text };

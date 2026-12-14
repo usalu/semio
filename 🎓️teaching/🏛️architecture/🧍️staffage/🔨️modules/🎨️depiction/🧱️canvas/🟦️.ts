@@ -40,6 +40,9 @@ export type PathOptions = { readonly stroke?: Stroke; readonly fill?: Fill; read
 /** 📝️ The optional parts of a text item. */
 export type TextOptions = { readonly anchor?: "start" | "middle" | "end"; readonly weight?: "normal" | "bold"; readonly rotationDeg?: number };
 
+/** 🧭️ A fill moved by `(dx, dy)`: a dot screen moves its lattice origin with the path, so the dots stay on their shapes. */
+export const moveFill = (fill: Fill, dx: number, dy: number): Fill => (fill.screen === undefined ? fill : { ...fill, screen: { ...fill.screen, origin: { x: fill.screen.origin.x + dx, y: fill.screen.origin.y + dy } } });
+
 /** 📤️ Layer store with extent tracking. */
 export class Canvas {
   private readonly layers = new Map<LayerId, DrawingItem[]>();
@@ -96,7 +99,7 @@ export class Canvas {
     const layers = LAYERS.flatMap((id): DrawingLayer[] => {
       const items = this.layers.get(id);
       if (!items?.length) return [];
-      return [{ id, title: LAYER_TITLES[id], items: items.map((item) => (item.kind === "text" ? { ...item, x: item.x + dx, y: item.y + dy } : { ...item, commands: item.commands.map(move) })) }];
+      return [{ id, title: LAYER_TITLES[id], items: items.map((item) => (item.kind === "text" ? { ...item, x: item.x + dx, y: item.y + dy } : { ...item, commands: item.commands.map(move), ...(item.fill === undefined ? {} : { fill: moveFill(item.fill, dx, dy) }) })) }];
     });
     return { layers, widthMm: e.maxX - e.minX + 2 * margin, heightMm: e.maxY - e.minY + 2 * margin, origin: { x: dx, y: dy } };
   }

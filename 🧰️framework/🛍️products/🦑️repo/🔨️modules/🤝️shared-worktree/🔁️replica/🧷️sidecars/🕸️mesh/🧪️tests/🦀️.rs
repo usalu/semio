@@ -12,6 +12,7 @@ fn the_rules_of_the_mesh_give_the_verdicts_and_texts_of_the_fixture() {
     OwnedJsonSchemaValidator::compile(&root.to_string()).unwrap().validate_json(&fixture.to_string()).unwrap();
     let (now, policy) = (fixture["nowMs"].as_i64().unwrap(), policy());
     for case in fixture["gate"].as_array().unwrap() { assert_eq!(gate_verdict(case["command"].as_str().unwrap(), policy), case["expected"], "{}", case["command"]); }
+    for case in fixture["mac"].as_array().unwrap() { assert_eq!(mac_verdict(case["mac"].as_str().unwrap(), policy), case["expected"].as_str().unwrap(), "{}", case["mac"]); }
     for case in fixture["rotation"].as_array().unwrap() { assert_eq!(rotation(case["createdMs"].as_i64().unwrap(), now, policy), case["expected"].as_str().unwrap()); }
     let roster = fixture["roster"].as_array().unwrap();
     for key in roster.iter().flat_map(|entry| entry["userKeys"].as_array().unwrap().iter().chain(entry["hostKeys"].as_array().unwrap())) { assert_eq!(fingerprint(key["key"].as_str().unwrap()).as_deref(), key["fingerprint"].as_str()); }

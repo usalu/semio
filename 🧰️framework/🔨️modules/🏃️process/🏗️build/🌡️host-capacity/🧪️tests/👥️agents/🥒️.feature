@@ -1,5 +1,5 @@
 @capability-host-capacity-agent-sessions
-@no-oracle-recorded-agents-vectors
+@no-oracle-host-capacity-own-admission-law
 @comparison-ordered-json-v1
 Feature: Three Agents Build Side By Side On A 16 GB Machine
 

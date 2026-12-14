@@ -22694,7 +22694,7 @@
         "fps": 30,
         "loop": true,
         "rootMotion": "plant",
-        "advanceM": 1.23598,
+        "advanceM": 1.235999971,
         "keys": [
           {
             "t": 0,
@@ -22702,28 +22702,28 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 30.5569
+                "angleDeg": 30.74591
               },
               "shank-l": {
-                "angleDeg": -30.2492
+                "angleDeg": -30.60035
               },
               "foot-l": {
-                "angleDeg": 11.6924
+                "angleDeg": 11.85325
               },
               "toe-l": {
                 "angleDeg": 0
               },
               "thigh-r": {
-                "angleDeg": 7.2016
+                "angleDeg": 5.16215
               },
               "shank-r": {
-                "angleDeg": -54.0654
+                "angleDeg": -51.47315
               },
               "foot-r": {
-                "angleDeg": 8.1103
+                "angleDeg": 11.54334
               },
               "toe-r": {
-                "angleDeg": 38.7534
+                "angleDeg": 34.76647
               },
               "torso": {
                 "angleDeg": -2.4
@@ -22763,28 +22763,28 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 31.2721
+                "angleDeg": 31.11227
               },
               "shank-l": {
-                "angleDeg": -34.8463
+                "angleDeg": -34.82401
               },
               "foot-l": {
-                "angleDeg": 15.0984
+                "angleDeg": 15.01551
               },
               "toe-l": {
                 "angleDeg": 0
               },
               "thigh-r": {
-                "angleDeg": 7.5471
+                "angleDeg": 5.65434
               },
               "shank-r": {
-                "angleDeg": -56.1677
+                "angleDeg": -53.93394
               },
               "foot-r": {
-                "angleDeg": 4.0911
+                "angleDeg": 6.82838
               },
               "toe-r": {
-                "angleDeg": 44.5295
+                "angleDeg": 41.45003
               },
               "torso": {
                 "angleDeg": -2.46264
@@ -22824,28 +22824,28 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 31.1514
+                "angleDeg": 30.62765
               },
               "shank-l": {
-                "angleDeg": -37.4309
+                "angleDeg": -36.91478
               },
               "foot-l": {
-                "angleDeg": 15.5091
+                "angleDeg": 14.47666
               },
               "toe-l": {
                 "angleDeg": 0
               },
               "thigh-r": {
-                "angleDeg": 7.0109
+                "angleDeg": 5.18822
               },
               "shank-r": {
-                "angleDeg": -56.7672
+                "angleDeg": -54.67618
               },
               "foot-r": {
-                "angleDeg": 0.6067
+                "angleDeg": 2.44536
               },
               "toe-r": {
-                "angleDeg": 49.1496
+                "angleDeg": 47.04141
               },
               "torso": {
                 "angleDeg": -2.52426
@@ -22885,28 +22885,28 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 30.362
+                "angleDeg": 29.47915
               },
               "shank-l": {
-                "angleDeg": -38.4274
+                "angleDeg": -37.48946
               },
               "foot-l": {
-                "angleDeg": 13.5972
+                "angleDeg": 11.8184
               },
               "toe-l": {
                 "angleDeg": 0
               },
               "thigh-r": {
-                "angleDeg": 5.5554
+                "angleDeg": 3.69324
               },
               "shank-r": {
-                "angleDeg": -55.945
+                "angleDeg": -53.7754
               },
               "foot-r": {
-                "angleDeg": -2.0047
+                "angleDeg": -1.09763
               },
               "toe-r": {
-                "angleDeg": 52.3943
+                "angleDeg": 51.1786
               },
               "torso": {
                 "angleDeg": -2.58366
@@ -22946,28 +22946,28 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 29.0465
+                "angleDeg": 27.91723
               },
               "shank-l": {
-                "angleDeg": -38.4944
+                "angleDeg": -37.59796
               },
               "foot-l": {
-                "angleDeg": 11.494
+                "angleDeg": 10.37458
               },
               "toe-l": {
                 "angleDeg": 0
               },
               "thigh-r": {
-                "angleDeg": 3.1981
+                "angleDeg": 1.16835
               },
               "shank-r": {
-                "angleDeg": -53.7671
+                "angleDeg": -51.31588
               },
               "foot-r": {
-                "angleDeg": -3.6747
+                "angleDeg": -3.57413
               },
               "toe-r": {
-                "angleDeg": 54.2437
+                "angleDeg": 53.72047
               },
               "torso": {
                 "angleDeg": -2.64
@@ -23007,28 +23007,28 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 27.3821
+                "angleDeg": 26.13189
               },
               "shank-l": {
-                "angleDeg": -38.2942
+                "angleDeg": -37.81918
               },
               "foot-l": {
-                "angleDeg": 11.136
+                "angleDeg": 11.6861
               },
               "toe-l": {
                 "angleDeg": 0
               },
               "thigh-r": {
-                "angleDeg": 0.0182
+                "angleDeg": -2.31905
               },
               "shank-r": {
-                "angleDeg": -50.2733
+                "angleDeg": -47.34148
               },
               "foot-r": {
-                "angleDeg": -4.6771
+                "angleDeg": -5.16108
               },
               "toe-r": {
-                "angleDeg": 54.9322
+                "angleDeg": 54.82042
               },
               "torso": {
                 "angleDeg": -2.6922
@@ -23068,28 +23068,28 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 25.4165
+                "angleDeg": 24.00495
               },
               "shank-l": {
-                "angleDeg": -37.8769
+                "angleDeg": -37.46963
               },
               "foot-l": {
-                "angleDeg": 12.4604
+                "angleDeg": 13.46349
               },
               "toe-l": {
                 "angleDeg": 0
               },
               "thigh-r": {
-                "angleDeg": -3.8088
+                "angleDeg": -6.61021
               },
               "shank-r": {
-                "angleDeg": -45.5504
+                "angleDeg": -41.89887
               },
               "foot-r": {
-                "angleDeg": -5.6393
+                "angleDeg": -6.49211
               },
               "toe-r": {
-                "angleDeg": 54.9973
+                "angleDeg": 55
               },
               "torso": {
                 "angleDeg": -2.73942
@@ -23129,28 +23129,28 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 23.0662
+                "angleDeg": 21.53991
               },
               "shank-l": {
-                "angleDeg": -36.7349
+                "angleDeg": -36.34735
               },
               "foot-l": {
-                "angleDeg": 13.6687
+                "angleDeg": 14.80625
               },
               "toe-l": {
                 "angleDeg": 0
               },
               "thigh-r": {
-                "angleDeg": -7.7168
+                "angleDeg": -11.19999
               },
               "shank-r": {
-                "angleDeg": -40.1304
+                "angleDeg": -35.5043
               },
               "foot-r": {
-                "angleDeg": -6.9632
+                "angleDeg": -8.19138
               },
               "toe-r": {
-                "angleDeg": 54.6553
+                "angleDeg": 54.5292
               },
               "torso": {
                 "angleDeg": -2.78082
@@ -23190,28 +23190,28 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 20.3628
+                "angleDeg": 18.80558
               },
               "shank-l": {
-                "angleDeg": -34.8561
+                "angleDeg": -34.55195
               },
               "foot-l": {
-                "angleDeg": 14.4934
+                "angleDeg": 15.74518
               },
               "toe-l": {
                 "angleDeg": 0
               },
               "thigh-r": {
-                "angleDeg": -10.5527
+                "angleDeg": -14.67987
               },
               "shank-r": {
-                "angleDeg": -35.4944
+                "angleDeg": -30.25169
               },
               "foot-r": {
-                "angleDeg": -7.9293
+                "angleDeg": -9.29693
               },
               "toe-r": {
-                "angleDeg": 53.1518
+                "angleDeg": 51.8144
               },
               "torso": {
                 "angleDeg": -2.81568
@@ -23251,28 +23251,28 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 17.3537
+                "angleDeg": 15.86504
               },
               "shank-l": {
-                "angleDeg": -32.3186
+                "angleDeg": -32.18673
               },
               "foot-l": {
-                "angleDeg": 14.965
+                "angleDeg": 16.3205
               },
               "toe-l": {
                 "angleDeg": 0
               },
               "thigh-r": {
-                "angleDeg": -11.1093
+                "angleDeg": -15.4274
               },
               "shank-r": {
-                "angleDeg": -33.6083
+                "angleDeg": -28.89162
               },
               "foot-r": {
-                "angleDeg": -7.4566
+                "angleDeg": -8.30408
               },
               "toe-r": {
-                "angleDeg": 49.9738
+                "angleDeg": 46.0306
               },
               "torso": {
                 "angleDeg": -2.84346
@@ -23312,28 +23312,28 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 14.0804
+                "angleDeg": 12.77581
               },
               "shank-l": {
-                "angleDeg": -29.1962
+                "angleDeg": -29.36
               },
               "foot-l": {
-                "angleDeg": 15.1159
+                "angleDeg": 16.583
               },
               "toe-l": {
                 "angleDeg": 0
               },
               "thigh-r": {
-                "angleDeg": -8.6802
+                "angleDeg": -12.70903
               },
               "shank-r": {
-                "angleDeg": -35.6725
+                "angleDeg": -32.56087
               },
               "foot-r": {
-                "angleDeg": -4.893
+                "angleDeg": -4.61174
               },
               "toe-r": {
-                "angleDeg": 45.0163
+                "angleDeg": 37.5408
               },
               "torso": {
                 "angleDeg": -2.86362
@@ -23373,28 +23373,28 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 10.5752
+                "angleDeg": 9.59029
               },
               "shank-l": {
-                "angleDeg": -25.5523
+                "angleDeg": -26.18495
               },
               "foot-l": {
-                "angleDeg": 14.9771
+                "angleDeg": 16.59347
               },
               "toe-l": {
                 "angleDeg": 0
               },
               "thigh-r": {
-                "angleDeg": -3.6079
+                "angleDeg": -7.26946
               },
               "shank-r": {
-                "angleDeg": -40.8668
+                "angleDeg": -39.48658
               },
               "foot-r": {
-                "angleDeg": -0.6989
+                "angleDeg": 0.7966
               },
               "toe-r": {
-                "angleDeg": 38.5481
+                "angleDeg": 27.5
               },
               "torso": {
                 "angleDeg": -2.87592
@@ -23434,28 +23434,28 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 6.8539
+                "angleDeg": 6.35637
               },
               "shank-l": {
-                "angleDeg": -21.4237
+                "angleDeg": -22.77877
               },
               "foot-l": {
-                "angleDeg": 14.5698
+                "angleDeg": 16.42121
               },
               "toe-l": {
                 "angleDeg": 0
               },
               "thigh-r": {
-                "angleDeg": 3.1493
+                "angleDeg": -0.20782
               },
               "shank-r": {
-                "angleDeg": -47.1895
+                "angleDeg": -47.24677
               },
               "foot-r": {
-                "angleDeg": 3.984
+                "angleDeg": 6.51513
               },
               "toe-r": {
-                "angleDeg": 31.1221
+                "angleDeg": 17.4592
               },
               "torso": {
                 "angleDeg": -2.88
@@ -23495,28 +23495,28 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 2.8942
+                "angleDeg": 3.11798
               },
               "shank-l": {
-                "angleDeg": -16.7757
+                "angleDeg": -19.26054
               },
               "foot-l": {
-                "angleDeg": 13.8815
+                "angleDeg": 16.14137
               },
               "toe-l": {
                 "angleDeg": 0
               },
               "thigh-r": {
-                "angleDeg": 10.6209
+                "angleDeg": 7.64037
               },
               "shank-r": {
-                "angleDeg": -52.7691
+                "angleDeg": -54.10332
               },
               "foot-r": {
-                "angleDeg": 8.0622
+                "angleDeg": 11.45615
               },
               "toe-r": {
-                "angleDeg": 23.4461
+                "angleDeg": 8.9694
               },
               "torso": {
                 "angleDeg": -2.87592
@@ -23556,28 +23556,28 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": -1.4518
+                "angleDeg": -0.08569
               },
               "shank-l": {
-                "angleDeg": -11.3235
+                "angleDeg": -15.74629
               },
               "foot-l": {
-                "angleDeg": 12.7753
+                "angleDeg": 15.83079
               },
               "toe-l": {
                 "angleDeg": 0
               },
               "thigh-r": {
-                "angleDeg": 17.9195
+                "angleDeg": 15.56481
               },
               "shank-r": {
-                "angleDeg": -56.2228
+                "angleDeg": -58.8803
               },
               "foot-r": {
-                "angleDeg": 10.7799
+                "angleDeg": 14.89236
               },
               "toe-r": {
-                "angleDeg": 16.236
+                "angleDeg": 3.1856
               },
               "torso": {
                 "angleDeg": -2.86362
@@ -23617,28 +23617,28 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": -7.7132
+                "angleDeg": -3.22543
               },
               "shank-l": {
-                "angleDeg": -1.9879
+                "angleDeg": -12.33483
               },
               "foot-l": {
-                "angleDeg": 9.7009
+                "angleDeg": 15.55907
               },
               "toe-l": {
-                "angleDeg": 0.0003
+                "angleDeg": 0
               },
               "thigh-r": {
-                "angleDeg": 24.1995
+                "angleDeg": 22.82659
               },
               "shank-r": {
-                "angleDeg": -56.6784
+                "angleDeg": -60.79634
               },
               "foot-r": {
-                "angleDeg": 11.8052
+                "angleDeg": 16.46856
               },
               "toe-r": {
-                "angleDeg": 10.0818
+                "angleDeg": 0.4708
               },
               "torso": {
                 "angleDeg": -2.84346
@@ -23678,28 +23678,28 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": -9.4024
+                "angleDeg": -6.30209
               },
               "shank-l": {
-                "angleDeg": -1.8739
+                "angleDeg": -9.0636
               },
               "foot-l": {
-                "angleDeg": 11.0674
+                "angleDeg": 15.3645
               },
               "toe-l": {
-                "angleDeg": 0.2089
+                "angleDeg": 0
               },
               "thigh-r": {
-                "angleDeg": 28.7383
+                "angleDeg": 28.67836
               },
               "shank-r": {
-                "angleDeg": -53.8114
+                "angleDeg": -59.47408
               },
               "foot-r": {
-                "angleDeg": 11.2098
+                "angleDeg": 16.21647
               },
               "toe-r": {
-                "angleDeg": 5.3516
+                "angleDeg": 0
               },
               "torso": {
                 "angleDeg": -2.81568
@@ -23739,28 +23739,28 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": -10.6798
+                "angleDeg": -8.72958
               },
               "shank-l": {
-                "angleDeg": -2.4955
+                "angleDeg": -7.12815
               },
               "foot-l": {
-                "angleDeg": 11.9053
+                "angleDeg": 15.67697
               },
               "toe-l": {
-                "angleDeg": 1.27
+                "angleDeg": 0.17958
               },
               "thigh-r": {
-                "angleDeg": 31.1112
+                "angleDeg": 32.5311
               },
               "shank-r": {
-                "angleDeg": -47.8471
+                "angleDeg": -54.99205
               },
               "foot-r": {
-                "angleDeg": 9.3196
+                "angleDeg": 14.46537
               },
               "toe-r": {
-                "angleDeg": 2.1492
+                "angleDeg": 0
               },
               "torso": {
                 "angleDeg": -2.78082
@@ -23800,28 +23800,28 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": -7.2831
+                "angleDeg": -8.18744
               },
               "shank-l": {
-                "angleDeg": -12.4198
+                "angleDeg": -11.15522
               },
               "foot-l": {
-                "angleDeg": 16.0936
+                "angleDeg": 18.06194
               },
               "toe-l": {
-                "angleDeg": 3.6092
+                "angleDeg": 1.27953
               },
               "thigh-r": {
-                "angleDeg": 31.3019
+                "angleDeg": 34.13238
               },
               "shank-r": {
-                "angleDeg": -39.4706
+                "angleDeg": -47.87227
               },
               "foot-r": {
-                "angleDeg": 6.5394
+                "angleDeg": 11.67697
               },
               "toe-r": {
-                "angleDeg": 0.3314
+                "angleDeg": 0
               },
               "torso": {
                 "angleDeg": -2.73942
@@ -23861,25 +23861,25 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": -3.8598
+                "angleDeg": -5.92055
               },
               "shank-l": {
-                "angleDeg": -22.1885
+                "angleDeg": -18.57445
               },
               "foot-l": {
-                "angleDeg": 18.6853
+                "angleDeg": 20.67241
               },
               "toe-l": {
-                "angleDeg": 7.3629
+                "angleDeg": 3.8214
               },
               "thigh-r": {
-                "angleDeg": 29.6911
+                "angleDeg": 33.64102
               },
               "shank-r": {
-                "angleDeg": -29.7505
+                "angleDeg": -39.03195
               },
               "foot-r": {
-                "angleDeg": 3.3109
+                "angleDeg": 8.34799
               },
               "toe-r": {
                 "angleDeg": 0
@@ -23922,25 +23922,25 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": -0.8135
+                "angleDeg": -3.22365
               },
               "shank-l": {
-                "angleDeg": -30.9177
+                "angleDeg": -26.70613
               },
               "foot-l": {
-                "angleDeg": 19.2979
+                "angleDeg": 21.97
               },
               "toe-l": {
-                "angleDeg": 12.4333
+                "angleDeg": 7.95859
               },
               "thigh-r": {
-                "angleDeg": 27.1068
+                "angleDeg": 31.65197
               },
               "shank-r": {
-                "angleDeg": -20.3778
+                "angleDeg": -29.87088
               },
               "foot-r": {
-                "angleDeg": 0.3254
+                "angleDeg": 5.09818
               },
               "toe-r": {
                 "angleDeg": 0
@@ -23983,25 +23983,25 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 1.9217
+                "angleDeg": -0.54145
               },
               "shank-l": {
-                "angleDeg": -38.6704
+                "angleDeg": -34.56372
               },
               "foot-l": {
-                "angleDeg": 18.2068
+                "angleDeg": 21.55401
               },
               "toe-l": {
-                "angleDeg": 18.542
+                "angleDeg": 13.54997
               },
               "thigh-r": {
-                "angleDeg": 25.3465
+                "angleDeg": 29.36287
               },
               "shank-r": {
-                "angleDeg": -14.8774
+                "angleDeg": -22.74493
               },
               "foot-r": {
-                "angleDeg": -0.7631
+                "angleDeg": 3.00278
               },
               "toe-r": {
                 "angleDeg": 0
@@ -24044,25 +24044,25 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 4.2564
+                "angleDeg": 1.88143
               },
               "shank-l": {
-                "angleDeg": -45.2366
+                "angleDeg": -41.56988
               },
               "foot-l": {
-                "angleDeg": 15.6952
+                "angleDeg": 19.45373
               },
               "toe-l": {
-                "angleDeg": 25.285
+                "angleDeg": 20.23353
               },
               "thigh-r": {
-                "angleDeg": 26.47
+                "angleDeg": 28.54572
               },
               "shank-r": {
-                "angleDeg": -17.2376
+                "angleDeg": -21.00497
               },
               "foot-r": {
-                "angleDeg": 2.0232
+                "angleDeg": 3.68536
               },
               "toe-r": {
                 "angleDeg": 0
@@ -24105,25 +24105,25 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 6.0628
+                "angleDeg": 3.84604
               },
               "shank-l": {
-                "angleDeg": -50.4112
+                "angleDeg": -47.3032
               },
               "foot-l": {
-                "angleDeg": 12.1619
+                "angleDeg": 15.95597
               },
               "toe-l": {
-                "angleDeg": 32.1865
+                "angleDeg": 27.5
               },
               "thigh-r": {
-                "angleDeg": 28.8365
+                "angleDeg": 29.54242
               },
               "shank-r": {
-                "angleDeg": -23.8314
+                "angleDeg": -24.93692
               },
               "foot-r": {
-                "angleDeg": 6.8934
+                "angleDeg": 7.28779
               },
               "toe-r": {
                 "angleDeg": 0
@@ -24166,25 +24166,25 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 7.2016
+                "angleDeg": 5.16215
               },
               "shank-l": {
-                "angleDeg": -54.0654
+                "angleDeg": -51.47315
               },
               "foot-l": {
-                "angleDeg": 8.1103
+                "angleDeg": 11.54334
               },
               "toe-l": {
-                "angleDeg": 38.7534
+                "angleDeg": 34.76647
               },
               "thigh-r": {
-                "angleDeg": 30.5569
+                "angleDeg": 30.74591
               },
               "shank-r": {
-                "angleDeg": -30.2492
+                "angleDeg": -30.60035
               },
               "foot-r": {
-                "angleDeg": 11.6924
+                "angleDeg": 11.85325
               },
               "toe-r": {
                 "angleDeg": 0
@@ -24227,25 +24227,25 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 7.5471
+                "angleDeg": 5.65434
               },
               "shank-l": {
-                "angleDeg": -56.1677
+                "angleDeg": -53.93394
               },
               "foot-l": {
-                "angleDeg": 4.0911
+                "angleDeg": 6.82838
               },
               "toe-l": {
-                "angleDeg": 44.5295
+                "angleDeg": 41.45003
               },
               "thigh-r": {
-                "angleDeg": 31.2721
+                "angleDeg": 31.11227
               },
               "shank-r": {
-                "angleDeg": -34.8463
+                "angleDeg": -34.82401
               },
               "foot-r": {
-                "angleDeg": 15.0984
+                "angleDeg": 15.01551
               },
               "toe-r": {
                 "angleDeg": 0
@@ -24288,25 +24288,25 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 7.0109
+                "angleDeg": 5.18822
               },
               "shank-l": {
-                "angleDeg": -56.7672
+                "angleDeg": -54.67618
               },
               "foot-l": {
-                "angleDeg": 0.6067
+                "angleDeg": 2.44536
               },
               "toe-l": {
-                "angleDeg": 49.1496
+                "angleDeg": 47.04141
               },
               "thigh-r": {
-                "angleDeg": 31.1514
+                "angleDeg": 30.62765
               },
               "shank-r": {
-                "angleDeg": -37.4309
+                "angleDeg": -36.91478
               },
               "foot-r": {
-                "angleDeg": 15.5091
+                "angleDeg": 14.47666
               },
               "toe-r": {
                 "angleDeg": 0
@@ -24349,25 +24349,25 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 5.5554
+                "angleDeg": 3.69324
               },
               "shank-l": {
-                "angleDeg": -55.945
+                "angleDeg": -53.7754
               },
               "foot-l": {
-                "angleDeg": -2.0047
+                "angleDeg": -1.09763
               },
               "toe-l": {
-                "angleDeg": 52.3943
+                "angleDeg": 51.1786
               },
               "thigh-r": {
-                "angleDeg": 30.362
+                "angleDeg": 29.47915
               },
               "shank-r": {
-                "angleDeg": -38.4274
+                "angleDeg": -37.48946
               },
               "foot-r": {
-                "angleDeg": 13.5972
+                "angleDeg": 11.8184
               },
               "toe-r": {
                 "angleDeg": 0
@@ -24410,25 +24410,25 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 3.1981
+                "angleDeg": 1.16835
               },
               "shank-l": {
-                "angleDeg": -53.7671
+                "angleDeg": -51.31588
               },
               "foot-l": {
-                "angleDeg": -3.6747
+                "angleDeg": -3.57413
               },
               "toe-l": {
-                "angleDeg": 54.2437
+                "angleDeg": 53.72047
               },
               "thigh-r": {
-                "angleDeg": 29.0465
+                "angleDeg": 27.91723
               },
               "shank-r": {
-                "angleDeg": -38.4944
+                "angleDeg": -37.59796
               },
               "foot-r": {
-                "angleDeg": 11.494
+                "angleDeg": 10.37458
               },
               "toe-r": {
                 "angleDeg": 0
@@ -24471,25 +24471,25 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 0.0182
+                "angleDeg": -2.31905
               },
               "shank-l": {
-                "angleDeg": -50.2733
+                "angleDeg": -47.34148
               },
               "foot-l": {
-                "angleDeg": -4.6771
+                "angleDeg": -5.16108
               },
               "toe-l": {
-                "angleDeg": 54.9322
+                "angleDeg": 54.82042
               },
               "thigh-r": {
-                "angleDeg": 27.3821
+                "angleDeg": 26.13189
               },
               "shank-r": {
-                "angleDeg": -38.2942
+                "angleDeg": -37.81918
               },
               "foot-r": {
-                "angleDeg": 11.136
+                "angleDeg": 11.6861
               },
               "toe-r": {
                 "angleDeg": 0
@@ -24532,25 +24532,25 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": -3.8088
+                "angleDeg": -6.61021
               },
               "shank-l": {
-                "angleDeg": -45.5504
+                "angleDeg": -41.89887
               },
               "foot-l": {
-                "angleDeg": -5.6393
+                "angleDeg": -6.49211
               },
               "toe-l": {
-                "angleDeg": 54.9973
+                "angleDeg": 55
               },
               "thigh-r": {
-                "angleDeg": 25.4165
+                "angleDeg": 24.00495
               },
               "shank-r": {
-                "angleDeg": -37.8769
+                "angleDeg": -37.46963
               },
               "foot-r": {
-                "angleDeg": 12.4604
+                "angleDeg": 13.46349
               },
               "toe-r": {
                 "angleDeg": 0
@@ -24593,25 +24593,25 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": -7.7168
+                "angleDeg": -11.19999
               },
               "shank-l": {
-                "angleDeg": -40.1304
+                "angleDeg": -35.5043
               },
               "foot-l": {
-                "angleDeg": -6.9632
+                "angleDeg": -8.19138
               },
               "toe-l": {
-                "angleDeg": 54.6553
+                "angleDeg": 54.5292
               },
               "thigh-r": {
-                "angleDeg": 23.0662
+                "angleDeg": 21.53991
               },
               "shank-r": {
-                "angleDeg": -36.7349
+                "angleDeg": -36.34735
               },
               "foot-r": {
-                "angleDeg": 13.6687
+                "angleDeg": 14.80625
               },
               "toe-r": {
                 "angleDeg": 0
@@ -24654,25 +24654,25 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": -10.5527
+                "angleDeg": -14.67987
               },
               "shank-l": {
-                "angleDeg": -35.4944
+                "angleDeg": -30.25169
               },
               "foot-l": {
-                "angleDeg": -7.9293
+                "angleDeg": -9.29693
               },
               "toe-l": {
-                "angleDeg": 53.1518
+                "angleDeg": 51.8144
               },
               "thigh-r": {
-                "angleDeg": 20.3628
+                "angleDeg": 18.80558
               },
               "shank-r": {
-                "angleDeg": -34.8561
+                "angleDeg": -34.55195
               },
               "foot-r": {
-                "angleDeg": 14.4934
+                "angleDeg": 15.74518
               },
               "toe-r": {
                 "angleDeg": 0
@@ -24715,25 +24715,25 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": -11.1093
+                "angleDeg": -15.4274
               },
               "shank-l": {
-                "angleDeg": -33.6083
+                "angleDeg": -28.89162
               },
               "foot-l": {
-                "angleDeg": -7.4566
+                "angleDeg": -8.30408
               },
               "toe-l": {
-                "angleDeg": 49.9738
+                "angleDeg": 46.0306
               },
               "thigh-r": {
-                "angleDeg": 17.3537
+                "angleDeg": 15.86504
               },
               "shank-r": {
-                "angleDeg": -32.3186
+                "angleDeg": -32.18673
               },
               "foot-r": {
-                "angleDeg": 14.965
+                "angleDeg": 16.3205
               },
               "toe-r": {
                 "angleDeg": 0
@@ -24776,25 +24776,25 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": -8.6802
+                "angleDeg": -12.70903
               },
               "shank-l": {
-                "angleDeg": -35.6725
+                "angleDeg": -32.56087
               },
               "foot-l": {
-                "angleDeg": -4.893
+                "angleDeg": -4.61174
               },
               "toe-l": {
-                "angleDeg": 45.0163
+                "angleDeg": 37.5408
               },
               "thigh-r": {
-                "angleDeg": 14.0804
+                "angleDeg": 12.77581
               },
               "shank-r": {
-                "angleDeg": -29.1962
+                "angleDeg": -29.36
               },
               "foot-r": {
-                "angleDeg": 15.1159
+                "angleDeg": 16.583
               },
               "toe-r": {
                 "angleDeg": 0
@@ -24837,25 +24837,25 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": -3.6079
+                "angleDeg": -7.26946
               },
               "shank-l": {
-                "angleDeg": -40.8668
+                "angleDeg": -39.48658
               },
               "foot-l": {
-                "angleDeg": -0.6989
+                "angleDeg": 0.7966
               },
               "toe-l": {
-                "angleDeg": 38.5481
+                "angleDeg": 27.5
               },
               "thigh-r": {
-                "angleDeg": 10.5752
+                "angleDeg": 9.59029
               },
               "shank-r": {
-                "angleDeg": -25.5523
+                "angleDeg": -26.18495
               },
               "foot-r": {
-                "angleDeg": 14.9771
+                "angleDeg": 16.59347
               },
               "toe-r": {
                 "angleDeg": 0
@@ -24898,25 +24898,25 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 3.1493
+                "angleDeg": -0.20782
               },
               "shank-l": {
-                "angleDeg": -47.1895
+                "angleDeg": -47.24677
               },
               "foot-l": {
-                "angleDeg": 3.984
+                "angleDeg": 6.51513
               },
               "toe-l": {
-                "angleDeg": 31.1221
+                "angleDeg": 17.4592
               },
               "thigh-r": {
-                "angleDeg": 6.8539
+                "angleDeg": 6.35637
               },
               "shank-r": {
-                "angleDeg": -21.4237
+                "angleDeg": -22.77877
               },
               "foot-r": {
-                "angleDeg": 14.5698
+                "angleDeg": 16.42121
               },
               "toe-r": {
                 "angleDeg": 0
@@ -24959,25 +24959,25 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 10.6209
+                "angleDeg": 7.64037
               },
               "shank-l": {
-                "angleDeg": -52.7691
+                "angleDeg": -54.10332
               },
               "foot-l": {
-                "angleDeg": 8.0622
+                "angleDeg": 11.45615
               },
               "toe-l": {
-                "angleDeg": 23.4461
+                "angleDeg": 8.9694
               },
               "thigh-r": {
-                "angleDeg": 2.8942
+                "angleDeg": 3.11798
               },
               "shank-r": {
-                "angleDeg": -16.7757
+                "angleDeg": -19.26054
               },
               "foot-r": {
-                "angleDeg": 13.8815
+                "angleDeg": 16.14137
               },
               "toe-r": {
                 "angleDeg": 0
@@ -25020,25 +25020,25 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 17.9195
+                "angleDeg": 15.56481
               },
               "shank-l": {
-                "angleDeg": -56.2228
+                "angleDeg": -58.8803
               },
               "foot-l": {
-                "angleDeg": 10.7799
+                "angleDeg": 14.89236
               },
               "toe-l": {
-                "angleDeg": 16.236
+                "angleDeg": 3.1856
               },
               "thigh-r": {
-                "angleDeg": -1.4518
+                "angleDeg": -0.08569
               },
               "shank-r": {
-                "angleDeg": -11.3235
+                "angleDeg": -15.74629
               },
               "foot-r": {
-                "angleDeg": 12.7753
+                "angleDeg": 15.83079
               },
               "toe-r": {
                 "angleDeg": 0
@@ -25081,28 +25081,28 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 24.1995
+                "angleDeg": 22.82659
               },
               "shank-l": {
-                "angleDeg": -56.6784
+                "angleDeg": -60.79634
               },
               "foot-l": {
-                "angleDeg": 11.8052
+                "angleDeg": 16.46856
               },
               "toe-l": {
-                "angleDeg": 10.0818
+                "angleDeg": 0.4708
               },
               "thigh-r": {
-                "angleDeg": -7.7132
+                "angleDeg": -3.22543
               },
               "shank-r": {
-                "angleDeg": -1.9879
+                "angleDeg": -12.33483
               },
               "foot-r": {
-                "angleDeg": 9.7009
+                "angleDeg": 15.55907
               },
               "toe-r": {
-                "angleDeg": 0.0003
+                "angleDeg": 0
               },
               "torso": {
                 "angleDeg": -2.84346
@@ -25142,28 +25142,28 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 28.7383
+                "angleDeg": 28.67836
               },
               "shank-l": {
-                "angleDeg": -53.8114
+                "angleDeg": -59.47408
               },
               "foot-l": {
-                "angleDeg": 11.2098
+                "angleDeg": 16.21647
               },
               "toe-l": {
-                "angleDeg": 5.3516
+                "angleDeg": 0
               },
               "thigh-r": {
-                "angleDeg": -9.4024
+                "angleDeg": -6.30209
               },
               "shank-r": {
-                "angleDeg": -1.8739
+                "angleDeg": -9.0636
               },
               "foot-r": {
-                "angleDeg": 11.0674
+                "angleDeg": 15.3645
               },
               "toe-r": {
-                "angleDeg": 0.2089
+                "angleDeg": 0
               },
               "torso": {
                 "angleDeg": -2.81568
@@ -25203,28 +25203,28 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 31.1112
+                "angleDeg": 32.5311
               },
               "shank-l": {
-                "angleDeg": -47.8471
+                "angleDeg": -54.99205
               },
               "foot-l": {
-                "angleDeg": 9.3196
+                "angleDeg": 14.46537
               },
               "toe-l": {
-                "angleDeg": 2.1492
+                "angleDeg": 0
               },
               "thigh-r": {
-                "angleDeg": -10.6798
+                "angleDeg": -8.72958
               },
               "shank-r": {
-                "angleDeg": -2.4955
+                "angleDeg": -7.12815
               },
               "foot-r": {
-                "angleDeg": 11.9053
+                "angleDeg": 15.67697
               },
               "toe-r": {
-                "angleDeg": 1.27
+                "angleDeg": 0.17958
               },
               "torso": {
                 "angleDeg": -2.78082
@@ -25264,28 +25264,28 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 31.3019
+                "angleDeg": 34.13238
               },
               "shank-l": {
-                "angleDeg": -39.4706
+                "angleDeg": -47.87227
               },
               "foot-l": {
-                "angleDeg": 6.5394
+                "angleDeg": 11.67697
               },
               "toe-l": {
-                "angleDeg": 0.3314
+                "angleDeg": 0
               },
               "thigh-r": {
-                "angleDeg": -7.2831
+                "angleDeg": -8.18744
               },
               "shank-r": {
-                "angleDeg": -12.4198
+                "angleDeg": -11.15522
               },
               "foot-r": {
-                "angleDeg": 16.0936
+                "angleDeg": 18.06194
               },
               "toe-r": {
-                "angleDeg": 3.6092
+                "angleDeg": 1.27953
               },
               "torso": {
                 "angleDeg": -2.73942
@@ -25325,28 +25325,28 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 29.6911
+                "angleDeg": 33.64102
               },
               "shank-l": {
-                "angleDeg": -29.7505
+                "angleDeg": -39.03195
               },
               "foot-l": {
-                "angleDeg": 3.3109
+                "angleDeg": 8.34799
               },
               "toe-l": {
                 "angleDeg": 0
               },
               "thigh-r": {
-                "angleDeg": -3.8598
+                "angleDeg": -5.92055
               },
               "shank-r": {
-                "angleDeg": -22.1885
+                "angleDeg": -18.57445
               },
               "foot-r": {
-                "angleDeg": 18.6853
+                "angleDeg": 20.67241
               },
               "toe-r": {
-                "angleDeg": 7.3629
+                "angleDeg": 3.8214
               },
               "torso": {
                 "angleDeg": -2.6922
@@ -25386,28 +25386,28 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 27.1068
+                "angleDeg": 31.65197
               },
               "shank-l": {
-                "angleDeg": -20.3778
+                "angleDeg": -29.87088
               },
               "foot-l": {
-                "angleDeg": 0.3254
+                "angleDeg": 5.09818
               },
               "toe-l": {
                 "angleDeg": 0
               },
               "thigh-r": {
-                "angleDeg": -0.8135
+                "angleDeg": -3.22365
               },
               "shank-r": {
-                "angleDeg": -30.9177
+                "angleDeg": -26.70613
               },
               "foot-r": {
-                "angleDeg": 19.2979
+                "angleDeg": 21.97
               },
               "toe-r": {
-                "angleDeg": 12.4333
+                "angleDeg": 7.95859
               },
               "torso": {
                 "angleDeg": -2.64
@@ -25447,28 +25447,28 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 25.3465
+                "angleDeg": 29.36287
               },
               "shank-l": {
-                "angleDeg": -14.8774
+                "angleDeg": -22.74493
               },
               "foot-l": {
-                "angleDeg": -0.7631
+                "angleDeg": 3.00278
               },
               "toe-l": {
                 "angleDeg": 0
               },
               "thigh-r": {
-                "angleDeg": 1.9217
+                "angleDeg": -0.54145
               },
               "shank-r": {
-                "angleDeg": -38.6704
+                "angleDeg": -34.56372
               },
               "foot-r": {
-                "angleDeg": 18.2068
+                "angleDeg": 21.55401
               },
               "toe-r": {
-                "angleDeg": 18.542
+                "angleDeg": 13.54997
               },
               "torso": {
                 "angleDeg": -2.58366
@@ -25508,28 +25508,28 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 26.47
+                "angleDeg": 28.54572
               },
               "shank-l": {
-                "angleDeg": -17.2376
+                "angleDeg": -21.00497
               },
               "foot-l": {
-                "angleDeg": 2.0232
+                "angleDeg": 3.68536
               },
               "toe-l": {
                 "angleDeg": 0
               },
               "thigh-r": {
-                "angleDeg": 4.2564
+                "angleDeg": 1.88143
               },
               "shank-r": {
-                "angleDeg": -45.2366
+                "angleDeg": -41.56988
               },
               "foot-r": {
-                "angleDeg": 15.6952
+                "angleDeg": 19.45373
               },
               "toe-r": {
-                "angleDeg": 25.285
+                "angleDeg": 20.23353
               },
               "torso": {
                 "angleDeg": -2.52426
@@ -25569,28 +25569,28 @@
             "ease": "smooth",
             "bones": {
               "thigh-l": {
-                "angleDeg": 28.8365
+                "angleDeg": 29.54242
               },
               "shank-l": {
-                "angleDeg": -23.8314
+                "angleDeg": -24.93692
               },
               "foot-l": {
-                "angleDeg": 6.8934
+                "angleDeg": 7.28779
               },
               "toe-l": {
                 "angleDeg": 0
               },
               "thigh-r": {
-                "angleDeg": 6.0628
+                "angleDeg": 3.84604
               },
               "shank-r": {
-                "angleDeg": -50.4112
+                "angleDeg": -47.3032
               },
               "foot-r": {
-                "angleDeg": 12.1619
+                "angleDeg": 15.95597
               },
               "toe-r": {
-                "angleDeg": 32.1865
+                "angleDeg": 27.5
               },
               "torso": {
                 "angleDeg": -2.46264
@@ -25629,34 +25629,34 @@
           {
             "anchor": "heel-l",
             "fromS": 0,
-            "toS": 0.372
+            "toS": 0.375
           },
           {
             "anchor": "ball-l",
-            "fromS": 0.144,
-            "toS": 0.744
+            "fromS": 0.15,
+            "toS": 0.75
           },
           {
             "anchor": "heel-r",
             "fromS": 0.6,
-            "toS": 0.972
+            "toS": 0.975
           },
           {
             "anchor": "ball-r",
-            "fromS": 0.744,
+            "fromS": 0.75,
             "toS": 1.2
           },
           {
             "anchor": "ball-r",
             "fromS": 0,
-            "toS": 0.144
+            "toS": 0.15
           }
         ],
         "phases": [
           {
             "id": "double-support-left-lead",
             "fromS": 0,
-            "toS": 0.144,
+            "toS": 0.15,
             "title": {
               "en": "Double support, left foot leading",
               "de": "Doppelstandphase, linker Fuß vorn"
@@ -25664,7 +25664,7 @@
           },
           {
             "id": "left-single-support",
-            "fromS": 0.144,
+            "fromS": 0.15,
             "toS": 0.6,
             "title": {
               "en": "Left single support",
@@ -25674,7 +25674,7 @@
           {
             "id": "double-support-right-lead",
             "fromS": 0.6,
-            "toS": 0.744,
+            "toS": 0.75,
             "title": {
               "en": "Double support, right foot leading",
               "de": "Doppelstandphase, rechter Fuß vorn"
@@ -25682,7 +25682,7 @@
           },
           {
             "id": "right-single-support",
-            "fromS": 0.744,
+            "fromS": 0.75,
             "toS": 1.2,
             "title": {
               "en": "Right single support",
@@ -25701,7 +25701,7 @@
             "target": "heel-l"
           },
           {
-            "t": 0.144,
+            "t": 0.15,
             "kind": "contact-off",
             "title": {
               "en": "Right toe-off",
@@ -25710,7 +25710,7 @@
             "target": "ball-r"
           },
           {
-            "t": 0.144,
+            "t": 0.15,
             "kind": "contact-on",
             "title": {
               "en": "Left foot flat",
@@ -25719,7 +25719,7 @@
             "target": "ball-l"
           },
           {
-            "t": 0.372,
+            "t": 0.375,
             "kind": "contact-off",
             "title": {
               "en": "Left heel-off",
@@ -25737,7 +25737,7 @@
             "target": "heel-r"
           },
           {
-            "t": 0.744,
+            "t": 0.75,
             "kind": "contact-off",
             "title": {
               "en": "Left toe-off",
@@ -25746,7 +25746,7 @@
             "target": "ball-l"
           },
           {
-            "t": 0.744,
+            "t": 0.75,
             "kind": "contact-on",
             "title": {
               "en": "Right foot flat",
@@ -25755,7 +25755,7 @@
             "target": "ball-r"
           },
           {
-            "t": 0.972,
+            "t": 0.975,
             "kind": "contact-off",
             "title": {
               "en": "Right heel-off",

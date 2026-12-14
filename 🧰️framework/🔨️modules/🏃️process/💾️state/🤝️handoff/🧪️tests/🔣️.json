@@ -1,0 +1,182 @@
+[
+  {
+    "name": "fresh",
+    "observation": {
+      "version": 1,
+      "intent": "absent",
+      "charge": "absent",
+      "allocation": "none",
+      "ordinary": false,
+      "payload": false
+    },
+    "decision": "begin"
+  },
+  {
+    "name": "partial-intent",
+    "observation": {
+      "version": 1,
+      "intent": "partial",
+      "charge": "absent",
+      "allocation": "none",
+      "ordinary": false,
+      "payload": false
+    },
+    "decision": "finish-intent"
+  },
+  {
+    "name": "intent-only",
+    "observation": {
+      "version": 1,
+      "intent": "complete",
+      "charge": "absent",
+      "allocation": "none",
+      "ordinary": false,
+      "payload": false
+    },
+    "decision": "reserve"
+  },
+  {
+    "name": "unbound-charge",
+    "observation": {
+      "version": 1,
+      "intent": "complete",
+      "charge": "absent",
+      "allocation": "reserved",
+      "ordinary": false,
+      "payload": false
+    },
+    "decision": "bind"
+  },
+  {
+    "name": "partial-charge",
+    "observation": {
+      "version": 1,
+      "intent": "complete",
+      "charge": "partial",
+      "allocation": "reserved",
+      "ordinary": false,
+      "payload": false
+    },
+    "decision": "bind"
+  },
+  {
+    "name": "bound",
+    "observation": {
+      "version": 1,
+      "intent": "complete",
+      "charge": "complete",
+      "allocation": "reserved",
+      "ordinary": false,
+      "payload": false
+    },
+    "decision": "resume"
+  },
+  {
+    "name": "bound-payload",
+    "observation": {
+      "version": 1,
+      "intent": "complete",
+      "charge": "complete",
+      "allocation": "reserved",
+      "ordinary": false,
+      "payload": true
+    },
+    "decision": "resume"
+  },
+  {
+    "name": "unbound-payload",
+    "observation": {
+      "version": 1,
+      "intent": "complete",
+      "charge": "absent",
+      "allocation": "reserved",
+      "ordinary": false,
+      "payload": true
+    },
+    "decision": "refuse"
+  },
+  {
+    "name": "ordinary-state",
+    "observation": {
+      "version": 1,
+      "intent": "complete",
+      "charge": "complete",
+      "allocation": "reserved",
+      "ordinary": true,
+      "payload": false
+    },
+    "decision": "refuse"
+  },
+  {
+    "name": "foreign-intent",
+    "observation": {
+      "version": 1,
+      "intent": "invalid",
+      "charge": "absent",
+      "allocation": "none",
+      "ordinary": false,
+      "payload": false
+    },
+    "decision": "refuse"
+  },
+  {
+    "name": "foreign-charge",
+    "observation": {
+      "version": 1,
+      "intent": "complete",
+      "charge": "invalid",
+      "allocation": "reserved",
+      "ordinary": false,
+      "payload": false
+    },
+    "decision": "refuse"
+  },
+  {
+    "name": "foreign-row",
+    "observation": {
+      "version": 1,
+      "intent": "complete",
+      "charge": "absent",
+      "allocation": "other",
+      "ordinary": false,
+      "payload": false
+    },
+    "decision": "refuse"
+  },
+  {
+    "name": "row-before-intent",
+    "observation": {
+      "version": 1,
+      "intent": "absent",
+      "charge": "absent",
+      "allocation": "reserved",
+      "ordinary": false,
+      "payload": false
+    },
+    "decision": "refuse"
+  },
+  {
+    "name": "orphan-charge",
+    "observation": {
+      "version": 1,
+      "intent": "absent",
+      "charge": "complete",
+      "allocation": "none",
+      "ordinary": false,
+      "payload": false
+    },
+    "decision": "refuse"
+  },
+  {
+    "name": "payload-before-intent",
+    "observation": {
+      "version": 1,
+      "intent": "absent",
+      "charge": "absent",
+      "allocation": "none",
+      "ordinary": false,
+      "payload": true
+    },
+    "decision": "refuse"
+  }
+]

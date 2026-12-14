@@ -63,7 +63,7 @@ fn contributed_extension_manifest_installs_catalogue_operator() {
 fn flow_fixture_with_synapses_builds_dag_edges_and_ports() {
     let mut host = host_with_test_fixture();
     host.set_neuron_kind_infos_json(&test_kind_infos_json());
-    host.replace_host_snapshot(<FlowHostSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(include_str!("../../../../📚️examples/🗣️.dsl.semio")).expect("fixture"));
+    host.replace_host_snapshot(<FlowHostSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(include_str!("../../../../🗿️artifacts/🌊️flow/📚️examples/🎬️demo/🖼️assets/🗣️.dsl.semio")).expect("fixture"));
     assert!(!host.dag.graph.host_snapshot.edges.is_empty(), "synapses should become dag edges");
     let add = host.dag.graph.host_snapshot.nodes.iter().find(|node| node.id == "add").expect("add node");
     assert_eq!(add.inputs().len(), 2);
@@ -222,7 +222,7 @@ fn node_graph_extras_preserve_the_scene_contract_with_and_without_a_session() {
 #[test]
 fn borrowed_flow_dag_and_compiled_projection_equal_the_original_host(){
  let mut host=host_with_test_fixture();host.set_neuron_kind_infos_json(&test_kind_infos_json());
- host.replace_host_snapshot(<FlowHostSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(include_str!("../../../../📚️examples/🗣️.dsl.semio")).unwrap());
+ host.replace_host_snapshot(<FlowHostSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(include_str!("../../../../🗿️artifacts/🌊️flow/📚️examples/🎬️demo/🖼️assets/🗣️.dsl.semio")).unwrap());
  let dag=FlowHost::project_dag_snapshot(&host.host_snapshot,&host.kind_infos);
  assert_eq!(semio_framework_pack_json::to_json_string(&dag),semio_framework_pack_json::to_json_string(&host.dag.graph.host_snapshot));
  assert_eq!(FlowHost::project_compiled_wire_literal(&host.host_snapshot,&host.kind_infos),host.compiled_wire_literal());

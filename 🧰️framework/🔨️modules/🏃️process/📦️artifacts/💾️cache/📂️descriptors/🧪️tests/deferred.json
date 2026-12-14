@@ -1,0 +1,1 @@
+{"cases":[{"name":"opportunistic","defer":true,"wait":false,"result":"deferred"},{"name":"strict","defer":false,"wait":false,"result":"foreign"},{"name":"waiting","defer":true,"wait":true,"result":"foreign"}]}

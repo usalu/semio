@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-procedural-2d-editor-config",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261213T0000",
+ "origin": "g1-server",
+ "atMs": 1797155997031,
+ "digest": "a882657578e8c413",
+ "firstError": {
+  "code": "E0599",
+  "target": "lib:semio_s_artifact_procedural_2d_editor_config",
+  "message": "no method named `diff` found for enum `Generation2dConfigMutation` in the current scope",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/📦️packages/🦀️rust/../../🧪️tests/🔬️unit/🦀️.rs",
+  "line": 7
+ }
+}

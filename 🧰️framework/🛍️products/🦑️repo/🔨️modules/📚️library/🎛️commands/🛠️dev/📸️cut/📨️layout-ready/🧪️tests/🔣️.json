@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "mutation": "ready",
+      "outcome": "ready"
+    },
+    {
+      "mutation": "log",
+      "outcome": "ignored"
+    },
+    {
+      "mutation": "foreign-pid",
+      "outcome": "refused"
+    },
+    {
+      "mutation": "foreign-nonce",
+      "outcome": "refused"
+    },
+    {
+      "mutation": "foreign-cut",
+      "outcome": "refused"
+    },
+    {
+      "mutation": "foreign-profile",
+      "outcome": "refused"
+    },
+    {
+      "mutation": "foreign-activation",
+      "outcome": "refused"
+    },
+    {
+      "mutation": "port",
+      "outcome": "refused"
+    },
+    {
+      "mutation": "extra-field",
+      "outcome": "refused"
+    },
+    {
+      "mutation": "oversize",
+      "outcome": "refused"
+    },
+    {
+      "mutation": "malformed",
+      "outcome": "refused"
+    }
+  ]
+}

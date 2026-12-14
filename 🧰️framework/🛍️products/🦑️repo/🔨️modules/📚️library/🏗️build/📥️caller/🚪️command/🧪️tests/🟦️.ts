@@ -5,7 +5,11 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import vectors from "./🔣️.json";
 import schema from "./🧬️.json";
-import { bootstrapRepoCommandV1 } from "../🟦️.ts";
+import { bootstrapRepoCommandV1, publicRepoCommandV1 } from "../🟦️.ts";
+import { runSealedDoorV1 } from "../../../🏛️sealed/🚦️trampoline/🚀️launch/🟦️.ts";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import stamps from "../../../🧷️format-stamps/🔄️reexec/🧬️schema/🔣️.json";
 
 test("owned bootstrap launch binds the exact child root and preserves portable arguments", () => {
   expect(new Ajv({ strict: true }).validate(schema, vectors)).toBe(true);
@@ -39,4 +43,26 @@ test("real repository launcher preserves snapshot test-file flags", () => {
   const child = spawnSync(executable, args, { cwd: root, env: environment, encoding: "utf8", timeout: 30000 });
   expect(child.status, child.stderr).toBe(0);
   expect(JSON.parse(child.stdout).files.map((row: { file: string }) => row.file)).toEqual([file]);
+});
+
+test("an owned bootstrap child is a command of its own and never inherits the partition pin of its parent", () => {
+  const pinned = Object.fromEntries(stamps.$defs.Policy.const.replacementUnset.map(name => [name, "inherited"]));
+  const [, , child] = bootstrapRepoCommandV1("/root", ["run", "a:b"], { ...pinned, MARKER: "kept", SEMIO_SCRIPT_CAPABILITIES: "issued-envelope" });
+  for (const name of stamps.$defs.Policy.const.replacementUnset) expect(child[name], name).toBeUndefined();
+  expect(child.MARKER).toBe("kept");
+  expect(child.SEMIO_SCRIPT_CAPABILITIES).toBe("issued-envelope");
+});
+
+test("a command of its own gets the environment without the pin, a command that continues the same one keeps it", async () => {
+  const pinned = Object.fromEntries(stamps.$defs.Policy.const.replacementUnset.map(name => [name, "inherited"]));
+  const [, , own] = publicRepoCommandV1("/root", ["run", "a:b"], { ...pinned, MARKER: "kept" });
+  for (const name of stamps.$defs.Policy.const.replacementUnset) expect(own[name], name).toBeUndefined();
+  expect(own.MARKER).toBe("kept");
+  const directory = mkdtempSync(join(tmpdir(), "pin-"));
+  try {
+    const snapshot = join(directory, "snapshot");
+    writeFileSync(snapshot, "");
+    const code = await runSealedDoorV1({ launch: ["-e", "process.exit(process.env.SEMIO_SEALED_PARTITION_PIN==='pin'&&process.env.SEMIO_SEALED_PARTITION_DIGEST==='digest'?0:3)"], snapshotPath: snapshot, root: directory, environment: {}, readsGraph: false, pin: "pin", pinned: "digest", startReportMilliseconds: 50 });
+    expect(code).toBe(0);
+  } finally { rmSync(directory, { recursive: true, force: true }); }
 });

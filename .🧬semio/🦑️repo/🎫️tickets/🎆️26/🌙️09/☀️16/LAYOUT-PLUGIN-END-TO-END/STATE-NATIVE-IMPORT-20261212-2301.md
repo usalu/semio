@@ -1,0 +1,13 @@
+# Charged State Import on Darwin
+
+The disposable macOS fixture now goes through the normal Native child receiver under the destination's original State reservation. It stages the original inactive backing sparsely, resumes an exact prefix, verifies the complete SHA-256 independently with Python, publishes the child receipt under the actual exclusive Native child writer, records the receipt digest before mounting, and reads the original private State payload from the mounted child. A second activation opened the same image and recovered the identical reservation. The staged name was gone after transfer. This test passed in 35.9 seconds in run `20261212T230018668Z-69725-ihznpn`, then passed in 22.9 seconds in the sealed run `20261212T230114732Z-71106-6zskqx` on source `3ce6fd2da951`. Times describe individual fixture runs.
+
+The Native import performs same-volume, no-replacement link installation. The original inode and digest are verified under the writer. Both names can exist temporarily after interruption. Recovery requires exactly those two links, flushes the destination parent, verifies the complete destination digest, unlinks the staged name, and flushes its parent. Foreign files or extra links refuse adoption. The sealed focused import test passed on source `f6c32bdb0db1` (run `20261212T230018677Z-69727-s4ueeo`), including injected interruption between link and unlink. Receipt publication completes only matching bytes under the genuine child writer. Activation pins the verified backing and receipt to the exact State reservation and blocks ordinary admission until completion.
+
+The verified mounted child is available only in the callback of the real State activation and Native receiver. Runtime support here uses the Darwin mounted-image backend. The fixed-directory backend uses a different representation and this raw image import does not exercise it.
+
+The successful fixture leaves the reservation reserved. Binding the inner data to the new canonical destination, writing the outer State binding, committing the reserved charge, and finishing the admission fence are still required. The former State and live Products data were not touched. Neither Layout app journey has been retried past the Products gate.
+
+See the [earlier publication recovery contract and evidence](STATE-PUBLICATION-RECOVERY-20261212-2248.md), [receiver ownership audit](DARWIN-RECEIVER-IMPORT-TRACE.md), and [receipt publication proof](NATIVE-RECEIPT-PUBLICATION.md).
+
+A current read-only replica status query confirmed origin `g1-m17` is retired and the daemon is stopped. The recorded convergence timestamp predates this work. No re-enrollment, republish or Git mutation was attempted.

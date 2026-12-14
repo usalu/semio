@@ -1,0 +1,13 @@
+# Basement North window opening output
+
+December 12, 2026 at 19:40 UTC.
+
+The private House writer now connects the first Basement North window point #963 to the reused direction, explicit axis #964, wall-relative placement #965, shared rectangle profile position #929, body #966–967, representation and definition #968–969, opening product #970 and host void relationship #971. The profile axis and current append predecessor are checked separately. Door and window openings share the funded rectangle, extrusion, shape, product and void row logic while retaining the source and same-writer custody of their own receipts. The window fixture covers denial, one-item progression, exact IDs, same-writer replay and late body replay. Cargo has not executed it.
+
+The exact private candidate is `house-bcf-basement-north-window-opening-output`, inventory `663d053fc7aaf9d0f9f9254e1c1b09f1f07649519e8522410c1282d3be8a56d2`. Guarded inspection verified 174 paths and the syntax/method audit parsed 159 Rust files with zero unconditional collisions. Runs `20261212T194034061Z-51471-aga1y6` and `20261212T194034061Z-51470-aa8ngp`. [Placement review](ifc-straight-opening-placement.md) [Body review](north-window-opening-body-review.md)
+
+IfcOpenShell verified the actual opening and all referenced entities in both pinned House captures. It rejected a foreign profile axis and a foreign host in each. Run `20261212T193933412Z-50435-c9owcg`. The current typed placement path requires an explicit source direction with an exact previously issued match. Standard inherited-direction placement and new direction issuance still need their own paths. The actual window fill, deferred product links and remaining authored openings are open.
+
+A separate private cursor now owns the point payload before comparison and traverses the actual sealed issued-point index. It can resume after a prior miss when a new point is appended. The staged Rust fixture has not run. Exact work accounting, source-bound admission and cancellation tests, point publication and caller integration remain open. The mounted editor's 64-unit loan still cannot fund the older atomic checks. [Point-scan custody report](ifc-point-scan-custody-prerequisite.md)
+
+At 19:40 UTC this retired origin reported 449 MB physically free and the fleet reported zero ready, two working, nine silent, seven offline and one absent. The Mac stayed off builds. Fresh hosted House, Office, edited Demo persistence and camera/archive, same-run IFC-backed BCF, registered Stdio, WGPU House navigation and reopen, and full paid cold House remain unverified. [Prior checkpoint](bim-basement-north-window-anchor-1931.md)

@@ -1,0 +1,20 @@
+{
+  "previousOpening": "o-b-light-n1",
+  "previousIndex": 1,
+  "opening": "o-b-light-n2",
+  "openingIndex": 2,
+  "wall": "w-b-north",
+  "wallIndex": 7,
+  "fill": 997,
+  "point": 998,
+  "axis": 999,
+  "placement": 1000,
+  "hostPlacement": 641,
+  "up": 522,
+  "direction": 936,
+  "anchor": [
+    1.8,
+    8,
+    1.75
+  ]
+}

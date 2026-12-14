@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "domain": "canvas-original-socket/v1",
+  "sessions": [
+    "socket-a",
+    "socket-b"
+  ],
+  "cases": [
+    {
+      "id": "same-live-socket",
+      "opened": "socket-a",
+      "reply": "socket-a",
+      "current": "socket-a",
+      "accepted": true
+    },
+    {
+      "id": "late-after-reconnect",
+      "opened": "socket-a",
+      "reply": "socket-a",
+      "current": "socket-b",
+      "accepted": false
+    },
+    {
+      "id": "cross-socket-reply",
+      "opened": "socket-a",
+      "reply": "socket-b",
+      "current": "socket-b",
+      "accepted": false
+    },
+    {
+      "id": "new-socket",
+      "opened": "socket-b",
+      "reply": "socket-b",
+      "current": "socket-b",
+      "accepted": true
+    }
+  ],
+  "digests": [
+    "31a2c1ff79a0baaf43a1787f1a1491331791dc7a09acd3ae42dc569f3158e956",
+    "0eeaed6b2bc84216c6df36d7da337fa7ab1e1a493147ba39829a01df95fd532d"
+  ]
+}

@@ -156,7 +156,7 @@ test("a waiting promoter can be cancelled, and the transpiler agrees with the in
  const abort=new AbortController();
  const holder=w.run({step:async(name:string)=>{if(name==="capture")await new Promise(accept=>setTimeout(accept,300));}});
  await new Promise(accept=>setTimeout(accept,60));
- const waiter=w.run({signal:abort.signal});setTimeout(()=>abort.abort(new Error("stopped")),80);
+ const waiter=w.run({signal:abort.signal,policy:{...w.policy,promotion:{...w.policy.promotion,agedMilliseconds:0}}});setTimeout(()=>abort.abort(new Error("stopped")),80);
  await expect(waiter).rejects.toThrow("stopped");
  expect((await holder).status).toBe("promoted");
  for(const item of syntaxCorpus.cases){
@@ -399,4 +399,17 @@ test("a load-timeout of the candidate keeps the running snapshot, writes no bloc
  expect(out.status).toBe("load-timeout");expect(out.rows).toEqual([]);
  expect(readSealedBlockedV1(w.entry)).toBeUndefined();expect(readSealedPointerV1(w.entry)!.digest).toBe(before);
  expect(w.notices.join("")).toMatch(/not a file fault[\s\S]*kein Dateifehler/u);expect(w.notices.join("")).toContain("240000 ms in 3 attempt(s)");
+});
+
+test("current commands are the declared release-critical verbs, matched after the leading words and the options, and promote a drifted tree whatever the check record and quiet time say",async()=>{
+ const{sealedCurrentCommandV1,sealedExplicitActionV1}=await import("../../🟦️.ts");
+ expect(policyData.promotion.current.length).toBeGreaterThan(0);
+ for(const argv of[["repo","run","repo-mcp:install"],["run","repo-mcp:install"],["repo","--language=en","run","--json","repo-mcp:install"],["run","repo:install","--force"]])expect(sealedCurrentCommandV1(argv),argv.join(" ")).toBe(true);
+ for(const argv of[["repo","run","repo-mcp:build"],["repo","install"],["repo","tools","list"],["repo","run"],[]])expect(sealedCurrentCommandV1(argv),argv.join(" ")).toBe(false);
+ const now=1_000_000,base={now,promotedAtMs:now-1000,checked:{atMs:now-1,drifted:false},restarted:false,changedAtMs:()=>now,blocked:()=>false};
+ expect(sealedExplicitActionV1({...base,drifted:()=>true}),"an ordinary command runs the snapshot while the drift is fresh and unchecked").toMatchObject({action:"run",probed:false});
+ expect(sealedExplicitActionV1({...base,drifted:()=>true,current:true})).toMatchObject({action:"promote",probed:true,drifted:true});
+ expect(sealedExplicitActionV1({...base,drifted:()=>false,current:true}),"an unchanged tree needs no promotion").toMatchObject({action:"run",drifted:false});
+ expect(sealedExplicitActionV1({...base,drifted:()=>true,blocked:()=>true}),"an ordinary command runs the last good snapshot of a blocked tree").toMatchObject({action:"run"});
+ expect(sealedExplicitActionV1({...base,drifted:()=>true,blocked:()=>true,current:true}),"a current command asks the promotion, which reports the block and refuses the command").toMatchObject({action:"promote"});
 });

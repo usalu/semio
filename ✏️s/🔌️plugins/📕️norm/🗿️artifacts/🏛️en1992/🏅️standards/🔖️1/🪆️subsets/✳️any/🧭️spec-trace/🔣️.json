@@ -2389,5 +2389,284 @@
     "de": "Zeilen auf Dokumentebene der Ableitungswurzel: doppelte Kennungen und Ausgabe des Nationalen Anhangs; vom Nachweis-Crate aus nicht erreichbar."
    }
   }
+ ],
+ "sections": [
+  {
+   "id": "materials",
+   "specIds": [
+    "M-01",
+    "M-02",
+    "M-03",
+    "M-04",
+    "M-05",
+    "M-06",
+    "M-07",
+    "M-08",
+    "M-09",
+    "M-10",
+    "M-11",
+    "M-12",
+    "M-13",
+    "M-14",
+    "D-01",
+    "D-02",
+    "D-03",
+    "D-04",
+    "D-05",
+    "D-06",
+    "D-07"
+   ],
+   "title": {
+    "de": "Werkstoffe und Dauerhaftigkeit",
+    "en": "Materials and durability"
+   }
+  },
+  {
+   "id": "analysis",
+   "specIds": [
+    "A-01",
+    "A-02",
+    "A-03",
+    "A-04",
+    "A-05",
+    "A-06",
+    "A-07",
+    "A-08",
+    "A-09",
+    "A-10",
+    "A-11",
+    "A-12",
+    "A-13",
+    "A-14",
+    "A-15",
+    "A-16"
+   ],
+   "title": {
+    "de": "Tragwerksberechnung",
+    "en": "Structural analysis"
+   }
+  },
+  {
+   "id": "resistance",
+   "specIds": [
+    "S-01",
+    "S-02",
+    "S-03",
+    "S-04",
+    "S-05",
+    "S-06",
+    "S-07",
+    "S-08",
+    "S-09",
+    "S-10",
+    "ST-01",
+    "ST-02",
+    "ST-03",
+    "ST-04",
+    "PA-01"
+   ],
+   "title": {
+    "de": "Querschnittswiderstand und Kraftübertragung",
+    "en": "Section resistance and force transfer"
+   }
+  },
+  {
+   "id": "shear",
+   "specIds": [
+    "V-01",
+    "V-02",
+    "V-03",
+    "V-04",
+    "V-05",
+    "V-06",
+    "V-07",
+    "V-08",
+    "T-01",
+    "T-02",
+    "T-03",
+    "T-04",
+    "P-01",
+    "P-02",
+    "P-03",
+    "P-04",
+    "P-05",
+    "P-06",
+    "P-07"
+   ],
+   "title": {
+    "de": "Querkraft, Torsion und Durchstanzen",
+    "en": "Shear, torsion and punching"
+   }
+  },
+  {
+   "id": "reinforcement",
+   "specIds": [
+    "B-01",
+    "B-02",
+    "B-03",
+    "B-04",
+    "B-05",
+    "B-06",
+    "B-07",
+    "B-08",
+    "B-09",
+    "DT-01",
+    "DT-02",
+    "DT-03",
+    "DT-04",
+    "DT-05",
+    "DT-06",
+    "DT-07",
+    "DT-08",
+    "DT-09",
+    "DT-10",
+    "DT-11",
+    "DT-12",
+    "DT-13",
+    "DT-14"
+   ],
+   "title": {
+    "de": "Bewehrung und konstruktive Regeln",
+    "en": "Reinforcement and detailing"
+   }
+  },
+  {
+   "id": "serviceability",
+   "specIds": [
+    "SL-01",
+    "SL-02",
+    "SL-03",
+    "SL-04",
+    "SL-05",
+    "SL-06",
+    "SL-07",
+    "SL-08",
+    "SL-09"
+   ],
+   "title": {
+    "de": "Gebrauchstauglichkeit",
+    "en": "Serviceability"
+   }
+  },
+  {
+   "id": "fatigue",
+   "specIds": [
+    "F-01",
+    "F-02",
+    "F-03",
+    "F-04",
+    "F-05",
+    "F-06",
+    "F-07"
+   ],
+   "title": {
+    "de": "Ermüdung",
+    "en": "Fatigue"
+   }
+  },
+  {
+   "id": "prestress",
+   "specIds": [
+    "PR-01",
+    "PR-02",
+    "PR-03",
+    "PR-04",
+    "PR-05",
+    "PR-06",
+    "PR-07",
+    "PR-08",
+    "PR-09",
+    "PR-10"
+   ],
+   "title": {
+    "de": "Vorspannung",
+    "en": "Prestressing"
+   }
+  },
+  {
+   "id": "fire",
+   "specIds": [
+    "R-01",
+    "R-02",
+    "R-03",
+    "R-04",
+    "R-05",
+    "R-06",
+    "R-07",
+    "R-08"
+   ],
+   "title": {
+    "de": "Brandschutzbemessung",
+    "en": "Fire design"
+   }
+  },
+  {
+   "id": "bridges",
+   "specIds": [
+    "BR-01",
+    "BR-02",
+    "BR-03",
+    "BR-04",
+    "BR-05",
+    "BR-06",
+    "BR-07",
+    "BR-08",
+    "BR-09"
+   ],
+   "title": {
+    "de": "Brücken",
+    "en": "Bridges"
+   }
+  },
+  {
+   "id": "liquid",
+   "specIds": [
+    "LQ-01",
+    "LQ-02",
+    "LQ-03",
+    "LQ-04",
+    "LQ-05",
+    "LQ-06",
+    "LQ-07",
+    "LQ-08"
+   ],
+   "title": {
+    "de": "Flüssigkeitsbehälter",
+    "en": "Liquid-retaining structures"
+   }
+  },
+  {
+   "id": "fasteners",
+   "specIds": [
+    "FA-01",
+    "FA-02",
+    "FA-03",
+    "FA-04",
+    "FA-05",
+    "FA-06",
+    "FA-07",
+    "FA-08",
+    "FA-09",
+    "FA-10",
+    "FA-11",
+    "FA-12",
+    "FA-13",
+    "FA-14"
+   ],
+   "title": {
+    "de": "Befestigungen in Beton",
+    "en": "Fastenings in concrete"
+   }
+  },
+  {
+   "id": "integrity",
+   "specIds": [
+    "DI-01"
+   ],
+   "title": {
+    "de": "Dokumentintegrität",
+    "en": "Document integrity"
+   }
+  }
  ]
 }

@@ -20,7 +20,8 @@
      "cache-images"
     ],
     "explicitClasses": [
-     "implementation"
+     "implementation",
+     "stale-daemon"
     ],
     "implementation": {
      "variable": "SEMIO_REPO_SEAL",
@@ -144,6 +145,13 @@
      "graceMilliseconds": 5000,
      "maximumTerminated": 64
     },
+    "staleDaemon": {
+     "minimumUptimeMilliseconds": 300000,
+     "identityToleranceMilliseconds": 2000,
+     "graceMilliseconds": 20000,
+     "waitingPrefix": "waiting",
+     "beat": [".cache", "f", "boot", "beat.json"]
+    },
     "cacheImages": {
      "arguments": [
       "cache",
@@ -156,7 +164,13 @@
       "products"
      ],
      "imageName": "fixed.dmg",
-     "maximumMilliseconds": 3600000
+     "maximumMilliseconds": 3600000,
+     "floorBytes": 25769803776,
+     "floorShareOfVolume": 0.25
+    },
+    "pressure": {
+     "classes": ["cache-images"],
+     "cooldownMilliseconds": 1200000
     },
     "maximumKeptItems": 200
    }
@@ -526,6 +540,42 @@
       "en": "it did not end after the termination",
       "de": "es endete nach der Beendigung nicht"
      },
+     "reason.daemon-candidate-waiting": {
+      "en": "the replica daemon runs older code than its worktree and waits to adopt the newer code (its own check is refused or deferred), so it restarts and its supervisor starts the worktree code",
+      "de": "der Replika-Daemon läuft mit älterem Code als sein Arbeitsverzeichnis und wartet darauf, den neueren Code zu übernehmen (seine eigene Prüfung ist abgelehnt oder verschoben), darum startet er neu und sein Supervisor startet den Code des Arbeitsverzeichnisses"
+     },
+     "reason.daemon-candidate-ready": {
+      "en": "the replica daemon runs older code than its worktree and the newer code passed its check, so it restarts and its supervisor starts the worktree code",
+      "de": "der Replika-Daemon läuft mit älterem Code als sein Arbeitsverzeichnis und der neuere Code hat die Prüfung bestanden, darum startet er neu und sein Supervisor startet den Code des Arbeitsverzeichnisses"
+     },
+     "reason.daemon-no-candidate": {
+      "en": "the replica daemon knows no newer code than it runs: a restart would change nothing",
+      "de": "der Replika-Daemon kennt keinen neueren Code als den, den er ausführt: ein Neustart änderte nichts"
+     },
+     "reason.daemon-candidate-fails": {
+      "en": "the newer code of the worktree fails its own check (see the attestation): a restart would run the old code again",
+      "de": "der neuere Code des Arbeitsverzeichnisses besteht seine Prüfung nicht (siehe Attestierung): ein Neustart führte wieder den alten Code aus"
+     },
+     "reason.daemon-young": {
+      "en": "the replica daemon started less than the minimum uptime ago",
+      "de": "der Replika-Daemon wurde vor weniger als der Mindestlaufzeit gestartet"
+     },
+     "reason.daemon-absent": {
+      "en": "no replica daemon runs here: its supervisor starts it",
+      "de": "hier läuft kein Replika-Daemon: sein Supervisor startet ihn"
+     },
+     "reason.daemon-identity-unknown": {
+      "en": "the process of the replica daemon cannot be identified by its creation time (a reused process id is never signalled)",
+      "de": "der Prozess des Replika-Daemons lässt sich nicht an seiner Startzeit erkennen (eine wiederverwendete Prozess-ID wird nie signalisiert)"
+     },
+     "reason.daemon-attest-unknown": {
+      "en": "the attestation of this worker cannot be read from the fleet store",
+      "de": "die Attestierung dieses Workers lässt sich nicht aus dem Flottenspeicher lesen"
+     },
+     "reason.daemon-self": {
+      "en": "this collection runs below the replica daemon and never ends it",
+      "de": "diese Sammlung läuft unterhalb des Replika-Daemons und beendet ihn nie"
+     },
      "item.kept": {
       "en": "Kept {path}: {bytes} ({reason}).",
       "de": "{path} behalten: {bytes} ({reason})."
@@ -553,6 +603,14 @@
      "item.cache-images-pressure": {
       "en": "The host volume has {free} free, {missing} below its reserve of {reserve}; the cache collection of the images runs.",
       "de": "Das Hostvolume hat {free} frei, {missing} unter seiner Reserve von {reserve}; die Cache-Sammlung der Images läuft."
+     },
+     "item.cache-images-inventory": {
+      "en": "Oversize cache images before the collection (largest first): {images}.",
+      "de": "Übergroße Cache-Images vor der Sammlung (größte zuerst): {images}."
+     },
+     "worker.pressure": {
+      "en": "Disk pressure on this worker ({free} free, floor {floor}): the cache collection starts on its own as request {id}.",
+      "de": "Platzdruck auf diesem Worker ({free} frei, Untergrenze {floor}): die Cache-Sammlung startet selbstständig als Anfrage {id}."
      },
      "item.cache-images-done": {
       "en": "The cache collection of the images ended; the host volume gained {bytes}.",

@@ -60,16 +60,20 @@ test("only bytes that the fleet published before can be a stale copy: published 
  }finally{await closeReplicaV1(a);await closeReplicaV1(b);}
 },120_000);
 
-test("an old file whose bytes the fleet never published is an edit in the publish round itself, not a stale copy",async()=>{
+for(const [label,age] of [["an hour",3_600_000],["forty days",3_456_000_000]] as const)test(`a file written ${label} before its base is a stale copy even when the fleet never published its bytes: it is not published and the head is applied over it`,async()=>{
  const {a,b,second,first,clock,events,write,settle}=await world();
  try{
   write(first,committed);await settle();
   write(first,applied);await settle();
+  const head=b.files.get(path)?.sha256;
   clock.now+=600_000;
   writeFileSync(join(second,path),"work of the evening before, never published\n");
-  const long=new Date(Date.now()-3_600_000);utimesSync(join(second,path),long,long);
-  expect((await publishOnceV1(b)).published).toBe(1);
-  expect(events.some(event=>event.event==="stale-base-write")).toBe(false);
+  const long=new Date(Date.now()-age);utimesSync(join(second,path),long,long);
+  expect((await publishOnceV1(b)).published).toBe(0);
+  expect(events.find(event=>event.event==="stale-base-write")?.path).toBe(path);
+  expect(b.files.get(path)?.sha256).toBe(head);
+  await followOnceV1(b);
+  expect(readFileSync(join(second,path),"utf8")).toBe(applied);
  }finally{await closeReplicaV1(a);await closeReplicaV1(b);}
 },120_000);
 

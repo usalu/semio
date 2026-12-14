@@ -73,6 +73,9 @@ def reclaim_of(policy, level, free, marks):
     args = ["cache", "gc", "--reclaim=%d" % reclaim]
     if rule["areas"]:
         args.append("--area=" + ",".join(rule["areas"]))
+    elif rule["excludedAreas"]:
+        args.append("--except=" + ",".join(rule["excludedAreas"]))
+        args.append("--within=" + str(rule["runMaximumMilliseconds"] // 1000))
     return reclaim, args
 
 

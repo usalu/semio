@@ -103,7 +103,7 @@ test("every case of the language-agnostic fixture answers as written, inside the
   const time=clock();let tries=0;const controller=new AbortController(),extra=row as {localWaitMilliseconds?:number};
   const answer=await awaitBeyondHostV1<Row>({crate:"c",now:time.now,sleep:time.sleep,signal:controller.signal,...extra.localWaitMilliseconds===undefined?{}:{localWaitMilliseconds:()=>extra.localWaitMilliseconds},attempt:async()=>{const step=row.repeat===true?row.attempts[0]!:row.attempts[Math.min(tries,row.attempts.length-1)]!;tries++;if(step==="cancelled")controller.abort();return step==="done"?{kind:"done"}:local(step);},queue:async()=>undefined,report:()=>undefined});
   expect(answer.kind==="done"?"done":answer.reason,row.name).toBe(row.result);
-  if("tries" in row)expect(tries,row.name).toBe(row.tries);
+  if("tries" in row)expect(tries,row.name).toBe((row.tries) as never);
   if("minimumTries" in row)expect(tries,row.name).toBeGreaterThanOrEqual(row.minimumTries as number);
   expect(time.now(),row.name).toBeLessThanOrEqual(extra.localWaitMilliseconds===undefined?cases.claimMilliseconds:(row as {maximumWindow?:number}).maximumWindow??cases.claimMaximumMilliseconds);
  }

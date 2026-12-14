@@ -19,6 +19,8 @@ pub mod change_zone_label_en;
 pub mod change_zone_label_de;
 #[path = "../🟢change-zone-usage-profile/🦀️.rs"]
 pub mod change_zone_usage_profile;
+#[path = "../🌀change-zone-fan-schedule/🦀️.rs"]
+pub mod change_zone_fan_schedule;
 #[path = "../🔵change-zone-occupants/🦀️.rs"]
 pub mod change_zone_occupants;
 //#endregion 🪢️Mounts

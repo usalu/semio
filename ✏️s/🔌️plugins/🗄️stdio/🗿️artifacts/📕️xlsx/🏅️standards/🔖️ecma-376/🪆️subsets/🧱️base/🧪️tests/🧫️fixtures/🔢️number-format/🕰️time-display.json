@@ -1,0 +1,64 @@
+{
+  "cells": [
+    {
+      "format": 20,
+      "value": 0,
+      "display": "0:00"
+    },
+    {
+      "format": 20,
+      "value": 0.5,
+      "display": "12:00"
+    },
+    {
+      "format": 20,
+      "value": 0.999,
+      "display": "23:58"
+    },
+    {
+      "format": 21,
+      "value": 0,
+      "display": "0:00:00"
+    },
+    {
+      "format": 21,
+      "value": 0.5,
+      "display": "12:00:00"
+    },
+    {
+      "format": 21,
+      "value": 0.7503472222222223,
+      "display": "18:00:30"
+    },
+    {
+      "format": 45,
+      "value": 0,
+      "display": "00:00"
+    },
+    {
+      "format": 45,
+      "value": 0.0208333333333333,
+      "display": "30:00"
+    },
+    {
+      "format": 45,
+      "value": 0.999,
+      "display": "58:34"
+    },
+    {
+      "format": 46,
+      "value": 0,
+      "display": "0:00:00"
+    },
+    {
+      "format": 46,
+      "value": 1.5,
+      "display": "36:00:00"
+    },
+    {
+      "format": 46,
+      "value": 2.25,
+      "display": "54:00:00"
+    }
+  ]
+}

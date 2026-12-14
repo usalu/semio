@@ -1,0 +1,14 @@
+{
+ "$comment": "Checkout snapshots as found on g1-server at 05:50: one 19.7 GiB snapshot (c0bc0d16846e) whose holder pid 573 is dead. Rows: id, hours since last use, holder (none, dead pid, live pid recorded after its start, live pid recorded before its start = pid reuse). With retained 3 and a quiet time of 10 minutes only a snapshot beyond the 3 newest, quiet, with no holder that is still the recording process, goes.",
+ "retained": 3,
+ "quietMs": 600000,
+ "rows": [
+  {"id": "a00000000001", "hours": 0.0167, "holder": "none"},
+  {"id": "a00000000002", "hours": 1, "holder": "none"},
+  {"id": "a00000000003", "hours": 2, "holder": "none"},
+  {"id": "a00000000004", "hours": 0.0167, "holder": "none"},
+  {"id": "a00000000005", "hours": 3, "holder": "dead"},
+  {"id": "a00000000006", "hours": 4, "holder": "live"},
+  {"id": "a00000000007", "hours": 5, "holder": "reused"}
+ ]
+}

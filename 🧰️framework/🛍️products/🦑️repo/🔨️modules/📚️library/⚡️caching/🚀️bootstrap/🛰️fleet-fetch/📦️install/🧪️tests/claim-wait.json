@@ -1,0 +1,23 @@
+[
+ {
+  "name": "held then lapsed twice",
+  "claim": "held",
+  "await": "lapsed",
+  "replies": 2,
+  "waits": 1
+ },
+ {
+  "name": "held then timeout twice",
+  "claim": "held",
+  "await": "timeout",
+  "replies": 2,
+  "waits": 1
+ },
+ {
+  "name": "stored without an install manifest",
+  "claim": "stored",
+  "await": null,
+  "replies": 0,
+  "waits": 0
+ }
+]

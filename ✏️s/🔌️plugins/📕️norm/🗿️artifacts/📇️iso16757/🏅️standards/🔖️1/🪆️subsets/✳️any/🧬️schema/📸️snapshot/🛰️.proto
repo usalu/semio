@@ -19,3 +19,22 @@ message Iso16757Snapshot {
   // @state artifact
   string exchange_process = 8;
 }
+
+enum Iso16757RecognitionResult {
+  ISO16757_RECOGNITION_RESULT_UNSPECIFIED = 0;
+  ISO16757_RECOGNITION_RESULT_RECOGNIZED = 1;
+  ISO16757_RECOGNITION_RESULT_NOT_RECOGNIZED = 2;
+}
+
+message Iso16757RecognitionAssessment {
+  Iso16757RecognitionResult result = 1;
+  string assessed_class_id = 2;
+  string assessed_geometry_fingerprint = 3;
+  string assessor = 4;
+  string assessed_at = 5;
+}
+
+message Iso16757Type5Evidence {
+  string geometry_id = 1;
+  Iso16757RecognitionAssessment recognition = 2;
+}

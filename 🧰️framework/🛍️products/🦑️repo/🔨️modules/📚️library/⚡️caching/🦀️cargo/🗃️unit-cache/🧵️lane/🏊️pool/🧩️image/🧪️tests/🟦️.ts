@@ -188,7 +188,7 @@ test("an explicit free-space minimum sizes a new or quiet compiler lane",async()
    const result=await ensureLaneImageV1(w.root,id,ports,w.fake,sample.requiredFreeGiB*GiB);
    const capacity=nativeImageShardFoldV1(readNativeImageShardLedgerV1(w.directory)).get(id)!.capacityBytes/GiB;
    const oracle=database.query("select (?1 - ?2 >= ?3) = (?4 = 0) as passes").get(capacity,sample.usedGiB,sample.requiredFreeGiB,sample.holders) as {passes:number};
-   expect(result.kind,sample.name).toBe(sample.outcome);
+   expect(result.kind,sample.name).toBe((sample.outcome) as never);
    expect(oracle.passes,sample.name).toBe(1);
    expect(readLanePeaksV1(w.root)).toEqual({});
   }

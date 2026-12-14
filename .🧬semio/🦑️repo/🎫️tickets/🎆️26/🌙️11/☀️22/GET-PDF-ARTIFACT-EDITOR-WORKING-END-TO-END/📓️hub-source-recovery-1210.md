@@ -1,0 +1,5 @@
+# Hub source recovery audit
+
+The published Hub binary remains at `.cache/b/r/m/published/7cb6695968439acbf5d2/release/os-hub`. The managed checkout snapshot directory did not contain `b0164726da11` at inspection; its only visible cut was `66f0cadfaf51`. Sidecar replica receipts inspected identify other digests (`cc0d8fcec26f`, `c7e62625472c`, `d9fb4e9f268b`), not the missing cut. Those receipts do not prove recovery of it.
+
+`withPublishedLocalHubHostV1` can open a published executable without compiling, but does not attach retained source. The retained trusted catalog requires a held authenticated checkout source, source-matched retained assets, source rows and actor/compilation validation. The snapshot-source Hub owner also enters the admitted build and checks its completed capture against the publication. Neither the binary nor a successful Cargo observation alone satisfies that chain. No supported exact-cut reconstruction was found. A verified recovery of the original snapshot, or a fresh source-bound build and catalog, remains necessary; no heavy action or cache mutation was performed.

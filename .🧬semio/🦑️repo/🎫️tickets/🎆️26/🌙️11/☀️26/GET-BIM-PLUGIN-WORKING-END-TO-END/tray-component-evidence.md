@@ -1,0 +1,13 @@
+# Lighting tray frontier
+
+After WC occurrence #2307, the next authored source is mep_elements ordinal 0, mep-tray-living, system Lighting, storey st-ground. It has a 0.1 by 0.05 m rectangular tray section and path (5.5, 2.5, 2.6) to (8, 2.5, 2.6). Both retained IFC captures agree on mesh #2308–2309, body #2310, path polyline #2311, axis #2312, product shape #2313, local placement #2314 and IFCCABLECARRIERSEGMENT #2315; shape property/set/type follow at #2316–2318 and system relations #2319–2321.
+
+verify-straight-tray.mjs independently reconstructs warm rectangular ring, triangle order, signed-volume winding and first-seen weld from the source, matching 8 ordered vertices and 12 faces in both captures. SHA-256 6bba1836d94410934b98b19c5e38a6df2067c60b63bcd2e071f6e0f651945bfe.
+
+The private flat ifc-original-straight-tray-source.rs SHA-256 8ed2bc90884b7ef4a8f2c8d9adab17da39c2ddda1fb4bb4da5023cef22073cc7 proves source custody, lends identity, axis points and dimensions and enumerates one funded triangle at a time; it explicitly rejects paths other than two axis-aligned horizontal points. ifc-original-straight-tray-weld.rs SHA-256 8c29e7d2555a3d8b3dc948288c4d456122bd65b3ed64fa18e4aa32aafc4278ba adapts the ordered weld. tray-source-fixture-splice.rs SHA-256 be24821596bb0cfb79d8502f46a7d15b1e441b1ece7f0836ed863d1c556f1031 exercises those pieces. Rustfmt parsed the candidates; no Rust build or fixture execution was performed.
+
+The full IFC occurrence remains unfinished: it still requires source-authenticated WC predecessor custody, mesh writer integration, axis polyline and shape assembly, product and type writers.
+
+The bounded WC empty-override receipt is staged in wc-empty-overrides-delta (updates SHA-256 379f6aa3cfaf2c3c0198bbed4942a8a8331dacb014b22def5e3f1be4b2546d18). The source-authenticated IFC mesh handoff is in tray-mesh-handoff-delta (SHA-256 6a96a7bdab025396d536d0e30a2a72fd50c242fa0004eca44b4888baf81646c1). The latter was mounted into private inventory df323109f8ad746b866d00bdb1d5ac5a7d3e71063a188abe7c66e7492b32df61.
+
+Against that mounted cut, tray-body-axis-delta (updates SHA-256 eb09ead6e492f76ed18d7355c9a71e304d13610329049594f9ccfe571414e4f4) adds paid same-storey source comparison, cached source axis points, polyline, Body and Curve3D Axis representations, ordered definition and local placement. tray-body-fixture-splice.rs SHA-256 e15747a0bbd146c2bb79e4442e59334f43bc2fff40a709eeeb407a62e41840d9 checks resulting definition #2313 and placement #2314. Rustfmt parsed the delta; it has not been typechecked or executed. The tray occurrence and type writers remain separate work.

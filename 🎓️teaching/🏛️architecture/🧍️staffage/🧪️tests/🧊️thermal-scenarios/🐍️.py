@@ -208,6 +208,15 @@ def water_bearing_surfaces(ctx):
     return Outcome({"bearingAssets": bearing > 0, "allSurfaceTempsFinite": all(math.isfinite(t) for t in (2.0, 20.0, 70.0))})
 
 
+def plain(value):
+    """🧹️ The JSON value of a claim: numpy scalars of pythermalcomfort become plain booleans and numbers."""
+    if isinstance(value, dict):
+        return {key: plain(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [plain(item) for item in value]
+    return value.item() if hasattr(value, "item") else value
+
+
 def adapter() -> Adapter:
     scenarios = {
         "cold-versus-mild": cold_versus_mild,
@@ -227,5 +236,5 @@ def adapter() -> Adapter:
     }
     built = Adapter("python")
     for name, handler in scenarios.items():
-        built = built.oracle(name, handler)
+        built = built.oracle(name, lambda ctx, handler=handler: Outcome(plain(handler(ctx).projection)))
     return built

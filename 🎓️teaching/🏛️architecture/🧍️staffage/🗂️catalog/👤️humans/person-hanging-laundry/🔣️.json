@@ -2908,7 +2908,7 @@
               },
               "forearm-l": {
                 "angleDeg": 100.03456,
-                "twistDeg": 8e-05
+                "twistDeg": 0.00008
               },
               "hand-l": {
                 "angleDeg": 12.02519,
@@ -3217,7 +3217,7 @@
               },
               "forearm-l": {
                 "angleDeg": 105.72787,
-                "twistDeg": -7e-05
+                "twistDeg": -0.00007
               },
               "hand-l": {
                 "angleDeg": 3.24964,
@@ -5340,68 +5340,68 @@
             "ease": "smooth",
             "bones": {
               "torso": {
-                "angleDeg": 2.57999
+                "angleDeg": 3.84017
               },
               "neck": {
-                "angleDeg": -5.55138
+                "angleDeg": -5.94939
               },
               "head": {
-                "angleDeg": -13.25566
+                "angleDeg": -13.91598
               },
               "clavicle-l": {
-                "angleDeg": -2.22692
+                "angleDeg": -2.61108
               },
               "upper-arm-l": {
-                "angleDeg": 92.54352,
-                "abductionDeg": 5.23344,
-                "twistDeg": 2.26223
+                "angleDeg": 94.09249,
+                "abductionDeg": 5.18605,
+                "twistDeg": 2.278
               },
               "forearm-l": {
-                "angleDeg": 60.44857,
-                "twistDeg": 0.00025
+                "angleDeg": 59.53629,
+                "twistDeg": 0.00003
               },
               "hand-l": {
-                "angleDeg": 0.47704,
-                "abductionDeg": -0.69351
+                "angleDeg": -0.07929,
+                "abductionDeg": -0.69927
               },
               "thigh-l": {
-                "angleDeg": 11.7992
+                "angleDeg": 11.83302
               },
               "shank-l": {
-                "angleDeg": -23.0733
+                "angleDeg": -23.13933
               },
               "foot-l": {
-                "angleDeg": 11.27346
+                "angleDeg": 11.30573
               },
               "clavicle-r": {
-                "angleDeg": -3.84227
+                "angleDeg": -4.16835
               },
               "upper-arm-r": {
-                "angleDeg": 95.39615,
-                "abductionDeg": -5.40138,
-                "twistDeg": -3.84413
+                "angleDeg": 97.01375,
+                "abductionDeg": -5.46221,
+                "twistDeg": -3.97352
               },
               "forearm-r": {
-                "angleDeg": 63.93039,
-                "twistDeg": 1.02786
+                "angleDeg": 63.06974,
+                "twistDeg": 0.94997
               },
               "hand-r": {
-                "angleDeg": -34.74778,
-                "abductionDeg": 3.30094
+                "angleDeg": -36.06283,
+                "abductionDeg": 3.43315
               },
               "thigh-r": {
-                "angleDeg": 10.11327
+                "angleDeg": 10.14719
               },
               "shank-r": {
-                "angleDeg": -22.85511
+                "angleDeg": -22.92169
               },
               "foot-r": {
-                "angleDeg": 12.74133
+                "angleDeg": 12.77408
               },
               "shirt": {
-                "angleDeg": -37.41525,
-                "abductionDeg": 1.88789,
-                "twistDeg": 0.89945
+                "angleDeg": -38.20908,
+                "abductionDeg": 2.0051,
+                "twistDeg": 0.81128
               }
             }
           },
@@ -5411,68 +5411,68 @@
             "ease": "smooth",
             "bones": {
               "torso": {
-                "angleDeg": 0.15003
+                "angleDeg": 3.14492
               },
               "neck": {
-                "angleDeg": -4.79958
+                "angleDeg": -5.72881
               },
               "head": {
-                "angleDeg": -12.01524
+                "angleDeg": -13.5496
               },
               "clavicle-l": {
-                "angleDeg": -1.50961
+                "angleDeg": -2.39765
               },
               "upper-arm-l": {
-                "angleDeg": 89.68574,
-                "abductionDeg": 5.32063,
-                "twistDeg": 2.23229
+                "angleDeg": 93.22974,
+                "abductionDeg": 5.21246,
+                "twistDeg": 2.26927
               },
               "forearm-l": {
-                "angleDeg": 62.13607,
-                "twistDeg": 0.00069
+                "angleDeg": 60.04414,
+                "twistDeg": 0.00015
               },
               "hand-l": {
-                "angleDeg": 1.53188,
-                "abductionDeg": -0.68259
+                "angleDeg": 0.22877,
+                "abductionDeg": -0.69608
               },
               "thigh-l": {
-                "angleDeg": 11.94689
+                "angleDeg": 11.80087
               },
               "shank-l": {
-                "angleDeg": -23.36162
+                "angleDeg": -23.07656
               },
               "foot-l": {
-                "angleDeg": 11.41446
+                "angleDeg": 11.27505
               },
               "clavicle-r": {
-                "angleDeg": -3.25005
+                "angleDeg": -3.98613
               },
               "upper-arm-r": {
-                "angleDeg": 92.41057,
-                "abductionDeg": -5.29295,
-                "twistDeg": -3.60314
+                "angleDeg": 96.11285,
+                "abductionDeg": -5.42809,
+                "twistDeg": -3.9016
               },
               "forearm-r": {
-                "angleDeg": 65.51813,
-                "twistDeg": 1.16657
+                "angleDeg": 63.54912,
+                "twistDeg": 0.99367
               },
               "hand-r": {
-                "angleDeg": -32.25869,
-                "abductionDeg": 3.05575
+                "angleDeg": -35.33435,
+                "abductionDeg": 3.35959
               },
               "thigh-r": {
-                "angleDeg": 10.26432
+                "angleDeg": 10.11476
               },
               "shank-r": {
-                "angleDeg": -23.15141
+                "angleDeg": -22.85804
               },
               "foot-r": {
-                "angleDeg": 12.88595
+                "angleDeg": 12.74284
               },
               "shirt": {
-                "angleDeg": -35.91275,
-                "abductionDeg": 1.66597,
-                "twistDeg": 1.05684
+                "angleDeg": -37.76933,
+                "abductionDeg": 1.94018,
+                "twistDeg": 0.86073
               }
             }
           },
@@ -5482,68 +5482,68 @@
             "ease": "smooth",
             "bones": {
               "torso": {
-                "angleDeg": -2.90817
+                "angleDeg": 1.72813
               },
               "neck": {
-                "angleDeg": -3.86324
+                "angleDeg": -5.28663
               },
               "head": {
-                "angleDeg": -10.47474
+                "angleDeg": -12.81831
               },
               "clavicle-l": {
-                "angleDeg": -0.62155
+                "angleDeg": -1.97367
               },
               "upper-arm-l": {
-                "angleDeg": 86.16998,
-                "abductionDeg": 5.42773,
-                "twistDeg": 2.19491
+                "angleDeg": 91.53186,
+                "abductionDeg": 5.26433,
+                "twistDeg": 2.2517
               },
               "forearm-l": {
-                "angleDeg": 64.21498,
-                "twistDeg": 0.00125
+                "angleDeg": 61.0456,
+                "twistDeg": 0.0004
               },
               "hand-l": {
-                "angleDeg": 2.84822,
-                "abductionDeg": -0.66898
+                "angleDeg": 0.84819,
+                "abductionDeg": -0.68967
               },
               "thigh-l": {
-                "angleDeg": 12.38326
+                "angleDeg": 11.82954
               },
               "shank-l": {
-                "angleDeg": -24.21316
+                "angleDeg": -23.13254
               },
               "foot-l": {
-                "angleDeg": 11.82891
+                "angleDeg": 11.30252
               },
               "clavicle-r": {
-                "angleDeg": -2.52763
+                "angleDeg": -3.63188
               },
               "upper-arm-r": {
-                "angleDeg": 88.7368,
-                "abductionDeg": -5.16204,
-                "twistDeg": -3.30519
+                "angleDeg": 94.33935,
+                "abductionDeg": -5.36269,
+                "twistDeg": -3.759
               },
               "forearm-r": {
-                "angleDeg": 67.47133,
-                "twistDeg": 1.33396
+                "angleDeg": 64.49246,
+                "twistDeg": 1.07736
               },
               "hand-r": {
-                "angleDeg": -29.15531,
-                "abductionDeg": 2.75329
+                "angleDeg": -33.87164,
+                "abductionDeg": 3.21424
               },
               "thigh-r": {
-                "angleDeg": 10.69681
+                "angleDeg": 10.14498
               },
               "shank-r": {
-                "angleDeg": -24.00049
+                "angleDeg": -22.91727
               },
               "foot-r": {
-                "angleDeg": 13.30352
+                "angleDeg": 12.77151
               },
               "shirt": {
-                "angleDeg": -34.03947,
-                "abductionDeg": 1.38923,
-                "twistDeg": 1.24702
+                "angleDeg": -36.88638,
+                "abductionDeg": 1.80978,
+                "twistDeg": 0.95559
               }
             }
           },
@@ -5553,68 +5553,68 @@
             "ease": "smooth",
             "bones": {
               "torso": {
-                "angleDeg": -6.48807
+                "angleDeg": -0.52695
               },
               "neck": {
-                "angleDeg": -2.77202
+                "angleDeg": -4.59166
               },
               "head": {
-                "angleDeg": -8.68162
+                "angleDeg": -11.67287
               },
               "clavicle-l": {
-                "angleDeg": 0.41075
+                "angleDeg": -1.31206
               },
               "upper-arm-l": {
-                "angleDeg": 82.09445,
-                "abductionDeg": 5.5518,
-                "twistDeg": 2.1513
+                "angleDeg": 88.90216,
+                "abductionDeg": 5.34451,
+                "twistDeg": 2.224
               },
               "forearm-l": {
-                "angleDeg": 66.62634,
-                "twistDeg": 0.0019
+                "angleDeg": 62.59922,
+                "twistDeg": 0.00081
               },
               "hand-l": {
-                "angleDeg": 4.38356,
-                "abductionDeg": -0.65311
+                "angleDeg": 1.82401,
+                "abductionDeg": -0.67957
               },
               "thigh-l": {
-                "angleDeg": 13.16262
+                "angleDeg": 12.02386
               },
               "shank-l": {
-                "angleDeg": -25.73385
+                "angleDeg": -23.51183
               },
               "foot-l": {
-                "angleDeg": 12.56914
+                "angleDeg": 11.48761
               },
               "clavicle-r": {
-                "angleDeg": -1.6933
+                "angleDeg": -3.08862
               },
               "upper-arm-r": {
-                "angleDeg": 84.47771,
-                "abductionDeg": -5.01154,
-                "twistDeg": -2.95904
+                "angleDeg": 91.59182,
+                "abductionDeg": -5.26361,
+                "twistDeg": -3.53683
               },
               "forearm-r": {
-                "angleDeg": 69.73549,
-                "twistDeg": 1.52636
+                "angleDeg": 65.95346,
+                "twistDeg": 1.2041
               },
               "hand-r": {
-                "angleDeg": -25.53698,
-                "abductionDeg": 2.40224
+                "angleDeg": -31.56979,
+                "abductionDeg": 2.98839
               },
               "thigh-r": {
-                "angleDeg": 11.47264
+                "angleDeg": 10.34085
               },
               "shank-r": {
-                "angleDeg": -25.5235
+                "angleDeg": -23.30165
               },
               "foot-r": {
-                "angleDeg": 14.0506
+                "angleDeg": 12.9598
               },
               "shirt": {
-                "angleDeg": -31.85537,
-                "abductionDeg": 1.06655,
-                "twistDeg": 1.46572
+                "angleDeg": -35.49691,
+                "abductionDeg": 1.60454,
+                "twistDeg": 1.09946
               }
             }
           },
@@ -5624,68 +5624,68 @@
             "ease": "smooth",
             "bones": {
               "torso": {
-                "angleDeg": -10.48299
+                "angleDeg": -3.75927
               },
               "neck": {
-                "angleDeg": -1.55564
+                "angleDeg": -3.60349
               },
               "head": {
-                "angleDeg": -6.68343
+                "angleDeg": -10.04776
               },
               "clavicle-l": {
-                "angleDeg": 1.5607
+                "angleDeg": -0.37564
               },
               "upper-arm-l": {
-                "angleDeg": 77.55748,
-                "abductionDeg": 5.68989,
-                "twistDeg": 2.10267
+                "angleDeg": 85.19838,
+                "abductionDeg": 5.45731,
+                "twistDeg": 2.18453
               },
               "forearm-l": {
-                "angleDeg": 69.31112,
-                "twistDeg": 0.00262
+                "angleDeg": 64.78975,
+                "twistDeg": 0.0014
               },
               "hand-l": {
-                "angleDeg": 6.09536,
-                "abductionDeg": -0.63541
+                "angleDeg": 3.21361,
+                "abductionDeg": -0.6652
               },
               "thigh-l": {
-                "angleDeg": 14.28526
+                "angleDeg": 12.54645
               },
               "shank-l": {
-                "angleDeg": -27.92467
+                "angleDeg": -24.53157
               },
               "foot-l": {
-                "angleDeg": 13.63935
+                "angleDeg": 11.98381
               },
               "clavicle-r": {
-                "angleDeg": -0.76536
+                "angleDeg": -2.32852
               },
               "upper-arm-r": {
-                "angleDeg": 79.73628,
-                "abductionDeg": -4.84434,
-                "twistDeg": -2.5735
+                "angleDeg": 87.72147,
+                "abductionDeg": -5.12608,
+                "twistDeg": -3.22272
               },
               "forearm-r": {
-                "angleDeg": 72.25598,
-                "twistDeg": 1.74007
+                "angleDeg": 68.0111,
+                "twistDeg": 1.37994
               },
               "hand-r": {
-                "angleDeg": -21.50316,
-                "abductionDeg": 2.01134
+                "angleDeg": -28.29411,
+                "abductionDeg": 2.66963
               },
               "thigh-r": {
-                "angleDeg": 12.60639
+                "angleDeg": 10.85874
               },
               "shank-r": {
-                "angleDeg": -27.74967
+                "angleDeg": -24.31836
               },
               "foot-r": {
-                "angleDeg": 15.14214
+                "angleDeg": 13.45953
               },
               "shirt": {
-                "angleDeg": -29.42048,
-                "abductionDeg": 0.70681,
-                "twistDeg": 1.7087
+                "angleDeg": -33.51963,
+                "abductionDeg": 1.31243,
+                "twistDeg": 1.29928
               }
             }
           },
@@ -5695,68 +5695,68 @@
             "ease": "smooth",
             "bones": {
               "torso": {
-                "angleDeg": -14.7864
+                "angleDeg": -7.92995
               },
               "neck": {
-                "angleDeg": -0.24376
+                "angleDeg": -2.33297
               },
               "head": {
-                "angleDeg": -4.52766
+                "angleDeg": -7.96038
               },
               "clavicle-l": {
-                "angleDeg": 2.8018
+                "angleDeg": 0.82583
               },
               "upper-arm-l": {
-                "angleDeg": 72.65728,
-                "abductionDeg": 5.83907,
-                "twistDeg": 2.05024
+                "angleDeg": 80.45677,
+                "abductionDeg": 5.60165,
+                "twistDeg": 2.13375
               },
               "forearm-l": {
-                "angleDeg": 72.21037,
-                "twistDeg": 0.0034
+                "angleDeg": 67.59544,
+                "twistDeg": 0.00216
               },
               "hand-l": {
-                "angleDeg": 7.94114,
-                "abductionDeg": -0.61633
+                "angleDeg": 5.00142,
+                "abductionDeg": -0.64672
               },
               "thigh-l": {
-                "angleDeg": 15.74749
+                "angleDeg": 13.5402
               },
               "shank-l": {
-                "angleDeg": -30.77682
+                "angleDeg": -26.47074
               },
               "foot-l": {
-                "angleDeg": 15.02861
+                "angleDeg": 12.92909
               },
               "clavicle-r": {
-                "angleDeg": 0.23788
+                "angleDeg": -1.35833
               },
               "upper-arm-r": {
-                "angleDeg": 74.61539,
-                "abductionDeg": -4.66336,
-                "twistDeg": -2.15733
+                "angleDeg": 82.76623,
+                "abductionDeg": -4.95118,
+                "twistDeg": -2.81988
               },
               "forearm-r": {
-                "angleDeg": 74.97827,
-                "twistDeg": 1.97144
+                "angleDeg": 70.6453,
+                "twistDeg": 1.60351
               },
               "hand-r": {
-                "angleDeg": -17.1532,
-                "abductionDeg": 1.58927
+                "angleDeg": -24.081,
+                "abductionDeg": 2.26114
               },
               "thigh-r": {
-                "angleDeg": 14.06019
+                "angleDeg": 11.85413
               },
               "shank-r": {
-                "angleDeg": -30.60598
+                "angleDeg": -26.27246
               },
               "foot-r": {
-                "angleDeg": 16.54578
+                "angleDeg": 14.41772
               },
               "shirt": {
-                "angleDeg": -26.79475,
-                "abductionDeg": 0.31888,
-                "twistDeg": 1.97171
+                "angleDeg": -30.97651,
+                "abductionDeg": 0.9367,
+                "twistDeg": 1.55343
               }
             }
           },
@@ -5766,68 +5766,68 @@
             "ease": "smooth",
             "bones": {
               "torso": {
-                "angleDeg": -19.29176
+                "angleDeg": -12.88782
               },
               "neck": {
-                "angleDeg": 1.13394
+                "angleDeg": -0.82291
               },
               "head": {
-                "angleDeg": -2.26179
+                "angleDeg": -5.47953
               },
               "clavicle-l": {
-                "angleDeg": 4.10752
+                "angleDeg": 2.25369
               },
               "upper-arm-l": {
-                "angleDeg": 67.49203,
-                "abductionDeg": 5.99639,
-                "twistDeg": 1.99522
+                "angleDeg": 74.82223,
+                "abductionDeg": 5.77315,
+                "twistDeg": 2.07338
               },
               "forearm-l": {
-                "angleDeg": 75.26516,
-                "twistDeg": 0.00422
+                "angleDeg": 70.92957,
+                "twistDeg": 0.00306
               },
               "hand-l": {
-                "angleDeg": 9.8784,
-                "abductionDeg": -0.5963
+                "angleDeg": 7.12639,
+                "abductionDeg": -0.62475
               },
               "thigh-l": {
-                "angleDeg": 17.47424
+                "angleDeg": 15.07625
               },
               "shank-l": {
-                "angleDeg": -34.14396
+                "angleDeg": -29.46765
               },
               "foot-l": {
-                "angleDeg": 16.6697
+                "angleDeg": 14.39102
               },
               "clavicle-r": {
-                "angleDeg": 1.29814
+                "angleDeg": -0.2056
               },
               "upper-arm-r": {
-                "angleDeg": 69.21785,
-                "abductionDeg": -4.47147,
-                "twistDeg": -1.71932
+                "angleDeg": 76.87782,
+                "abductionDeg": -4.74342,
+                "twistDeg": -2.34114
               },
               "forearm-r": {
-                "angleDeg": 77.84785,
-                "twistDeg": 2.21678
+                "angleDeg": 73.77553,
+                "twistDeg": 1.86909
               },
               "hand-r": {
-                "angleDeg": -12.58641,
-                "abductionDeg": 1.14475
+                "angleDeg": -19.07343,
+                "abductionDeg": 1.77571
               },
               "thigh-r": {
-                "angleDeg": 15.78561
+                "angleDeg": 13.39315
               },
               "shank-r": {
-                "angleDeg": -33.99713
+                "angleDeg": -29.29529
               },
               "foot-r": {
-                "angleDeg": 18.21069
+                "angleDeg": 15.90166
               },
               "shirt": {
-                "angleDeg": -24.03812,
-                "abductionDeg": -0.08837,
-                "twistDeg": 2.25049
+                "angleDeg": -27.95385,
+                "abductionDeg": 0.49013,
+                "twistDeg": 1.85537
               }
             }
           },
@@ -5837,68 +5837,68 @@
             "ease": "smooth",
             "bones": {
               "torso": {
-                "angleDeg": -23.89238
+                "angleDeg": -18.38495
               },
               "neck": {
-                "angleDeg": 2.54776
+                "angleDeg": 0.85613
               },
               "head": {
-                "angleDeg": 0.06663
+                "angleDeg": -2.71892
               },
               "clavicle-l": {
-                "angleDeg": 5.4513
+                "angleDeg": 3.84395
               },
               "upper-arm-l": {
-                "angleDeg": 62.1601,
-                "abductionDeg": 6.1589,
-                "twistDeg": 1.93883
+                "angleDeg": 68.53586,
+                "abductionDeg": 5.96459,
+                "twistDeg": 2.00631
               },
               "forearm-l": {
-                "angleDeg": 78.41642,
-                "twistDeg": 0.00505
+                "angleDeg": 74.64798,
+                "twistDeg": 0.00406
               },
               "hand-l": {
-                "angleDeg": 11.8646,
-                "abductionDeg": -0.57575
+                "angleDeg": 9.4879,
+                "abductionDeg": -0.60034
               },
               "thigh-l": {
-                "angleDeg": 19.39783
+                "angleDeg": 17.11348
               },
               "shank-l": {
-                "angleDeg": -37.89299
+                "angleDeg": -33.44062
               },
               "foot-l": {
-                "angleDeg": 18.49481
+                "angleDeg": 16.32702
               },
               "clavicle-r": {
-                "angleDeg": 2.39709
+                "angleDeg": 1.08355
               },
               "upper-arm-r": {
-                "angleDeg": 63.64671,
-                "abductionDeg": -4.27157,
-                "twistDeg": -1.26826
+                "angleDeg": 70.30858,
+                "abductionDeg": -4.51038,
+                "twistDeg": -1.80776
               },
               "forearm-r": {
-                "angleDeg": 80.8101,
-                "twistDeg": 2.47242
+                "angleDeg": 77.26794,
+                "twistDeg": 2.16703
               },
               "hand-r": {
-                "angleDeg": -7.90228,
-                "abductionDeg": 0.68648
+                "angleDeg": -13.5071,
+                "abductionDeg": 1.23454
               },
               "thigh-r": {
-                "angleDeg": 17.69456
+                "angleDeg": 15.42585
               },
               "shank-r": {
-                "angleDeg": -37.75136
+                "angleDeg": -33.28989
               },
               "foot-r": {
-                "angleDeg": 20.05652
+                "angleDeg": 17.86332
               },
               "shirt": {
-                "angleDeg": -21.21065,
-                "abductionDeg": -0.50604,
-                "twistDeg": 2.54078
+                "angleDeg": -24.59387,
+                "abductionDeg": -0.00627,
+                "twistDeg": 2.19397
               }
             }
           },
@@ -5908,68 +5908,68 @@
             "ease": "smooth",
             "bones": {
               "torso": {
-                "angleDeg": -28.48172
+                "angleDeg": -24.1212
               },
               "neck": {
-                "angleDeg": 3.96801
+                "angleDeg": 2.61833
               },
               "head": {
-                "angleDeg": 2.41012
+                "angleDeg": 0.18297
               },
               "clavicle-l": {
-                "angleDeg": 6.80661
+                "angleDeg": 5.51852
               },
               "upper-arm-l": {
-                "angleDeg": 56.75968,
-                "abductionDeg": 6.32367,
-                "twistDeg": 1.88228
+                "angleDeg": 61.8928,
+                "abductionDeg": 6.16705,
+                "twistDeg": 1.93602
               },
               "forearm-l": {
-                "angleDeg": 81.60523,
-                "twistDeg": 0.00588
+                "angleDeg": 78.57432,
+                "twistDeg": 0.00509
               },
               "hand-l": {
-                "angleDeg": 13.85726,
-                "abductionDeg": -0.55514
+                "angleDeg": 11.96368,
+                "abductionDeg": -0.57473
               },
               "thigh-l": {
-                "angleDeg": 21.42974
+                "angleDeg": 19.4965
               },
               "shank-l": {
-                "angleDeg": -41.85001
+                "angleDeg": -38.08521
               },
               "foot-l": {
-                "angleDeg": 20.41556
+                "angleDeg": 18.58823
               },
               "clavicle-r": {
-                "angleDeg": 3.51645
+                "angleDeg": 2.45234
               },
               "upper-arm-r": {
-                "angleDeg": 58.00481,
-                "abductionDeg": -4.06657,
-                "twistDeg": -0.81291
+                "angleDeg": 63.36744,
+                "abductionDeg": -4.26148,
+                "twistDeg": -1.24569
               },
               "forearm-r": {
-                "angleDeg": 83.81048,
-                "twistDeg": 2.73468
+                "angleDeg": 80.9586,
+                "twistDeg": 2.48532
               },
               "hand-r": {
-                "angleDeg": -3.20014,
-                "abductionDeg": 0.22318
+                "angleDeg": -7.66855,
+                "abductionDeg": 0.66353
               },
               "thigh-r": {
-                "angleDeg": 19.71093
+                "angleDeg": 17.79248
               },
               "shank-r": {
-                "angleDeg": -41.71901
+                "angleDeg": -37.94399
               },
               "foot-r": {
-                "angleDeg": 22.0079
+                "angleDeg": 20.15124
               },
               "shirt": {
-                "angleDeg": -18.37227,
-                "abductionDeg": -0.92527,
-                "twistDeg": 2.83834
+                "angleDeg": -21.06956,
+                "abductionDeg": -0.52688,
+                "twistDeg": 2.55542
               }
             }
           },
@@ -5979,68 +5979,68 @@
             "ease": "smooth",
             "bones": {
               "torso": {
-                "angleDeg": -32.95324
+                "angleDeg": -29.79872
               },
               "neck": {
-                "angleDeg": 5.36505
+                "angleDeg": 4.37797
               },
               "head": {
-                "angleDeg": 4.72119
+                "angleDeg": 3.08763
               },
               "clavicle-l": {
-                "angleDeg": 8.14693
+                "angleDeg": 7.19911
               },
               "upper-arm-l": {
-                "angleDeg": 51.38894,
-                "abductionDeg": 6.48776,
-                "twistDeg": 1.82679
+                "angleDeg": 55.19027,
+                "abductionDeg": 6.37159,
+                "twistDeg": 1.86598
               },
               "forearm-l": {
-                "angleDeg": 84.77264,
-                "twistDeg": 0.00668
+                "angleDeg": 82.53123,
+                "twistDeg": 0.00612
               },
               "hand-l": {
-                "angleDeg": 15.81388,
-                "abductionDeg": -0.53488
+                "angleDeg": 14.43182,
+                "abductionDeg": -0.54919
               },
               "thigh-l": {
-                "angleDeg": 23.49147
+                "angleDeg": 22.02932
               },
               "shank-l": {
-                "angleDeg": -45.86273
+                "angleDeg": -43.01718
               },
               "foot-l": {
-                "angleDeg": 22.36267
+                "angleDeg": 20.98162
               },
               "clavicle-r": {
-                "angleDeg": 4.63792
+                "angleDeg": 3.84324
               },
               "upper-arm-r": {
-                "angleDeg": 52.39497,
-                "abductionDeg": -3.85935,
-                "twistDeg": -0.36207
+                "angleDeg": 56.36541,
+                "abductionDeg": -4.00639,
+                "twistDeg": -0.68094
               },
               "forearm-r": {
-                "angleDeg": 86.79449,
-                "twistDeg": 2.99988
+                "angleDeg": 84.68244,
+                "twistDeg": 2.81169
               },
               "hand-r": {
-                "angleDeg": 1.42069,
-                "abductionDeg": -0.23647
+                "angleDeg": -1.84366,
+                "abductionDeg": 0.08874
               },
               "thigh-r": {
-                "angleDeg": 21.75277
+                "angleDeg": 20.305
               },
               "shank-r": {
-                "angleDeg": -45.73908
+                "angleDeg": -42.8884
               },
               "foot-r": {
-                "angleDeg": 23.9861
+                "angleDeg": 22.58323
               },
               "shirt": {
-                "angleDeg": -15.58293,
-                "abductionDeg": -1.33719,
-                "twistDeg": 3.13891
+                "angleDeg": -17.55344,
+                "abductionDeg": -1.0462,
+                "twistDeg": 2.92565
               }
             }
           },
@@ -6050,68 +6050,68 @@
             "ease": "smooth",
             "bones": {
               "torso": {
-                "angleDeg": -37.20026
+                "angleDeg": -35.14561
               },
               "neck": {
-                "angleDeg": 6.70914
+                "angleDeg": 6.05637
               },
               "head": {
-                "angleDeg": 6.95231
+                "angleDeg": 5.86764
               },
               "clavicle-l": {
-                "angleDeg": 9.4457
+                "angleDeg": 8.8136
               },
               "upper-arm-l": {
-                "angleDeg": 46.14627,
-                "abductionDeg": 6.64822,
-                "twistDeg": 1.77357
+                "angleDeg": 48.70335,
+                "abductionDeg": 6.56992,
+                "twistDeg": 1.79939
               },
               "forearm-l": {
-                "angleDeg": 87.8596,
-                "twistDeg": 0.00744
+                "angleDeg": 86.35466,
+                "twistDeg": 0.00707
               },
               "hand-l": {
-                "angleDeg": 17.69192,
-                "abductionDeg": -0.51543
+                "angleDeg": 16.78047,
+                "abductionDeg": -0.52487
               },
               "thigh-l": {
-                "angleDeg": 25.49977
+                "angleDeg": 24.52261
               },
               "shank-l": {
-                "angleDeg": -49.77004
+                "angleDeg": -47.86926
               },
               "foot-l": {
-                "angleDeg": 24.27017
+                "angleDeg": 23.34215
               },
               "clavicle-r": {
-                "angleDeg": 5.7432
+                "angleDeg": 5.2026
               },
               "upper-arm-r": {
-                "angleDeg": 46.92023,
-                "abductionDeg": -3.65281,
-                "twistDeg": 0.07548
+                "angleDeg": 49.59031,
+                "abductionDeg": -3.75416,
+                "twistDeg": -0.13757
               },
               "forearm-r": {
-                "angleDeg": 89.70748,
-                "twistDeg": 3.26435
+                "angleDeg": 88.28667,
+                "twistDeg": 3.13456
               },
               "hand-r": {
-                "angleDeg": 5.86071,
-                "abductionDeg": -0.68374
+                "angleDeg": 3.70519,
+                "abductionDeg": -0.46579
               },
               "thigh-r": {
-                "angleDeg": 23.74267
+                "angleDeg": 22.7748
               },
               "shank-r": {
-                "angleDeg": -49.65906
+                "angleDeg": -47.75216
               },
               "foot-r": {
-                "angleDeg": 25.91614
+                "angleDeg": 24.97717
               },
               "shirt": {
-                "angleDeg": -12.90268,
-                "abductionDeg": -1.73291,
-                "twistDeg": 3.43824
+                "angleDeg": -14.20389,
+                "abductionDeg": -1.54081,
+                "twistDeg": 3.2914
               }
             }
           },
@@ -6121,68 +6121,68 @@
             "ease": "smooth",
             "bones": {
               "torso": {
-                "angleDeg": -41.11623
+                "angleDeg": -39.94141
               },
               "neck": {
-                "angleDeg": 7.97062
+                "angleDeg": 7.58925
               },
               "head": {
-                "angleDeg": 9.05597
+                "angleDeg": 8.41873
               },
               "clavicle-l": {
-                "angleDeg": 10.6764
+                "angleDeg": 10.30281
               },
               "upper-arm-l": {
-                "angleDeg": 41.12985,
-                "abductionDeg": 6.8021,
-                "twistDeg": 1.72384
+                "angleDeg": 42.65884,
+                "abductionDeg": 6.75515,
+                "twistDeg": 1.73885
               },
               "forearm-l": {
-                "angleDeg": 90.80716,
-                "twistDeg": 0.00814
+                "angleDeg": 89.90953,
+                "twistDeg": 0.00793
               },
               "hand-l": {
-                "angleDeg": 19.44889,
-                "abductionDeg": -0.49721
+                "angleDeg": 18.91845,
+                "abductionDeg": -0.50271
               },
               "thigh-l": {
-                "angleDeg": 27.38822
+                "angleDeg": 26.81913
               },
               "shank-l": {
-                "angleDeg": -53.4399
+                "angleDeg": -52.33434
               },
               "foot-l": {
-                "angleDeg": 26.05153
+                "angleDeg": 25.51536
               },
               "clavicle-r": {
-                "angleDeg": 6.81397
+                "angleDeg": 6.48593
               },
               "upper-arm-r": {
-                "angleDeg": 41.68343,
-                "abductionDeg": -3.44985,
-                "twistDeg": 0.49096
+                "angleDeg": 43.27938,
+                "abductionDeg": -3.51239,
+                "twistDeg": 0.36473
               },
               "forearm-r": {
-                "angleDeg": 92.49495,
-                "twistDeg": 3.52442
+                "angleDeg": 91.64531,
+                "twistDeg": 3.44426
               },
               "hand-r": {
-                "angleDeg": 10.02061,
-                "abductionDeg": -1.10993
+                "angleDeg": 8.76392,
+                "abductionDeg": -0.98025
               },
               "thigh-r": {
-                "angleDeg": 25.60757
+                "angleDeg": 25.04588
               },
               "shank-r": {
-                "angleDeg": -53.33461
+                "angleDeg": -52.22745
               },
               "foot-r": {
-                "angleDeg": 27.72612
+                "angleDeg": 27.18125
               },
               "shirt": {
-                "angleDeg": -10.39146,
-                "abductionDeg": -2.10355,
-                "twistDeg": 3.73207
+                "angleDeg": -11.1501,
+                "abductionDeg": -1.99159,
+                "twistDeg": 3.64157
               }
             }
           },
@@ -6192,68 +6192,68 @@
             "ease": "smooth",
             "bones": {
               "torso": {
-                "angleDeg": -44.59462
+                "angleDeg": -44.03125
               },
               "neck": {
-                "angleDeg": 9.11983
+                "angleDeg": 8.93107
               },
               "head": {
-                "angleDeg": 10.98471
+                "angleDeg": 10.6668
               },
               "clavicle-l": {
-                "angleDeg": 11.81249
+                "angleDeg": 11.62454
               },
               "upper-arm-l": {
-                "angleDeg": 36.43787,
-                "abductionDeg": 6.94648,
-                "twistDeg": 1.67881
+                "angleDeg": 37.21949,
+                "abductionDeg": 6.92239,
+                "twistDeg": 1.68618
               },
               "forearm-l": {
-                "angleDeg": 93.5564,
-                "twistDeg": 0.00876
+                "angleDeg": 93.09909,
+                "twistDeg": 0.00866
               },
               "hand-l": {
-                "angleDeg": 21.0423,
-                "abductionDeg": -0.48067
+                "angleDeg": 20.78122,
+                "abductionDeg": -0.48338
               },
               "thigh-l": {
-                "angleDeg": 29.08206
+                "angleDeg": 28.80739
               },
               "shank-l": {
-                "angleDeg": -56.72871
+                "angleDeg": -56.19558
               },
               "foot-l": {
-                "angleDeg": 27.64645
+                "angleDeg": 27.388
               },
               "clavicle-r": {
-                "angleDeg": 7.83197
+                "angleDeg": 7.66095
               },
               "upper-arm-r": {
-                "angleDeg": 36.78742,
-                "abductionDeg": -3.25336,
-                "twistDeg": 0.8756
+                "angleDeg": 37.60284,
+                "abductionDeg": -3.28667,
+                "twistDeg": 0.81187
               },
               "forearm-r": {
-                "angleDeg": 95.10237,
-                "twistDeg": 3.7764
+                "angleDeg": 94.66799,
+                "twistDeg": 3.73366
               },
               "hand-r": {
-                "angleDeg": 13.80105,
-                "abductionDeg": -1.50634
+                "angleDeg": 13.18091,
+                "abductionDeg": -1.4405
               },
               "thigh-r": {
-                "angleDeg": 27.27921
+                "angleDeg": 27.00825
               },
               "shank-r": {
-                "angleDeg": -56.63
+                "angleDeg": -56.09573
               },
               "foot-r": {
-                "angleDeg": 29.34418
+                "angleDeg": 29.08188
               },
               "shirt": {
-                "angleDeg": -8.10922,
-                "abductionDeg": -2.44025,
-                "twistDeg": 4.01617
+                "angleDeg": -8.4836,
+                "abductionDeg": -2.38503,
+                "twistDeg": 3.96804
               }
             }
           },
@@ -6263,68 +6263,68 @@
             "ease": "smooth",
             "bones": {
               "torso": {
-                "angleDeg": -47.52875
+                "angleDeg": -47.32144
               },
               "neck": {
-                "angleDeg": 10.12704
+                "angleDeg": 10.05402
               },
               "head": {
-                "angleDeg": 12.69097
+                "angleDeg": 12.56653
               },
               "clavicle-l": {
-                "angleDeg": 12.82743
+                "angleDeg": 12.75295
               },
               "upper-arm-l": {
-                "angleDeg": 32.16868,
-                "abductionDeg": 7.0784,
-                "twistDeg": 1.63969
+                "angleDeg": 32.48557,
+                "abductionDeg": 7.06858,
+                "twistDeg": 1.64251
               },
               "forearm-l": {
-                "angleDeg": 96.04825,
-                "twistDeg": 0.00927
+                "angleDeg": 95.86372,
+                "twistDeg": 0.00923
               },
               "hand-l": {
-                "angleDeg": 22.42961,
-                "abductionDeg": -0.46624
+                "angleDeg": 22.32947,
+                "abductionDeg": -0.46728
               },
               "thigh-l": {
-                "angleDeg": 30.51254
+                "angleDeg": 30.41188
               },
               "shank-l": {
-                "angleDeg": -59.50386
+                "angleDeg": -59.30865
               },
               "foot-l": {
-                "angleDeg": 28.99109
+                "angleDeg": 28.89654
               },
               "clavicle-r": {
-                "angleDeg": 8.77887
+                "angleDeg": 8.70765
               },
               "upper-arm-r": {
-                "angleDeg": 32.3352,
-                "abductionDeg": -3.06623,
-                "twistDeg": 1.2206
+                "angleDeg": 32.66556,
+                "abductionDeg": -3.0805,
+                "twistDeg": 1.19522
               },
               "forearm-r": {
-                "angleDeg": 97.47512,
-                "twistDeg": 4.01663
+                "angleDeg": 97.29898,
+                "twistDeg": 3.9983
               },
               "hand-r": {
-                "angleDeg": 17.10255,
-                "abductionDeg": -1.86426
+                "angleDeg": 16.86377,
+                "abductionDeg": -1.83782
               },
               "thigh-r": {
-                "angleDeg": 28.68942
+                "angleDeg": 28.59042
               },
               "shank-r": {
-                "angleDeg": -59.41166
+                "angleDeg": -59.2163
               },
               "foot-r": {
-                "angleDeg": 30.71055
+                "angleDeg": 30.61403
               },
               "shirt": {
-                "angleDeg": -6.11599,
-                "abductionDeg": -2.73411,
-                "twistDeg": 4.28625
+                "angleDeg": -6.26016,
+                "abductionDeg": -2.71286,
+                "twistDeg": 4.26568
               }
             }
           },
@@ -6334,68 +6334,68 @@
             "ease": "smooth",
             "bones": {
               "torso": {
-                "angleDeg": -49.81208
+                "angleDeg": -49.76425
               },
               "neck": {
-                "angleDeg": 10.9626
+                "angleDeg": 10.94418
               },
               "head": {
-                "angleDeg": 14.12728
+                "angleDeg": 14.09526
               },
               "clavicle-l": {
-                "angleDeg": 13.69468
+                "angleDeg": 13.67514
               },
               "upper-arm-l": {
-                "angleDeg": 28.42048,
-                "abductionDeg": 7.19492,
-                "twistDeg": 1.60771
+                "angleDeg": 28.50657,
+                "abductionDeg": 7.19223,
+                "twistDeg": 1.60841
               },
               "forearm-l": {
-                "angleDeg": 98.22379,
-                "twistDeg": 0.00966
+                "angleDeg": 98.17402,
+                "twistDeg": 0.00965
               },
               "hand-l": {
-                "angleDeg": 23.56834,
-                "abductionDeg": -0.45436
+                "angleDeg": 23.54344,
+                "abductionDeg": -0.45462
               },
               "thigh-l": {
-                "angleDeg": 31.61314
+                "angleDeg": 31.59044
               },
               "shank-l": {
-                "angleDeg": -61.63748
+                "angleDeg": -61.59348
               },
               "foot-l": {
-                "angleDeg": 30.02407
+                "angleDeg": 30.00277
               },
               "clavicle-r": {
-                "angleDeg": 9.63637
+                "angleDeg": 9.61626
               },
               "upper-arm-r": {
-                "angleDeg": 28.42963,
-                "abductionDeg": -2.89137,
-                "twistDeg": 1.51719
+                "angleDeg": 28.51928,
+                "abductionDeg": -2.89555,
+                "twistDeg": 1.51048
               },
               "forearm-r": {
-                "angleDeg": 99.55867,
-                "twistDeg": 4.24142
+                "angleDeg": 99.51081,
+                "twistDeg": 4.23604
               },
               "hand-r": {
-                "angleDeg": 19.8258,
-                "abductionDeg": -2.17498
+                "angleDeg": 19.76602,
+                "abductionDeg": -2.1679
               },
               "thigh-r": {
-                "angleDeg": 29.76772
+                "angleDeg": 29.74546
               },
               "shank-r": {
-                "angleDeg": -61.54103
+                "angleDeg": -61.49708
               },
               "foot-r": {
-                "angleDeg": 31.77319
+                "angleDeg": 31.75134
               },
               "shirt": {
-                "angleDeg": -4.47173,
-                "abductionDeg": -2.97628,
-                "twistDeg": 4.53809
+                "angleDeg": -4.50783,
+                "abductionDeg": -2.97097,
+                "twistDeg": 4.53207
               }
             }
           },
@@ -6405,68 +6405,68 @@
             "ease": "smooth",
             "bones": {
               "torso": {
-                "angleDeg": -51.33804
+                "angleDeg": -51.33439
               },
               "neck": {
-                "angleDeg": 11.59682
+                "angleDeg": 11.59509
               },
               "head": {
-                "angleDeg": 15.24613
+                "angleDeg": 15.24301
               },
               "clavicle-l": {
-                "angleDeg": 14.38772
+                "angleDeg": 14.38574
               },
               "upper-arm-l": {
-                "angleDeg": 25.29148,
-                "abductionDeg": 7.2931,
-                "twistDeg": 1.58407
+                "angleDeg": 25.30072,
+                "abductionDeg": 7.29281,
+                "twistDeg": 1.58413
               },
               "forearm-l": {
-                "angleDeg": 100.02404,
+                "angleDeg": 100.01876,
                 "twistDeg": 0.00991
               },
               "hand-l": {
-                "angleDeg": 24.41598,
-                "abductionDeg": -0.44547
+                "angleDeg": 24.41371,
+                "abductionDeg": -0.44549
               },
               "thigh-l": {
-                "angleDeg": 32.31923
+                "angleDeg": 32.31764
               },
               "shank-l": {
-                "angleDeg": -63.00553
+                "angleDeg": -63.00244
               },
               "foot-l": {
-                "angleDeg": 30.68602
+                "angleDeg": 30.68453
               },
               "clavicle-r": {
-                "angleDeg": 10.38618
+                "angleDeg": 10.38389
               },
               "upper-arm-r": {
-                "angleDeg": 25.17357,
-                "abductionDeg": -2.73166,
-                "twistDeg": 1.75658
+                "angleDeg": 25.18317,
+                "abductionDeg": -2.73216,
+                "twistDeg": 1.75589
               },
               "forearm-r": {
-                "angleDeg": 101.2985,
-                "twistDeg": 4.4471
+                "angleDeg": 101.29336,
+                "twistDeg": 4.44645
               },
               "hand-r": {
-                "angleDeg": 21.87142,
-                "abductionDeg": -2.42979
+                "angleDeg": 21.86589,
+                "abductionDeg": -2.42905
               },
               "thigh-r": {
-                "angleDeg": 30.46141
+                "angleDeg": 30.45984
               },
               "shank-r": {
-                "angleDeg": -62.91029
+                "angleDeg": -62.9072
               },
               "foot-r": {
-                "angleDeg": 32.44873
+                "angleDeg": 32.44721
               },
               "shirt": {
-                "angleDeg": -3.2364,
-                "abductionDeg": -3.15787,
-                "twistDeg": 4.76743
+                "angleDeg": -3.23974,
+                "abductionDeg": -3.15738,
+                "twistDeg": 4.76671
               }
             }
           },

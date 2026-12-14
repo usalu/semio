@@ -13,3 +13,8 @@ Feature: Parsed SVG templates stay within a weight budget
   Scenario: A frame heavier than the whole budget
     When a markup heavier than the budget is shown
     Then the element shows it and no template of it is kept
+
+  Scenario: Figures of the same style in one page
+    Given a hidden and a visible figure whose SVG holds the same screen pattern
+    When both are shown in the page
+    Then each figure refers to a pattern id of its own and the exported SVG keeps its deterministic id

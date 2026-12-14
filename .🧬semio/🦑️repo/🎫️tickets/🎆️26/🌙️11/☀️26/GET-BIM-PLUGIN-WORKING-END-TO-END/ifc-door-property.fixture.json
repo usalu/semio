@@ -1,0 +1,21 @@
+{
+  "template": "pt-door",
+  "source": {
+    "name": "IsExternal",
+    "kind": "Boolean",
+    "required": false,
+    "allowed": [],
+    "default_value": {
+      "Boolean": {
+        "value": false
+      }
+    }
+  },
+  "expected": {
+    "id": 21,
+    "guid": "3VgUPD9hXCwVDB6dqOjPId",
+    "description": "required=false;default=false;",
+    "kind": "P_SINGLEVALUE",
+    "measure": "IfcBoolean"
+  }
+}

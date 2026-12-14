@@ -80,6 +80,7 @@ The original conjecture reads:
 \subsection{Sentences Whose Proof Proves the Conjecture}\label{sec:prove}
 Each of the following sentences is equivalent to the original conjecture. If you prove one of them, the conjecture is proven. If you refute one of them, the conjecture is refuted.
 
+\begin{SemioClauses}
 \LlmSentence{A1}{There is at least one solid reinforced-concrete single-family house that can be realised in Oulu, is energy-efficient and has no thermal insulation.}
 In short: \LlmShow{A1short}
 
@@ -95,6 +96,7 @@ Because: \LlmShow{A5why}
 
 \LlmSentence{A6}{It is false that every such house belongs to the houses that are not energy-efficient or to the houses with thermal insulation, where it may also belong to both groups.}
 Here the “or” is inclusive.
+\end{SemioClauses}
 
 The complete chain of equivalences reads:
 \LlmShowChain{Achain}
@@ -102,6 +104,7 @@ The complete chain of equivalences reads:
 \subsection{Sentences Whose Proof Refutes the Conjecture}\label{sec:refute}
 Each of the following sentences is equivalent to the negation of the original conjecture. If you prove one of them, the conjecture is refuted. If you refute one of them, the conjecture is proven.
 
+\begin{SemioClauses}
 \LlmSentence{B1}{There is no solid reinforced-concrete single-family house that can be realised in Oulu and is at the same time energy-efficient and without thermal insulation.}
 In short: \LlmShow{B1short}
 
@@ -117,6 +120,7 @@ In short: \LlmShow{B2short}
 Both statements may hold. Different houses may also satisfy different statements.
 
 \LlmSentence{B6}{There is no such house for which the statement “If it is energy-efficient, then it has thermal insulation” is false.}
+\end{SemioClauses}
 
 The complete chain of equivalences reads:
 \LlmShowChain{Bchain}
@@ -131,6 +135,7 @@ Then the conjecture reads:
 \LlmShow{CK}
 This gives further equivalent refutation targets:
 
+\begin{SemioClauses}
 \LlmSentence{C1}{Every design of a solid reinforced-concrete single-family house intended for Oulu that is energy-efficient and has no thermal insulation is not realisable.}
 
 \LlmSentence{C2}{Every realisable design of a solid reinforced-concrete single-family house intended for Oulu without thermal insulation is not energy-efficient.}
@@ -138,13 +143,16 @@ This gives further equivalent refutation targets:
 \LlmSentence{C3}{Every realisable and energy-efficient design of a solid reinforced-concrete single-family house intended for Oulu has thermal insulation.}
 
 \LlmSentence{C4}{Every design of a solid reinforced-concrete single-family house intended for Oulu is not realisable, is not energy-efficient or has thermal insulation; several of these statements may hold at the same time.}
+\end{SemioClauses}
 
 All four sentences are equivalent to $\neg C$. You therefore need not prove all of them. Proving a single one of these sentences suffices to refute the conjecture.
 
 \subsection{Two Similar-Sounding Sentences That Do Not Suffice}
+\begin{SemioClauses}
 \LlmSentence{N1}{There is such a house without thermal insulation that is not energy-efficient.}
 This sentence does not refute the conjecture: another uninsulated house could be energy-efficient.
 
 \LlmSentence{N2}{There is such an energy-efficient house with thermal insulation.}
 This sentence neither proves nor refutes the conjecture: it says nothing about whether an energy-efficient house without thermal insulation is possible as well.
+\end{SemioClauses}
 \end{document}

@@ -58,8 +58,8 @@
   "localPageCancellation": {
     "pageBytes": 16384,
     "publishedCancelledBytes": 0,
-    "retainedPageBytesBeforeClose": 16384,
-    "pageRetirementTurns": 1,
+    "retainedPageBytesBeforeClose": 0,
+    "pageRetirementTurns": 0,
     "terminalNativeOwners": 0,
     "frameFaults": 0
   },

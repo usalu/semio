@@ -1,0 +1,5 @@
+# Ceiling Layer Usage Receipt
+
+Exact house-bcf-roofs-and-ceiling-placement inventory c83222bb5ab3b9cfac1cfc01d394adf4467f860df0e09cc9b8c13f0da68f669c retains OriginalIfcCeilingReceipt with source_index, ceiling_type and optional OriginalIfcLayeredTypeAssociation containing set and type_id. IfcTrueNorthSource exposes ceiling type by index as key, name and layer count, inventory length, and layer material/function/thickness. The ceiling inventory cursor owns completion and receipt ordering.
+
+A ceiling-specific wrapper can require completed inventory and matching receipt count, scan the authored ceiling type key under paid work, validate source_index, association type identity and actual same-writer IFCCOVERINGTYPE and IFCMATERIALLAYERSET rows, and bind the actual covering product frontier and source-derived depth. It can then reuse IfcSlabLayerUsageDonor new and step with the verified set and depth. Both SHA-verified captures in run 20261212T232541698Z-25940-6r5bue have covering type #315, layer set #318 and usage #2023=(#318,AXIS3,NEGATIVE,.0625,unset). These row numbers are historical vectors, not authorization. No build was run.

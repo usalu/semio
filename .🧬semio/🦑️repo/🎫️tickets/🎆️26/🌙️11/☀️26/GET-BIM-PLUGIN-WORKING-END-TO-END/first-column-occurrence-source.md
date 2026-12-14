@@ -1,0 +1,7 @@
+# First Column Occurrence Source
+
+Exact house-bcf-first-column-profile inventory f1b8c16c0d8ae46cb1c796d46b690f49d2a5d31c604b2d99f77b677f6801e49c was reviewed without a build. Warm IFC frame column() reads inferred solid min/max bounds; column_with_geometry emits an axis at position and base minus own storey elevation, optional rotation direction, a storey-local placement, and an unleaned primitive extrusion of top minus base. Warm column_geometry resolves those bounds with vertical_of(base_offset, top, own, target).
+
+House c-b-support is on st-basement, position (6.8,5), rotation 0, no tilt, base offset 0, StoreyTop offset −.54. Its storey height is 2.6, yielding depth 2.06 and local base z 0. Type ct-chs-168 is circle diameter .168. The staged ifc_column_product_circle_at(0) proves the diameter only; a source-bound occurrence proof must derive placement and vertical values from that exact authored column and retained storey levels, with explicit supported tilt and rotation scope.
+
+The original owned point scan can reborrow and verify an existing same-writer 3D point such as historical #1315 without the raw atomic point-once scan. Writer-private OriginAxis and BuildingPlacement static donors are available to child modules, but need actual typed point/storey receipts, graph identity and frontier validation. Warm export also defers containment, type, material and quantity links. No runtime proof was run.

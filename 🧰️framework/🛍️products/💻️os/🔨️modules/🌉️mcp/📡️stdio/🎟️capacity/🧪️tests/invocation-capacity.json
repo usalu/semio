@@ -1,0 +1,9 @@
+{
+  "root": {
+    "SEMIO_HOST_CAPACITY_GRANT": "resident"
+  },
+  "stage": {
+    "SEMIO_HOST_CAPACITY_GRANT": "stage"
+  },
+  "exclusiveKey": "staging-key"
+}

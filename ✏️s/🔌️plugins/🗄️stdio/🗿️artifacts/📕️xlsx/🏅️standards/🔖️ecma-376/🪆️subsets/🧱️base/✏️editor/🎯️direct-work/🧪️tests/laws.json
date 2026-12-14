@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "forward": [
+    "ReferenceCursor::receive",
+    "reference.advance",
+    "reference.receive_membership",
+    "reference.advance_membership",
+    "ReferenceLookup::receive",
+    "lookup.advance",
+    "ReferenceLiteralCursor::receive",
+    "literal.advance",
+    "NumericEvaluator::receive_direct",
+    "status_on"
+  ],
+  "retire": [
+    "NumericEvaluator::retire",
+    "evaluator.close_step",
+    "ReferenceLiteralCursor::retire",
+    "ReferenceLookup::retire",
+    "ReferenceMembership::close",
+    "ReferenceCursor::retire"
+  ],
+  "guards": [
+    "validate_borrowed_context",
+    "matches_turn",
+    "read.matches(generation,revision,owner)",
+    "is_cancelled",
+    "fuel_remaining",
+    "retained_work_can_enter",
+    "with_original_source_effect",
+    "receive_original_retained_work",
+    "resolved_missing",
+    "literal.resolved",
+    "status_on"
+  ]
+}

@@ -289,7 +289,17 @@
           }
         },
         "OptionalPath": {
-          "const": "^(?:selections/[a-f0-9]{64}/oc/[a-f0-9]{2}\\.pack(?:\\.tmp)?|(?:(?:selections|contexts)/[a-f0-9]{64}/)?(?:(?:(?:np|ip|rr)/[a-f0-9]{24}\\.json|inference/emoji-project-json\\.json|(?:inference/)?test-cases\\.json)(?:\\.[0-9]+\\.[0-9]+\\.tmp|\\.records/[0-9a-z]+-[0-9]+-[a-f0-9]{16}\\.(?:pack|idx)(?:\\.[a-f0-9]{8}\\.tmp)?)?|mr/[0-9a-z]+-[0-9]+-[a-f0-9]{16}\\.(?:pack|idx)(?:\\.[a-f0-9]{8}\\.tmp)?|(?:(?:np|ip|rr|inference)/)?ob/[a-f0-9]{64}\\.br(?:\\.[0-9]+\\.[0-9]+\\.tmp)?))$"
+          "const": "^(?:selections/[a-f0-9]{64}/oc/[a-f0-9]{2}\\.pack(?:\\.tmp)?|(?:(?:selections|contexts)/[a-f0-9]{64}/)?(?:(?:(?:np/[a-f0-9]{24}-[a-f0-9]{12}|(?:ip|rr)/[a-f0-9]{24})\\.json|inference/emoji-project-json\\.json|(?:inference/)?test-cases\\.json)(?:\\.[0-9]+\\.[0-9]+\\.tmp|\\.records/[0-9a-z]+-[0-9]+-[a-f0-9]{16}\\.(?:pack|idx)(?:\\.[a-f0-9]{8}\\.tmp)?)?|mr/[0-9a-z]+-[0-9]+-[a-f0-9]{16}\\.(?:pack|idx)(?:\\.[a-f0-9]{8}\\.tmp)?|(?:(?:np|ip|rr|inference)/)?ob/[a-f0-9]{64}\\.br(?:\\.[0-9]+\\.[0-9]+\\.tmp)?))$"
+        },
+        "OwnerRecordShare": {
+          "$comment": "EN: The share of the optional quota, in basis points of `maximumBytes`, that the shared owner records may hold before the retirement takes them first whatever their age, so a set that every selection writes never starves the admission facts of the selections. DE: Der Anteil am optionalen Kontingent in Basispunkten von `maximumBytes`, den die gemeinsamen Eigentümer-Datensätze halten dürfen, bevor die Ausmusterung sie unabhängig vom Alter zuerst nimmt, damit eine Menge, die jede Auswahl schreibt, die Zulassungsfakten der Auswahlen nie aushungert.",
+          "const": {
+            "basisPoints": 4000
+          }
+        },
+        "OwnerRecordPath": {
+          "$comment": "EN: The records of an owner, shared by every selection: `np/<key>.json` with its `.records` packs and the `np/ob` blocks, never scoped by a selection or a context because the key of a record (`projectRecordKeyV1`) already names the selection facts it answers. DE: Die Datensätze eines Eigentümers, von jeder Auswahl gemeinsam genutzt: `np/<key>.json` mit seinen `.records`-Paketen und den `np/ob`-Blöcken, nie an eine Auswahl oder einen Kontext gebunden, weil der Schlüssel eines Datensatzes (`projectRecordKeyV1`) die Auswahlfakten bereits benennt, auf die er antwortet.",
+          "const": "^np/(?:[a-f0-9]{24}-[a-f0-9]{12}\\.json(?:\\.[0-9]+\\.[0-9]+\\.tmp|\\.records/[0-9a-z]+-[0-9]+-[a-f0-9]{16}\\.(?:pack|idx)(?:\\.[a-f0-9]{8}\\.tmp)?)?|ob/[a-f0-9]{64}\\.br(?:\\.[0-9]+\\.[0-9]+\\.tmp)?)$"
         },
         "Protocol": {
           "const": {

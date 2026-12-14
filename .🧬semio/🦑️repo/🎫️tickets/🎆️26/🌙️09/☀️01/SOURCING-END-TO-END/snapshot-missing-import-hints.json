@@ -1,0 +1,9 @@
+{
+  "imports": [
+    { "importer": "entry.ts", "specifier": "./protocol/shape.json", "live": true },
+    { "importer": "peer.ts", "specifier": "./protocol/shape.json", "live": true },
+    { "importer": "entry.ts", "specifier": "./missing.json", "live": false },
+    { "importer": "entry.ts", "specifier": "../../../../../outside.json", "live": true }
+  ],
+  "expectedSuffixes": ["protocol/shape.json"]
+}

@@ -1,0 +1,24 @@
+{
+  "abort": {
+    "action": "abortTransform",
+    "args": {
+      "ids": [
+        "frame-1"
+      ],
+      "phase": "abort",
+      "reason": "captureLost"
+    }
+  },
+  "orders": [
+    [
+      "hide",
+      "lostpointercapture",
+      "pointerup"
+    ],
+    [
+      "lostpointercapture",
+      "hide",
+      "pointerup"
+    ]
+  ]
+}

@@ -97,7 +97,7 @@ export function verifyChipFrameModel(): void {
   const heading = definition(text, "semio@heading@frame");
   for (const edges of [fixture.frame.edges.heading.title, fixture.frame.edges.heading.number]) {
     const edge = edges.map((name: string) => letters[name]).join("");
-    assert.ok(heading.includes("\\semio@chip@box{" + edge + "}{\\semio@chip@surface}{#1}{\\semio@chip@inset}"));
+    assert.ok(heading.includes("\\semio@chip@box{" + edge + "}{\\semio@chip@surface}{\\semio@chip@inset}"));
   }
   assert.ok(text.includes("\\newcommand{\\semio@heading@label@color}{" + fixture.surface.label + "}"));
   assert.equal(heading.split("\\color{\\semio@heading@label@color}").length - 1, 2);

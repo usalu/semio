@@ -1,0 +1,11 @@
+# Native source witness retry
+
+Native 0006 first attempt refused `a9b1e0614647/🧰️framework/🔨️modules/⏳️async/🧵️worker-pool/🦀️.rs`: compiler consumed bytes had no matching retained source witness. The gate at `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧾️receipt/📎️source-witness/🟦️.ts:251` compares the dep-info BLAKE3 and byte length with retained admitted bodies or a physical read. Different live and cut inodes do not by themselves violate this byte comparison.
+
+Current held and live source are each 4234 bytes, SHA-256 `029197bd58348ff567b2ee1126829f58f95b544b4d67836675673f7162764a3e`. During automatic attempt 2, the shared prototype compiler lane `q7134ea` wrote async dep-info at `prototype/build/semio-framework-async/b49d1b175abfdbda/out` and `41fe3ee1739799c1/out`, each reporting that source with BLAKE3 `dd834b30c1412bbcf2810d7402c6f0614b131af3679390f087a9c8d0437391b8` and length 4234. Those records have been rewritten after the refusal; the original expected claim was not printed, so the precise original mismatching digest is unknown. A previous executable-level dep-info in the same lane references old cut `b6f6a05ff29c`, consistent with but not proof of stale warm dependency evidence. New compiler artifacts are progressing in attempt 2.
+
+Fastest supported path is the already-running managed automatic retry and its fresh witness recheck. If it repeats, capture its exact dep-info claim, associated unit, source observation and retained body while custody is held and diagnose the managed compiler lane; do not delete cached entries or bypass the gate. No mutation or process intervention was performed.
+
+## Confirmed recovery
+
+The held `a9b1e0614647` worker-pool file independently matched the four second-attempt compiler claims at BLAKE3 `dd834b30c1412bbcf2810d7402c6f0614b131af3679390f087a9c8d0437391b8`, length 4,234. The retry progressed until the shared Rust partition ran out of blocks. Future fallback source-witness refusals now preserve both full BLAKE3 and byte-length pairs in the displayed diagnostic. The independent noble oracle asserted the exact detail. The file-owned managed Bun run `20261213T010638095Z-28441-102p5r` passed 4 tests with 79 assertions. The broad test-file runner issued a mismatched fixture envelope before assertions, so the file-owned entry was used.

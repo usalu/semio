@@ -1,0 +1,26 @@
+{
+  "token": {
+    "receiver": 7,
+    "operation": 11,
+    "generation": 3,
+    "sequence": 2,
+    "attempt": 1
+  },
+  "progress": [
+    {
+      "completed": 2,
+      "accepted": true,
+      "total": 12
+    },
+    {
+      "completed": 1,
+      "accepted": false,
+      "total": 12
+    },
+    {
+      "completed": 5,
+      "accepted": true,
+      "total": 15
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {
+      "explicit": null,
+      "expected": "state/native-preferences"
+    },
+    {
+      "explicit": "/explicit/prefs",
+      "expected": "/explicit/prefs"
+    }
+  ]
+}

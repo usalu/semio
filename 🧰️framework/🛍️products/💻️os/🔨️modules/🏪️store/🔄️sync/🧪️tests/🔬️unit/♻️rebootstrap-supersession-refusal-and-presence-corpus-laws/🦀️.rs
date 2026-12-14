@@ -230,7 +230,7 @@ async fn the_folder_write_acknowledgment_corpus_matches_the_native_actor() {
         for step in case["steps"].as_array().expect("steps") {
             match step.as_str().expect("a step") {
                 "retry" => actor.retry_folder_write_test().await,
-                "externalChanged" => actor.handle_test_cmd(ArtifactActorMsg::ExternalChanged).await,
+                "externalChanged" => { actor.handle_test_cmd(ArtifactActorMsg::ExternalChanged).await; }
                 "externalArchive" => FolderTextStorage::new(dir.path().to_path_buf()).await.write_archive(document, "unregistered", &external, &ArtifactPackFiles { pack: b"external".to_vec(), spr: Vec::new(), ops: String::new() }, "dsl").await.expect("another writer's archive"),
                 other => panic!("{name}: unknown step {other}"),
             }

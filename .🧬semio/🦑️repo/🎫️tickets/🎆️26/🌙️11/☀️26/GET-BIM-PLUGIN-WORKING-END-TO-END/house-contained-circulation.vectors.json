@@ -1,0 +1,51 @@
+{
+  "schema": "house-contained-circulation-v1",
+  "captures": [
+    "\ud83d\uddd1\ufe0fgenerated/acceptance-1796803866284-2d4b3063/Family-House.ifc",
+    "\ud83d\uddd1\ufe0fgenerated/house-content-preview/ifc-flight-without-body.ifc"
+  ],
+  "occurrences": [
+    {
+      "id": 2056,
+      "class": "IfcStair",
+      "name": "Cellar Stair",
+      "relation": 4132
+    },
+    {
+      "id": 2070,
+      "class": "IfcStair",
+      "name": "Main Stair",
+      "relation": 4133
+    },
+    {
+      "id": 2094,
+      "class": "IfcRailing",
+      "name": "Cellar Stair Railing",
+      "relation": 4133
+    },
+    {
+      "id": 2118,
+      "class": "IfcRailing",
+      "name": "Entrance Ramp Railing Left",
+      "relation": 4133
+    },
+    {
+      "id": 2124,
+      "class": "IfcRailing",
+      "name": "Entrance Ramp Railing Right",
+      "relation": 4133
+    },
+    {
+      "id": 2126,
+      "class": "IfcRamp",
+      "name": "Entrance Ramp",
+      "relation": 4133
+    },
+    {
+      "id": 2106,
+      "class": "IfcRailing",
+      "name": "Stair Opening Railing",
+      "relation": 4134
+    }
+  ]
+}

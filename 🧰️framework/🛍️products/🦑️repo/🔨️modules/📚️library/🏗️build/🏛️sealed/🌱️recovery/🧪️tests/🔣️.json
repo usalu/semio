@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "recovery",
+      "args": [
+        "dependencies",
+        "ensure"
+      ],
+      "missing": true,
+      "selected": true
+    },
+    {
+      "id": "healthy",
+      "args": [
+        "dependencies",
+        "ensure"
+      ],
+      "missing": false,
+      "selected": false
+    },
+    {
+      "id": "sync",
+      "args": [
+        "dependencies",
+        "sync"
+      ],
+      "missing": true,
+      "selected": false
+    },
+    {
+      "id": "extra",
+      "args": [
+        "dependencies",
+        "ensure",
+        "--all"
+      ],
+      "missing": true,
+      "selected": false
+    },
+    {
+      "id": "unrelated",
+      "args": [
+        "run",
+        "app"
+      ],
+      "missing": true,
+      "selected": false
+    }
+  ]
+}

@@ -169,3 +169,121 @@ fn the_native_journal_replays_the_vectors_including_the_last_write() {
     recorder.join().unwrap().unwrap();
     let _ = fs::remove_dir_all(&base);
 }
+
+
+#[cfg(target_os = "macos")]
+#[test]
+fn a_watch_dropped_while_events_are_delivered_never_reads_freed_memory() {
+    let root = std::env::temp_dir().join(format!("folder-watch-drop-{}", std::process::id()));
+    fs::create_dir_all(&root).expect("temp");
+    let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let writer = { let (stop, path) = (Arc::clone(&stop), root.clone()); std::thread::spawn(move || { let mut index = 0u64; while !stop.load(Ordering::Relaxed) { let _ = fs::write(path.join(format!("f{}", index % 64)), index.to_string()); index += 1; } }) };
+    for round in 0..200u64 {
+        let seen = Arc::new(AtomicUsize::new(0));
+        let slot: Arc<std::sync::Mutex<Option<Watch>>> = Arc::new(std::sync::Mutex::new(None));
+        let (counted, holder, on_queue) = (Arc::clone(&seen), Arc::clone(&slot), round % 2 == 1);
+        let accept: Accept = Arc::new(move |_| {
+            counted.fetch_add(1, Ordering::Relaxed);
+            if on_queue { let taken = holder.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take(); drop(taken); }
+            true
+        });
+        *slot.lock().unwrap() = Some(Watch::start(vec![Subject { path: root.clone(), depth: 2 }], accept, || {}));
+        if !on_queue { std::thread::sleep(Duration::from_millis(round % 7)); }
+        if !on_queue {
+            let watch = slot.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
+            drop(watch);
+            let after = seen.load(Ordering::Relaxed);
+            std::thread::sleep(Duration::from_millis(2));
+            assert_eq!(seen.load(Ordering::Relaxed), after, "a delivery ran after the watch was dropped");
+        } else {
+            let mut waited = 0;
+            while slot.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_some() && waited < 400 { std::thread::sleep(Duration::from_millis(5)); waited += 1; }
+            assert!(slot.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_none(), "the callback on the queue never dropped the watch");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+    stop.store(true, Ordering::Relaxed);
+    writer.join().expect("writer");
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn a_watch_dropped_from_inside_its_own_callback_does_not_wait_for_itself() {
+    let root = std::env::temp_dir().join(format!("folder-watch-self-{}", std::process::id()));
+    fs::create_dir_all(&root).expect("temp");
+    let slot: Arc<std::sync::Mutex<Option<Watch>>> = Arc::new(std::sync::Mutex::new(None));
+    let (done, finished) = mpsc::channel();
+    let holder = Arc::clone(&slot);
+    let accept: Accept = Arc::new(move |_| { let taken = holder.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take(); let dropped = taken.is_some(); drop(taken); if dropped { let _ = done.send(()); } true });
+    *slot.lock().unwrap() = Some(Watch::start(vec![Subject { path: root.clone(), depth: 1 }], accept, || {}));
+    for index in 0..50 { let _ = fs::write(root.join(format!("g{index}")), "x"); std::thread::sleep(Duration::from_millis(20)); if finished.try_recv().is_ok() { let _ = fs::remove_dir_all(&root); return; } }
+    let _ = fs::remove_dir_all(&root);
+    panic!("the callback never dropped the watch, or the drop waited for itself");
+}
+
+#[cfg(target_os = "macos")]
+fn hold_scope() -> std::sync::MutexGuard<'static, ()> {
+    let guard = crate::probe::ONE_AT_A_TIME.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    crate::probe::STARTED.store(0, Ordering::SeqCst);
+    crate::probe::HOLD_MS.store(400, Ordering::SeqCst);
+    guard
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn closing_the_watch_waits_for_a_delivery_that_is_still_running() {
+    let _scope = hold_scope();
+    let root = std::env::temp_dir().join(format!("folder-watch-hold-{}", std::process::id()));
+    fs::create_dir_all(&root).expect("temp");
+    let accept: Accept = Arc::new(|_| true);
+    let watch = Watch::start(vec![Subject { path: root.clone(), depth: 1 }], accept, || {});
+    let mut index = 0;
+    while crate::probe::STARTED.load(Ordering::SeqCst) == 0 && index < 100 { let _ = fs::write(root.join(format!("a{index}.{}", crate::probe::MARK)), "x"); std::thread::sleep(Duration::from_millis(50)); index += 1; }
+    assert!(crate::probe::STARTED.load(Ordering::SeqCst) > 0, "no delivery was held");
+    drop(watch);
+    let running = crate::probe::RUNNING.load(Ordering::SeqCst);
+    crate::probe::HOLD_MS.store(0, Ordering::SeqCst);
+    let _ = fs::remove_dir_all(&root);
+    assert_eq!(running, 0, "a delivery was still running after the watch was dropped");
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn a_watch_dropped_inside_a_held_delivery_is_freed_after_the_delivery() {
+    let _scope = hold_scope();
+    let root = std::env::temp_dir().join(format!("folder-watch-hold-self-{}", std::process::id()));
+    fs::create_dir_all(&root).expect("temp");
+    let slot: Arc<std::sync::Mutex<Option<Watch>>> = Arc::new(std::sync::Mutex::new(None));
+    let (done, finished) = mpsc::channel();
+    let holder = Arc::clone(&slot);
+    let accept: Accept = Arc::new(move |_| { let taken = holder.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take(); let dropped = taken.is_some(); drop(taken); if dropped { let _ = done.send(crate::probe::RUNNING.load(Ordering::SeqCst)); } true });
+    *slot.lock().unwrap() = Some(Watch::start(vec![Subject { path: root.clone(), depth: 1 }], accept, || {}));
+    let mut running = None;
+    for index in 0..100 { let _ = fs::write(root.join(format!("b{index}.{}", crate::probe::MARK)), "x"); std::thread::sleep(Duration::from_millis(50)); if let Ok(count) = finished.try_recv() { running = Some(count); break; } }
+    std::thread::sleep(Duration::from_millis(600));
+    crate::probe::HOLD_MS.store(0, Ordering::SeqCst);
+    let _ = fs::remove_dir_all(&root);
+    assert_eq!(running, Some(1), "the drop inside the delivery must return while the delivery is still running");
+    assert_eq!(crate::probe::RUNNING.load(Ordering::SeqCst), 0, "the held delivery never finished");
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn closing_a_replay_waits_for_a_delivery_that_is_still_running() {
+    let _scope = hold_scope();
+    let base = std::env::temp_dir().join(format!("folder-history-{}-{}", crate::probe::MARK, std::process::id()));
+    let _ = fs::remove_dir_all(&base);
+    fs::create_dir_all(&base).unwrap();
+    let root = fs::canonicalize(&base).unwrap();
+    let folder = root.join(".cache");
+    fs::create_dir_all(&folder).unwrap();
+    let Some(since) = crate::cursor(&root, &folder) else { eprintln!("no readable journal on this machine"); return; };
+    fs::write(root.join("one"), "x").unwrap();
+    let replay = crate::replay(&root, &since, &folder, Duration::from_secs(5));
+    let (running, started) = (crate::probe::RUNNING.load(Ordering::SeqCst), crate::probe::STARTED.load(Ordering::SeqCst));
+    crate::probe::HOLD_MS.store(0, Ordering::SeqCst);
+    let _ = fs::remove_dir_all(&base);
+    assert!(replay.is_some() && started > 0, "the replay did not reach its held end");
+    assert_eq!(running, 0, "a delivery was still running after the replay closed");
+}

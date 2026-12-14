@@ -151,7 +151,7 @@ export async function runServeCommandV1(root:string,args:readonly string[],conte
  if(name===undefined)throw failure(language,"name.invalid",{name:values.name??target});
  const pattern=values["ready-pattern"];
  if(pattern!==undefined)try{new RegExp(pattern,"u");}catch{throw failure(language,"option.pattern",{value:pattern});}
- const[binary,words]=publicRepoCommandV1(root,["run",target,...values.tool===undefined?[]:["--tool="+values.tool],"--output=stream",...rest.length>0?["--",...rest]:[]],context.environment),argv=[binary,...words];
+ const[binary,words,own]=publicRepoCommandV1(root,["run",target,...values.tool===undefined?[]:["--tool="+values.tool],"--output=stream",...rest.length>0?["--",...rest]:[]],context.environment),argv=[binary,...words];
  const directory=serveDirectoryV1(root,name),existing=record(name);
  if(existing!==undefined&&!terminal(existing)){
   if(existing.argv.join("\u0000")!==argv.join("\u0000"))throw failure(language,"conflict",{name,command:existing.argv.join(" ")});
@@ -164,7 +164,7 @@ export async function runServeCommandV1(root:string,args:readonly string[],conte
  const firstLogSeconds=seconds(values,"first-log-timeout",policy.firstLogSeconds,language),readySeconds=seconds(values,"timeout",policy.readySeconds,language);
  const launch:ServeLaunchV1={name,argv,cwd:root,firstLogMs:firstLogSeconds*1000,readyMs:Math.max(policy.readySeconds,firstLogSeconds)*1000,...pattern===undefined?{}:{readyPattern:pattern}};
  writeFileSync(join(directory,"launch.json"),JSON.stringify(launch));
- const child=(context.spawnSupervisor??spawnServeSupervisorV1)(directory,{...context.environment,SEMIO_WORKSPACE_ROOT:root});
+ const child=(context.spawnSupervisor??spawnServeSupervisorV1)(directory,{...own,SEMIO_WORKSPACE_ROOT:root});
  const bootDeadline=now()+policy.heartbeatMilliseconds*10;
  for(;;){
   const entry=record(name);

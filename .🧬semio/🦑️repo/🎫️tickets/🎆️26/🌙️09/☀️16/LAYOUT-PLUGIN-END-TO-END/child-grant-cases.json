@@ -1,0 +1,189 @@
+{
+  "authority": {
+    "tenant": "tenant-a",
+    "parent": "parent-a",
+    "owner": "",
+    "slot": "pages",
+    "child": "child-a",
+    "artifact": "artifact-a",
+    "generation": "g1"
+  },
+  "cases": [
+    {
+      "name": "known-child-owner-issued",
+      "request": {
+        "tenant": "tenant-a",
+        "parent": "parent-a",
+        "owner": "",
+        "slot": "pages",
+        "child": "child-a",
+        "artifact": "artifact-a",
+        "generation": "g1"
+      },
+      "live": true,
+      "issuer": true,
+      "eligible": true,
+      "admitted": true
+    },
+    {
+      "name": "known-child-no-issuer",
+      "request": {
+        "tenant": "tenant-a",
+        "parent": "parent-a",
+        "owner": "",
+        "slot": "pages",
+        "child": "child-a",
+        "artifact": "artifact-a",
+        "generation": "g1"
+      },
+      "live": true,
+      "issuer": false,
+      "eligible": true,
+      "admitted": false
+    },
+    {
+      "name": "foreign-tenant",
+      "request": {
+        "tenant": "foreign",
+        "parent": "parent-a",
+        "owner": "",
+        "slot": "pages",
+        "child": "child-a",
+        "artifact": "artifact-a",
+        "generation": "g1"
+      },
+      "live": true,
+      "issuer": false,
+      "eligible": false,
+      "admitted": false
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "tenant": "tenant-a",
+        "parent": "foreign",
+        "owner": "",
+        "slot": "pages",
+        "child": "child-a",
+        "artifact": "artifact-a",
+        "generation": "g1"
+      },
+      "live": true,
+      "issuer": false,
+      "eligible": false,
+      "admitted": false
+    },
+    {
+      "name": "foreign-owner",
+      "request": {
+        "tenant": "tenant-a",
+        "parent": "parent-a",
+        "owner": "foreign",
+        "slot": "pages",
+        "child": "child-a",
+        "artifact": "artifact-a",
+        "generation": "g1"
+      },
+      "live": true,
+      "issuer": false,
+      "eligible": false,
+      "admitted": false
+    },
+    {
+      "name": "foreign-slot",
+      "request": {
+        "tenant": "tenant-a",
+        "parent": "parent-a",
+        "owner": "",
+        "slot": "foreign",
+        "child": "child-a",
+        "artifact": "artifact-a",
+        "generation": "g1"
+      },
+      "live": true,
+      "issuer": false,
+      "eligible": false,
+      "admitted": false
+    },
+    {
+      "name": "foreign-child",
+      "request": {
+        "tenant": "tenant-a",
+        "parent": "parent-a",
+        "owner": "",
+        "slot": "pages",
+        "child": "foreign",
+        "artifact": "artifact-a",
+        "generation": "g1"
+      },
+      "live": true,
+      "issuer": false,
+      "eligible": false,
+      "admitted": false
+    },
+    {
+      "name": "foreign-artifact",
+      "request": {
+        "tenant": "tenant-a",
+        "parent": "parent-a",
+        "owner": "",
+        "slot": "pages",
+        "child": "child-a",
+        "artifact": "foreign",
+        "generation": "g1"
+      },
+      "live": true,
+      "issuer": false,
+      "eligible": false,
+      "admitted": false
+    },
+    {
+      "name": "foreign-generation",
+      "request": {
+        "tenant": "tenant-a",
+        "parent": "parent-a",
+        "owner": "",
+        "slot": "pages",
+        "child": "child-a",
+        "artifact": "artifact-a",
+        "generation": "foreign"
+      },
+      "live": true,
+      "issuer": false,
+      "eligible": false,
+      "admitted": false
+    },
+    {
+      "name": "retired",
+      "request": {
+        "tenant": "tenant-a",
+        "parent": "parent-a",
+        "owner": "",
+        "slot": "pages",
+        "child": "child-a",
+        "artifact": "artifact-a",
+        "generation": "g1"
+      },
+      "live": false,
+      "issuer": false,
+      "eligible": false,
+      "admitted": false
+    },
+    {
+      "name": "unauthorized-retry",
+      "request": {
+        "tenant": "tenant-a",
+        "parent": "parent-a",
+        "owner": "",
+        "slot": "pages",
+        "child": "child-a",
+        "artifact": "artifact-a",
+        "generation": "g1"
+      },
+      "live": true,
+      "issuer": false,
+      "eligible": true,
+      "admitted": false
+    }
+  ]
+}

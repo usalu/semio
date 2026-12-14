@@ -1,0 +1,27 @@
+{
+  "cases": [
+    {
+      "action": "reclaim",
+      "recovery": false,
+      "outcome": {
+        "kind": "skipped",
+        "reason": "recovery-pressure-unconfirmed"
+      }
+    },
+    {
+      "action": "regrow",
+      "recovery": false,
+      "outcome": {
+        "kind": "skipped"
+      }
+    },
+    {
+      "action": "reclaim",
+      "recovery": true
+    },
+    {
+      "action": "regrow",
+      "recovery": true
+    }
+  ]
+}

@@ -13,7 +13,7 @@ import {LANE_OWNER_VARIABLE_V1,LaneLostErrorV1,assertLaneOwnedV1,laneOwnerTextV1
  * @see ./🐍️.py */
 const layout=UNIT_CACHE_POLICY_V1.layout;
 test("the verdict of every case of the fixture",()=>{
- for(const row of fixture.cases)expect(laneOwnershipV1(parseLaneOwnerV1(row.stamp??undefined),row.holder??undefined),row.label).toBe(row.expected);
+ for(const row of fixture.cases)expect(laneOwnershipV1(parseLaneOwnerV1(row.stamp??undefined),row.holder??undefined),row.label).toBe((row.expected) as never);
 });
 test("an independent Python model gives the same verdicts",()=>{
  const model=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json")],{encoding:"utf8"});

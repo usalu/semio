@@ -1,0 +1,9 @@
+# Details Acceptance Repair
+
+The served PDF hides `setSnapshotValue` from the palette, so the former journey cannot reach its command form. The visible Details tree offers the corresponding inline title field. An untitled PDF has no `/info/title` row, so the replacement creates an initial title through the Object control, scrolls the Details tree at a 1600 × 600 viewport, edits the visible title field, and checks the Details field, Object field, text layer and saved PDF. At the original 1000-pixel height the current virtualized tree reported 33 rows but did not expose a scrollable range beyond its first 17. The smaller viewport permitted ordinary scrolling to the existing metadata row.
+
+The rejection uses the visible root Add text action and verifies the actual `stdio.snapshot-edit.unsupported-path` localized notice has `role=alert` and `aria-live=assertive`. It checks English and German wording and allows only the matching expected console refusal. It no longer claims the hidden arbitrary-path unknown-field interaction.
+
+Because shared files have been restored after edits, `details-generate-1735.ts` builds an isolated copy of the complete current journey in `🗑️generated`, substituting only the Details implementation from `details-journey-1735.ts`. No product or official-proof code was altered. Generate with `repo tools exec --light bun -- <ticket>/details-generate-1735.ts`, then run the generated journey with `details-en details-de` under a 1280 MB capacity grant and the desired `PDF_PANE_URL` and `PDF_JOURNEY_OUT`.
+
+Against the retained local preview on port 58313, real Chromium passed all six English and German verdicts in run `20261213T173233688Z-54512-g4dph9`: two announced rejections, two Details-to-Object/text-layer/PDF checks, and two console checks. This is local preview evidence, not an official release proof. The preview remained running; the original acceptance file remains unchanged.

@@ -1,0 +1,16 @@
+# 📝️ sonnet-lost-work: lost staffage work after the replica set-backs (2026-12-13)
+
+Lane `sonnet-lost-work`. Paths: `S` = `🎓️teaching/🏛️architecture/🧍️staffage`, `TK` = `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️`, `T` = `TK/11/☀️22/GET-STAFFAGE-RUNNING-END-TO-END-AND-FINISH-ALL-STAFFAGE-TICKETS`, `LOST` = `.cache/f/lost`, `W` = `TK/11/☀️29/GET-STAFFAGE-WEBSITE-RUNNING-END-TO-END`. Tools (kept) in `T/🧰️sonnet-lost-work/`: `scan.py` (journal scan), `analyze.py`, `mesh.py` and `snap.py` (mesh head from the two snapshots plus segments), `safety.py` (01:50 safety copy), `classify.py`, `restore.py`, `merge3.ts` (JSON-aware three-way merge), `table.py`.
+
+## 1. Where the lost work is, and where it is not
+
+- The store journals (`origins/*/segments`, 21 MB, one segment per origin since the compaction at 09:16) plus both snapshots (04:30 and 09:16) give the mesh head. For staffage and the staffage tickets the mesh head equals the live tree except for 61 paths (all in flight or deliberately deleted, section 4). So the lost edits were never published: during the receive-only windows they stayed local, and the replica moved them to `LOST/<hlc>/<path>` when it set the file back. **`LOST` is the source** (blobs of the store hold no copy of them; the store holds proven digests only for the people of the refit).
+- Newest put since 12-09 that differs from the live file: 74 staffage paths and 43 ticket paths. All 74 staffage puts are from `g1-m05` (hlc 1797012590783 to 1797016727823, 12-11 19:09 to 20:18) or `g1-m13` (3 paths, equal to HEAD). `g1-m05` was retired at 18:54 (hlc 1797010464474, reason stale-base-write) and these puts are old content republished over newer edits: **Superseded (stale puts), blob missing in the store, nothing to recover** (the live file is HEAD or newer: `.py` and `.ts` of 51 tests equal HEAD, the 23 `.feature` files are newer than the stale put which equals HEAD). The ticket paths are files of the lanes of today (landed by `g1-m03` / `g1-m01` between 18:00 and 19:45 and deleted or rewritten by the lane afterwards).
+- Paths whose newest put never equals HEAD while the live file equals HEAD: the same m05 set (the put is old content, HEAD equals it, the live file equals HEAD). No lost edit.
+- `.cache/f/held-stale.jsonl` (94 704 rows, origins g1-m08/m15/m14/m06/m12): rows inside the scope were merged into the scan; they are held stale writes of other machines, none newer than the live tree.
+- The safety copy `~/Library/Caches/semio-staffage-safety/2026-12-13-0150` (staffage and five tickets, 17 558 files) was compared too: 255 files differ from live; they are explained by sections 2 and 3 (lost edits newer than 01:50, files of the lanes landed today, deleted build output).
+
+## 2. Restored (claimed first by `claim_add`, copied through a temp file and renamed, live digest re-checked right before)
+
+105 files (71 + 34). Rule used: the file in `LOST` is newer than the mesh head of the path (its mtime is the time of the last edit; mesh head hlc from `T/🗑️generated` snapshot scan), and the live file is either HEAD (set back to the mesh) or what the replica or the 01:50 safety restore wrote at 10:47/10:48 or 19:50 (older than the lost file). Check column: the check CLI only exists per catalog asset; source, test, fixture and report files have no check of their own (`-`).
+

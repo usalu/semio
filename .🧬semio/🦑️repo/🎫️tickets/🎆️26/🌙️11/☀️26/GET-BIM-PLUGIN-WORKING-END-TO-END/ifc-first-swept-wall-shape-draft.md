@@ -1,0 +1,7 @@
+# First swept wall shape and product draft
+
+Private `zip-swept-wall-shape-product` and `ziq-swept-wall-shape-cancellation` stages target `zil-house-bcf-swept-body-and-axis-donors`. The lower writer reuses the paid static donor with an added SweptSolid body variant, and the existing source-keyed IFCWALL donor. It checks the typed extrusion, local placement, direction and actual two-reference axis curve, commits Body then Axis then the definition in [Axis, Body] order, and uses the original wall index 1 identity for the product.
+
+The historical IFC and authored House snapshot agree on #526 Body/SweptSolid→#523, #527 Axis/Curve2D→#525, #528 references [#527,#526], and #529 Attic North with source key w-a-north-1-0 and placement #521. The prior independent IfcOpenShell fixture is `ifc-house-roof-wall-extrusions.json`. IDs are not used as constants by the production draft.
+
+The carrier must retain and authenticate the same original proof, typed body, axis receipt and writer before entering this lower API. The body check in this lower stage checks row structure and typed receipt, not the entire source-derived extrusion replay; the upper carrier must do that. The included fixed-vector unit test covers static row arguments and one-item donor progress but has not been run. No compilation or integrated House test ran. Per-turn work includes the axis verifier and fixed shape checks, plus source-key/GUID work in product replay; maximum live fuel still requires verification before mounting.

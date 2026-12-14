@@ -1,0 +1,20 @@
+# Original read wake and browser response ownership
+
+Previous turn classification: progress. It issued exact mounted command Original authority and enabled funded retirement to take a late retained reply.
+
+## Changed
+
+- The typed mounted command admits a readiness owner under the original Source before mounting an opted-in reader. The same owner is shared by the scheduler and the exact operation's retained context. The app-facing scope exposes wake and park only. The allocation and retirement use existing framework ownership ports. Pending cancellation retires the owner before mount. Mounted cancellation continues to advance while a read waits.
+- The scheduler parks only an idle worker in its worker stage after producer construction and all handback, terminal and receipt obligations have settled. The same predicate gates selection and the reactor's runnable census. The relevant host completion itself enters as a reactor event.
+- The unmounted read session uses its own scoped wake for every request. It arms before rechecking the receiver to handle a reply racing with parking. Cancel and retirement never park. The session keeps the exact remote owner and closes in a funded step. An unresolved initial open still requires broker reconciliation.
+- The signed Browser Store route reserves one exact Original response before issuing live-owner poll, read or close. It refuses overlapping effects before source side effects. Pending, Opened and Page hold the identity until an acknowledgment for the exact client, child, binding, frontier and request. Accepted and rejected replies settle that obligation. Delayed or duplicate acknowledgments cannot close a replacement.
+
+## Checked
+
+Rust sources parsed using rustfmt. Targeted whitespace checks passed. Three readiness sequences covering early, delayed and unrelated replies passed an independent SQLite check. Five mounted-scheduler selection cases passed an independent Node check. The new Rust law uses the actual request registry, a funded caller, the mounted wake, and controlled receiver and port retirement. It still needs execution as Rust. Focused Browser owner checks ran against actual TS logic through Node, including poll reservation, an overlapping close that leaves the earlier receipt intact, and matched rejection cleanup. Managed Bun and the authenticated browser journey remain blocked by missing dependency backing.
+
+At 19:09 UTC the storage doctor reported `loaderBlocked:true`, dependency backing absent, host free 17,822,826,496 bytes, and dependency creation need 29,177,675,776 bytes. The 19:13 UTC native replica status still reports g1-m17 retired by g1-server under the stale-base guard. Daemon 6061 is live and reports missing store blobs despite the summary label. No Git mutations, replica publishing or daemon restart were performed. The 19-file wake source snapshot SHA-256 is `f2a4688ac2d3a72bd7d2d7d73e4dea142a7b240f5b65582a75da8709df6e5bb6`. The five-file Browser source snapshot SHA-256 is `4748f6944af2c43566925560be102dedfa8041282c7ac08a8e7c26b290b01b82`.
+
+## Still open
+
+Tagged Original ingress must preserve receipt identity for a request after its registry entry has been removed. The signed Browser Store route, WGPU browser bridge, native ProgramBridge, WIT, and reactor all need the same specific event, with lifecycle keyed to the exact activation. The native Shell must carry explicit read kind from enqueue, since both read failures and uploads can lack a read owner. The guest retained completion decoder must preserve that kind through ingress and reserve ack capacity even for an unknown dedicated request. It must leave the generic link, upload, network and extension request behavior in place. Then mount the bounded session in the real export job and use actual Store-backed bytes for SVG, PNG, PDF and Package. The delayed reply, cancel-before-open, actual Drawing durable parent+genesis, fresh signed Browser journey, physical Native verification and cross-platform performance remain open. The goal stays active.

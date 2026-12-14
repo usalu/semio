@@ -57,7 +57,7 @@
             plugin_id: "draw".into(),
             manifest: PluginManifest {
                 plugin_id: "draw".into(),
-                label: "Draw".into(),
+                label: LocalizedLabel::data("Draw"),
                 version: "0.1.0".into(),
                 apps: vec![draw_app],
                 capabilities: vec![],
@@ -77,7 +77,7 @@
             plugin_id: "draw".into(),
             manifest: PluginManifest {
                 plugin_id: "draw".into(),
-                label: "Draw".into(),
+                label: LocalizedLabel::data("Draw"),
                 version: "".into(),
                 apps: vec![],
                 capabilities: vec![],
@@ -118,7 +118,7 @@
             plugin_id: "playbook-module-procedural".into(),
             manifest: PluginManifest {
                 plugin_id: "playbook-module-procedural".into(),
-                label: "Playbook Module Procedural".into(),
+                label: LocalizedLabel::data("Playbook Module Procedural"),
                 version: "0.1.0".into(),
                 apps: vec![],
                 capabilities: vec![],
@@ -138,7 +138,7 @@
             plugin_id: "playbook-module-procedural".into(),
             manifest: PluginManifest {
                 plugin_id: "playbook-module-procedural".into(),
-                label: "Playbook Module Procedural".into(),
+                label: LocalizedLabel::data("Playbook Module Procedural"),
                 version: "0.2.0".into(),
                 apps: vec![],
                 capabilities: vec![],

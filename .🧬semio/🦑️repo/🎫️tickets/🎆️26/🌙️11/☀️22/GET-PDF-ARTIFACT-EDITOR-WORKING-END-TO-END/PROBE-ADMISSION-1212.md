@@ -1,0 +1,7 @@
+# Preflight probe progress
+
+The 60-second unit-cache line is emitted by the headroom preflight, before a compiler joins the broker queue. Its absence from admissionWaiting is consistent with that sequence; the subsequent growth message does not establish a wait after growth. The current serial-head implementation already selects a serial entry before testing frozen state: a deterministic broker regression confirms it runs alone after the blocker drains, while warden danger and swap growth hold it. No hysteresis change was made.
+
+The broker now reports direct:true together with wait:true only for an idle, fitting non-final unit whose parent allowance is exhausted by driver overhead and whose broker can attempt growth. This response conveys no admission or memory promise. The unit-cache wrapper proceeds without a compile slot to normal broker admission, where growth, physical safeguards, warden, swap and cancellation remain in force. Final links, no-growth cases and ordinary probes retain their existing path.
+
+The neutral fixture and SQLite oracle cover eligible and ineligible probes. The focused broker and wrapper suites reproduced the missing routing before the change, then passed 17 tests and 62 assertions, including no compile slot, cancellation, serial exclusivity, warden and swap. No running source-cut was changed. Full Rust validation remains deferred as documented in NESTED-GROWTH-1212.md.

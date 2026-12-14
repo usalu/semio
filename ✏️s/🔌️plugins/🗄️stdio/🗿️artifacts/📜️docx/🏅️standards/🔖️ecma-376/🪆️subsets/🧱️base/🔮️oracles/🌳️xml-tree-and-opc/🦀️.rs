@@ -142,7 +142,7 @@ pub(super) const REL_TYPE_STYLES: &str = "http://schemas.openxmlformats.org/offi
 pub(super) const W_NS: &str = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 
 #[derive(Clone, Debug, Default)]
-struct OContentTypes {
+pub(super) struct OContentTypes {
     pub(super) defaults: Vec<(String, String)>,
     pub(super) overrides: Vec<(String, String)>,
 }

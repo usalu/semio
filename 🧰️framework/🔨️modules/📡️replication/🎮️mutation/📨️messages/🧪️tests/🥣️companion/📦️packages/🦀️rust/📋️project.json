@@ -1,7 +1,0 @@
-{
-  "name": "@semio-tech/replication-mutation-messages-tests-rs",
-  "tags": [
-    "scope:framework",
-    "language:rust"
-  ]
-}

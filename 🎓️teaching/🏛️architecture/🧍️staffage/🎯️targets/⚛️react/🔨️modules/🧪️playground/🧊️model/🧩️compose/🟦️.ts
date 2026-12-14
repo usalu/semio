@@ -10,8 +10,9 @@
  * @see ../../🎞️timeline/🟦️.ts — the rules the master animation reproduces
  * @see ../../../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🧬️schema/🟦️.ts — the document
  */
-import type { Animation, Channel, Material, Mesh, ModelDocument, Node, Pose, Primitive, Scene, Skin, Slug, TransformPatch, Variant, Vec3 } from "../../../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
-import { constant, retimeChannel, sampleChannel, type Window } from "../🎞️retime/🟦️.ts";
+import type { Animation, Material, Mesh, ModelDocument, Node, Pose, Primitive, Scene, Skin, Slug, TimedTrack, TransformPatch, Variant, Vec3 } from "../../../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
+import { tabulate } from "../../../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
+import { constant, retimeChannel, sampleChannel, timedOf, type Window } from "../🎞️retime/🟦️.ts";
 
 /** 🧱️ One placed model. `animation` is the id of its clip in `document`, `pose` the id of its pose; both `null` leaves it at rest. `window` is where its clip plays on the timeline. */
 export type Part = { readonly id: string; readonly document: ModelDocument; readonly xM: number; readonly zM: number; readonly yawDeg: number; readonly animation: Slug | null; readonly pose: Slug | null; readonly window: Window | null; readonly plantNode: Slug | null };
@@ -67,7 +68,7 @@ function floorMesh(floor: Floor): { readonly mesh: Mesh; readonly materials: rea
   return { mesh: { id: FLOOR_MESH, primitives: positions.length === 0 ? [face] : [face, grid] }, materials: [material(FLOOR_FACE, { en: "Floor", de: "Boden" }, [0.82, 0.8, 0.74, 1]), material(FLOOR_GRID, { en: "Floor grid", de: "Bodenraster" }, [0.45, 0.45, 0.42, 1])] };
 }
 
-function planted(part: Part, rootLevel: ReadonlySet<Slug>, channels: readonly Channel[]): readonly Channel[] {
+function planted(part: Part, rootLevel: ReadonlySet<Slug>, channels: readonly TimedTrack[]): readonly TimedTrack[] {
   if (part.plantNode === null) return channels;
   const root = channels.find((channel) => "node" in channel.target && channel.target.node === part.plantNode && channel.target.path === "translation");
   if (root === undefined) return channels;
@@ -81,10 +82,10 @@ function planted(part: Part, rootLevel: ReadonlySet<Slug>, channels: readonly Ch
   });
 }
 
-function poseChannels(part: Part, pose: Pose, rootLevel: ReadonlySet<Slug>): readonly Channel[] {
+function poseChannels(part: Part, pose: Pose, rootLevel: ReadonlySet<Slug>): readonly TimedTrack[] {
   const nodes = new Map(part.document.nodes.map((node) => [node.id, node]));
   const travel = part.plantNode === null ? 0 : (pose.nodes[part.plantNode]?.translation?.[2] ?? nodes.get(part.plantNode)?.translation[2] ?? 0);
-  const out: Channel[] = [];
+  const out: TimedTrack[] = [];
   for (const [node, patch] of Object.entries(pose.nodes) as [Slug, TransformPatch][]) {
     const rest = nodes.get(node);
     if (rest === undefined) continue;
@@ -110,8 +111,8 @@ export function composePlayground(parts: readonly Part[], options: ComposeOption
   const materials: Material[] = [];
   const variants = new Map<Slug, { title: Variant["title"]; bindings: Record<Slug, Slug> }>();
   const scenes = new Map<Slug, { title: Scene["title"]; tags: readonly Slug[] | undefined; nodes: Slug[] }>();
-  const channels: { target: Channel["target"]; interpolation: Channel["interpolation"]; times: number[]; values: number[] }[] = [];
-  const push = (channel: Channel, keyed: { readonly times: readonly number[]; readonly values: readonly number[] }): void => {
+  const channels: TimedTrack[] = [];
+  const push = (channel: TimedTrack, keyed: { readonly times: readonly number[]; readonly values: readonly number[] }): void => {
     if (keyed.times.length > 0) channels.push({ target: channel.target, interpolation: channel.interpolation, times: [...keyed.times], values: [...keyed.values] });
   };
   for (const [index, part] of parts.entries()) {
@@ -135,10 +136,10 @@ export function composePlayground(parts: readonly Part[], options: ComposeOption
       merged.nodes.push(...scene.nodes.map(q));
       scenes.set(scene.id, merged);
     }
-    const retarget = (channel: Channel): Channel => ({ ...channel, target: "node" in channel.target ? { node: q(channel.target.node), path: channel.target.path } : { material: q(channel.target.material), path: channel.target.path } });
+    const retarget = (channel: TimedTrack): TimedTrack => ({ ...channel, target: "node" in channel.target ? { node: q(channel.target.node), path: channel.target.path } : { material: q(channel.target.material), path: channel.target.path } });
     const animation: Animation | undefined = part.animation === null ? undefined : document.animations.find((candidate) => candidate.id === part.animation);
     const pose = part.pose === null ? undefined : document.poses.find((candidate) => candidate.id === part.pose);
-    if (animation !== undefined && part.window !== null) for (const channel of planted(part, rootLevel, animation.channels)) push(retarget(channel), retimeChannel(channel, part.window, options.timelineS));
+    if (animation !== undefined && part.window !== null) for (const channel of planted(part, rootLevel, animation.tracks.map((track) => timedOf(animation, track)))) push(retarget(channel), retimeChannel(channel, part.window, options.timelineS));
     else if (pose !== undefined) for (const channel of poseChannels(part, pose, rootLevel)) push(retarget(channel), constant(channel.values.slice(0, channel.values.length / 2), options.timelineS));
   }
   if (options.floor !== null) {
@@ -148,7 +149,7 @@ export function composePlayground(parts: readonly Part[], options: ComposeOption
     materials.push(...floorMaterials);
     for (const scene of scenes.values()) scene.nodes.push(FLOOR_NODE);
   }
-  const animation: Animation = { id: TIMELINE_ANIMATION, title: { en: "Timeline", de: "Zeitleiste" }, durationS: options.timelineS, loop: false, channels, events: [] };
+  const animation: Animation = tabulate({ id: TIMELINE_ANIMATION, title: { en: "Timeline", de: "Zeitleiste" }, durationS: options.timelineS, loop: false, events: [] }, channels);
   return {
     version: "semio.model/v1",
     id: options.id,

@@ -1,0 +1,46 @@
+[
+  {
+    "change": "none",
+    "accepted": true
+  },
+  {
+    "change": "missingPrefix",
+    "accepted": false
+  },
+  {
+    "change": "uppercase",
+    "accepted": false
+  },
+  {
+    "change": "shortHash",
+    "accepted": false
+  },
+  {
+    "change": "invalidHex",
+    "accepted": false
+  },
+  {
+    "change": "missingId",
+    "accepted": false
+  },
+  {
+    "change": "tooLongId",
+    "accepted": false
+  },
+  {
+    "change": "missing",
+    "accepted": false
+  },
+  {
+    "change": "proxy",
+    "accepted": false
+  },
+  {
+    "change": "foreignKind",
+    "accepted": false
+  },
+  {
+    "change": "foreignRef",
+    "accepted": false
+  }
+]

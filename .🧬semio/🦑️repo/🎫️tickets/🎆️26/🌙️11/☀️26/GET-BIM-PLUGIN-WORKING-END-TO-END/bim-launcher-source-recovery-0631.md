@@ -1,0 +1,15 @@
+# BIM Launcher Source Recovery at 06:31 UTC
+
+The previous goal turn made progress by verifying XE and reproducing and fixing the overlay recovery defect in staged XF. This turn created XJ, an exact 82-path successor that combines XC's read-only preview of a warm ear-clipping turn with XG's supplied IFC header text and text-list serialization. The combiner checked every live preimage and staged postimage, and accepted only the exact expected replacements. Run `20261212T062802735Z-49991-k89nkp` recorded inventory SHA-256 `1c7cc37fb574f85655197d1c9c0f58f8fd4258c0175f3e5376e7368b10298521`. Prior source stages remain held. No shared source was written.
+
+XH takes the actual HEADER record through a private, stepped name, punctuation and value cursor with the existing synchronous fallback. XI stages the first source-funded House ear turn using the exact preview and three separately funded indexed reads. This particular turn advances scalar state when there are no storage edits. The staged Rust regressions remain unrun. Atomic writes for later turns, whole-document retention and paid byte output are still needed. [Header records](part21-header-record-xh.md) · [First issued ear turn](ifc-slab-first-ear-xi.md)
+
+## Missing launcher source
+
+The live tooling entry still dispatches `serve` to an absent `🛰️serve/⌨️command/🟦️.ts`. The same path is absent from all six local retained checkouts sampled. Ordinary compiler, cache and test routes can start an unnecessary launcher promotion before reaching their actual task. The read-only native replica status identified this Mac as `g1-m15`, with a live daemon and an explicit publisher retirement for stale-base writes. The status's convergence label alone does not establish that local files match current peer state.
+
+A bounded seek by the journal writer's documented UTF-16 key ordering located the missing command in two retained coordinator snapshots. Both record the same put event, digest `64da15a9276c4c92d3d3cb2c2f13fe18fdb73f3f1f031a604e66d277913a90aa` and 12,150 bytes. Both also record the same full set of nine puts under the missing directory. The store blobs were authenticated against their snapshot digests and sizes before creating XL. Run `20261212T063027023Z-51119-31gz9u` recorded 9 files and 70,850 bytes. None existed at their live paths when the isolated recovery was staged. The Bun dependency scan and transpilation checked all five TypeScript modules, 12 direct relative edges and the actual `runServeCommandV1` export in `20261212T063113799Z-51743-cfmrqo`. This is source-level validation. Full launcher sealing and any event newer than the snapshots still need to be checked before live recovery. No replica restart, publish or live write was performed. [Snapshot lookup probe](serve-snapshot-path-probe.ts)
+
+## Capacity
+
+The latest Warden sample returned to warning pressure with −2,829 MiB effective spare and 8,788 MiB swap. The fleet reported zero ready workers. No Cargo build, fresh browser or native package, or end-to-end acceptance ran. The Mac remains fenced while the restored launcher source and separate BIM stage remain available for verification.

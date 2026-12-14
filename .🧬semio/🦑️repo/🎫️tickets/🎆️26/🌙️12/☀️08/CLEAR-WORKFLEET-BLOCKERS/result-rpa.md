@@ -1,19 +1,35 @@
-# Lane RPA result (wave 12/11)
+# RPA lane result (REPAIR tickets, 175 open)
 
-Drift: grant-shaped `step(grant)`/`close_step(grant)` became effect-shaped `step(body, effect)`/`close_step(body, effect)` returning `OriginalRetirementPoll`; also `close_factory_ticket(slot, body, effect)`, `SharedUtf8::admit(.., &mut Option<usize>)`, `run_frame_owner_turn` advance returning `(step, bool)`, io `serialize/deserialize(.., control)`, `RetainedTextEnvelope::step(.., effect)`. Clean target: tests fund through `EffectBank`/`bank_run`; new shared helpers `stocked_bank`, `controlled_step`, `bank_primitive` in `framework/.../value/testing/admission`.
+## Done
+- `🗑️generated/rpa/crates.tsv`: 175 unique tickets (day-qualified `26/12/DD/NAME`), package, owning workspace manifest (the `workspace =` key of the package, else nearest `[workspace]`), kind (tests 170 / wasm 5), package manifest. All 175 packages exist; `missing-crates.tsv` is empty. 82 resolve to the root `Cargo.toml`, 93 to plugin workspaces. Tooling: `resolve.py`, `snip.py`, `snippet-status.tsv` (recorded source line still present or gone).
+- Shooting `ShootingCamera/ShootingMutation/...: Serialize` (7 tickets): no edit. Confirmed in source that the mutation payloads no longer derive serde (only ToValue/FromValue/CanonicalJsonTree); the remaining `cfg_attr(test, serde)` lives in the config crate itself. Recorded error is stale.
+- `is_ready` on `OriginalOperationReceiving` (3 tickets): no edit. `🎚️test-app-config-selection-unit/🦀️.rs` now imports `replication::OpBinaryReceivingCursor` (line 60), `is_ready/step` are trait methods; the including crate has the `replication` dependency. Stale.
+- E0061 `step(grant)` group: cause is `ControlledRetirement::step(body, effect)` / erased `close_step(body, effect)`; peers already moved neosemio/neural/flow/store/plugin tests to `testing_admission::{controlled_step,bank_run,bank_primitive}`. Verified by `snip.py`: recorded lines gone for those tickets. One real leftover fixed, see below.
+- Same shared cause fixed at source for the "serde derive only under `cfg(test)` of the defining crate" shape (dependent test crates cannot see it):
+  - norm en1993 (8 tickets: mut-connections, fire-fatigue, joint-actions, joint-beam-more, joint-category, joint-row, joint, param-section): dev-dependencies of each mut crate now enable `test-support` on `...-en1993-diff`, `...-model` and the `-more` crate (features already existed).
+  - vcs (`semio-s-artifact-vcs-vcs-schema`): inferences crate gets feature `test-support` + optional serde; snapshot/diff/inferences/summary use `cfg_attr(any(test, feature = "test-support"), ...)`; schema and mutations crates enable it as dev-dependency.
+  - gis gisterrain (`...-operations`): `imported-map` serde derives gated on `any(test, feature = "test-support")`; inferences crate feature `test-support = []` (serde already a dependency); operations dev-dep enables it.
+- gismap viewer (2 tickets, `gis-gismap-tests`, `gis-gismap-windows`): `geojson::Value::Point(..)` is a struct variant in geojson 1.0.0 -> `Geometry::new_point(coordinates.clone())`. Also migrated `retire_owned_exact`/`drain`/zero-grant close in `gismap/🔨️modules/🏠️host/🧰️owned/🧪️tests/🔬️unit/🦀️.rs` to `factory_retire_owned` + `ErasedSnapshotRetirement::close_step(body, effect)` through `testing_admission::bank_run`; added dev-dependency `semio-framework-value-testing-admission` to `semio-s-artifact-gis-gismap-tests`.
+- `LocalizedLabel: From<&str>` (shell-tests-input-2, input-3): `PluginManifest.label` now `LocalizedLabel`; test manifests use `LocalizedLabel::data(..)` (wgpu-command-registry lines 513/572/604, wgpu-chord-example-role-parity line 260).
 
-## Crate status
-| crate | status |
-|---|---|
-| semio-os-kernel-neural-engine (tests) | fixed, `check --tests` exit 0 (verified) |
-| semio-os-semio | edited (RetainedTextEnvelope effect arg, Octets arm); last check ran before the fix landed; re-verify |
-| semio-os-store-read | rewritten tests (reply-shaped); not re-verified after rewrite (earlier run showed no new error lines for it, but not a proven green) |
-| semio-os-store-sync-native | fixed arity + FolderEvent Debug (`.err().expect`); in the 2nd run no error reported for it; not individually confirmed |
-| semio-os-store-backbone, wgpu-frame-job, flow-snapshot-laws, tests-05-3, tests-19, 3 `is_ready` plugin crates | already migrated by peers / edited; no error in my runs; tests-05-3, tests-19, wgpu-frame-job depend on docs-envelope/routers/paint libs that are red, so blocked, not proven |
-| flow retirement-tests, generation3d geometry-inputs / io-binary / transforms | edited; BLOCKED by foreign lib error `semio-plugin-instance-docs-envelope` (`from_verified_pack` missing on `RetainedPersistedDocumentHydration`, maintenance-ladder:307) |
-| semio-s-artifact-mathematical-equation | edited (IoRunControl); check was queued behind capacity, not run |
+## Verified by
+Static reading and symbol/line checks only. Flight 60 had not landed when this lane ended, so no cargo was run. Cargo.toml edits are line insertions, not parse-checked (no tomllib here).
 
-## Foreign lib errors blocking (not mine)
-semio-ui-wgpu-paint (`idle_presentation` on UiInputNode), semio-framework-surface-paint (Vec<(String,RasterSourceLease)> collect), semio-plugin-instance-docs-envelope (`from_verified_pack`; vcs genesis has it, store hydration lacks it), semio-plugin-host-routers (`GuestFault` variant).
+## Not done
+- Remaining `still broken` tickets not touched: media-presenter `queued_frames`, shell-session `write_host_route_archive`, replica-git `made`, command-release `capture`, flow-wasm/mcp-tools-gateway/bcf/docx private types, db-io-driver/storage-memory `serde`, db-snapshot `Error`, db-wal `next`, winit `ui_contract`, chrome-6 `WorkspacePaste`, animate `DslOwnedReceivingVariants`, flow-editor-leaves `Ready`, flow-mutations `retirement`, gisterrain-editor private `new`, relocated-engine `clone`, equation-inferences `absorb`, writer-inferences/rename-writer, flow-brep-tests, process3d-viewer `window_config`, wfc-bitmap-fill `semio_os_kernel`. Several sit in frozen closure files (replica-git, repo-command-release); no patch written.
+- The other users of `cfg_attr(test, serde)` types (vcs editor/viewer crates, other gis crates) were not scanned.
+- E0061 6-argument sqlite snapshot group (playground, csv-io-registry, vcs, procedural-3d io) and `retire_owned` E0050 (writer-tests-2) not analysed.
 
-Not done: verification of items marked unverified/blocked. Nothing closed, no ticket ops.
+## Writer test builds (12/13 follow-up)
+Edited (product API kept, no assertion weakened):
+- writer-operations: `rename-writer/renames` test dropped `decoded.artifact.is_none()` (WriterDiff has no `artifact` field any more; the document half is still asserted).
+- writer-tests-2 (`🔨️modules/🏠️host/🧰️owned/🧪️tests/🔬️unit/🦀️.rs`, `🧰️owned/🦀️.rs` close_retirement): `begin_entry` takes `(replacement: None, path, factory)`; `admit_owned_retirement(&mut Some(v), effect)`, `authority.close_step(effect)` and erased `close_step(body, effect)` run through `testing_admission::bank_run`/`stocked_bank` (new dev-dependency); hub-tail `ArtifactDiff/InverseMutation` payloads are `PagedBytes::try_from_slice`, the payload equality compares `to_vec_owner()`.
+- writer-v1 (`🪟️main/🎚️config/🧪️tests/🔬️window-state`): `load_window_config_pack` is gone from the app; the reopen loop uses `semio_plugin::restore_fixture_window_config` (same as the gismap window test).
+Verified: NOT. `repo cargo ... check -p ... --tests --keep-going` (log `🗑️generated/rpa/writer-check1.txt`) stayed queued: "lane pool cannot hold a new lane" (needs ~9945 MiB, 41647 MiB held by running lanes). Tests not run.
+
+## load_window_config_pack callers (12/13)
+`semio_plugin::restore_fixture_window_config(&mut *reopened, pack, scope.cx())` now used in architect `window-ownership`, forms `try` window, remodeling `model` window-ownership. generation2d `window-camera-ownership`: also `WindowConfigPack.source` (Pair via `plugin_app_close_prelude::semio_plugin_window_config`) and `source.pair()` in place of `.files`. NOT migrated: note `🔬️unit/🦀️.rs:655` (its `unit_tests::context` helpers are gone; needs a rewrite). All uncompiled; check run bryz9v0py (writer) still queued on "Waiting for capacity ledger".
+Writer check run (bryz9v0py) was stopped by the coordinator for flight 65 while compiling framework dependencies; it reported no errors in the three writer crates before stopping, but never reached them. Rerun after FLIGHT 65 SEALED.
+Writer check: GREEN, run 20261212T232441861Z-12179-9392rm (exit 0, 0 errors, three crates). Note unit test line 655 migrated to restore_fixture_window_config(&mut reopened.0, pack, reopened.1.cx()) (uncompiled).
+Writer tests: no result. Runs 20261212T234134688Z-53852-jwcwk0, ...235100753Z-53852-y2yrx3 and 20261213T001114549Z-24934-fv6a93, ...001611226Z-24934-vh31xa ended on compiler-queue admission-tempfail in dependency crates; ...002054346Z-24934-rpuxc8 ended on "No space left on device" (now 110 GiB free). Rerun pending FLIGHT 66 VIEW READY.
+Writer tests rerun after FLIGHT 66 VIEW READY: run 20261213T003431601Z-68558-xrggzr admission-tempfail (stdio-semio-mesh-io/value), then 20261213T005018863Z-68558-y9kpp9 interrupted (130) while compiling; still no test counts.

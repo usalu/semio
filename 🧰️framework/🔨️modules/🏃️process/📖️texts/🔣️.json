@@ -1021,6 +1021,10 @@
     "warden.disk-watermark-unavailable": {
       "en": "[warden] disk watermark unavailable: {reason}",
       "de": "[warden] Platten-Wasserstand nicht verfügbar: {reason}"
+    },
+    "warden.dispatcher-missing": {
+      "en": "[warden] no verified installed `repo` dispatcher (SEMIO_REPO_BINARY unset, no native entry): disk reclaims are refused until one is installed; finding dispatcher-missing recorded in disk-watermark.dispatcher.json",
+      "de": "[warden] kein geprüfter installierter `repo`-Dispatcher (SEMIO_REPO_BINARY nicht gesetzt, kein nativer Einstieg): Platten-Rückgewinnungen werden abgelehnt, bis einer installiert ist; Befund dispatcher-missing in disk-watermark.dispatcher.json festgehalten"
     }
   }
 }

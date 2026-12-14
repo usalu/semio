@@ -1,0 +1,58 @@
+{
+  "states": [
+    "empty",
+    "donor",
+    "issued",
+    "retiring",
+    "closed"
+  ],
+  "cases": [
+    {
+      "name": "denied admission",
+      "events": [
+        "admit-denied",
+        "admit"
+      ],
+      "expect": "empty"
+    },
+    {
+      "name": "denied donor",
+      "events": [
+        "admit",
+        "donor-denied",
+        "donor"
+      ],
+      "expect": "donor"
+    },
+    {
+      "name": "denied issue",
+      "events": [
+        "admit",
+        "donor",
+        "issue-denied",
+        "issue",
+        "issue"
+      ],
+      "expect": "issued"
+    },
+    {
+      "name": "cancel during donor",
+      "events": [
+        "admit",
+        "donor",
+        "cancel",
+        "close-denied",
+        "close",
+        "retire-denied",
+        "retire",
+        "finish"
+      ],
+      "expect": "closed"
+    }
+  ],
+  "constraints": {
+    "single_item": true,
+    "max_copy_bytes": 4096,
+    "stable_denial": true
+  }
+}

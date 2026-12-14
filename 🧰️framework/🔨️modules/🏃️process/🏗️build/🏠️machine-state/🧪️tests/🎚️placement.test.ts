@@ -10,7 +10,7 @@ const slash=(path:string)=>path.replaceAll("\\","/");
 /** 🎚️ The selectable placement of the machine state: the vectors are language-agnostic data whose hashes were computed by Python's hashlib, the Rust twin reads the same file. */
 describe("machine state placement",()=>{
  test("the selection is the environment value, else the policy value, else auto",()=>{
-  for(const row of fixture.selection)expect([row,machineStatePlacementV1(row.environment===null?{}:{SEMIO_CACHE_PLACEMENT:row.environment},row.policy??undefined)]).toEqual([row,row.expected]);
+  for(const row of fixture.selection)expect([row,machineStatePlacementV1(row.environment===null?{}:{SEMIO_CACHE_PLACEMENT:row.environment},row.policy??undefined)] as unknown).toEqual([row,row.expected]);
  });
  test("the library directory is below the cache home of the platform and equals the independent hash",()=>{
   for(const row of fixture.library)expect([row.platform,slash(machineStateLibraryDirectoryV1(fixture.root,row.platform,row.home,row.environment)).replace(/^[A-Za-z]:/u,"")]).toEqual([row.platform,row.expected]);

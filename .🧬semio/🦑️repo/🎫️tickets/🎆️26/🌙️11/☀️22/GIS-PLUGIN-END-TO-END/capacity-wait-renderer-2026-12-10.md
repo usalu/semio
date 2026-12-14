@@ -1,0 +1,11 @@
+# Capacity Wait Renderer Audit
+
+Read-only source audit; no production edit, running process or capacity decision was changed.
+
+The active run log at 1588 seconds reports 1130 MB spare against 7110 available, 3276 floor, 179 reserved and zero ahead; the displayed terms instead sum to 3655 MB. This is a real misleading printed equation for that installed execution, regardless of which constraint actually bound the decision.
+
+Current native 🎫️gate/🚪️selection/notice.rs:73–98 reads the unadjusted sample, the evaluation headroom and the queue deductions, and includes the difference as waitingBudget only when the evaluation binding says budget. The native decision 📏️decision/🎫️queue/🦀️.rs:260–267 first applies admission_host pressure deductions before it computes both available and budget bounds. Thus a pressure-adjusted available bound can also differ from the raw printed available with no budget term. When budget does bind the single budget residual may also include pressure, so its label is not a precise explanation. The installed running binary was not proven identical to current source, and the historical sample does not expose enough intermediate fields to attribute the full discrepancy.
+
+There is already a live TypeScript hostWaitTermsV1 and an independently calculated SQLite wait-equation suite in 🧪️tests/⚖️fair-admission/🧾️wait-equation/🟦️.ts. Its lane and pressure message names are currently absent from the message schema and its template does not interpolate them. This is an existing cross-owner drift requiring a coordinated schema, TS and native repair rather than a parallel new formula. The native notice should retain the raw-to-adjusted pressure deduction and a separately computed managed-budget deduction, or explicitly label their total as other admission deductions; no scheduling or reserve logic should change. Cover both bindings, pressure-only, budget-only, both, no deduction, queued admissions and bilingual equations using the existing neutral case/oracle approach.
+
+A focused registered command, repo tools exec --light bun -- test followed by the wait-equation test file, started implementation promotion before executing tests. It was cancelled by this agent with exit 130 to respect the no-build constraint. No test result or red execution is claimed, and no launcher rebuild was started deliberately.

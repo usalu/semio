@@ -1,0 +1,9 @@
+# Local Volume Placement Audit — December 13
+
+The observed `/Volumes/semio-store` is, according to the independent cross-ticket mount and diskutil evidence, an NFS v3 shared replication authority rather than a local disk. This audit found no authorization to place native compiler images or private checkout scratch there. Its 101 GB free is not proof of local backing capacity and it must remain untouched.
+
+The cache ledger policy declares the loose root as workspace-relative `.cache`; `cacheRootDirectoryV1` resolves non-home roots against the workspace. The native compiler unit-cache lane is rooted in the admitted storage backing. The bounded source search did not establish a supported per-machine or per-run variable that relocates the Rust image backing to a separate local volume. Internal child variables such as `SEMIO_UNIT_CACHE_ROOT` are issued by the admitted compiler lane, not demonstrated as an operator-owned relocation interface.
+
+Checkout materialization uses `checkoutShortParentV1`, whose schema declares `SEMIO_LAND_CACHE`. With no managed overlay volume, a selected base becomes `<selected>/o/<checkout-hash>`. On macOS, if the owned overlay volume exists, the function instead uses its mount and the chosen path contributes to its namespace hash; the variable does not move that image's backing. Snapshots, cuts and overlays share that short parent. Changing it can invalidate reuse/custody assumptions and does not change Rust's backing or the independent physical host floor. The overlay image implementation creates and attaches an owned local sparse APFS image under the home policy; no alternate backing-volume setting was established.
+
+Source: cache storage ledger `🧾️ledger/🔣️policy.json` and `🟦️.ts`; checkout snapshot `🏠️short-base/🟦️.ts`, schema `🧬️schema/🔣️.json`, and `💽️volume/🟦️.ts`. This is a bounded static audit, not a proof that no other future supported interface exists. No paths, settings, images or data were modified.

@@ -560,3 +560,33 @@ fn the_holder_releases_an_orphaned_empty_grant_at_its_heartbeat_exactly_when_the
         }
     }
 }
+
+#[test]
+fn custody_retry_decisions_follow_the_language_agnostic_vectors() {
+    let fixture: Value = serde_json::from_str(include_str!("custody-retry.json")).unwrap();
+    let window = Duration::from_millis(100);
+    for case in fixture["cases"].as_array().unwrap() {
+        let kind = case["kind"].as_str().unwrap();
+        let error = match kind { "none" => None, "would-block" => Some(io::Error::from(io::ErrorKind::WouldBlock)), _ => Some(io::Error::from(io::ErrorKind::PermissionDenied)) };
+        let retried = custody_retries(error.as_ref(), Duration::from_millis(case["elapsed"].as_u64().unwrap()), window);
+        let expected = case["expected"].as_str().unwrap();
+        assert_eq!(retried, expected == "retry", "{}", case["id"]);
+    }
+}
+
+#[test]
+fn lost_custody_names_the_grant_and_its_holder() {
+    let scratch = Scratch::new("holder-named");
+    let root = scratch.0.join("gate");
+    LedgerTransaction::initialize(&root).unwrap();
+    let owner = physical_sample(u64::from(std::process::id())).unwrap();
+    let (waiter, grant) = wires(owner.pid, owner.start_ms, owner.boot_at_ms, owner.now_ms);
+    let receipt = issue(&root, &waiter, &grant);
+    let policy = timing();
+    let stop = || None::<Stop>;
+    let runtime = receipt.runtime("plan", &policy, &physical_sample, &stop, false);
+    let error = runtime.holder_context(io::ErrorKind::WouldBlock.into());
+    assert_eq!(error.kind(), io::ErrorKind::WouldBlock);
+    let text = ExecuteError::Custody(error).to_string();
+    assert!(text.contains(receipt.id()) && text.contains(&owner.pid.to_string()), "{text}");
+}

@@ -4,7 +4,7 @@ import {spawnSync} from "node:child_process";
 import {copyFileSync,existsSync,readFileSync,mkdirSync,mkdtempSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {constants} from "node:fs";
 import {tmpdir} from "node:os";
-import {join} from "node:path";
+import {dirname,join} from "node:path";
 import {createHash} from "node:crypto";
 import {bootstrapSeedArgumentsV1,publicationAccessV1,replaceableBootstrapExecutableV1} from "../🟨️.mjs";
 import {launcherSeedV1} from "../../../💻️client/🔌️mcp/📥️installation/✅️verification/🟨️.mjs";
@@ -55,6 +55,33 @@ test("the pristine source namespace resolves its package and refuses foreign con
   expect(()=>prepareBootstrapWorkspaceV1(root,()=>{})).toThrow("Foreign workspace package");
   expect(existsSync(join(owned,"untouched"))).toBe(true);
  }finally{rmSync(root,{recursive:true});}
+});
+
+test("a managed link whose image generation is gone or stale is dropped so the native stage does not need the image",()=>{
+ const parent=process.env.SEMIO_TEST_ARTIFACT_DIR;
+ if(!parent)throw Error("Owned seed fixture scratch directory required");
+ const row=fixture.workspace,source=join(import.meta.dir,"..","..","..","..","..","..","..").replaceAll("\\","/"),library=join(source,"\u{1F9F0}\uFE0Fframework/\u{1F6CD}\uFE0Fproducts/\u{1F991}\uFE0Frepo/\u{1F528}\uFE0Fmodules/\u{1F4DA}\uFE0Flibrary/\u26A1\uFE0Fcaching/"),budget="\u{1F4BE}\uFE0Fstorage/\u{1F512}\uFE0Fenforcement/\u{1F4E6}\uFE0Fbudget/\u{1F523}\uFE0Fpolicy.json",bun="\u{1F680}\uFE0Fbootstrap/\u{1F4E6}\uFE0Fdependencies/\u{1F50C}\uFE0Fmanagers/\u{1F35E}\uFE0Fbun/\u{1F523}\uFE0F.json";
+ const root=realpathSync(mkdtempSync(join(parent,"dangling-"))),member=join(root,row.path);
+ try{
+  mkdirSync(member);
+  writeFileSync(join(root,"package.json"),JSON.stringify({workspaces:[row.path]}));
+  writeFileSync(join(member,"package.json"),JSON.stringify({name:row.name,type:"module",exports:row.entry}));
+  for(const [from,to] of [[join(library,budget),join(root,"\u{1F9F0}\uFE0Fframework/\u{1F6CD}\uFE0Fproducts/\u{1F991}\uFE0Frepo/\u{1F528}\uFE0Fmodules/\u{1F4DA}\uFE0Flibrary/\u26A1\uFE0Fcaching",budget)],[join(library,bun),join(root,"\u{1F9F0}\uFE0Fframework/\u{1F6CD}\uFE0Fproducts/\u{1F991}\uFE0Frepo/\u{1F528}\uFE0Fmodules/\u{1F4DA}\uFE0Flibrary/\u26A1\uFE0Fcaching",bun)]]){mkdirSync(dirname(to),{recursive:true});copyFileSync(from,to);}
+  const namespace=join(root,".cache/b/d/m/j"),managed=join(namespace,"0123456789abcdef0123","node_modules");
+  mkdirSync(join(root,".cache/b/d/m"),{recursive:true});
+  symlinkSync(managed,join(root,"node_modules"),"dir");
+  prepareBootstrapWorkspaceV1(root,()=>{});
+  expect(realpathSync(join(root,"node_modules",row.name))).toBe(realpathSync(member));
+  rmSync(join(root,"node_modules"),{recursive:true});
+  const stale=join(root,".cache/b/d/m/i/0123456789abcdef0123","node_modules");
+  mkdirSync(stale,{recursive:true});
+  symlinkSync(stale,join(root,"node_modules"),"dir");
+  prepareBootstrapWorkspaceV1(root,()=>{});
+  expect(realpathSync(join(root,"node_modules",row.name))).toBe(realpathSync(member));
+  rmSync(join(root,"node_modules"),{recursive:true});
+  symlinkSync(join(parent,"foreign-missing-target"),join(root,"node_modules"),"dir");
+  expect(()=>prepareBootstrapWorkspaceV1(root,()=>{})).toThrow();
+ }finally{rmSync(root,{recursive:true,force:true});}
 });
 
 const executable=(text:string)=>Buffer.concat([Buffer.from(process.platform==="linux"?"7f454c46":process.platform==="win32"?"4d5a0000":"cffaedfe","hex"),Buffer.from(text)]);
@@ -141,3 +168,40 @@ test("the pinned runtime is found in the declared machine state before the user 
   rmSync(base,{recursive:true,force:true});
  }
 });
+
+test("a seed whose runtime lies inside an unmounted cache image runs the cached runtime of the same digest, and refuses bilingually when no verified copy exists",()=>{
+ if(process.platform==="win32")return;
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"fallback-")),binary=join(root,"seed"),sha=createHash("sha256").update("pinned").digest("hex"),cache=join(root,"cache");
+ try{
+  const missing=join(root,"image","bun",sha,"bun"),environment={...process.env,SEMIO_SEED_ROOT:root,SEMIO_SEED_RUNTIME:missing,SEMIO_SEED_LAUNCHER_VERSION:fixture.version.launcher,SEMIO_SEED_BUILD:join(root,"build.ts"),SEMIO_SEED_WORKSPACE:join(root,"workspace.ts"),SEMIO_SEED_REGISTRY:"registry.json",SEMIO_SEED_AUTHORITY_SHA256:"0".repeat(64),SEMIO_RUNTIME_CACHE:cache};
+  const build=spawnSync("rustc",bootstrapSeedArgumentsV1(join(import.meta.dir,"..","🦀️.rs"),binary),{env:environment,encoding:"utf8"});
+  expect(build.status,build.stderr).toBe(0);
+  const probe=()=>spawnSync(binary,["--semio-seed-probe"],{env:environment,encoding:"utf8"});
+  const none=probe();expect(none.status).toBe(2);expect(none.stderr).toContain("Repository bootstrap failed / Repo-Einrichtung fehlgeschlagen");
+  const directory=join(cache,"bun",sha);mkdirSync(directory,{recursive:true});
+  writeFileSync(join(directory,"bun"),"#!/bin/sh\necho cached-runtime\n",{mode:0o755});
+  const unverified=probe();expect(unverified.status,"a copy without its receipt is not used").toBe(2);
+  writeFileSync(join(directory,".toolchain.json"),JSON.stringify({archive:"f".repeat(64)}));
+  expect(probe().status,"a receipt of another archive is not used").toBe(2);
+  writeFileSync(join(directory,".toolchain.json"),JSON.stringify({archive:sha}));
+  const cached=probe();expect(cached.status,cached.stderr).toBe(0);expect(cached.stdout.trim()).toBe("cached-runtime");
+ }finally{rmSync(root,{recursive:true,force:true});}
+},120_000);
+
+test("a seed whose runtime lies below Documents on macOS runs the cached runtime of the same digest and keeps the seeded one elsewhere",()=>{
+ if(process.platform!=="darwin")return;
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"guarded-")),binary=join(root,"seed"),sha=createHash("sha256").update("pinned").digest("hex"),cache=join(root,"cache");
+ try{
+  const place=(path:string,text:string)=>{mkdirSync(dirname(path),{recursive:true});writeFileSync(path,`#!/bin/sh\necho ${text}\n`,{mode:0o755});};
+  const guarded=join(root,"Documents","image","bun",sha,"bun"),open=join(root,"elsewhere","bun",sha,"bun");
+  place(guarded,"seeded");place(open,"seeded");place(join(cache,"bun",sha,"bun"),"cached-runtime");writeFileSync(join(cache,"bun",sha,".toolchain.json"),JSON.stringify({archive:sha}));
+  const run=(runtime:string)=>{
+   const environment={...process.env,HOME:root,SEMIO_SEED_ROOT:root,SEMIO_SEED_RUNTIME:runtime,SEMIO_SEED_LAUNCHER_VERSION:fixture.version.launcher,SEMIO_SEED_BUILD:join(root,"build.ts"),SEMIO_SEED_WORKSPACE:join(root,"workspace.ts"),SEMIO_SEED_REGISTRY:"registry.json",SEMIO_SEED_AUTHORITY_SHA256:"0".repeat(64),SEMIO_RUNTIME_CACHE:cache};
+   const build=spawnSync("rustc",bootstrapSeedArgumentsV1(join(import.meta.dir,"..","🦀️.rs"),binary),{env:{...environment,HOME:process.env.HOME},encoding:"utf8"});
+   expect(build.status,build.stderr).toBe(0);
+   return spawnSync(binary,["--semio-seed-probe"],{env:environment,encoding:"utf8"});
+  };
+  expect(run(guarded).stdout.trim()).toBe("cached-runtime");
+  expect(run(open).stdout.trim()).toBe("seeded");
+ }finally{rmSync(root,{recursive:true,force:true});}
+},120_000);

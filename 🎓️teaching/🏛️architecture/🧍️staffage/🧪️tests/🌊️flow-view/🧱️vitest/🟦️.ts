@@ -23,18 +23,23 @@ const format = (title: string, row: unknown): string => {
   return title.replace(/%[sdif]/gu, () => String(values[index++]));
 };
 
+type Row<T> = [T] extends [readonly unknown[]] ? T : readonly [T];
+
+function each<T>(rows: readonly T[]) {
+  function run(name: string, body: (...row: Row<T>) => unknown): void;
+  function run(name: string, options: unknown, body: (...row: Row<T>) => unknown): void;
+  function run(name: string, ...rest: unknown[]): void {
+    const body = rest.find((value) => typeof value === "function") as (...row: unknown[]) => unknown;
+    for (const row of rows) registry.set([...path, format(name, row)].join(" > "), () => body(...(Array.isArray(row) ? row : [row])));
+  }
+  return run;
+}
+
 export const it = Object.assign(
   (name: string, ...rest: unknown[]): void => {
     registry.set([...path, name].join(" > "), rest.find((value) => typeof value === "function") as Check);
   },
-  {
-    each:
-      (rows: readonly unknown[]) =>
-      (name: string, ...rest: unknown[]): void => {
-        const body = rest.find((value) => typeof value === "function") as (...row: any[]) => unknown;
-        for (const row of rows) registry.set([...path, format(name, row)].join(" > "), () => body(...(Array.isArray(row) ? row : [row])));
-      },
-  },
+  { each },
 );
 
 export const names = (): string[] => [...registry.keys()];

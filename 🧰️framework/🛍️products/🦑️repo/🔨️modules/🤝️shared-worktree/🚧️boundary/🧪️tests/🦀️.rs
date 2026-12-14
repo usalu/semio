@@ -1,6 +1,6 @@
 //! 🧪️ Runs the language-agnostic vectors `🧫️fixtures/🔣️.json` and `🧫️fixtures/normalize.json` (both also run against the TypeScript twin), the NFC tables against the reference ICU output, the checked hash under replacement, modification and cancellation, and the scanner on real trees.
 
-use super::{fold::fold_name, hash::{hash_file, hash_file_checked, HashError, CHUNK_BYTES, IDENTITY_BYTES}, ignore::{case_dependent_ignores, Ignore, IgnoreRules}, normalize::nfc, policy::{absolute_units, git_private, git_shared, link_refusal, local_only_path, local_only_refusal, path_budget, refuse_path, shared, Language, Refusal, PATH_LIMIT_UNITS}, scan::{scan_shared, Kind, ScanError, Walker}};
+use super::{fold::fold_name, hash::{hash_file, hash_file_checked, HashError, CHUNK_BYTES, IDENTITY_BYTES}, ignore::{case_dependent_ignores, Ignore, IgnoreRules}, normalize::{is_nfc, nfc}, policy::{absolute_units, git_private, git_shared, link_refusal, local_only_path, local_only_refusal, path_budget, refuse_path, shared, Language, Refusal, PATH_LIMIT_UNITS}, scan::{scan_shared, Kind, ScanError, Walker}};
 use serde_json::Value;
 use std::{cell::{Cell, RefCell}, fs, io::Write, path::{Path, PathBuf}};
 
@@ -41,6 +41,17 @@ fn the_gitignore_vectors_agree_with_the_oracle_groups() {
 }
 
 #[test]
+fn a_pattern_that_ends_in_literals_is_refused_by_its_tail_and_matched_with_reused_buffers() {
+    let sensitive = Ignore::compile("*.log\nbuild-*-out\n/a/*b\\*\n", false);
+    let insensitive = Ignore::compile("*.LOG\nBuild-*-Out\n", true);
+    for _ in 0..3 {
+        assert!(sensitive.ignores("x/y/z.log", false) && sensitive.ignores("build--out", false) && sensitive.ignores("a/xb*", false));
+        assert!(!sensitive.ignores("z.logs", false) && !sensitive.ignores("z.LOG", false) && !sensitive.ignores("build-x-ou", false) && !sensitive.ignores("a/xb", false) && !sensitive.ignores("a/xbq", false));
+        assert!(insensitive.ignores("deep/z.log", false) && insensitive.ignores("BUILD-1-OUT", false) && !insensitive.ignores("z.logx", false) && !insensitive.ignores("b-1-out", false));
+    }
+}
+
+#[test]
 fn the_digest_line_endings_and_trailing_slash_behave_like_the_twin() {
     assert_eq!(Ignore::compile("", false).digest(), semio_framework_hash::sha256_hex(b""));
     assert_ne!(Ignore::compile("a\n", false).digest(), Ignore::compile("a\r\n", false).digest());
@@ -53,10 +64,11 @@ fn the_digest_line_endings_and_trailing_slash_behave_like_the_twin() {
 #[test]
 fn the_whole_repository_file_compiles_and_stays_fast_on_many_paths() {
     let ignore = Ignore::compile(&repository_text(), false);
-    let started = std::time::Instant::now();
     let ignored = (0..20000).filter(|i| ignore.ignores(&format!("dir{}/sub{}/file{i}.ts", i % 97, i % 13), false)).count();
     assert_eq!(ignored, 0);
-    assert!(started.elapsed().as_secs() < 5);
+    let decisions = (20000 + 97 * 13 + 97) as u64;
+    let bound = decisions * ignore.rule_count() as u64;
+    assert!(ignore.candidates() <= bound, "{} rule tries exceed one try of every rule per distinct name or directory ({bound})", ignore.candidates());
 }
 
 #[test]
@@ -94,6 +106,19 @@ fn nfc_reproduces_every_vector_of_the_reference_runtime() {
     }
     assert_eq!(nfc("\u{ac00}\u{11a8}"), "\u{ac01}");
     assert_eq!(nfc("\u{1100}\u{1161}\u{11a8}"), "\u{ac01}");
+}
+
+#[test]
+fn a_text_is_nfc_exactly_when_normalizing_it_changes_nothing_and_judging_a_large_manifest_of_emoji_paths_stays_linear() {
+    let vectors: Value = serde_json::from_str(include_str!("🧫️fixtures/normalize.json")).unwrap();
+    for case in vectors["cases"].as_array().unwrap() { for text in [case[0].as_str().unwrap(), case[1].as_str().unwrap()] { assert_eq!(is_nfc(text), nfc(text) == text, "{:?}", text.chars().map(|c| c as u32).collect::<Vec<_>>()); } }
+    for point in (0..0x11_0000u32).filter_map(char::from_u32) { let text = point.to_string(); assert_eq!(is_nfc(&text), nfc(&text) == text, "{:04x}", point as u32); }
+    assert!(is_nfc("🧰\u{fe0f}framework/🛍\u{fe0f}products") && !is_nfc("e\u{301}") && !is_nfc("\u{1100}\u{1161}"));
+    let ignore = Ignore::compile("", false);
+    let started = std::time::Instant::now();
+    let kept = (0..100_000u32).filter(|index| { let path = format!("🧰\u{fe0f}framework/🛍\u{fe0f}products/🦑\u{fe0f}repo/🔨\u{fe0f}modules/🤝\u{fe0f}shared-worktree/🔁\u{fe0f}replica/dir{}/file{index}.rs", index % 900); shared(&path, false, &ignore) }).count();
+    assert_eq!(kept, 100_000);
+    assert!(started.elapsed() < std::time::Duration::from_secs(4), "{} ms for 100000 emoji paths: judging a path must not normalize it again (it was 160 microseconds a path, 16 s here)", started.elapsed().as_millis());
 }
 
 #[test]

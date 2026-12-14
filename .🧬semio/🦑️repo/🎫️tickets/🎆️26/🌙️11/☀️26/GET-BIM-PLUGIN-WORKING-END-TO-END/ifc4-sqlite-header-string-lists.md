@@ -1,0 +1,5 @@
+# IFC4 SQLite Header String Lists
+
+Private delta c964492822d96aca55b5620d9b17a42c31f16f0743135508a8ba17936075684c publishes one-level string aggregates through the existing SQL aggregate and string sources and the existing IFC4 aggregate receiver. It reserves at most 16 children, transfers one proven child at a time, closes its owner and durably acknowledges its ordinal. The issued receipt successor f1b8698930445a15bb37bc2313ac2690b983bd2597e6a08a1c0e26ac1cef7532 lends completion under the same output slot. Empty-list fixture successor 02cebea159c7c4e41d89c8c5b22b12abcabe709843ca73cbfc3466b03d871611 stages the FILE_NAME author-list shape; its two preceding arguments are manually acknowledged within that focused fixture.
+
+The IfcOpenShell and SQLite oracle verify-ifc4-sqlite-header-lists.py passed for a FILE_DESCRIPTION string list and empty FILE_NAME author list. Rust fixtures stage denied turns and retirement but were syntax-checked only. The caller must preserve the stable output slot and its issued contents. The outer two- and seven-argument record accumulators, Ifc4HeaderReceiver handoff, general nested values and installed registration remain unfinished.

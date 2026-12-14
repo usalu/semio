@@ -3,11 +3,11 @@
  "group": "selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
  "kinds": [
   {
-   "name": "inference/selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/np/111111111111111111111111.json",
+   "name": "inference/selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/np/111111111111111111111111-aaaaaaaaaaaa.json",
    "kind": "inference",
    "group": "selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
    "directory": "inference/selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-   "member": "np/111111111111111111111111.json"
+   "member": "np/111111111111111111111111-aaaaaaaaaaaa.json"
   },
   {
    "name": "inference/selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/ip/222222222222222222222222.json",
@@ -31,18 +31,18 @@
    "member": "ob/4444444444444444444444444444444444444444444444444444444444444444.br"
   },
   {
-   "name": "inference/selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/np/111111111111111111111111.json.records/mvhfzt80-16334-5555555555555555.pack",
+   "name": "inference/selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/np/111111111111111111111111-aaaaaaaaaaaa.json.records/mvhfzt80-16334-5555555555555555.pack",
    "kind": "pack",
    "group": "selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
    "directory": "inference/selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-   "member": "np/111111111111111111111111.json.records/mvhfzt80-16334-5555555555555555.pack"
+   "member": "np/111111111111111111111111-aaaaaaaaaaaa.json.records/mvhfzt80-16334-5555555555555555.pack"
   },
   {
-   "name": "inference/selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/np/111111111111111111111111.json.records/mvhfzt80-16334-5555555555555555.idx",
+   "name": "inference/selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/np/111111111111111111111111-aaaaaaaaaaaa.json.records/mvhfzt80-16334-5555555555555555.idx",
    "kind": "index",
    "group": "selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
    "directory": "inference/selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-   "member": "np/111111111111111111111111.json.records/mvhfzt80-16334-5555555555555555.idx"
+   "member": "np/111111111111111111111111-aaaaaaaaaaaa.json.records/mvhfzt80-16334-5555555555555555.idx"
   },
   {
    "name": "inference/selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/test-cases.json",
@@ -80,11 +80,11 @@
    "member": "members.jsonl"
   },
   {
-   "name": "inference/np/666666666666666666666666.json",
+   "name": "inference/np/666666666666666666666666-aaaaaaaaaaaa.json",
    "kind": "inference",
    "group": "canonical",
    "directory": "inference",
-   "member": "np/666666666666666666666666.json"
+   "member": "np/666666666666666666666666-aaaaaaaaaaaa.json"
   },
   {
    "name": "inference/ob/7777777777777777777777777777777777777777777777777777777777777777.br",
@@ -185,7 +185,7 @@
    "member": "other.txt"
   },
   {
-   "name": "inference/selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/np/111111111111111111111111.json",
+   "name": "inference/selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/np/111111111111111111111111-aaaaaaaaaaaa.json",
    "kind": "inference",
    "group": null,
    "directory": null,
@@ -216,7 +216,7 @@
  "rows": [
   {
    "id": "np",
-   "line": "{\"b\":1200,\"c\":\"a2fcbb9f7a06fa29\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111.json\",\"s\":\"10:1200:5000\"}",
+   "line": "{\"b\":1200,\"c\":\"e5cfc6cf9584b63e\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111-aaaaaaaaaaaa.json\",\"s\":\"10:1200:5000\"}",
    "valid": true
   },
   {
@@ -236,17 +236,17 @@
   },
   {
    "id": "tampered size",
-   "line": "{\"b\":1201,\"c\":\"a2fcbb9f7a06fa29\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111.json\",\"s\":\"10:1200:5000\"}",
+   "line": "{\"b\":1201,\"c\":\"a2fcbb9f7a06fa29\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111-aaaaaaaaaaaa.json\",\"s\":\"10:1200:5000\"}",
    "valid": false
   },
   {
    "id": "tampered check",
-   "line": "{\"b\":1200,\"c\":\"0000000000000000\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111.json\",\"s\":\"10:1200:5000\"}",
+   "line": "{\"b\":1200,\"c\":\"0000000000000000\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111-aaaaaaaaaaaa.json\",\"s\":\"10:1200:5000\"}",
    "valid": false
   },
   {
    "id": "unknown key",
-   "line": "{\"b\":1200,\"c\":\"094ade3cc3c7d955\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111.json\",\"s\":\"10:1200:5000\",\"z\":1}",
+   "line": "{\"b\":1200,\"c\":\"7b6c16607adcf321\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111-aaaaaaaaaaaa.json\",\"s\":\"10:1200:5000\",\"z\":1}",
    "valid": false
   },
   {
@@ -332,7 +332,7 @@
   {
    "id": "foreign group",
    "group": "selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-   "text": "{\"group\":\"contexts/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"semio\":\"semio-member-index\",\"version\":1}\n{\"b\":1200,\"c\":\"a2fcbb9f7a06fa29\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111.json\",\"s\":\"10:1200:5000\"}\n",
+   "text": "{\"group\":\"contexts/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"semio\":\"semio-member-index\",\"version\":1}\n{\"b\":1200,\"c\":\"e5cfc6cf9584b63e\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111-aaaaaaaaaaaa.json\",\"s\":\"10:1200:5000\"}\n",
    "valid": false,
    "names": [],
    "rejected": 0,
@@ -341,11 +341,11 @@
   {
    "id": "two rows",
    "group": "selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-   "text": "{\"group\":\"selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"semio\":\"semio-member-index\",\"version\":1}\n{\"b\":1200,\"c\":\"a2fcbb9f7a06fa29\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111.json\",\"s\":\"10:1200:5000\"}\n{\"b\":900,\"c\":\"48cfc24f9bc13063\",\"h\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"k\":\"precision\",\"n\":\"ip/222222222222222222222222.json\",\"s\":\"11:900:5001\"}\n",
+   "text": "{\"group\":\"selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"semio\":\"semio-member-index\",\"version\":1}\n{\"b\":1200,\"c\":\"e5cfc6cf9584b63e\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111-aaaaaaaaaaaa.json\",\"s\":\"10:1200:5000\"}\n{\"b\":900,\"c\":\"48cfc24f9bc13063\",\"h\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"k\":\"precision\",\"n\":\"ip/222222222222222222222222.json\",\"s\":\"11:900:5001\"}\n",
    "valid": true,
    "names": [
     "ip/222222222222222222222222.json",
-    "np/111111111111111111111111.json"
+    "np/111111111111111111111111-aaaaaaaaaaaa.json"
    ],
    "rejected": 0,
    "tornTail": false
@@ -353,24 +353,24 @@
   {
    "id": "last row wins",
    "group": "selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-   "text": "{\"group\":\"selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"semio\":\"semio-member-index\",\"version\":1}\n{\"b\":1200,\"c\":\"a2fcbb9f7a06fa29\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111.json\",\"s\":\"10:1200:5000\"}\n{\"b\":1300,\"c\":\"9b364f22831bbb5c\",\"h\":\"9999999999999999999999999999999999999999999999999999999999999999\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111.json\",\"s\":\"10:1300:5100\"}\n",
+   "text": "{\"group\":\"selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"semio\":\"semio-member-index\",\"version\":1}\n{\"b\":1200,\"c\":\"e5cfc6cf9584b63e\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111-aaaaaaaaaaaa.json\",\"s\":\"10:1200:5000\"}\n{\"b\":1300,\"c\":\"58318177221a9c10\",\"h\":\"9999999999999999999999999999999999999999999999999999999999999999\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111-aaaaaaaaaaaa.json\",\"s\":\"10:1300:5100\"}\n",
    "valid": true,
    "names": [
-    "np/111111111111111111111111.json"
+    "np/111111111111111111111111-aaaaaaaaaaaa.json"
    ],
    "rejected": 0,
    "tornTail": false,
    "winner": {
-    "np/111111111111111111111111.json": "9999999999999999999999999999999999999999999999999999999999999999"
+    "np/111111111111111111111111-aaaaaaaaaaaa.json": "9999999999999999999999999999999999999999999999999999999999999999"
    }
   },
   {
    "id": "torn tail ignored",
    "group": "selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-   "text": "{\"group\":\"selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"semio\":\"semio-member-index\",\"version\":1}\n{\"b\":1200,\"c\":\"a2fcbb9f7a06fa29\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111.json\",\"s\":\"10:1200:5000\"}\n{\"b\":900,\"c\":\"48cfc24f9bc13063\",\"h\":\"bbb",
+   "text": "{\"group\":\"selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"semio\":\"semio-member-index\",\"version\":1}\n{\"b\":1200,\"c\":\"e5cfc6cf9584b63e\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111-aaaaaaaaaaaa.json\",\"s\":\"10:1200:5000\"}\n{\"b\":900,\"c\":\"48cfc24f9bc13063\",\"h\":\"bbb",
    "valid": true,
    "names": [
-    "np/111111111111111111111111.json"
+    "np/111111111111111111111111-aaaaaaaaaaaa.json"
    ],
    "rejected": 0,
    "tornTail": true
@@ -389,11 +389,11 @@
   {
    "id": "damaged middle line",
    "group": "selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-   "text": "{\"group\":\"selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"semio\":\"semio-member-index\",\"version\":1}\n{\"b\":1200,\"c\":\"a2fcbb9f7a06fa29\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111.json\",\"s\":\"10:1200:5000\"}\nnot json\n{\"b\":900,\"c\":\"48cfc24f9bc13063\",\"h\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"k\":\"precision\",\"n\":\"ip/222222222222222222222222.json\",\"s\":\"11:900:5001\"}\n",
+   "text": "{\"group\":\"selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"semio\":\"semio-member-index\",\"version\":1}\n{\"b\":1200,\"c\":\"e5cfc6cf9584b63e\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111-aaaaaaaaaaaa.json\",\"s\":\"10:1200:5000\"}\nnot json\n{\"b\":900,\"c\":\"48cfc24f9bc13063\",\"h\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"k\":\"precision\",\"n\":\"ip/222222222222222222222222.json\",\"s\":\"11:900:5001\"}\n",
    "valid": true,
    "names": [
     "ip/222222222222222222222222.json",
-    "np/111111111111111111111111.json"
+    "np/111111111111111111111111-aaaaaaaaaaaa.json"
    ],
    "rejected": 1,
    "tornTail": false
@@ -403,10 +403,10 @@
   {
    "id": "every leaf indexed, one with references",
    "group": "selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-   "text": "{\"group\":\"selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"semio\":\"semio-member-index\",\"version\":1}\n{\"b\":1200,\"c\":\"a2fcbb9f7a06fa29\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111.json\",\"s\":\"10:1200:5000\"}\n{\"b\":900,\"c\":\"48cfc24f9bc13063\",\"h\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"k\":\"precision\",\"n\":\"ip/222222222222222222222222.json\",\"s\":\"11:900:5001\"}\n{\"b\":300,\"c\":\"6ffca072cacf551d\",\"g\":null,\"h\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"k\":\"observation\",\"l\":[],\"n\":\"ob/4444444444444444444444444444444444444444444444444444444444444444.br\",\"r\":[\"source:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"],\"s\":\"12:300:5002\",\"x\":1200}\n{\"b\":5000,\"c\":\"f256e414f279d181\",\"g\":null,\"h\":\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"k\":\"pack\",\"l\":[{\"m\":\"block\",\"p\":\"ob/4444444444444444444444444444444444444444444444444444444444444444.br\"}],\"n\":\"np/x.json.records/aaaa-1-5555555555555555.pack\",\"r\":[\"lock:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"source:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\"],\"s\":\"13:5000:5003\",\"x\":20000}\n",
+   "text": "{\"group\":\"selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"semio\":\"semio-member-index\",\"version\":1}\n{\"b\":1200,\"c\":\"e5cfc6cf9584b63e\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111-aaaaaaaaaaaa.json\",\"s\":\"10:1200:5000\"}\n{\"b\":900,\"c\":\"48cfc24f9bc13063\",\"h\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"k\":\"precision\",\"n\":\"ip/222222222222222222222222.json\",\"s\":\"11:900:5001\"}\n{\"b\":300,\"c\":\"6ffca072cacf551d\",\"g\":null,\"h\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"k\":\"observation\",\"l\":[],\"n\":\"ob/4444444444444444444444444444444444444444444444444444444444444444.br\",\"r\":[\"source:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"],\"s\":\"12:300:5002\",\"x\":1200}\n{\"b\":5000,\"c\":\"f256e414f279d181\",\"g\":null,\"h\":\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"k\":\"pack\",\"l\":[{\"m\":\"block\",\"p\":\"ob/4444444444444444444444444444444444444444444444444444444444444444.br\"}],\"n\":\"np/x.json.records/aaaa-1-5555555555555555.pack\",\"r\":[\"lock:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"source:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\"],\"s\":\"13:5000:5003\",\"x\":20000}\n",
    "physical": [
     {
-     "name": "np/111111111111111111111111.json",
+     "name": "np/111111111111111111111111-aaaaaaaaaaaa.json",
      "kind": "inference",
      "bytes": 1200,
      "stamp": "10:1200:5000"
@@ -485,10 +485,10 @@
   {
    "id": "replaced leaf is stale",
    "group": "selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-   "text": "{\"group\":\"selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"semio\":\"semio-member-index\",\"version\":1}\n{\"b\":1200,\"c\":\"a2fcbb9f7a06fa29\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111.json\",\"s\":\"10:1200:5000\"}\n",
+   "text": "{\"group\":\"selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"semio\":\"semio-member-index\",\"version\":1}\n{\"b\":1200,\"c\":\"e5cfc6cf9584b63e\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111-aaaaaaaaaaaa.json\",\"s\":\"10:1200:5000\"}\n",
    "physical": [
     {
-     "name": "np/111111111111111111111111.json",
+     "name": "np/111111111111111111111111-aaaaaaaaaaaa.json",
      "kind": "inference",
      "bytes": 1200,
      "stamp": "10:1200:9999"
@@ -507,10 +507,10 @@
   {
    "id": "same stamp but another size is stale",
    "group": "selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-   "text": "{\"group\":\"selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"semio\":\"semio-member-index\",\"version\":1}\n{\"b\":1200,\"c\":\"a2fcbb9f7a06fa29\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111.json\",\"s\":\"10:1200:5000\"}\n",
+   "text": "{\"group\":\"selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"semio\":\"semio-member-index\",\"version\":1}\n{\"b\":1200,\"c\":\"e5cfc6cf9584b63e\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111-aaaaaaaaaaaa.json\",\"s\":\"10:1200:5000\"}\n",
    "physical": [
     {
-     "name": "np/111111111111111111111111.json",
+     "name": "np/111111111111111111111111-aaaaaaaaaaaa.json",
      "kind": "inference",
      "bytes": 1201,
      "stamp": "10:1200:5000"
@@ -529,10 +529,10 @@
   {
    "id": "same name under another kind is stale",
    "group": "selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-   "text": "{\"group\":\"selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"semio\":\"semio-member-index\",\"version\":1}\n{\"b\":1200,\"c\":\"a2fcbb9f7a06fa29\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111.json\",\"s\":\"10:1200:5000\"}\n",
+   "text": "{\"group\":\"selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"semio\":\"semio-member-index\",\"version\":1}\n{\"b\":1200,\"c\":\"e5cfc6cf9584b63e\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111-aaaaaaaaaaaa.json\",\"s\":\"10:1200:5000\"}\n",
    "physical": [
     {
-     "name": "np/111111111111111111111111.json",
+     "name": "np/111111111111111111111111-aaaaaaaaaaaa.json",
      "kind": "precision",
      "bytes": 1200,
      "stamp": "10:1200:5000"
@@ -551,10 +551,10 @@
   {
    "id": "leaf without a row is unindexed",
    "group": "selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-   "text": "{\"group\":\"selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"semio\":\"semio-member-index\",\"version\":1}\n{\"b\":1200,\"c\":\"a2fcbb9f7a06fa29\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111.json\",\"s\":\"10:1200:5000\"}\n",
+   "text": "{\"group\":\"selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"semio\":\"semio-member-index\",\"version\":1}\n{\"b\":1200,\"c\":\"e5cfc6cf9584b63e\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111-aaaaaaaaaaaa.json\",\"s\":\"10:1200:5000\"}\n",
    "physical": [
     {
-     "name": "np/111111111111111111111111.json",
+     "name": "np/111111111111111111111111-aaaaaaaaaaaa.json",
      "kind": "inference",
      "bytes": 1200,
      "stamp": "10:1200:5000"
@@ -582,7 +582,7 @@
    "text": "garbage\n",
    "physical": [
     {
-     "name": "np/111111111111111111111111.json",
+     "name": "np/111111111111111111111111-aaaaaaaaaaaa.json",
      "kind": "inference",
      "bytes": 1200,
      "stamp": "10:1200:5000"
@@ -601,10 +601,10 @@
   {
    "id": "dead rows are ignored",
    "group": "selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-   "text": "{\"group\":\"selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"semio\":\"semio-member-index\",\"version\":1}\n{\"b\":1200,\"c\":\"a2fcbb9f7a06fa29\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111.json\",\"s\":\"10:1200:5000\"}\n{\"b\":900,\"c\":\"48cfc24f9bc13063\",\"h\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"k\":\"precision\",\"n\":\"ip/222222222222222222222222.json\",\"s\":\"11:900:5001\"}\n",
+   "text": "{\"group\":\"selections/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"semio\":\"semio-member-index\",\"version\":1}\n{\"b\":1200,\"c\":\"e5cfc6cf9584b63e\",\"h\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"k\":\"inference\",\"n\":\"np/111111111111111111111111-aaaaaaaaaaaa.json\",\"s\":\"10:1200:5000\"}\n{\"b\":900,\"c\":\"48cfc24f9bc13063\",\"h\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"k\":\"precision\",\"n\":\"ip/222222222222222222222222.json\",\"s\":\"11:900:5001\"}\n",
    "physical": [
     {
-     "name": "np/111111111111111111111111.json",
+     "name": "np/111111111111111111111111-aaaaaaaaaaaa.json",
      "kind": "inference",
      "bytes": 1200,
      "stamp": "10:1200:5000"

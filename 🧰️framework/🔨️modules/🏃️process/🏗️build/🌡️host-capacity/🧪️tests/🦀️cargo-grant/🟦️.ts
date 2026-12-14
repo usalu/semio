@@ -72,13 +72,33 @@ test("a peak hint is remembered per package, the largest wins, and prices the jo
    for(const megabytes of row.writes)writeCargoPeakHintV1(directory,row.package,megabytes);
    expect(readCargoPeakHintV1(directory,row.package),row.name).toBe(row.read??undefined);
   }
-  expect(cargoPeakHintOfLineageV1(directory,["cargo","cargo:test","cargo:test:semio-largest"])).toBe(4096);
-  expect(cargoPeakHintOfLineageV1(directory,["cargo","cargo:test","cargo:test:workspace"])).toBeUndefined();
-  expect(cargoPeakHintOfLineageV1(directory,["cargo"])).toBeUndefined();
+  expect(cargoPeakHintOfLineageV1(directory,["cargo","cargo:test","cargo:test:semio-largest"],"")).toBe(4096);
+  expect(cargoPeakHintOfLineageV1(directory,["cargo","cargo:test","cargo:test:workspace"]),"a workspace is priced at the largest record").toBe(cargoLargestPeakHintV1(directory));
+  expect(cargoPeakHintOfLineageV1(directory,["cargo"])).toBe(cargoLargestPeakHintV1(directory));
   const request={fixedMegabytes:1536,perJobMegabytes:300,preferredJobs:4,minimumJobs:1};
   expect(boundCargoRequestV1(request,20000,4096).perJobMegabytes).toBe(4096);
   expect(boundCargoRequestV1(request,20000,4096).minimumMegabytes).toBe(1536+4096);
   expect(boundCargoRequestV1(request,20000).perJobMegabytes).toBe(1088);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+/** 🏔️ A unit larger than the initial parent grant: the class names no package, so the grant is sized from the largest measured peak, equal to the independent oracle and the Rust twin.
+ * @see ./🐍️oracle/peak-hint.py */
+test("a class naming no single package is priced at the largest measured unit, which may exceed the initial parent grant",()=>{
+ const fixture=JSON.parse(readFileSync(fileURLToPath(new URL("./🧫️fixtures/peak-hint-lineage.json",import.meta.url)),"utf8"));
+ const directory=mkdtempSync(join(tmpdir(),"lineage-hint-"));
+ try{
+  for(const row of fixture.records)writeCargoPeakHintV1(directory,row.package,row.megabytes);
+  const oracle=spawnSync(requirePinnedTestToolV1("python"),["-I",fileURLToPath(new URL("./🐍️oracle/peak-hint.py",import.meta.url))],{encoding:"utf8"});
+  expect(oracle.status,oracle.stdout+oracle.stderr).toBe(0);
+  const expected=JSON.parse(oracle.stdout);
+  fixture.cases.forEach((row:any,index:number)=>{
+   const hint=cargoPeakHintOfLineageV1(directory,row.lineage,fixture.lock),bounded=boundCargoRequestV1({fixedMegabytes:row.fixedMegabytes,perJobMegabytes:row.declaredPerJobMegabytes,preferredJobs:4,minimumJobs:1},20000,hint,row.subcommand??undefined);
+   expect({hintMegabytes:hint??null,perJobMegabytes:bounded.perJobMegabytes,minimumMegabytes:row.fixedMegabytes+bounded.perJobMegabytes},row.name).toEqual(row.expected);
+   expect(expected[index],row.name).toEqual(row.expected);
+  });
+  const workspace=fixture.cases.find((row:any)=>row.lineage[2]==="cargo:test:workspace").expected;
+  expect(workspace.hintMegabytes,"the unit is larger than the initial grant").toBeGreaterThan(fixture.initialGrantMegabytes);
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
 

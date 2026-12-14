@@ -79,6 +79,6 @@ test("a long-lived process follows a repaired anchor file instead of keeping the
 
 test.skipIf(process.platform!=="darwin"||!process.versions.bun)("new Darwin grants use the exact physical boot rather than the rounded ledger anchor",()=>{
  const directory=realpathSync(mkdtempSync(join(tmpdir(),"boot-grant-")));
- try{const exact=readDarwinBootTimeV1();expect(exact).toBeDefined();expect(hostGrantBootAtV1(directory,Date.now())).toBe(exact);}
+ try{const exact=readDarwinBootTimeV1();expect(exact).toBeDefined();expect(hostGrantBootAtV1(directory,Date.now()) as unknown).toBe(exact);}
  finally{rmSync(directory,{recursive:true,force:true});}
 });

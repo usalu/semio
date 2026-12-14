@@ -1,0 +1,11 @@
+# Incremental Image Header and Native Build Recovery
+
+The shared binary source now validates data URL MIME and parameter bytes incrementally. The previous branch scanned the full header again on its comma turn. The new fixed-size lexical cursor consumes each byte once, preserving MIME checks, parameter escapes, the final Base64 flag and the exact 4,096-byte header limit. Existing borrowed text decoding uses this path. The same cursor can consume bytes from an authenticated paged RasterSources string without retaining the complete URI.
+
+All five native binary source tests passed in `20261212T174106580Z-16905-uynkfw`, including existing exact payload/funding/font tests and the added one-item header regression. The independent Node Buffer oracle agreed on four valid and seven invalid headers, including the 4,096-byte boundary, in `20261212T174119545Z-17291-zyppxy`.
+
+The live repo bootstrap stopped on a missing checkout consent default provider. Its registration and lookup were restored, preserving explicit command options and the real waiting/denied probe. All 20 consent watcher tests passed in `20261212T174222634Z-18194-5rda2r`. A separate missing closure entry scanner export was restored from the authenticated retained cut when the live file was verified as an exact prefix. The installed wrapper now reaches its normal sealed-generation selection without that missing export. No shared unpromoted tree was promoted.
+
+The WGPU presentation-gate engine run passed all 10 introspection tests with testkit after this recovery (`20261212T174249290Z-18648-4eemay`). The gate refuses a pre-discovery scene with missing resource markers and maintains exact-frontier readiness. The native renderer scene-state check got past SPR and replication and stopped in surface paint where the compositor still expected an older raster lease. The compositor now wraps the original contiguous owners, without copying pixel bytes, in the current RasterSourceLease variant. The renderer retry is live at handle `37848`; no full renderer verdict is established yet. The signed descriptor build remains live.
+
+The closure scanner passed both focused Bun tests, including the independent TypeScript parser comparison and 46 assertions, in `20261212T174424426Z-20064-hi4kdd`. The joint renderer retry is still in managed generation and warm-lane admission.

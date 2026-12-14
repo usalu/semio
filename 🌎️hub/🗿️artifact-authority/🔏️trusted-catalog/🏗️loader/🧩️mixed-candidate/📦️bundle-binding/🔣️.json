@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Mixed Bundle Physical Binding Case",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "expected",
+    "actual",
+    "accepted"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "expected": {
+      "type": "string"
+    },
+    "actual": {
+      "type": "string"
+    },
+    "accepted": {
+      "type": "boolean"
+    }
+  }
+}

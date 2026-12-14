@@ -1,0 +1,7 @@
+# VP8L Color Cache
+
+The funded color-cache owner binds caller-owned exact-sized slots for 1–11 hash bits, clears one slot per paid turn, and supports paid encoded-domain RGBA insertion and lookup. It preserves zero initialization and last-in collision behavior. Denied and cancelled operations are inert. The owner is deliberately not yet wired to literal or backreference production: a common pixel-order owner must insert every emitted encoded-domain pixel before any inverse transform and retain cache custody across both paths.
+
+The language-neutral fixture covers zero, nonzero channels, alpha, collisions, and boundary cache widths. As an independent oracle, the unmodified inline hash, insert, and lookup functions from libwebp v1.6.0 color_cache_utils.h were compiled in a temporary generated folder. Their one-bit slots were 1, 1, 1, 0 and their eleven-bit slots were 1372, 1778, 1381, 0; a third colliding pixel replaced the prior entry with ARGB 80ff00ff. Temporary oracle files were removed.
+
+Files: `🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎨entropy/🦀️.rs`, `🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎨entropy/🎨cache/🦀️.rs`, `🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🧪️tests/🔣️color-cache.json`. The first coordinated Cargo attempt was blocked by a concurrent workspace membership conflict; after that manifest was corrected, the managed prototype VP8L crate test passed 31/31 on 2026-12-12 (run 20261212T214404384Z-97986-k26dw4). The managed command refreshed the root Cargo.lock during admission.

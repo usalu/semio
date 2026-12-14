@@ -1,0 +1,142 @@
+{
+  "cases": [
+    {
+      "valid": true,
+      "value": {
+        "version": 1,
+        "kind": "request",
+        "receiver": 7,
+        "operationId": "42",
+        "admissionGeneration": "9",
+        "action": "request",
+        "requestId": "11"
+      }
+    },
+    {
+      "valid": true,
+      "value": {
+        "version": 1,
+        "kind": "response",
+        "receiver": 7,
+        "operationId": "42",
+        "admissionGeneration": "9",
+        "status": "ready",
+        "requestId": "11",
+        "action": "poll"
+      }
+    },
+    {
+      "valid": false,
+      "value": {
+        "version": 1,
+        "kind": "request",
+        "receiver": 7,
+        "operationId": "042",
+        "admissionGeneration": "9",
+        "action": "request",
+        "requestId": "11"
+      }
+    },
+    {
+      "valid": false,
+      "value": {
+        "version": 1,
+        "kind": "response",
+        "receiver": 7,
+        "operationId": "42",
+        "admissionGeneration": "9",
+        "status": "complete",
+        "requestId": "11",
+        "action": "poll"
+      }
+    },
+    {
+      "valid": false,
+      "value": {
+        "version": 1,
+        "kind": "response",
+        "receiver": 7,
+        "operationId": "42",
+        "admissionGeneration": "9",
+        "status": "ready",
+        "requestId": "011",
+        "action": "poll"
+      }
+    },
+    {
+      "valid": true,
+      "value": {
+        "version": 1,
+        "kind": "accepted",
+        "receiver": 7,
+        "operationId": "42",
+        "admissionGeneration": "9",
+        "status": "ready",
+        "requestId": "11",
+        "action": "poll"
+      }
+    },
+    {
+      "valid": false,
+      "value": {
+        "version": 1,
+        "kind": "accepted",
+        "receiver": 7,
+        "operationId": "42",
+        "admissionGeneration": "9",
+        "status": "ready",
+        "requestId": "11"
+      }
+    },
+    {
+      "valid": true,
+      "value": {
+        "version": 1,
+        "kind": "settled",
+        "receiver": 7,
+        "operationId": "42",
+        "admissionGeneration": "9",
+        "status": "ready",
+        "requestId": "11",
+        "action": "poll"
+      }
+    },
+    {
+      "valid": false,
+      "value": {
+        "version": 1,
+        "kind": "settled",
+        "receiver": 7,
+        "operationId": "42",
+        "admissionGeneration": "9",
+        "status": "ready",
+        "action": "poll"
+      }
+    },
+    {
+      "valid": true,
+      "value": {
+        "version": 1,
+        "kind": "release",
+        "receiver": 7,
+        "operationId": "42",
+        "admissionGeneration": "9",
+        "status": "ready",
+        "requestId": "11",
+        "action": "poll"
+      }
+    },
+    {
+      "valid": false,
+      "value": {
+        "version": 1,
+        "kind": "release",
+        "receiver": 7,
+        "operationId": "42",
+        "admissionGeneration": "9",
+        "requestId": "11",
+        "action": "poll"
+      }
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Funded Control Frame Fixture",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "frameHex",
+    "frameBytes"
+  ],
+  "properties": {
+    "frameHex": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{2})+$"
+    },
+    "frameBytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4096
+    }
+  }
+}

@@ -1,0 +1,7 @@
+# Dedicated State startup ownership — 2026-12-13
+
+The normal startup entry already exists in the live OS development composition. React `♻️activation/🌐️serve/🟦️.ts` uses `withRepositoryDevelopmentStateV1` and `withRepositoryDevelopmentStateTaskV1` under its issued serve control when the prototype needs owned local data. It derives the instance directory from the task-owned persistent root and retains the scope through Vite. The local-Hub session uses the same state owner when it needs the local broker, and passes its issued task directory through the broker callback. The repository TypeScript storage package already exports both functions. No duplicate setup command or reexport is needed.
+
+This runs during service activation, after the ordinary root Playground opens Products, so it does not bypass the currently observed Products charge refusal. The old Products child remains independently charged and mounted; the startup path does not prove continuity or transfer of that child into the new State image. Do not equate opening an empty State partition with migration.
+
+The existing local-data-selection and cross-platform path law passed 1 test / 20 assertions with its Python oracle. `state-startup-owner.test.ts` passed 1 test / 5 assertions against the real local-Hub session using an issued Original/control, and refused a copied Original. Its local-only branch deliberately does not open State. No live State image or application was started.

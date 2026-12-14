@@ -1,0 +1,7 @@
+# Issued Point Scan
+
+The private `ifc-point-issued-scan-bounded` successor has updates digest `c5028ab899a9528d85750d161ac9dafb74633e817975e8f07c6cd5519bcba4ac`, predecessor writer digest `bac40be729cee2080e8be72f52b237df62cfdff8898a75d7dc80a76bc56e9dca`, and postimage `e895c0531c6aa643ae563b260206d8fc19ae414aafc2ef8f2e97a55f8164e5fa`. It retains a writer-owned exact point key and scans one issued row per turn. Its cursor sees later interleaved appended points before it can commit a new row. The original shared warm map retains its prior path; changing that map during the scan refuses.
+
+The compact key preserves each decimal's sign, coefficient bytes, scale and exponent and limits each of two or three coefficients to 352 ASCII digits, the existing issued-key constraint. The per-turn quote covers one such bounded candidate and key verification; a paid slot move commits the returned ID and clears the active key. Tuple and fixed-array controlled retirement have existing generic implementations. Exact integration and retirement demand still require independent review.
+
+The stage includes Rust tests for decimal identity, denied scan admission, an interleaved matching append, and duplicate avoidance. They have not been compiled or run. Tree-sitter parsed the staged writer in run `20261212T160538171Z-83194-eswlfz`, which verifies syntax only. The existing external House IFC oracle was not rerun and does not by itself validate this scan.

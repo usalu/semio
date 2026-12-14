@@ -44,7 +44,7 @@ use crate::editor::flow::host::{host_from_snapshot, sync_host_selection_domains}
 #[allow(unused_imports)]
 use crate::{FlowMutation, FlowWorkingScene, FLOW_DOCUMENT_SCHEMA};
 #[allow(unused_imports)]
-use flow::{flow_host_with_session, FlowHost, FLOW_LOD_MODE_AUTOMATIC};
+use flow::{FlowHost, FLOW_LOD_MODE_AUTOMATIC};
 #[allow(unused_imports)]
 use semio_framework_artifact_flow_flow::{CameraJson, Widget};
 #[allow(unused_imports)]

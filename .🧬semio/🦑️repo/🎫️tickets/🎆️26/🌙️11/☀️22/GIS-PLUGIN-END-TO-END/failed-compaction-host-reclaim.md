@@ -1,0 +1,5 @@
+# Failed compaction and host reclaim
+
+The focused controller fixture reproduced the reported starvation: a failed image compaction at each eligible tick produced `compact, compact, compact` instead of yielding to host reclaim. A failed compact now suppresses further compaction of that unchanged image until a host reclaim has completed, image facts change, or host pressure recovers. A completed host turn clears suppression even when it fails, so transient compaction failures can retry without starving host reclaim. Cancelled or escalated host turns do not clear it. The existing host decision, lease and cooldown remain authoritative.
+
+The language-neutral fixture is checked against an independent Python oracle and its schema by Ajv. It verifies repeated failures alternate with host turns even when host reclaim fails; an unavailable lease prevents host work, and changed image evidence permits a later compact. The compact and host backoff suites passed together: 9 tests, 41 assertions. No heavy build or real reclaim was run.

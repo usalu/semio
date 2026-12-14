@@ -1,0 +1,7 @@
+# Dependencies machine state: native routing
+
+The POSIX relative-directory authority rejects a child whose device differs from its issued root; the same check applies to entry and roster scanning. An explicitly declared independent Dependencies state root lets the owner issue its capability on that filesystem while preserving the original per-root volume boundary.
+
+Rust and Go route only `.cache/b/d` below `SEMIO_DEPENDENCIES_STATE_DIRECTORY/b/d`, before Products or whole-state routing. Explicit invalid declarations are refused at the normal Go launcher ingress and by Rust routing. Scoped roots inside their own private directory remain local. Snapshot moved paths use the issued live root before routing. Rust service identity combines the applicable Products or whole state with Dependencies.
+
+Both native implementations consume the shared neutral routing fixture; Rust also tests the combined identity. `repo limits` passed the machine-state owner (10 files, one compile unit), and Go fmt parsed both changed files and pinned Rustfmt parsed the Rust owner. The TS/MJS shared suite and independent oracle passed 25 tests / 138 assertions, as reported by its owner. Full Rust and Go tests have not run: this recovery must precede the missing Dependencies image and no competing build was started. A broad launcher limits request reported eight unrelated pre-existing missing test mounts and a library println. The installed native binary predates this source and must be rebuilt and verified before native callers are trusted with this declaration.

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Service entry shim (installed as boot.sh): before every start it attaches the cache disk images that a reboot detached (and re-attaches those that came back read-only) (the one opener of the fixed images), because the runtime of the launcher may live inside one; on macOS a worktree below Documents, Desktop or Downloads is run by the launcher at its install location (the one identity that holds the file access consent) as soon as the daemon has proved that the launcher holds the consent (marker with the sha-256 of the launcher), never by a runtime of another path afterwards; before that proof it keeps the former order so that no dialog stops the replica; otherwise it finds a runtime for the boot program (boot.mjs, then boot.prev.mjs) and keeps trying; it ends only when the boot program ends with 0 or 75, after 20 s of running, or on a stop signal.
+# Service entry shim (installed as boot.sh): before every start it attaches the cache disk images that a reboot detached (and re-attaches those that came back read-only) (the one opener of the fixed images), because the runtime of the launcher may live inside one; on macOS a worktree below Documents, Desktop or Downloads is run by the launcher at its install location (the one identity that holds the file access consent) as soon as the daemon has proved that the launcher holds the consent (marker with the sha-256 of the launcher), never by a runtime of another path afterwards; before that proof it keeps the former order so that no dialog stops the replica; otherwise it finds a runtime for the boot program (boot.mjs, then boot.prev.mjs) and keeps trying; the attach never runs longer than `SEMIO_BOOT_ATTACH_SECONDS` (180 s), so a hung disk arbitration cannot hold the daemon back; every start of a runtime is noted in shim.txt (the mesh `status` shows its last line); it ends only when the boot program ends with 0 or 75, after 20 s of running, or on a stop signal.
 dir=$(cd "$(dirname "$0")" && pwd)
 PATH="$HOME/.local/bin:$HOME/.bun/bin:/usr/local/bin:/opt/homebrew/bin:$PATH"
 export PATH
@@ -38,6 +38,7 @@ watch_alive() {
   return 0
 }
 run_one() {
+  note "starting $1 $2 / startet $1 $2"
   started=$(date +%s)
   marker="$dir/.alive.$$"; rm -f "$marker.dead"; : > "$marker"
   "$@" &
@@ -92,13 +93,32 @@ run_one() {
   if [ -n "$stopping" ] || [ "$rc" -eq 0 ] || [ "$elapsed" -ge 20 ]; then exit "$rc"; fi
   note "$1 $2 ended with $rc after $elapsed s / $1 $2 endete mit $rc nach $elapsed s"
 }
+bound_alive() {
+  limit="${SEMIO_BOOT_ATTACH_SECONDS:-180}"; waited=0
+  while [ "$waited" -lt "$limit" ]; do
+    sleep 1; waited=$(( waited + 1 ))
+    kill -0 "$1" 2>/dev/null || return 0
+  done
+  : > "$2.slow"
+  kill -TERM "$1" 2>/dev/null; sleep 3; kill -KILL "$1" 2>/dev/null
+  return 0
+}
 opener_run() {
+  limit_marker="$dir/.attach.$$"; rm -f "$limit_marker.slow"
   "$@" &
   child=$!
+  bound_alive "$child" "$limit_marker" &
+  bound=$!
   wait "$child"
   rc=$?
   while [ -n "$stopping" ] && kill -0 "$child" 2>/dev/null; do wait "$child"; rc=$?; done
   child=
+  kill "$bound" 2>/dev/null; wait "$bound" 2>/dev/null
+  if [ -f "$limit_marker.slow" ]; then
+    rm -f "$limit_marker.slow"
+    note "the image opener did not finish within ${SEMIO_BOOT_ATTACH_SECONDS:-180} s and was stopped, the boot program starts without it / das Öffnen der Abbilder wurde nicht innerhalb von ${SEMIO_BOOT_ATTACH_SECONDS:-180} s fertig und wurde beendet, das Boot-Programm startet ohne es"
+    return 0
+  fi
   return "$rc"
 }
 attach_images() {

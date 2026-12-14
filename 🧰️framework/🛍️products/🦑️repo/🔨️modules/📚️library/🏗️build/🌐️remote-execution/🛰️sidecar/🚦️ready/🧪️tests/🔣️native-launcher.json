@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "seed": "repo launcher 1.1.0 (contract 1), seed, runtime /x, root /y\n",
+  "native": "repo launcher 1.1.0 (contract 1)\nruntime bun 1.4.2: ready\n",
+  "nativeOnly": true
+}

@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
 import { frameworkOsEngineSourceOwnersV1 } from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts";
-import { observedSourceAnalysisV1, observedFs, recordRegistryOwnerV1 } from "../../../../🏗️build/👁️observation/🟨️.mjs";
+import { memoizedObservedAsyncComputationV1, observedSourceAnalysisV1, observedFs, recordRegistryOwnerV1 } from "../../../../🏗️build/👁️observation/🟨️.mjs";
 import { generatedTargetNameV1, generatedTargetOutputsV1 } from "../../../📸️snapshot/🎯️source/🧬️generated/🟨️.mjs";
 const { existsSync, lstatSync, readFileSync } = observedFs;
 const gname = (id, variant, kind, profile) => generatedTargetNameV1(id, { variant, renderer: kind, transport: kind, profile });
@@ -123,6 +123,49 @@ export function playgroundSessionTargets(configFiles, workspaceRoot,catalogContr
   }),"deterministic","pure-function-of-inputs")]));
 }
 
+/** 🧮️ The playground component scan of one catalog: the Cargo manifests that declare components and playgrounds, with the project files they resolved. */
+const playgroundScans=new Map(),PLAYGROUND_SCANS_KEPT=4,playgroundScanCounts={computed:0,reused:0};
+
+/** 📊️ How often the component scan ran and how often a recorded one answered, for the tests that pin the sharing.
+ * @returns {{computed:number,reused:number,kept:number}} */
+export function playgroundComponentScanCountsV1(){return{...playgroundScanCounts,kept:playgroundScans.size};}
+
+/** 🔑️ Names a catalog by its workspace, its manifests and its build contributions, so another catalog never shares a scan. */
+export function playgroundCatalogDigestV1(configFiles,workspaceRoot,catalogContributions){return createHash("sha256").update(JSON.stringify([workspaceRoot,configFiles,catalogContributions])).digest("hex");}
+
+/** 🔭️ Scans the catalog once per digest: a later call replays the observations the scan was made from into the observation it runs in, and scans again only when one of them moved. Every call gets its own maps. */
+export async function playgroundComponentScanV1(configFiles, workspaceRoot, catalogContributions, heartbeat) {
+  const key=playgroundCatalogDigestV1(configFiles,workspaceRoot,catalogContributions);
+  if(!playgroundScans.has(key)&&playgroundScans.size>=PLAYGROUND_SCANS_KEPT)playgroundScans.delete(playgroundScans.keys().next().value);
+  let ran=false;
+  const scan=await memoizedObservedAsyncComputationV1(playgroundScans,key,async()=>{ran=true;return scanPlaygroundComponentsV1(configFiles,workspaceRoot,catalogContributions,heartbeat);},async()=>{});
+  playgroundScanCounts[ran?"computed":"reused"]++;
+  if(!ran)await heartbeat();
+  return{components:new Map(scan.components),playgrounds:[...scan.playgrounds],projectOwners:new Map(scan.projectOwners)};
+}
+
+async function scanPlaygroundComponentsV1(configFiles, workspaceRoot, catalogContributions, heartbeat) {
+  await heartbeat();
+  const components = new Map(), playgrounds = [], projectOwners = new Map();
+  const projectAt = (root) => {
+    const path = join(workspaceRoot, root, PROJECT_BASENAME);
+    if (!projectOwners.has(root)) projectOwners.set(root, existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : undefined);
+    return projectOwners.get(root);
+  };
+  let manifestIndex=0;for (const path of configFiles) {
+    if(++manifestIndex%16===0)await heartbeat();
+    if (isOpaqueSourcePathV1(path) || !path.endsWith("Cargo.toml") || path.includes("\uFFFD") || path.includes(".🧬semio") || path.startsWith("compose/") || path.startsWith("temp/compose/") || POLICY.generatedDirectories.some((directory) => path.split("/").includes(directory))) continue;
+    const buildCatalog=catalogBuildContributionForManifestV1(catalogContributions,path);if(!buildCatalog)continue;
+    const manifest = readToml(join(workspaceRoot, path)), metadata = manifest.package?.metadata;
+    if (!metadata?.component?.package || !["plugin", "extension"].includes(metadata.semio?.["component-kind"])) continue;
+    const id = metadata.component.package.slice(6), root = buildPath(dirname(path));
+    if (components.has(id)) throw new Error(`Duplicate component identity: ${id}`);
+    components.set(id, { ...metadata.semio, cratePath: root, project: projectAt(root)?.name ?? manifest.package.name });
+    for (const row of metadata.semio.playground ?? []) playgrounds.push({ ...row, pluginId: id, cratePath: root,buildCatalog });
+  }
+  return { components, playgrounds, projectOwners };
+}
+
 /** 🧵️ Declares completed runtime prerequisites, cacheable validation and profile-specific browser producers.
  * A lane's preparation is a cached verdict over the `component` targets of its closure (each replays from its own receipt), so no lane compiles; its
  * activation owns a restorable runtime directory and hashes the owner trees of the components it records. The production Vite bundle replays from the
@@ -147,8 +190,9 @@ export async function playgroundPreparationTargets(configFiles, workspaceRoot, p
     if(lease)checkResourceLeaseControl(lease);
   };
   await advance("build:playground-components");
-  const components = new Map(), playgrounds = [], nativeFiles = new Map(), nativeClosures = new Map();
-  const projectOwners = new Map(), nativeHostOwners = new Map(), nativePlans = new Map();
+  const nativeFiles = new Map(), nativeClosures = new Map(), nativeHostOwners = new Map(), nativePlans = new Map();
+  const scan = await playgroundComponentScanV1(configFiles, workspaceRoot, catalogContributions, () => advance("build:playground-components"));
+  const { components, playgrounds, projectOwners } = scan;
   const componentPrerequisites=async id=>{if(!nativePlans.has(id)){await advance("build:playground-native");nativePlans.set(id,nativePreparation(components.get(id).cratePath,workspaceRoot,contracts,false,nativeFiles,nativeClosures).map(contract=>contract.target));}return nativePlans.get(id);};
   const componentTargetsOf=async ids=>{const targets=[];for(const id of [...ids].sort()){await componentPrerequisites(id);targets.push(`${components.get(id).project}:component`);}return targets;};
   const ownerSources=ids=>[...new Set([...ids].map(id=>{const parts=components.get(id).cratePath.split("/");return parts.length>=4&&parts.slice(-3).join("/")==="🧩️component/📦️packages/🦀️rust"?parts.slice(0,-3).join("/"):parts.join("/");}))].sort().flatMap(owner=>[`{workspaceRoot}/${owner}/**/*`,...opaqueSourceInputExclusionsV1(`{workspaceRoot}/${owner}`),...POLICY.generatedDirectories.map(directory=>`!{workspaceRoot}/${owner}/**/${directory}/**/*`)]);
@@ -159,17 +203,6 @@ export async function playgroundPreparationTargets(configFiles, workspaceRoot, p
     if (!projectOwners.has(root)) projectOwners.set(root, existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : undefined);
     return projectOwners.get(root);
   };
-  let manifestIndex=0;for (const path of configFiles) {
-    if(++manifestIndex%16===0)await advance("build:playground-components");
-    if (isOpaqueSourcePathV1(path) || !path.endsWith("Cargo.toml") || path.includes("\uFFFD") || path.includes(".🧬semio") || path.startsWith("compose/") || path.startsWith("temp/compose/") || POLICY.generatedDirectories.some((directory) => path.split("/").includes(directory))) continue;
-    const buildCatalog=catalogBuildContributionForManifestV1(catalogContributions,path);if(!buildCatalog)continue;
-    const manifest = readToml(join(workspaceRoot, path)), metadata = manifest.package?.metadata;
-    if (!metadata?.component?.package || !["plugin", "extension"].includes(metadata.semio?.["component-kind"])) continue;
-    const id = metadata.component.package.slice(6), root = buildPath(dirname(path));
-    if (components.has(id)) throw new Error(`Duplicate component identity: ${id}`);
-    components.set(id, { ...metadata.semio, cratePath: root, project: projectAt(root)?.name ?? manifest.package.name });
-    for (const row of metadata.semio.playground ?? []) playgrounds.push({ ...row, pluginId: id, cratePath: root,buildCatalog });
-  }
 
   const allVariants=selectedTargets===undefined||selectedTargets.includes("build-all-playground-cdn-sites");
   const requestedVariants=allVariants?undefined:new Set(selectedTargets.map(playgroundPreparationVariantV1).filter(Boolean));

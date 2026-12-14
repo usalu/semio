@@ -1,0 +1,5 @@
+# Paid IFC SI-unit cells
+
+Private delta `ifc2x3-paid-unit-cells-2221-delta` has manifest `4e7e47a18708670ae78dc7ebc9c09e97f783c5a262e2f1b8ec3659b0729aab4a` and writer postimage `be01f195fe01b4c4bd3c90b478f507042084322697225268f014ccc3f1b89f06`; predecessor is the staged subcontext object `351721983b95217912837654c5264516b7a866d30b228907e37d34096c146ac8`. Hashes, authority, ordinal, graph, paid paths and retirement anchors checked. Rustfmt parsed the postimage; no typecheck or runtime execution.
+
+Four ordered SI-unit donors and the final assignment use one-item paid cells. Their shared array and singleton controlled-retirement owner changes to the same paged type, preserving source and actual row order, including empty reserved cells. Five formerly inline donor payload slots move to pages, but there is no actual layout measurement or justified numerical reduction claim; page and retirement headers remain inline. Exact per-turn copy/capacity grants, cancellation and full writer size still require compiled tests.

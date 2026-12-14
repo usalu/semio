@@ -1,0 +1,638 @@
+[
+  {
+    "product": 2328,
+    "tag": "sp-a1",
+    "number": "2.01",
+    "name": "Roof Space",
+    "key": "sp-a1:Qto_SpaceBaseQuantities",
+    "set_id": 4971,
+    "set_guid": "03_mF7jDNhJuYdQPSVn_XZ",
+    "relation_id": 4972,
+    "relation_guid": "3p$1FfZWWMZC6JiUhGmODe",
+    "measures": [
+      {
+        "row": 4963,
+        "name": "Height",
+        "value": 2.4
+      },
+      {
+        "row": 4964,
+        "name": "GrossFloorArea",
+        "value": 73.9956
+      },
+      {
+        "row": 4965,
+        "name": "NetFloorArea",
+        "value": 73.9956
+      },
+      {
+        "row": 4966,
+        "name": "GrossVolume",
+        "value": 177.58944
+      },
+      {
+        "row": 4967,
+        "name": "GrossPerimeter",
+        "value": 34.64
+      },
+      {
+        "row": 4968,
+        "name": "GrossWallArea",
+        "value": 83.136
+      },
+      {
+        "row": 4969,
+        "name": "NetWallArea",
+        "value": 83.136
+      },
+      {
+        "row": 4970,
+        "name": "NetCeilingArea",
+        "value": 73.9956
+      }
+    ]
+  },
+  {
+    "product": 2335,
+    "tag": "sp-b1",
+    "number": "B.01",
+    "name": "Cellar Stair",
+    "key": "sp-b1:Qto_SpaceBaseQuantities",
+    "set_id": 4981,
+    "set_guid": "03GCH8B21oZiKVCSbMXIso",
+    "relation_id": 4982,
+    "relation_guid": "2j03wzCl3fWu8$QqBsNYv8",
+    "measures": [
+      {
+        "row": 4973,
+        "name": "Height",
+        "value": 2.3
+      },
+      {
+        "row": 4974,
+        "name": "GrossFloorArea",
+        "value": 25.1027
+      },
+      {
+        "row": 4975,
+        "name": "NetFloorArea",
+        "value": 25.1027
+      },
+      {
+        "row": 4976,
+        "name": "GrossVolume",
+        "value": 57.73621
+      },
+      {
+        "row": 4977,
+        "name": "GrossPerimeter",
+        "value": 21.84
+      },
+      {
+        "row": 4978,
+        "name": "GrossWallArea",
+        "value": 50.232
+      },
+      {
+        "row": 4979,
+        "name": "NetWallArea",
+        "value": 47.232
+      },
+      {
+        "row": 4980,
+        "name": "NetCeilingArea",
+        "value": 25.1027
+      }
+    ]
+  },
+  {
+    "product": 3243,
+    "tag": "sp-b2",
+    "number": "B.02",
+    "name": "Hobby and Storage",
+    "key": "sp-b2:Qto_SpaceBaseQuantities",
+    "set_id": 4991,
+    "set_guid": "2C3TKUUViJrf0dY8WrK6Pg",
+    "relation_id": 4992,
+    "relation_guid": "3ElAMMzT9_OPvLUdFZYgQx",
+    "measures": [
+      {
+        "row": 4983,
+        "name": "Height",
+        "value": 2.3
+      },
+      {
+        "row": 4984,
+        "name": "GrossFloorArea",
+        "value": 47.948269112
+      },
+      {
+        "row": 4985,
+        "name": "NetFloorArea",
+        "value": 47.926102386
+      },
+      {
+        "row": 4986,
+        "name": "GrossVolume",
+        "value": 110.281018958
+      },
+      {
+        "row": 4987,
+        "name": "GrossPerimeter",
+        "value": 27.946778552
+      },
+      {
+        "row": 4988,
+        "name": "GrossWallArea",
+        "value": 64.277590668
+      },
+      {
+        "row": 4989,
+        "name": "NetWallArea",
+        "value": 61.677590668
+      },
+      {
+        "row": 4990,
+        "name": "NetCeilingArea",
+        "value": 47.926102386
+      }
+    ]
+  },
+  {
+    "product": 3251,
+    "tag": "sp-g1",
+    "number": "0.01",
+    "name": "Hall",
+    "key": "sp-g1:Qto_SpaceBaseQuantities",
+    "set_id": 5001,
+    "set_guid": "1OWVn6o8K_tDRL6N97J5G8",
+    "relation_id": 5002,
+    "relation_guid": "3caam0yWe$weuciq3XeN2D",
+    "measures": [
+      {
+        "row": 4993,
+        "name": "Height",
+        "value": 2.5
+      },
+      {
+        "row": 4994,
+        "name": "GrossFloorArea",
+        "value": 15.61015625
+      },
+      {
+        "row": 4995,
+        "name": "NetFloorArea",
+        "value": 15.61015625
+      },
+      {
+        "row": 4996,
+        "name": "GrossVolume",
+        "value": 39.025390625
+      },
+      {
+        "row": 4997,
+        "name": "GrossPerimeter",
+        "value": 16.05
+      },
+      {
+        "row": 4998,
+        "name": "GrossWallArea",
+        "value": 40.125
+      },
+      {
+        "row": 4999,
+        "name": "NetWallArea",
+        "value": 31.165
+      },
+      {
+        "row": 5000,
+        "name": "NetCeilingArea",
+        "value": 15.61015625
+      }
+    ]
+  },
+  {
+    "product": 3263,
+    "tag": "sp-g2",
+    "number": "0.02",
+    "name": "WC",
+    "key": "sp-g2:Qto_SpaceBaseQuantities",
+    "set_id": 5011,
+    "set_guid": "3x1BJEpCI8QRdbvDrUkbZY",
+    "relation_id": 5012,
+    "relation_guid": "1PaGfETcmcHj3mU5cSYM4b",
+    "measures": [
+      {
+        "row": 5003,
+        "name": "Height",
+        "value": 2.5
+      },
+      {
+        "row": 5004,
+        "name": "GrossFloorArea",
+        "value": 4.18403125
+      },
+      {
+        "row": 5005,
+        "name": "NetFloorArea",
+        "value": 4.18403125
+      },
+      {
+        "row": 5006,
+        "name": "GrossVolume",
+        "value": 10.460078125
+      },
+      {
+        "row": 5007,
+        "name": "GrossPerimeter",
+        "value": 8.51
+      },
+      {
+        "row": 5008,
+        "name": "GrossWallArea",
+        "value": 21.275
+      },
+      {
+        "row": 5009,
+        "name": "NetWallArea",
+        "value": 19.235
+      },
+      {
+        "row": 5010,
+        "name": "NetCeilingArea",
+        "value": 4.18403125
+      }
+    ]
+  },
+  {
+    "product": 3276,
+    "tag": "sp-g3",
+    "number": "0.03",
+    "name": "Cellar Stair Room",
+    "key": "sp-g3:Qto_SpaceBaseQuantities",
+    "set_id": 5021,
+    "set_guid": "01tpol7PB9OhP0g$O_W2IL",
+    "relation_id": 5022,
+    "relation_guid": "3tfRLAFKNWHQU49AoiDt5k",
+    "measures": [
+      {
+        "row": 5013,
+        "name": "Height",
+        "value": 2.5
+      },
+      {
+        "row": 5014,
+        "name": "GrossFloorArea",
+        "value": 4.4078125
+      },
+      {
+        "row": 5015,
+        "name": "NetFloorArea",
+        "value": 4.4078125
+      },
+      {
+        "row": 5016,
+        "name": "GrossVolume",
+        "value": 11.01953125
+      },
+      {
+        "row": 5017,
+        "name": "GrossPerimeter",
+        "value": 8.675
+      },
+      {
+        "row": 5018,
+        "name": "GrossWallArea",
+        "value": 21.6875
+      },
+      {
+        "row": 5019,
+        "name": "NetWallArea",
+        "value": 19.4375
+      },
+      {
+        "row": 5020,
+        "name": "NetCeilingArea",
+        "value": 4.4078125
+      }
+    ]
+  },
+  {
+    "product": 3289,
+    "tag": "sp-g4",
+    "number": "0.04",
+    "name": "Living Room",
+    "key": "sp-g4:Qto_SpaceBaseQuantities",
+    "set_id": 5031,
+    "set_guid": "3C6rq65H$mZONPjyd9WLW7",
+    "relation_id": 5032,
+    "relation_guid": "2KnY2dpCoGP2uisdBlS5IF",
+    "measures": [
+      {
+        "row": 5023,
+        "name": "Height",
+        "value": 2.4375
+      },
+      {
+        "row": 5024,
+        "name": "GrossFloorArea",
+        "value": 30.286725362
+      },
+      {
+        "row": 5025,
+        "name": "NetFloorArea",
+        "value": 30.286725362
+      },
+      {
+        "row": 5026,
+        "name": "GrossVolume",
+        "value": 73.82389307
+      },
+      {
+        "row": 5027,
+        "name": "GrossPerimeter",
+        "value": 22.156778552
+      },
+      {
+        "row": 5028,
+        "name": "GrossWallArea",
+        "value": 54.007147719
+      },
+      {
+        "row": 5029,
+        "name": "NetWallArea",
+        "value": 37.897147719
+      },
+      {
+        "row": 5030,
+        "name": "NetCeilingArea",
+        "value": 30.286725362
+      }
+    ]
+  },
+  {
+    "product": 3302,
+    "tag": "sp-g5",
+    "number": "0.05",
+    "name": "Kitchen and Dining",
+    "key": "sp-g5:Qto_SpaceBaseQuantities",
+    "set_id": 5041,
+    "set_guid": "1f9JkKVS_SyegVegl2vyPJ",
+    "relation_id": 5042,
+    "relation_guid": "3b9RkZATQylsx786OHzZZy",
+    "measures": [
+      {
+        "row": 5033,
+        "name": "Height",
+        "value": 2.2875
+      },
+      {
+        "row": 5034,
+        "name": "GrossFloorArea",
+        "value": 16.58015625
+      },
+      {
+        "row": 5035,
+        "name": "NetFloorArea",
+        "value": 16.58015625
+      },
+      {
+        "row": 5036,
+        "name": "GrossVolume",
+        "value": 37.927107422
+      },
+      {
+        "row": 5037,
+        "name": "GrossPerimeter",
+        "value": 17.65
+      },
+      {
+        "row": 5038,
+        "name": "GrossWallArea",
+        "value": 40.374375
+      },
+      {
+        "row": 5039,
+        "name": "NetWallArea",
+        "value": 32.544375
+      },
+      {
+        "row": 5040,
+        "name": "NetCeilingArea",
+        "value": 16.58015625
+      }
+    ]
+  },
+  {
+    "product": 3314,
+    "tag": "sp-u1",
+    "number": "1.01",
+    "name": "Landing",
+    "key": "sp-u1:Qto_SpaceBaseQuantities",
+    "set_id": 5051,
+    "set_guid": "1UPw1T0sziTIdO_bJwODb$",
+    "relation_id": 5052,
+    "relation_guid": "2HD09wlpgrFKhonEXAcglT",
+    "measures": [
+      {
+        "row": 5043,
+        "name": "Height",
+        "value": 2.4
+      },
+      {
+        "row": 5044,
+        "name": "GrossFloorArea",
+        "value": 20.40171875
+      },
+      {
+        "row": 5045,
+        "name": "NetFloorArea",
+        "value": 20.40171875
+      },
+      {
+        "row": 5046,
+        "name": "GrossVolume",
+        "value": 48.964125
+      },
+      {
+        "row": 5047,
+        "name": "GrossPerimeter",
+        "value": 21.885
+      },
+      {
+        "row": 5048,
+        "name": "GrossWallArea",
+        "value": 52.524
+      },
+      {
+        "row": 5049,
+        "name": "NetWallArea",
+        "value": 43.149
+      },
+      {
+        "row": 5050,
+        "name": "NetCeilingArea",
+        "value": 20.40171875
+      }
+    ]
+  },
+  {
+    "product": 3326,
+    "tag": "sp-u2",
+    "number": "1.02",
+    "name": "Bathroom",
+    "key": "sp-u2:Qto_SpaceBaseQuantities",
+    "set_id": 5061,
+    "set_guid": "30Hzue5OnN33VZnQhvOhXF",
+    "relation_id": 5062,
+    "relation_guid": "2wwuwhh22tVQRxRHXhoD2Q",
+    "measures": [
+      {
+        "row": 5053,
+        "name": "Height",
+        "value": 2.4
+      },
+      {
+        "row": 5054,
+        "name": "GrossFloorArea",
+        "value": 4.23030625
+      },
+      {
+        "row": 5055,
+        "name": "NetFloorArea",
+        "value": 4.23030625
+      },
+      {
+        "row": 5056,
+        "name": "GrossVolume",
+        "value": 10.152735
+      },
+      {
+        "row": 5057,
+        "name": "GrossPerimeter",
+        "value": 8.57
+      },
+      {
+        "row": 5058,
+        "name": "GrossWallArea",
+        "value": 20.568
+      },
+      {
+        "row": 5059,
+        "name": "NetWallArea",
+        "value": 18.528
+      },
+      {
+        "row": 5060,
+        "name": "NetCeilingArea",
+        "value": 4.23030625
+      }
+    ]
+  },
+  {
+    "product": 3338,
+    "tag": "sp-u3",
+    "number": "1.03",
+    "name": "Master Bedroom",
+    "key": "sp-u3:Qto_SpaceBaseQuantities",
+    "set_id": 5071,
+    "set_guid": "0qFGyAVaM2EiIdH3TwVrJ5",
+    "relation_id": 5072,
+    "relation_guid": "3tQ8CWpxtvuUTSk2u_$Pc0",
+    "measures": [
+      {
+        "row": 5063,
+        "name": "Height",
+        "value": 2.265461575
+      },
+      {
+        "row": 5064,
+        "name": "GrossFloorArea",
+        "value": 27.413850362
+      },
+      {
+        "row": 5065,
+        "name": "NetFloorArea",
+        "value": 27.413850362
+      },
+      {
+        "row": 5066,
+        "name": "GrossVolume",
+        "value": 62.105024629
+      },
+      {
+        "row": 5067,
+        "name": "GrossPerimeter",
+        "value": 21.216778552
+      },
+      {
+        "row": 5068,
+        "name": "GrossWallArea",
+        "value": 48.065796562
+      },
+      {
+        "row": 5069,
+        "name": "NetWallArea",
+        "value": 39.335796562
+      },
+      {
+        "row": 5070,
+        "name": "NetCeilingArea",
+        "value": 27.434351629
+      }
+    ]
+  },
+  {
+    "product": 3350,
+    "tag": "sp-u4",
+    "number": "1.04",
+    "name": "Child Room",
+    "key": "sp-u4:Qto_SpaceBaseQuantities",
+    "set_id": 5081,
+    "set_guid": "1KlfOCq5nj4iGScbI9$H2U",
+    "relation_id": 5082,
+    "relation_guid": "0CHSowhZODzY0znxjVMVQK",
+    "measures": [
+      {
+        "row": 5073,
+        "name": "Height",
+        "value": 2.2875
+      },
+      {
+        "row": 5074,
+        "name": "GrossFloorArea",
+        "value": 19.81978125
+      },
+      {
+        "row": 5075,
+        "name": "NetFloorArea",
+        "value": 19.81978125
+      },
+      {
+        "row": 5076,
+        "name": "GrossVolume",
+        "value": 45.337749609
+      },
+      {
+        "row": 5077,
+        "name": "GrossPerimeter",
+        "value": 18.71
+      },
+      {
+        "row": 5078,
+        "name": "GrossWallArea",
+        "value": 42.799125
+      },
+      {
+        "row": 5079,
+        "name": "NetWallArea",
+        "value": 36.049125
+      },
+      {
+        "row": 5080,
+        "name": "NetCeilingArea",
+        "value": 19.81978125
+      }
+    ]
+  }
+]

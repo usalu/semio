@@ -1,12 +1,15 @@
 //! 🧭️ The `setField` / `insertItem` / `removeItem` / `applyRemedy` vocabulary of the En1997 editor: which value-tree path raises which concrete kind.
 
-use semio_s_plugin_norm_app_surface::{IdRemoval, InsertItemRule, NormEdit, NormEditRules, RemoveItemRule, SelectorKey, SetFieldRule};
+use semio_s_plugin_norm_app_surface::{IdRemoval, InsertItemRule, NormEdit, NormEditRules, RemoveItemRule, SelectorKey, SetFieldRule, SetFieldArgument, SetFieldArgumentSource};
 use crate::En1997Mutation;
 use semio_s_artifact_norm_en1997_model::En1997Snapshot;
 
 /// 📚 Every path a En1997 editor edit resolves, one rule per kind that sets, inserts or removes through it.
 pub const EDIT_RULES: NormEditRules = NormEditRules {
-    set_field_arguments: &[],
+    set_field_arguments: &[
+        SetFieldArgument { path: "footings[].baseInterfaceFrictionDeg", kind: "change-footing-interface", argument: "reference", source: SetFieldArgumentSource::Sibling("baseInterfaceReference") },
+        SetFieldArgument { path: "footings[].baseInterfaceReference", kind: "change-footing-interface", argument: "frictionDeg", source: SetFieldArgumentSource::Sibling("baseInterfaceFrictionDeg") },
+    ],
     move_item: &[],
     set_field: &[
         SetFieldRule { path: "footings[].width", kind: "change-footing-width", selectors: &[SelectorKey::Id("id")], value: "newWidth" },
@@ -35,6 +38,8 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         SetFieldRule { path: "layers[].sptN", kind: "change-layer-spt-n", selectors: &[SelectorKey::Id("id")], value: "newSptN" },
         SetFieldRule { path: "footings[].length", kind: "change-footing-length", selectors: &[SelectorKey::Id("id")], value: "newLength" },
         SetFieldRule { path: "footings[].baseInclinationDeg", kind: "change-footing-base-incl-deg", selectors: &[SelectorKey::Id("id")], value: "newBaseInclinationDeg" },
+        SetFieldRule { path: "footings[].baseInterfaceFrictionDeg", kind: "change-footing-interface", selectors: &[SelectorKey::Id("id")], value: "frictionDeg" },
+        SetFieldRule { path: "footings[].baseInterfaceReference", kind: "change-footing-interface", selectors: &[SelectorKey::Id("id")], value: "reference" },
         SetFieldRule { path: "footings[].settlementLimit", kind: "change-footing-settlement-limit", selectors: &[SelectorKey::Id("id")], value: "newSettlementLimit" },
         SetFieldRule { path: "footings[].loadCases[].designSituation", kind: "change-load-case-design-situation", selectors: &[SelectorKey::Id("footingId"), SelectorKey::Id("id")], value: "newDesignSituation" },
         SetFieldRule { path: "footings[].loadCases[].verticalPermanent", kind: "change-load-case-vertical-perm", selectors: &[SelectorKey::Id("footingId"), SelectorKey::Id("id")], value: "newVerticalPermanent" },

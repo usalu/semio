@@ -1,0 +1,15 @@
+{
+  "row_id": 7,
+  "preflight": [
+    "prepare",
+    "prepare",
+    "cancel"
+  ],
+  "output": [
+    "prepare",
+    "prepare",
+    "cancel"
+  ],
+  "expected_prepared": 1,
+  "expected_committed": 0
+}

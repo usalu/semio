@@ -6,9 +6,24 @@ use semio_framework_hash::Sha256;
 use serde_json::{json, Value};
 use std::path::PathBuf;
 
+/// 🧾️ The newest `limit` entries of a HEAD reflog without identity (`<old12> <new12> <unix time> <message>`, newest last); a line that cannot be read is skipped (schema `ReflogCase`).
+pub fn reflog_entries(text: &str, limit: usize) -> Vec<String> {
+    let hex = |field: &str| (40..=64).contains(&field.len()) && field.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte));
+    let mut entries: Vec<String> = text.lines().filter_map(|line| {
+        let (head, message) = line.split_once('\t').unwrap_or((line, ""));
+        let fields: Vec<&str> = head.split(' ').collect();
+        let stamp = if fields.len() >= 5 { fields[fields.len() - 2] } else { return None };
+        if !hex(fields[0]) || !hex(fields[1]) || stamp.is_empty() || !stamp.bytes().all(|byte| byte.is_ascii_digit()) { return None; }
+        Some(format!("{} {} {stamp} {message}", &fields[0][..12], &fields[1][..12]).chars().take(240).collect())
+    }).collect();
+    let skip = entries.len().saturating_sub(limit);
+    entries.drain(..skip);
+    entries
+}
+
 /// 📸️ What the replica states at one tick.
 #[derive(Clone, Debug)]
-pub struct Snapshot { pub sync: bool, pub files: u64, pub manifest: String, pub cursors: Cut, pub incoming: u64, pub hlc: String, pub buckets: Option<String>, pub busy: bool }
+pub struct Snapshot { pub sync: bool, pub files: u64, pub expected: Option<u64>, pub unappliable: Option<serde_json::Value>, pub manifest_rows: Option<u64>, pub manifest_digest: Option<String>, pub manifest_finding: Option<String>, pub manifest_explained: Option<serde_json::Value>, pub manifest_judged: Option<serde_json::Value>, pub publish_ground: Option<String>, pub manifest_basis: Option<String>, pub manifest_heads: Option<String>, pub queue_blobs: Vec<String>, pub manifest: String, pub cursors: Cut, pub incoming: u64, pub hlc: String, pub buckets: Option<String>, pub busy: bool }
 
 /// 🌿️ What the git module observed.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -47,11 +62,18 @@ pub trait Ports {
     fn latency(&self) -> Value { crate::record::silent_latency() }
     /// 🐤️ The state of the event source (`unknown`, `live` or `dead`), `None` while no probe runs.
     fn event_source(&self) -> Option<Value> { None }
+    /// 🧾️ What the local Git says about who writes into the worktree (schema `LocalGit`), `None` while it is not observed.
+    fn local_git(&self) -> Option<Value> { None }
+    /// 🚪️ The publish level of this code (schema `PublishFloorPolicy`), `None` while the host does not attest one.
+    fn publish_code(&self) -> Option<u64> { None }
     /// 🧲️ Whether the replica is busy (incoming queue or an apply batch in flight).
     fn busy(&self) -> bool { false }
     /// ✋️ The paths with a named but unpublished change.
     fn unsettled(&self) -> Vec<String> { Vec::new() }
 }
+
+/// ⏳️ Whether a due reload waits for the sweep in progress: until the sweep ends or the reload has been due for `limit` milliseconds; twin of `sweepDeferredV1`.
+pub fn sweep_deferred(sweeping: bool, due_for: u64, limit: u64) -> bool { sweeping && due_for < limit }
 
 /// ⚙️ How an attester is wired.
 #[derive(Clone, Debug)]
@@ -74,11 +96,9 @@ pub fn restart_jitter(origin: &str, digest: &str, span: u64) -> u64 {
 /// ⏳️ Whether a refused self-check says only that the machine was too slow or could not start the check.
 pub fn retryable_check(reason: &str) -> bool { reason.starts_with("self-check timed out") || reason.starts_with("self-check could not start") || incomplete_check(reason) }
 
-/// 🧩️ Whether a failed self-check says only that the candidate tree is incomplete (a module or file an importer names is not there yet, or it cannot read events that newer code wrote). Twin of `incompleteCheckV1`.
-pub fn incomplete_check(reason: &str) -> bool {
-    let Some((code, text)) = reason.strip_prefix("self-check exited with ").and_then(|rest| rest.split_once(": ")) else { return false };
-    !code.is_empty() && code.bytes().all(|byte| byte.is_ascii_digit()) && ["Cannot find module", "Cannot find package", "Cannot resolve", "ENOENT", "No such file or directory", "the daemon does not boot: Closed fleet event"].iter().any(|needle| text.contains(needle)) || (text.contains("the daemon does not boot: Fleet segment") && text.contains("unsupported event version"))
-}
+/// 🧩️ Whether a failed self-check says only that the candidate tree is incomplete or older than the journal; the one definition lives in the canary.
+/// @see ../../🚦️canary/🦀️.rs
+pub use semio_framework_canary::incomplete_check;
 
 struct Adopt { digest: String, since: u64, first: u64 }
 struct Admission { digest: String, ok: bool, reason: String, at: u64 }
@@ -199,21 +219,33 @@ impl<P: Ports> Attester<P> {
         let pending = self.pending().map(|(code, reason)| json!({"code": code, "ok": false, "reason": crate::text::clip(&reason, 512)}));
         let failures: Vec<Value> = self.ports.failures().iter().take(8).map(|(kind, count, last)| json!({"kind": kind, "count": count, "lastMs": last})).collect();
         let git = self.git_state.as_ref();
-        let next = json!([self.options.fallback, snapshot.sync, snapshot.files, snapshot.manifest, cut_to_value(&snapshot.cursors), snapshot.incoming, self.started, pending, failures, git.map(|state| &state.commit), git.map(|state| &state.index_tree), git.map(|state| &state.head), checkpoints.as_ref().map(|found| found.get("manifest").map(|item| json!([item["cursors"], item["manifest"]]))), checkpoints.as_ref().map(|found| found.get("git"))]).to_string();
+        let next = json!([self.options.fallback, snapshot.sync, snapshot.files, snapshot.manifest, cut_to_value(&snapshot.cursors), snapshot.incoming, snapshot.queue_blobs, self.started, pending, failures, git.map(|state| &state.commit), git.map(|state| &state.index_tree), git.map(|state| &state.head), checkpoints.as_ref().map(|found| found.get("manifest").map(|item| json!([item["cursors"], item["manifest"]]))), checkpoints.as_ref().map(|found| found.get("git"))]).to_string();
         let due = self.wrote.is_none_or(|at| now.saturating_sub(at) >= self.options.heartbeat || (next != self.signature && now.saturating_sub(at) >= spacing));
         if !due || self.started.is_empty() || (self.git_state.is_none() && now.saturating_sub(self.boot_at) < self.options.heartbeat) { return Tick::Idle; }
         if !self.ports.reachable() { return Tick::Idle; }
         let failed = git.is_none_or(GitFacts::unavailable);
         let head = git.filter(|state| state.present).and_then(|state| state.commit.as_ref().map(|commit| json!({"ref": state.head.clone().unwrap_or_else(|| "HEAD".into()), "commit": commit})));
         let index_tree = git.filter(|state| state.present && !failed).and_then(|state| state.index_tree.clone());
-        let mut record = json!({"version": 1, "originId": self.options.origin, "groupId": self.options.group, "platform": self.options.platform, "wallMs": now, "hlc": snapshot.hlc, "sync": snapshot.sync, "code": self.started, "daemonDigest": self.started, "cursors": cut_to_value(&snapshot.cursors), "files": snapshot.files, "manifest": snapshot.manifest,
+        let mut record = json!({"version": 1, "originId": self.options.origin, "groupId": self.options.group, "platform": self.options.platform, "wallMs": now, "hlc": snapshot.hlc, "sync": snapshot.sync, "code": self.started, "daemonDigest": self.started, "capabilities": ["snapshot-resume"], "cursors": cut_to_value(&snapshot.cursors), "files": snapshot.files, "manifest": snapshot.manifest,
             "head": head, "indexTree": index_tree, "view": null, "guards": null, "latency": self.ports.latency(), "queue": {"incoming": snapshot.incoming}});
+        if !snapshot.queue_blobs.is_empty() { record["queue"]["blobs"] = json!(snapshot.queue_blobs); }
+        if let Some(expected) = snapshot.expected { record["expected"] = json!(expected); }
+        if let Some(unappliable) = &snapshot.unappliable { record["unappliable"] = unappliable.clone(); }
+        if let (Some(rows), Some(digest)) = (snapshot.manifest_rows, &snapshot.manifest_digest) { record["manifestRows"] = json!(rows); record["manifestDigest"] = json!(digest); }
+        if let Some(explained) = snapshot.manifest_explained.as_ref().filter(|value| value.as_object().is_some_and(|map| !map.is_empty())) { record["manifestExplained"] = explained.clone(); }
+        if let Some(judged) = &snapshot.manifest_judged { record["manifestJudged"] = judged.clone(); }
+        if let Some(ground) = &snapshot.publish_ground { record["publishGround"] = json!(ground); }
+        if let Some(heads) = &snapshot.manifest_heads { record["manifestHeads"] = json!(heads); }
+        if let Some(basis) = &snapshot.manifest_basis { record["manifestBasis"] = json!(basis); }
+        if let Some(finding) = &snapshot.manifest_finding { record["manifestFinding"] = json!(finding); }
         if let Some(mut found) = checkpoints { if failed { found.remove("git"); } record["checkpoints"] = Value::Object(found); }
         if let Some(source) = self.ports.event_source() { record["eventSource"] = source; }
+        if let Some(local) = self.ports.local_git() { record["localGit"] = local; }
+        if let Some(level) = self.ports.publish_code() { record["publishCode"] = json!(level); }
         if let Some(pending) = pending { record["pending"] = pending; }
         if !failures.is_empty() { record["failures"] = Value::Array(failures); }
         if let Some(fallback) = &self.options.fallback { record["fallback"] = fallback.clone(); }
-        if let Some(snapshot) = &self.options.snapshot { record["snapshot"] = Value::String(snapshot.clone()); }
+        if let Some(adopted) = &self.options.snapshot { record["snapshot"] = json!(adopted); }
         if write_attestation(&self.options.store, &record).is_err() { return Tick::Idle; }
         self.signature = next;
         self.wrote = Some(now);

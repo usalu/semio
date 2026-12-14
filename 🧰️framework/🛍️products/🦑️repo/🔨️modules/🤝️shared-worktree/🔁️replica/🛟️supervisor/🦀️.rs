@@ -17,6 +17,9 @@ static ROOT: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(SCHEMA).exp
 /// 📐️ One constant of the supervisor policy (`Policy` of the schema).
 pub fn policy(key: &str) -> u64 { ROOT["definitions"]["Policy"]["const"][key].as_u64().expect("supervisor policy key") }
 
+/// ⏳️ How old the newest code snapshot of a store may be before a daemon publishes the code it runs even though that code keeps changing (`CodeSnapshotPublicationPolicy.staleMilliseconds` of the resilience schema, the one source of the TypeScript twin).
+pub fn code_stale_milliseconds() -> u64 { serde_json::from_str::<Value>(RESILIENCE).expect("resilience schema")["definitions"]["CodeSnapshotPublicationPolicy"]["const"]["staleMilliseconds"].as_u64().expect("stale milliseconds") }
+
 /// 🛡️ A validator of one definition of the resilience schema.
 pub fn resilience(definition: &str) -> OwnedJsonSchemaValidator {
     let mut schema: Value = serde_json::from_str(RESILIENCE).expect("resilience schema");
@@ -65,12 +68,66 @@ pub fn restart_jitter(origin: &str, digest: &str, span: u64) -> u64 {
     u64::from(u32::from_be_bytes([sum[0], sum[1], sum[2], sum[3]])) % span
 }
 
-/// 🚪️ What the service shim does after the daemon ended: stop with its code, or try again.
+/// 🛰️ The verdict on the content of an order file of the boot stage (`SupervisorDirective` of the schema), byte-compatible with `directiveVerdictV1` of the TypeScript supervisor: no file or a handled sequence is `Idle`, a closed order of this origin with a newer sequence is `Due`, anything else is refused as `RefusedShape` or `RefusedOrigin`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Next { Stop(i32), Retry }
+pub enum Directive { Idle, Due, RefusedShape, RefusedOrigin }
 
-/// 🚪️ The end rule of the service shim: it ends on a stop request, on exit 0 or 75, or after the daemon ran 20 s; any other early end is tried again.
-pub fn after_exit(code: i32, ran_seconds: u64, stopping: bool) -> Next { if stopping || code == 0 || code == 75 || ran_seconds >= policy("shimStableSeconds") { Next::Stop(code) } else { Next::Retry } }
+/// 🛰️ Judges one order file (`None` when the file is absent).
+pub fn directive_verdict(content: Option<&Value>, origin: &str, handled: u64) -> Directive {
+    let Some(value) = content else { return Directive::Idle };
+    let Some(map) = value.as_object() else { return Directive::RefusedShape };
+    let whole = |key: &str, low: u64, high: u64| map.get(key).and_then(Value::as_u64).is_some_and(|number| (low..=high).contains(&number));
+    let by = map.get("by").and_then(Value::as_str).is_some_and(|text| (1..=64).contains(&text.len()) && text.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-')));
+    let closed = map.keys().all(|key| ["version", "originId", "by", "sequence", "wallMs", "reason", "drainMs", "mode"].contains(&key.as_str()))
+        && map.get("version").and_then(Value::as_u64) == Some(1) && map.get("originId").is_some_and(Value::is_string) && by
+        && whole("sequence", 1, 9_007_199_254_740_991) && whole("wallMs", 0, 9_007_199_254_740_991)
+        && map.get("reason").and_then(Value::as_str).is_some_and(|text| text.encode_utf16().count() <= 500)
+        && (!map.contains_key("drainMs") || whole("drainMs", 1000, 300_000))
+        && map.get("mode").is_none_or(|mode| matches!(mode.as_str(), Some("restart" | "rebaseline")));
+    if !closed { Directive::RefusedShape }
+    else if map["originId"].as_str() != Some(origin) { Directive::RefusedOrigin }
+    else if map["sequence"].as_u64().is_some_and(|sequence| sequence <= handled) { Directive::Idle }
+    else { Directive::Due }
+}
+
+/// 🚪️ What the service shim does after the daemon ended: stop with its code, try again, or wait until the live daemon that holds the worktree lock (exit 74) has ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Next { Stop(i32), Retry, Wait }
+
+/// 🚪️ The end rule of the service shim: it ends on a stop request, on exit 0 or 75, or after the daemon ran 20 s; exit 74 (a live daemon holds the lock or the origin) waits for the holder instead of starting again; any other early end is tried again.
+pub fn after_exit(code: i32, ran_seconds: u64, stopping: bool) -> Next { if stopping { Next::Stop(code) } else if code == 74 { Next::Wait } else if code == 0 || code == 75 || ran_seconds >= policy("shimStableSeconds") { Next::Stop(code) } else { Next::Retry } }
+
+/// 🧭️ One generation of the store as the boot stage sees it (`CodeSourceOffer` of the schema).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Offer { pub digest: String, pub created_ms: u64, pub healthy: u64, pub pinned: bool }
+
+/// 🧭️ One sealed snapshot of this machine (`CodeSourceLocal` of the schema).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Local { pub digest: String, pub created_ms: u64 }
+
+/// 🌿️ Whether a store generation is green: pinned by the event pins or attested by at least `provenOrigins` origins.
+pub fn green(offer: &Offer) -> bool { offer.pinned || offer.healthy >= policy("provenOrigins") }
+
+/// 🧭️ The order in which a boot stage whose worktree code fails its self-check tries code (`CodeSourceCase` of the schema), byte-compatible with `codeSourcePlanV1` of the TypeScript supervisor: the green generations sealed after the newest local snapshot (pinned first, then more attestations, then newer, then digest), the local snapshots newest first, every other offer by attestations, age, digest. Each step is `store:<digest>` or `snapshot:<digest>`.
+pub fn code_source_plan(locals: &[Local], offers: &[Offer]) -> Vec<String> {
+    let newest = locals.iter().map(|local| local.created_ms as i128).max().unwrap_or(-1);
+    let mut first: Vec<&Offer> = offers.iter().filter(|offer| green(offer) && offer.created_ms as i128 > newest).collect();
+    first.sort_by(|left, right| right.pinned.cmp(&left.pinned).then(right.healthy.cmp(&left.healthy)).then(right.created_ms.cmp(&left.created_ms)).then_with(|| left.digest.cmp(&right.digest)));
+    let mut sorted: Vec<&Local> = locals.iter().collect();
+    sorted.sort_by(|left, right| right.created_ms.cmp(&left.created_ms).then_with(|| left.digest.cmp(&right.digest)));
+    let mut rest: Vec<&Offer> = offers.iter().filter(|offer| !first.iter().any(|taken| taken.digest == offer.digest)).collect();
+    rest.sort_by(|left, right| right.healthy.cmp(&left.healthy).then(right.created_ms.cmp(&left.created_ms)).then_with(|| left.digest.cmp(&right.digest)));
+    first.iter().map(|offer| format!("store:{}", offer.digest)).chain(sorted.iter().map(|local| format!("snapshot:{}", local.digest))).chain(rest.iter().map(|offer| format!("store:{}", offer.digest))).collect()
+}
+
+/// 🛰️ The first snapshot of the store (list order: pinned, then newest) a running daemon moves to (`UpgradeBaselineCase` of the schema), byte-compatible with `upgradeCandidateV1` of the TypeScript daemon: not the running digest and sealed after the baseline; the baseline is the start of the daemon when it runs the code of its worktree or the age of its sealed snapshot is unknown, else the sealed time of the snapshot it runs (a lagging machine on old sealed code moves to any newer generation, whenever its daemon started).
+pub fn upgrade_candidate(source: &str, started_ms: u64, running_digest: &str, running_created_ms: Option<u64>, candidates: &[(String, u64)]) -> Option<String> {
+    let baseline = if source == "worktree" { started_ms } else { running_created_ms.unwrap_or(started_ms) };
+    candidates.iter().find(|(digest, created)| digest != running_digest && *created > baseline).map(|(digest, _)| digest.clone())
+}
+
+/// ⏱️ Whether the upgrade check of a daemon is due (`UpgradeTimerCase` of the schema): it never ran or `interval` milliseconds passed; the check runs on a timer of its own, never inside the follow loop.
+pub fn upgrade_check_due(last: Option<u64>, now: u64, interval: u64) -> bool { last.is_none_or(|at| now.saturating_sub(at) >= interval) }
 
 /// 🔁️ When a daemon restarts for new code (`Rule` of the schema).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

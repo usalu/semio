@@ -9,7 +9,7 @@ import fixture from "../🧫️fixtures/🎯️scenario-selection/🔣️.json";
 const reference = new Ajv().compile(fixture.schema);
 for (const row of fixture.cases) test(row.scenario + " " + row.level, () => {
   expect(reference({scenario: row.scenario, level: row.level})).toBe(row.accepted);
-  if (row.accepted) expect(selectScenarios(fixture.scenarios, row.level, row.scenario).map(item => item.id)).toEqual(row.expected);
+  if (row.accepted) expect(selectScenarios(fixture.scenarios, row.level, row.scenario).map(item => item.id)).toEqual(row.expected as string[]);
   else expect(() => selectScenarios(fixture.scenarios, row.level, row.scenario)).toThrow(row.error);
 });
 test("no selector preserves cumulative levels and cache identity", () => {

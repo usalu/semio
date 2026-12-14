@@ -1,0 +1,7 @@
+# Faithful SVG Original Engine Boundary
+
+The existing optional Original image offer now includes SVG. After a caller supplies the fully collected verified picker Original, the engine pays its retained list slot and moves the original Vec into its fidelity owner. It clears the corresponding placeholder only after that admission. SVG writes the selected image MIME data URI and encodes the exact source in 3072-byte aligned steps into the existing bounded output work. Bytes remain under the fidelity retirement owner, including a rejected transfer owner on an unexpected post-move failure. Without a donating caller, the existing path does not wait.
+
+The SVG path recognizes PNG, JPEG, GIF and WebP signatures. It embeds the exact bytes; unlike the PDF/PNG raster path, it does not independently decode the entire image. The authenticated collector must supply the actual Picker Original whose hash the host verified. This engine API is not itself authentication, and the real application host source is not mounted yet.
+
+Seven portable vectors exercise padding and 3072-byte boundaries. Independent Python base64 and Node Buffer each matched them. Added retained admission/fidelity and actual SVG export job tests; neither has run. Registered rustfmt parsed the changed files but its formatting check failed on formatting differences. Cargo typecheck and runtime tests remain blocked by missing workspace dependencies.

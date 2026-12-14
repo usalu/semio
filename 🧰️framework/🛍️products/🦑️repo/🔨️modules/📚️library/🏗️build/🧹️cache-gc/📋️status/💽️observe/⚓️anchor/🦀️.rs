@@ -71,6 +71,12 @@ fn single_file(path:&Path)->Option<(u64,u64,u64)> {
     (facts.is_file()&&facts.nlink()==1).then(||(facts.dev(),facts.ino(),facts.len()))
 }
 
+#[cfg(not(any(unix,windows)))]
+pub(super) fn identity(_path:&Path)->Option<Identity> { None }
+
+#[cfg(not(any(unix,windows)))]
+fn single_file(_path:&Path)->Option<(u64,u64,u64)> { None }
+
 #[cfg(windows)]
 pub(super) fn identity(path:&Path)->Option<Identity> {
     let information=windows_file(path)?;

@@ -1,0 +1,61 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/hub/trusted-release-witness/v1",
+  "title": "Private publisher-verified release group witness",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "groupOwnerSha256",
+    "groupEvidenceSha256",
+    "roster",
+    "transport",
+    "module",
+    "moduleRecord"
+  ],
+  "properties": {
+    "creationTarget": {"$ref": "https://json.schemas.assets.semio-tech.com/hub/artifact-authority/trusted-catalog/schema.json#/$defs/TrustedBundleGroupCreationTargetV1"},
+    "version": {
+      "const": 1
+    },
+    "groupOwnerSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "groupEvidenceSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "roster": {
+      "$ref": "https://semio.tech/hub/trusted-published-factory-roster/v1"
+    },
+    "transport": {
+      "$ref": "https://semio.tech/hub/trusted-release-group-transport/v1"
+    },
+    "module": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "defaultComponent",
+        "factories",
+        "files"
+      ],
+      "properties": {
+        "defaultComponent": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "factories": {
+          "$ref": "schema://semio.hub/grouped-plugin-module/v1#/properties/factories"
+        },
+        "files": {
+          "$ref": "schema://semio.hub/grouped-plugin-module/v1#/properties/files"
+        }
+      }
+    },
+    "moduleRecord": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/hub/artifact-authority/trusted-catalog/schema.json#/$defs/TrustedBundlePluginModuleV1"
+    }
+  }
+}

@@ -32,7 +32,7 @@ async fn set_active_example_is_declared_and_bridged() {
         definition.commands.iter().any(|command| command.id == "setActiveExample") || definition.actions.iter().any(|action| action.id == "setActiveExample") || definition.window_kinds.iter().any(|window| window.actions.iter().any(|action| action.id == "setActiveExample")),
         "setActiveExample must be reachable from the manifest"
     );
-    let command = crate::editor::sequence::app::SequencePlayApp::command_from_action("setActiveExample", Some((semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "exampleId": "demo" }))).clone()), None).expect("setActiveExample bridges");
+    let command = crate::editor::sequence::app::SequencePlayApp::command_from_action("setActiveExample", &mut Some((semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "exampleId": "demo" }))).clone()), &mut None).expect("setActiveExample bridges");
     assert_eq!(crate::editor::sequence::app::SequencePlayApp::command_id(&command), "setActiveExample");
 }
 

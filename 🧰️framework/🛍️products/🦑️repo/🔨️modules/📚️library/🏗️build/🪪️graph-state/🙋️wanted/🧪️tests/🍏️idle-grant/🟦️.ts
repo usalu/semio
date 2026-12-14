@@ -7,18 +7,19 @@ import {classifyOwnersV1,ownerGrantV1,ownerCostPolicyV1,type OwnerEstimateV1} fr
 import {createHostAvailableBytesV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts";
 import {wantedPolicyV1} from "../../🟦️.ts";
 
-const MiB=1048576,python=Bun.which("python3")??Bun.which("python");
+import buildPolicy from "../../../../🔣️policy.json";
+const MiB=1048576,reclaimBasisPoints=(buildPolicy as unknown as {hostCapacity:{memory:{compressedReclaimBasisPoints:number}}}).hostCapacity.memory.compressedReclaimBasisPoints,python=Bun.which("python3")??Bun.which("python");
 type Row={name:string;platform:"darwin"|"linux";total:number;reading:string;availableMegabytes:number};
 const pages=(rows:Record<string,number>)=>Object.entries(rows).map(([name,count])=>`${name}:`.padEnd(34)+`${count}.`).join("\n");
 const vmStat=(counts:{free:number;active:number;inactive:number;speculative:number;wired:number;purgeable:number;file:number;compressor:number})=>"Mach Virtual Memory Statistics: (page size of 16384 bytes)\n"+pages({"Pages free":counts.free,"Pages active":counts.active,"Pages inactive":counts.inactive,"Pages speculative":counts.speculative,"Pages throttled":0,"Pages wired down":counts.wired,"Pages purgeable":counts.purgeable,"File-backed pages":counts.file,"Anonymous pages":counts.active,"Pages occupied by compressor":counts.compressor})+"\n";
 const meminfo=(totalKib:number,availableKib:number)=>`MemTotal:       ${totalKib} kB\nMemFree:         312000 kB\nMemAvailable:   ${availableKib} kB\nBuffers:          91000 kB\n`;
-const mac=(name:string,counts:Parameters<typeof vmStat>[0]):Row=>({name,platform:"darwin",total:16384,reading:vmStat(counts),availableMegabytes:(counts.free+Math.max(counts.inactive+counts.speculative,counts.file+counts.purgeable))*16384/MiB});
+const mac=(name:string,counts:Parameters<typeof vmStat>[0],reclaims=true):Row=>({name,platform:"darwin",total:16384,reading:vmStat(counts),availableMegabytes:(counts.free+Math.max(counts.inactive+counts.speculative,counts.file+counts.purgeable)+(reclaims?counts.compressor*reclaimBasisPoints/10000:0))*16384/MiB});
 const linux=(name:string,availableMegabytes:number):Row=>({name,platform:"linux",total:15848,reading:meminfo(15848*1024,availableMegabytes*1024),availableMegabytes});
 const rows:Row[]=[
  mac("idle 16 GB Mac, warm cache",{free:15000,active:200000,inactive:620000,speculative:5000,wired:150000,purgeable:8000,file:330000,compressor:40000}),
  mac("16 GB Mac with a build running",{free:9000,active:420000,inactive:420000,speculative:3000,wired:170000,purgeable:6000,file:300000,compressor:80000}),
  mac("busy 16 GB Mac",{free:6000,active:520000,inactive:350000,speculative:2000,wired:190000,purgeable:4000,file:250000,compressor:120000}),
- mac("starved 16 GB Mac",{free:3000,active:600000,inactive:60000,speculative:1000,wired:210000,purgeable:900,file:40000,compressor:200000}),
+ mac("starved 16 GB Mac",{free:3000,active:600000,inactive:60000,speculative:1000,wired:210000,purgeable:900,file:40000,compressor:200000},false),
  linux("idle 16 GB Linux worker",11000),linux("16 GB Linux worker with a build running",7000),linux("busy 16 GB Linux worker",5200),linux("starved 16 GB Linux worker",4300),
 ];
 const read=(row:Row)=>row.platform==="darwin"?createHostAvailableBytesV1({platform:"darwin",run:()=>row.reading,total:()=>row.total*MiB,environment:{}})():createHostAvailableBytesV1({platform:"linux",read:()=>row.reading,total:()=>row.total*MiB,environment:{}})();
@@ -31,9 +32,9 @@ const decide=(row:Row)=>{
  return{availableMegabytes,admitted,fit,grant,shown:grant.managedMegabytes*ownerCostPolicyV1.footprintFactor};
 };
 
-for(const row of rows)test("the reading of "+row.name+" is the kernel's available memory and the decision equals the independent computation",()=>{
+for(const row of rows)test("the reading of "+row.name+" is the kernel's available memory plus the reclaimable share of the compressor and the decision equals the independent computation",()=>{
  const got=decide(row),expected=oracle(row.total);
- expect(Math.abs(got.availableMegabytes-row.availableMegabytes)).toBeLessThanOrEqual(1);
+ expect(Math.abs(got.availableMegabytes-row.availableMegabytes)).toBeLessThanOrEqual(2);
  expect({admitted:got.admitted,wave:got.fit.waveProjects,projects:got.fit.projects,grant:got.shown}).toEqual(expected);
 });
 

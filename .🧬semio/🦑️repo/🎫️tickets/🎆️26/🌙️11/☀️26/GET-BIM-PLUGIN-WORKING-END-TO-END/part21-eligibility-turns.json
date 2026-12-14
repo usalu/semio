@@ -1,0 +1,41 @@
+{
+  "bytes": "ISO",
+  "calls": [
+    {
+      "op": "prepare",
+      "expected": "I"
+    },
+    {
+      "op": "prepare",
+      "expected": "I"
+    },
+    {
+      "op": "commit"
+    },
+    {
+      "op": "prepare",
+      "expected": "S"
+    },
+    {
+      "op": "commit"
+    },
+    {
+      "op": "prepare",
+      "expected": "O"
+    },
+    {
+      "op": "commit"
+    },
+    {
+      "op": "prepare",
+      "expected": "READY"
+    }
+  ],
+  "unsupported": [
+    "preamble",
+    "header-default",
+    "header-fallback",
+    "row-fallback",
+    "custom-line-ending"
+  ]
+}

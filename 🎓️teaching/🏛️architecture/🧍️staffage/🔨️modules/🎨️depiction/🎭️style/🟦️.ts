@@ -1,12 +1,12 @@
 /** 🎭️ Style paint: expands every prepared shape into plain `path` items exactly as `📐️style-contract.md` describes, so SVG, PDF, PNG and MP4 frames, the canvas and the React viewer draw a style without knowing it.
  *
- * Solid views paint the swatch of each shape of the rendition by the `StylePaint.fill` of the style: `flat` (one fill), `wash` (translucent layers, each shifted by a seeded jitter, plus a pooled darker edge), `tone` (a screentone: a paper base and a dot grid of ink whose
+ * Solid views paint the swatch of each shape of the rendition by the `StylePaint.fill` of the style: `flat` (one fill), `wash` (translucent layers, each shifted by a seeded jitter, plus a pooled darker edge), `tone` (a screentone: a paper base and a dot screen of ink whose
  * coverage is the darkness of the swatch between paper and ink, mirrored to paper dots on an ink base above 50 %, a pure ink swatch is spot black), `bands` (stepped bands from the swatch to its darker or lighter variant towards the shadow side) and `halftone` (the flat spot colour
  * shifted by `misregisterMm` along the shadow direction from the key line, plus dots of the darker ink whose coverage grows towards the shadow side). Line views fill with the paper of the style and draw the outline alone. The outline is the pens of the preset times `factor` with the
  * `texture` `uniform`, `brush` (one round stroke), `pencil` (two thin passes of broken, seeded stretches) or `glow` (three stacked strokes, wide and faint to thin and full). Dots are clipped to their shape: a dot keeps its radius only as far as it stays inside.
  *
  * Every random choice comes from {@link prng} seeded by {@link seedOf} (asset, style, shape and viewpoint), so a render is bit-identical. Colours are the swatches, the ink and the paper of the style, and the documented variants {@link darker} and {@link lighter} of them.
- * A glazing shape paints its swatch opaque (a translucent glazing would mix colours outside the palette); `outline.roles` leaves roles without a key line in the solid views. Wash shapes of one bone share opaque knock-outs in the paper colour (`knockout:<id>`, painted beneath the lowest shape of the bone), so washes of one bone glaze over each other, stay translucent against the paper and hide the forms of other bones behind them; a swatch with `treated: false` is painted flat; `outline.lineRoles` lists the roles drawn in the line views (a role left out is not drawn at all there: no fill, no outline, no occlusion); and its jitter is capped at `relativeJitter` (default {@link RELATIVE_JITTER}) of the minor extent of the shape. The light azimuth is counter-clockwise from the paper's right; the shadow side is opposite to the light. No filter, no gradient primitive, no per-pixel work: the items per shape are few (one compound dot path per shape, never truncated).
+ * A glazing shape paints its swatch opaque (a translucent glazing would mix colours outside the palette); `outline.roles` leaves roles without a key line in the solid views. Wash shapes of one bone share opaque knock-outs in the paper colour (`knockout:<id>`, painted beneath the lowest shape of the bone), so washes of one bone glaze over each other, stay translucent against the paper and hide the forms of other bones behind them; a swatch with `treated: false` is painted flat; `outline.lineRoles` lists the roles drawn in the line views (a role left out is not drawn at all there: no fill, no outline, no occlusion); and its jitter is capped at `relativeJitter` (default {@link RELATIVE_JITTER}) of the minor extent of the shape. The light azimuth is counter-clockwise from the paper's right; the shadow side is opposite to the light. No filter, no gradient primitive, no per-pixel work: the items per shape are few: a tone is one path of lattice cells filled by a dot screen (SVG `<pattern>`, PDF tiling pattern) plus one compound path of the dots at the edge, which shrink to fit and cannot be part of a screen; a halftone, whose dots differ in size, is one compound dot path. Nothing is ever truncated.
  *
  * @see ../../../🧬️schema/🎭️style/🟦️.ts — `FileStyle`, `StylePaint`
  * @see ../🧩️shapes/🟦️.ts — `Prepared`, `drawHatches`, `outlineRuns`
@@ -139,6 +139,101 @@ export function dotsIn(rings: readonly Ring[], spacingMm: number, angleDeg: numb
   return out;
 }
 
+const withinReach = (x: number, y: number, p: { readonly a: number; readonly b: number }, q: { readonly a: number; readonly b: number }, reach: number): boolean => {
+  const da = q.a - p.a;
+  const db = q.b - p.b;
+  const l2 = da * da + db * db;
+  const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - p.a) * da + (y - p.b) * db) / l2));
+  return portable.hypot(x - (p.a + da * t), y - (p.b + db * t)) < reach;
+};
+
+/** ⚫️ The dots of one constant radius `radius` inside the rings, as {@link dotsIn} places them but without enumerating the interior: `region` is a path of whole lattice cells (rectangles `spacingMm` wide in the rotated lattice, one per run of dots that keep their full radius, equal runs of neighbouring rows merged) that a dot {@link Screen} fills with exactly those dots; `edge` are the dots within reach of the rings (the radius, or the half diagonal of a cell when that is more, so no cell of `region` leaves the shape and the extent of a drawing stays that of its shapes), listed one by one with the radius {@link dotsIn} gives them: shrunk, dropped or full. Every dot of {@link dotsIn} is in exactly one of the two. The work and the output grow with the perimeter and the number of rows, never with the area. */
+export function screenIn(rings: readonly Ring[], spacingMm: number, angleDeg: number, radius: number): { readonly region: readonly PathCommand[]; readonly edge: readonly { readonly at: Vec; readonly r: number }[] } {
+  const box = boxOf(rings);
+  if (box === null || !(spacingMm > 0) || !(radius > 0)) return { region: [], edge: [] };
+  const s = spacingMm;
+  const theta = (angleDeg * Math.PI) / 180;
+  const u = { x: portable.cos(theta), y: -portable.sin(theta) };
+  const n = { x: portable.sin(theta), y: portable.cos(theta) };
+  const lattice = rings.map((ring) => ring.map((p) => ({ a: p.x * u.x + p.y * u.y, b: p.x * n.x + p.y * n.y })));
+  const reach = Math.max(radius, s * Math.SQRT1_2) + 1e-6 + 1e-7;
+  const near = new Map<number, Set<number>>();
+  let jMin = Number.POSITIVE_INFINITY;
+  let jMax = Number.NEGATIVE_INFINITY;
+  for (const ring of lattice)
+    for (let k = 0, m = ring.length - 1; k < ring.length; m = k++) {
+      const p = ring[m]!;
+      const q = ring[k]!;
+      jMin = Math.min(jMin, Math.floor(Math.min(p.b, q.b) / s));
+      jMax = Math.max(jMax, Math.ceil(Math.max(p.b, q.b) / s));
+      for (let j = Math.ceil((Math.min(p.b, q.b) - reach) / s); j <= Math.floor((Math.max(p.b, q.b) + reach) / s); j++) {
+        const db = q.b - p.b;
+        let lo = 0;
+        let hi = 1;
+        if (Math.abs(db) > 1e-12) {
+          const t1 = (j * s - reach - p.b) / db;
+          const t2 = (j * s + reach - p.b) / db;
+          lo = Math.max(0, Math.min(t1, t2));
+          hi = Math.min(1, Math.max(t1, t2));
+        } else if (Math.abs(p.b - j * s) > reach) continue;
+        if (lo > hi) continue;
+        const row = near.get(j) ?? new Set<number>();
+        near.set(j, row);
+        const a0 = p.a + (q.a - p.a) * lo;
+        const a1 = p.a + (q.a - p.a) * hi;
+        for (let i = Math.floor((Math.min(a0, a1) - reach) / s); i <= Math.ceil((Math.max(a0, a1) + reach) / s); i++) if (!row.has(i) && withinReach(i * s, j * s, p, q, reach)) row.add(i);
+      }
+    }
+  const at = (i: number, j: number): Vec => ({ x: u.x * i * s + n.x * j * s, y: u.y * i * s + n.y * j * s });
+  const edge: { at: Vec; r: number }[] = [];
+  const skipped = new Map<number, number[]>();
+  for (const [j, row] of near) {
+    for (const i of row) {
+      const dot = at(i, j);
+      if (!pointInside(dot, rings)) continue;
+      const r = Math.min(radius, clearance(dot, rings) - 1e-6);
+      if (r >= radius * MIN_DOT) edge.push({ at: dot, r });
+    }
+    skipped.set(j, [...row].sort((x, y) => x - y));
+  }
+  edge.sort((x, y) => x.at.y - y.at.y || x.at.x - y.at.x);
+  const region: PathCommand[] = [];
+  const cell = (ia: number, ib: number, ja: number, jb: number): void => {
+    const corners = [[ia - 0.5, ja - 0.5], [ib + 0.5, ja - 0.5], [ib + 0.5, jb + 0.5], [ia - 0.5, jb + 0.5]] as const;
+    corners.forEach(([i, j], k) => region.push({ op: k === 0 ? "M" : "L", ...at(i, j) }));
+    region.push({ op: "Z" });
+  };
+  let open = new Map<string, { ia: number; ib: number; ja: number }>();
+  for (let j = jMin; j <= jMax + 1; j++) {
+    const crossings: number[] = [];
+    if (j <= jMax)
+      for (const ring of lattice)
+        for (let k = 0, m = ring.length - 1; k < ring.length; m = k++) {
+          const p = ring[m]!;
+          const q = ring[k]!;
+          if (p.b > j * s !== q.b > j * s) crossings.push(p.a + ((j * s - p.b) * (q.a - p.a)) / (q.b - p.b));
+        }
+    crossings.sort((x, y) => x - y);
+    const gone = skipped.get(j) ?? [];
+    const next = new Map<string, { ia: number; ib: number; ja: number }>();
+    for (let c = 0; c + 1 < crossings.length; c += 2) {
+      let ia = Math.ceil(crossings[c]! / s);
+      const last = Math.floor(crossings[c + 1]! / s);
+      const holes = gone.filter((i) => i >= ia && i <= last);
+      for (const hole of [...holes, last + 1]) {
+        if (hole - 1 >= ia) {
+          const key = `${ia}:${hole - 1}`;
+          next.set(key, open.get(key) ?? { ia, ib: hole - 1, ja: j });
+        }
+        ia = hole + 1;
+      }
+    }
+    for (const [key, run] of open) if (!next.has(key)) cell(run.ia, run.ib, run.ja, j - 1);
+    open = next;
+  }
+  return { region, edge };
+}
+
 const dotCommands = (dots: readonly { readonly at: Vec; readonly r: number }[]): PathCommand[] => dots.flatMap((d) => circleCommands(d.at, d.r));
 
 function identityOf(p: Prepared): { readonly bone: Slug; readonly region?: Slug } {
@@ -189,8 +284,14 @@ export function fillItems(p: Prepared, c: PaintContext, own = true): readonly Pa
       const negative = coverage > 0.5;
       const area = negative ? 1 - coverage : coverage;
       const r = fill.spacingMm * Math.sqrt(area / Math.PI);
-      const dots = dotsIn(p.rings, fill.spacingMm, fill.angleDeg, () => Math.min(r, fill.dotMm / 2));
-      return [item(`shape:${p.shape.id}`, rings, { color: negative ? ink : paper }), ...(dots.length === 0 ? [] : [item(`tone:${p.shape.id}`, dotCommands(dots), { color: negative ? paper : ink })])];
+      const radius = Math.min(r, fill.dotMm / 2);
+      const { region, edge } = screenIn(p.rings, fill.spacingMm, fill.angleDeg, radius);
+      const dotColor = negative ? paper : ink;
+      return [
+        item(`shape:${p.shape.id}`, rings, { color: negative ? ink : paper }),
+        ...(region.length === 0 ? [] : [item(`tone:${p.shape.id}`, region, { color: dotColor, screen: { spacingMm: fill.spacingMm, angleDeg: fill.angleDeg, radiusMm: radius, origin: { x: 0, y: 0 } } })]),
+        ...(edge.length === 0 ? [] : [item(`tone-edge:${p.shape.id}`, dotCommands(edge), { color: dotColor })]),
+      ];
     }
     case "bands": {
       const shadow = shadowOf(paint.light.azimuthDeg);

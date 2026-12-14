@@ -1,6 +1,6 @@
 //! 🧪 Both actual aggregate operands determine result kind, uniqueness and retained matching custody.
 use super::*;
-use semio_plugin::app_testing::OriginalWorkFixture;
+use semio_plugin::artifact_app_laws::OriginalWorkFixture;
 
 const EMPTY: ExpressExpression = ExpressExpression { kind: ExpressExpressionKind::Unknown, offset: 0, text: None, operator: None, name: None, operands: &[], entries: &[] };
 const ONE: ExpressExpression = ExpressExpression { kind: ExpressExpressionKind::Integer, text: Some("1"), ..EMPTY };
@@ -77,14 +77,13 @@ fn close(machine: &mut RetainedMachine, caller: &mut OriginalWorkFixture) {
         let demand = machine.close_demands(4096).unwrap();
         if demand.release_bytes > 0 {
             let denied = RetainedCloneGrant { maximum_release_bytes: demand.release_bytes - 1, ..grant() };
-            caller.turn(denied, |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_step(cx, demand, |_| panic!("denied aggregate retirement advanced"))))).unwrap();
+            caller.turn(denied, |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_effect_step(cx, demand, |_| -> Result<semio_framework_value::RetainedCloneStep, semio_framework_value::ValueError> { panic!("denied aggregate retirement advanced") })))).unwrap();
             assert!(!machine.terminal_is_empty());
         }
-        caller.turn(grant(), |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_step(cx, demand, |loan| machine.close_step(loan))))).unwrap();
+        caller.turn(grant(), |cx| cx.with_original_retirement(|cx| measured(cx, |cx| semio_framework_job::close_original_retained_effect_step(cx, demand, |loan| machine.close_step(loan))))).unwrap();
         assert!(turn < 99_999);
     }
     assert!(machine.terminal_is_empty());
-    caller.finish();
 }
 #[test]
 fn retained_aggregate_result_kind_and_values_match_every_neutral_operand_case_under_all_five_axes() {

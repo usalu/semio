@@ -129,6 +129,7 @@
           "refreshed": "graph-server: fleet generation refreshed in {seconds} s",
           "failed": "graph-server: the graph read ended with status {status} after {seconds} s: {detail}",
           "backedOff": "graph-server: the {reason} read ended as {cause} (status {status}, peak {peak} MB), {failures} in a row: the next refresh waits {minutes} min and asks the capacity gate for {sized} MB",
+          "resized": "graph-server: the read waits for {asked} MB and the host can grant {reach} MB: the read is ended and asked again with {reach} MB",
           "grantable": "graph-server: the capacity gate can grant {grantable} MB, not the {asked} MB asked: the next read asks for {sized} MB at once",
           "sizeDeferred": "graph-server: the next refresh waits: the host has {free} MB free and the read is sized {sized} MB from its measured peak",
           "stalled": "nothing advanced for {minutes} min (no wave, no counter of any phase); the read is stopped and the next one starts from what is stored",
@@ -187,6 +188,7 @@
           "refreshed": "Graph-Server: Flotten-Generation in {seconds} s aktualisiert",
           "failed": "Graph-Server: das Lesen des Graphen endete nach {seconds} s mit Status {status}: {detail}",
           "backedOff": "Graph-Server: das Lesen ({reason}) endete als {cause} (Status {status}, Spitze {peak} MB), {failures} in Folge: die nächste Aktualisierung wartet {minutes} min und bittet das Kapazitätstor um {sized} MB",
+          "resized": "Graph-Server: das Lesen wartet auf {asked} MB und der Host kann {reach} MB vergeben: das Lesen wird beendet und mit {reach} MB neu angefragt",
           "grantable": "Graph-Server: das Kapazitäts-Gate kann {grantable} MB vergeben, nicht die erfragten {asked} MB: das nächste Lesen fragt sofort {sized} MB an",
           "sizeDeferred": "Graph-Server: die nächste Aktualisierung wartet: der Host hat {free} MB frei und das Lesen ist nach seiner gemessenen Spitze auf {sized} MB bemessen",
           "stalled": "seit {minutes} min hat sich nichts bewegt (keine Welle, kein Zähler einer Phase); das Lesen wird beendet und das nächste beginnt bei dem, was gespeichert ist",
@@ -310,7 +312,8 @@
         "told",
         "reading",
         "backoff",
-        "peakMegabytes"
+        "peakMegabytes",
+        "peakKilledAtMs"
       ],
       "description": "What the graph server of a machine keeps in serve-state.json between two of its processes: the requests it holds with the projects it already reported fresh, the claim keys it completed (at most 4096, the newest) and the kind of read that was running. A new process of the same owner and platform renews the claims, answers with at least these projects and tells its read which projects are published already.",
       "properties": {
@@ -421,6 +424,11 @@
               }
             }
           }
+        },
+        "peakKilledAtMs": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "When the peak was recorded by a read the host killed (evidence of the grant that read held, not of what a read needs), null when a finished read measured it: such a peak loses its force after killedPeakHoldMilliseconds and a finished read replaces it."
         },
         "peakMegabytes": {
           "type": "integer",
@@ -534,6 +542,8 @@
         "aliveRounds": 60,
         "refreshQuietMilliseconds": 180000,
         "refreshIntervalMilliseconds": 600000,
+        "grantableHoldMilliseconds": 1800000,
+        "killedPeakHoldMilliseconds": 21600000,
         "refreshBackoff": {
           "memory-kill": {
             "initialMilliseconds": 1800000,

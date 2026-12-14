@@ -3,6 +3,15 @@
   "$id": "https://semio.tech/framework/repo/shared-worktree/replica/entry/v1",
   "title": "Shared worktree service entry: the installed boot program, its manifest, its state file and the language-agnostic fixture",
   "definitions": {
+    "Log": {
+      "description": "The service log: every line carries its UTC time; the file the service manager writes is cut by copy and truncate above maximumBytes, keeping `keep` older copies, checked every intervalMilliseconds.",
+      "const": {
+        "maximumBytes": 16777216,
+        "keep": 3,
+        "intervalMilliseconds": 60000,
+        "files": {"darwin": ["Library", "Logs", "semio-fleet-replica.log"]}
+      }
+    },
     "Sha256": {
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"
@@ -55,9 +64,13 @@
           "required": [
             "boot.mjs",
             "boot.ps1",
-            "boot.sh"
+            "boot.sh",
+            "💽️statfs/🟨️.mjs"
           ],
           "properties": {
+            "💽️statfs/🟨️.mjs": {
+              "$ref": "#/definitions/InstalledFile"
+            },
             "boot.mjs": {
               "$ref": "#/definitions/InstalledFile"
             },
@@ -114,6 +127,7 @@
           "enum": [
             "worktree",
             "snapshot",
+            "last-good",
             "store"
           ]
         },
@@ -138,6 +152,7 @@
         "attempts",
         "base",
         "bootVersion",
+        "child",
         "digest",
         "nextMs",
         "phase",
@@ -145,6 +160,8 @@
         "reason",
         "source",
         "startedMs",
+        "step",
+        "stepSinceMs",
         "version",
         "wallMs"
       ],
@@ -177,6 +194,7 @@
           "enum": [
             "worktree",
             "snapshot",
+            "last-good",
             "store",
             null
           ]
@@ -208,6 +226,48 @@
             "integer",
             "null"
           ]
+        },
+        "step": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "EN: The pre-launch step the boot is in (`channel`, `adopt-native`, `gate-native`), null while none runs; every step ends after `stepMs`. DE: Der Schritt vor dem Start, in dem die Boot-Stufe ist; jeder Schritt endet nach `stepMs`."
+        },
+        "stepSinceMs": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "child": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": ["pid", "startedMs", "native"],
+          "properties": {
+            "pid": {"type": ["integer", "null"]},
+            "startedMs": {"$ref": "#/definitions/Count"},
+            "native": {"type": "boolean"}
+          },
+          "description": "EN: The daemon child process this boot runs, null while none runs. DE: Der Daemon-Kindprozess dieser Boot-Stufe, null solange keiner läuft."
+        },
+        "finding": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": ["code", "digest", "reason", "en", "de"],
+          "properties": {
+            "code": { "enum": ["worktree-code-fallback", "swap-refused"] },
+            "digest": { "type": "string" },
+            "reason": { "type": "string" },
+            "en": { "type": "string" },
+            "de": { "type": "string" }
+          }
         }
       }
     },
@@ -241,6 +301,15 @@
         },
         "changed": {
           "type": "boolean"
+        },
+        "gate": {
+          "type": "object",
+          "required": ["action"],
+          "properties": {
+            "action": {"enum": ["refreshed", "current", "absent", "no-source", "refused"]},
+            "reason": {"type": "string"}
+          },
+          "description": "EN: What the install did to the installed gate copy (`mesh.mjs`, `mesh-schema.json`) of the machine: replaced after the candidate answered a local status and refused the shell verb, already current, no gate installed, no mesh module in the source, or refused with the reason; the old copy stays whenever the action is not refreshed. DE: Was die Installation mit der installierten Torkopie der Maschine tat."
         }
       }
     },
@@ -406,10 +475,215 @@
         }
       }
     },
+    "BootChannel": {
+      "description": "EN: The boot channel: the boot program updates itself from the snapshot that the healer and the publisher follow: the first pin of `bootstrap/event-pins.json` that is a complete daemon snapshot, else the newest complete snapshot (a pin without a closed seal is skipped), independent of every worktree and of whether an origin is retired. It never reads or writes `retired.json` and never changes whether an origin may publish. The snapshot counts only when its seal names its own directory and the three boot files match the sha256 and byte count of the seal; the install runs the self-test of the new program and keeps the previous one as `boot.prev.mjs`. DE: Der Boot-Kanal: das Boot-Programm aktualisiert sich selbst aus dem Snapshot, dem Heiler und Veröffentlicher folgen: der erste Pin von `bootstrap/event-pins.json`, der ein vollständiger Daemon-Snapshot ist, sonst der neueste vollständige Snapshot (ein Pin ohne geschlossenes Siegel wird übersprungen), unabhängig von jedem Arbeitsverzeichnis und davon, ob ein Ursprung stillgelegt ist. Er liest oder schreibt nie `retired.json` und ändert nie, ob ein Ursprung veröffentlichen darf. Der Snapshot zählt nur, wenn sein Siegel das eigene Verzeichnis nennt und die drei Boot-Dateien zu sha256 und Bytezahl des Siegels passen; die Installation lässt den Selbsttest des neuen Programms laufen und behält das vorherige als `boot.prev.mjs`.",
+      "const": {
+        "maximumAttempts": 5,
+        "backoffMilliseconds": 60000,
+        "backoffMaximumMilliseconds": 3600000,
+        "intervalMilliseconds": 300000,
+          "scanLimit": 16,
+        "installTimeoutMilliseconds": 300000,
+        "stateFile": "boot-channel.json",
+        "bootFiles": [
+          "🟨️.mjs",
+          "🐚️.sh",
+          "🔵️.ps1"
+        ],
+        "readerFile": "💽️statfs/🟨️.mjs",
+        "readerSource": "../../../../../../🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader/🟨️.mjs",
+        "messages": {
+          "channel.pin-missing": {
+            "en": "The store holds no complete snapshot, the boot program stays",
+            "de": "Der Speicher enthält keinen vollständigen Snapshot, das Boot-Programm bleibt"
+          },
+          "channel.incomplete": {
+            "en": "The pinned snapshot is incomplete or does not match its seal, the boot program stays",
+            "de": "Der festgelegte Snapshot ist unvollständig oder passt nicht zu seinem Siegel, das Boot-Programm bleibt"
+          },
+          "channel.no-boot": {
+            "en": "The pinned snapshot carries no boot program, the boot program stays",
+            "de": "Der festgelegte Snapshot enthält kein Boot-Programm, das Boot-Programm bleibt"
+          },
+          "channel.not-newer": {
+            "en": "The pinned snapshot carries no newer boot program, nothing to do",
+            "de": "Der festgelegte Snapshot enthält kein neueres Boot-Programm, nichts zu tun"
+          },
+          "channel.backoff": {
+            "en": "The last update attempt failed, the next one waits for its backoff",
+            "de": "Der letzte Aktualisierungsversuch scheiterte, der nächste wartet auf seine Wartezeit"
+          },
+          "channel.exhausted": {
+            "en": "The update to the pinned boot program failed too often, no further attempt for this snapshot",
+            "de": "Die Aktualisierung auf das festgelegte Boot-Programm scheiterte zu oft, kein weiterer Versuch für diesen Snapshot"
+          },
+          "channel.install": {
+            "en": "The boot program is updated from the pinned snapshot",
+            "de": "Das Boot-Programm wird aus dem festgelegten Snapshot aktualisiert"
+          },
+          "channel.installed": {
+            "en": "The boot program was updated, the previous one stays as fallback",
+            "de": "Das Boot-Programm wurde aktualisiert, das vorherige bleibt als Rückfall"
+          },
+          "channel.refused": {
+            "en": "The new boot program was refused, the installed one stays",
+            "de": "Das neue Boot-Programm wurde abgelehnt, das installierte bleibt"
+          }
+        }
+      }
+    },
+    "BootChannelState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "attempts",
+        "atMs",
+        "digest",
+        "nextMs",
+        "reason",
+        "version"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "digest": {
+          "$ref": "#/definitions/Sha256"
+        },
+        "attempts": {
+          "$ref": "#/definitions/Count"
+        },
+        "nextMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "atMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 512
+        }
+      }
+    },
+    "BootChannelCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "attempts",
+        "complete",
+        "expected",
+        "installedBoot",
+        "name",
+        "nextMs",
+        "nowMs",
+        "pinned",
+        "snapshotBoot",
+        "stateDigest"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "pinned": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "snapshotBoot": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "installedBoot": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "stateDigest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "attempts": {
+          "$ref": "#/definitions/Count"
+        },
+        "nextMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "nowMs": {
+          "$ref": "#/definitions/Count"
+        },
+        "expected": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "reason"
+          ],
+          "properties": {
+            "action": {
+              "enum": [
+                "idle",
+                "wait",
+                "stop",
+                "install"
+              ]
+            },
+            "reason": {
+              "enum": [
+                "channel.pin-missing",
+                "channel.incomplete",
+                "channel.no-boot",
+                "channel.not-newer",
+                "channel.backoff",
+                "channel.exhausted",
+                "channel.install"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "BootChannelBackoffCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "attempts",
+        "expectedMs"
+      ],
+      "properties": {
+        "attempts": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expectedMs": {
+          "$ref": "#/definitions/Count"
+        }
+      }
+    },
+    "BootChannelPickCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["expected", "name", "pins", "snapshots"],
+      "properties": {
+        "name": {"type": "string"},
+        "pins": {"type": "array", "items": {"$ref": "#/definitions/Sha256"}},
+        "snapshots": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["complete", "createdMs", "digest"], "properties": {"digest": {"$ref": "#/definitions/Sha256"}, "createdMs": {"$ref": "#/definitions/Count"}, "complete": {"type": "boolean"}}}},
+        "expected": {"type": ["string", "null"]}
+      }
+    },
     "Fixture": {
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "channel",
+        "channelBackoff",
+        "channelPick",
         "decisions",
         "directories",
         "guards",
@@ -449,6 +723,24 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/GracefulReloadCase"
+          }
+        },
+        "channel": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/BootChannelCase"
+          }
+        },
+        "channelPick": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/BootChannelPickCase"
+          }
+        },
+        "channelBackoff": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/BootChannelBackoffCase"
           }
         },
         "watchdogSilence": {

@@ -43,9 +43,9 @@ export function declareBuildTestEnvelopeV1(envelope:BuildTestEnvelopeV1):void{
  const plain=JSON.parse(JSON.stringify(envelope)) as BuildTestEnvelopeV1;
  if(validateJsonSchemaSubset(envelopeSchema,plain).length)throw refuseProcessV1("invalid","testing.envelope-required");
  const grant=plain.capabilities.grant,exact=Object.freeze({owner:plain.owner,maximumElapsedMilliseconds:plain.maximumElapsedMilliseconds,capabilities:Object.freeze({...(plain.capabilities.artifacts?{artifacts:true as const}:{}),...(plain.capabilities.command!==undefined?{command:plain.capabilities.command}:{}),...(grant!==undefined?{grant:Object.freeze({kind:grant.kind,arguments:Object.freeze([...grant.arguments]),scratch:grant.scratch})}:{})})});
- if(declared!==undefined){if(JSON.stringify(declared)===JSON.stringify(exact))return;throw refuseProcessV1("invalid","testing.birth-single",{owner:exact.owner,declared:declared.owner});}
+ if(declared!==undefined){if(JSON.stringify(declared)===JSON.stringify(exact)){holdBuildTestReceiverV1();return;}throw refuseProcessV1("invalid","testing.birth-single",{owner:exact.owner,declared:declared.owner});}
  if(ready!==undefined)throw refuseProcessV1("invalid","testing.envelope-late",{owner:exact.owner});
- declared=exact;prepareDeclaredGrantV1(exact);
+ declared=exact;prepareDeclaredGrantV1(exact);holdBuildTestReceiverV1();
 }
 /** 🐣️ Receives the parent's envelope, or, when no parent issued one and the file declared its birth, issues that declared birth in process. */
 function receiveBuildTestBirthV1(body:(original:IssuedScriptInvocationV1)=>Promise<void>):Promise<void>{
@@ -145,4 +145,7 @@ export function registerBuildTestFixtureV1<T>(open:FixtureOpen<T>):BuildTestFixt
 }
 /** 🧹️ Registers physical fixture cleanup before the receiver closes callback admission. */
 export function registerBuildTestCleanupV1(cleanup:()=>Promise<void>):void{if(!accepting)throw Error("Build test cleanup admission closed");cleanups.push(cleanup);}
-try{afterAll(async()=>{accepting=false;if(activeLaw)activeLaw.completionOpen=false;for(const entry of pending)entry.controller.abort(Error("Build test receiver closed with active callback"));while(pending.size)await Promise.allSettled([...pending].map(entry=>entry.work));for(const entry of suites)while(entry.users.size)await Promise.allSettled([...entry.users]);for(const entry of suites)entry.close();await Promise.allSettled([...suites].map(entry=>entry.work));for(const cleanup of cleanups.reverse())try{await cleanup();}catch(error){failure(error,"cleanup");}finish?.();try{await lifetime;}catch(error){failure(error,"receiver");}if(failed){publishIsolationPrimaryV1();throw primary;}},stretchedBudgetMillisecondsV1(150_000));}catch(error){if(!(error instanceof Error)||!/outside of the test runner/u.test(error.message))throw error;}
+/** 🔒️ How many end-of-file hooks still stand for the receiver of this process: one per file that imported it and one per file that declared its birth, because bun runs every file of one `bun test` command in one process and a hook of the first file alone would close the receiver, undo the environment and remove the sandbox the later files still run in; the last hook closes it. */
+let holds=0;
+function holdBuildTestReceiverV1():void{holds++;try{afterAll(async()=>{if(--holds>0)return;accepting=false;if(activeLaw)activeLaw.completionOpen=false;for(const entry of pending)entry.controller.abort(Error("Build test receiver closed with active callback"));while(pending.size)await Promise.allSettled([...pending].map(entry=>entry.work));for(const entry of suites)while(entry.users.size)await Promise.allSettled([...entry.users]);for(const entry of suites)entry.close();await Promise.allSettled([...suites].map(entry=>entry.work));for(const cleanup of cleanups.reverse())try{await cleanup();}catch(error){failure(error,"cleanup");}finish?.();try{await lifetime;}catch(error){failure(error,"receiver");}if(failed){publishIsolationPrimaryV1();throw primary;}},stretchedBudgetMillisecondsV1(150_000));}catch(error){holds--;if(!(error instanceof Error)||!/outside of the test runner/u.test(error.message))throw error;}}
+holdBuildTestReceiverV1();

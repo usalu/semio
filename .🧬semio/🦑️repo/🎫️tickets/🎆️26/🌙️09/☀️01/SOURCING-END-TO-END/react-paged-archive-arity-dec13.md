@@ -1,0 +1,7 @@
+# React Paged Archive Admission — 2026-12-13
+
+Attempt `react-one-shot-fixed-3840-dec13` captured `f10ae5da7e6733f2ffbb782c0e313278ebf0c9e05081b769cc36cdf68b901e86`, including the one-shot and inline interaction repairs. Strict descriptor freshness passed. Its first slabs pass finished exit 101 with 706 units and no component linked; the first real diagnostic was `semio_plugin_instance_app` E0061 at `plugin-app-impl/🦀️.rs:836`, calling a five-argument `new_paged` with three arguments. The known-doomed lifecycle was canceled before further work; no ready or History receipt exists.
+
+The producer accepts parent pages, member entries, a current-document requirement and history. The caller now transfers the already verified token via `into_pages()`, supplies an empty member vector only for the ingress that rejects every nonzero member byte, and sets the current-document requirement true. The folder Begin validates document/schema and the existing hydration ladder independently checks decoded history against the current document and schema. Funding checks still precede taking the token. Full member-bearing archive import stays on its separate existing path.
+
+A red source assertion preceded the repair; source limits passed and a neutral current/stale fixture checked with SQLite confirms the expected comparison and wiring. This is not a Rust or mounted journey verdict; a fresh actual build remains necessary.

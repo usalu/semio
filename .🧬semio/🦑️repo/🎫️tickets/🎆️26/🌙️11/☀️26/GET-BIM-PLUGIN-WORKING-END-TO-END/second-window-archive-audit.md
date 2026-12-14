@@ -1,0 +1,5 @@
+# Second Window Archive Audit
+
+Exact house-bcf-second-window-authored-fill inventory 212522207f96d7947dfa9fdae8480f7b6ab47875b8a0955c65611478807a8432 was reviewed without a build. Archive backing admission returns immediately after one retained allocation; a later turn constructs the completed receipt using graph validation and work only, then charges one retained append. The archive is committed before the previous owner closes. Its receipt retains the graph nonce and opening, placement, definition, window and fill identities and is verified against the live bound graph on replay and before frontier advance. No stacked retained-item requirement was found in that transition. Other constructor and mounted work limits were not compiled.
+
+Authored ranks 1–5 are basement straight-host windows; rank 6 o-g-bay-1 is the first curved-host window, followed by two more bay windows. The straight-host matcher refuses this family. Rank 9 o-g-cellar-door is the subsequent occupancy transition. The candidate itself demonstrates only the first two windows.

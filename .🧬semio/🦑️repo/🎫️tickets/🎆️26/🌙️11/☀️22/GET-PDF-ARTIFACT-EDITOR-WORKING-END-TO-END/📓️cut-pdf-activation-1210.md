@@ -1,0 +1,7 @@
+# Cut-scoped PDF activation
+
+`activate-connected-space.ts` now accepts `PDF_CONNECTED_COMPONENT_MODULE` only for an absolute physical path under the managed products root matching `c/<64-hex-source-digest>/browser/prototype/modules/📘️stdio-pdf`. The explicit option requires `PDF_CONNECTED_COMPONENT_PROOF`, a nonempty `stdio-pdf` proof roster, physical product-root containment and matching fingerprints. The proof bytes and both source and copied fingerprints are checked across the copy; full module digests are also checked before and after. Shared Preview2 vendor and full activation reuse/reseed checks remain in force.
+
+The language-neutral selector cases were written before the helper; the initial Bun run failed on the missing helper. The registered Bun 1.4.2 fallback then passed one test and six assertions against the independent Python regular-expression oracle. This verifies selection, not an actual activation; the cut module and its independent browser proof must exist before staging.
+
+The explicit override now accepts the canonical independent witness shape `{receipt, files}` and compares the nested receipt with the module's actual receipt before and after copying. Its `sourceTreeDigest` is a compiler source-row digest, distinct from the source-cut digest in the managed path. A test-first missing-export failure preceded the fix; the focused Bun suite passed 2 tests and 11 assertions with the Python oracle. The shared-default proof behavior remains compatible.

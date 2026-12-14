@@ -1,0 +1,6 @@
+{"cases":[
+  {"before":"a","after":"a","current":true,"readable":true,"accepted":true},
+  {"before":"a","after":"b","current":true,"readable":true,"accepted":false},
+  {"before":"a","after":"a","current":false,"readable":true,"accepted":false},
+  {"before":"a","after":"a","current":true,"readable":false,"accepted":false}
+]}

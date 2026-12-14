@@ -7,7 +7,7 @@ import {tmpdir} from "node:os";
 import {join,relative,resolve} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
-import {advertiseFleetServiceV1,applyFleetHostnameV1,fleetHostnameCommandV1,readFleetOwnOriginV1,collectFleetAddressesV1,discoverFleetServiceV1,fleetAddressMirrorPathV1,fleetAdvertiseCommandV1,fleetAdvertiseGateV1,fleetHostLabelV1,fleetServiceRecordV1,fleetTcpProbeV1,parseAvahiBrowseV1,parseDnsSdAddressesV1,parseDnsSdLookupV1,connectFleetEndpointV1,createFleetAddressSetV1,fleetAddressPathV1,fleetAddressScopeV1,fleetAddressTextV1,fleetEndpointCandidatesV1,fleetLinkLocalV1,fleetNameV1,fleetSameNetworkV1,fleetUrlHostV1,orderFleetAddressesV1,publishFleetAddressSetV1,readFleetAddressSetV1,readFleetLastGoodV1,requireFleetAddressSetV1,resolveFleetEndpointV1,watchFleetAddressSetV1,type FleetAddressV1} from "../🟦️.ts";
+import {sweepFleetTemporariesV1,advertiseFleetServiceV1,applyFleetHostnameV1,fleetHostnameCommandV1,readFleetOwnOriginV1,collectFleetAddressesV1,discoverFleetServiceV1,fleetAddressMirrorPathV1,fleetAdvertiseCommandV1,fleetAdvertiseGateV1,fleetHostLabelV1,fleetServiceRecordV1,fleetTcpProbeV1,parseAvahiBrowseV1,parseDnsSdAddressesV1,parseDnsSdLookupV1,connectFleetEndpointV1,createFleetAddressSetV1,fleetAddressPathV1,fleetAddressScopeV1,fleetAddressTextV1,fleetEndpointCandidatesV1,fleetLinkLocalV1,fleetNameV1,fleetSameNetworkV1,fleetUrlHostV1,orderFleetAddressesV1,publishFleetAddressSetV1,readFleetAddressSetV1,readFleetLastGoodV1,requireFleetAddressSetV1,resolveFleetEndpointV1,watchFleetAddressSetV1,type FleetAddressV1} from "../🟦️.ts";
 
 type Rows=ReturnType<typeof import("node:os").networkInterfaces>;
 const row=(address:string,interfaceName:string,netmask:string,family:"IPv4"|"IPv6"="IPv4",internal=false)=>({address,netmask,family,mac:"00:00:00:00:00:00",internal,cidr:null}) as never;
@@ -60,6 +60,26 @@ test("publication is atomic, idempotent, bumps the generation on change and refr
   expect((await readFleetAddressSetV1(store,"g1-m07",8000+10_001))?.fresh).toBe(false);
   expect(await readFleetAddressSetV1(store,"g1-m08",1)).toBeUndefined();
   expect(existsSync(fleetAddressPathV1(store,"g1-m07"))).toBe(true);
+ }finally{rmSync(store,{recursive:true,force:true});}
+});
+
+test("a publication removes the temporary files of dead writers, keeps those of live ones and of other names, and removes its own on a failed rename",async()=>{
+ const store=scratch(),directory=join(store,"v1","origins","g1-m07"),path=fleetAddressPathV1(store,"g1-m07"),uuid="0f8fad5b-d9cb-469f-a165-70867728950e";
+ try{
+  mkdirSync(directory,{recursive:true});
+  const dead=spawnSync(process.execPath,["-e","process.stdout.write(String(process.pid))"],{encoding:"utf8"}),deadPid=Number(dead.stdout);
+  const files={dead:`addresses.json.${deadPid}-${uuid}.tmp`,live:`addresses.json.${process.ppid}-${uuid}.tmp`,own:`addresses.json.${process.pid}-${uuid}.tmp`,other:`memory.json.${deadPid}-${uuid}.tmp`,plain:"addresses.json.tmp"};
+  for(const name of Object.values(files))writeFileSync(join(directory,name),"x");
+  expect(await sweepFleetTemporariesV1(path)).toBe(1);
+  expect(readdirSync(directory).sort()).toEqual([files.live,files.other,files.own,files.plain].sort());
+  expect(await sweepFleetTemporariesV1(path,0,Date.now()+1000),"an old file of a live pid goes too (pid reuse)").toBe(1);
+  expect(existsSync(join(directory,files.live))).toBe(false);expect(existsSync(join(directory,files.own))).toBe(true);
+  writeFileSync(join(directory,files.dead),"x");
+  await publishFleetAddressSetV1({storeRoot:store,origin:"g1-m07",interfaces:home("10.1","2"),now:1000});
+  expect(readdirSync(directory).filter(name=>name.endsWith(".tmp")).sort()).toEqual([files.other,files.own,files.plain].sort());
+  rmSync(path);mkdirSync(path);writeFileSync(join(path,"keep"),"x");
+  await expect(publishFleetAddressSetV1({storeRoot:store,origin:"g1-m07",interfaces:home("10.2","2"),now:2000})).rejects.toBeDefined();
+  expect(readdirSync(directory).filter(name=>name.endsWith(".tmp")).sort(),"a failed rename leaves no file of this writer").toEqual([files.other,files.own,files.plain].sort());
  }finally{rmSync(store,{recursive:true,force:true});}
 });
 

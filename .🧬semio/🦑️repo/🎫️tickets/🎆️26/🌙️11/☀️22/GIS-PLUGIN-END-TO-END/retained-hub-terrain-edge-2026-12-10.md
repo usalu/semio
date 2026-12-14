@@ -1,0 +1,3 @@
+# Retained Hub Terrain Dependency
+
+In retained cut 7acf563dff88, the native Hub package depends on semio-hub-gis, whose manifest directly depends on the gisterrain artifact and its editor and viewer app and registration crates without feature guards. GIS composition source registers both apps and the Terrain artifact, and its native codec instantiates Terrain snapshot and mutation types. Therefore Terrain is a native dependency, not solely a browser-demand build. A lack of Terrain compiler-artifact events at an intermediate point does not prove exclusion or completion; the exact realized unit graph and final link were not inspected here. No graph refresh or build was started.

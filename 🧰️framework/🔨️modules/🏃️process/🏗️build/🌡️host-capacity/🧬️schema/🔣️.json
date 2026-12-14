@@ -111,7 +111,7 @@
     "Protocol": {
       "const": {
         "resource": "semio.host.capacity/v1",
-        "grantFormat": 8,
+        "grantFormat": 9,
         "reexecEnvironment": "SEMIO_REPO_SELF_REINSTALL_ATTEMPTED",
         "maximumReexecs": 1,
         "formatSuffix": ".format",
@@ -888,6 +888,19 @@
               "maximum": 86400000,
               "description": "Optional, default agingMilliseconds. How long a head of the line may have waited for the allowance to apply: from then on backfilling by allowance freezes and the memory drains toward the head, so a head is delayed by at most this freeze plus one allowance. / Optional, Standard agingMilliseconds. Wie lange ein Kopf höchstens gewartet haben darf, damit die Frist gilt: danach friert sie ein und der Speicher läuft zum Kopf hin leer."
             },
+            "backfill": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["horizonMarginBasisPoints", "overdueBasisPoints", "maximumBasisPoints", "durationQuantileBasisPoints", "minimumSamples"],
+              "description": "Optional. Enables the backfill horizon (contract `🪂️horizon`): while a head of the line reserves strictly, a later request that fits the room now and has a learned duration runs ahead of it when it ends, with the margin, before the running grants of learned duration have freed what the head lacks; the memory run ahead stays bounded. Absent: the head reserves strictly. / Optional. Aktiviert den Rückfüllhorizont: Eine spätere Anfrage mit gelernter Dauer, die jetzt Platz findet, läuft vor dem reservierenden Kopf, wenn sie vor dem Freiwerden des Fehlenden endet.",
+              "properties": {
+                "horizonMarginBasisPoints": {"type": "integer", "minimum": 0, "maximum": 100000, "description": "The share by which the learned duration of the request is stretched before it is compared with the start of the head."},
+                "overdueBasisPoints": {"type": "integer", "minimum": 1, "maximum": 100000, "description": "The share of its learned duration a grant that outlived it is expected to run on."},
+                "maximumBasisPoints": {"type": "integer", "minimum": 1, "maximum": 10000, "description": "The share of the memory the host could give out once everything ended that may run ahead of the head."},
+                "durationQuantileBasisPoints": {"type": "integer", "minimum": 1, "maximum": 10000, "description": "The quantile of the measured run times of the most specific class that is the learned duration of a request."},
+                "minimumSamples": {"type": "integer", "minimum": 1, "maximum": 1000, "description": "How many weighted runs a class needs before its duration counts as learned."}
+              }
+            },
             "farHeadMilliseconds": {
               "type": "integer",
               "minimum": 1000,
@@ -1208,6 +1221,12 @@
           "minimum": 0,
           "description": "Optional: when the operation first queued for memory. A later request of the same operation (a growth) keeps the head-of-line age of the first, and a new request that carries it queues at that time (never older than `queuedSinceMaximumMilliseconds` of the protocol), so a caller that needs several admissions in a row (the test files of one gate) keeps its place in the line instead of queueing behind every newer arrival again."
         },
+        "durationMilliseconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400000,
+          "description": "Optional: the learned run time of the operation's class (`wait.backfill.durationQuantileBasisPoints` of its measured runs), absent for a class that learned none; the backfill horizon admits only requests that carry one."
+        },
         "expectedMilliseconds": {
           "type": "integer",
           "minimum": 0,
@@ -1395,6 +1414,10 @@
       "type": "string",
       "pattern": "^[1-9][0-9]*:[0-9]+:[A-Za-z0-9_-]{8,32}$"
     },
+    "Rule": {
+      "description": "Every rule of the decision loop that admits a request: the one source of the grant `admission.rule` and the decision `trace.rule`, for the TypeScript and the Rust evaluator alike. `lane-loan` is the idle light lane lent to the head of the line.",
+      "enum": ["room", "grow", "rebuild", "backfill", "lent", "lent-backfill", "essential", "lane-loan"]
+    },
     "Admission": {
       "description": "The decision trace of a grant: why the gate admitted it, written once into the grant file so a later admission can be replayed from the sample it saw.",
       "type": "object",
@@ -1402,7 +1425,7 @@
       "required": ["reason", "rule", "availableMegabytes", "spareMegabytes", "ahead"],
       "properties": {
         "reason": {"type": "string", "description": "The verdict reason of the decision (fits, reduced, override, shrunk, lent)."},
-        "rule": {"enum": ["room", "grow", "rebuild", "backfill", "lent", "lent-backfill", "essential"], "description": "The rule of the decision loop that admitted the request."},
+        "rule": {"$ref": "#/definitions/Rule", "description": "The rule of the decision loop that admitted the request."},
         "availableMegabytes": {"type": "integer", "minimum": 0, "description": "The memory the host sample reported available at the decision."},
         "spareMegabytes": {"type": "integer", "description": "The room left below the floor and the budget after the admission, the smaller of the observed and the budgeted room."},
         "ahead": {"type": "integer", "minimum": 0, "description": "How many waiters were ordered before the request."}
@@ -1579,6 +1602,12 @@
           "minimum": 0
         },
         "admission": {"$ref": "#/definitions/Admission"},
+        "durationMilliseconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400000,
+          "description": "Optional: the learned run time of the operation's class (`wait.backfill.durationQuantileBasisPoints` of its measured runs), absent for a class that learned none; the backfill horizon admits only requests that carry one."
+        },
         "expectedMilliseconds": {
           "type": "integer",
           "minimum": 0,
@@ -1730,7 +1759,8 @@
         "run-slots",
         "warden-held",
         "light-lane",
-        "lane-loan"
+        "lane-loan",
+        "backfilled"
       ]
     },
     "WaitProgress": {
@@ -1818,7 +1848,7 @@
           "description": "Present on an admitting decision: the rule of the decision loop that admitted the request, the room left below the floor and the budget after it (the smaller of the observed and the budgeted room) and the number of waiters ordered before it. The gate writes it with the sample into the grant's `admission`.",
           "required": ["rule", "spareMegabytes", "ahead"],
           "properties": {
-            "rule": {"enum": ["room", "grow", "rebuild", "backfill", "lent", "lent-backfill", "essential"]},
+            "rule": {"$ref": "#/definitions/Rule"},
             "spareMegabytes": {"type": "integer"},
             "ahead": {"type": "integer", "minimum": 0}
           }
@@ -2010,6 +2040,7 @@
         "pastDeadline",
         "blockerSelf",
         "lent",
+        "backfilled",
         "waitingShort",
         "waitingUnreachable",
         "waitingBudget",
@@ -2430,6 +2461,9 @@
         "lent": {
           "type": "string"
         },
+        "backfilled": {
+          "type": "string"
+        },
         "waitingShort": {
           "type": "string"
         },
@@ -2619,6 +2653,7 @@
           "pastDeadline": "; past the wait limit of {limit}s: {holders}",
           "blockerSelf": "this very run ({megabytes} MB, its own grant)",
           "lent": "[capacity] admitted {operation} inside the reservation of {holder}: {jobs} job(s), {reserved} MB lent from its unused part, the parent keeps what it needs",
+          "backfilled": "[capacity] admitted {operation} ahead of the waiting head of the line: {jobs} job(s), {reserved} MB, expected to end within {seconds}s, before the head can start; {spare} MB are spare beside it",
           "waitingShort": ", short by {megabytes} MB",
           "waitingUnreachable": "; the request exceeds the {reachable} MB this host can provide now (even after every run of ours ended): other programs hold the rest, close them or lower --memory to at most {reachable} MB, smaller requests run meanwhile",
           "waitingBudget": " - {megabytes} MB unavailable under the managed budget",
@@ -2755,6 +2790,7 @@
           "pastDeadline": "; über der Wartegrenze von {limit}s: {holders}",
           "blockerSelf": "dieser Lauf selbst ({megabytes} MB, seine eigene Zusage)",
           "lent": "[capacity] {operation} innerhalb der Reservierung von {holder} zugelassen: {jobs} Job(s), {reserved} MB aus dem ungenutzten Teil geliehen, der Elternprozess behält, was er braucht",
+          "backfilled": "[capacity] {operation} vor dem wartenden Kopf der Warteschlange zugelassen: {jobs} Job(s), {reserved} MB, voraussichtlich in {seconds}s beendet, bevor der Kopf starten kann; daneben sind {spare} MB übrig",
           "waitingShort": ", es fehlen {megabytes} MB",
           "waitingUnreachable": "; die Anfrage übersteigt die {reachable} MB, die dieser Rechner jetzt liefern kann (selbst wenn jede unserer Ausführungen endete): andere Programme belegen den Rest, diese schließen oder --memory auf höchstens {reachable} MB senken, kleinere Anfragen laufen derweil",
           "waitingBudget": " - {megabytes} MB im verwalteten Budget nicht verfügbar",
@@ -3253,7 +3289,9 @@
         "rampMilliseconds": {
           "type": "integer",
           "minimum": 1000
-        }
+        },
+        "expectedMilliseconds": {"type": "integer", "minimum": 0},
+        "durationMilliseconds": {"type": "integer", "minimum": 0}
       }
     },
     "Phase": {

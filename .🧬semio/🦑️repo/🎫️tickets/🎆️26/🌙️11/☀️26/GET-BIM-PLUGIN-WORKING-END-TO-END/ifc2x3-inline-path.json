@@ -1,0 +1,12 @@
+{
+  "row": "#2=IFCPOLYLINE((#1,#1));",
+  "nested_references": [
+    1,
+    1
+  ],
+  "path": [
+    0,
+    1
+  ],
+  "max_depth": 2
+}

@@ -78,6 +78,18 @@
       "en": "Compile health: job {id} ({names}) did not finish: {reason}",
       "de": "Kompilier-Gesundheit: Auftrag {id} ({names}) nicht beendet: {reason}"
     },
+    "job.paused": {
+      "en": "Compile health: job {id} ({names}) failed {failures} time(s) in a row with the same fault ({reason}); next try in {minutes} min",
+      "de": "Kompilier-Gesundheit: Auftrag {id} ({names}) scheiterte {failures} Mal in Folge mit demselben Fehler ({reason}); nächster Versuch in {minutes} min"
+    },
+    "job.blocked": {
+      "en": "Compile health: job {id} ({names}) is BLOCKED after {failures} identical failures ({reason}); it is neither judged nor healthy and is tried again after {hours} h or when its sources change",
+      "de": "Kompilier-Gesundheit: Auftrag {id} ({names}) ist BLOCKIERT nach {failures} gleichen Fehlschlägen ({reason}); er gilt weder als beurteilt noch als gesund und wird nach {hours} h oder bei geänderten Quellen erneut versucht"
+    },
+    "job.retry": {
+      "en": "Compile health: job {id} ({names}) was refused admission ({reason}); this is not counted as a failure, next try in {minutes} min",
+      "de": "Kompilier-Gesundheit: Auftrag {id} ({names}) wurde nicht zugelassen ({reason}); das zählt nicht als Fehlschlag, nächster Versuch in {minutes} min"
+    },
     "usage": {
       "en": "Usage: repo fleet schedule [--once|--watch|--now] [--plan] [--family=<family>]",
       "de": "Aufruf: repo fleet schedule [--once|--watch|--now] [--plan] [--family=<Familie>]"

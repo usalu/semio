@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "scope": "candidate owner join; not a wire format or authority",
+  "bound": {
+    "parentDocument": "tenant/root-a",
+    "childDocument": "tenant/child-a",
+    "actor": "actor-a",
+    "transactionId": "tx-a",
+    "transactionTool": "create-child"
+  },
+  "cases": [
+    {
+      "name": "exact-owned",
+      "parentDocument": "tenant/root-a",
+      "childDocument": "tenant/child-a",
+      "actor": "actor-a",
+      "transactionId": "tx-a",
+      "transactionTool": "create-child",
+      "roles": [
+        "parent",
+        "child-genesis"
+      ],
+      "sourceHeld": true,
+      "decisionCommitted": true,
+      "expect": true
+    },
+    {
+      "name": "foreign-parent",
+      "parentDocument": "tenant/root-b",
+      "childDocument": "tenant/child-a",
+      "actor": "actor-a",
+      "transactionId": "tx-a",
+      "transactionTool": "create-child",
+      "roles": [
+        "parent",
+        "child-genesis"
+      ],
+      "sourceHeld": true,
+      "decisionCommitted": true,
+      "expect": false
+    },
+    {
+      "name": "foreign-child",
+      "parentDocument": "tenant/root-a",
+      "childDocument": "tenant/child-b",
+      "actor": "actor-a",
+      "transactionId": "tx-a",
+      "transactionTool": "create-child",
+      "roles": [
+        "parent",
+        "child-genesis"
+      ],
+      "sourceHeld": true,
+      "decisionCommitted": true,
+      "expect": false
+    },
+    {
+      "name": "foreign-actor",
+      "parentDocument": "tenant/root-a",
+      "childDocument": "tenant/child-a",
+      "actor": "actor-b",
+      "transactionId": "tx-a",
+      "transactionTool": "create-child",
+      "roles": [
+        "parent",
+        "child-genesis"
+      ],
+      "sourceHeld": true,
+      "decisionCommitted": true,
+      "expect": false
+    },
+    {
+      "name": "foreign-transaction-id",
+      "parentDocument": "tenant/root-a",
+      "childDocument": "tenant/child-a",
+      "actor": "actor-a",
+      "transactionId": "tx-b",
+      "transactionTool": "create-child",
+      "roles": [
+        "parent",
+        "child-genesis"
+      ],
+      "sourceHeld": true,
+      "decisionCommitted": true,
+      "expect": false
+    },
+    {
+      "name": "foreign-transaction-tool",
+      "parentDocument": "tenant/root-a",
+      "childDocument": "tenant/child-a",
+      "actor": "actor-a",
+      "transactionId": "tx-a",
+      "transactionTool": "other",
+      "roles": [
+        "parent",
+        "child-genesis"
+      ],
+      "sourceHeld": true,
+      "decisionCommitted": true,
+      "expect": false
+    },
+    {
+      "name": "duplicate-parent-role",
+      "parentDocument": "tenant/root-a",
+      "childDocument": "tenant/child-a",
+      "actor": "actor-a",
+      "transactionId": "tx-a",
+      "transactionTool": "create-child",
+      "roles": [
+        "parent",
+        "parent"
+      ],
+      "sourceHeld": true,
+      "decisionCommitted": true,
+      "expect": false
+    },
+    {
+      "name": "uncommitted",
+      "parentDocument": "tenant/root-a",
+      "childDocument": "tenant/child-a",
+      "actor": "actor-a",
+      "transactionId": "tx-a",
+      "transactionTool": "create-child",
+      "roles": [
+        "parent",
+        "child-genesis"
+      ],
+      "sourceHeld": true,
+      "decisionCommitted": false,
+      "expect": false
+    },
+    {
+      "name": "parsed-without-source",
+      "parentDocument": "tenant/root-a",
+      "childDocument": "tenant/child-a",
+      "actor": "actor-a",
+      "transactionId": "tx-a",
+      "transactionTool": "create-child",
+      "roles": [
+        "parent",
+        "child-genesis"
+      ],
+      "sourceHeld": false,
+      "decisionCommitted": true,
+      "expect": false
+    }
+  ]
+}

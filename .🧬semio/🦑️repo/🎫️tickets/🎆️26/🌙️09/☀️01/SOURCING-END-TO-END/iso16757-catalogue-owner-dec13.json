@@ -1,0 +1,10 @@
+{
+  "model": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot",
+  "canonicalName": "semio-s-artifact-norm-iso16757-model",
+  "removedName": "semio-s-artifact-norm-iso16757-model-catalogue",
+  "leaf": "🧱️catalogue-core/🦀️.rs",
+  "locks": [
+    "🌎️hub/Cargo.lock",
+    "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/Cargo.lock"
+  ]
+}
